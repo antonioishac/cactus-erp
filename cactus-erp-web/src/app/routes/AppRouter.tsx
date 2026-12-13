@@ -1,147 +1,151 @@
+import { lazy } from 'react'
 import { createBrowserRouter, Navigate, Outlet, RouterProvider } from 'react-router-dom'
 import LoginPage from '@features/auth/LoginPage'
 import CallbackPage from '@features/auth/CallbackPage'
 import LogoutPage from '@features/auth/LogoutPage'
 import SilentRenewPage from '@features/auth/SilentRenewPage'
 import DashboardPage from '@features/dashboard/DashboardPage'
-import ClientesListPage from '@features/clientes/ClientesListPage'
-import ClienteFormPage from '@features/clientes/ClienteFormPage'
-import FornecedoresListPage from '@features/fornecedores/FornecedoresListPage'
-import FornecedorFormPage from '@features/fornecedores/FornecedorFormPage'
-import TransportadorasListPage from '@features/transportadoras/TransportadorasListPage'
-import TransportadoraFormPage from '@features/transportadoras/TransportadoraFormPage'
-import ColaboradoresListPage from '@features/colaboradores/ColaboradoresListPage'
-import ColaboradorFormPage from '@features/colaboradores/ColaboradorFormPage'
-import EmpresasListPage from '@features/empresas/EmpresasListPage'
-import EmpresaFormPage from '@features/empresas/EmpresaFormPage'
-import ProdutosListPage from '@features/produtos/ProdutosListPage'
-import ProdutoFormPage from '@features/produtos/ProdutoFormPage'
-import TabelasPrecoListPage from '@features/tabelas-preco/TabelasPrecoListPage'
-import TabelaPrecoFormPage from '@features/tabelas-preco/TabelaPrecoFormPage'
-import GruposTributariosListPage from '@features/tributacao/GruposTributariosListPage'
-import OperacoesFiscaisListPage from '@features/tributacao/OperacoesFiscaisListPage'
-import ConfiguracoesTributariasListPage from '@features/tributacao/ConfiguracoesTributariasListPage'
-import ConfiguracaoTributariaFormPage from '@features/tributacao/ConfiguracaoTributariaFormPage'
-import DepositosListPage from '@features/estoque/DepositosListPage'
-import DepositoFormPage from '@features/estoque/DepositoFormPage'
-import SaldosListPage from '@features/estoque/SaldosListPage'
-import MovimentosListPage from '@features/estoque/MovimentosListPage'
-import TransferenciasListPage from '@features/estoque/TransferenciasListPage'
-import ConfiguracaoEstoquePage from '@features/estoque/ConfiguracaoEstoquePage'
-import InventariosListPage from '@features/estoque/InventariosListPage'
-import InventarioDetailPage from '@features/estoque/InventarioDetailPage'
-import LotesListPage from '@features/estoque/LotesListPage'
-import NumerosSerieListPage from '@features/estoque/NumerosSerieListPage'
-import KitsPage from '@features/estoque/KitsPage'
-import CurvaAbcPage from '@features/estoque/CurvaAbcPage'
-import FichaMovimentacaoPage from '@features/estoque/FichaMovimentacaoPage'
-import UsuariosListPage from '@features/seguranca/UsuariosListPage'
-import UsuarioFormPage from '@features/seguranca/UsuarioFormPage'
-import PapeisListPage from '@features/seguranca/PapeisListPage'
-import PapelFormPage from '@features/seguranca/PapelFormPage'
-import FuncionalidadesListPage from '@features/seguranca/FuncionalidadesListPage'
-import ModulosListPage from '@features/seguranca/ModulosListPage'
-import DocumentosListPage from '@features/ged/DocumentosListPage'
-import DocumentoUploadPage from '@features/ged/DocumentoUploadPage'
-import DocumentoDetailPage from '@features/ged/DocumentoDetailPage'
-import PastasListPage from '@features/ged/PastasListPage'
-import TiposDocumentoListPage from '@features/ged/TiposDocumentoListPage'
-import RequisicoesListPage from '@features/compras/RequisicoesListPage'
-import RequisicaoFormPage from '@features/compras/RequisicaoFormPage'
-import RequisicaoDetailPage from '@features/compras/RequisicaoDetailPage'
-import CotacaoDetailPage from '@features/compras/CotacaoDetailPage'
-import PedidosListPage from '@features/compras/PedidosListPage'
-import PedidoFormPage from '@features/compras/PedidoFormPage'
-import PedidoDetailPage from '@features/compras/PedidoDetailPage'
-import ConfiguracaoComprasPage from '@features/compras/ConfiguracaoComprasPage'
-import RelatorioPedidosCompraPage from '@features/compras/RelatorioPedidosCompraPage'
-import EstoqueValorPage from '@features/bi/EstoqueValorPage'
-import CurvaAbcIndicadorPage from '@features/bi/CurvaAbcIndicadorPage'
-import ComprasFornecedorPage from '@features/bi/ComprasFornecedorPage'
-import EtlExecucaoPage from '@features/bi/EtlExecucaoPage'
-import FaturamentoPage from '@features/bi/FaturamentoPage'
-import VendedoresListPage from '@features/vendas/VendedoresListPage'
-import VendedorFormPage from '@features/vendas/VendedorFormPage'
-import ComissaoPerfisListPage from '@features/vendas/ComissaoPerfisListPage'
-import ComissaoPerfilFormPage from '@features/vendas/ComissaoPerfilFormPage'
-import CondicoesPagamentoListPage from '@features/vendas/CondicoesPagamentoListPage'
-import CondicaoPagamentoFormPage from '@features/vendas/CondicaoPagamentoFormPage'
-import NotasFiscaisTiposPage from '@features/vendas/NotasFiscaisTiposPage'
-import OrcamentosListPage from '@features/vendas/OrcamentosListPage'
-import OrcamentoFormPage from '@features/vendas/OrcamentoFormPage'
-import OrcamentoDetailPage from '@features/vendas/OrcamentoDetailPage'
-import VendasListPage from '@features/vendas/VendasListPage'
-import RelatoriosVendasPage from '@features/vendas/RelatoriosVendasPage'
-import VendaFormPage from '@features/vendas/VendaFormPage'
-import VendaDetailPage from '@features/vendas/VendaDetailPage'
-import ComissoesListPage from '@features/vendas/ComissoesListPage'
-import VendasPdvListPage from '@features/vendas/VendasPdvListPage'
-import NotasFiscaisListPage from '@features/fiscal/NotasFiscaisListPage'
-import NotaFiscalDetailPage from '@features/fiscal/NotaFiscalDetailPage'
-import InutilizacoesNfeListPage from '@features/fiscal/InutilizacoesNfeListPage'
-import CtesListPage from '@features/fiscal/CtesListPage'
-import CteDetailPage from '@features/fiscal/CteDetailPage'
-import MdfesListPage from '@features/fiscal/MdfesListPage'
-import MdfeDetailPage from '@features/fiscal/MdfeDetailPage'
-import NotasServicoListPage from '@features/fiscal/NotasServicoListPage'
-import NotaServicoDetailPage from '@features/fiscal/NotaServicoDetailPage'
-import ListasServicoMunicipalListPage from '@features/fiscal/ListasServicoMunicipalListPage'
-import NotasPeriodoPage from '@features/fiscal/NotasPeriodoPage'
-import OsAberturasListPage from '@features/os/OsAberturasListPage'
-import OsAberturaFormPage from '@features/os/OsAberturaFormPage'
-import OsAberturaDetailPage from '@features/os/OsAberturaDetailPage'
-import OsStatusListPage from '@features/os/OsStatusListPage'
-import OsEquipamentosListPage from '@features/os/OsEquipamentosListPage'
-import RelatorioOsPeriodoPage from '@features/os/RelatorioOsPeriodoPage'
-import OportunidadesKanbanPage from '@features/crm/OportunidadesKanbanPage'
-import OportunidadesListPage from '@features/crm/OportunidadesListPage'
-import OportunidadeFormPage from '@features/crm/OportunidadeFormPage'
-import LeadsListPage from '@features/crm/LeadsListPage'
-import LeadFormPage from '@features/crm/LeadFormPage'
-import EstagiosFunilListPage from '@features/crm/EstagiosFunilListPage'
-import ContasReceberListPage from '@features/financeiro/ContasReceberListPage'
-import ContaReceberFormPage from '@features/financeiro/ContaReceberFormPage'
-import ContaReceberDetailPage from '@features/financeiro/ContaReceberDetailPage'
-import ContasPagarListPage from '@features/financeiro/ContasPagarListPage'
-import ContaPagarFormPage from '@features/financeiro/ContaPagarFormPage'
-import ContaPagarDetailPage from '@features/financeiro/ContaPagarDetailPage'
-import NaturezasFinanceirasListPage from '@features/financeiro/NaturezasFinanceirasListPage'
-import TiposDocumentoFinanceiroListPage from '@features/financeiro/TiposDocumentoFinanceiroListPage'
-import ConfiguracaoFinanceiroPage from '@features/financeiro/ConfiguracaoFinanceiroPage'
-import ContasBancariasListPage from '@features/financeiro/ContasBancariasListPage'
-import ContaBancariaFormPage from '@features/financeiro/ContaBancariaFormPage'
-import MovimentosCaixaBancoListPage from '@features/financeiro/MovimentosCaixaBancoListPage'
-import ChequesEmitidosListPage from '@features/financeiro/ChequesEmitidosListPage'
-import ChequesRecebidosListPage from '@features/financeiro/ChequesRecebidosListPage'
-import TransferenciasBancariasListPage from '@features/financeiro/TransferenciasBancariasListPage'
-import AplicacoesFinanceirasListPage from '@features/financeiro/AplicacoesFinanceirasListPage'
-import PosicaoCaixaPage from '@features/financeiro/PosicaoCaixaPage'
-import FluxoCaixaPage from '@features/financeiro/FluxoCaixaPage'
-import TitulosEmAbertoPage from '@features/financeiro/TitulosEmAbertoPage'
-import ConciliacaoBancariaPage from '@features/financeiro/ConciliacaoBancariaPage'
-import EdiBancarioPage from '@features/financeiro/EdiBancarioPage'
-import PlanoContasListPage from '@features/contabilidade/PlanoContasListPage'
-import CentrosCustoListPage from '@features/contabilidade/CentrosCustoListPage'
-import LancamentosListPage from '@features/contabilidade/LancamentosListPage'
-import LancamentoFormPage from '@features/contabilidade/LancamentoFormPage'
-import LancamentoDetailPage from '@features/contabilidade/LancamentoDetailPage'
-import BalancetePage from '@features/contabilidade/BalancetePage'
-import RazaoPage from '@features/contabilidade/RazaoPage'
-import LojasListPage from '@features/loja-virtual/LojasListPage'
-import CategoriasListPage from '@features/loja-virtual/CategoriasListPage'
-import AtributosCategoriaListPage from '@features/loja-virtual/AtributosCategoriaListPage'
-import ProdutosListPage2 from '@features/loja-virtual/ProdutosListPage'
-import ProdutoLojaFormPage from '@features/loja-virtual/ProdutoLojaFormPage'
-import PedidosListPage2 from '@features/loja-virtual/PedidosListPage'
-import PedidoLojaDetailPage from '@features/loja-virtual/PedidoDetailPage'
-import RegistrosSincronizacaoListPage from '@features/sincronizacao/RegistrosSincronizacaoListPage'
-import LotesSincronizacaoListPage from '@features/sincronizacao/LotesSincronizacaoListPage'
-import ClientesLojaListPage from '@features/sincronizacao/ClientesLojaListPage'
 import { MODULE_NAV } from '@shared/ui/NavConfig'
 import AppLayout from '@app/layout/AppLayout'
 import RequireAuth from './RequireAuth'
 import RequireAuthority from './RequireAuthority'
 import NotFoundPage from './NotFoundPage'
+
+const ClientesListPage = lazy(() => import('@features/clientes/ClientesListPage'))
+const ClienteFormPage = lazy(() => import('@features/clientes/ClienteFormPage'))
+const FornecedoresListPage = lazy(() => import('@features/fornecedores/FornecedoresListPage'))
+const FornecedorFormPage = lazy(() => import('@features/fornecedores/FornecedorFormPage'))
+const TransportadorasListPage = lazy(() => import('@features/transportadoras/TransportadorasListPage'))
+const TransportadoraFormPage = lazy(() => import('@features/transportadoras/TransportadoraFormPage'))
+const ColaboradoresListPage = lazy(() => import('@features/colaboradores/ColaboradoresListPage'))
+const ColaboradorFormPage = lazy(() => import('@features/colaboradores/ColaboradorFormPage'))
+const EmpresasListPage = lazy(() => import('@features/empresas/EmpresasListPage'))
+const EmpresaFormPage = lazy(() => import('@features/empresas/EmpresaFormPage'))
+const ProdutosListPage = lazy(() => import('@features/produtos/ProdutosListPage'))
+const ProdutoFormPage = lazy(() => import('@features/produtos/ProdutoFormPage'))
+const TabelasPrecoListPage = lazy(() => import('@features/tabelas-preco/TabelasPrecoListPage'))
+const TabelaPrecoFormPage = lazy(() => import('@features/tabelas-preco/TabelaPrecoFormPage'))
+const GruposTributariosListPage = lazy(() => import('@features/tributacao/GruposTributariosListPage'))
+const OperacoesFiscaisListPage = lazy(() => import('@features/tributacao/OperacoesFiscaisListPage'))
+const ConfiguracoesTributariasListPage = lazy(() => import('@features/tributacao/ConfiguracoesTributariasListPage'))
+const ConfiguracaoTributariaFormPage = lazy(() => import('@features/tributacao/ConfiguracaoTributariaFormPage'))
+const DepositosListPage = lazy(() => import('@features/estoque/DepositosListPage'))
+const DepositoFormPage = lazy(() => import('@features/estoque/DepositoFormPage'))
+const SaldosListPage = lazy(() => import('@features/estoque/SaldosListPage'))
+const MovimentosListPage = lazy(() => import('@features/estoque/MovimentosListPage'))
+const TransferenciasListPage = lazy(() => import('@features/estoque/TransferenciasListPage'))
+const ConfiguracaoEstoquePage = lazy(() => import('@features/estoque/ConfiguracaoEstoquePage'))
+const InventariosListPage = lazy(() => import('@features/estoque/InventariosListPage'))
+const InventarioDetailPage = lazy(() => import('@features/estoque/InventarioDetailPage'))
+const LotesListPage = lazy(() => import('@features/estoque/LotesListPage'))
+const NumerosSerieListPage = lazy(() => import('@features/estoque/NumerosSerieListPage'))
+const KitsPage = lazy(() => import('@features/estoque/KitsPage'))
+const CurvaAbcPage = lazy(() => import('@features/estoque/CurvaAbcPage'))
+const FichaMovimentacaoPage = lazy(() => import('@features/estoque/FichaMovimentacaoPage'))
+const UsuariosListPage = lazy(() => import('@features/seguranca/UsuariosListPage'))
+const UsuarioFormPage = lazy(() => import('@features/seguranca/UsuarioFormPage'))
+const PapeisListPage = lazy(() => import('@features/seguranca/PapeisListPage'))
+const PapelFormPage = lazy(() => import('@features/seguranca/PapelFormPage'))
+const FuncionalidadesListPage = lazy(() => import('@features/seguranca/FuncionalidadesListPage'))
+const ModulosListPage = lazy(() => import('@features/seguranca/ModulosListPage'))
+const DocumentosListPage = lazy(() => import('@features/ged/DocumentosListPage'))
+const DocumentoUploadPage = lazy(() => import('@features/ged/DocumentoUploadPage'))
+const DocumentoDetailPage = lazy(() => import('@features/ged/DocumentoDetailPage'))
+const PastasListPage = lazy(() => import('@features/ged/PastasListPage'))
+const TiposDocumentoListPage = lazy(() => import('@features/ged/TiposDocumentoListPage'))
+const RequisicoesListPage = lazy(() => import('@features/compras/RequisicoesListPage'))
+const RequisicaoFormPage = lazy(() => import('@features/compras/RequisicaoFormPage'))
+const RequisicaoDetailPage = lazy(() => import('@features/compras/RequisicaoDetailPage'))
+const CotacaoDetailPage = lazy(() => import('@features/compras/CotacaoDetailPage'))
+const PedidosListPage = lazy(() => import('@features/compras/PedidosListPage'))
+const PedidoFormPage = lazy(() => import('@features/compras/PedidoFormPage'))
+const PedidoDetailPage = lazy(() => import('@features/compras/PedidoDetailPage'))
+const ConfiguracaoComprasPage = lazy(() => import('@features/compras/ConfiguracaoComprasPage'))
+const RelatorioPedidosCompraPage = lazy(() => import('@features/compras/RelatorioPedidosCompraPage'))
+const EstoqueValorPage = lazy(() => import('@features/bi/EstoqueValorPage'))
+const CurvaAbcIndicadorPage = lazy(() => import('@features/bi/CurvaAbcIndicadorPage'))
+const ComprasFornecedorPage = lazy(() => import('@features/bi/ComprasFornecedorPage'))
+const EtlExecucaoPage = lazy(() => import('@features/bi/EtlExecucaoPage'))
+const FaturamentoPage = lazy(() => import('@features/bi/FaturamentoPage'))
+const VendedoresListPage = lazy(() => import('@features/vendas/VendedoresListPage'))
+const VendedorFormPage = lazy(() => import('@features/vendas/VendedorFormPage'))
+const ComissaoPerfisListPage = lazy(() => import('@features/vendas/ComissaoPerfisListPage'))
+const ComissaoPerfilFormPage = lazy(() => import('@features/vendas/ComissaoPerfilFormPage'))
+const CondicoesPagamentoListPage = lazy(() => import('@features/vendas/CondicoesPagamentoListPage'))
+const CondicaoPagamentoFormPage = lazy(() => import('@features/vendas/CondicaoPagamentoFormPage'))
+const NotasFiscaisTiposPage = lazy(() => import('@features/vendas/NotasFiscaisTiposPage'))
+const OrcamentosListPage = lazy(() => import('@features/vendas/OrcamentosListPage'))
+const OrcamentoFormPage = lazy(() => import('@features/vendas/OrcamentoFormPage'))
+const OrcamentoDetailPage = lazy(() => import('@features/vendas/OrcamentoDetailPage'))
+const VendasListPage = lazy(() => import('@features/vendas/VendasListPage'))
+const RelatoriosVendasPage = lazy(() => import('@features/vendas/RelatoriosVendasPage'))
+const VendaFormPage = lazy(() => import('@features/vendas/VendaFormPage'))
+const VendaDetailPage = lazy(() => import('@features/vendas/VendaDetailPage'))
+const ComissoesListPage = lazy(() => import('@features/vendas/ComissoesListPage'))
+const VendasPdvListPage = lazy(() => import('@features/vendas/VendasPdvListPage'))
+const NotasFiscaisListPage = lazy(() => import('@features/fiscal/NotasFiscaisListPage'))
+const NotaFiscalDetailPage = lazy(() => import('@features/fiscal/NotaFiscalDetailPage'))
+const InutilizacoesNfeListPage = lazy(() => import('@features/fiscal/InutilizacoesNfeListPage'))
+const CtesListPage = lazy(() => import('@features/fiscal/CtesListPage'))
+const CteDetailPage = lazy(() => import('@features/fiscal/CteDetailPage'))
+const MdfesListPage = lazy(() => import('@features/fiscal/MdfesListPage'))
+const MdfeDetailPage = lazy(() => import('@features/fiscal/MdfeDetailPage'))
+const NotasServicoListPage = lazy(() => import('@features/fiscal/NotasServicoListPage'))
+const NotaServicoDetailPage = lazy(() => import('@features/fiscal/NotaServicoDetailPage'))
+const ListasServicoMunicipalListPage = lazy(() => import('@features/fiscal/ListasServicoMunicipalListPage'))
+const NotasPeriodoPage = lazy(() => import('@features/fiscal/NotasPeriodoPage'))
+const OsAberturasListPage = lazy(() => import('@features/os/OsAberturasListPage'))
+const OsAberturaFormPage = lazy(() => import('@features/os/OsAberturaFormPage'))
+const OsAberturaDetailPage = lazy(() => import('@features/os/OsAberturaDetailPage'))
+const OsStatusListPage = lazy(() => import('@features/os/OsStatusListPage'))
+const OsEquipamentosListPage = lazy(() => import('@features/os/OsEquipamentosListPage'))
+const RelatorioOsPeriodoPage = lazy(() => import('@features/os/RelatorioOsPeriodoPage'))
+const OportunidadesKanbanPage = lazy(() => import('@features/crm/OportunidadesKanbanPage'))
+const OportunidadesListPage = lazy(() => import('@features/crm/OportunidadesListPage'))
+const OportunidadeFormPage = lazy(() => import('@features/crm/OportunidadeFormPage'))
+const LeadsListPage = lazy(() => import('@features/crm/LeadsListPage'))
+const LeadFormPage = lazy(() => import('@features/crm/LeadFormPage'))
+const EstagiosFunilListPage = lazy(() => import('@features/crm/EstagiosFunilListPage'))
+const ContasReceberListPage = lazy(() => import('@features/financeiro/ContasReceberListPage'))
+const ContaReceberFormPage = lazy(() => import('@features/financeiro/ContaReceberFormPage'))
+const ContaReceberDetailPage = lazy(() => import('@features/financeiro/ContaReceberDetailPage'))
+const ContasPagarListPage = lazy(() => import('@features/financeiro/ContasPagarListPage'))
+const ContaPagarFormPage = lazy(() => import('@features/financeiro/ContaPagarFormPage'))
+const ContaPagarDetailPage = lazy(() => import('@features/financeiro/ContaPagarDetailPage'))
+const NaturezasFinanceirasListPage = lazy(() => import('@features/financeiro/NaturezasFinanceirasListPage'))
+const TiposDocumentoFinanceiroListPage = lazy(() => import('@features/financeiro/TiposDocumentoFinanceiroListPage'))
+const ConfiguracaoFinanceiroPage = lazy(() => import('@features/financeiro/ConfiguracaoFinanceiroPage'))
+const ContasBancariasListPage = lazy(() => import('@features/financeiro/ContasBancariasListPage'))
+const ContaBancariaFormPage = lazy(() => import('@features/financeiro/ContaBancariaFormPage'))
+const MovimentosCaixaBancoListPage = lazy(() => import('@features/financeiro/MovimentosCaixaBancoListPage'))
+const ChequesEmitidosListPage = lazy(() => import('@features/financeiro/ChequesEmitidosListPage'))
+const ChequesRecebidosListPage = lazy(() => import('@features/financeiro/ChequesRecebidosListPage'))
+const TransferenciasBancariasListPage = lazy(() => import('@features/financeiro/TransferenciasBancariasListPage'))
+const AplicacoesFinanceirasListPage = lazy(() => import('@features/financeiro/AplicacoesFinanceirasListPage'))
+const PosicaoCaixaPage = lazy(() => import('@features/financeiro/PosicaoCaixaPage'))
+const FluxoCaixaPage = lazy(() => import('@features/financeiro/FluxoCaixaPage'))
+const TitulosEmAbertoPage = lazy(() => import('@features/financeiro/TitulosEmAbertoPage'))
+const ConciliacaoBancariaPage = lazy(() => import('@features/financeiro/ConciliacaoBancariaPage'))
+const EdiBancarioPage = lazy(() => import('@features/financeiro/EdiBancarioPage'))
+const PlanoContasListPage = lazy(() => import('@features/contabilidade/PlanoContasListPage'))
+const CentrosCustoListPage = lazy(() => import('@features/contabilidade/CentrosCustoListPage'))
+const LancamentosListPage = lazy(() => import('@features/contabilidade/LancamentosListPage'))
+const LancamentoFormPage = lazy(() => import('@features/contabilidade/LancamentoFormPage'))
+const LancamentoDetailPage = lazy(() => import('@features/contabilidade/LancamentoDetailPage'))
+const BalancetePage = lazy(() => import('@features/contabilidade/BalancetePage'))
+const RazaoPage = lazy(() => import('@features/contabilidade/RazaoPage'))
+const LojasListPage = lazy(() => import('@features/loja-virtual/LojasListPage'))
+const CategoriasListPage = lazy(() => import('@features/loja-virtual/CategoriasListPage'))
+const AtributosCategoriaListPage = lazy(() => import('@features/loja-virtual/AtributosCategoriaListPage'))
+const ProdutosListPage2 = lazy(() => import('@features/loja-virtual/ProdutosListPage'))
+const ProdutoLojaFormPage = lazy(() => import('@features/loja-virtual/ProdutoLojaFormPage'))
+const PedidosListPage2 = lazy(() => import('@features/loja-virtual/PedidosListPage'))
+const PedidoLojaDetailPage = lazy(() => import('@features/loja-virtual/PedidoDetailPage'))
+const RegistrosSincronizacaoListPage = lazy(() => import('@features/sincronizacao/RegistrosSincronizacaoListPage'))
+const LotesSincronizacaoListPage = lazy(() => import('@features/sincronizacao/LotesSincronizacaoListPage'))
+const ClientesLojaListPage = lazy(() => import('@features/sincronizacao/ClientesLojaListPage'))
+
+
 
 const cadastroBaseNav = MODULE_NAV.find((entry) => entry.key === 'cadastro-base')
 if (!cadastroBaseNav) {

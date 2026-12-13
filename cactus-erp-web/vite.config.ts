@@ -13,6 +13,23 @@ export default defineConfig({
   server: {
     port: 5173,
   },
+  // Vendors grandes separados em chunks próprios (cache de longo prazo entre
+  // deploys: o código da aplicação muda com frequência, o vendor não). Só
+  // agrupamento de node_modules — o split por rota vem do React.lazy no AppRouter.
+  build: {
+    rolldownOptions: {
+      output: {
+        manualChunks(id) {
+          const path = id.replace(/\\/g, "/")
+          if (!path.includes("/node_modules/")) return undefined
+          if (/\/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(path)) return "vendor-react"
+          if (path.includes("/node_modules/@ant-design/icons/")) return "vendor-antd-icons"
+          if (/\/node_modules\/(antd|@ant-design)\//.test(path)) return "vendor-antd"
+          return "vendor"
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: true,
