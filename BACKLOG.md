@@ -1000,6 +1000,12 @@ outros itens deste backlog.
       pessimista da conta bancária no ledger de caixa); baixas parciais simultâneas (6 × R$40 sobre R$100) também
       nunca somam mais que o título. **Não testado**: a conta a pagar (mesmo desenho, não exercitada).
 
+- [x] **`seguranca-service` ganhou o primeiro teste automatizado (2026-12-13)**: `UsuarioIntegrationTest`
+      (Testcontainers; sobe o servidor de autorização inteiro com as migrations V1+ e `ddl-auto=validate`) —
+      senha gravada só como hash BCrypt (e nunca devolvida na resposta), login duplicado → 409, senha curta
+      → 400, sem `SEGURANCA_GERENCIAR` → 403. Serviços ainda sem nenhum teste: `sincronizacao-service`.
+      Pouco cobertos (1 teste): cadastro-base (254 classes), compras, CRM, GED, OS, loja virtual.
+
 ## Operacional / ambiente
 
 - [ ] **Variável de ambiente GLOBAL `DB_PASSWORD` derruba todo serviço do

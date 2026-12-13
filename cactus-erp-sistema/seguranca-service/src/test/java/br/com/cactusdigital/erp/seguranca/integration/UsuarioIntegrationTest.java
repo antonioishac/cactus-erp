@@ -1,0 +1,100 @@
+package br.com.cactusdigital.erp.seguranca.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.mysql.MySQLContainer;
+
+/** Usuários com MySQL real: migrations V1+ e seeds, hash da senha, login único, validação e RBAC. */
+@Testcontainers
+@SpringBootTest
+class UsuarioIntegrationTest {
+
+    private static final String URL = "/api/v1/usuarios";
+
+    @Container
+    static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.0.22");
+
+    @DynamicPropertySource
+    static void propriedades(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
+        registry.add("spring.datasource.username", MYSQL::getUsername);
+        registry.add("spring.datasource.password", MYSQL::getPassword);
+    }
+
+    @Autowired WebApplicationContext contexto;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired PasswordEncoder passwordEncoder;
+    MockMvc mvc;
+
+    @BeforeEach
+    void montarMvc() {
+        mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
+    }
+
+    private static RequestPostProcessor gerente() {
+        return jwt().authorities(new SimpleGrantedAuthority("SEGURANCA_GERENCIAR"));
+    }
+
+    private static String usuario(String login, String senha) {
+        return "{\"login\":\"%s\",\"senha\":\"%s\",\"nome\":\"Teste IT\",\"ativo\":true}".formatted(login, senha);
+    }
+
+    @Test
+    void criaUsuarioGravandoSomenteOHashDaSenha() throws Exception {
+        mvc.perform(post(URL).with(gerente()).contentType(MediaType.APPLICATION_JSON).content(usuario("it.hash", "Senha@12345")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.login").value("it.hash"))
+                .andExpect(jsonPath("$.senha").doesNotExist())
+                .andExpect(jsonPath("$.senhaHash").doesNotExist());
+
+        String hash = jdbc.queryForObject("SELECT senha_hash FROM usuario WHERE login = 'it.hash'", String.class);
+        assertThat(hash).isNotEqualTo("Senha@12345");
+        assertThat(passwordEncoder.matches("Senha@12345", hash)).isTrue();
+        assertThat(passwordEncoder.matches("outra-senha", hash)).isFalse();
+    }
+
+    @Test
+    void loginDuplicadoRetorna409() throws Exception {
+        mvc.perform(post(URL).with(gerente()).contentType(MediaType.APPLICATION_JSON).content(usuario("it.dup", "Senha@12345")))
+                .andExpect(status().isCreated());
+        mvc.perform(post(URL).with(gerente()).contentType(MediaType.APPLICATION_JSON).content(usuario("it.dup", "Senha@12345")))
+                .andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM usuario WHERE login = 'it.dup'", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    void senhaCurtaRetorna400() throws Exception {
+        mvc.perform(post(URL).with(gerente()).contentType(MediaType.APPLICATION_JSON).content(usuario("it.curta", "123")))
+                .andExpect(status().isBadRequest());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM usuario WHERE login = 'it.curta'", Integer.class)).isZero();
+    }
+
+    @Test
+    void semAuthorityRetorna403() throws Exception {
+        mvc.perform(post(URL).with(jwt().authorities(new SimpleGrantedAuthority("SEGURANCA_CONSULTAR")))
+                        .contentType(MediaType.APPLICATION_JSON).content(usuario("it.proibido", "Senha@12345")))
+                .andExpect(status().isForbidden());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM usuario WHERE login = 'it.proibido'", Integer.class)).isZero();
+    }
+}
