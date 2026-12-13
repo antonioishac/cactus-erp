@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useMemo, type ReactNode } from 'react'
 import { ConfigProvider, App as AntApp } from 'antd'
 import ptBR from 'antd/locale/pt_BR'
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -7,7 +7,8 @@ import { authClient } from '@features/auth/authClient'
 import { useAuthStore } from '@features/auth/authStore'
 import { configureHttpAuth } from '@shared/api/httpClients'
 import { queryClient } from '@shared/api/queryClient'
-import { cactusTheme } from '@app/theme/antdTheme'
+import { buildCactusTheme } from '@app/theme/antdTheme'
+import { iniciarTema, useThemeStore } from '@app/theme/themeStore'
 
 /**
  * Composition root: liga o `authStore` ao `oidc-client-ts` (restaura sessão
@@ -17,6 +18,9 @@ import { cactusTheme } from '@app/theme/antdTheme'
  * da árvore (ver main.tsx).
  */
 export default function AppProviders({ children }: { children: ReactNode }) {
+  const temaResolvido = useThemeStore((s) => s.resolved)
+  const cactusTheme = useMemo(() => buildCactusTheme(temaResolvido), [temaResolvido])
+  useEffect(() => iniciarTema(), [])
   const setOidcUserFromLogin = useAuthStore((s) => s.setOidcUserFromLogin)
   const handleUserRenewed = useAuthStore((s) => s.handleUserRenewed)
   const markInitialized = useAuthStore((s) => s.markInitialized)

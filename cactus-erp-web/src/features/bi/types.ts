@@ -1,3 +1,5 @@
+import type { PageResponse } from '@shared/api/pageResponse'
+
 /**
  * Schema de leitura do BI — tudo aqui é snapshot gerado pelo ETL, não
  * calculado em tempo real (ver Javadoc de `IndicadoresController.java`).
@@ -89,6 +91,70 @@ export interface FaturamentoFiltro {
   dataFim: string
   empresaId?: number
   canal?: CanalVenda
+}
+
+export type DimensaoFaturamento = 'por-vendedor' | 'por-produto' | 'por-forma-pagamento'
+
+export const DIMENSAO_FATURAMENTO_LABEL: Record<DimensaoFaturamento, string> = {
+  'por-vendedor': 'Vendedor',
+  'por-produto': 'Produto',
+  'por-forma-pagamento': 'Forma de pagamento',
+}
+
+/** `percentual` é null quando o período anterior é zero (sem base pra percentual). */
+export interface Variacao {
+  absoluta: number
+  percentual: number | null
+}
+
+export interface PeriodoResponse {
+  inicio: string
+  fim: string
+}
+
+/** `valorAnterior`/`variacao` só vêm com `comparar=true`; `quantidadeItens` só faz sentido para produto. */
+export interface FaturamentoDimensaoItemResponse {
+  chave: string
+  nome: string | null
+  quantidadeVendas: number
+  quantidadeItens: number
+  valor: number
+  ticketMedio: number
+  participacaoPercentual: number
+  valorAnterior: number | null
+  variacao: Variacao | null
+}
+
+export interface FaturamentoDimensaoResponse {
+  periodo: PeriodoResponse
+  periodoAnterior: PeriodoResponse | null
+  valorTotal: number
+  valorTotalAnterior: number | null
+  variacaoTotal: Variacao | null
+  itens: PageResponse<FaturamentoDimensaoItemResponse>
+}
+
+export interface FaturamentoDimensaoFiltro {
+  dataInicio: string
+  dataFim: string
+  empresaId?: number
+  canal?: CanalVenda
+  comparar: boolean
+}
+
+export type SentidoVariacao = 'alta' | 'queda' | 'estavel'
+
+export function sentidoVariacao(variacao: Variacao | null): SentidoVariacao {
+  if (!variacao || variacao.absoluta === 0) return 'estavel'
+  return variacao.absoluta > 0 ? 'alta' : 'queda'
+}
+
+/** Ex.: "+12,50%", "-3,00%", "novo" (base zero, percentual nulo) ou "—" sem variação. */
+export function formatarPercentualVariacao(variacao: Variacao | null): string {
+  if (!variacao) return '—'
+  if (variacao.percentual === null) return variacao.absoluta === 0 ? '0,00%' : 'novo'
+  const sinal = variacao.percentual > 0 ? '+' : ''
+  return `${sinal}${variacao.percentual.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`
 }
 
 /** `dataReferencia` nula assume hoje — ver Javadoc de `EtlExecucaoRequest.java`. */

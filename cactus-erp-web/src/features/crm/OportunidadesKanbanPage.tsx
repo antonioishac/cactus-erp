@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { App, Button, Card, Empty, Flex, Skeleton, Tag, Typography } from 'antd'
+import { App, Button, Card, Empty, Flex, Skeleton, Tag, Typography, theme } from 'antd'
 import { PlusOutlined, SwapOutlined } from '@ant-design/icons'
 import { DndContext, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { useAuth } from '@features/auth/useAuth'
@@ -82,6 +82,7 @@ interface ColunaFunilProps {
 
 /** Coluna droppable — `isOver` só dá o destaque visual (fundo mais claro) enquanto um card é arrastado por cima, sem nenhuma lógica de negócio aqui (isso fica no `onDragEnd` da página). */
 function ColunaFunil({ coluna, podeProspectar, onNavegar, onMover }: ColunaFunilProps) {
+  const { token } = theme.useToken()
   const { setNodeRef, isOver } = useDroppable({
     id: `estagio-${coluna.estagioFunilId}`,
     data: { estagioFunilId: coluna.estagioFunilId },
@@ -98,7 +99,7 @@ function ColunaFunil({ coluna, podeProspectar, onNavegar, onMover }: ColunaFunil
           </Flex>
         }
         extra={coluna.valorEstimadoTotal != null ? `R$ ${coluna.valorEstimadoTotal.toFixed(2)}` : undefined}
-        styles={{ body: { minHeight: 200, background: isOver ? '#eaf6da' : '#fafafa', transition: 'background 0.15s' } }}
+        styles={{ body: { minHeight: 200, background: isOver ? token.colorPrimaryBg : token.colorFillQuaternary, transition: 'background 0.15s' } }}
       >
         <Flex vertical gap={8}>
           {coluna.oportunidades.length === 0 && <Text type="secondary">Nenhuma oportunidade neste estágio</Text>}

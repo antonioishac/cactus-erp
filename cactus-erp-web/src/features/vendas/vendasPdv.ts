@@ -119,6 +119,27 @@ export interface VendasPdvFiltro {
   dataInicio: string
   dataFim: string
   pdvCaixaId?: number
+  /** Instalação do PDV — com o terminal, é a chave única (o id do terminal repete entre instalações). */
+  pdvDispositivoId?: string
+}
+
+export interface TerminalPdv {
+  pdvDispositivoId: string
+  pdvCaixaId: number
+  pdvCaixaNome?: string | null
+}
+
+export async function listarTerminaisPdv(empresaId: number): Promise<TerminalPdv[]> {
+  const { data } = await vendasApi.get<TerminalPdv[]>('/api/v1/vendas-pdv/terminais', { params: { empresaId } })
+  return data
+}
+
+export function useTerminaisPdv(empresaId: number | null | undefined) {
+  return useQuery({
+    queryKey: ['vendas-pdv-terminais', empresaId],
+    queryFn: () => listarTerminaisPdv(empresaId as number),
+    enabled: empresaId != null,
+  })
 }
 
 export async function listarVendasPdv(filtro: VendasPdvFiltro, pagina: number, tamanho = 10): Promise<PageResponse<VendaPdv>> {

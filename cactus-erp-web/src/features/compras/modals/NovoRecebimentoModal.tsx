@@ -1,4 +1,4 @@
-import { App, Col, DatePicker, Form, Input, InputNumber, Modal, Row, Select } from 'antd'
+import { App, Col, DatePicker, Form, Input, InputNumber, Modal, Row, Select, theme } from 'antd'
 import dayjs from 'dayjs'
 import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
 import { useCriarRecebimento, useDepositosAtivos, useLotesParaSelecao } from '../queries'
@@ -36,12 +36,13 @@ function LinhaItemRecebimento({
   index: number
   depositos: DepositoResumo[] | undefined
 }) {
+  const { token } = theme.useToken()
   const { data: lotes } = useLotesParaSelecao(item.produtoId)
   return (
     <Row gutter={12} align="middle" style={{ marginBottom: 4 }}>
       <Col span={7}>
         <ProdutoResumoCell produtoId={item.produtoId} />
-        <div style={{ color: 'rgba(0,0,0,0.45)', fontSize: 12 }}>Pendente: {item.quantidadePendente}</div>
+        <div style={{ color: token.colorTextTertiary, fontSize: 12 }}>Pendente: {item.quantidadePendente}</div>
       </Col>
       <Col span={5}>
         <Form.Item

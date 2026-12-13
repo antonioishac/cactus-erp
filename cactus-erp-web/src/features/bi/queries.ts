@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { buscarFaturamento, executarEtl, listarComprasFornecedor, listarCurvaAbc, listarDepositosAtivos, listarEstoqueValor } from './api'
-import type { ComprasFornecedorFiltro, CurvaAbcFiltro, EstoqueValorFiltro, EtlExecucaoRequest, FaturamentoFiltro } from './types'
+import { buscarFaturamento, buscarFaturamentoDimensao, executarEtl, listarComprasFornecedor, listarCurvaAbc, listarDepositosAtivos, listarEstoqueValor } from './api'
+import type { ComprasFornecedorFiltro, CurvaAbcFiltro, DimensaoFaturamento, FaturamentoDimensaoFiltro, EstoqueValorFiltro, EtlExecucaoRequest, FaturamentoFiltro } from './types'
 
 export function useEstoqueValor(filtro: EstoqueValorFiltro, pagina: number, tamanho = 10) {
   return useQuery({
@@ -34,6 +34,14 @@ export function useFaturamento(filtro: FaturamentoFiltro) {
   })
 }
 
+export function useFaturamentoDimensao(dimensao: DimensaoFaturamento, filtro: FaturamentoDimensaoFiltro, pagina: number, tamanho = 10) {
+  return useQuery({
+    queryKey: ['bi-faturamento-dimensao', dimensao, filtro, pagina, tamanho],
+    queryFn: () => buscarFaturamentoDimensao(dimensao, filtro, pagina, tamanho),
+    placeholderData: (dadosAnteriores) => dadosAnteriores,
+  })
+}
+
 /** Invalida os 4 indicadores — o ETL recalcula tudo junto (dimensões antes de fatos, ver `EtlService`). */
 export function useExecutarEtl() {
   const queryClient = useQueryClient()
@@ -44,6 +52,7 @@ export function useExecutarEtl() {
       queryClient.invalidateQueries({ queryKey: ['bi-curva-abc'] })
       queryClient.invalidateQueries({ queryKey: ['bi-compras-fornecedor'] })
       queryClient.invalidateQueries({ queryKey: ['bi-faturamento'] })
+      queryClient.invalidateQueries({ queryKey: ['bi-faturamento-dimensao'] })
     },
   })
 }

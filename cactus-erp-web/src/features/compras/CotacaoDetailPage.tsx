@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { App, Breadcrumb, Button, Card, Descriptions, Flex, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
+import { App, Breadcrumb, Button, Card, Descriptions, Flex, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography, theme } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
@@ -23,6 +23,7 @@ const COR_SITUACAO: Record<string, string> = {
 }
 
 export default function CotacaoDetailPage() {
+  const { token } = theme.useToken()
   const { id } = useParams<{ id: string }>()
   const cotacaoId = Number(id)
   const navigate = useNavigate()
@@ -107,7 +108,7 @@ export default function CotacaoDetailPage() {
 
       {cotacao.fornecedores.length === 0 && (
         <Card>
-          <Flex justify="center" style={{ color: 'rgba(0,0,0,0.45)', padding: 24 }}>
+          <Flex justify="center" style={{ color: token.colorTextTertiary, padding: 24 }}>
             Nenhum fornecedor concorrente adicionado ainda.
           </Flex>
         </Card>

@@ -1,9 +1,15 @@
 import { useMemo, useState } from 'react'
-import { Alert, Card, DatePicker, Descriptions, Flex, InputNumber, Space, Table, Tag, Typography } from 'antd'
+import { Alert, Card, DatePicker, Descriptions, Flex, Select, Space, Table, Tag, Typography } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
-import { ORIGEM_VENDA_PDV_LABEL, TPAG_LABEL, useVendasPdv } from './vendasPdv'
+import {
+  ORIGEM_VENDA_PDV_LABEL,
+  TPAG_LABEL,
+  useTerminaisPdv,
+  useVendasPdv,
+} from './vendasPdv'
+import { dispositivosDistintos, terminaisDoDispositivo } from './terminaisPdv'
 import type { VendaPdv, VendaPdvDevolucao, VendaPdvItem, VendaPdvPagamento, VendasPdvFiltro } from './vendasPdv'
 
 const { Title, Text } = Typography
@@ -18,7 +24,9 @@ export default function VendasPdvListPage() {
   const { empresaAtivaId } = useAuth()
   const [periodo, setPeriodo] = useState<[Dayjs, Dayjs]>([dayjs().startOf('month'), dayjs()])
   const [pdvCaixaId, setPdvCaixaId] = useState<number | null>(null)
+  const [dispositivoId, setDispositivoId] = useState<string | null>(null)
   const [pagina, setPagina] = useState(0)
+  const { data: terminais } = useTerminaisPdv(empresaAtivaId)
 
   const filtro = useMemo<VendasPdvFiltro | null>(
     () =>
@@ -29,8 +37,9 @@ export default function VendasPdvListPage() {
             dataInicio: periodo[0].format('YYYY-MM-DD'),
             dataFim: periodo[1].format('YYYY-MM-DD'),
             pdvCaixaId: pdvCaixaId ?? undefined,
+            pdvDispositivoId: dispositivoId ?? undefined,
           },
-    [empresaAtivaId, periodo, pdvCaixaId],
+    [empresaAtivaId, periodo, pdvCaixaId, dispositivoId],
   )
   const { data, isLoading, isPlaceholderData } = useVendasPdv(filtro, pagina, TAMANHO_PAGINA)
 
@@ -58,13 +67,36 @@ export default function VendasPdvListPage() {
               }
             }}
           />
-          <InputNumber<number>
-            placeholder="Terminal (PDV_CAIXA)"
+          <Select<string>
+            placeholder="Dispositivo"
             style={{ width: 200 }}
-            min={1}
-            value={pdvCaixaId}
+            allowClear
+            value={dispositivoId ?? undefined}
+            options={dispositivosDistintos(terminais ?? []).map((d) => ({ value: d, label: d }))}
             onChange={(v) => {
-              setPdvCaixaId(v ?? null)
+              setDispositivoId(v ?? null)
+              setPdvCaixaId(null)
+              setPagina(0)
+            }}
+          />
+          <Select<string>
+            placeholder="Terminal"
+            style={{ width: 240 }}
+            allowClear
+            value={pdvCaixaId != null && dispositivoId ? `${dispositivoId}|${pdvCaixaId}` : undefined}
+            options={terminaisDoDispositivo(terminais ?? [], dispositivoId).map((t) => ({
+              // valor composto: o id do terminal sozinho repete entre dispositivos
+              value: `${t.pdvDispositivoId}|${t.pdvCaixaId}`,
+              label: `${t.pdvCaixaNome ?? `#${t.pdvCaixaId}`}${dispositivoId ? '' : ` (${t.pdvDispositivoId})`}`,
+            }))}
+            onChange={(v) => {
+              if (v) {
+                const [disp, caixa] = v.split('|')
+                setDispositivoId(disp ?? null)
+                setPdvCaixaId(Number(caixa))
+              } else {
+                setPdvCaixaId(null)
+              }
               setPagina(0)
             }}
           />

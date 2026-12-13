@@ -1,4 +1,4 @@
-import { Empty } from 'antd'
+import { Empty, theme } from 'antd'
 import { LockOutlined } from '@ant-design/icons'
 
 /**
@@ -11,9 +11,10 @@ import { LockOutlined } from '@ant-design/icons'
  * vazio confuso ou um 404 de API.
  */
 export default function AbaBloqueada() {
+  const { token } = theme.useToken()
   return (
     <Empty
-      image={<LockOutlined style={{ fontSize: 40, color: '#bfbfbf' }} />}
+      image={<LockOutlined style={{ fontSize: 40, color: token.colorTextQuaternary }} />}
       description="Salve os dados gerais da empresa primeiro para liberar esta configuração."
       style={{ padding: '48px 0' }}
     />

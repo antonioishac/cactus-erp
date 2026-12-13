@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { App, Button, Card, Flex, Popconfirm, Select, Space, Table, Tooltip, Typography } from 'antd'
+import { App, Button, Card, Flex, Popconfirm, Select, Space, Table, Tag, Tooltip, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
@@ -49,11 +49,25 @@ export default function RegrasContabilizacaoListPage() {
           empresaId: regra.empresaId,
           evento: regra.evento,
           descricao: regra.descricao,
-          contaDebitoId: regra.contaDebitoId,
-          contaCreditoId: regra.contaCreditoId,
-          centroCustoId: regra.centroCustoId,
           historicoModelo: regra.historicoModelo,
           situacao,
+          ...(regra.partidas && regra.partidas.length > 0
+            ? {
+                partidas: [...regra.partidas]
+                  .sort((a, b) => a.ordem - b.ordem)
+                  .map((p) => ({
+                    tipoPartida: p.tipoPartida,
+                    contaId: p.contaId,
+                    centroCustoId: p.centroCustoId,
+                    baseValor: p.baseValor,
+                    percentual: Number(p.percentual),
+                  })),
+              }
+            : {
+                contaDebitoId: regra.contaDebitoId,
+                contaCreditoId: regra.contaCreditoId,
+                centroCustoId: regra.centroCustoId,
+              }),
         },
       })
       message.success(situacao === 'ATIVO' ? 'Regra ativada.' : 'Regra inativada.')
@@ -116,8 +130,19 @@ export default function RegrasContabilizacaoListPage() {
           columns={[
             { title: 'Evento', dataIndex: 'evento', render: (v: keyof typeof EVENTO_CONTABIL_LABEL) => EVENTO_CONTABIL_LABEL[v] ?? v },
             { title: 'Descrição', dataIndex: 'descricao', render: (v) => v || '—' },
-            { title: 'Débito', render: (_, r) => `${r.contaDebitoCodigo} — ${r.contaDebitoNome}` },
-            { title: 'Crédito', render: (_, r) => `${r.contaCreditoCodigo} — ${r.contaCreditoNome}` },
+            {
+              title: 'Débito',
+              render: (_, r) => (r.partidas?.length ? 'Várias partidas' : `${r.contaDebitoCodigo} — ${r.contaDebitoNome}`),
+            },
+            {
+              title: 'Crédito',
+              render: (_, r) => (r.partidas?.length ? 'Várias partidas' : `${r.contaCreditoCodigo} — ${r.contaCreditoNome}`),
+            },
+            {
+              title: 'Partidas',
+              align: 'center',
+              render: (_, r) => (r.partidas?.length ? <Tag color="blue">{r.partidas.length}</Tag> : '2 (par)'),
+            },
             { title: 'Centro de custo', dataIndex: 'centroCustoNome', render: (v) => v || '—' },
             { title: 'Situação', dataIndex: 'situacao', render: (v) => <SituacaoTag situacao={v} /> },
             ...(podeGerenciar

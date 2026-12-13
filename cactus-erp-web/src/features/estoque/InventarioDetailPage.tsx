@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { App, Breadcrumb, Button, Card, Flex, InputNumber, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
+import { App, Breadcrumb, Button, Card, Flex, InputNumber, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography, theme } from 'antd'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
@@ -31,6 +31,7 @@ const COR_SITUACAO: Record<string, string> = {
  * então esconder é responsabilidade desta tela, não do backend.
  */
 export default function InventarioDetailPage() {
+  const { token } = theme.useToken()
   const { id } = useParams<{ id: string }>()
   const inventarioId = Number(id)
   const navigate = useNavigate()
@@ -138,7 +139,7 @@ export default function InventarioDetailPage() {
           </Space>
         </Flex>
 
-        <Flex gap={24} style={{ marginTop: 12, color: 'rgba(0,0,0,0.45)' }}>
+        <Flex gap={24} style={{ marginTop: 12, color: token.colorTextTertiary }}>
           <span>Abertura: {dayjs(inventario.dataAbertura).format('DD/MM/YYYY HH:mm')}</span>
           {inventario.dataFechamento && <span>Fechamento: {dayjs(inventario.dataFechamento).format('DD/MM/YYYY HH:mm')}</span>}
         </Flex>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Alert, App, Button, Flex, Typography } from 'antd'
+import { Alert, App, Button, Flex, Typography, theme } from 'antd'
 import { LoginOutlined } from '@ant-design/icons'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from './useAuth'
@@ -30,6 +30,7 @@ const PILARES = [
 ]
 
 export default function LoginPage() {
+  const { token } = theme.useToken()
   const { message } = App.useApp()
   const { isAuthenticated, initialized, signIn } = useAuth()
   const [entrando, setEntrando] = useState(false)
@@ -149,13 +150,13 @@ export default function LoginPage() {
       </div>
 
       {/* Painel do formulário — mesma classe .login-form-panel do backend. */}
-      <div className="login-form-panel" style={{ background: '#fff' }}>
+      <div className="login-form-panel" style={{ background: token.colorBgContainer }}>
         <div style={{ width: '100%', maxWidth: 340 }}>
           <Flex vertical align="center" gap={4} style={{ marginBottom: 40 }}>
             <img
               src="/cactus-logo.jpg"
               alt="Cactus Digital"
-              style={{ width: 88, height: 88, objectFit: 'contain' }}
+              style={{ width: 88, height: 88, objectFit: 'contain', borderRadius: 12 }}
             />
             <Title level={3} style={{ margin: 0, marginTop: 16 }}>
               Bem-vindo

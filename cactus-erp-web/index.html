@@ -11,6 +11,21 @@
     <meta name="theme-color" content="#262825" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Cactus ERP</title>
+    <script>
+      /* Aplica o tema ANTES do primeiro paint (evita flash claro->escuro).
+         Mesma regra de src/app/theme/themeMode.ts: manter em sincronia. */
+      ;(function () {
+        try {
+          var modo = localStorage.getItem('cactus-erp:theme-mode')
+          if (modo !== 'light' && modo !== 'dark') modo = 'system'
+          var escuro = modo === 'dark' || (modo === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+          var r = document.documentElement
+          r.dataset.theme = escuro ? 'dark' : 'light'
+          r.style.colorScheme = escuro ? 'dark' : 'light'
+          if (escuro) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#141514')
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

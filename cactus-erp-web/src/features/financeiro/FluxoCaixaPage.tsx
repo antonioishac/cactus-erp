@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Card, Flex, Input, Select, Table, Typography } from 'antd'
+import { Card, Flex, Input, Select, Table, Typography, theme } from 'antd'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import ExportarRelatorioButtons from '@shared/ui/ExportarRelatorioButtons'
@@ -13,6 +13,7 @@ const { Title } = Typography
  * intervalo) — não é fluxo realizado, não olha baixas já pagas. Sem persistência, calculado
  * sob demanda a cada consulta. */
 export default function FluxoCaixaPage() {
+  const { token } = theme.useToken()
   const { empresaAtivaId } = useAuth()
   const hoje = dayjs()
   const [dataInicio, setDataInicio] = useState(hoje.startOf('month').format('YYYY-MM-DD'))
@@ -66,13 +67,13 @@ export default function FluxoCaixaPage() {
               title: 'Saldo do período',
               dataIndex: 'saldoPeriodo',
               align: 'right',
-              render: (v: number) => <strong style={{ color: v >= 0 ? '#3f8600' : '#cf1322' }}>R$ {v.toFixed(2)}</strong>,
+              render: (v: number) => <strong style={{ color: v >= 0 ? token.colorSuccess : token.colorError }}>R$ {v.toFixed(2)}</strong>,
             },
             {
               title: 'Saldo acumulado',
               dataIndex: 'saldoAcumulado',
               align: 'right',
-              render: (v: number) => <strong style={{ color: v >= 0 ? '#3f8600' : '#cf1322' }}>R$ {v.toFixed(2)}</strong>,
+              render: (v: number) => <strong style={{ color: v >= 0 ? token.colorSuccess : token.colorError }}>R$ {v.toFixed(2)}</strong>,
             },
           ]}
         />

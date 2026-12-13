@@ -1,4 +1,4 @@
-import { Button, Col, Flex, Form, Input, Modal, Row, Select, Typography, App } from 'antd'
+import { Button, Col, Flex, Form, Input, Modal, Row, Select, Typography, App, theme } from 'antd'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { useAuth } from '@features/auth/useAuth'
 import { useContasReceber, useGerarRemessaBancaria } from '../queries'
@@ -16,6 +16,7 @@ interface GerarRemessaModalProps {
  * endereço do cliente sozinho (ver Javadoc de `ItemRemessaRequest` no backend). Só títulos
  * `ABERTA`/`PARCIAL` podem entrar (validado no backend, 409 se não). */
 export default function GerarRemessaModal({ open, contaBancariaId, onClose, onGerada }: GerarRemessaModalProps) {
+  const { token } = theme.useToken()
   const { message } = App.useApp()
   const [form] = Form.useForm<Omit<GerarRemessaRequest, 'contaBancariaId' | 'empresaId'>>()
   const { empresaAtivaId } = useAuth()
@@ -53,7 +54,7 @@ export default function GerarRemessaModal({ open, contaBancariaId, onClose, onGe
           {(fields, { add, remove }, { errors }) => (
             <Flex vertical gap={12}>
               {fields.map((field) => (
-                <Row gutter={8} key={field.key} align="top" style={{ border: '1px solid #f0f0f0', padding: 8, borderRadius: 4 }}>
+                <Row gutter={8} key={field.key} align="top" style={{ border: `1px solid ${token.colorBorderSecondary}`, padding: 8, borderRadius: 4 }}>
                   <Col span={24}>
                     <Form.Item
                       name={[field.name, 'contaReceberId']}

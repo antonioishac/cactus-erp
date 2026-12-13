@@ -1,23 +1,61 @@
-import type { ThemeConfig } from 'antd'
+import { theme, type ThemeConfig } from 'antd'
 
 /**
  * Paleta derivada da marca Cactus Digital (verde-limão do ícone + carvão escuro
- * do fundo do logo/mockup original). Modo claro apenas nesta entrega — ver
- * CLAUDE.md, "Decisões técnicas travadas", para o porquê do dark mode completo
- * ficar adiado. O Sider escuro é a única superfície "dark" deliberada, e já
+ * do fundo do logo/mockup original). Claro/escuro/sistema via `buildCactusTheme`
+ * (preferência em `themeStore.ts`). O Sider é carvão nos dois modos, e já
  * conversa com a identidade visual da marca.
  */
 export const CACTUS_GREEN = '#8cc63f'
 export const CACTUS_DARK = '#262825'
 
+const baseToken: ThemeConfig['token'] = {
+  colorPrimary: CACTUS_GREEN,
+  colorLink: CACTUS_GREEN,
+  borderRadius: 6,
+  fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+}
+
+/**
+ * Tema do Ant Design por modo resolvido. No escuro usa `darkAlgorithm` + superfícies
+ * neutras levemente esverdeadas (derivadas do carvão da marca); a marca (verde-limão,
+ * Sider carvão) permanece idêntica nos dois modos. Texto sobre botão primário é
+ * carvão (#1a1a1a, ~8:1 sobre o verde), o mesmo usado no item selecionado do menu —
+ * o branco padrão dava ~2,3:1 (reprova WCAG AA).
+ */
+export function buildCactusTheme(resolved: 'light' | 'dark'): ThemeConfig {
+  const dark = resolved === 'dark'
+  return {
+    ...cactusTheme,
+    algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
+    token: {
+      ...baseToken,
+      ...(dark
+        ? {
+            colorBgBase: '#141514',
+            colorBgContainer: '#1b1c1b',
+            colorBgElevated: '#232523',
+            colorBgLayout: '#101110',
+          }
+        : {}),
+    },
+    components: {
+      ...cactusTheme.components,
+      Layout: {
+        ...cactusTheme.components?.Layout,
+        headerBg: dark ? '#1b1c1b' : '#ffffff',
+        bodyBg: dark ? '#101110' : '#f5f6f5',
+      },
+    },
+  }
+}
+
 export const cactusTheme: ThemeConfig = {
-  token: {
-    colorPrimary: CACTUS_GREEN,
-    colorLink: CACTUS_GREEN,
-    borderRadius: 6,
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-  },
+  token: baseToken,
   components: {
+    Button: {
+      primaryColor: '#1a1a1a',
+    },
     Layout: {
       siderBg: CACTUS_DARK,
       headerBg: '#ffffff',

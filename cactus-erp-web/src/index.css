@@ -9,7 +9,19 @@ body,
   margin: 0;
 }
 
+/* Fundo/cor base antes do React montar (sem flash); o ConfigProvider assume depois. */
+:root {
+  --cactus-bg: #f5f6f5;
+  --cactus-fg: rgba(0, 0, 0, 0.88);
+}
+:root[data-theme='dark'] {
+  --cactus-bg: #101110;
+  --cactus-fg: rgba(255, 255, 255, 0.85);
+}
+
 body {
+  background: var(--cactus-bg);
+  color: var(--cactus-fg);
   font-family:
     'Inter',
     -apple-system,

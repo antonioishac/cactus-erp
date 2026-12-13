@@ -186,15 +186,48 @@ export function formatarOrigem(origemTipo: OrigemLancamentoContabil, origemId?: 
   return origemId != null && origemTipo !== 'MANUAL' ? `${rotulo} #${origemId}` : rotulo
 }
 
+export type BaseValorPartida = 'TOTAL' | 'PRINCIPAL' | 'JUROS' | 'MULTA' | 'DESCONTO'
+export const BASE_VALOR_PARTIDA_LABEL: Record<BaseValorPartida, string> = {
+  TOTAL: 'Total',
+  PRINCIPAL: 'Principal',
+  JUROS: 'Juros',
+  MULTA: 'Multa',
+  DESCONTO: 'Desconto',
+}
+
+export interface RegraPartidaRequest {
+  tipoPartida: TipoPartida
+  contaId: number
+  centroCustoId?: number
+  baseValor?: BaseValorPartida
+  percentual?: number
+}
+
+export interface RegraPartidaResponse {
+  id: number
+  ordem: number
+  tipoPartida: TipoPartida
+  contaId: number
+  contaCodigo: string
+  contaNome: string
+  centroCustoId?: number
+  centroCustoNome?: string
+  baseValor: BaseValorPartida
+  percentual: number
+}
+
 export interface RegraContabilizacaoRequest {
   empresaId: number
   evento: EventoContabil
   descricao?: string
-  contaDebitoId: number
-  contaCreditoId: number
+  /** Modo simples: par débito/crédito (exclusivo com `partidas`). */
+  contaDebitoId?: number
+  contaCreditoId?: number
   centroCustoId?: number
   historicoModelo: string
   situacao?: Situacao
+  /** Modo de várias partidas/rateio. */
+  partidas?: RegraPartidaRequest[]
 }
 
 export interface RegraContabilizacaoResponse {
@@ -202,16 +235,17 @@ export interface RegraContabilizacaoResponse {
   empresaId: number
   evento: EventoContabil
   descricao?: string
-  contaDebitoId: number
-  contaDebitoCodigo: string
-  contaDebitoNome: string
-  contaCreditoId: number
-  contaCreditoCodigo: string
-  contaCreditoNome: string
+  contaDebitoId?: number
+  contaDebitoCodigo?: string
+  contaDebitoNome?: string
+  contaCreditoId?: number
+  contaCreditoCodigo?: string
+  contaCreditoNome?: string
   centroCustoId?: number
   centroCustoNome?: string
   historicoModelo: string
   situacao: Situacao
+  partidas?: RegraPartidaResponse[]
 }
 
 export interface RegrasFiltro {

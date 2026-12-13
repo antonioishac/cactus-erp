@@ -10,6 +10,9 @@ import type {
   EstoqueValorFiltro,
   EstoqueValorIndicadorResponse,
   EtlExecucaoRequest,
+  DimensaoFaturamento,
+  FaturamentoDimensaoFiltro,
+  FaturamentoDimensaoResponse,
   FaturamentoFiltro,
   FaturamentoIndicadorResponse,
 } from './types'
@@ -68,6 +71,18 @@ export async function buscarFaturamento(filtro: FaturamentoFiltro): Promise<Fatu
 
 export async function exportarFaturamento(filtro: FaturamentoFiltro, formato: FormatoRelatorio): Promise<void> {
   await baixarArquivo(biApi, `/api/v1/indicadores/faturamento/${formato}`, `faturamento.${formato}`, { ...filtro })
+}
+
+export async function buscarFaturamentoDimensao(
+  dimensao: DimensaoFaturamento,
+  filtro: FaturamentoDimensaoFiltro,
+  pagina: number,
+  tamanho = 10,
+): Promise<FaturamentoDimensaoResponse> {
+  const { data } = await biApi.get<FaturamentoDimensaoResponse>(`/api/v1/indicadores/faturamento/${dimensao}`, {
+    params: { ...filtro, page: pagina, size: tamanho },
+  })
+  return data
 }
 
 // --- ETL ---
