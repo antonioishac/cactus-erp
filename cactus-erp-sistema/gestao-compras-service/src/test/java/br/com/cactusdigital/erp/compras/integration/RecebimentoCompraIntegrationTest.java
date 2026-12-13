@@ -134,4 +134,68 @@ class RecebimentoCompraIntegrationTest {
         assertThat(recebido).as("quantidade recebida do item").isLessThanOrEqualTo(new BigDecimal("10"));
         assertThat(aceitos).as("recebimentos aceitos").isEqualTo(2);
     }
+
+    @Test
+    void cancelamentosSimultaneosAceitamApenasUm() throws Exception {
+        long[] ids = pedidoEnviado();
+        int threads = 5;
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        CountDownLatch largada = new CountDownLatch(1);
+        List<Future<Integer>> respostas = new ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            respostas.add(pool.submit(() -> {
+                largada.await();
+                return mvc.perform(post("/api/v1/pedidos/" + ids[0] + "/cancelar").with(operador())
+                        .contentType(MediaType.APPLICATION_JSON).content("{}")).andReturn().getResponse().getStatus();
+            }));
+        }
+        largada.countDown();
+        int aceitos = 0;
+        for (Future<Integer> r : respostas) {
+            int codigo = r.get();
+            if (codigo == 200) {
+                aceitos++;
+            } else {
+                assertThat(codigo).as("cancelamento rejeitado").isIn(409, 422);
+            }
+        }
+        pool.shutdown();
+        assertThat(aceitos).as("cancelamentos aceitos").isEqualTo(1);
+    }
+
+    @Test
+    void cancelarEReceberEmParaleloNuncaDeixamPedidoCanceladoComRecebimento() throws Exception {
+        for (int rodada = 0; rodada < 3; rodada++) {
+            long[] ids = pedidoEnviado();
+            String corpo = recebimento(ids[0], ids[1], "10");
+            ExecutorService pool = Executors.newFixedThreadPool(2);
+            CountDownLatch largada = new CountDownLatch(1);
+            Future<Integer> receber = pool.submit(() -> {
+                largada.await();
+                return mvc.perform(post("/api/v1/recebimentos").with(operador())
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo)).andReturn().getResponse().getStatus();
+            });
+            Future<Integer> cancelar = pool.submit(() -> {
+                largada.await();
+                return mvc.perform(post("/api/v1/pedidos/" + ids[0] + "/cancelar").with(operador())
+                        .contentType(MediaType.APPLICATION_JSON).content("{}")).andReturn().getResponse().getStatus();
+            });
+            largada.countDown();
+            int codReceber = receber.get();
+            int codCancelar = cancelar.get();
+            pool.shutdown();
+
+            String situacao = jdbc.queryForObject("SELECT situacao FROM pedido_compra WHERE id = ?", String.class, ids[0]);
+            BigDecimal recebido = jdbc.queryForObject(
+                    "SELECT quantidade_recebida FROM pedido_compra_item WHERE id = ?", BigDecimal.class, ids[1]);
+            assertThat(codReceber).isIn(201, 409, 422);
+            assertThat(codCancelar).isIn(200, 409, 422);
+            if ("CANCELADO".equals(situacao)) {
+                assertThat(recebido).as("cancelado não pode ter recebimento").isEqualByComparingTo("0");
+            } else {
+                assertThat(situacao).isEqualTo("RECEBIDO_TOTAL");
+                assertThat(recebido).isEqualByComparingTo("10");
+            }
+        }
+    }
 }
