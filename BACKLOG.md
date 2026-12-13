@@ -1013,6 +1013,14 @@ outros itens deste backlog.
       PDV que reenvia na hora via falha; o controller agora repete uma vez em nova transação e responde 201
       idempotente. `OutboxRelayServiceTest` (5 casos unitários: roteamento por tipo, campos extras de venda/caixa, broker fora do ar mantém RECEBIDO, payload corrompido não trava os demais). Falta testar o pull e os tipos venda/caixa/fiado de ponta a ponta no push.
 
+- [x] **Recebimento de compra sob concorrência verificado (2026-12-13)**: `RecebimentoCompraIntegrationTest`
+      (Testcontainers; estoque/financeiro/contabilidade mockados) — 6 recebimentos simultâneos de 4 sobre um
+      item de 10: o total recebido nunca passa de 10 e no máximo 2 são aceitos, estável em 3 execuções. Achado
+      residual (não corrigido): sem lock explícito no pedido/item, a proteção vem do **deadlock do InnoDB** —
+      as chamadas perdedoras recebem erro 500 (`CannotAcquireLockException`) em vez de um 409/422 limpo.
+      Não corrompe dado; se virar incômodo, travar o `PedidoCompra` com `FOR UPDATE` em `registrar` e
+      responder 422 `RECEBIMENTO_QUANTIDADE_EXCEDE_PEDIDO`.
+
 ## Operacional / ambiente
 
 - [ ] **Variável de ambiente GLOBAL `DB_PASSWORD` derruba todo serviço do

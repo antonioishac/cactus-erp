@@ -1,0 +1,133 @@
+package br.com.cactusdigital.erp.compras.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import br.com.cactusdigital.erp.compras.client.ContabilidadeClient;
+import br.com.cactusdigital.erp.compras.client.EstoqueClient;
+import br.com.cactusdigital.erp.compras.client.FinanceiroClient;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.mysql.MySQLContainer;
+
+/** Recebimento de pedido de compra com MySQL real (estoque/financeiro/contabilidade mockados): nunca receber mais que o pedido. */
+@Testcontainers
+@SpringBootTest
+class RecebimentoCompraIntegrationTest {
+
+    @Container
+    static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.0.22");
+
+    @DynamicPropertySource
+    static void propriedades(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
+        registry.add("spring.datasource.username", MYSQL::getUsername);
+        registry.add("spring.datasource.password", MYSQL::getPassword);
+    }
+
+    @MockitoBean EstoqueClient estoqueClient;
+    @MockitoBean FinanceiroClient financeiroClient;
+    @MockitoBean ContabilidadeClient contabilidadeClient;
+
+    @Autowired WebApplicationContext contexto;
+    @Autowired JdbcTemplate jdbc;
+    MockMvc mvc;
+
+    @BeforeEach
+    void montarMvc() {
+        mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
+    }
+
+    private static RequestPostProcessor operador() {
+        return jwt().jwt(j -> j.claim("usuarioId", 1L)).authorities(
+                new SimpleGrantedAuthority("COMPRAS_GERENCIAR"), new SimpleGrantedAuthority("COMPRAS_RECEBER"),
+                new SimpleGrantedAuthority("COMPRAS_CONSULTAR"));
+    }
+
+    private String enviar(String url, String json) throws Exception {
+        return mvc.perform(post(url).with(operador()).contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().is2xxSuccessful()).andReturn().getResponse().getContentAsString();
+    }
+
+    private static long primeiroId(String json, String regex) {
+        Matcher m = Pattern.compile(regex).matcher(json);
+        assertThat(m.find()).as("id em %s", json).isTrue();
+        return Long.parseLong(m.group(1));
+    }
+
+    /** Pedido avulso ENVIADO com um item de 10 unidades; devolve {pedidoId, itemId}. */
+    private long[] pedidoEnviado() throws Exception {
+        String pedido = enviar("/api/v1/pedidos", """
+                {"empresaId":1,"tipo":"NORMAL","fornecedorId":1,"colaboradorId":1,"origemTipo":"AVULSO"}
+                """);
+        long pedidoId = primeiroId(pedido, "\"id\":(\\d+)");
+        enviar("/api/v1/pedidos/" + pedidoId + "/itens", "{\"produtoId\":1,\"quantidade\":10,\"valorUnitario\":5.00}");
+        long itemId = jdbc.queryForObject("SELECT id FROM pedido_compra_item WHERE pedido_id = ?", Long.class, pedidoId);
+        enviar("/api/v1/pedidos/" + pedidoId + "/enviar", "{}");
+        return new long[] {pedidoId, itemId};
+    }
+
+    private String recebimento(long pedidoId, long itemId, String quantidade) {
+        return """
+                {"pedidoId":%d,"dataRecebimento":"2026-12-10","itens":[{"pedidoCompraItemId":%d,"quantidadeRecebida":%s,"depositoId":1}]}
+                """.formatted(pedidoId, itemId, quantidade);
+    }
+
+    @Test
+    void recebimentosSimultaneosNuncaSomamMaisQueOPedido() throws Exception {
+        long[] ids = pedidoEnviado();
+        String corpo = recebimento(ids[0], ids[1], "4");
+
+        int threads = 6;
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        CountDownLatch largada = new CountDownLatch(1);
+        List<Future<Integer>> respostas = new ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            respostas.add(pool.submit(() -> {
+                largada.await();
+                return mvc.perform(post("/api/v1/recebimentos").with(operador())
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo)).andReturn().getResponse().getStatus();
+            }));
+        }
+        largada.countDown();
+        int aceitos = 0;
+        for (Future<Integer> r : respostas) {
+            if (r.get() == 201) {
+                aceitos++;
+            }
+        }
+        pool.shutdown();
+
+        BigDecimal recebido = jdbc.queryForObject(
+                "SELECT quantidade_recebida FROM pedido_compra_item WHERE id = ?", BigDecimal.class, ids[1]);
+        // 10 unidades pedidas, recebimentos de 4: só cabem 2 (8); o terceiro excederia o pedido.
+        assertThat(recebido).as("quantidade recebida do item").isLessThanOrEqualTo(new BigDecimal("10"));
+        assertThat(aceitos).as("recebimentos aceitos").isLessThanOrEqualTo(2);
+    }
+}
