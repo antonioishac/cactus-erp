@@ -275,11 +275,28 @@ passada a passada, no `CLAUDE.md` raiz — não repetido aqui, só o resultado):
 4. cd cactus-erp-web && npm install && npm run dev                     (porta 5173)
 ```
 
-Os outros 4 serviços de negócio (`controle-estoque-service`,
-`gestao-compras-service`, `gestao-documentos-service`,
-`business-intelligence-service`) **não são necessários** nesta entrega — nenhuma
-tela ainda chama essas origens (`.env.example` já deixa as URLs comentadas,
-prontas pra quando os módulos ganharem telas reais).
+**Serviços necessários dependem da tela** (portas e dependências lidas dos
+`application.yml` em 2026-12-13; `seguranca` 8082 e `cadastro-base` 8081 são
+sempre necessários — todo serviço valida o JWT do seguranca):
+
+| Serviço | Porta | Chama também |
+|---|---|---|
+| controle-estoque | 8083 | cadastro-base |
+| gestao-compras | 8084 | cadastro-base, estoque, financeiro, contabilidade |
+| gestao-documentos | 8085 | — |
+| business-intelligence | 8086 | cadastro-base, estoque |
+| sincronizacao | 8087 | cadastro-base, estoque |
+| vendas | 8088 | cadastro-base, estoque, financeiro, contabilidade |
+| fiscal | 8089 | cadastro-base, vendas, os, loja-virtual |
+| os | 8090 | cadastro-base |
+| crm | 8091 | cadastro-base |
+| loja-virtual | 8092 | — |
+| financeiro | 8093 | cadastro-base, contabilidade |
+| contabilidade | 8094 | — |
+
+Ex.: confirmar uma venda exige seguranca + cadastro-base + estoque + financeiro
++ contabilidade + vendas; sem o financeiro a confirmação falha com 502
+(`VENDAS_FALHA_INTEGRACAO_FINANCEIRO`).
 
 URLs de API configuradas via `VITE_SEGURANCA_API_URL`/`VITE_CADASTRO_BASE_API_URL`
 (`.env.development`, cópia de `.env.example` — sem segredo, só localhost, pode

@@ -1103,7 +1103,7 @@ outros itens deste backlog.
       da sessão foram reiniciados e revalidados com smoke test funcional real
       (login + 1 endpoint de cada serviço com dado real, não só
       `/v3/api-docs`) — todos 200.
-- [ ] **`vendas-service.confirmar` agora depende de `financeiro-service` (porta
+- [x] **(documentado 2026-12-13: tabela de serviços/portas/dependências em `cactus-erp-web/CLAUDE.md`)** `vendas-service.confirmar` agora depende de `financeiro-service` (porta
       8093) estar de pé** — achado ao vivo na Entrega 15 (`cactus-erp-web`,
       2026-09-06): `POST /vendas/{id}/confirmar` chama
       `POST /contas-receber/gerar-de-venda` (integração fechada em
