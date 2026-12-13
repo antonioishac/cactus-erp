@@ -1130,4 +1130,3 @@ outros itens deste backlog.
 - [ ] Atualização da tabela oficial de cClassTrib: rodar `cadastro-base-service/ferramentas/gerar_catalogo_ibs_cbs.py` e gerar migration de delta.
 - [ ] SPED (EFD) com IBS/CBS.
 - [ ] Emissão contra ACBr/SEFAZ reais (mesmo bloqueio de certificado de toda a emissão).
-

@@ -118,7 +118,8 @@ public class OsAberturaService {
 
     @Transactional
     public OsAberturaResponse aprovarOrcamento(Long id) {
-        OsAbertura osAbertura = buscarEntidade(id);
+        OsAbertura osAbertura = repository.buscarParaAtualizar(id)
+                .orElseThrow(() -> NotFoundException.of("Ordem de serviço", id));
         if (osAbertura.isOrcamentoAprovado()) {
             throw new ConflictException(OsErrorCode.ORCAMENTO_JA_APROVADO);
         }
