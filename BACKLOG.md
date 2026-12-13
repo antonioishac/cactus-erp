@@ -1052,6 +1052,15 @@ outros itens deste backlog.
       cancelamento e renegociação; teste: 1 renegociação aceita, 2 parcelas. A conta a pagar recebeu o mesmo
       lock mas **não tem teste próprio** (só a conta a receber foi exercitada).
 
+- [ ] **RISCO ALTO, não corrigido nem testado (2026-12-13): `fiscal-service.gerarDeVenda` — duas chamadas
+      simultâneas para a mesma venda podem gerar duas NF-e (e queimar dois números).** A migration V12 trocou o
+      índice único `uk_nota_fiscal_venda` por checagem em código (`existsByVendaIdAndSituacaoNotIn`) para permitir
+      nova nota depois de cancelada/rejeitada; check-then-act sem lock não protege a corrida. Mesmo desenho em
+      CT-e e NFS-e (`de-os`). Correção proposta: coluna gerada `venda_ativa_id = IF(situacao IN ('CANCELADA',
+      'REJEITADA'), NULL, venda_id)` com índice único (MySQL 8 aceita vários NULL) + retry do controller em
+      `DataIntegrityViolationException`; o teste exige mockar `VendaClient`/`CadastroClient` (vários DTOs) e
+      não foi feito. Vendas PDV já são protegidas por UNIQUE (`uk_venda_pdv_registro`/`uk_venda_pdv_origem`).
+
 ## Operacional / ambiente
 
 - [ ] **Variável de ambiente GLOBAL `DB_PASSWORD` derruba todo serviço do
