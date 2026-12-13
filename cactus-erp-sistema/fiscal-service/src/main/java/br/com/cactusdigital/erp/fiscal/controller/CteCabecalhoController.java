@@ -63,7 +63,12 @@ public class CteCabecalhoController {
     @PostMapping("/de-venda/{vendaId}")
     @PreAuthorize("hasAuthority('FISCAL_EMITIR')")
     public ResponseEntity<CteCabecalhoResponse> gerarDeVenda(@PathVariable Long vendaId, @Valid @RequestBody GerarCteDeVendaRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.gerarDeVenda(vendaId, request));
+        try {
+            return ResponseEntity.status(HttpStatus.CREATED).body(service.gerarDeVenda(vendaId, request));
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            // Corrida: o UNIQUE barrou o segundo INSERT; repetir faz a checagem existsBy devolver o 409 de negócio.
+            return ResponseEntity.status(HttpStatus.CREATED).body(service.gerarDeVenda(vendaId, request));
+        }
     }
 
     @Operation(summary = "Emitir o CT-e via ACBr Monitor",

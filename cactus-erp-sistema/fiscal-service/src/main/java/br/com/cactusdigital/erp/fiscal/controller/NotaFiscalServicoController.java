@@ -63,7 +63,12 @@ public class NotaFiscalServicoController {
     @PostMapping("/de-os/{osAberturaId}")
     @PreAuthorize("hasAuthority('FISCAL_EMITIR')")
     public ResponseEntity<NotaFiscalServicoResponse> gerarDeOs(@PathVariable Long osAberturaId, @Valid @RequestBody GerarNotaServicoRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.gerarDeOs(osAberturaId, request));
+        try {
+            return ResponseEntity.status(HttpStatus.CREATED).body(service.gerarDeOs(osAberturaId, request));
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            // Corrida: o UNIQUE barrou o segundo INSERT; repetir faz a checagem existsBy devolver o 409 de negócio.
+            return ResponseEntity.status(HttpStatus.CREATED).body(service.gerarDeOs(osAberturaId, request));
+        }
     }
 
     @Operation(summary = "Emitir a nota de serviço via ACBr Monitor",

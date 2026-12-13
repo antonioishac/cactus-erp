@@ -1056,8 +1056,8 @@ outros itens deste backlog.
       gerada `venda_ativa_id` (NULL quando CANCELADA/REJEITADA) com índice único `uk_nota_fiscal_venda_ativa`; o
       controller repete uma vez em `DataIntegrityViolationException` e a checagem `existsBy...` devolve o 409.
       `NotaFiscalUnicaPorVendaIntegrationTest` (MySQL real) prova o índice no banco; a corrida HTTP completa não
-      foi testada (exigiria mockar `VendaClient`/`CadastroClient`). CT-e mantém UNIQUE por venda; NFS-e (`de-os`)
-      ainda não verificada.
+      foi testada (exigiria mockar `VendaClient`/`CadastroClient`). CT-e e NFS-e (`de-os`) já tinham UNIQUE no banco e
+      ganharam o mesmo retry no controller (compila; sem teste HTTP).
 
 ## Operacional / ambiente
 
