@@ -64,6 +64,7 @@ public class EtlService {
     private final CurvaAbcSnapshotRepository curvaAbcSnapshotRepository;
     private final ComprasFornecedorResumoRepository comprasFornecedorResumoRepository;
     private final FaturamentoDiarioRepository faturamentoDiarioRepository;
+    private final FaturamentoDimensaoEtlService faturamentoDimensaoEtlService;
 
     @Value("${cactus.bi.faturamento.janela-dias:35}")
     private int janelaDiasFaturamento;
@@ -82,7 +83,9 @@ public class EtlService {
         gerarEstoqueValorSnapshot(dataReferencia);
         gerarCurvaAbcSnapshot(dataReferencia);
         gerarComprasFornecedorResumo(YearMonth.from(dataReferencia));
-        gerarFaturamentoDiario(dataReferencia.minusDays(janelaDiasFaturamento - 1L), dataReferencia);
+        LocalDate inicioJanela = dataReferencia.minusDays(janelaDiasFaturamento - 1L);
+        gerarFaturamentoDiario(inicioJanela, dataReferencia);
+        faturamentoDimensaoEtlService.gerar(inicioJanela, dataReferencia);
         log.info("ETL do BI concluído pra dataReferencia={}", dataReferencia);
     }
 

@@ -6,7 +6,7 @@
   mais campos — equipamentos/itens/evolucoes entre eles, List<> aninhadas — que não
   entram aqui de propósito, mesmo critério de clientes-cadastro.jrxml no
   cadastro-base-service). osStatusNome já vem resolvido (join local dentro do próprio
-  os-service, não cross-serviço); clienteId fica só como "#id" (sem lookup cross-serviço,
+  os-service, não cross-serviço); clienteNome vem do cadastro-base (fallback "#id"; sem lookup cross-serviço antes,
   mesma limitação já registrada nos outros relatórios do monorepo).
   Paisagem: 8 colunas não cabem em retrato com fonte legível.
 -->
@@ -31,6 +31,7 @@
     <field name="dataPrevisao" class="java.util.Date"/>
     <field name="dataFim" class="java.util.Date"/>
     <field name="clienteId" class="java.lang.Long"/>
+    <field name="clienteNome" class="java.lang.String"/>
     <field name="orcamentoAprovado" class="java.lang.Boolean"/>
     <field name="valorTotal" class="java.math.BigDecimal"/>
 
@@ -154,7 +155,7 @@
                 <reportElement x="435" y="0" width="70" height="16"/>
                 <box><pen lineWidth="0.25" lineColor="#CCCCCC"/></box>
                 <textElement textAlignment="Center" verticalAlignment="Middle"><font size="9"/></textElement>
-                <textFieldExpression><![CDATA["#" + $F{clienteId}]]></textFieldExpression>
+                <textFieldExpression><![CDATA[$F{clienteNome}]]></textFieldExpression>
             </textField>
             <textField>
                 <reportElement x="505" y="0" width="90" height="16"/>

@@ -6,7 +6,8 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import { useLancamentos } from './queries'
-import { ORIGEM_LANCAMENTO_LABEL, SITUACAO_LANCAMENTO_LABEL } from './types'
+import { SITUACAO_LANCAMENTO_LABEL, formatarOrigem } from './types'
+import type { OrigemLancamentoContabil } from './types'
 import type { LancamentoContabilResponse } from './types'
 
 const { Title } = Typography
@@ -83,8 +84,9 @@ export default function LancamentosListPage() {
             { title: 'Nº documento', dataIndex: 'numeroDocumento', render: (v) => v || '—' },
             {
               title: 'Origem',
-              dataIndex: 'origemTipo',
-              render: (v: keyof typeof ORIGEM_LANCAMENTO_LABEL) => ORIGEM_LANCAMENTO_LABEL[v],
+              key: 'origem',
+              render: (_: unknown, l: { origemTipo: OrigemLancamentoContabil; origemId?: number }) =>
+                formatarOrigem(l.origemTipo, l.origemId),
             },
             {
               title: 'Situação',

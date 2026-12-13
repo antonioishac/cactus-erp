@@ -128,6 +128,7 @@ const TitulosEmAbertoPage = lazy(() => import('@features/financeiro/TitulosEmAbe
 const ConciliacaoBancariaPage = lazy(() => import('@features/financeiro/ConciliacaoBancariaPage'))
 const EdiBancarioPage = lazy(() => import('@features/financeiro/EdiBancarioPage'))
 const PlanoContasListPage = lazy(() => import('@features/contabilidade/PlanoContasListPage'))
+const RegrasContabilizacaoListPage = lazy(() => import('@features/contabilidade/RegrasContabilizacaoListPage'))
 const CentrosCustoListPage = lazy(() => import('@features/contabilidade/CentrosCustoListPage'))
 const LancamentosListPage = lazy(() => import('@features/contabilidade/LancamentosListPage'))
 const LancamentoFormPage = lazy(() => import('@features/contabilidade/LancamentoFormPage'))
@@ -515,6 +516,7 @@ const router = createBrowserRouter([
           { index: true, element: <Navigate to="plano-contas" replace /> },
           { path: 'plano-contas', element: <PlanoContasListPage /> },
           { path: 'centros-custo', element: <CentrosCustoListPage /> },
+          { path: 'regras', element: <RegrasContabilizacaoListPage /> },
           { path: 'lancamentos', element: <LancamentosListPage /> },
           { path: 'lancamentos/novo', element: <LancamentoFormPage /> },
           { path: 'lancamentos/:id', element: <LancamentoDetailPage /> },

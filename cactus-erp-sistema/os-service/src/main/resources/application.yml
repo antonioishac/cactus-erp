@@ -36,6 +36,24 @@ spring:
           # seguranca-service. jwk-set-uri (não issuer-uri) de propósito: não acopla
           # ordem de subida dos serviços.
           jwk-set-uri: ${CACTUS_SEGURANCA_JWK_SET_URI:http://localhost:8082/oauth2/jwks}
+      client:
+        # Cliente OAuth2 (Client Credentials, somente leitura) do cadastro-base-service: nome de
+        # cliente em lote só pros relatórios exportados (PDF/Excel).
+        registration:
+          cadastro-base-service:
+            provider: seguranca-service
+            client-id: os-service
+            client-secret: ${CACTUS_SERVICE_CLIENT_SECRET:cactus-service-secret-local-dev}
+            authorization-grant-type: client_credentials
+            scope: internal
+        provider:
+          seguranca-service:
+            token-uri: ${CACTUS_SEGURANCA_TOKEN_URI:http://localhost:8082/oauth2/token}
+
+cactus:
+  clients:
+    cadastro-base-service:
+      base-url: ${CACTUS_CADASTRO_BASE_URL:http://localhost:8081}
 
 springdoc:
   swagger-ui:

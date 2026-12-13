@@ -4,7 +4,7 @@
   raiz — formato clássico do JasperReports 6.x, compatível com Jaspersoft Studio).
   Campos ($F{...}) = um subconjunto dos componentes de OportunidadeResponse.
   estagioFunilNome já vem resolvido (join local dentro do próprio crm-service, não
-  cross-serviço); clienteId fica só como "#id" (sem lookup cross-serviço, mesma
+  cross-serviço); clienteNome vem do cadastro-base (fallback "#id"; antes sem lookup cross-serviço, mesma
   limitação já registrada nos outros relatórios do monorepo). situacao (enum) chega
   como String (Enum->name() genérico).
   Paisagem: 7 colunas não cabem em retrato com fonte legível.
@@ -25,6 +25,7 @@
     <field name="estagioFunilNome" class="java.lang.String"/>
     <field name="nome" class="java.lang.String"/>
     <field name="clienteId" class="java.lang.Long"/>
+    <field name="clienteNome" class="java.lang.String"/>
     <field name="valorEstimado" class="java.math.BigDecimal"/>
     <field name="probabilidadePercentual" class="java.math.BigDecimal"/>
     <!-- Convertido de java.time.LocalDate pra java.util.Date pelo ReportEngine. -->
@@ -127,7 +128,7 @@
                 <reportElement x="350" y="0" width="65" height="16"/>
                 <box><pen lineWidth="0.25" lineColor="#CCCCCC"/></box>
                 <textElement textAlignment="Center" verticalAlignment="Middle"><font size="9"/></textElement>
-                <textFieldExpression><![CDATA[$F{clienteId} != null ? ("#" + $F{clienteId}) : null]]></textFieldExpression>
+                <textFieldExpression><![CDATA[$F{clienteNome}]]></textFieldExpression>
             </textField>
             <textField pattern="#,##0.00" isBlankWhenNull="true">
                 <reportElement x="415" y="0" width="100" height="16"/>

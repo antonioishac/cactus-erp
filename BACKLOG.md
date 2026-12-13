@@ -401,8 +401,18 @@ outros itens deste backlog.
             PDV, com filtro de canal (ver `FASE6_SINCRONIZACAO_PDV.md`, seção 14).
       - [x] ~~KPIs de venda no BI~~ — feito (2026-10-25): faturamento diário e
             ticket médio por empresa × canal (B2B + PDV), tela BI > Faturamento.
-      - [ ] BI de vendas: faturamento por vendedor/produto/forma de pagamento e
-            comparativo com período anterior ainda não existem no BI.
+      - [x] ~~BI de vendas por dimensão~~ — feito (2026-12-13): faturamento por
+            vendedor/produto/forma de pagamento e comparativo com período anterior
+            (`/api/v1/indicadores/faturamento/*`, migration V3 `faturamento_dimensao_diario`;
+            endpoints validados ao vivo, 200). Falta tela no frontend e rodar o ETL
+            com dados reais.
+      - [x] ~~Estorno contábil~~ — feito (2026-12-13): `POST /api/v1/contabilizacao/eventos/estorno`
+            (idempotente) + hook no estorno de baixa (receber/pagar) e no cancelamento de
+            venda; validado ao vivo (baixa #38 → lançamento inverso balanceado, reenvio
+            devolve o mesmo). Hook de venda fica inerte enquanto `cancelar` só vale em RASCUNHO.
+      - [ ] Relatório de OS: filtro de cabeçalho ainda sai `Empresa: #id` (resolver nome
+            via `NomeResolver`); idem `pessoaId` (financeiro), `empresaId` (BI/loja virtual)
+            e `depositoId`.
       - [x] ~~Cancelamento de venda do PDV já sincronizada~~ — feito (2026-10-25):
             cancelamento de venda finalizada no PDV (com evento de cancelamento da
             NFC-e) + tipo `CANCELAMENTO_VENDA_PDV` no ERP (ver

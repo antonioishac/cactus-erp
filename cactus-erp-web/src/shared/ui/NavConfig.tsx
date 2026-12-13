@@ -606,6 +606,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['CONTABIL_CONSULTAR'],
       },
       {
+        key: 'contabilidade-regras',
+        label: 'Regras de Contabilização',
+        path: '/contabilidade/regras',
+        requiredAuthorities: ['CONTABIL_CONSULTAR'],
+      },
+      {
         key: 'contabilidade-lancamentos',
         label: 'Lançamentos Contábeis',
         path: '/contabilidade/lancamentos',

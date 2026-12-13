@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
  */
 public enum BiErrorCode implements ErrorCode {
 
+    PERIODO_INVALIDO("Período inválido: a data final deve ser igual ou posterior à inicial", HttpStatus.BAD_REQUEST),
     FALHA_LEITURA_FONTE("Falha ao ler dados de uma fonte durante o ETL", HttpStatus.BAD_GATEWAY),
     FALHA_INTEGRACAO_ESTOQUE("Falha ao buscar curva ABC no controle-estoque-service", HttpStatus.BAD_GATEWAY);
 

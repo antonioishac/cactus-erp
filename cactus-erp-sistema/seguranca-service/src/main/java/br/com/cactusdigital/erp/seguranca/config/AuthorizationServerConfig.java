@@ -74,6 +74,9 @@ public class AuthorizationServerConfig {
             "vendas-service", List.of("ESTOQUE_MOVIMENTAR", "ESTOQUE_CONSULTAR", "FINANCEIRO_LANCAR", "CONTABIL_LANCAR",
                     // somente leitura: nomes em lote pros relatórios exportados (PDF/Excel)
                     "CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_CLIENTE_CONSULTAR", "CADASTRO_COLABORADOR_CONSULTAR"),
+            // os-service e crm-service: só nome de cliente (somente leitura) nos relatórios exportados
+            "os-service", List.of("CADASTRO_CLIENTE_CONSULTAR"),
+            "crm-service", List.of("CADASTRO_CLIENTE_CONSULTAR"),
             // fiscal-service (Fase 8) compõe NF-e a partir de uma Venda: lê venda
             // (vendas-service) e cliente/produto/empresa/transportadora (cadastro-base),
             // e ESCREVE em CADASTRO_EMPRESA_EDITAR só pra reservar/incrementar o próximo

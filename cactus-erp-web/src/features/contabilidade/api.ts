@@ -12,6 +12,9 @@ import type {
   PlanoContaRequest,
   PlanoContaResponse,
   RazaoItemResponse,
+  RegraContabilizacaoRequest,
+  RegraContabilizacaoResponse,
+  RegrasFiltro,
 } from './types'
 
 const BASE = '/api/v1'
@@ -122,6 +125,41 @@ export async function estornarLancamento(
     request,
   )
   return data
+}
+
+// --- Regras de Contabilização ---
+
+export async function listarRegras(
+  empresaId: number,
+  filtro: RegrasFiltro,
+  pagina: number,
+  tamanhoPagina: number,
+): Promise<PageResponse<RegraContabilizacaoResponse>> {
+  const { data } = await contabilidadeApi.get<PageResponse<RegraContabilizacaoResponse>>(
+    `${BASE}/regras-contabilizacao`,
+    { params: { empresaId, ...filtro, page: pagina, size: tamanhoPagina, sort: 'evento,asc' } },
+  )
+  return data
+}
+
+export async function criarRegra(request: RegraContabilizacaoRequest): Promise<RegraContabilizacaoResponse> {
+  const { data } = await contabilidadeApi.post<RegraContabilizacaoResponse>(`${BASE}/regras-contabilizacao`, request)
+  return data
+}
+
+export async function atualizarRegra(
+  id: number,
+  request: RegraContabilizacaoRequest,
+): Promise<RegraContabilizacaoResponse> {
+  const { data } = await contabilidadeApi.put<RegraContabilizacaoResponse>(
+    `${BASE}/regras-contabilizacao/${id}`,
+    request,
+  )
+  return data
+}
+
+export async function excluirRegra(id: number): Promise<void> {
+  await contabilidadeApi.delete(`${BASE}/regras-contabilizacao/${id}`)
 }
 
 // --- Relatórios ---

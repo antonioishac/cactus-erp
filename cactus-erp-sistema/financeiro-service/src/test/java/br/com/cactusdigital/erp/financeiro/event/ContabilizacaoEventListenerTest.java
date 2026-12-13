@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.doThrow;
 
 import br.com.cactusdigital.erp.financeiro.client.ContabilidadeClient;
+import br.com.cactusdigital.erp.financeiro.client.EstornarEventoClientRequest;
 import br.com.cactusdigital.erp.financeiro.client.ContabilizarEventoClientRequest;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -48,5 +49,25 @@ class ContabilizacaoEventListenerTest {
         RestClient restClient = RestClient.builder().baseUrl("http://localhost:1").build();
         new ContabilidadeClient(restClient).contabilizar(new ContabilizarEventoClientRequest(
                 1L, "VENDA_FATURADA", 1L, BigDecimal.ONE, LocalDate.now(), null));
+    }
+
+    @Test
+    void disparaEstornoComEventoOrigemEMotivo() {
+        listener.aoSolicitarEstorno(new EstornoContabilSolicitadoEvent(7L, "CONTA_RECEBER_BAIXADA", 55L, "Baixa estornada"));
+
+        verify(client).estornar(new EstornarEventoClientRequest(7L, "CONTA_RECEBER_BAIXADA", 55L, "Baixa estornada"));
+    }
+
+    @Test
+    void falhaNoEstornoNaoPropaga() {
+        doThrow(new IllegalStateException("fora do ar")).when(client).estornar(any());
+
+        listener.aoSolicitarEstorno(new EstornoContabilSolicitadoEvent(7L, "CONTA_RECEBER_BAIXADA", 55L, "x"));
+    }
+
+    @Test
+    void clientEngoleErroDeTransporteNoEstorno() {
+        RestClient restClient = RestClient.builder().baseUrl("http://localhost:1").build();
+        new ContabilidadeClient(restClient).estornar(new EstornarEventoClientRequest(1L, "VENDA_FATURADA", 1L, "x"));
     }
 }

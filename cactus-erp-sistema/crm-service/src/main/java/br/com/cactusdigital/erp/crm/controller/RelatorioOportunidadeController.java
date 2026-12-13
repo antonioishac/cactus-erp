@@ -6,6 +6,7 @@ import br.com.cactusdigital.erp.common.report.ReportHttpSupport;
 import br.com.cactusdigital.erp.crm.dto.OportunidadeResponse;
 import br.com.cactusdigital.erp.crm.entity.SituacaoOportunidade;
 import br.com.cactusdigital.erp.crm.service.RelatorioOportunidadeService;
+import br.com.cactusdigital.erp.crm.service.RelatorioOportunidadeNomesService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -37,6 +38,7 @@ public class RelatorioOportunidadeController {
 
     private final RelatorioOportunidadeService service;
     private final ReportEngine reportEngine;
+    private final RelatorioOportunidadeNomesService nomesService;
 
     @Operation(summary = "Funil de oportunidades", description = "Situação default ABERTA (o pipeline em si) — informe explicitamente pra ver histórico de GANHA/PERDIDA")
     @ApiResponse(responseCode = "200", description = "Oportunidades do funil, ordenadas por estágio")
@@ -67,7 +69,7 @@ public class RelatorioOportunidadeController {
         Map<String, Object> parametros = new HashMap<>();
         parametros.put("P_FILTRO", "Situação: " + (situacao != null ? situacao.name() : "ABERTA (padrão)"));
         parametros.put("P_DATA_GERACAO", dataGeracao());
-        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/funil-oportunidades.jrxml", dados, parametros, formato);
+        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/funil-oportunidades.jrxml", nomesService.funil(dados), parametros, formato);
         return ReportHttpSupport.download(conteudo, formato, "funil-oportunidades");
     }
 

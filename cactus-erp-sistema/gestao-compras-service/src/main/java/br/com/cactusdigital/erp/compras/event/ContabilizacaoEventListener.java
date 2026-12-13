@@ -1,6 +1,7 @@
 package br.com.cactusdigital.erp.compras.event;
 
 import br.com.cactusdigital.erp.compras.client.ContabilidadeClient;
+import br.com.cactusdigital.erp.compras.client.EstornarEventoClientRequest;
 import br.com.cactusdigital.erp.compras.client.ContabilizarEventoClientRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +24,15 @@ public class ContabilizacaoEventListener {
                     event.valor(), event.dataLancamento(), event.numeroDocumento()));
         } catch (Exception ex) {
             log.warn("Falha inesperada ao contabilizar (evento={}, origemId={}): {}", event.evento(), event.origemId(), ex.toString());
+        }
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void aoSolicitarEstorno(EstornoContabilSolicitadoEvent event) {
+        try {
+            client.estornar(new EstornarEventoClientRequest(event.empresaId(), event.evento(), event.origemId(), event.motivo()));
+        } catch (Exception ex) {
+            log.warn("Falha inesperada ao estornar contabilização (evento={}, origemId={}): {}", event.evento(), event.origemId(), ex.toString());
         }
     }
 }

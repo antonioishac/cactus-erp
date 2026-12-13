@@ -109,7 +109,7 @@ public class RecebimentoCompraService {
         if (completaPedido) {
             // Contabilização automática: entregue só após o commit, nunca derruba o recebimento.
             eventPublisher.publishEvent(new ContabilizacaoSolicitadaEvent(pedido.getEmpresaId(), "COMPRA_RECEBIDA",
-                    pedido.getId(), pedido.getValorTotal(), request.dataRecebimento(), request.numeroNotaFiscal()));
+                    pedido.getId(), pedido.getValorTotal(), request.dataRecebimento(), "Pedido #" + pedido.getId()));
         }
 
         return mapper.toResponse(recebimento);

@@ -33,6 +33,7 @@ import br.com.cactusdigital.erp.vendas.entity.VendaOrcamento;
 import br.com.cactusdigital.erp.vendas.entity.VendaOrcamentoItem;
 import br.com.cactusdigital.erp.vendas.entity.Vendedor;
 import br.com.cactusdigital.erp.vendas.event.ContabilizacaoSolicitadaEvent;
+import br.com.cactusdigital.erp.vendas.event.EstornoContabilSolicitadoEvent;
 import br.com.cactusdigital.erp.vendas.exception.VendasErrorCode;
 import br.com.cactusdigital.erp.vendas.mapper.VendasMapper;
 import br.com.cactusdigital.erp.vendas.repository.ComissaoObjetivoRepository;
@@ -298,7 +299,7 @@ public class VendaService {
         eventPublisher.publishEvent(new ContabilizacaoSolicitadaEvent(venda.getEmpresaId(), "VENDA_FATURADA",
                 venda.getId(), venda.getValorTotal(),
                 venda.getDataVenda() != null ? venda.getDataVenda() : java.time.LocalDate.now(),
-                venda.getNumeroFatura() != null ? String.valueOf(venda.getNumeroFatura()) : null));
+                "Venda #" + venda.getId()));
         return mapper.toResponse(venda);
     }
 
@@ -380,7 +381,14 @@ public class VendaService {
     public VendaResponse cancelar(Long id) {
         VendaCabecalho venda = buscarEntidade(id);
         exigirSituacao(venda, SituacaoVenda.RASCUNHO, VendasErrorCode.VENDA_CANCELAMENTO_APENAS_EM_RASCUNHO);
+        boolean estavaConfirmada = venda.getSituacao() == SituacaoVenda.CONFIRMADA;
         venda.setSituacao(SituacaoVenda.CANCELADA);
+        if (estavaConfirmada) {
+            // Estorno contábil: entregue só após o commit, nunca derruba o cancelamento. (Hoje o guard acima
+            // só admite RASCUNHO; o gancho vale quando o cancelamento de venda confirmada for liberado.)
+            eventPublisher.publishEvent(new EstornoContabilSolicitadoEvent(venda.getEmpresaId(), "VENDA_FATURADA",
+                    venda.getId(), "Venda #" + venda.getId() + " cancelada"));
+        }
         return mapper.toResponse(venda);
     }
 

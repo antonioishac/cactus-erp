@@ -3,6 +3,8 @@ package br.com.cactusdigital.erp.contabilidade.controller;
 import br.com.cactusdigital.erp.contabilidade.dto.ContabilizarEventoRequest;
 import br.com.cactusdigital.erp.contabilidade.dto.LancamentoContabilResponse;
 import br.com.cactusdigital.erp.contabilidade.dto.ResultadoContabilizacao;
+import br.com.cactusdigital.erp.contabilidade.dto.EstornarEventoRequest;
+import br.com.cactusdigital.erp.contabilidade.service.ContabilizacaoEstornoService;
 import br.com.cactusdigital.erp.contabilidade.service.ContabilizacaoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -28,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ContabilizacaoController {
 
     private final ContabilizacaoService service;
+    private final ContabilizacaoEstornoService estornoService;
 
     @Operation(summary = "Contabilizar um evento de negócio",
             description = "Idempotente por (empresa, evento, origemId): reenvio devolve o lançamento já gerado com 200, sem duplicar")
@@ -40,6 +43,20 @@ public class ContabilizacaoController {
     @PreAuthorize("hasAuthority('CONTABIL_LANCAR')")
     public ResponseEntity<LancamentoContabilResponse> contabilizar(@Valid @RequestBody ContabilizarEventoRequest request) {
         ResultadoContabilizacao resultado = service.contabilizar(request);
+        return ResponseEntity.status(resultado.criado() ? HttpStatus.CREATED : HttpStatus.OK).body(resultado.lancamento());
+    }
+
+    @Operation(summary = "Estornar o lançamento gerado por um evento de negócio",
+            description = "Localiza o lançamento por (empresa, evento, origemId) e o estorna. Idempotente: já estornado devolve o estorno existente com 200")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Estorno gerado"),
+            @ApiResponse(responseCode = "200", description = "Origem já estornada — devolve o estorno existente"),
+            @ApiResponse(responseCode = "422", description = "Nenhum lançamento gerado por esse evento/origem (nada a estornar)", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    @PostMapping("/eventos/estorno")
+    @PreAuthorize("hasAuthority('CONTABIL_LANCAR')")
+    public ResponseEntity<LancamentoContabilResponse> estornar(@Valid @RequestBody EstornarEventoRequest request) {
+        ResultadoContabilizacao resultado = estornoService.estornar(request);
         return ResponseEntity.status(resultado.criado() ? HttpStatus.CREATED : HttpStatus.OK).body(resultado.lancamento());
     }
 }

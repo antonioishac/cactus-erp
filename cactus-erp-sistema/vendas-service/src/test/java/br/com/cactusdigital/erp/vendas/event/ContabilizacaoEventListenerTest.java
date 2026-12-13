@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.doThrow;
 
 import br.com.cactusdigital.erp.vendas.client.ContabilidadeClient;
+import br.com.cactusdigital.erp.vendas.client.EstornarEventoClientRequest;
 import br.com.cactusdigital.erp.vendas.client.ContabilizarEventoClientRequest;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -20,7 +21,7 @@ class ContabilizacaoEventListenerTest {
     private final ContabilizacaoEventListener listener = new ContabilizacaoEventListener(client);
 
     private ContabilizacaoSolicitadaEvent evento() {
-        return new ContabilizacaoSolicitadaEvent(7L, "VENDA_FATURADA", 55L,
+        return new ContabilizacaoSolicitadaEvent(7L, "CONTA_RECEBER_BAIXADA", 55L,
                 new BigDecimal("123.45"), LocalDate.of(2026, 12, 1), "NF-9");
     }
 
@@ -31,7 +32,7 @@ class ContabilizacaoEventListenerTest {
         ArgumentCaptor<ContabilizarEventoClientRequest> captor = ArgumentCaptor.forClass(ContabilizarEventoClientRequest.class);
         verify(client).contabilizar(captor.capture());
         assertThat(captor.getValue().empresaId()).isEqualTo(7L);
-        assertThat(captor.getValue().evento()).isEqualTo("VENDA_FATURADA");
+        assertThat(captor.getValue().evento()).isEqualTo("CONTA_RECEBER_BAIXADA");
         assertThat(captor.getValue().origemId()).isEqualTo(55L);
         assertThat(captor.getValue().valor()).isEqualByComparingTo("123.45");
     }
@@ -48,5 +49,25 @@ class ContabilizacaoEventListenerTest {
         RestClient restClient = RestClient.builder().baseUrl("http://localhost:1").build();
         new ContabilidadeClient(restClient).contabilizar(new ContabilizarEventoClientRequest(
                 1L, "VENDA_FATURADA", 1L, BigDecimal.ONE, LocalDate.now(), null));
+    }
+
+    @Test
+    void disparaEstornoComEventoOrigemEMotivo() {
+        listener.aoSolicitarEstorno(new EstornoContabilSolicitadoEvent(7L, "CONTA_RECEBER_BAIXADA", 55L, "Baixa estornada"));
+
+        verify(client).estornar(new EstornarEventoClientRequest(7L, "CONTA_RECEBER_BAIXADA", 55L, "Baixa estornada"));
+    }
+
+    @Test
+    void falhaNoEstornoNaoPropaga() {
+        doThrow(new IllegalStateException("fora do ar")).when(client).estornar(any());
+
+        listener.aoSolicitarEstorno(new EstornoContabilSolicitadoEvent(7L, "CONTA_RECEBER_BAIXADA", 55L, "x"));
+    }
+
+    @Test
+    void clientEngoleErroDeTransporteNoEstorno() {
+        RestClient restClient = RestClient.builder().baseUrl("http://localhost:1").build();
+        new ContabilidadeClient(restClient).estornar(new EstornarEventoClientRequest(1L, "VENDA_FATURADA", 1L, "x"));
     }
 }

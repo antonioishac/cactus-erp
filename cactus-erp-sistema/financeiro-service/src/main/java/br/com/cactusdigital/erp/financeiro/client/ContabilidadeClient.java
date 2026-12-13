@@ -43,4 +43,30 @@ public class ContabilidadeClient {
                     request.evento(), request.origemId(), request.empresaId(), ex.toString());
         }
     }
+
+    /**
+     * Chama {@code POST /api/v1/contabilizacao/eventos/estorno}. Mesmas regras de
+     * {@link #contabilizar}: nunca propaga. 4xx (ex.: 422 "nada a estornar", 404) é INFO.
+     */
+    public void estornar(EstornarEventoClientRequest request) {
+        try {
+            contabilidadeRestClient.post()
+                    .uri("/api/v1/contabilizacao/eventos/estorno")
+                    .body(request)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientResponseException ex) {
+            HttpStatusCode status = ex.getStatusCode();
+            if (status.is4xxClientError()) {
+                log.info("Estorno contábil não realizado (evento={}, origemId={}, empresaId={}): HTTP {} — {}",
+                        request.evento(), request.origemId(), request.empresaId(), status.value(), ex.getResponseBodyAsString());
+            } else {
+                log.warn("Falha ao estornar contabilização (evento={}, origemId={}, empresaId={}): HTTP {}",
+                        request.evento(), request.origemId(), request.empresaId(), status.value());
+            }
+        } catch (Exception ex) {
+            log.warn("Falha ao estornar contabilização (evento={}, origemId={}, empresaId={}): {}",
+                    request.evento(), request.origemId(), request.empresaId(), ex.toString());
+        }
+    }
 }

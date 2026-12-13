@@ -2,11 +2,13 @@ package br.com.cactusdigital.erp.contabilidade.service;
 
 import br.com.cactusdigital.erp.common.domain.Situacao;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
+import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.contabilidade.dto.ContabilizarEventoRequest;
 import br.com.cactusdigital.erp.contabilidade.dto.LancamentoContabilRequest;
 import br.com.cactusdigital.erp.contabilidade.dto.PartidaContabilRequest;
 import br.com.cactusdigital.erp.contabilidade.dto.ResultadoContabilizacao;
 import br.com.cactusdigital.erp.contabilidade.entity.RegraContabilizacao;
+import br.com.cactusdigital.erp.contabilidade.entity.SituacaoLancamentoContabil;
 import br.com.cactusdigital.erp.contabilidade.entity.TipoPartida;
 import br.com.cactusdigital.erp.contabilidade.exception.ContabilidadeErrorCode;
 import br.com.cactusdigital.erp.contabilidade.mapper.ContabilidadeMapper;
@@ -38,6 +40,10 @@ public class ContabilizacaoService {
         var existente = lancamentoRepository.findByEmpresaIdAndEventoContabilAndOrigemId(
                 request.empresaId(), request.evento(), request.origemId());
         if (existente.isPresent()) {
+            // Origem já estornada NÃO volta a ser contabilizada (ver ContabilizacaoEstornoService).
+            if (existente.get().getSituacao() == SituacaoLancamentoContabil.ESTORNADO) {
+                throw new ConflictException(ContabilidadeErrorCode.LANCAMENTO_ORIGEM_JA_ESTORNADA);
+            }
             return new ResultadoContabilizacao(mapper.toResponse(existente.get()), false);
         }
 

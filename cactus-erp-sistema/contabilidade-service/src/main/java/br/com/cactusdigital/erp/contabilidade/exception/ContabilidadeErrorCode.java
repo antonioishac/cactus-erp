@@ -26,6 +26,8 @@ public enum ContabilidadeErrorCode implements ErrorCode {
     LANCAMENTO_E_UM_ESTORNO("Este lançamento já é o estorno de outro — não é possível estornar um estorno", HttpStatus.UNPROCESSABLE_ENTITY),
     REGRA_CONTABILIZACAO_DUPLICADA("Já existe uma regra de contabilização para este evento nesta empresa", HttpStatus.CONFLICT),
     REGRA_CONTABILIZACAO_CONTAS_IGUAIS("A conta de débito e a de crédito da regra precisam ser diferentes", HttpStatus.UNPROCESSABLE_ENTITY),
+    LANCAMENTO_ORIGEM_NAO_CONTABILIZADA("Não há lançamento contábil gerado por este evento/origem — nada a estornar", HttpStatus.UNPROCESSABLE_ENTITY),
+    LANCAMENTO_ORIGEM_JA_ESTORNADA("Esta origem já foi contabilizada e estornada; não pode ser contabilizada de novo", HttpStatus.CONFLICT),
     REGRA_CONTABILIZACAO_NAO_ENCONTRADA("Não há regra de contabilização ativa para este evento nesta empresa", HttpStatus.UNPROCESSABLE_ENTITY);
 
     private final String mensagemPadrao;

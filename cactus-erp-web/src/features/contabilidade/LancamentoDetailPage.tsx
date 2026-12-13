@@ -6,7 +6,7 @@ import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import MotivoAcaoModal from './modals/MotivoAcaoModal'
 import { useEstornarLancamento, useLancamento } from './queries'
-import { ORIGEM_LANCAMENTO_LABEL, SITUACAO_LANCAMENTO_LABEL, TIPO_PARTIDA_LABEL } from './types'
+import { SITUACAO_LANCAMENTO_LABEL, formatarOrigem, TIPO_PARTIDA_LABEL } from './types'
 import type { PartidaContabilResponse } from './types'
 
 const { Title } = Typography
@@ -67,7 +67,7 @@ export default function LancamentoDetailPage() {
           <Descriptions.Item label="Histórico" span={2}>
             {lancamento.historico}
           </Descriptions.Item>
-          <Descriptions.Item label="Origem">{ORIGEM_LANCAMENTO_LABEL[lancamento.origemTipo]}</Descriptions.Item>
+          <Descriptions.Item label="Origem">{formatarOrigem(lancamento.origemTipo, lancamento.origemId)}</Descriptions.Item>
           <Descriptions.Item label="Situação">
             <Tag color={COR_SITUACAO[lancamento.situacao]}>{SITUACAO_LANCAMENTO_LABEL[lancamento.situacao]}</Tag>
           </Descriptions.Item>

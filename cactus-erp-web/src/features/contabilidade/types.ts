@@ -160,3 +160,61 @@ export interface LancamentosFiltro {
   dataInicio?: string
   dataFim?: string
 }
+
+// --- Regras de Contabilização ---
+
+export type EventoContabil = 'VENDA_FATURADA' | 'COMPRA_RECEBIDA' | 'CONTA_RECEBER_BAIXADA' | 'CONTA_PAGAR_BAIXADA'
+export const EVENTO_CONTABIL_LABEL: Record<EventoContabil, string> = {
+  VENDA_FATURADA: 'Venda faturada',
+  COMPRA_RECEBIDA: 'Compra recebida',
+  CONTA_RECEBER_BAIXADA: 'Conta a receber baixada',
+  CONTA_PAGAR_BAIXADA: 'Conta a pagar baixada',
+}
+
+/** Marcadores aceitos pelo backend em `historicoModelo`. */
+export const MARCADORES_HISTORICO = ['{evento}', '{origemId}', '{documento}'] as const
+
+/** Devolve os marcadores desconhecidos (ex.: `{foo}`) encontrados no modelo de histórico. */
+export function marcadoresInvalidos(modelo: string): string[] {
+  const encontrados = modelo.match(/\{[^{}]*\}/g) ?? []
+  return encontrados.filter((m) => !(MARCADORES_HISTORICO as readonly string[]).includes(m))
+}
+
+/** Rótulo amigável da origem do lançamento, ex.: "Venda #13"; lançamentos manuais ficam só "Manual". */
+export function formatarOrigem(origemTipo: OrigemLancamentoContabil, origemId?: number): string {
+  const rotulo = ORIGEM_LANCAMENTO_LABEL[origemTipo] ?? origemTipo
+  return origemId != null && origemTipo !== 'MANUAL' ? `${rotulo} #${origemId}` : rotulo
+}
+
+export interface RegraContabilizacaoRequest {
+  empresaId: number
+  evento: EventoContabil
+  descricao?: string
+  contaDebitoId: number
+  contaCreditoId: number
+  centroCustoId?: number
+  historicoModelo: string
+  situacao?: Situacao
+}
+
+export interface RegraContabilizacaoResponse {
+  id: number
+  empresaId: number
+  evento: EventoContabil
+  descricao?: string
+  contaDebitoId: number
+  contaDebitoCodigo: string
+  contaDebitoNome: string
+  contaCreditoId: number
+  contaCreditoCodigo: string
+  contaCreditoNome: string
+  centroCustoId?: number
+  centroCustoNome?: string
+  historicoModelo: string
+  situacao: Situacao
+}
+
+export interface RegrasFiltro {
+  evento?: EventoContabil
+  situacao?: Situacao
+}

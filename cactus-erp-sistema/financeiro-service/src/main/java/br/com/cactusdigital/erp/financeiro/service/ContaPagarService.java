@@ -21,6 +21,7 @@ import br.com.cactusdigital.erp.financeiro.entity.OrigemMovimentoCaixa;
 import br.com.cactusdigital.erp.financeiro.entity.SituacaoTitulo;
 import br.com.cactusdigital.erp.financeiro.entity.TipoMovimentoCaixa;
 import br.com.cactusdigital.erp.financeiro.event.ContabilizacaoSolicitadaEvent;
+import br.com.cactusdigital.erp.financeiro.event.EstornoContabilSolicitadoEvent;
 import br.com.cactusdigital.erp.financeiro.exception.FinanceiroErrorCode;
 import br.com.cactusdigital.erp.financeiro.mapper.FinanceiroMapper;
 import br.com.cactusdigital.erp.financeiro.repository.BaixaContaPagarRepository;
@@ -234,7 +235,9 @@ public class ContaPagarService {
 
         // Contabilização automática: entregue só após o commit, nunca derruba a baixa.
         eventPublisher.publishEvent(new ContabilizacaoSolicitadaEvent(conta.getEmpresaId(), "CONTA_PAGAR_BAIXADA",
-                baixa.getId(), request.valorBaixa(), dataBaixa, conta.getNumeroDocumento()));
+                baixa.getId(), request.valorBaixa(), dataBaixa,
+                conta.getNumeroDocumento() != null && !conta.getNumeroDocumento().isBlank()
+                        ? conta.getNumeroDocumento() : "Título #" + conta.getId()));
 
         recalcularTotais(conta);
         return mapComJurosMulta(conta);
@@ -256,6 +259,10 @@ public class ContaPagarService {
         baixa.setEstornado(true);
         baixa.setDataEstorno(LocalDate.now());
         baixa.setMotivoEstorno(request.motivo());
+
+        // Estorno contábil: entregue só após o commit, nunca derruba o estorno da baixa.
+        eventPublisher.publishEvent(new EstornoContabilSolicitadoEvent(conta.getEmpresaId(), "CONTA_PAGAR_BAIXADA",
+                baixa.getId(), request.motivo()));
 
         if (baixa.getContaBancariaId() != null) {
             movimentoService.registrar(baixa.getContaBancariaId(), TipoMovimentoCaixa.ENTRADA, OrigemMovimentoCaixa.ESTORNO_BAIXA_PAGAR,

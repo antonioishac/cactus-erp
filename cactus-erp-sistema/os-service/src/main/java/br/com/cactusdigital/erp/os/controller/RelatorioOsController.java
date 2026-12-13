@@ -5,6 +5,7 @@ import br.com.cactusdigital.erp.common.report.ReportFormat;
 import br.com.cactusdigital.erp.common.report.ReportHttpSupport;
 import br.com.cactusdigital.erp.os.dto.OsAberturaResponse;
 import br.com.cactusdigital.erp.os.service.RelatorioOsService;
+import br.com.cactusdigital.erp.os.service.RelatorioOsNomesService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -39,6 +40,7 @@ public class RelatorioOsController {
 
     private final RelatorioOsService service;
     private final ReportEngine reportEngine;
+    private final RelatorioOsNomesService nomesService;
 
     @Operation(summary = "Ordens de serviço por período", description = "Filtro por dataInicio, opcionalmente por status/empresa")
     @ApiResponse(responseCode = "200", description = "OS do período, ordenadas por data")
@@ -76,7 +78,7 @@ public class RelatorioOsController {
         parametros.put("P_PERIODO", periodo(dataInicio, dataFim));
         parametros.put("P_FILTRO", "Status: " + filtroOuTodos(osStatusId) + "   |   Empresa: " + filtroOuTodos(empresaId));
         parametros.put("P_DATA_GERACAO", dataGeracao());
-        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/os-periodo.jrxml", dados, parametros, formato);
+        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/os-periodo.jrxml", nomesService.osPorPeriodo(dados), parametros, formato);
         return ReportHttpSupport.download(conteudo, formato, "os-periodo");
     }
 

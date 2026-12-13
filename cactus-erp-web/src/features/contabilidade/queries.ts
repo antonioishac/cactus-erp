@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   atualizarCentroCusto,
   atualizarPlanoConta,
+  atualizarRegra,
   buscarBalancete,
   buscarLancamento,
   buscarPlanoConta,
@@ -9,12 +10,15 @@ import {
   criarCentroCusto,
   criarLancamento,
   criarPlanoConta,
+  criarRegra,
   estornarLancamento,
   excluirCentroCusto,
   excluirPlanoConta,
+  excluirRegra,
   listarCentrosCusto,
   listarLancamentos,
   listarPlanoContas,
+  listarRegras,
   listarTodasContas,
   listarTodosCentrosCusto,
 } from './api'
@@ -24,6 +28,8 @@ import type {
   LancamentoContabilRequest,
   LancamentosFiltro,
   PlanoContaRequest,
+  RegraContabilizacaoRequest,
+  RegrasFiltro,
 } from './types'
 
 const QUERY_KEY_PLANO_CONTAS = ['plano-contas'] as const
@@ -181,6 +187,42 @@ export function useEstornarLancamento(id: number) {
       queryClient.setQueryData(queryKeyLancamento(id), estornado)
       queryClient.invalidateQueries({ queryKey: QUERY_KEY_LANCAMENTOS })
     },
+  })
+}
+
+// --- Regras de Contabilização ---
+
+const QUERY_KEY_REGRAS = ['regras-contabilizacao'] as const
+
+export function useRegras(empresaId: number, filtro: RegrasFiltro, pagina: number, tamanho = 10) {
+  return useQuery({
+    queryKey: [...QUERY_KEY_REGRAS, empresaId, filtro, pagina, tamanho],
+    queryFn: () => listarRegras(empresaId, filtro, pagina, tamanho),
+    placeholderData: (dadosAnteriores) => dadosAnteriores,
+  })
+}
+
+export function useCriarRegra() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (request: RegraContabilizacaoRequest) => criarRegra(request),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY_REGRAS }),
+  })
+}
+
+export function useAtualizarRegra() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, request }: { id: number; request: RegraContabilizacaoRequest }) => atualizarRegra(id, request),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY_REGRAS }),
+  })
+}
+
+export function useExcluirRegra() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => excluirRegra(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY_REGRAS }),
   })
 }
 
