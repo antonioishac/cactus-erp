@@ -55,7 +55,7 @@
 6. Modo `simulado` existe no código de produção, mas só ativa por configuração explícita e loga aviso; nunca é padrão.
 7. Segredos só por variável de ambiente: `CACTUS_PDV_TEF_MODO`, `CACTUS_PDV_TEF_URL`, `CACTUS_PDV_TEF_TOKEN`.
 
-## 5. Contrato proposto para o ERP (NÃO implementado; não toquei em cactus-erp-*)
+## 5. Contrato com o ERP (implementado no ERP em 2026-12-13: `vendas-service` V8 + `financeiro-service` V10; texto abaixo é a proposta original)
 
 Hoje o ERP recebe os pagamentos no payload de venda (`pagamentos[]`). Campos novos enviados pelo PDV por pagamento:
 `nsu`, `rede` (adquirente), `cartaoDebitoCredito`, `autorizacao`, `bandeira`, `parcelas`, `tefTransacaoId` (id local), `estornado`.

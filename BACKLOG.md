@@ -418,8 +418,18 @@ outros itens deste backlog.
       **Itens 5, 6 e 7 também feitos (2026-10-24)** — `VendaPdv` própria,
       pagamento fracionado e devolução (seção 13 do FASE6). Os 7 gaps estão
       fechados. Pendências novas que sobraram:
-      - [~] Recebíveis de cartão/PIX das vendas do PDV — implementado no backend (2026-12-13),
-            falta validar contra MySQL. `vendas-service` aceita `autorizacao/bandeira/parcelas/
+      - [~] Recebíveis de cartão/PIX das vendas do PDV — implementado no backend (2026-12-13).
+            **Validado ao vivo contra MySQL em 2026-12-13**: V8 (vendas) e V10 (financeiro)
+            aplicadas, `ddl-auto=validate` passou, e via HTTP com token real no financeiro:
+            geração de 5 parcelas (crédito 3x de 100,01 = 33,34+33,34+33,33 vencendo D+30/60/90,
+            taxa 2,5% = 0,83+0,83+0,84, débito D+1, PIX D+0), reenvio idempotente (0 geradas,
+            5 existentes), listagem por venda, baixa (200) e baixa repetida recusada (409),
+            estorno (5 cancelados) e estorno repetido (0), 401 sem token. Dados de teste e usuário
+            temporário removidos. **Ainda não validado**: o hop vendas-service → financeiro e a
+            fila PDV → vendas (registrarVenda com campos TEF), RBAC negativo (403), concorrência
+            no UNIQUE. O lado PDV (`MontadorPayloadErp`) já enviava os campos TEF; teste novo
+            cobre o payload, mas a migration TEF do PDV não foi aplicada em banco algum.
+            `vendas-service` aceita `autorizacao/bandeira/parcelas/
             tefTransacaoId` por pagamento (migration V8) e chama `financeiro-service`
             (`POST /pdv/vendas/recebiveis` e `/estorno`): um recebível por parcela (crédito
             30d×n, débito D+1, PIX D+0), taxa por empresa×bandeira×modalidade
@@ -433,6 +443,10 @@ outros itens deste backlog.
             vendas -> financeiro ponta a ponta. Pendente: contabilização dos recebíveis (sem
             evento/regra contábil), baixa não lança movimento na conta bancária, tela no frontend,
             estorno de recebível já RECEBIDO apenas marca CANCELADO (sem tratar a devolução).
+            Lado PDV (2026-12-13): `MontadorPayloadErp.venda` já envia `autorizacao/bandeira/
+            parcelas/tefTransacaoId` por pagamento (nulos sem TEF); `MontadorPayloadErpPagamentoTefTest`
+            (3 casos, JdbcTemplate stub) cobre com/sem TEF e estorno. Não verificado: envio real
+            PDV -> ERP e a coluna `ID_PDV_TEF_TRANSACAO` (migration do PDV não aplicada em banco).
       - [x] ~~Relatórios de vendas somarem `VendaPdv`~~ — feito (2026-10-25):
             "Vendas por período" e "Produtos mais vendidos" passam a juntar B2B +
             PDV, com filtro de canal (ver `FASE6_SINCRONIZACAO_PDV.md`, seção 14).
