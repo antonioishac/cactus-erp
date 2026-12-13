@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "gen:api": "node scripts/gerar-api.mjs"
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.4",
