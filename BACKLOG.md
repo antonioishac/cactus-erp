@@ -444,6 +444,7 @@ outros itens deste backlog.
             403 ao enviar para outra loja) → RabbitMQ → vendas-service → financeiro: 5 recebíveis
             corretos, `tefTransacaoId` número→texto OK, reenvio do lote sem duplicar, cancelamento
             (`CANCELAMENTO_VENDA_PDV`) cancelou as 5 parcelas. Dados de teste removidos.
+            **Teste de integração automatizado (2026-12-13)**: `RecebivelCartaoIntegrationTest` (Testcontainers MySQL, 5 casos: centavos na última parcela 33,34/33,34/33,33, idempotência, 8 envios simultâneos → todos 200 e 3 linhas, estorno 2→0, 403 sem authority); fixa em CI o que foi validado à mão abaixo.
             **RBAC e concorrência validados ao vivo (2026-12-13)**: OPERADOR (tem CONSULTAR/LANCAR)
             lista e gera, mas recebe 403 ao criar taxa (GERENCIAR). 10 envios simultâneos da mesma
             venda expuseram um bug real: o UNIQUE protegia o dinheiro (3 linhas), mas 9 chamadas
