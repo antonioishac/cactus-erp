@@ -5,6 +5,7 @@ import br.com.cactusdigital.erp.common.report.ReportFormat;
 import br.com.cactusdigital.erp.common.report.ReportHttpSupport;
 import br.com.cactusdigital.erp.estoque.dto.EstoqueMovimentoResponse;
 import br.com.cactusdigital.erp.estoque.dto.SaldoEstoqueResponse;
+import br.com.cactusdigital.erp.estoque.service.RelatorioEstoqueNomesService;
 import br.com.cactusdigital.erp.estoque.service.RelatorioEstoqueService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -41,6 +42,7 @@ public class RelatorioEstoqueController {
 
     private final RelatorioEstoqueService service;
     private final ReportEngine reportEngine;
+    private final RelatorioEstoqueNomesService nomesService;
 
     // --------------------------------------------------------------------- Saldo por depósito
 
@@ -71,9 +73,9 @@ public class RelatorioEstoqueController {
     private ResponseEntity<byte[]> exportarSaldoPorDeposito(Long produtoId, Long depositoId, ReportFormat formato) {
         List<SaldoEstoqueResponse> dados = service.saldoPorDeposito(produtoId, depositoId);
         Map<String, Object> parametros = new HashMap<>();
-        parametros.put("P_FILTRO", "Produto: " + filtroOuTodos(produtoId) + "   |   Depósito: " + filtroOuTodos(depositoId));
+        parametros.put("P_FILTRO", "Produto: " + (produtoId != null ? nomesService.nomeProduto(produtoId) : "Todos") + "   |   Depósito: " + filtroOuTodos(depositoId));
         parametros.put("P_DATA_GERACAO", dataGeracao());
-        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/saldo-estoque.jrxml", dados, parametros, formato);
+        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/saldo-estoque.jrxml", nomesService.saldos(dados), parametros, formato);
         return ReportHttpSupport.download(conteudo, formato, "saldo-estoque");
     }
 
@@ -112,7 +114,7 @@ public class RelatorioEstoqueController {
     private ResponseEntity<byte[]> exportarFichaMovimentacao(Long produtoId, Long depositoId, LocalDate dataInicio, LocalDate dataFim, ReportFormat formato) {
         List<EstoqueMovimentoResponse> dados = service.fichaMovimentacao(produtoId, depositoId, dataInicio, dataFim);
         Map<String, Object> parametros = new HashMap<>();
-        parametros.put("P_PRODUTO", "#" + produtoId);
+        parametros.put("P_PRODUTO", nomesService.nomeProduto(produtoId));
         parametros.put("P_PERIODO", periodo(dataInicio, dataFim));
         parametros.put("P_FILTRO", "Depósito: " + filtroOuTodos(depositoId));
         parametros.put("P_DATA_GERACAO", dataGeracao());

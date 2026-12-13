@@ -29,4 +29,8 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long>, JpaSpec
 
     @Query("SELECT DISTINCT c FROM Cliente c LEFT JOIN FETCH c.pessoa p LEFT JOIN FETCH p.telefones WHERE c.id IN :ids")
     List<Cliente> hidratarTelefones(@Param("ids") List<Long> ids);
+
+    /** Lookup em lote id -> nome (relatórios exportados dos outros serviços) — 1 query, sem hidratar coleções. */
+    @Query("SELECT new br.com.cactusdigital.erp.cadastro.dto.NomeItem(e.id, p.nome) FROM Cliente e JOIN e.pessoa p WHERE e.id IN :ids")
+    List<br.com.cactusdigital.erp.cadastro.dto.NomeItem> buscarNomes(@Param("ids") java.util.Collection<Long> ids);
 }

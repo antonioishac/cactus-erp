@@ -12,7 +12,7 @@ spring:
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/cactus_compras?useUnicode=true&characterEncoding=utf8&preserveInstants=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
     username: ${DB_USER:cactus_compras_app}
-    password: ${DB_PASSWORD:cactus_compras_local}
+    password: ${CACTUS_GESTAO_COMPRAS_DB_PASSWORD:cactus_compras_local}
 
   jpa:
     open-in-view: false
@@ -52,7 +52,19 @@ spring:
             client-secret: ${CACTUS_SERVICE_CLIENT_SECRET:cactus-service-secret-local-dev}
             authorization-grant-type: client_credentials
             scope: internal
+          contabilidade-service:
+            provider: seguranca-service
+            client-id: gestao-compras-service
+            client-secret: ${CACTUS_SERVICE_CLIENT_SECRET:cactus-service-secret-local-dev}
+            authorization-grant-type: client_credentials
+            scope: internal
           financeiro-service:
+            provider: seguranca-service
+            client-id: gestao-compras-service
+            client-secret: ${CACTUS_SERVICE_CLIENT_SECRET:cactus-service-secret-local-dev}
+            authorization-grant-type: client_credentials
+            scope: internal
+          cadastro-base-service:
             provider: seguranca-service
             client-id: gestao-compras-service
             client-secret: ${CACTUS_SERVICE_CLIENT_SECRET:cactus-service-secret-local-dev}
@@ -64,10 +76,14 @@ spring:
 
 cactus:
   clients:
+    cadastro-base-service:
+      base-url: ${CACTUS_CADASTRO_BASE_URL:http://localhost:8081}
     controle-estoque-service:
       base-url: ${CACTUS_ESTOQUE_BASE_URL:http://localhost:8083}
     financeiro-service:
       base-url: ${CACTUS_FINANCEIRO_BASE_URL:http://localhost:8093}
+    contabilidade-service:
+      base-url: ${CACTUS_CONTABILIDADE_BASE_URL:http://localhost:8094}
 
 springdoc:
   swagger-ui:

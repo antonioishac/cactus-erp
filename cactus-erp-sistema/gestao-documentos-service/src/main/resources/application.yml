@@ -20,7 +20,7 @@ spring:
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/cactus_ged?useUnicode=true&characterEncoding=utf8&preserveInstants=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
     username: ${DB_USER:cactus_ged_app}
-    password: ${DB_PASSWORD:cactus_ged_local}
+    password: ${CACTUS_GESTAO_DOCUMENTOS_DB_PASSWORD:cactus_ged_local}
 
   jpa:
     open-in-view: false

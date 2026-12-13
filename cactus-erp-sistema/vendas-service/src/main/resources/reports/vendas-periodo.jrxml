@@ -29,6 +29,8 @@
     <field name="empresaId" class="java.lang.Long"/>
     <field name="vendedorId" class="java.lang.Long"/>
     <field name="clienteId" class="java.lang.Long"/>
+    <field name="vendedorNome" class="java.lang.String"/>
+    <field name="clienteNome" class="java.lang.String"/>
     <field name="valorTotal" class="java.math.BigDecimal"/>
     <field name="canal" class="java.lang.String"/>
 
@@ -128,13 +130,13 @@
                 <reportElement x="150" y="0" width="80" height="16"/>
                 <box><pen lineWidth="0.25" lineColor="#CCCCCC"/></box>
                 <textElement textAlignment="Center" verticalAlignment="Middle"><font size="9"/></textElement>
-                <textFieldExpression><![CDATA[$F{vendedorId} != null ? "#" + $F{vendedorId} : "—"]]></textFieldExpression>
+                <textFieldExpression><![CDATA[$F{vendedorNome} != null ? $F{vendedorNome} : "—"]]></textFieldExpression>
             </textField>
             <textField>
                 <reportElement x="230" y="0" width="80" height="16"/>
                 <box><pen lineWidth="0.25" lineColor="#CCCCCC"/></box>
                 <textElement textAlignment="Center" verticalAlignment="Middle"><font size="9"/></textElement>
-                <textFieldExpression><![CDATA[$F{clienteId} != null ? "#" + $F{clienteId} : "—"]]></textFieldExpression>
+                <textFieldExpression><![CDATA[$F{clienteNome} != null ? $F{clienteNome} : "—"]]></textFieldExpression>
             </textField>
             <textField>
                 <reportElement x="310" y="0" width="80" height="16"/>

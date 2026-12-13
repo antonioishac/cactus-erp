@@ -5,6 +5,7 @@ import br.com.cactusdigital.erp.common.report.ReportFormat;
 import br.com.cactusdigital.erp.common.report.ReportHttpSupport;
 import br.com.cactusdigital.erp.estoque.dto.CurvaAbcItemResponse;
 import br.com.cactusdigital.erp.estoque.service.CurvaAbcService;
+import br.com.cactusdigital.erp.estoque.service.RelatorioEstoqueNomesService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -32,6 +33,7 @@ public class CurvaAbcController {
 
     private final CurvaAbcService service;
     private final ReportEngine reportEngine;
+    private final RelatorioEstoqueNomesService nomesService;
 
     @Operation(summary = "Calcular curva ABC", description = "A = até 80% do valor acumulado, B = até 95%, C = o resto — janela de tempo configurável")
     @ApiResponse(responseCode = "200", description = "Produtos classificados, ordenados por valor movimentado decrescente")
@@ -65,7 +67,7 @@ public class CurvaAbcController {
                 "P_PERIODO", "Últimos " + dias + " dias",
                 "P_DEPOSITO", depositoId != null ? "Depósito #" + depositoId : "Todos",
                 "P_DATA_GERACAO", LocalDateTime.now().format(FORMATO_DATA_GERACAO));
-        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), TEMPLATE, dados, parametros, formato);
+        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), TEMPLATE, nomesService.curvaAbc(dados), parametros, formato);
         return ReportHttpSupport.download(conteudo, formato, "curva-abc");
     }
 }

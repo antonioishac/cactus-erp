@@ -12,7 +12,7 @@ spring:
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/cactus_financeiro?useUnicode=true&characterEncoding=utf8&preserveInstants=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
     username: ${DB_USER:cactus_financeiro_app}
-    password: ${DB_PASSWORD:cactus_financeiro_local}
+    password: ${CACTUS_FINANCEIRO_DB_PASSWORD:cactus_financeiro_local}
 
   rabbitmq:
     # Fase 6-B: caixa/fiado do PDV chegam por aqui (ver config/RabbitConfig). Mesmo broker e
@@ -47,6 +47,19 @@ spring:
           # seguranca-service. jwk-set-uri (não issuer-uri) de propósito: não acopla
           # ordem de subida dos serviços.
           jwk-set-uri: ${CACTUS_SEGURANCA_JWK_SET_URI:http://localhost:8082/oauth2/jwks}
+      client:
+        # Cliente OAuth2 (Client Credentials) do contabilidade-service: contabiliza baixas
+        # de contas a receber/pagar (CONTA_RECEBER_BAIXADA / CONTA_PAGAR_BAIXADA) após o commit.
+        registration:
+          contabilidade-service:
+            provider: seguranca-service
+            client-id: financeiro-service
+            client-secret: ${CACTUS_SERVICE_CLIENT_SECRET:cactus-service-secret-local-dev}
+            authorization-grant-type: client_credentials
+            scope: internal
+        provider:
+          seguranca-service:
+            token-uri: ${CACTUS_SEGURANCA_TOKEN_URI:http://localhost:8082/oauth2/token}
 
 springdoc:
   swagger-ui:
@@ -61,3 +74,6 @@ cactus:
     pdv:
       # O PDV não tem vencimento de fiado: o título nasce vencendo N dias depois da compra.
       fiado-prazo-vencimento-dias: ${CACTUS_FIADO_PRAZO_DIAS:30}
+  clients:
+    contabilidade-service:
+      base-url: ${CACTUS_CONTABILIDADE_BASE_URL:http://localhost:8094}

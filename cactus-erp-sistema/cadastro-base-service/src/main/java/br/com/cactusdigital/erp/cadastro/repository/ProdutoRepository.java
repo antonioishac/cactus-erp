@@ -20,4 +20,8 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long>, JpaSpec
 
     @Query("SELECT DISTINCT p FROM Produto p LEFT JOIN FETCH p.imagens WHERE p.id IN :ids")
     List<Produto> hidratarImagens(@Param("ids") List<Long> ids);
+
+    /** Lookup em lote id -> nome (relatórios exportados dos outros serviços) — 1 query, sem hidratar coleções. */
+    @Query("SELECT new br.com.cactusdigital.erp.cadastro.dto.NomeItem(e.id, e.nome) FROM Produto e  WHERE e.id IN :ids")
+    List<br.com.cactusdigital.erp.cadastro.dto.NomeItem> buscarNomes(@Param("ids") java.util.Collection<Long> ids);
 }

@@ -20,6 +20,7 @@ import br.com.cactusdigital.erp.financeiro.entity.OrigemContaPagar;
 import br.com.cactusdigital.erp.financeiro.entity.OrigemMovimentoCaixa;
 import br.com.cactusdigital.erp.financeiro.entity.SituacaoTitulo;
 import br.com.cactusdigital.erp.financeiro.entity.TipoMovimentoCaixa;
+import br.com.cactusdigital.erp.financeiro.event.ContabilizacaoSolicitadaEvent;
 import br.com.cactusdigital.erp.financeiro.exception.FinanceiroErrorCode;
 import br.com.cactusdigital.erp.financeiro.mapper.FinanceiroMapper;
 import br.com.cactusdigital.erp.financeiro.repository.BaixaContaPagarRepository;
@@ -30,6 +31,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -57,6 +59,7 @@ public class ContaPagarService {
     private final ConfiguracaoFinanceiroEmpresaService configuracaoService;
     private final MovimentoCaixaBancoService movimentoService;
     private final FinanceiroMapper mapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public Page<ContaPagarResponse> listar(Long empresaId, Long fornecedorId, Pageable pageable) {
@@ -228,6 +231,10 @@ public class ContaPagarService {
 
         movimentoService.registrar(request.contaBancariaId(), TipoMovimentoCaixa.SAIDA, OrigemMovimentoCaixa.BAIXA_CONTA_PAGAR,
                 baixa.getId(), request.valorBaixa(), dataBaixa, historicoBaixa(conta), request.usuarioId());
+
+        // Contabilização automática: entregue só após o commit, nunca derruba a baixa.
+        eventPublisher.publishEvent(new ContabilizacaoSolicitadaEvent(conta.getEmpresaId(), "CONTA_PAGAR_BAIXADA",
+                baixa.getId(), request.valorBaixa(), dataBaixa, conta.getNumeroDocumento()));
 
         recalcularTotais(conta);
         return mapComJurosMulta(conta);

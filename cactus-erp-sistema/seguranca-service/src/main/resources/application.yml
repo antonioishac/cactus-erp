@@ -27,7 +27,7 @@ spring:
     # armazenados corretamente (ver V2__oauth2_authorization_server.sql).
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/cactus_seguranca?useUnicode=true&characterEncoding=utf8&preserveInstants=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
     username: ${DB_USER:cactus_seguranca_app}
-    password: ${DB_PASSWORD:cactus_seguranca_local}
+    password: ${CACTUS_SEGURANCA_DB_PASSWORD:cactus_seguranca_local}
 
   jpa:
     open-in-view: false

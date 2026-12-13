@@ -19,4 +19,8 @@ public interface FornecedorRepository extends JpaRepository<Fornecedor, Long>, J
 
     @Query("SELECT DISTINCT f FROM Fornecedor f LEFT JOIN FETCH f.pessoa p LEFT JOIN FETCH p.telefones WHERE f.id IN :ids")
     List<Fornecedor> hidratarTelefones(@Param("ids") List<Long> ids);
+
+    /** Lookup em lote id -> nome (relatórios exportados dos outros serviços) — 1 query, sem hidratar coleções. */
+    @Query("SELECT new br.com.cactusdigital.erp.cadastro.dto.NomeItem(e.id, p.nome) FROM Fornecedor e JOIN e.pessoa p WHERE e.id IN :ids")
+    List<br.com.cactusdigital.erp.cadastro.dto.NomeItem> buscarNomes(@Param("ids") java.util.Collection<Long> ids);
 }

@@ -13,6 +13,7 @@
     <parameter name="P_DATA_GERACAO" class="java.lang.String"/>
 
     <field name="produtoId" class="java.lang.Long"/>
+    <field name="produtoNome" class="java.lang.String"/>
     <field name="quantidadeTotal" class="java.math.BigDecimal"/>
     <field name="valorTotal" class="java.math.BigDecimal"/>
 
@@ -83,7 +84,7 @@
                 <reportElement x="60" y="0" width="150" height="16"/>
                 <box><pen lineWidth="0.25" lineColor="#CCCCCC"/></box>
                 <textElement textAlignment="Center" verticalAlignment="Middle"><font size="9"/></textElement>
-                <textFieldExpression><![CDATA["#" + $F{produtoId}]]></textFieldExpression>
+                <textFieldExpression><![CDATA[$F{produtoNome}]]></textFieldExpression>
             </textField>
             <textField pattern="#,##0.000">
                 <reportElement x="210" y="0" width="160" height="16"/>

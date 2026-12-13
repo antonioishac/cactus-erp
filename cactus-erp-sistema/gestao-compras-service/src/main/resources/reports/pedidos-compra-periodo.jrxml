@@ -27,6 +27,7 @@
     <field name="dataPedido" class="java.util.Date"/>
     <field name="empresaId" class="java.lang.Long"/>
     <field name="fornecedorId" class="java.lang.Long"/>
+    <field name="fornecedorNome" class="java.lang.String"/>
     <field name="tipo" class="java.lang.String"/>
     <field name="situacao" class="java.lang.String"/>
     <field name="quantidadeItens" class="java.lang.Integer"/>
@@ -140,7 +141,7 @@
                 <reportElement x="205" y="0" width="80" height="16"/>
                 <box><pen lineWidth="0.25" lineColor="#CCCCCC"/></box>
                 <textElement textAlignment="Center" verticalAlignment="Middle"><font size="9"/></textElement>
-                <textFieldExpression><![CDATA["#" + $F{fornecedorId}]]></textFieldExpression>
+                <textFieldExpression><![CDATA[$F{fornecedorNome}]]></textFieldExpression>
             </textField>
             <textField textAdjust="ScaleFont">
                 <reportElement x="285" y="0" width="110" height="16"/>

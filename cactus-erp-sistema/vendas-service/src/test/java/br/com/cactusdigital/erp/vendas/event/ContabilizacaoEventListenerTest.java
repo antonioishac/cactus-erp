@@ -1,0 +1,52 @@
+package br.com.cactusdigital.erp.vendas.event;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.doThrow;
+
+import br.com.cactusdigital.erp.vendas.client.ContabilidadeClient;
+import br.com.cactusdigital.erp.vendas.client.ContabilizarEventoClientRequest;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.web.client.RestClient;
+
+class ContabilizacaoEventListenerTest {
+
+    private final ContabilidadeClient client = mock(ContabilidadeClient.class);
+    private final ContabilizacaoEventListener listener = new ContabilizacaoEventListener(client);
+
+    private ContabilizacaoSolicitadaEvent evento() {
+        return new ContabilizacaoSolicitadaEvent(7L, "VENDA_FATURADA", 55L,
+                new BigDecimal("123.45"), LocalDate.of(2026, 12, 1), "NF-9");
+    }
+
+    @Test
+    void disparaEventoComOrigemEValorCorretos() {
+        listener.aoSolicitar(evento());
+
+        ArgumentCaptor<ContabilizarEventoClientRequest> captor = ArgumentCaptor.forClass(ContabilizarEventoClientRequest.class);
+        verify(client).contabilizar(captor.capture());
+        assertThat(captor.getValue().empresaId()).isEqualTo(7L);
+        assertThat(captor.getValue().evento()).isEqualTo("VENDA_FATURADA");
+        assertThat(captor.getValue().origemId()).isEqualTo(55L);
+        assertThat(captor.getValue().valor()).isEqualByComparingTo("123.45");
+    }
+
+    @Test
+    void falhaDoClientNaoPropaga() {
+        doThrow(new IllegalStateException("fora do ar")).when(client).contabilizar(any());
+
+        listener.aoSolicitar(evento());
+    }
+
+    @Test
+    void clientEngoleErroDeTransporte() {
+        RestClient restClient = RestClient.builder().baseUrl("http://localhost:1").build();
+        new ContabilidadeClient(restClient).contabilizar(new ContabilizarEventoClientRequest(
+                1L, "VENDA_FATURADA", 1L, BigDecimal.ONE, LocalDate.now(), null));
+    }
+}

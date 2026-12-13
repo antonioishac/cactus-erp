@@ -7,6 +7,7 @@ import br.com.cactusdigital.erp.vendas.dto.CanalVenda;
 import br.com.cactusdigital.erp.vendas.dto.ComissaoVendedorPeriodoResponse;
 import br.com.cactusdigital.erp.vendas.dto.ProdutoMaisVendidoResponse;
 import br.com.cactusdigital.erp.vendas.dto.VendaPeriodoItemResponse;
+import br.com.cactusdigital.erp.vendas.service.RelatorioVendasNomesService;
 import br.com.cactusdigital.erp.vendas.service.RelatorioVendasService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -43,6 +44,7 @@ public class RelatorioVendasController {
 
     private final RelatorioVendasService service;
     private final ReportEngine reportEngine;
+    private final RelatorioVendasNomesService nomesService;
 
     // ---------------------------------------------------------------- Vendas por período
 
@@ -87,7 +89,7 @@ public class RelatorioVendasController {
         parametros.put("P_FILTRO", "Canal: " + (canal != null ? canal.name() : "Todos") + "   |   Vendedor: " + filtroOuTodos(vendedorId)
                 + "   |   Cliente: " + filtroOuTodos(clienteId));
         parametros.put("P_DATA_GERACAO", dataGeracao());
-        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/vendas-periodo.jrxml", dados, parametros, formato);
+        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/vendas-periodo.jrxml", nomesService.vendasPeriodo(dados), parametros, formato);
         return ReportHttpSupport.download(conteudo, formato, "vendas-periodo");
     }
 
@@ -125,7 +127,7 @@ public class RelatorioVendasController {
         Map<String, Object> parametros = new HashMap<>();
         parametros.put("P_PERIODO", periodo(dataInicio, dataFim));
         parametros.put("P_DATA_GERACAO", dataGeracao());
-        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/produtos-mais-vendidos.jrxml", dados, parametros, formato);
+        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/produtos-mais-vendidos.jrxml", nomesService.produtosMaisVendidos(dados), parametros, formato);
         return ReportHttpSupport.download(conteudo, formato, "produtos-mais-vendidos");
     }
 
@@ -160,7 +162,7 @@ public class RelatorioVendasController {
         Map<String, Object> parametros = new HashMap<>();
         parametros.put("P_PERIODO", periodo(dataInicio, dataFim));
         parametros.put("P_DATA_GERACAO", dataGeracao());
-        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/comissoes-vendedor.jrxml", dados, parametros, formato);
+        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/comissoes-vendedor.jrxml", nomesService.comissoes(dados), parametros, formato);
         return ReportHttpSupport.download(conteudo, formato, "comissoes-vendedor");
     }
 

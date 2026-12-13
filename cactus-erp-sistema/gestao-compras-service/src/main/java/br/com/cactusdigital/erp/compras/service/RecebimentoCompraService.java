@@ -17,6 +17,7 @@ import br.com.cactusdigital.erp.compras.entity.PedidoCompraItem;
 import br.com.cactusdigital.erp.compras.entity.RecebimentoCompra;
 import br.com.cactusdigital.erp.compras.entity.RecebimentoCompraItem;
 import br.com.cactusdigital.erp.compras.entity.SituacaoPedidoCompra;
+import br.com.cactusdigital.erp.compras.event.ContabilizacaoSolicitadaEvent;
 import br.com.cactusdigital.erp.compras.exception.ComprasErrorCode;
 import br.com.cactusdigital.erp.compras.mapper.ComprasMapper;
 import br.com.cactusdigital.erp.compras.repository.RecebimentoCompraItemRepository;
@@ -26,6 +27,7 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -56,6 +58,7 @@ public class RecebimentoCompraService {
     private final SagaOrchestrator sagaOrchestrator;
     private final SagaAuditoriaService sagaAuditoriaService;
     private final ComprasMapper mapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public Page<RecebimentoCompraResponse> listarPorPedido(Long pedidoId, Pageable pageable) {
@@ -102,6 +105,12 @@ public class RecebimentoCompraService {
         sagaOrchestrator.executar("RECEBER_COMPRA", recebimento,
                 construirPassos(recebimento, pedido, itensParaEstoque, completaPedido),
                 new RecebimentoSagaAuditor(sagaAuditoriaService));
+
+        if (completaPedido) {
+            // Contabilização automática: entregue só após o commit, nunca derruba o recebimento.
+            eventPublisher.publishEvent(new ContabilizacaoSolicitadaEvent(pedido.getEmpresaId(), "COMPRA_RECEBIDA",
+                    pedido.getId(), pedido.getValorTotal(), request.dataRecebimento(), request.numeroNotaFiscal()));
+        }
 
         return mapper.toResponse(recebimento);
     }

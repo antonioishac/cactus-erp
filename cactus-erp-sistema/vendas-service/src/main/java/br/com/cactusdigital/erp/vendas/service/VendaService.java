@@ -32,6 +32,7 @@ import br.com.cactusdigital.erp.vendas.entity.VendaItem;
 import br.com.cactusdigital.erp.vendas.entity.VendaOrcamento;
 import br.com.cactusdigital.erp.vendas.entity.VendaOrcamentoItem;
 import br.com.cactusdigital.erp.vendas.entity.Vendedor;
+import br.com.cactusdigital.erp.vendas.event.ContabilizacaoSolicitadaEvent;
 import br.com.cactusdigital.erp.vendas.exception.VendasErrorCode;
 import br.com.cactusdigital.erp.vendas.mapper.VendasMapper;
 import br.com.cactusdigital.erp.vendas.repository.ComissaoObjetivoRepository;
@@ -45,6 +46,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -80,6 +82,7 @@ public class VendaService {
     private final SagaOrchestrator sagaOrchestrator;
     private final SagaAuditoriaService sagaAuditoriaService;
     private final VendasMapper mapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public Page<VendaResponse> listar(Long clienteId, Pageable pageable) {
@@ -290,6 +293,12 @@ public class VendaService {
                 new VendaSagaAuditor(sagaAuditoriaService));
 
         venda.setSituacao(SituacaoVenda.CONFIRMADA);
+
+        // Contabilização automática: entregue só após o commit, nunca derruba a confirmação.
+        eventPublisher.publishEvent(new ContabilizacaoSolicitadaEvent(venda.getEmpresaId(), "VENDA_FATURADA",
+                venda.getId(), venda.getValorTotal(),
+                venda.getDataVenda() != null ? venda.getDataVenda() : java.time.LocalDate.now(),
+                venda.getNumeroFatura() != null ? String.valueOf(venda.getNumeroFatura()) : null));
         return mapper.toResponse(venda);
     }
 

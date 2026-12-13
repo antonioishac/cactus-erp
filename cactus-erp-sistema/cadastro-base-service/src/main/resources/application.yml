@@ -15,7 +15,7 @@ spring:
     # armazenados corretamente (ver oauth2-authorization-schema.sql).
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/cactus_cadastro?useUnicode=true&characterEncoding=utf8&preserveInstants=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
     username: ${DB_USER:cactus_cadastro_app}
-    password: ${DB_PASSWORD:cactus_cadastro_local}
+    password: ${CACTUS_CADASTRO_BASE_DB_PASSWORD:cactus_cadastro_local}
 
   jpa:
     open-in-view: false

@@ -5,6 +5,7 @@ import br.com.cactusdigital.erp.common.report.ReportFormat;
 import br.com.cactusdigital.erp.common.report.ReportHttpSupport;
 import br.com.cactusdigital.erp.compras.dto.PedidoCompraRelatorioItemResponse;
 import br.com.cactusdigital.erp.compras.entity.SituacaoPedidoCompra;
+import br.com.cactusdigital.erp.compras.service.RelatorioComprasNomesService;
 import br.com.cactusdigital.erp.compras.service.RelatorioComprasService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -40,6 +41,7 @@ public class RelatorioComprasController {
 
     private final RelatorioComprasService service;
     private final ReportEngine reportEngine;
+    private final RelatorioComprasNomesService nomesService;
 
     @Operation(summary = "Pedidos de compra por período", description = "Filtro por dataPedido, opcionalmente por fornecedor/situação")
     @ApiResponse(responseCode = "200", description = "Pedidos do período, ordenados por data")
@@ -76,10 +78,10 @@ public class RelatorioComprasController {
         List<PedidoCompraRelatorioItemResponse> dados = service.pedidosPorPeriodo(dataInicio, dataFim, fornecedorId, situacao);
         Map<String, Object> parametros = new HashMap<>();
         parametros.put("P_PERIODO", periodo(dataInicio, dataFim));
-        parametros.put("P_FILTRO", "Fornecedor: " + filtroOuTodos(fornecedorId) + "   |   Situação: "
+        parametros.put("P_FILTRO", "Fornecedor: " + (fornecedorId != null ? nomesService.nomeFornecedor(fornecedorId) : "Todos") + "   |   Situação: "
                 + (situacao != null ? situacao.name() : "Todas"));
         parametros.put("P_DATA_GERACAO", dataGeracao());
-        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/pedidos-compra-periodo.jrxml", dados, parametros, formato);
+        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/pedidos-compra-periodo.jrxml", nomesService.pedidos(dados), parametros, formato);
         return ReportHttpSupport.download(conteudo, formato, "pedidos-compra-periodo");
     }
 

@@ -94,6 +94,12 @@ public class ReportEngine {
     }
 
     private Map<String, Object> paraMapa(Object registro) {
+        if (registro instanceof Map<?, ?> linha) {
+            // Linha já montada (ver ReportRows.comColunas): record + colunas extras, ex: nomes resolvidos.
+            Map<String, Object> copia = new LinkedHashMap<>();
+            linha.forEach((chave, valor) -> copia.put(String.valueOf(chave), paraValorDeTemplate(valor)));
+            return copia;
+        }
         if (!registro.getClass().isRecord()) {
             throw new ReportGenerationException(
                     "ReportEngine só aceita records como linha de dado — recebido " + registro.getClass(), null);

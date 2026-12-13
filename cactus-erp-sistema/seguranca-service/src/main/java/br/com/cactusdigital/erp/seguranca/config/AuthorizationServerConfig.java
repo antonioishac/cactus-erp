@@ -58,8 +58,11 @@ public class AuthorizationServerConfig {
             // FINANCEIRO_LANCAR (2026-09-05, fechamento de pendência do financeiro-service):
             // gera Contas a Pagar no financeiro-service quando um PedidoCompra vira
             // RECEBIDO_TOTAL, mesmo padrão exato de vendas-service -> financeiro-service.
-            "gestao-compras-service", List.of("ESTOQUE_MOVIMENTAR", "ESTOQUE_CONSULTAR", "FINANCEIRO_LANCAR"),
-            "controle-estoque-service", List.of(),
+            // CADASTRO_*_CONSULTAR (somente leitura): resolve nome de fornecedor em lote
+            // nos relatórios exportados (PDF/Excel) — ver NomeLookupController no cadastro-base.
+            "gestao-compras-service", List.of("ESTOQUE_MOVIMENTAR", "ESTOQUE_CONSULTAR", "FINANCEIRO_LANCAR", "CONTABIL_LANCAR",
+                    "CADASTRO_FORNECEDOR_CONSULTAR"),
+            "controle-estoque-service", List.of("CADASTRO_PRODUTO_CONSULTAR"),
             "business-intelligence-service", List.of("ESTOQUE_CONSULTAR"),
             "sincronizacao-service", List.of(
                     "CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_CLIENTE_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR",
@@ -68,13 +71,17 @@ public class AuthorizationServerConfig {
             // padrão exato de gestao-compras-service -> controle-estoque-service.
             // FINANCEIRO_LANCAR (2026-09-04, fechamento de pendência da Fase 7): gera
             // Contas a Receber no financeiro-service ao confirmar uma venda.
-            "vendas-service", List.of("ESTOQUE_MOVIMENTAR", "ESTOQUE_CONSULTAR", "FINANCEIRO_LANCAR"),
+            "vendas-service", List.of("ESTOQUE_MOVIMENTAR", "ESTOQUE_CONSULTAR", "FINANCEIRO_LANCAR", "CONTABIL_LANCAR",
+                    // somente leitura: nomes em lote pros relatórios exportados (PDF/Excel)
+                    "CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_CLIENTE_CONSULTAR", "CADASTRO_COLABORADOR_CONSULTAR"),
             // fiscal-service (Fase 8) compõe NF-e a partir de uma Venda: lê venda
             // (vendas-service) e cliente/produto/empresa/transportadora (cadastro-base),
             // e ESCREVE em CADASTRO_EMPRESA_EDITAR só pra reservar/incrementar o próximo
             // número de NF-e (EmpresaConfiguracaoFiscalService#reservarProximoNumeroNfe).
             // Fase 9 (NFS-e) adicionou OS_CONSULTAR — fiscal-service também lê a OsAbertura
             // no os-service pra compor a nota de serviço.
+            // contabilização automática das baixas de contas a receber/pagar (contabilidade-service)
+            "financeiro-service", List.of("CONTABIL_LANCAR"),
             "fiscal-service", List.of("VENDAS_CONSULTAR", "CADASTRO_CLIENTE_CONSULTAR",
                     "CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR", "CADASTRO_EMPRESA_EDITAR",
                     "CADASTRO_TRANSPORTADORA_CONSULTAR", "OS_CONSULTAR", "LOJA_CONSULTAR",
