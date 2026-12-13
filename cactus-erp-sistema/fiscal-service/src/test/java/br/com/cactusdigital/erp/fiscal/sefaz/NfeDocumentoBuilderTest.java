@@ -22,6 +22,7 @@ import com.fincatto.documentofiscal.nfe400.utils.NFGeraChave;
 import com.fincatto.documentofiscal.utils.DFAssinaturaDigital;
 import com.fincatto.documentofiscal.validadores.DFXMLValidador;
 import java.io.InputStream;
+import java.io.StringReader;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -29,8 +30,16 @@ import java.security.KeyStore;
 import java.security.cert.X509Certificate;
 import java.time.Instant;
 import java.util.List;
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.validation.SchemaFactory;
+import javax.xml.validation.Validator;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.xml.sax.InputSource;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -126,6 +135,22 @@ class NfeDocumentoBuilderTest {
         assertThat(desconhecido).contains("<tPag>99</tPag>", "<xPag>");
     }
 
+    /** Controle negativo: sem isto, "passou no schema oficial" poderia ser um validador que aceita qualquer coisa. */
+    @Test
+    void schemaOficialRejeitaDocumentoAdulterado() throws Exception {
+        NotaFiscalEletronica nota = nota();
+        NotaFiscalEletronicaItem item = item(1, "3", "9.99", "0", null);
+        item.setCsosn("102");
+        item.setCstPis("49");
+        item.setCstCofins("49");
+        nota.getItens().add(item);
+        String xml = assinarEValidar(builder.construir(nota, emitente("1"), destinatario("SP", null), null, null));
+
+        assertThat(xml).contains("<tpAmb>2</tpAmb>");
+        assertThatThrownBy(() -> validarNoSchemaOficial(xml.replace("<tpAmb>2</tpAmb>", "<tpAmb>7</tpAmb>")))
+                .isInstanceOf(org.xml.sax.SAXException.class).hasMessageContaining("cvc-enumeration-valid");
+    }
+
     @Test
     void simplesNacionalSemIbsCbsPassaNoXsd() throws Exception {
         NotaFiscalEletronica nota = nota();
@@ -180,7 +205,25 @@ class NfeDocumentoBuilderTest {
         lote.setNotas(List.of(nfNota));
         String assinado = new DFAssinaturaDigital(config).assinarDocumento(lote.toString());
         assertThat(DFXMLValidador.validaLote400(assinado)).isTrue();
+        validarNoSchemaOficial(assinado);
         return assinado;
+    }
+
+    /** Schema em vigor (Pacote de Liberação 010i, NT 2025.002 v1.60/v1.61) — a biblioteca só empacota até o 010h. */
+    private static final String SCHEMA_OFICIAL = "/schemas/oficial/PL_010i_v1.02/NFe/nfe_v4.00.xsd";
+
+    /** Valida a {@code <NFe>} assinada (sem o envelope do lote) contra o XSD oficial copiado do Portal Nacional da NF-e. */
+    private static void validarNoSchemaOficial(String xmlLote) throws Exception {
+        DocumentBuilderFactory fabrica = DocumentBuilderFactory.newInstance();
+        fabrica.setNamespaceAware(true);
+        fabrica.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+        Document documento = fabrica.newDocumentBuilder().parse(new InputSource(new StringReader(xmlLote)));
+        Element nfe = (Element) documento.getElementsByTagNameNS("http://www.portalfiscal.inf.br/nfe", "NFe").item(0);
+        assertThat(nfe).as("elemento NFe no lote").isNotNull();
+        SchemaFactory schemas = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
+        schemas.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "file,jar");
+        Validator validador = schemas.newSchema(NfeDocumentoBuilderTest.class.getResource(SCHEMA_OFICIAL)).newValidator();
+        validador.validate(new DOMSource(nfe));
     }
 
     private static NotaFiscalEletronicaItem item(int numero, String quantidade, String unitario, String desconto, String cstIcms) {

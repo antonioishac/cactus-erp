@@ -945,10 +945,14 @@ outros itens deste backlog.
 
 ## Reforma Tributária — IBS/CBS (fase 1 feita em 2026-10-25, ver `CLAUDE.md` raiz)
 - [ ] NFC-e com IBS/CBS: `NfceIniBuilder` (Loja Virtual) e o emissor do cactus-pdv (o PDV também emite NFC-e).
-- [ ] Simples Nacional/MEI: aguardar a NT específica (a NT 2025.002 v1.50 diz que serão publicadas depois).
+      **Verificado em 2026-12-12 na NT oficial v1.61**: bloqueado por falta de regra oficial — a NFC-e da Loja Virtual só modela Simples (CSOSN) e a NT diz que CRT 1/2/4 terá NT futura (tributação só a partir de 2027, Art. 348 LC 214/25). Para Regime Normal na Loja Virtual seria preciso um modo novo (variante ligada ao cadastro tributário, CST e cClassTrib).
+- [ ] Simples Nacional/MEI: aguardar a NT específica (**confirmado na v1.61 de 09/12/2026: ainda não publicada**; ver `docs/claude/fiscal-tributario.md`, "Conferência contra a NT oficial v1.61").
+- [x] ~~**Auditar a NF-e IBS/CBS contra a NT 2025.002 v1.61**~~ — **feito em 2026-12-12**: schema PL_010i só acrescenta opcionais, fórmulas equivalentes, XML validado contra o XSD oficial no teste (36 testes verdes). Detalhe em `docs/claude/fiscal-tributario.md` ("Resultado da auditoria"). Pendências abertas abaixo (alíquotas 2027, `vProdLiq`).
 - [ ] CST com grupos próprios: diferimento (510/515), suspensão (550), monofásica (620), tributação regular (gTribRegular), crédito presumido, transferência de crédito, ajustes, alíquota fixa (220/221/222).
 - [ ] Imposto Seletivo (grupo IS) e `vNFTot`/`vItem` (regras ainda "implementação futura" na NT).
 - [ ] Alíquotas de 2027+: inserir em `aliquota_ibs_cbs_vigencia` por migration quando definidas em lei (hoje 2027 → 422 de propósito).
+      **Atualização 2026-12-12 (NT v1.61)**: IBS-UF 0,05% e IBS-município 0,05% em 2027/2028 estão na NT (UB18-10/UB37-10); **falta a CBS de 2027** — notícias dizem 10,5% (Senado, 09/12) mas a resolução publicada não foi confirmada. Quando sair no DOU: migration em `aliquota_ibs_cbs_vigencia` com as três alíquotas de 2027 e teste. Sem isso, NF-e de Regime Normal emitida a partir de 01/01/2027 leva 422.
+- [ ] NT 2026.008: `vProdLiq`/`vUnComLiq` (valor líquido) e `vProd` incluindo IBS/CBS/IS a partir de 2027 — implantação em produção ainda "futura" (v1.02); acompanhar a data.
 - [ ] Atualização da tabela oficial de cClassTrib: rodar `cadastro-base-service/ferramentas/gerar_catalogo_ibs_cbs.py` e gerar migration de delta.
 - [ ] SPED (EFD) com IBS/CBS.
 - [ ] Emissão contra ACBr/SEFAZ reais (mesmo bloqueio de certificado de toda a emissão).
