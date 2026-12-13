@@ -76,6 +76,13 @@ import {
   renegociarContaReceber,
   resgatarAplicacao,
   transferirEntreContas,
+  atualizarTaxaAdquirencia,
+  baixarRecebivelCartao,
+  conciliarRecebivelCartao,
+  criarTaxaAdquirencia,
+  inativarTaxaAdquirencia,
+  listarRecebiveisCartao,
+  listarTaxasAdquirencia,
 } from './api'
 import type {
   TitulosEmAbertoFiltro,
@@ -109,7 +116,14 @@ import type {
   ResgatarAplicacaoRequest,
   TipoDocumentoFinanceiroRequest,
   TransferenciaBancariaRequest,
+  BaixaRecebivelRequest,
+  ConciliacaoRecebivelRequest,
+  RecebiveisCartaoFiltro,
+  TaxaAdquirenciaRequest,
 } from './types'
+
+const QUERY_KEY_RECEBIVEIS_CARTAO = ['financeiro-recebiveis-cartao'] as const
+const QUERY_KEY_TAXAS_ADQUIRENCIA = ['financeiro-taxas-adquirencia'] as const
 
 const QUERY_KEY_CONTAS_RECEBER = ['financeiro-contas-receber'] as const
 const queryKeyContaReceber = (id: number) => ['financeiro-contas-receber', id] as const
@@ -866,5 +880,67 @@ export function useImportarRetornoBancario() {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY_RETORNOS })
       queryClient.invalidateQueries({ queryKey: QUERY_KEY_CONTAS_RECEBER })
     },
+  })
+}
+
+// --- Recebíveis de cartão/PIX ---
+
+export function useRecebiveisCartao(filtro: RecebiveisCartaoFiltro, empresaId: number | undefined, pagina: number, tamanho = 10) {
+  return useQuery({
+    queryKey: [...QUERY_KEY_RECEBIVEIS_CARTAO, empresaId, filtro, pagina, tamanho],
+    queryFn: () => listarRecebiveisCartao(filtro, empresaId, pagina, tamanho),
+    placeholderData: (dadosAnteriores) => dadosAnteriores,
+  })
+}
+
+export function useBaixarRecebivelCartao() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, request }: { id: number; request: BaixaRecebivelRequest }) => baixarRecebivelCartao(id, request),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY_RECEBIVEIS_CARTAO })
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY_CONTAS_BANCARIAS })
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY_MOVIMENTOS })
+    },
+  })
+}
+
+export function useConciliarRecebivelCartao() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, request }: { id: number; request: ConciliacaoRecebivelRequest }) => conciliarRecebivelCartao(id, request),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY_RECEBIVEIS_CARTAO }),
+  })
+}
+
+export function useTaxasAdquirencia(empresaId: number | undefined, pagina: number, tamanho = 20) {
+  return useQuery({
+    queryKey: [...QUERY_KEY_TAXAS_ADQUIRENCIA, empresaId, pagina, tamanho],
+    queryFn: () => listarTaxasAdquirencia(empresaId, pagina, tamanho),
+    placeholderData: (dadosAnteriores) => dadosAnteriores,
+  })
+}
+
+export function useCriarTaxaAdquirencia() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (request: TaxaAdquirenciaRequest) => criarTaxaAdquirencia(request),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY_TAXAS_ADQUIRENCIA }),
+  })
+}
+
+export function useAtualizarTaxaAdquirencia() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, request }: { id: number; request: TaxaAdquirenciaRequest }) => atualizarTaxaAdquirencia(id, request),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY_TAXAS_ADQUIRENCIA }),
+  })
+}
+
+export function useInativarTaxaAdquirencia() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => inativarTaxaAdquirencia(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY_TAXAS_ADQUIRENCIA }),
   })
 }

@@ -3,6 +3,7 @@ package br.com.cactusdigital.erp.financeiro.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -13,7 +14,9 @@ import br.com.cactusdigital.erp.financeiro.dto.ConciliacaoRecebivelRequest;
 import br.com.cactusdigital.erp.financeiro.dto.TaxaAdquirenciaRequest;
 import br.com.cactusdigital.erp.financeiro.entity.ModalidadeRecebivel;
 import br.com.cactusdigital.erp.financeiro.entity.RecebivelCartao;
+import br.com.cactusdigital.erp.financeiro.entity.OrigemMovimentoCaixa;
 import br.com.cactusdigital.erp.financeiro.entity.SituacaoRecebivel;
+import br.com.cactusdigital.erp.financeiro.entity.TipoMovimentoCaixa;
 import br.com.cactusdigital.erp.financeiro.entity.TaxaAdquirencia;
 import br.com.cactusdigital.erp.financeiro.mapper.RecebivelMapper;
 import br.com.cactusdigital.erp.financeiro.repository.RecebivelCartaoRepository;
@@ -29,7 +32,8 @@ class RecebivelCartaoServiceTest {
 
     private final RecebivelCartaoRepository repository = mock(RecebivelCartaoRepository.class);
     private final RecebivelMapper mapper = mock(RecebivelMapper.class);
-    private final RecebivelCartaoService service = new RecebivelCartaoService(repository, mapper);
+    private final MovimentoCaixaBancoService movimentoService = mock(MovimentoCaixaBancoService.class);
+    private final RecebivelCartaoService service = new RecebivelCartaoService(repository, mapper, movimentoService);
 
     private final TaxaAdquirenciaRepository taxaRepository = mock(TaxaAdquirenciaRepository.class);
     private final TaxaAdquirenciaService taxaService = new TaxaAdquirenciaService(taxaRepository, mock(RecebivelMapper.class));
@@ -51,6 +55,26 @@ class RecebivelCartaoServiceTest {
         assertThat(r.getValorRecebido()).isEqualByComparingTo("97.00");
         assertThat(r.getContaBancariaId()).isEqualTo(3L);
         assertThat(r.getDataRecebimento()).isEqualTo(LocalDate.of(2026, 12, 31));
+    }
+
+    @Test
+    void baixaComContaLancaEntradaDoValorRecebidoNaConta() {
+        recebivel(SituacaoRecebivel.A_RECEBER);
+
+        service.baixar(5L, new BaixaRecebivelRequest(LocalDate.of(2026, 12, 31), null, 3L, null));
+
+        org.mockito.Mockito.verify(movimentoService).registrar(eq(3L), eq(TipoMovimentoCaixa.ENTRADA),
+                eq(OrigemMovimentoCaixa.RECEBIVEL_CARTAO), any(), eq(new BigDecimal("97.00")), eq(LocalDate.of(2026, 12, 31)),
+                any(), any());
+    }
+
+    @Test
+    void baixaSemContaNaoMexeEmSaldoNenhum() {
+        recebivel(SituacaoRecebivel.A_RECEBER);
+
+        service.baixar(5L, new BaixaRecebivelRequest(LocalDate.of(2026, 12, 31), null, null, null));
+
+        org.mockito.Mockito.verifyNoInteractions(movimentoService);
     }
 
     @Test

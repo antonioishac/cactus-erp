@@ -4,8 +4,10 @@ import br.com.cactusdigital.erp.financeiro.dto.BaixaRecebivelRequest;
 import br.com.cactusdigital.erp.financeiro.dto.ConciliacaoRecebivelRequest;
 import br.com.cactusdigital.erp.financeiro.dto.RecebivelCartaoResponse;
 import br.com.cactusdigital.erp.financeiro.entity.ModalidadeRecebivel;
+import br.com.cactusdigital.erp.financeiro.entity.OrigemMovimentoCaixa;
 import br.com.cactusdigital.erp.financeiro.entity.RecebivelCartao;
 import br.com.cactusdigital.erp.financeiro.entity.SituacaoRecebivel;
+import br.com.cactusdigital.erp.financeiro.entity.TipoMovimentoCaixa;
 import br.com.cactusdigital.erp.financeiro.exception.FinanceiroErrorCode;
 import br.com.cactusdigital.erp.financeiro.mapper.RecebivelMapper;
 import br.com.cactusdigital.erp.financeiro.repository.RecebivelCartaoRepository;
@@ -27,6 +29,7 @@ public class RecebivelCartaoService {
 
     private final RecebivelCartaoRepository repository;
     private final RecebivelMapper mapper;
+    private final MovimentoCaixaBancoService movimentoService;
 
     @Transactional(readOnly = true)
     public Page<RecebivelCartaoResponse> listar(Long empresaId, SituacaoRecebivel situacao, ModalidadeRecebivel modalidade, String bandeira,
@@ -56,7 +59,15 @@ public class RecebivelCartaoService {
         r.setValorRecebido((request.valorRecebido() != null ? request.valorRecebido() : r.getValorLiquido()).setScale(2, RoundingMode.HALF_UP));
         r.setContaBancariaId(request.contaBancariaId());
         r.setObservacaoBaixa(request.observacao());
-        return mapper.toResponse(repository.save(r));
+        RecebivelCartao salvo = repository.save(r);
+        if (salvo.getContaBancariaId() != null) {
+            // Entrada do valor efetivamente recebido na conta informada. Só uma vez: a baixa recusa recebível já RECEBIDO.
+            movimentoService.registrar(salvo.getContaBancariaId(), TipoMovimentoCaixa.ENTRADA, OrigemMovimentoCaixa.RECEBIVEL_CARTAO,
+                    salvo.getId(), salvo.getValorRecebido(), salvo.getDataRecebimento(),
+                    "Recebível " + salvo.getModalidade() + " " + salvo.getParcela() + "/" + salvo.getTotalParcelas()
+                            + " (venda PDV " + salvo.getVendaRegistroId() + ")", null);
+        }
+        return mapper.toResponse(salvo);
     }
 
     @Transactional

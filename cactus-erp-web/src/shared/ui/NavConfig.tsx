@@ -590,6 +590,18 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         path: '/financeiro/edi-bancario',
         requiredAuthorities: ['CAIXA_CONSULTAR'],
       },
+      {
+        key: 'financeiro-recebiveis-cartao',
+        label: 'Recebíveis de Cartão',
+        path: '/financeiro/recebiveis-cartao',
+        requiredAuthorities: ['FINANCEIRO_CONSULTAR'],
+      },
+      {
+        key: 'financeiro-taxas-adquirencia',
+        label: 'Taxas de Adquirência',
+        path: '/financeiro/taxas-adquirencia',
+        requiredAuthorities: ['FINANCEIRO_CONSULTAR'],
+      },
     ],
   },
   {

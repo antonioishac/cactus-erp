@@ -19,6 +19,8 @@ public enum OrigemMovimentoCaixa {
     /** {@code origemId} = {@code ChequeEmitido.id} ou {@code ChequeRecebido.id}. */
     CHEQUE_COMPENSADO,
     CHEQUE_DEVOLVIDO,
+    /** Repasse de cartão/PIX recebido da adquirente: {@code origemId} = {@code RecebivelCartao.id}. */
+    RECEBIVEL_CARTAO,
     /** Lançamento manual de ajuste de saldo (tarifa, IOF, correção) — sem origem, {@code origemId} nulo. */
     AJUSTE,
     /** Gerado a partir de uma linha de extrato bancário sem lançamento interno

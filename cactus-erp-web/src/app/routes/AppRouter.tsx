@@ -128,6 +128,8 @@ const FluxoCaixaPage = lazy(() => import('@features/financeiro/FluxoCaixaPage'))
 const TitulosEmAbertoPage = lazy(() => import('@features/financeiro/TitulosEmAbertoPage'))
 const ConciliacaoBancariaPage = lazy(() => import('@features/financeiro/ConciliacaoBancariaPage'))
 const EdiBancarioPage = lazy(() => import('@features/financeiro/EdiBancarioPage'))
+const RecebiveisCartaoListPage = lazy(() => import('@features/financeiro/RecebiveisCartaoListPage'))
+const TaxasAdquirenciaListPage = lazy(() => import('@features/financeiro/TaxasAdquirenciaListPage'))
 const PlanoContasListPage = lazy(() => import('@features/contabilidade/PlanoContasListPage'))
 const RegrasContabilizacaoListPage = lazy(() => import('@features/contabilidade/RegrasContabilizacaoListPage'))
 const CentrosCustoListPage = lazy(() => import('@features/contabilidade/CentrosCustoListPage'))
@@ -505,6 +507,8 @@ const router = createBrowserRouter([
           { path: 'titulos-em-aberto', element: <TitulosEmAbertoPage /> },
           { path: 'conciliacao-bancaria', element: <ConciliacaoBancariaPage /> },
           { path: 'edi-bancario', element: <EdiBancarioPage /> },
+          { path: 'recebiveis-cartao', element: <RecebiveisCartaoListPage /> },
+          { path: 'taxas-adquirencia', element: <TaxasAdquirenciaListPage /> },
         ],
       },
       {

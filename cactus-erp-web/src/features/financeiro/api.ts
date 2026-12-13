@@ -58,6 +58,12 @@ import type {
   TipoDocumentoFinanceiroResponse,
   TransferenciaBancariaRequest,
   TransferenciaBancariaResponse,
+  BaixaRecebivelRequest,
+  ConciliacaoRecebivelRequest,
+  RecebivelCartaoResponse,
+  RecebiveisCartaoFiltro,
+  TaxaAdquirenciaRequest,
+  TaxaAdquirenciaResponse,
 } from './types'
 
 // --- Contas a Receber ---
@@ -595,4 +601,55 @@ export async function buscarFormasPagamentoParaSelecao(): Promise<FormaPagamento
     params: { size: 100 },
   })
   return data.conteudo
+}
+
+// --- Recebíveis de cartão/PIX ---
+
+export async function listarRecebiveisCartao(
+  filtro: RecebiveisCartaoFiltro,
+  empresaId: number | undefined,
+  pagina: number,
+  tamanho = 10,
+): Promise<PageResponse<RecebivelCartaoResponse>> {
+  const { data } = await financeiroApi.get<PageResponse<RecebivelCartaoResponse>>('/api/v1/recebiveis-cartao', {
+    params: { ...filtro, empresaId, page: pagina, size: tamanho },
+  })
+  return data
+}
+
+export async function baixarRecebivelCartao(id: number, request: BaixaRecebivelRequest): Promise<RecebivelCartaoResponse> {
+  const { data } = await financeiroApi.post<RecebivelCartaoResponse>(`/api/v1/recebiveis-cartao/${id}/baixa`, request)
+  return data
+}
+
+export async function conciliarRecebivelCartao(id: number, request: ConciliacaoRecebivelRequest): Promise<RecebivelCartaoResponse> {
+  const { data } = await financeiroApi.patch<RecebivelCartaoResponse>(`/api/v1/recebiveis-cartao/${id}/conciliacao`, request)
+  return data
+}
+
+// --- Taxas de adquirência ---
+
+export async function listarTaxasAdquirencia(
+  empresaId: number | undefined,
+  pagina: number,
+  tamanho = 20,
+): Promise<PageResponse<TaxaAdquirenciaResponse>> {
+  const { data } = await financeiroApi.get<PageResponse<TaxaAdquirenciaResponse>>('/api/v1/taxas-adquirencia', {
+    params: { empresaId, page: pagina, size: tamanho },
+  })
+  return data
+}
+
+export async function criarTaxaAdquirencia(request: TaxaAdquirenciaRequest): Promise<TaxaAdquirenciaResponse> {
+  const { data } = await financeiroApi.post<TaxaAdquirenciaResponse>('/api/v1/taxas-adquirencia', request)
+  return data
+}
+
+export async function atualizarTaxaAdquirencia(id: number, request: TaxaAdquirenciaRequest): Promise<TaxaAdquirenciaResponse> {
+  const { data } = await financeiroApi.put<TaxaAdquirenciaResponse>(`/api/v1/taxas-adquirencia/${id}`, request)
+  return data
+}
+
+export async function inativarTaxaAdquirencia(id: number): Promise<void> {
+  await financeiroApi.delete(`/api/v1/taxas-adquirencia/${id}`)
 }

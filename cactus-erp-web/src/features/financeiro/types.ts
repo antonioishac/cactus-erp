@@ -748,3 +748,95 @@ export interface RetornoBancarioResponse {
   quantidadeRegistros: number
   itens: RetornoBancarioItemResponse[]
 }
+
+// --- Recebíveis de cartão/PIX (parcelas a receber da adquirente, geradas pelas vendas do PDV) ---
+
+export type SituacaoRecebivel = 'A_RECEBER' | 'RECEBIDO' | 'CANCELADO'
+export const SITUACAO_RECEBIVEL_LABEL: Record<SituacaoRecebivel, string> = {
+  A_RECEBER: 'A receber',
+  RECEBIDO: 'Recebido',
+  CANCELADO: 'Cancelado',
+}
+
+export type ModalidadeRecebivel = 'CREDITO' | 'DEBITO' | 'PIX'
+export const MODALIDADE_RECEBIVEL_LABEL: Record<ModalidadeRecebivel, string> = {
+  CREDITO: 'Crédito',
+  DEBITO: 'Débito',
+  PIX: 'PIX',
+}
+
+export interface RecebivelCartaoResponse {
+  id: number
+  empresaId: number
+  vendaRegistroId?: number | null
+  pdvDispositivoId?: string | null
+  tefTransacaoId?: number | null
+  parcela: number
+  totalParcelas: number
+  modalidade: ModalidadeRecebivel
+  bandeira?: string | null
+  adquirente?: string | null
+  nsu?: string | null
+  autorizacao?: string | null
+  descricao?: string | null
+  dataVenda: string
+  dataVencimento: string
+  valorBruto: number
+  percentualTaxa: number
+  valorTaxa: number
+  valorLiquido: number
+  situacao: SituacaoRecebivel
+  dataRecebimento?: string | null
+  valorRecebido?: number | null
+  contaBancariaId?: number | null
+  observacaoBaixa?: string | null
+  conciliado: boolean
+  dataConciliacao?: string | null
+  referenciaConciliacao?: string | null
+  dataCancelamento?: string | null
+}
+
+export interface RecebiveisCartaoFiltro {
+  situacao?: SituacaoRecebivel
+  modalidade?: ModalidadeRecebivel
+  bandeira?: string
+  adquirente?: string
+  nsu?: string
+  autorizacao?: string
+  vencimentoDe?: string
+  vencimentoAte?: string
+  vendaDe?: string
+  vendaAte?: string
+  conciliado?: boolean
+}
+
+export interface BaixaRecebivelRequest {
+  dataRecebimento: string
+  valorRecebido?: number
+  contaBancariaId?: number
+  observacao?: string
+}
+
+export interface ConciliacaoRecebivelRequest {
+  dataConciliacao: string
+  referencia?: string
+}
+
+export interface TaxaAdquirenciaRequest {
+  empresaId: number
+  /** Vazio = taxa padrão da empresa para a modalidade ("TODAS"). */
+  bandeira?: string
+  modalidade: ModalidadeRecebivel
+  percentualTaxa: number
+  prazoDias?: number
+}
+
+export interface TaxaAdquirenciaResponse {
+  id: number
+  empresaId: number
+  bandeira?: string | null
+  modalidade: ModalidadeRecebivel
+  percentualTaxa: number
+  prazoDias?: number | null
+  ativo: boolean
+}

@@ -451,12 +451,17 @@ outros itens deste backlog.
             parcela, taxa HALF_UP, idempotência, estorno, payload antigo sem campos TEF.
             (V8/V10, `ddl-auto=validate`, Specifications, controllers e fluxo fila -> vendas ->
             financeiro: validados ao vivo, ver acima.) Pendente: contabilização dos recebíveis (sem
-            evento/regra contábil), baixa não lança movimento na conta bancária, tela no frontend,
+            evento/regra contábil), [baixa com `contaBancariaId` agora lança ENTRADA no saldo da conta
+            (origem `RECEBIVEL_CARTAO`), validado ao vivo 2026-12-13: saldo 1000→1050, baixa repetida
+            409 sem mexer no saldo],
             estorno de recebível já RECEBIDO apenas marca CANCELADO (sem tratar a devolução).
             Lado PDV (2026-12-13): `MontadorPayloadErp.venda` já envia `autorizacao/bandeira/
             parcelas/tefTransacaoId` por pagamento (nulos sem TEF); `MontadorPayloadErpPagamentoTefTest`
             (3 casos, JdbcTemplate stub) cobre com/sem TEF e estorno. Envio PDV -> ERP validado ao vivo
             com schema de teste (ver acima); migration do PDV ainda não aplicada no `cactus_pdv` real.
+            Tela no frontend (2026-12-13): `cactus-erp-web` ganhou "Recebíveis de Cartão" (filtros,
+            totais da página, Baixar, Conciliar) e "Taxas de Adquirência" (CRUD) no menu Financeiro;
+            tsc/oxlint/vitest/build limpos, **não validada em navegador nem contra o serviço ao vivo**.
       - [x] ~~Relatórios de vendas somarem `VendaPdv`~~ — feito (2026-10-25):
             "Vendas por período" e "Produtos mais vendidos" passam a juntar B2B +
             PDV, com filtro de canal (ver `FASE6_SINCRONIZACAO_PDV.md`, seção 14).
