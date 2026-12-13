@@ -65,7 +65,13 @@ public class NotaFiscalEletronicaController {
     @PostMapping("/de-venda/{vendaId}")
     @PreAuthorize("hasAuthority('FISCAL_EMITIR')")
     public ResponseEntity<NotaFiscalEletronicaResponse> gerarDeVenda(@PathVariable Long vendaId) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.gerarDeVenda(vendaId));
+        try {
+            return ResponseEntity.status(HttpStatus.CREATED).body(service.gerarDeVenda(vendaId));
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            // Corrida: outra requisição inseriu a nota ativa da venda entre a checagem e o INSERT.
+            // Repete uma vez; a checagem existsBy agora enxerga a nota e devolve o 409 de negócio.
+            return ResponseEntity.status(HttpStatus.CREATED).body(service.gerarDeVenda(vendaId));
+        }
     }
 
     @Operation(summary = "Emitir a nota fiscal na SEFAZ",
