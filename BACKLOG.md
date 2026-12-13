@@ -1021,6 +1021,15 @@ outros itens deste backlog.
       (`PedidoCompraRepository.buscarParaAtualizar`); o teste passou a exigir exatamente 2 aceitos e que as
       demais recebam 409/422 (nunca 500).
 
+- [x] **BUG REAL corrigido (2026-12-13): confirmar a mesma venda em paralelo baixava estoque e gerava contas a
+      receber em dobro.** `ConfirmarVendaIntegrationTest` (Testcontainers; estoque/financeiro/contabilidade
+      mockados): 5 confirmações simultâneas → **5 aceitas** (a checagem `situacao == RASCUNHO` lia o mesmo
+      valor em todas e a saga rodava 5 vezes). `VendaService.confirmar/cancelar` agora usam
+      `VendaCabecalhoRepository.buscarParaAtualizar` (`FOR UPDATE`): 1 aceita, as demais 409/422, saída de
+      estoque chamada uma única vez. **Mesmo padrão provável, não verificado**, em outras transições de
+      situação sem lock: gerar venda a partir de orçamento, aprovar/enviar/cancelar pedido de compra,
+      NF-e/CT-e/NFS-e de uma venda/OS, encerrar OS, movimentos de inventário e transferência de estoque.
+
 ## Operacional / ambiente
 
 - [ ] **Variável de ambiente GLOBAL `DB_PASSWORD` derruba todo serviço do

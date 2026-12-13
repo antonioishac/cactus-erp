@@ -277,7 +277,7 @@ public class VendaService {
      */
     @Transactional
     public VendaResponse confirmar(Long id) {
-        VendaCabecalho venda = buscarEntidade(id);
+        VendaCabecalho venda = buscarEntidadeParaAtualizar(id);
         exigirSituacao(venda, SituacaoVenda.RASCUNHO, VendasErrorCode.VENDA_SITUACAO_INVALIDA);
         if (venda.getItens().isEmpty()) {
             throw new BusinessException(VendasErrorCode.VENDA_SEM_ITENS);
@@ -379,7 +379,7 @@ public class VendaService {
 
     @Transactional
     public VendaResponse cancelar(Long id) {
-        VendaCabecalho venda = buscarEntidade(id);
+        VendaCabecalho venda = buscarEntidadeParaAtualizar(id);
         exigirSituacao(venda, SituacaoVenda.RASCUNHO, VendasErrorCode.VENDA_CANCELAMENTO_APENAS_EM_RASCUNHO);
         boolean estavaConfirmada = venda.getSituacao() == SituacaoVenda.CONFIRMADA;
         venda.setSituacao(SituacaoVenda.CANCELADA);
@@ -497,6 +497,11 @@ public class VendaService {
         return itemRepository.findById(itemId)
                 .filter(candidato -> candidato.getVenda().getId().equals(vendaId))
                 .orElseThrow(() -> NotFoundException.of("Item de venda", itemId));
+    }
+
+    /** Como {@link #buscarEntidade}, com {@code FOR UPDATE} — para transições de situação (confirmar/cancelar). */
+    VendaCabecalho buscarEntidadeParaAtualizar(Long id) {
+        return repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Venda", id));
     }
 
     VendaCabecalho buscarEntidade(Long id) {

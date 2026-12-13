@@ -1,0 +1,138 @@
+package br.com.cactusdigital.erp.vendas.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.verify;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import br.com.cactusdigital.erp.vendas.client.ContabilidadeClient;
+import br.com.cactusdigital.erp.vendas.client.EstoqueClient;
+import br.com.cactusdigital.erp.vendas.client.EstoqueMovimentoClientRequest;
+import br.com.cactusdigital.erp.vendas.client.FinanceiroClient;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.mysql.MySQLContainer;
+
+/** Confirmação de venda com MySQL real (estoque/financeiro/contabilidade mockados): confirmar duas vezes não baixa estoque duas vezes. */
+@Testcontainers
+@SpringBootTest
+class ConfirmarVendaIntegrationTest {
+
+    @Container
+    static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.0.22");
+
+    @DynamicPropertySource
+    static void propriedades(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
+        registry.add("spring.datasource.username", MYSQL::getUsername);
+        registry.add("spring.datasource.password", MYSQL::getPassword);
+    }
+
+    @MockitoBean EstoqueClient estoqueClient;
+    @MockitoBean FinanceiroClient financeiroClient;
+    @MockitoBean ContabilidadeClient contabilidadeClient;
+
+    @Autowired WebApplicationContext contexto;
+    @Autowired JdbcTemplate jdbc;
+    MockMvc mvc;
+
+    @BeforeEach
+    void montarMvc() {
+        mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
+        Mockito.reset(estoqueClient, financeiroClient, contabilidadeClient);
+    }
+
+    private static RequestPostProcessor vendedor() {
+        return jwt().jwt(j -> j.claim("usuarioId", 1L)).authorities(
+                new SimpleGrantedAuthority("VENDAS_VENDER"), new SimpleGrantedAuthority("VENDAS_GERENCIAR"),
+                new SimpleGrantedAuthority("VENDAS_CONSULTAR"));
+    }
+
+    private String enviar(String url, String json) throws Exception {
+        return mvc.perform(post(url).with(vendedor()).contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().is2xxSuccessful()).andReturn().getResponse().getContentAsString();
+    }
+
+    private static long id(String json) {
+        Matcher m = Pattern.compile("\"id\":(\\d+)").matcher(json);
+        assertThat(m.find()).as("id em %s", json).isTrue();
+        return Long.parseLong(m.group(1));
+    }
+
+    /** Venda RASCUNHO com 1 item (3 unidades, depósito 1); devolve o id. */
+    private long vendaComItem() throws Exception {
+        long condicao = id(enviar("/api/v1/condicoes-pagamento", """
+                {"nome":"IT 1x","situacao":"ATIVO","parcelas":[{"parcela":1,"dias":30}]}
+                """));
+        long vendedor = id(enviar("/api/v1/vendedores", """
+                {"colaboradorId":%d,"situacao":"ATIVO"}
+                """.formatted(System.nanoTime() % 1_000_000)));
+        long venda = id(enviar("/api/v1/vendas", """
+                {"empresaId":1,"condicoesPagamentoId":%d,"notaFiscalTipoId":1,"vendedorId":%d,"clienteId":1,"formaPagamentoId":1}
+                """.formatted(condicao, vendedor)));
+        enviar("/api/v1/vendas/" + venda + "/itens", "{\"produtoId\":1,\"depositoId\":1,\"quantidade\":3,\"valorUnitario\":10.00}");
+        return venda;
+    }
+
+    @Test
+    void confirmacoesSimultaneasDaMesmaVendaBaixamOEstoqueUmaVezSo() throws Exception {
+        long venda = vendaComItem();
+
+        int threads = 5;
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        CountDownLatch largada = new CountDownLatch(1);
+        List<Future<Integer>> respostas = new ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            respostas.add(pool.submit(() -> {
+                largada.await();
+                return mvc.perform(post("/api/v1/vendas/" + venda + "/confirmar").with(vendedor()))
+                        .andReturn().getResponse().getStatus();
+            }));
+        }
+        largada.countDown();
+        int confirmadas = 0;
+        for (Future<Integer> r : respostas) {
+            int codigo = r.get();
+            if (codigo == 200) {
+                confirmadas++;
+            } else {
+                assertThat(codigo).as("status da confirmação rejeitada").isIn(409, 422);
+            }
+        }
+        pool.shutdown();
+
+        assertThat(confirmadas).as("confirmações aceitas").isEqualTo(1);
+        verify(estoqueClient, atLeast(0)).registrarSaida(any(EstoqueMovimentoClientRequest.class));
+        // A saída de estoque do item (1 item) acontece exatamente uma vez.
+        Mockito.verify(estoqueClient, Mockito.times(1)).registrarSaida(any(EstoqueMovimentoClientRequest.class));
+        assertThat(jdbc.queryForObject("SELECT situacao FROM venda_cabecalho WHERE id = ?", String.class, venda))
+                .isEqualTo("CONFIRMADA");
+    }
+}
