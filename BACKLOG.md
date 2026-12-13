@@ -1031,6 +1031,15 @@ outros itens deste backlog.
       situação sem lock: aprovar/enviar/cancelar pedido de compra,
       NF-e/CT-e/NFS-e de uma venda/OS, encerrar OS, movimentos de inventário e transferência de estoque.
 
+- [x] **BUG REAL corrigido (2026-12-13): enviar/receber a mesma transferência de estoque em paralelo movimentava
+      o estoque várias vezes.** 5 envios simultâneos → 5 aceitos (cada um lia `SOLICITADA`; o lock do saldo não
+      bastou porque `enviar` já carregava o `SaldoEstoque` na sessão antes de travar, e o Hibernate devolve a
+      entidade em cache, desatualizada, mesmo com `FOR UPDATE`). `TransferenciaEstoqueService` agora trava a
+      própria transferência primeiro (`buscarParaAtualizar`) em enviar/receber/cancelar; teste novo em
+      `MovimentoEstoqueIntegrationTest` (1 envio, 1 recebimento, destino com exatamente 10). **Alerta**: qualquer
+      outro fluxo que carregue o saldo na sessão antes de chamar `registrar` (baixa de kit, finalizar inventário)
+      pode ter a mesma defasagem — não verificado.
+
 ## Operacional / ambiente
 
 - [ ] **Variável de ambiente GLOBAL `DB_PASSWORD` derruba todo serviço do

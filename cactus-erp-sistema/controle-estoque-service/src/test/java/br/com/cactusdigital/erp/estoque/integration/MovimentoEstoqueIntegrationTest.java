@@ -154,6 +154,61 @@ class MovimentoEstoqueIntegrationTest {
         assertThat(saldo(8005, "quantidade")).isEqualByComparingTo("16");
     }
 
+    private static RequestPostProcessor transferidor() {
+        return jwt().jwt(j -> j.claim("usuarioId", 1L)).authorities(new SimpleGrantedAuthority("ESTOQUE_TRANSFERIR"));
+    }
+
+    private int emParalelo(int threads, String url) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        CountDownLatch largada = new CountDownLatch(1);
+        List<Future<Integer>> respostas = new ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            respostas.add(pool.submit(() -> {
+                largada.await();
+                return mvc.perform(post(url).with(transferidor())).andReturn().getResponse().getStatus();
+            }));
+        }
+        largada.countDown();
+        int aceitas = 0;
+        for (Future<Integer> r : respostas) {
+            int codigo = r.get();
+            if (codigo == 200) {
+                aceitas++;
+            } else {
+                assertThat(codigo).as("rejeição limpa").isIn(409, 422);
+            }
+        }
+        pool.shutdown();
+        return aceitas;
+    }
+
+    @Test
+    void enviarEReceberATransferenciaEmParaleloMoveOEstoqueUmaVezSo() throws Exception {
+        jdbc.update("""
+                INSERT INTO deposito (empresa_id, codigo, nome, tipo, situacao, data_criacao, data_atualizacao, criado_por, atualizado_por)
+                VALUES (1, 'SECUND-IT', 'Depósito IT', 'FILIAL', 'A', NOW(6), NOW(6), 'it', 'it')
+                """);
+        long destino = jdbc.queryForObject("SELECT id FROM deposito WHERE codigo = 'SECUND-IT'", Long.class);
+        assertThat(enviar(movimento(8100, "ENTRADA", "10", "4.00"))).isEqualTo(201);
+
+        String corpo = "{\"produtoId\":8100,\"depositoOrigemId\":%d,\"depositoDestinoId\":%d,\"quantidade\":10}"
+                .formatted(depositoId, destino);
+        String resposta = mvc.perform(post("/api/v1/transferencias").with(transferidor())
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"id\":(\\d+)").matcher(resposta);
+        assertThat(m.find()).isTrue();
+        String id = m.group(1);
+
+        assertThat(emParalelo(5, "/api/v1/transferencias/" + id + "/enviar")).as("envios aceitos").isEqualTo(1);
+        assertThat(saldo(8100, "quantidade")).as("origem após envio").isEqualByComparingTo("0");
+
+        assertThat(emParalelo(5, "/api/v1/transferencias/" + id + "/receber")).as("recebimentos aceitos").isEqualTo(1);
+        BigDecimal noDestino = jdbc.queryForObject(
+                "SELECT quantidade FROM saldo_estoque WHERE produto_id = 8100 AND deposito_id = ?", BigDecimal.class, destino);
+        assertThat(noDestino).as("destino após receber").isEqualByComparingTo("10");
+    }
+
     @Test
     void semAuthorityRetorna403() throws Exception {
         int codigo = mvc.perform(post(URL).with(jwt().jwt(j -> j.claim("usuarioId", 1L)))

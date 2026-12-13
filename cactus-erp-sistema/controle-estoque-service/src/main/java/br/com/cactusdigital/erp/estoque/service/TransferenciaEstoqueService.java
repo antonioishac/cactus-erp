@@ -69,7 +69,7 @@ public class TransferenciaEstoqueService {
 
     @Transactional
     public TransferenciaEstoqueResponse enviar(Long id, Long usuarioId) {
-        TransferenciaEstoque transferencia = buscarEntidade(id);
+        TransferenciaEstoque transferencia = buscarEntidadeParaAtualizar(id);
         exigirSituacao(transferencia, SituacaoTransferencia.SOLICITADA);
 
         // Captura o custo médio ponderado da origem ANTES do envio — receber() pode
@@ -94,7 +94,7 @@ public class TransferenciaEstoqueService {
 
     @Transactional
     public TransferenciaEstoqueResponse receber(Long id, Long usuarioId) {
-        TransferenciaEstoque transferencia = buscarEntidade(id);
+        TransferenciaEstoque transferencia = buscarEntidadeParaAtualizar(id);
         exigirSituacao(transferencia, SituacaoTransferencia.EM_TRANSITO);
 
         movimentoService.registrar(new EstoqueMovimentoRequest(
@@ -112,7 +112,7 @@ public class TransferenciaEstoqueService {
 
     @Transactional
     public TransferenciaEstoqueResponse cancelar(Long id) {
-        TransferenciaEstoque transferencia = buscarEntidade(id);
+        TransferenciaEstoque transferencia = buscarEntidadeParaAtualizar(id);
         exigirSituacao(transferencia, SituacaoTransferencia.SOLICITADA);
         transferencia.setSituacao(SituacaoTransferencia.CANCELADA);
         return mapper.toResponse(transferencia);
@@ -122,6 +122,10 @@ public class TransferenciaEstoqueService {
         if (transferencia.getSituacao() != esperada) {
             throw new ConflictException(EstoqueErrorCode.TRANSFERENCIA_SITUACAO_INVALIDA);
         }
+    }
+
+    private TransferenciaEstoque buscarEntidadeParaAtualizar(Long id) {
+        return repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Transferência de estoque", id));
     }
 
     private TransferenciaEstoque buscarEntidade(Long id) {
