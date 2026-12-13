@@ -2,13 +2,21 @@ package br.com.cactusdigital.erp.vendas.repository;
 
 import br.com.cactusdigital.erp.vendas.entity.VendaOrcamento;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface VendaOrcamentoRepository extends JpaRepository<VendaOrcamento, Long> {
+
+    /** {@code FOR UPDATE}: serializa a conversão do orçamento em venda (duas chamadas simultâneas geravam duas vendas). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT o FROM VendaOrcamento o WHERE o.id = :id")
+    Optional<VendaOrcamento> buscarParaAtualizar(@Param("id") Long id);
 
     Page<VendaOrcamento> findByClienteId(Long clienteId, Pageable pageable);
 

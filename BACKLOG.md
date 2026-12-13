@@ -1026,8 +1026,9 @@ outros itens deste backlog.
       mockados): 5 confirmações simultâneas → **5 aceitas** (a checagem `situacao == RASCUNHO` lia o mesmo
       valor em todas e a saga rodava 5 vezes). `VendaService.confirmar/cancelar` agora usam
       `VendaCabecalhoRepository.buscarParaAtualizar` (`FOR UPDATE`): 1 aceita, as demais 409/422, saída de
-      estoque chamada uma única vez. **Mesmo padrão provável, não verificado**, em outras transições de
-      situação sem lock: gerar venda a partir de orçamento, aprovar/enviar/cancelar pedido de compra,
+      estoque chamada uma única vez. **Gerar venda de um orçamento em paralelo** tinha o mesmo defeito (5 chamadas → 500 por deadlock/UNIQUE) e foi
+      corrigido igual (`FOR UPDATE` no orçamento; teste exige 1 só venda). **Mesmo padrão provável, não verificado**, em outras transições de
+      situação sem lock: aprovar/enviar/cancelar pedido de compra,
       NF-e/CT-e/NFS-e de uma venda/OS, encerrar OS, movimentos de inventário e transferência de estoque.
 
 ## Operacional / ambiente

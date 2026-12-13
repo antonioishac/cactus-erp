@@ -108,7 +108,7 @@ public class VendaService {
     /** Copia os itens do orçamento pra uma venda nova (em RASCUNHO) — o orçamento vira CONVERTIDO. */
     @Transactional
     public VendaResponse gerarAPartirDeOrcamento(Long orcamentoId, GerarVendaDeOrcamentoRequest request) {
-        VendaOrcamento orcamento = orcamentoService.buscarEntidade(orcamentoId);
+        VendaOrcamento orcamento = orcamentoService.buscarEntidadeParaAtualizar(orcamentoId);
         if (orcamento.getSituacao() != SituacaoOrcamento.APROVADO) {
             throw new ConflictException(VendasErrorCode.ORCAMENTO_SITUACAO_INVALIDA);
         }

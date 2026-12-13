@@ -72,7 +72,7 @@ class ConfirmarVendaIntegrationTest {
     private static RequestPostProcessor vendedor() {
         return jwt().jwt(j -> j.claim("usuarioId", 1L)).authorities(
                 new SimpleGrantedAuthority("VENDAS_VENDER"), new SimpleGrantedAuthority("VENDAS_GERENCIAR"),
-                new SimpleGrantedAuthority("VENDAS_CONSULTAR"));
+                new SimpleGrantedAuthority("VENDAS_CONSULTAR"), new SimpleGrantedAuthority("VENDAS_ORCAR"));
     }
 
     private String enviar(String url, String json) throws Exception {
@@ -99,6 +99,44 @@ class ConfirmarVendaIntegrationTest {
                 """.formatted(condicao, vendedor)));
         enviar("/api/v1/vendas/" + venda + "/itens", "{\"produtoId\":1,\"depositoId\":1,\"quantidade\":3,\"valorUnitario\":10.00}");
         return venda;
+    }
+
+    @Test
+    void gerarVendaDoMesmoOrcamentoEmParaleloCriaUmaVendaSo() throws Exception {
+        long condicao = id(enviar("/api/v1/condicoes-pagamento", """
+                {"nome":"IT orc","situacao":"ATIVO","parcelas":[{"parcela":1,"dias":30}]}
+                """));
+        long vendedor = id(enviar("/api/v1/vendedores", """
+                {"colaboradorId":%d,"situacao":"ATIVO"}
+                """.formatted(System.nanoTime() % 1_000_000)));
+        long orcamento = id(enviar("/api/v1/orcamentos", """
+                {"condicoesPagamentoId":%d,"vendedorId":%d,"clienteId":1}
+                """.formatted(condicao, vendedor)));
+        enviar("/api/v1/orcamentos/" + orcamento + "/itens", "{\"produtoId\":1,\"quantidade\":2,\"valorUnitario\":10.00}");
+        enviar("/api/v1/orcamentos/" + orcamento + "/enviar", "{}");
+        enviar("/api/v1/orcamentos/" + orcamento + "/aprovar", "{}");
+
+        String corpo = "{\"empresaId\":1,\"notaFiscalTipoId\":1,\"formaPagamentoId\":1}";
+        int threads = 5;
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        CountDownLatch largada = new CountDownLatch(1);
+        List<Future<Integer>> respostas = new ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            respostas.add(pool.submit(() -> {
+                largada.await();
+                return mvc.perform(post("/api/v1/orcamentos/" + orcamento + "/gerar-venda").with(vendedor())
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo)).andReturn().getResponse().getStatus();
+            }));
+        }
+        largada.countDown();
+        for (Future<Integer> r : respostas) {
+            int codigo = r.get();
+            assertThat(codigo).as("status da geração de venda").isIn(200, 201, 409, 422);
+        }
+        pool.shutdown();
+
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM venda_cabecalho WHERE venda_orcamento_id = ?", Integer.class, orcamento))
+                .as("vendas geradas do orçamento").isEqualTo(1);
     }
 
     @Test

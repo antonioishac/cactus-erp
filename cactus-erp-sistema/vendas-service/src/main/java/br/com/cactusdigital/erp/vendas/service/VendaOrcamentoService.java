@@ -213,6 +213,11 @@ public class VendaOrcamentoService {
                 .orElseThrow(() -> NotFoundException.of("Item de orçamento", itemId));
     }
 
+    /** Como {@link #buscarEntidade}, com {@code FOR UPDATE} — usado na conversão em venda. */
+    VendaOrcamento buscarEntidadeParaAtualizar(Long id) {
+        return repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Orçamento de venda", id));
+    }
+
     VendaOrcamento buscarEntidade(Long id) {
         return repository.findById(id).orElseThrow(() -> NotFoundException.of("Orçamento de venda", id));
     }
