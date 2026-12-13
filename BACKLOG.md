@@ -445,15 +445,14 @@ outros itens deste backlog.
             (migration financeiro V10).
             Verificado por teste unitário (Mockito, sem banco): parcelamento, centavos na última
             parcela, taxa HALF_UP, idempotência, estorno, payload antigo sem campos TEF.
-            NÃO validado: migrations V8 (vendas) / V10 (financeiro) e `ddl-auto=validate` contra
-            MySQL, UNIQUE/Specifications em banco real, controllers/RBAC via HTTP, fluxo fila ->
-            vendas -> financeiro ponta a ponta. Pendente: contabilização dos recebíveis (sem
+            (V8/V10, `ddl-auto=validate`, Specifications, controllers e fluxo fila -> vendas ->
+            financeiro: validados ao vivo, ver acima.) Pendente: contabilização dos recebíveis (sem
             evento/regra contábil), baixa não lança movimento na conta bancária, tela no frontend,
             estorno de recebível já RECEBIDO apenas marca CANCELADO (sem tratar a devolução).
             Lado PDV (2026-12-13): `MontadorPayloadErp.venda` já envia `autorizacao/bandeira/
             parcelas/tefTransacaoId` por pagamento (nulos sem TEF); `MontadorPayloadErpPagamentoTefTest`
-            (3 casos, JdbcTemplate stub) cobre com/sem TEF e estorno. Não verificado: envio real
-            PDV -> ERP e a coluna `ID_PDV_TEF_TRANSACAO` (migration do PDV não aplicada em banco).
+            (3 casos, JdbcTemplate stub) cobre com/sem TEF e estorno. Envio PDV -> ERP validado ao vivo
+            com schema de teste (ver acima); migration do PDV ainda não aplicada no `cactus_pdv` real.
       - [x] ~~Relatórios de vendas somarem `VendaPdv`~~ — feito (2026-10-25):
             "Vendas por período" e "Produtos mais vendidos" passam a juntar B2B +
             PDV, com filtro de canal (ver `FASE6_SINCRONIZACAO_PDV.md`, seção 14).
