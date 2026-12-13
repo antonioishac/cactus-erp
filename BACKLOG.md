@@ -354,7 +354,13 @@ outros itens deste backlog.
       `index.html`), cores hardcoded migradas para tokens. **Pendente**: revisão
       visual página a página no escuro (não verificada em navegador) e
       `DashboardPage`/`PlaceholderKpiCard` ainda usam cores decorativas fixas nos ícones.
-- [ ] Code-splitting por rota — bundle de produção já passa de 1.8MB
+- [x] ~~Code-splitting por rota~~ — **feito (2026-12-13)**: ~137 rotas com `React.lazy` no
+      `AppRouter` + `Suspense` com fallback em `AppLayout` + `manualChunks` no `vite.config.ts`
+      (vendor-react, vendor-antd, vendor-antd-icons, vendor). Build: `index` 70 kB (gzip 18 kB) e
+      ~190 chunks de página; os vendors somam ~1,6 MB (antd 708 kB, vendor 832 kB) e continuam
+      carregados na entrada — o ganho é no código da aplicação e no cache entre deploys, não no
+      peso do antd. Não verificado em navegador (sem automação nesta sessão). Original: bundle de
+      produção já passa de 1.8MB
       (majoritariamente antd); revisitar quando os módulos de negócio
       adicionarem peso real. (`cactus-erp-web/CLAUDE.md` item 6)
 - [ ] Geração de client tipado via OpenAPI (`openapi-typescript`/`orval`) —
