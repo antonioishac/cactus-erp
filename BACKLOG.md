@@ -367,8 +367,11 @@ outros itens deste backlog.
       (`scripts/gerar-api.mjs`, `openapi-typescript@7` via npx — não é dependência porque o peer
       dele pede TypeScript 5.x e o projeto usa 6) gera `src/shared/api/generated/<serviço>.d.ts`
       dos serviços no ar; gerado só `financeiro` (5,6 mil linhas). `contrato.financeiro.ts` checa em
-      compilação que `BaixaRequest` manual é atribuível ao do backend (já revelou drift: o backend
-      tem `chequeEmitidoId`/`chequeRecebidoId` opcionais que o tipo manual não expõe). **Falta**:
+      compilação os 60 tipos do financeiro (33 Request: manual atribuível ao do backend; 27 Response:
+      todo campo lido existe na resposta — só presença, pois o springdoc não marca campos de resposta
+      como obrigatórios). Todos passam; prova negativa feita (campo inventado → `tsc` falha). Achado
+      de drift: `BaixaRequest` do backend tem `chequeEmitidoId`/`chequeRecebidoId` opcionais que a
+      tela de baixa não expõe. **Falta**:
       gerar os outros 13 serviços (precisam estar no ar), ampliar os contratos e migrar tipos
       manuais para os gerados aos poucos; decidir se os `.d.ts` ficam versionados (hoje sim).
 
