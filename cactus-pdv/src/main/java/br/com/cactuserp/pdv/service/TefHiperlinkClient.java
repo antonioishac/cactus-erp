@@ -1,132 +1,196 @@
 package br.com.cactuserp.pdv.service;
 
+import br.com.cactuserp.pdv.config.SessaoPdv;
 import br.com.cactuserp.pdv.entity.PdvCaixa;
 import br.com.cactuserp.pdv.entity.PdvConfiguracao;
 import br.com.cactuserp.pdv.repository.PdvConfiguracaoRepository;
-import br.com.cactuserp.pdv.service.dto.ResultadoTef;
+import br.com.cactuserp.pdv.service.tef.ClienteTef;
+import br.com.cactuserp.pdv.service.tef.RespostaTef;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
-import java.math.BigDecimal;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Optional;
 
 /**
- * Cliente HTTP pro cliente TEF local (PayGo/SiTef "Hiperlink") — decisão
- * técnica travada no {@code CLAUDE.md}: TEF Hiperlink é prioridade 1 por
- * ser o padrão atual do mercado (HTTP, sem linha discada), TEF Dial fica
- * como legado via {@code PDV_TIPO_PAGAMENTO.TEF_TIPO_GP}.
+ * {@link ClienteTef} real sobre HTTP local ("TEF Hiperlink").
  *
- * <p><b>⚠️ CONTRATO NÃO VALIDADO — a peça de menor confiança desta fase.</b>
- * Diferente de ESC/POS (padrão universal) ou do código de barras EAN-13 de
- * balança (padrão nacional documentado), "TEF Hiperlink" não é um
- * protocolo único: PayGo Web, CliSiTef, e as integrações próprias de
- * Stone/Cielo/Rede/GetNet/PagSeguro têm APIs HTTP diferentes entre si. O
- * contrato assumido aqui — {@code POST <url>} com JSON
- * {@code {"valor": 12.50, "tipo": "CREDITO"}}, resposta
- * {@code {"aprovada": true, "nsu": "...", "rede": "...", "cartaoDc": "C"}}
- * — é só uma <b>proposta de forma</b> pra manter a arquitetura pronta.
- *
- * <p><b>⚠️ Achado de pesquisa (2026-08-23) que muda a premissa acima:</b>
- * o "kit de integração" OFICIAL tanto do SiTef quanto do Pay&amp;Go Web é
- * uma <b>DLL nativa Windows</b> (CliSiTef.dll — funções
- * {@code ConfiguraIntSiTefInterativo}/{@code IniciaFuncaoSiTefInterativo}/
- * {@code ContinuaFuncaoSiTefInterativo}/{@code FinalizaFuncaoSiTefInterativo};
- * Pay&amp;Go Web tem DLL equivalente própria), não uma API HTTP/REST local
- * como este cliente assume. O próprio {@code ACBrTEFD} (componente do
- * projeto ACBr; o fiscal do PDV não usa mais o ACBr) integra
- * com SiTef chamando essa DLL diretamente — não existe um "ACBrMonitor pra
- * TEF" equivalente ao que já usamos pro fiscal. Isso significa que, pra
- * qualquer um dos dois líderes de mercado, a integração real provavelmente
- * exigiria <b>JNA</b> (Java Native Access, chamada de DLL nativa a partir do
- * Java) em vez de {@link HttpClient} — mudança de arquitetura, não só de
- * payload. Existe uma variante de terceiro (NTK/ControlPay, ver
- * {@code github.com/autogeral/PayGoWeb}) que parece expor algo mais próximo
- * de HTTP, mas é uma revenda específica, não o Pay&amp;Go oficial —
- * confiança baixa, não investigado a fundo. <b>Documentação real de
- * qualquer uma das opções fica atrás de cadastro/homologação comercial</b>
- * (Software Express pro SiTef, Setis/{@code devpaygo@setis.com.br} pro
- * PayGo) — mesma dinâmica de "preciso de um passo comercial do usuário
- * antes de validar o código de verdade" já vista no certificado ICP-Brasil
- * da fase 6. Ver {@code ROADMAP.md} fase 7 pro estado dessa decisão.
- *
- * <p>Não é chamado por nenhum controller ainda — arquitetura pronta (mas
- * possivelmente pro protocolo errado, ver ressalva acima), falta decidir a
- * solução real e confirmar o mecanismo de integração antes de plugar na
- * tela de pagamento.
+ * <p><b>CONTRATO NÃO HOMOLOGADO.</b> "Hiperlink" não é um protocolo único (PayGo Web, CliSiTef e as APIs de
+ * Stone/Cielo/Rede/GetNet têm formatos distintos, e o kit oficial de SiTef/PayGo é uma DLL nativa — ver
+ * {@code TEF.md}). Este cliente implementa o contrato PROPOSTO abaixo, que um agente/gateway local (ou um adaptador
+ * JNA exposto em HTTP) precisa honrar. Nada aqui foi exercitado contra um TEF real.
+ * <pre>
+ * POST {base}/transacoes                 {referencia,tipo,valor,parcelas}  -> RespostaJson
+ * POST {base}/transacoes/{ref}/confirmar -> 200 (idempotente)
+ * POST {base}/transacoes/{ref}/desfazer  -> 200 (idempotente)
+ * POST {base}/transacoes/{ref}/cancelar  {valor,nsu,nsuHost} -> RespostaJson
+ * GET  {base}/transacoes/{ref}           -> 200 RespostaJson | 404 (host garante que não existe)
+ * RespostaJson: {resultado:APROVADA|NEGADA|ERRO, nsu, nsuHost, autorizacao, bandeira, rede, codigoRetorno,
+ *                mensagem, comprovanteLoja, comprovanteCliente}
+ * </pre>
+ * URL base: {@code cactus.pdv.tef.hiperlink.url} ou {@code PDV_CONFIGURACAO.TEF_HIPERLINK_URL}. Token opcional por
+ * variável de ambiente {@code CACTUS_PDV_TEF_TOKEN} (nunca no código nem no banco).
  */
-@Service
-public class TefHiperlinkClient {
+@Component
+public class TefHiperlinkClient implements ClienteTef {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(TefHiperlinkClient.class);
 
     private final PdvConfiguracaoRepository configuracaoRepository;
-    private final HttpClient httpClient = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(10))
-            .build();
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final SessaoPdv sessaoPdv;
+    private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    private final ObjectMapper mapper = new ObjectMapper();
 
-    public TefHiperlinkClient(PdvConfiguracaoRepository configuracaoRepository) {
+    @Value("${cactus.pdv.tef.hiperlink.url:}")
+    private String urlFixa;
+    @Value("${cactus.pdv.tef.hiperlink.token:}")
+    private String token;
+    @Value("${cactus.pdv.tef.hiperlink.timeout-transacao-segundos:120}")
+    private long timeoutTransacaoSegundos;
+
+    public TefHiperlinkClient(PdvConfiguracaoRepository configuracaoRepository, SessaoPdv sessaoPdv) {
         this.configuracaoRepository = configuracaoRepository;
+        this.sessaoPdv = sessaoPdv;
     }
 
-    /**
-     * Processa uma transação de cartão via TEF Hiperlink.
-     *
-     * @param caixa caixa atual (pra localizar a URL configurada)
-     * @param valor valor da transação
-     * @param tipo  "CREDITO" ou "DEBITO" — ver ressalva de contrato na classe
-     * @return resultado (aprovada/negada) — nunca lança exceção; falha de
-     *         comunicação vira {@link ResultadoTef#falha}
-     */
-    public ResultadoTef processarPagamento(PdvCaixa caixa, BigDecimal valor, String tipo) {
-        if (caixa == null || valor == null || valor.signum() <= 0) {
-            return ResultadoTef.falha("Parâmetros inválidos para transação TEF.");
-        }
+    @Override
+    public String nome() {
+        return "HIPERLINK";
+    }
 
-        PdvConfiguracao config = configuracaoRepository.findFirstByCaixaId(caixa.getId()).orElse(null);
-        if (config == null || config.getTefHiperlinkUrl() == null || config.getTefHiperlinkUrl().isBlank()) {
-            return ResultadoTef.falha("TEF Hiperlink não configurado para este caixa.");
-        }
-
+    @Override
+    public RespostaTef efetuar(Solicitacao s) {
         try {
-            ObjectNode payload = objectMapper.createObjectNode();
-            payload.put("valor", valor);
-            payload.put("tipo", tipo != null ? tipo : "CREDITO");
-
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(config.getTefHiperlinkUrl()))
-                    .timeout(Duration.ofSeconds(60)) // transação de cartão pode demorar (senha, aproximação, etc)
-                    .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(payload.toString(), StandardCharsets.UTF_8))
-                    .build();
-
-            HttpResponse<String> resposta = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            if (resposta.statusCode() != 200) {
-                LOGGER.error("Cliente TEF respondeu status {} : {}", resposta.statusCode(), resposta.body());
-                return ResultadoTef.falha("TEF respondeu status " + resposta.statusCode());
+            ObjectNode corpo = mapper.createObjectNode();
+            corpo.put("referencia", s.referencia());
+            corpo.put("tipo", s.tipo().name());
+            corpo.put("valor", s.valor());
+            corpo.put("parcelas", s.parcelas());
+            HttpResponse<String> r = enviar("POST", "/transacoes", corpo, Duration.ofSeconds(timeoutTransacaoSegundos));
+            if (r.statusCode() / 100 != 2) {
+                return RespostaTef.erro("TEF respondeu HTTP " + r.statusCode());
             }
-
-            JsonNode node = objectMapper.readTree(resposta.body());
-            boolean aprovada = node.path("aprovada").asBoolean(false);
-            String nsu = node.path("nsu").asText(null);
-            String rede = node.path("rede").asText(null);
-            String cartaoDc = node.path("cartaoDc").asText(null);
-            String mensagem = node.path("mensagem").asText(aprovada ? "Transação aprovada." : "Transação negada.");
-
-            return new ResultadoTef(aprovada, nsu, rede, cartaoDc, valor, mensagem);
-
+            return lerResposta(r.body());
+        } catch (HttpTimeoutException ex) {
+            return RespostaTef.timeout("Tempo esgotado aguardando o TEF");
         } catch (Exception ex) {
-            LOGGER.error("Falha na comunicação com o cliente TEF: {}", ex.getMessage(), ex);
-            return ResultadoTef.falha("Falha na comunicação com o TEF: " + ex.getMessage());
+            LOGGER.error("Falha ao efetuar transação TEF {}: {}", s.referencia(), ex.getMessage());
+            return RespostaTef.erro("Falha de comunicação com o TEF: " + ex.getMessage());
         }
+    }
+
+    @Override
+    public boolean confirmar(Referencia ref) {
+        return operacaoSimples(ref, "confirmar");
+    }
+
+    @Override
+    public boolean desfazer(Referencia ref) {
+        return operacaoSimples(ref, "desfazer");
+    }
+
+    @Override
+    public RespostaTef cancelar(Referencia ref) {
+        try {
+            ObjectNode corpo = mapper.createObjectNode();
+            corpo.put("valor", ref.valor());
+            corpo.put("nsu", ref.nsu());
+            corpo.put("nsuHost", ref.nsuHost());
+            HttpResponse<String> r = enviar("POST", "/transacoes/" + ref.referencia() + "/cancelar", corpo,
+                    Duration.ofSeconds(timeoutTransacaoSegundos));
+            return r.statusCode() / 100 == 2 ? lerResposta(r.body()) : RespostaTef.erro("TEF respondeu HTTP " + r.statusCode());
+        } catch (HttpTimeoutException ex) {
+            return RespostaTef.timeout("Tempo esgotado aguardando o TEF");
+        } catch (Exception ex) {
+            return RespostaTef.erro("Falha de comunicação com o TEF: " + ex.getMessage());
+        }
+    }
+
+    @Override
+    public Optional<RespostaTef> consultar(String referencia) throws TefIndisponivelException {
+        try {
+            HttpResponse<String> r = enviar("GET", "/transacoes/" + referencia, null, Duration.ofSeconds(15));
+            if (r.statusCode() == 404) {
+                return Optional.empty();
+            }
+            if (r.statusCode() / 100 != 2) {
+                throw new TefIndisponivelException("TEF respondeu HTTP " + r.statusCode());
+            }
+            return Optional.of(lerResposta(r.body()));
+        } catch (TefIndisponivelException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new TefIndisponivelException("Falha ao consultar o TEF: " + ex.getMessage(), ex);
+        }
+    }
+
+    private boolean operacaoSimples(Referencia ref, String acao) {
+        try {
+            HttpResponse<String> r = enviar("POST", "/transacoes/" + ref.referencia() + "/" + acao, null, Duration.ofSeconds(30));
+            return r.statusCode() / 100 == 2;
+        } catch (Exception ex) {
+            LOGGER.error("Falha em {} da transação TEF {}: {}", acao, ref.referencia(), ex.getMessage());
+            return false;
+        }
+    }
+
+    private HttpResponse<String> enviar(String metodo, String caminho, ObjectNode corpo, Duration timeout) throws Exception {
+        String base = urlBase();
+        if (base == null) {
+            throw new IllegalStateException("TEF Hiperlink não configurado (URL ausente).");
+        }
+        HttpRequest.Builder b = HttpRequest.newBuilder().uri(URI.create(base.replaceAll("/+$", "") + caminho))
+                .timeout(timeout).header("Content-Type", "application/json");
+        if (token != null && !token.isBlank()) {
+            b.header("Authorization", "Bearer " + token);
+        }
+        if ("GET".equals(metodo)) {
+            b.GET();
+        } else {
+            b.POST(HttpRequest.BodyPublishers.ofString(corpo == null ? "{}" : corpo.toString(), StandardCharsets.UTF_8));
+        }
+        return httpClient.send(b.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private RespostaTef lerResposta(String json) throws Exception {
+        JsonNode n = mapper.readTree(json);
+        RespostaTef.Resultado resultado;
+        try {
+            resultado = RespostaTef.Resultado.valueOf(n.path("resultado").asText("ERRO"));
+        } catch (IllegalArgumentException ex) {
+            resultado = RespostaTef.Resultado.ERRO;
+        }
+        return new RespostaTef(resultado, texto(n, "nsu"), texto(n, "nsuHost"), texto(n, "autorizacao"), texto(n, "bandeira"),
+                texto(n, "rede"), texto(n, "codigoRetorno"), texto(n, "mensagem"), texto(n, "comprovanteLoja"),
+                texto(n, "comprovanteCliente"));
+    }
+
+    private static String texto(JsonNode n, String campo) {
+        JsonNode v = n.path(campo);
+        return v.isMissingNode() || v.isNull() ? null : v.asText();
+    }
+
+    private String urlBase() {
+        if (urlFixa != null && !urlFixa.isBlank()) {
+            return urlFixa;
+        }
+        PdvCaixa caixa = sessaoPdv.getCaixaAtual();
+        if (caixa != null) {
+            return configuracaoRepository.findFirstByCaixaId(caixa.getId()).map(PdvConfiguracao::getTefHiperlinkUrl)
+                    .filter(u -> !u.isBlank()).orElse(null);
+        }
+        return configuracaoRepository.findAll().stream().map(PdvConfiguracao::getTefHiperlinkUrl)
+                .filter(u -> u != null && !u.isBlank()).findFirst().orElse(null);
     }
 }

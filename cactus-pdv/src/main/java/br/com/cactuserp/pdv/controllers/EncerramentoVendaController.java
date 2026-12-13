@@ -9,6 +9,8 @@ import br.com.cactuserp.pdv.repository.PdvVendaCabecalhoRepository;
 import br.com.cactuserp.pdv.service.EmissaoFiscalService;
 import br.com.cactuserp.pdv.service.FidelidadeService;
 import br.com.cactuserp.pdv.service.ImpressaoService;
+import br.com.cactuserp.pdv.service.tef.TefComprovanteService;
+import br.com.cactuserp.pdv.service.tef.VendaTefOrquestrador;
 import br.com.cactuserp.pdv.service.IntegracaoContaPdvService;
 import br.com.cactuserp.pdv.service.TipoPagamentoService;
 import br.com.cactuserp.pdv.service.dto.ResultadoEmissaoFiscal;
@@ -92,6 +94,8 @@ public class EncerramentoVendaController implements Initializable {
     private final EmissaoFiscalService emissaoFiscalService;
     private final FidelidadeService fidelidadeService;
     private final ImpressaoService impressaoService;
+    private final VendaTefOrquestrador vendaTefOrquestrador;
+    private final TefComprovanteService tefComprovanteService;
 
     @FXML
     private AnchorPane root;
@@ -176,7 +180,9 @@ public class EncerramentoVendaController implements Initializable {
                                        IntegracaoContaPdvService integracaoContaService,
                                        EmissaoFiscalService emissaoFiscalService,
                                        FidelidadeService fidelidadeService,
-                                       ImpressaoService impressaoService) {
+                                       ImpressaoService impressaoService,
+                                       VendaTefOrquestrador vendaTefOrquestrador,
+                                       TefComprovanteService tefComprovanteService) {
         this.tipoPagamentoService = tipoPagamentoService;
         this.stageManager = stageManager;
         this.sessaoPdv = sessaoPdv;
@@ -187,6 +193,8 @@ public class EncerramentoVendaController implements Initializable {
         this.emissaoFiscalService = emissaoFiscalService;
         this.fidelidadeService = fidelidadeService;
         this.impressaoService = impressaoService;
+        this.vendaTefOrquestrador = vendaTefOrquestrador;
+        this.tefComprovanteService = tefComprovanteService;
     }
 
     @FXML
@@ -900,7 +908,7 @@ public class EncerramentoVendaController implements Initializable {
         // Persiste tudo em transação atômica
         try {
             PdvVendaCabecalho cupomFinalizado =
-                    vendaService.finalizarVenda(cupom, pagamentosParaService);
+                    vendaTefOrquestrador.finalizar(cupom, pagamentosParaService);
 
             LOGGER.info("Venda finalizada com sucesso. Cupom #{}, Total R$ {}, Recebido R$ {}, Troco R$ {}",
                     cupomFinalizado.getId(),
@@ -953,6 +961,9 @@ public class EncerramentoVendaController implements Initializable {
             } catch (Exception ex) {
                 LOGGER.error("Falha ao avaliar fidelidade do cupom #{}", cupomFinalizado.getId(), ex);
             }
+
+            // Comprovantes TEF (via loja/cliente) — só depois da venda gravada e do CNF.
+            tefComprovanteService.imprimirDaVenda(sessaoPdv.getCaixaAtual(), cupomFinalizado.getId());
 
             // Impressão térmica do cupom + abertura de gaveta (fase 7).
             // Não bloqueia o fechamento da venda se falhar (impressora

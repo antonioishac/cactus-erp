@@ -153,6 +153,24 @@ Registradas abaixo como perguntas — ver `AskUserQuestion` desta mesma resposta
     - **Ainda não validado**: contra um ACBr/SEFAZ real (mesmo bloqueio de certificado); formato real da resposta de evento além do exemplo da doc.
   - **`GET /mdfes/ctes-disponiveis?empresaId=` (2026-10-24)**: devolve os CT-e que `POST /mdfes` aceitaria (`AUTORIZADA`, da empresa, fora de qualquer MDF-e não cancelado), com a mesma regra aplicada no banco (`CteCabecalhoRepository#buscarDisponiveisParaMdfe`, `NOT EXISTS` + projeção `SELECT new CteDisponivelMdfeResponse`). Sem paginação, porque é a fila de CT-e ainda não manifestados. `FISCAL_CONSULTAR`. Substituiu o filtro no cliente do `GerarMdfeModal`, que dependia de páginas de 200 registros. Validado ao vivo: CT-e de outra empresa e CT-e em RASCUNHO ficam de fora; um MDF-e em RASCUNHO já tira seus CT-e da lista; cancelar devolve os CT-e; ENTREGADOR recebe 403; sem `empresaId` retorna 400. No navegador, o seletor faz uma chamada só e mostra exatamente os CT-e esperados.
 
+# MOTOR DE CONTABILIZAÇÃO AUTOMÁTICA (2026-12-12/13) — `contabilidade-service`
+
+Fecha a sub-fase 2 ("contabilização automática por evento de negócio") registrada na Fase 14. Mesmo critério da Fase 14: o lançamento contábil continua imutável, e o estorno gera um lançamento novo.
+
+- **Regra por evento**: `RegraContabilizacao` define, por empresa + evento, como um evento de negócio vira lançamento. Migration `V3__regra_contabilizacao.sql`. CRUD em `RegraContabilizacaoController`.
+- **Endpoints**: `POST /api/v1/contabilizacao/eventos` (contabiliza) e `POST /api/v1/contabilizacao/eventos/estorno` (estorna). Os dois são idempotentes.
+- **Idempotência**: chave `(empresa, evento, origemId)`. Reenviar o mesmo evento devolve o lançamento já existente. Reenviar o estorno devolve o mesmo estorno.
+- **Hooks**: `vendas-service`, `gestao-compras-service` e `financeiro-service` publicam o evento com `@TransactionalEventListener(phase = AFTER_COMMIT)` e chamam `ContabilidadeClient`. Ou seja, a falha na contabilização não desfaz a operação de origem.
+  - Estorno (2026-12-13): na baixa de conta a receber/pagar e no cancelamento de venda. O hook de venda fica inerte enquanto `cancelar` só vale em RASCUNHO.
+- **Múltiplas partidas e rateio** (`V4__regra_contabilizacao_partida.sql`, tabela `regra_contabilizacao_partida`):
+  - Cada partida tem tipo (débito/crédito), conta, centro de custo, `base_valor` (TOTAL, PRINCIPAL, JUROS, MULTA ou DESCONTO) e `percentual`.
+  - O par débito/crédito antigo ficou opcional. Regra sem partidas segue no modo antigo.
+  - `RateioPartidasCalculator` valida que cada grupo (tipo + base) soma 100% e que a partida dobrada fecha. Depois rateia. Os centavos que sobram vão para a última partida.
+  - `ContabilizarEventoRequest` recebe `principal`, `juros`, `multa` e `desconto` opcionais, usados como bases do rateio.
+  - O estorno inverte as N partidas do lançamento original.
+- **Testes**: 27 testes no módulo. A migration V4 não tem teste de integração contra MySQL (não validado contra MySQL).
+- **Tela**: `RegrasContabilizacaoListPage` e `RegraContabilizacaoModal` (frontend, commit 06b1f49). O BACKLOG (entrada de 2026-12-12) ainda diz que a tela só edita o par débito/crédito; verificar antes de dar o item como fechado.
+
 # REFORMA TRIBUTÁRIA — IBS/CBS na NF-e, fase 1 (2026-10-25) ✅ validado ao vivo
 
 Fecha o "achado crítico" registrado na ANÁLISE: MÓDULO CONTÁBIL E FISCAL: o IBS/CBS deixou de ser risco futuro e é **obrigatório em produção para CRT 3 (Regime Normal) desde 03/08/2026**. Simples Nacional/MEI/monofásicos: "orientações serão publicadas em NT futura".

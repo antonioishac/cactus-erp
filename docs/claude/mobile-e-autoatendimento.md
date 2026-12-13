@@ -1,0 +1,141 @@
+# ANÁLISE: MOBILE, MÓDULO INTELIGENTE E PDV DE AUTOATENDIMENTO (2026-12-13)
+
+Pedido do usuário: (1) módulos no mobile para o administrador acompanhar de longe (estoque, resumo financeiro);
+(2) um módulo "inteligente" que ajude a empresa que adquirir o Cactus ERP; (3) **PDV de autoatendimento**,
+diferencial frente à concorrência (o cliente se serve e fecha a própria compra com rapidez).
+Este documento é análise/proposta — nada foi implementado. Decisões pendentes no fim.
+
+## 1. O que já existe e é reaproveitável
+
+| Peça | Estado | Serve a |
+|---|---|---|
+| `business-intelligence-service` | indicadores de estoque (valor, curva ABC), faturamento diário e por dimensão, ETL | mobile admin, insights |
+| `financeiro-service` | contas a receber/pagar, fluxo de caixa, títulos em aberto, bancos | resumo financeiro mobile |
+| `controle-estoque-service` | saldo por depósito, reserva, movimentação, inventário | acompanhamento de estoque |
+| `contabilidade-service` | motor de contabilização, estorno | DRE/indicadores |
+| `loja-virtual-service` | carrinho público por token, checkout, pedido, reserva de estoque, NFC-e (Simples) | base do **Scan & Go** |
+| `fiscal-service` | NFC-e/NF-e, saga de numeração | emissão no autoatendimento |
+| `cactus-pdv` | PDV JavaFX; TEF com máquina de estados e simulador (ver `cactus-pdv/TEF.md`) | **quiosque** |
+| `sincronizacao-service` + `ERP ↔ PDV` | pull de cadastros, push de vendas | catálogo/preço no quiosque |
+| `seguranca-service` | OAuth2 auth-code+PKCE, RBAC por empresa | login mobile |
+| `cactus-erp-web` | React+Vite+AntD, agora com dark mode | base de PWA |
+
+Lacunas relevantes: **não há push/notificação nenhuma**, nem alertas (RabbitMQ aparece nos logs do financeiro
+mas sem broker local — ver "Riscos"), nem camada de agregação pensada para tela pequena.
+
+## 2. Mobile do administrador ("acompanhar de longe")
+
+### Decisão de tecnologia — recomendação: PWA primeiro, app nativo só se provar necessidade
+- **PWA** (mesmo `cactus-erp-web`, rotas `/m/*` com layout mobile-first): reaproveita login, RBAC, tema escuro,
+  sem loja de apps, instalável na tela inicial, **Web Push** (Android e iOS 16.4+ quando instalado).
+- Nativo (Expo/React Native) só se surgir necessidade real de câmera avançada, biometria nativa ou background
+  sync. Para o administrador, PWA cobre 95%. O leitor de código de barras do Scan & Go é a exceção (ver §4).
+
+### Backend: um `mobile-bff-service` fino (BFF) — não expor 12 serviços ao celular
+- Agrega chamadas (estoque + financeiro + vendas) em **1 request** por tela, com cache curto (30–60 s) e payload
+  enxuto (rede móvel). Sem regra de negócio: só composição, projeção e RBAC.
+- Auth: mesmo Resource Server; o token do usuário é repassado (nada de client_credentials para dado de usuário).
+- Escopo por empresa/filial do usuário (já existe em `usuario_papel_empresa`).
+
+### Telas (MVP, em ordem de valor)
+1. **Painel do dia**: faturamento hoje × ontem × mesmo dia semana passada, ticket médio, nº de vendas, por canal
+   (BI já tem). Cards com variação (seta + sinal, não só cor).
+2. **Financeiro**: saldo de caixa/bancos, a receber e a pagar hoje/7 dias/vencidos, fluxo de caixa projetado 30 dias.
+3. **Estoque**: valor em estoque, itens abaixo do mínimo, ruptura, curva A em risco, saldo por depósito e consulta
+   rápida por produto (leitor de código de barras via câmera, `BarcodeDetector` quando disponível).
+4. **Alertas** (push): caixa com divergência, venda cancelada acima de X, conta vencendo, estoque mínimo,
+   queda de faturamento fora do padrão, NF-e rejeitada, sincronização PDV parada.
+5. **Aprovações** (fase 2): liberar desconto/cancelamento/compra acima de limite com 1 toque.
+
+### Alertas — motor de regras (novo, serve ao mobile e ao módulo inteligente)
+`notificacao-service` (ou módulo do BFF): regras configuráveis por empresa (métrica, condição, limiar, destinatários,
+canal: push/e-mail), avaliadas por agendamento sobre o BI + eventos de domínio. Persistir a notificação (central de
+alertas no app) e deduplicar (não repetir o mesmo alerta a cada ciclo). Comece com 5–6 regras prontas e ligáveis.
+
+## 3. Módulo inteligente — "Cactus Insights" (diferencial real, baseado em dados que o ERP já tem)
+
+Princípio: **inteligência determinística e explicável primeiro** (estatística simples, regras), IA generativa só
+na camada de interação. Evita custo, alucinação e caixa-preta num sistema financeiro/fiscal.
+
+| Capacidade | O que faz | Dado de entrada | Complexidade |
+|---|---|---|---|
+| **Sugestão de compra / ponto de reposição** | quanto e quando comprar por item, considerando giro, lead time do fornecedor, sazonalidade | movimentação de estoque, compras | média — maior retorno direto |
+| **Previsão de demanda** | média móvel/suavização exponencial com sazonalidade semanal | vendas por produto/dia (BI) | média |
+| **Fluxo de caixa projetado** | recebíveis + pagáveis + recorrências + previsão de vendas | financeiro | média |
+| **Detecção de anomalias** | cancelamentos, descontos, divergência de caixa, estoque negativo, preço fora do padrão (desvio sobre a média por operador/loja) — também **antifraude do autoatendimento** | vendas PDV, caixa | média |
+| **Estoque parado / curva ABC acionável** | o que está encalhado, capital imobilizado, sugestão de promoção | estoque + vendas | baixa (ABC já existe) |
+| **Margem e preço** | produtos vendidos abaixo da margem alvo, impacto de reajuste de fornecedor | custo + preço | baixa |
+| **Pergunte ao ERP** (linguagem natural) | "quanto vendi esta semana vs. a anterior?" → consulta os endpoints do BI via ferramentas, responde com a fonte | BI/financeiro | média — **depende de decisão do §6** |
+
+Recomendação de ordem: **alertas → sugestão de compra + estoque parado → anomalias → fluxo projetado → Pergunte ao ERP**.
+"Pergunte ao ERP" deve operar **somente leitura**, via ferramentas tipadas sobre o BFF (nunca SQL livre), respeitando
+RBAC/empresa do usuário, citando a fonte do número. Se usar a API da Anthropic: o dado do cliente sai do ERP para
+um provedor externo — exige consentimento por contrato/LGPD e opção de desligar por empresa.
+
+## 4. PDV de autoatendimento (o diferencial) — recomendação em duas camadas
+
+Duas modalidades que o mercado de varejo usa, e que se complementam:
+
+**A) Quiosque de autoatendimento (self-checkout)** — terminal fixo na loja: o cliente escaneia os itens, paga
+(TEF cartão / PIX) e retira o cupom. Reaproveita o `cactus-pdv`:
+- **Modo quiosque** no PDV atual (JavaFX): tela touch simplificada, fluxo guiado, sem acesso a menus de operador,
+  mesmo motor de venda, NFC-e, TEF (já com máquina de estados, CNF/NCN, recuperação de pendência) e sincronização.
+  É o caminho mais rápido e menos arriscado: nenhum fluxo fiscal/TEF novo.
+- **Estação de supervisão**: um operador acompanha N quiosques (fila de "intervenções": item de venda restrita,
+  divergência de peso, erro de leitura, pedido de ajuda) e libera com senha/crachá.
+
+**B) Scan & Go no celular do cliente** — o cliente escaneia produtos com o próprio telefone e paga no app
+(PIX/cartão online), passa por uma conferência (porta/amostragem) e sai. Reaproveita o `loja-virtual-service`
+(carrinho por token, checkout, reserva de estoque, NFC-e) com um canal "loja física". Menor custo de hardware,
+**maior risco de perda** — só vale com o antifraude do §3 e política de conferência por amostragem.
+
+### Requisitos de negócio que diferenciam de verdade (e que concorrência simples não cobre)
+- **Prevenção de perdas**: conferência de peso (balança no ponto de ensacamento) quando houver hardware; auditoria
+  aleatória configurável por operador/loja; score de risco por cesta (anomalias §3) que dispara conferência.
+- **Itens restritos**: bebida alcoólica/tabaco → chamada de supervisor para checar idade (campo no cadastro de
+  produto; **o ERP precisa de flag `exige_verificacao_idade`**, e a sincronização levá-la ao PDV).
+- **Produtos sem código de barras** (hortifrúti/padaria): busca visual por categoria/imagem e pesagem integrada.
+- **Resiliência**: o quiosque precisa continuar vendendo com o ERP fora do ar (o PDV tem banco local e sincroniza
+  com o ERP, mas o comportamento offline completo **não foi auditado** aqui — confirmar em A1) e **nunca** deixar TEF aprovado sem CNF/NCN (resolvido no TEF atual).
+- **Acessibilidade e rapidez**: botões grandes, contraste alto (dark mode ajuda), áudio opcional, timeout de
+  sessão com aviso, fluxo de ≤ 4 toques para itens comuns. Métrica-alvo: tempo médio de atendimento.
+- **Fiscal**: NFC-e normal; cupom por e-mail/WhatsApp/QR em vez de papel (opção).
+- **Pagamento**: PIX com QR dinâmico (reduz fila de cartão), TEF cartão presente; depende do módulo
+  **Recebíveis de cartão/PIX** do BACKLOG e do contrato proposto em `cactus-pdv/TEF.md`.
+
+### Modelo de dados/serviços novos (mínimos)
+- `produto`: `exige_verificacao_idade`, `peso_variavel`, imagem (já há URL) — sincronizados ao PDV.
+- Quiosque: reutiliza `dispositivo`/`terminal` do PDV (agora filtráveis no ERP) com `tipo_terminal = AUTOATENDIMENTO`.
+- Intervenções: tabela de eventos (`PDV_INTERVENCAO`: motivo, terminal, operador liberador, tempos) para auditoria
+  e para o BI medir quanto o autoatendimento precisa de ajuda.
+- Estação de supervisão: tela no próprio PDV (rede local) ou no mobile do gerente (via BFF + push).
+
+## 5. Roadmap sugerido (parallelizável)
+
+| Fase | Entrega | Depende de |
+|---|---|---|
+| M1 | `mobile-bff-service` + PWA: painel do dia, financeiro, estoque (somente leitura) | BI/financeiro/estoque existentes |
+| M2 | Motor de alertas + push + central de alertas | M1 |
+| M3 | Insights: sugestão de compra, estoque parado, anomalias | M2 (usa alertas) |
+| A1 | Modo quiosque no `cactus-pdv` + flag idade/peso no cadastro + sincronização | TEF (feito em simulador; **real depende de homologação**) |
+| A2 | Estação de supervisão e `PDV_INTERVENCAO` | A1 |
+| A3 | Recebíveis cartão/PIX no ERP (contrato do `TEF.md`) | TEF |
+| A4 | Scan & Go no celular (canal loja física na loja virtual) | A1–A3, antifraude |
+| M4 | Fluxo de caixa projetado, previsão de demanda, "Pergunte ao ERP" | M3 |
+
+M1 e A1 podem andar **em paralelo** (frentes e repositórios diferentes).
+
+## 6. Decisões pendentes (do usuário)
+1. **Mobile**: PWA primeiro (recomendado) ou app nativo desde já?
+2. **Autoatendimento**: começar pelo **quiosque** (recomendado, reaproveita PDV/TEF) ou pelo **Scan & Go** (menos hardware, mais risco de perda)?
+3. **IA generativa** ("Pergunte ao ERP"): aceitar enviar dados agregados a um provedor externo (com opt-in por empresa), ou manter 100% local/determinístico?
+4. **Hardware-alvo do quiosque**: terminal touch próprio, tablet ou PC com leitor? Há balança integrada? (define o escopo de A1.)
+5. **Provedor de TEF/PIX** para o quiosque: SiTef, PayGo ou outro? Sem essa escolha a integração real não começa.
+
+## 7. Riscos
+- TEF real, certificação e PIN pad não exercitados (ver `cactus-pdv/TEF.md`); autoatendimento herda esse bloqueio.
+- Perda por furto no Scan & Go: exige antifraude e política de conferência antes de expor ao público.
+- Dados do cliente em IA externa: LGPD/contrato.
+- Push exige HTTPS e, no iOS, o PWA instalado na tela inicial.
+- Mensageria: o `financeiro-service` tenta conectar a um RabbitMQ em `localhost:5672` que não existe neste ambiente
+  (loga erro a cada 5 s, mas o serviço sobe). Se alertas/eventos usarem broker, definir a infra antes — ou remover a dependência ociosa.

@@ -96,6 +96,19 @@ public class ImpressaoService {
         enviarParaImpressora(config.getNomeImpressoraCupom(), builder.build());
     }
 
+    /**
+     * Envia bytes ESC/POS crus para a impressora do caixa (usado pelos comprovantes TEF). Nunca lança.
+     */
+    public void imprimirBytes(PdvCaixa caixa, byte[] dados) {
+        if (caixa == null || dados == null) return;
+        PdvConfiguracao config = configuracaoRepository.findFirstByCaixaId(caixa.getId()).orElse(null);
+        if (config == null || config.getNomeImpressoraCupom() == null || config.getNomeImpressoraCupom().isBlank()) {
+            LOGGER.warn("Impressora não configurada para o caixa {} — documento não impresso.", caixa.getNome());
+            return;
+        }
+        enviarParaImpressora(config.getNomeImpressoraCupom(), dados);
+    }
+
     private void montarCupom(EscPosBuilder b, PdvVendaCabecalho cupom,
                              List<PdvVendaDetalhe> itens, List<PdvTotalTipoPagamento> pagamentos) {
         b.alinhamento(1).negrito(true).linha("CACTUS PDV").negrito(false);

@@ -968,3 +968,11 @@ CREATE TABLE `SINCRONIZACAO_ENVIO` (
   UNIQUE KEY `UK_SINCRONIZACAO_ENVIO` (`TIPO_REGISTRO`, `ID_LOCAL`),
   KEY `IDX_SINCRONIZACAO_ENVIO_STATUS` (`STATUS`, `TIPO_REGISTRO`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+
+-- ======================================================================
+-- TEF (2026-12-13) — fonte: sql/2026-12-13_tef_transacao.sql (ver TEF.md)
+-- ======================================================================
+-- PDV_TEF_TRANSACAO (nova): maquina de estados da transacao TEF (I/A/N/U/C/D/X), REFERENCIA unica (idempotencia),
+--   NSU, NSU_HOST, AUTORIZACAO, BANDEIRA, REDE, PARCELAS, comprovantes loja/cliente/cancelamento, motivo/gerente do CNC.
+-- PDV_TOTAL_TIPO_PAGAMENTO (alterada): + ID_PDV_TEF_TRANSACAO (FK), AUTORIZACAO, BANDEIRA, PARCELAS; REDE varchar(30).

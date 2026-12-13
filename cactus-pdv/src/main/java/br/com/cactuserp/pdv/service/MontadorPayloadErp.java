@@ -199,6 +199,10 @@ public class MontadorPayloadErp {
             pagamento.put("rede", pg.get("REDE"));
             pagamento.put("cartaoDebitoCredito", pg.get("CARTAO_DC"));
             pagamento.put("estornado", "S".equals(pg.get("ESTORNO")));
+            pagamento.put("autorizacao", pg.get("AUTORIZACAO"));
+            pagamento.put("bandeira", pg.get("BANDEIRA"));
+            pagamento.put("parcelas", pg.get("PARCELAS"));
+            pagamento.put("tefTransacaoId", pg.get("ID_PDV_TEF_TRANSACAO"));
             pagamentos.add(pagamento);
         }
         p.put("pagamentos", pagamentos);

@@ -101,3 +101,11 @@ Mapa das tabelas do PDV por área, para orientar o desenho do banco do ERP e da 
 - **ERP → PDV** (o PDV importa/consome): cadastros base — produto, cliente, tabelas fiscais, formas de pagamento, configuração de licenciamento.
 - **PDV → ERP** (o PDV exporta/gera): tudo que é operação de caixa — sangria, suprimento, movimento de caixa, vendas, totais por forma de pagamento, movimentação de estoque, lançamentos de fiado. É esse fluxo que o ERP precisa consolidar para BI, estoque e financeiro.
 - **IDs locais por dispositivo**: a maioria das FKs no PDV é `int unsigned AUTO_INCREMENT` local ao banco daquele caixa/loja; várias tabelas de movimento já carregam `ID_DISPOSITIVO`/`ID_GERADO_DISPOSITIVO` para rastrear a origem. Ao desenhar a sincronização, o ID do PDV não deve ser reaproveitado como chave primária no ERP — é preciso uma chave de sincronismo própria (ex.: UUID ou identificador composto loja+dispositivo+ID local).
+
+# VENDAS DO PDV: filtro por dispositivo e terminal (2026-12-13) — `vendas-service`
+- **Filtro**: `GET /api/v1/vendas-pdv?pdvDispositivoId=` restringe a listagem de vendas sincronizadas a um dispositivo.
+- **Terminais**: `GET /api/v1/vendas-pdv/terminais` lista os terminais distintos (dispositivo + terminal) que já enviaram venda da empresa. Alimenta os filtros.
+- **Chave do terminal**: empresa + dispositivo + terminal, o mesmo critério da conta do terminal no financeiro (ver `FASE6_SINCRONIZACAO_PDV.md`, seção 18).
+- **Banco**: índice `idx_venda_pdv_terminal` na migration `V7__venda_pdv_indice_dispositivo.sql`.
+- **Frontend**: tela Vendas do PDV com select de dispositivo e select de terminal. O terminal depende do dispositivo escolhido.
+- **Não validado**: o BACKLOG não registra validação ao vivo nem contra MySQL para este item.

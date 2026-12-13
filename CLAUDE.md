@@ -63,6 +63,8 @@ Para manter este arquivo leve (ele é carregado em TODA conversa), as análises,
 - `docs/claude/frontend-login-e-entregas.md`: ROADMAP REVISADO, parte 2: CORS, bugs de login/logout OAuth2 (achados #0-#4), tela de login e as passadas de design da marca (com lições), renovação silenciosa de token, `cactus-erp-web` Entregas 2 e 7-13.
 - `docs/claude/roadmap-fase6b-vendas-e-saga.md`: ROADMAP REVISADO, parte 3: Fase 6-B (caixa e fiado do PDV), Fase 7 `vendas-service`, varredura do bug "item id null", e o padrão Saga orquestrada (vendas, compras, numeração de NF-e no `fiscal-service`).
 - `docs/claude/relatorios.md`: ANÁLISE: MÓDULO DE RELATÓRIOS (Fase 17): decisões, achados técnicos, `common.report`, e os relatórios de cada serviço (estoque, vendas, financeiro, contabilidade, compras, BI, cadastro, GED, OS, CRM, fiscal, loja virtual) + frontend.
+- `docs/claude/mobile-e-autoatendimento.md`: ANÁLISE: MOBILE (PWA + `mobile-bff-service`), módulo inteligente "Cactus Insights" (alertas, sugestão de compra, anomalias) e PDV de AUTOATENDIMENTO (quiosque e Scan & Go): reaproveitamento, roadmap M1-M4/A1-A4, decisões pendentes e riscos (2026-12-13, só análise).
+- `docs/claude/ecommerce-roadmap.md`: E-COMMERCE completo integrado ao ERP (Fase 13 em diante): estado real verificado, lacunas (vitrine, gateway, frete, notificações, sync ERP), arquitetura, riscos (NFC-e × NF-e na venda online), decisões e roadmap E0-E10 (2026-12-13, análise).
 
 Outros arquivos de contexto na raiz: `BACKLOG.md` (pendências), `BANCO_PDV.md` (DDL do cactus-pdv), `FASE6_SINCRONIZACAO_PDV.md` (detalhe da sincronização), `fenix.sql` (banco legado de referência).
 

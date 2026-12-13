@@ -16,6 +16,8 @@ import br.com.cactuserp.pdv.repository.PdvConfiguracaoRepository;
 import br.com.cactuserp.pdv.repository.PdvNfceNumeroPendenteRepository;
 import br.com.cactuserp.pdv.repository.PdvVendaCabecalhoRepository;
 import br.com.cactuserp.pdv.repository.PdvVendaDetalheRepository;
+import br.com.cactuserp.pdv.service.tef.TefComprovanteService;
+import br.com.cactuserp.pdv.service.tef.TefTransacaoService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -81,6 +83,8 @@ public class CancelamentoVendaService {
     private final EmissaoFiscalService emissaoFiscalService;
     private final PdvNfceNumeroPendenteRepository numeroPendenteRepository;
     private final PdvConfiguracaoRepository configuracaoRepository;
+    private final TefTransacaoService tefTransacaoService;
+    private final TefComprovanteService tefComprovanteService;
 
     @Value("${cactus.pdv.fiscal.prazo-cancelamento-nfce-minutos:30}")
     private long prazoCancelamentoNfceMinutos;
@@ -91,7 +95,9 @@ public class CancelamentoVendaService {
                                     EstoqueMovimentoService estoqueMovimentoService,
                                     EmissaoFiscalService emissaoFiscalService,
                                     PdvNfceNumeroPendenteRepository numeroPendenteRepository,
-                                    PdvConfiguracaoRepository configuracaoRepository) {
+                                    PdvConfiguracaoRepository configuracaoRepository,
+                                    TefTransacaoService tefTransacaoService,
+                                    TefComprovanteService tefComprovanteService) {
         this.cabecalhoRepository = cabecalhoRepository;
         this.detalheRepository = detalheRepository;
         this.devolucaoService = devolucaoService;
@@ -99,6 +105,8 @@ public class CancelamentoVendaService {
         this.emissaoFiscalService = emissaoFiscalService;
         this.numeroPendenteRepository = numeroPendenteRepository;
         this.configuracaoRepository = configuracaoRepository;
+        this.tefTransacaoService = tefTransacaoService;
+        this.tefComprovanteService = tefComprovanteService;
     }
 
     /** Pré-checagem para a tela: devolve o motivo de bloqueio, ou {@code null} se pode cancelar. */
@@ -151,6 +159,13 @@ public class CancelamentoVendaService {
 
         String protocolo = null;
         PdvCaixa caixa = gerenciado.getPdvMovimento().getCaixa();
+        // TEF primeiro: é a parte que a adquirente mais provavelmente recusa (prazo/janela) e descobrir isso ANTES
+        // do cancelamento fiscal (irreversível) evita NFC-e cancelada com o cartão ainda cobrado. Idempotente:
+        // se a SEFAZ falhar depois, repetir o cancelamento não estorna duas vezes.
+        if (tefTransacaoService.temTefAtivo(gerenciado.getId())) {
+            tefTransacaoService.cancelarDaVenda(gerenciado.getId(), motivo, gerenteAutorizador.getId());
+            tefComprovanteService.imprimirDaVenda(caixa, gerenciado.getId());
+        }
         if (temNfceEmitida(gerenciado)) {
             // Contingência offline: cancelarNfce transmite antes (só se cancela documento autorizado).
             protocolo = emissaoFiscalService.cancelarNfce(caixa, gerenciado, motivo);

@@ -1,0 +1,111 @@
+# ANÁLISE: E-COMMERCE COMPLETO INTEGRADO AO ERP — o que existe, o que falta, como entregar (2026-12-13)
+
+Pedido do usuário: "um e-commerce disponível para que o cliente tenha seus produtos oferecidos na web, com todos os
+benefícios de um e-commerce — pagamentos, entregas — tudo sincronizado com o ERP". O tema já tinha sido descrito
+antes: é a **Fase 13 — Loja Virtual B2C white label multi-nicho** (ver `comercial-e-loja-virtual.md`, decisões de
+2026-09-04: standalone primeiro, SaaS por assinatura sem split, `Loja` como tenant). Nada na memória de sessão
+sobre isso — a fonte é esta documentação. Este arquivo NÃO repete aquelas decisões; completa o que falta.
+
+## 1. Estado real (verificado no código em 2026-12-13)
+
+**Pronto no `loja-virtual-service`** (Fase 13, sub-fases 1-4, validadas ao vivo em setembro/2026): catálogo multi-tenant
+(Loja, Categoria em árvore, Atributo dinâmico por categoria, Produto + Variante com SKU/GTIN/preço/estoque próprios),
+carrinho público por token (guest checkout), pedido com snapshot e máquina de estados
+(`AGUARDANDO_PAGAMENTO → PAGO → EM_SEPARACAO → ENVIADO → ENTREGUE`, `CANCELADO` antes do envio), reserva de estoque,
+expiração de carrinho, emissão de NFC-e (Simples) via `fiscal-service`, relatórios de pedidos, admin da plataforma
+no `cactus-erp-web` (Lojas/Categorias/Atributos/Produtos/Variantes/Pedidos).
+
+**Não existe** (confirmado: nenhum código de gateway, frete, notificação, vitrine):
+| Lacuna | Consequência hoje |
+|---|---|
+| **Vitrine pública (storefront)** — o site que o comprador final acessa | **não há e-commerce para o cliente final** — só API + admin interno |
+| Gateway de pagamento (PIX, cartão, boleto) | `confirmarPagamento` é ação manual; ninguém consegue pagar online |
+| Frete (cálculo, etiqueta, rastreio) | `valorFrete` existe no pedido mas nunca é calculado |
+| Notificações (e-mail/WhatsApp/push) | cliente e lojista não são avisados de nada |
+| Devolução/reembolso/estorno | pedido enviado não tem caminho de volta |
+| Painel do lojista self-service | só a equipe Cactus opera |
+| Sincronização com o ERP (modo canal) | loja e ERP são dois mundos |
+| Cupom, promoção, avaliações, busca, SEO, carrinho abandonado | sem os "benefícios de e-commerce" |
+| Documento fiscal correto para venda online | ver risco R1 |
+
+## 2. Arquitetura recomendada
+
+```
+Comprador ──► Storefront (Next.js SSR, multi-tenant por domínio) ──► loja-virtual-service (BFF público + tenant)
+                                                                        │ pagamentos │ frete │ notificações (provedores atrás de interfaces)
+Lojista ───► Painel do lojista (cactus-erp-web, rotas /loja/*; app via PWA) ─────────┘
+                                                                        │
+                      MODO CANAL (cliente já tem o ERP): sincronização bidirecional
+                      catálogo/preço/estoque ERP ─► loja     pedido pago loja ─► Venda (vendas-service, saga)
+                                                              ├─► baixa de estoque (controle-estoque)
+                                                              ├─► conta a receber + taxa do gateway (financeiro)
+                                                              ├─► documento fiscal (fiscal-service)
+                                                              └─► contabilização (hooks já existentes)
+```
+
+Princípios:
+- **Provedor sempre atrás de interface + simulador determinístico** (mesmo padrão do TEF, `cactus-pdv/TEF.md`):
+  `GatewayPagamento`, `ProvedorFrete`, `CanalNotificacao`. Implementação real plugável por loja (credenciais por
+  tenant, cifradas), simulador para teste e homologação. Nada de lógica de negócio acoplada a um provedor.
+- **Pagamento**: o servidor da Cactus **nunca vê número de cartão** (tokenização/checkout hospedado do provedor →
+  escopo PCI mínimo, SAQ-A). Webhook com verificação de assinatura, **idempotente** por id do evento; pedido só vira
+  `PAGO` por webhook/consulta ao provedor, nunca por chamada do navegador. PIX com QR dinâmico e expiração.
+  Estorno/reembolso total e parcial. Sem split (decisão de 2026-09-04: cada loja usa as próprias credenciais).
+- **Frete**: agregador (Melhor Envio/Frenet/Correios) para cotação + etiqueta + rastreio, mais regras próprias
+  (frete grátis acima de X, tabela por CEP/região, entrega própria por raio, **retirada na loja física** — liga com o
+  PDV). Peso/dimensões por variante (campos novos).
+- **Storefront**: **Next.js (SSR/ISR)** — SEO é requisito de e-commerce, e SPA pura perde. Multi-tenant resolvendo a
+  loja pelo domínio/subdomínio; tema white label por *design tokens* (cores, logo, tipografia) mais blocos de página
+  configuráveis; páginas: home, categoria com filtros por atributo dinâmico, produto com variantes, carrinho,
+  checkout, conta do cliente, rastreio. Projeto-irmão `cactus-loja-web` (já previsto na sub-fase 7 original).
+  schema.org/Product, sitemap, Open Graph, imagens otimizadas, Core Web Vitals.
+- **Busca**: começar com busca no banco (índices FULLTEXT/prefixo) e **facetas por atributo**; migrar para Meilisearch/
+  OpenSearch quando o catálogo justificar.
+- **Sincronização ERP** — o que dá "tudo sincronizado": estoque **disponível** (saldo − reservas − colchão de
+  segurança) publicado por evento; preço e promoção com uma fonte de verdade só; pedido pago entra no ERP por **saga
+  orquestrada** (mesmo padrão de vendas/compras já adotado) com compensação; cliente do e-commerce vira cliente único
+  no cadastro (CRM). Reaproveita o mecanismo de pull/push da Fase 6 (PDV).
+
+## 3. Riscos e pontos que exigem decisão
+
+- **R1 — Documento fiscal (potencialmente crítico):** a sub-fase 3 emite **NFC-e** para pedido da loja. NFC-e é, em
+  regra, para venda **presencial** (e entrega em domicílio dentro da UF, conforme a UF); venda online **interestadual
+  exige NF-e (modelo 55)**. É preciso validar com contador/legislação da UF antes de ir à produção e, provavelmente,
+  trocar para NF-e 55 (o `fiscal-service` já emite). Tratar como item de backlog de prioridade alta, não como detalhe.
+- **R2 — Antifraude/chargeback:** cartão online exige antifraude do provedor e política de contestação.
+- **R3 — LGPD:** consentimento, política de privacidade, exclusão/anonimização de cliente, base legal de marketing.
+- **R4 — Reforma tributária (IBS/CBS)** vale para a NF-e do e-commerce (já tratada no `fiscal-service`; NFC-e/Simples pendentes).
+- **R5 — Estoque concorrente:** reserva por carrinho já existe; falta teste de carga em corrida de checkout.
+- **R6 — Provedores reais não exercitados:** sem credenciais/sandbox não se prova gateway, frete nem NF-e em produção.
+
+## 4. Decisões necessárias (com recomendação)
+
+**Confirmado pelo usuário em 2026-12-13 ("pode seguir com os recomendados"): gateway Mercado Pago, frete Melhor Envio, storefront Next.js, e-mail antes de WhatsApp, standalone antes do modo canal.** Pendente: item 4 (NF-e × NFC-e, depende do contador).
+**Regra de execução (usuário, 2026-12-13): isto é backlog, não fila ativa — a fila de desenvolvimento atual tem prioridade; as fases E só começam quando a fila corrente for esvaziada ou o usuário priorizar.**
+
+1. **Gateway**: recomendo **Mercado Pago** (PIX + cartão + boleto, sandbox gratuito, boa documentação) como 1º provedor,
+   com interface para Asaas/Efí/Pagar.me depois.
+2. **Frete**: **Melhor Envio** como agregador (Correios, Jadlog etc. numa só API) + regras próprias.
+3. **Storefront**: **Next.js** em repositório-irmão `cactus-loja-web` (ou pasta no monorepo, como `cactus-pdv`).
+4. **Documento fiscal da venda online**: confirmar com contador NF-e 55 × NFC-e por UF/destino.
+5. **Notificações**: e-mail transacional (SES/SMTP) primeiro; WhatsApp (API oficial) depois.
+6. **Modo canal vs standalone**: manter standalone primeiro (decisão de 09/2026), com o modo canal logo em seguida,
+   porque é ele que entrega o "sincronizado com o ERP".
+
+## 5. Roadmap (E = e-commerce; pode andar em paralelo com M/A de `mobile-e-autoatendimento.md`)
+
+| Fase | Entrega | Observação |
+|---|---|---|
+| **E0** | Decisão R1: documento fiscal correto (NF-e 55 para online) | bloqueia ir ao ar |
+| **E1** | Pagamentos: `GatewayPagamento` + simulador + Mercado Pago (PIX/cartão/boleto), webhook assinado e idempotente, reembolso | destrava vender de verdade |
+| **E2** | Frete: `ProvedorFrete` + simulador + Melhor Envio (cotação/etiqueta/rastreio), regras próprias, retirada na loja, peso/dimensão por variante | |
+| **E3** | Notificações transacionais (pedido criado/pago/enviado/entregue, PIX expirando) + templates por loja | |
+| **E4** | **Storefront Next.js** (home, categoria+facetas, produto, carrinho, checkout, conta, rastreio) + tema white label + domínio | o que o cliente final enxerga |
+| **E5** | Painel do lojista self-service (login próprio por loja, pedidos, catálogo, frete, pagamentos, tema) | hoje só staff Cactus |
+| **E6** | Modo canal: sincronização com o ERP (catálogo/preço/estoque ↔ loja; pedido → Venda via saga; financeiro/fiscal/contábil) | "tudo sincronizado" |
+| **E7** | Devolução/troca/estorno + pós-venda | |
+| **E8** | Conversão: cupons/promoções, avaliações, carrinho abandonado, busca com facetas, SEO/analytics, WhatsApp | |
+| **E9** | Plataforma SaaS: planos, cobrança da mensalidade, onboarding self-service, limites, LGPD | |
+| **E10** | Marketplaces (Mercado Livre/Amazon/Shopee/Magalu) via hub e app mobile do lojista | depois de E1-E6 |
+
+**MVP vendável = E0 + E1 + E2 + E3 + E4 + E5.** E6 é o que entrega a sincronização com o ERP para o cliente que já usa o Cactus.

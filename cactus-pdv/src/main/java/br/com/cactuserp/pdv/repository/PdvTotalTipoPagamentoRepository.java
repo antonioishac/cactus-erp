@@ -21,6 +21,9 @@ public interface PdvTotalTipoPagamentoRepository
      *   <li>Auditoria fiscal</li>
      * </ul>
      */
+    /** Existe pagamento gravado a partir desta transação TEF? (decide CNF x NCN na recuperação pós-crash) */
+    boolean existsByIdPdvTefTransacao(Long idPdvTefTransacao);
+
     List<PdvTotalTipoPagamento> findByIdPdvVendaCabecalhoOrderByIdAsc(Long idPdvVendaCabecalho);
 
     /**

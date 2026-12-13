@@ -147,3 +147,19 @@ Pedido do usuário ("Não deixe lacunas, implemente tudo") levou a construir o f
 
 Ambas as correções foram validadas ao vivo pós-fix (restart dos serviços, reteste completo): Balancete/Razão/SPED voltando a bater exatamente zero após estorno no mesmo período; criação de atributo sem `ordem` funcionando normalmente. RBAC confirmado real nos dois módulos com usuário OPERADOR de teste (sem `CONTABIL_LANCAR`/`CONTABIL_GERENCIAR` e sem nenhuma `LOJA_*`) — 403 real, não só escondido da UI.
 
+
+## Nomes no lugar de `#id` nos PDF/Excel (2026-12-12/13) — resolve a limitação registrada acima
+- **Abordagem (a) do BACKLOG**: o serviço que gera o relatório busca os nomes em lote no dono do dado, na hora de gerar. Fundação: `common.report.NomeResolver` (commit 205f2fd). Id sem cadastro (órfão) cai no fallback `#id`.
+- **Endpoints de nomes**: `GET /api/v1/{produtos,clientes,colaboradores,fornecedores}/nomes?ids=` (máx. 500) no cadastro-base; `GET /api/v1/empresas/nomes` (cadastro-base, `CADASTRO_EMPRESA_CONSULTAR`); `GET /api/v1/depositos/nomes` (estoque, `ESTOQUE_CONSULTAR`).
+- **Consumidores**: classes `Relatorio*NomesService` em vendas (`Vendedor:`/`Cliente:` do cabeçalho), estoque (`Depósito:`, lookup local), compras, financeiro (`pessoaNome` cliente/fornecedor e `Empresa:` em títulos e fluxo de caixa, via `RelatorioFinanceiroNomesService`), OS (cliente, `Empresa:`, `Status:`), CRM (cliente) e BI (`Empresa:` e depósito). Loja virtual resolve `Loja:` localmente.
+- **Config de cliente**: `CadastroNomesClientConfig` em cada serviço consumidor.
+- **RBAC**: `seguranca-service` ganhou `CADASTRO_{CLIENTE,FORNECEDOR,EMPRESA}_CONSULTAR` para o `financeiro-service` e `CADASTRO_EMPRESA_CONSULTAR` para `os-service` e `business-intelligence-service`. As autoridades são calculadas na emissão do token, então o `seguranca-service` precisa ser reiniciado.
+- **Não validado**: ponta a ponta com token real (nenhum serviço foi subido). Sem teste de controller dos novos `/nomes`. Cabeçalho do relatório de documentos do GED ainda mostra `Pasta: #id` e `Tipo: #id` (dado local do GED, a resolver via repositório, como no estoque).
+
+## BI — faturamento por dimensão e comparativo (2026-12-13)
+- **Fato novo** `faturamento_dimensao_diario` (migration `V3__faturamento_dimensao_diario.sql`, `business-intelligence-service`), alimentado por `FaturamentoDimensaoEtlService`, acoplado ao `EtlService`.
+- **Dimensões**: vendedor, produto e forma de pagamento, com comparativo contra o período anterior (`FaturamentoComparativoResponse`, `Variacao`).
+- **API**: `GET /api/v1/indicadores/faturamento/por-vendedor`, `/por-produto`, `/por-forma-pagamento` e `/comparativo` (`FaturamentoDimensaoController`).
+- **Frontend**: BI > Faturamento por dimensão (`/bi/faturamento-dimensao`), com abas e modo comparar.
+- **Validado**: os endpoints foram chamados ao vivo e responderam 200.
+- **Não validado**: o ETL ainda não foi rodado com dados reais (ver BACKLOG).

@@ -324,12 +324,36 @@ outros itens deste backlog.
       já tem o Cactus ERP completo). (2026-09-04, root `CLAUDE.md`, Fase 13;
       atualizado 2026-10-12)
 
+- [ ] **E-COMMERCE completo integrado ao ERP (Fase 13 em diante)** (2026-12-13) — análise e roadmap em
+      `docs/claude/ecommerce-roadmap.md`. O backend base existe (catálogo/carrinho/pedido/reserva/NFC-e), mas
+      **não há vitrine pública, gateway de pagamento, frete, notificações nem sync com o ERP**. MVP vendável = E0..E5.
+      - [ ] **E0 (ALTA)** documento fiscal da venda online: hoje emite NFC-e; venda interestadual exige NF-e 55 — validar com contador e trocar.
+      - [ ] E1 Pagamentos: `GatewayPagamento` + simulador + Mercado Pago (PIX/cartão/boleto), webhook assinado/idempotente, reembolso.
+      - [ ] E2 Frete: `ProvedorFrete` + simulador + Melhor Envio (cotação/etiqueta/rastreio), regras próprias, retirada na loja, peso/dimensão por variante.
+      - [ ] E3 Notificações transacionais por e-mail (depois WhatsApp), templates por loja.
+      - [ ] E4 Storefront Next.js (`cactus-loja-web`): home, categoria+facetas, produto, carrinho, checkout, conta, rastreio, tema white label, domínio.
+      - [ ] E5 Painel do lojista self-service (login por loja).
+      - [ ] E6 Modo canal: sync ERP↔loja (catálogo/preço/estoque; pedido → Venda via saga; financeiro/fiscal/contábil).
+      - [ ] E7 Devolução/troca/estorno. E8 Cupons, avaliações, carrinho abandonado, busca, SEO/analytics.
+      - [ ] E9 Plataforma SaaS (planos, cobrança, onboarding, LGPD). E10 Marketplaces + app mobile do lojista.
+      Decisões confirmadas (2026-12-13): Mercado Pago, Melhor Envio, Next.js, e-mail antes de WhatsApp; pendente: NF-e×NFC-e (contador). Backlog — não iniciar antes de esvaziar a fila corrente.
+
+- [ ] **Mobile do administrador, módulo inteligente e PDV de autoatendimento** (2026-12-13) —
+      análise e roadmap em `docs/claude/mobile-e-autoatendimento.md`; nada implementado. Aguarda 5
+      decisões do usuário (PWA×nativo, quiosque×Scan & Go, IA generativa, hardware, provedor TEF/PIX).
+
 ### Cosméticos / baixa prioridade
 
-- [ ] Favicon da aba do navegador ainda usa a marca em SVG, não a foto real
-      usada na sidebar — inconsistência visual conhecida. (2026-09-01,
-      `cactus-erp-web/CLAUDE.md` item 3)
-- [ ] Dark mode completo — adiado, não esquecido. (`cactus-erp-web/CLAUDE.md` item 4)
+- [x] Favicon da aba: `public/favicon.svg` agora é a foto real (recorte circular
+      da `cactus-logo.jpg`, embutida em data URI). **Pendente**: os PNGs
+      (`favicon-16/32/48`, `apple-touch-icon`, `icon-192/512`) ainda são a marca
+      desenhada à mão — sem ferramenta de imagem (sharp/PIL) no ambiente pra
+      regerá-los; afeta Safari/iOS/manifest. (2026-12-13)
+- [x] Dark mode completo (2026-12-13): `src/app/theme/{themeMode,themeStore,antdTheme}.ts`,
+      toggle claro/escuro/sistema no cabeçalho, sem flash (script inline no
+      `index.html`), cores hardcoded migradas para tokens. **Pendente**: revisão
+      visual página a página no escuro (não verificada em navegador) e
+      `DashboardPage`/`PlaceholderKpiCard` ainda usam cores decorativas fixas nos ícones.
 - [ ] Code-splitting por rota — bundle de produção já passa de 1.8MB
       (majoritariamente antd); revisitar quando os módulos de negócio
       adicionarem peso real. (`cactus-erp-web/CLAUDE.md` item 6)
@@ -404,15 +428,14 @@ outros itens deste backlog.
       - [x] ~~BI de vendas por dimensão~~ — feito (2026-12-13): faturamento por
             vendedor/produto/forma de pagamento e comparativo com período anterior
             (`/api/v1/indicadores/faturamento/*`, migration V3 `faturamento_dimensao_diario`;
-            endpoints validados ao vivo, 200). Falta tela no frontend e rodar o ETL
+            endpoints validados ao vivo, 200). Tela BI > Faturamento por dimensão feita
+            (2026-12-13, `/bi/faturamento-dimensao`, abas + comparar). Falta rodar o ETL
             com dados reais.
       - [x] ~~Estorno contábil~~ — feito (2026-12-13): `POST /api/v1/contabilizacao/eventos/estorno`
             (idempotente) + hook no estorno de baixa (receber/pagar) e no cancelamento de
             venda; validado ao vivo (baixa #38 → lançamento inverso balanceado, reenvio
             devolve o mesmo). Hook de venda fica inerte enquanto `cancelar` só vale em RASCUNHO.
-      - [ ] Relatório de OS: filtro de cabeçalho ainda sai `Empresa: #id` (resolver nome
-            via `NomeResolver`); idem `pessoaId` (financeiro), `empresaId` (BI/loja virtual)
-            e `depositoId`.
+      - [x] ~~Relatório de OS: filtro de cabeçalho `Empresa: #id`; idem `pessoaId` (financeiro), `empresaId` (BI) e `depositoId`~~ — feito (2026-12-13), ver item "PDF/Excel dos relatórios mostram `#id`" na seção de relatórios.
       - [x] ~~Cancelamento de venda do PDV já sincronizada~~ — feito (2026-10-25):
             cancelamento de venda finalizada no PDV (com evento de cancelamento da
             NFC-e) + tipo `CANCELAMENTO_VENDA_PDV` no ERP (ver
@@ -429,8 +452,10 @@ outros itens deste backlog.
       - [x] ~~Terminal identificado só pelo id local~~ — feito (2026-10-25): a conta do
             terminal no financeiro é única por empresa + dispositivo + terminal, e a
             criação dela é segura contra corrida (ver `FASE6_SINCRONIZACAO_PDV.md`, seção 18).
-      - [ ] Filtro por dispositivo em "Vendas do PDV" (hoje filtra só pelo id do terminal,
-            que se repete entre instalações).
+      - [x] ~~Filtro por dispositivo em "Vendas do PDV"~~ — feito (2026-12-13):
+            `GET /api/v1/vendas-pdv?pdvDispositivoId=` + `GET /vendas-pdv/terminais` (vendas-service,
+            índice `idx_venda_pdv_terminal` na V7); tela com selects de dispositivo e terminal
+            (terminal dependente do dispositivo, chave empresa + dispositivo + terminal).
       - [ ] Pull: imagens de produto (no ERP são URL; o PDV guarda arquivo) e tabelas
             de preço (o PDV não tem tabela para elas) ainda não chegam ao PDV.
       - [ ] Pull: o ERP não manda subgrupo/tipo/grupo tributário do produto — produto
@@ -516,7 +541,7 @@ outros itens deste backlog.
       (sem migration necessária quando essa fase começar), só nunca usadas
       ainda (todo lançamento hoje nasce `MANUAL`). (2026-09-13, root
       `CLAUDE.md`, ANÁLISE: MÓDULO CONTÁBIL E FISCAL)
-      **Parcial em 2026-12-12**: motor pronto no `contabilidade-service` (migration V3, regras por empresa+evento, `POST /api/v1/contabilizacao/eventos` idempotente, 8 testes verdes; migration/endpoints sem teste de integração). **Falta**: hooks de vendas/compras/financeiro chamando o endpoint, regras com várias partidas/rateio.
+      **Parcial em 2026-12-12**: motor pronto no `contabilidade-service` (migration V3, regras por empresa+evento, `POST /api/v1/contabilizacao/eventos` idempotente, 8 testes verdes; migration/endpoints sem teste de integração). **Múltiplas partidas/rateio feito em 2026-12-13**: migration V4 (`regra_contabilizacao_partida`: tipo, conta, centro de custo, `base_valor` TOTAL/PRINCIPAL/JUROS/MULTA/DESCONTO, `percentual`; par antigo vira opcional e regra sem filhas segue no modo antigo); `RateioPartidasCalculator` valida (grupo tipo+base soma 100%, partida dobrada provada por coeficientes) e rateia (centavos na última partida); `ContabilizarEventoRequest` ganhou `principal/juros/multa/desconto` opcionais; 6 novos ErrorCodes; estorno já inverte N partidas; 27 testes no módulo (migration V4 sem teste de integração). **Falta**: hooks de vendas/compras/financeiro chamando o endpoint; tela de regras do frontend ainda só edita o par débito/crédito (sem partidas).
 - [x] ~~`mvn compile -am` falha no reactor inteiro~~ — reverificado em 2026-09-03
       (`mvn -q compile` na raiz do monorepo, 9 módulos incluindo o novo
       `vendas-service`): reactor inteiro compila limpo, exit 0. Já não
@@ -893,7 +918,7 @@ outros itens deste backlog.
       relatórios: (a) o serviço que gera o relatório busca os nomes em lote no
       dono do dado (ex: `cadastro-base-service`) na hora de gerar; ou (b) nome
       denormalizado no momento da gravação (como o BI já faz). (2026-10-01)
-      **Parcial em 2026-12-12 (abordagem a)**: `common.report.NomeResolver` + endpoints `GET /api/v1/{produtos,clientes,colaboradores,fornecedores}/nomes?ids=` (máx. 500) no cadastro-base; vendas, estoque e compras já exportam nomes (fallback `#id`). Sem teste de fluxo ponta a ponta com token. **Falta**: financeiro (`pessoaId`), OS, CRM, loja virtual, BI (`empresaId`), `empresaId`/`depositoId` e filtros do cabeçalho de vendas.
+      **Parcial em 2026-12-12 (abordagem a)**: `common.report.NomeResolver` + endpoints `GET /api/v1/{produtos,clientes,colaboradores,fornecedores}/nomes?ids=` (máx. 500) no cadastro-base; vendas, estoque e compras já exportam nomes (fallback `#id`). Sem teste de fluxo ponta a ponta com token. **Fechado em 2026-12-13**: financeiro (`pessoaNome` cliente/fornecedor no PDF/XLSX de títulos em aberto + `Empresa:` do cabeçalho de títulos e fluxo de caixa, via `RelatorioFinanceiroNomesService`/`CadastroNomesClientConfig`), OS e CRM (nome do cliente; OS também `Empresa:` e `Status:` no cabeçalho), vendas (`Vendedor:`/`Cliente:` do cabeçalho), estoque (`Depósito:`, lookup local), BI (`Empresa:`/depósito via cadastro-base e `GET /api/v1/depositos/nomes` do estoque), loja virtual (`Loja:`, lookup local). Novos endpoints: `GET /api/v1/empresas/nomes` (cadastro-base, `CADASTRO_EMPRESA_CONSULTAR`) e `GET /api/v1/depositos/nomes` (estoque, `ESTOQUE_CONSULTAR`); `seguranca-service` ganhou `CADASTRO_{CLIENTE,FORNECEDOR,EMPRESA}_CONSULTAR` pro client `financeiro-service`, `CADASTRO_EMPRESA_CONSULTAR` pra `os-service` e `business-intelligence-service` (autoridades calculadas na emissão do token; precisa reiniciar o seguranca-service). Fallback `#id` coberto por testes unitários em cada serviço. **Falta**: validação ponta a ponta com token real (nenhum serviço foi subido); cabeçalho do relatório de documentos do GED ainda mostra `Pasta: #id`/`Tipo: #id` (dado local do GED, resolver via repositório como no estoque); sem teste de controller dos novos `/nomes`.
 
 ## Operacional / ambiente
 

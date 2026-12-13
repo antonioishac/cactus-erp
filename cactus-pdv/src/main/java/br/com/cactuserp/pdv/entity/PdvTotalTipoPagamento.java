@@ -67,12 +67,25 @@ public class PdvTotalTipoPagamento {
     @Column(name = "ESTORNO", length = 1, columnDefinition = "CHAR(1)")
     private String estorno;
 
-    @Column(name = "REDE", length = 10)
+    @Column(name = "REDE", length = 30)
     private String rede;
 
     /** D=Débito | C=Crédito — quando o pagamento é por cartão. */
     @Column(name = "CARTAO_DC", length = 1, columnDefinition = "CHAR(1)")
     private String cartaoDc;
+
+    /** Transação TEF que originou o pagamento (null = pagamento sem TEF). */
+    @Column(name = "ID_PDV_TEF_TRANSACAO")
+    private Long idPdvTefTransacao;
+
+    @Column(name = "AUTORIZACAO", length = 20)
+    private String autorizacao;
+
+    @Column(name = "BANDEIRA", length = 30)
+    private String bandeira;
+
+    @Column(name = "PARCELAS")
+    private Integer parcelas;
 
     /** SHA-256 de integridade. Calculado pelo VendaService antes de salvar. */
     @Column(name = "HASH_REGISTRO", length = 64)
@@ -126,6 +139,18 @@ public class PdvTotalTipoPagamento {
 
     public String getCartaoDc() { return cartaoDc; }
     public void setCartaoDc(String v) { this.cartaoDc = v; }
+
+    public Long getIdPdvTefTransacao() { return idPdvTefTransacao; }
+    public void setIdPdvTefTransacao(Long v) { this.idPdvTefTransacao = v; }
+
+    public String getAutorizacao() { return autorizacao; }
+    public void setAutorizacao(String v) { this.autorizacao = v; }
+
+    public String getBandeira() { return bandeira; }
+    public void setBandeira(String v) { this.bandeira = v; }
+
+    public Integer getParcelas() { return parcelas; }
+    public void setParcelas(Integer v) { this.parcelas = v; }
 
     public String getHashRegistro() { return hashRegistro; }
     public void setHashRegistro(String v) { this.hashRegistro = v; }

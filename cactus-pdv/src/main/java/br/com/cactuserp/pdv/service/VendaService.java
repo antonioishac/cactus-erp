@@ -566,6 +566,10 @@ public class VendaService {
             pagto.setNsu(p.getNsu());
             pagto.setRede(p.getRede());
             pagto.setCartaoDc(p.getCartaoDc());
+            pagto.setAutorizacao(p.getAutorizacao());
+            pagto.setBandeira(p.getBandeira());
+            pagto.setParcelas(p.getParcelas());
+            pagto.setIdPdvTefTransacao(p.getIdTefTransacao());
             pagto.setIdDispositivo(hostname);
 
             // Salva primeiro (pra ter ID), depois calcula hash, depois salva de novo
@@ -832,5 +836,27 @@ public class VendaService {
         public String getNsu() { return nsu; }
         public String getRede() { return rede; }
         public String getCartaoDc() { return cartaoDc; }
+
+        // ---- dados de adquirência (preenchidos só em pagamento TEF; ver VendaTefOrquestrador) ----
+        private String autorizacao;
+        private String bandeira;
+        private Integer parcelas;
+        private Long idTefTransacao;
+
+        public String getAutorizacao() { return autorizacao; }
+        public String getBandeira() { return bandeira; }
+        public Integer getParcelas() { return parcelas; }
+        public Long getIdTefTransacao() { return idTefTransacao; }
+
+        /** Cópia deste pagamento enriquecida com o resultado da transação TEF aprovada. */
+        public PagamentoLancado comTef(String nsu, String rede, String cartaoDc, String autorizacao,
+                                       String bandeira, Integer parcelas, Long idTefTransacao) {
+            PagamentoLancado c = new PagamentoLancado(tipoPagamento, valor, nsu, rede, cartaoDc);
+            c.autorizacao = autorizacao;
+            c.bandeira = bandeira;
+            c.parcelas = parcelas;
+            c.idTefTransacao = idTefTransacao;
+            return c;
+        }
     }
 }
