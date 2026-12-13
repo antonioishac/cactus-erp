@@ -1,5 +1,8 @@
 package br.com.cactusdigital.erp.estoque.repository;
 
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
+
 import br.com.cactusdigital.erp.estoque.entity.SaldoEstoque;
 import java.util.List;
 import java.util.Optional;
@@ -26,6 +29,15 @@ public interface SaldoEstoqueRepository extends JpaRepository<SaldoEstoque, Long
     List<Object[]> agregarPorEmpresaEProdutos(@Param("empresaId") Long empresaId, @Param("produtoIds") List<Long> produtoIds);
 
     Optional<SaldoEstoque> findByProdutoIdAndDepositoId(Long produtoId, Long depositoId);
+
+    /**
+     * Mesma busca, mas com {@code SELECT ... FOR UPDATE}: serializa movimentos concorrentes do mesmo
+     * produto/depósito. Sem o lock, duas saídas simultâneas liam o mesmo saldo e ambas passavam na
+     * checagem de saldo insuficiente (atualização perdida → estoque vendido a mais).
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT s FROM SaldoEstoque s WHERE s.produtoId = :produtoId AND s.deposito.id = :depositoId")
+    Optional<SaldoEstoque> buscarParaAtualizar(@Param("produtoId") Long produtoId, @Param("depositoId") Long depositoId);
 
     Page<SaldoEstoque> findByProdutoId(Long produtoId, Pageable pageable);
 

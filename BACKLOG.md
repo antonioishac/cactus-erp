@@ -983,6 +983,16 @@ outros itens deste backlog.
       denormalizado no momento da gravação (como o BI já faz). (2026-10-01)
       **Parcial em 2026-12-12 (abordagem a)**: `common.report.NomeResolver` + endpoints `GET /api/v1/{produtos,clientes,colaboradores,fornecedores}/nomes?ids=` (máx. 500) no cadastro-base; vendas, estoque e compras já exportam nomes (fallback `#id`). Sem teste de fluxo ponta a ponta com token. **Fechado em 2026-12-13**: financeiro (`pessoaNome` cliente/fornecedor no PDF/XLSX de títulos em aberto + `Empresa:` do cabeçalho de títulos e fluxo de caixa, via `RelatorioFinanceiroNomesService`/`CadastroNomesClientConfig`), OS e CRM (nome do cliente; OS também `Empresa:` e `Status:` no cabeçalho), vendas (`Vendedor:`/`Cliente:` do cabeçalho), estoque (`Depósito:`, lookup local), BI (`Empresa:`/depósito via cadastro-base e `GET /api/v1/depositos/nomes` do estoque), loja virtual (`Loja:`, lookup local). Novos endpoints: `GET /api/v1/empresas/nomes` (cadastro-base, `CADASTRO_EMPRESA_CONSULTAR`) e `GET /api/v1/depositos/nomes` (estoque, `ESTOQUE_CONSULTAR`); `seguranca-service` ganhou `CADASTRO_{CLIENTE,FORNECEDOR,EMPRESA}_CONSULTAR` pro client `financeiro-service`, `CADASTRO_EMPRESA_CONSULTAR` pra `os-service` e `business-intelligence-service` (autoridades calculadas na emissão do token; precisa reiniciar o seguranca-service). Fallback `#id` coberto por testes unitários em cada serviço. **Validado ao vivo com token em 2026-12-13** (relatórios de OS e títulos em aberto sem `#id` além do identificador do título/venda, `/empresas/nomes`, `/depositos/nomes`). GED fechado em 2026-12-13: cabeçalho `Pasta:`/`Tipo:` do relatório de documentos resolve o nome via repositório local (`RelatorioDocumentoNomesService`, fallback `#id`, teste unitário); colunas da tabela já traziam nomes. Testes dos `/nomes` feitos (2026-12-13, unitários sobre o controller com repositórios mockados: resolução, ids inexistentes, lista vazia, limite de 500 e authority de cada endpoint — `NomeLookupControllerTest` 4 casos, `DepositoControllerNomesTest` 3 casos; sem MockMvc/HTTP, o filtro de segurança em si não é exercitado por eles).
 
+- [x] **BUG REAL corrigido (2026-12-13): saídas simultâneas de estoque vendiam a mais.** O teste de integração
+      `MovimentoEstoqueIntegrationTest` (Testcontainers, 4 casos: custo médio ponderado 10@5 + 10@7 = 6, saída
+      maior que o saldo → 422 sem alterar, 8 saídas simultâneas de 3 sobre saldo 10, 403) mostrou que
+      `EstoqueMovimentoService.registrar` lia o saldo sem lock (read-modify-write): 8 de 8 saídas passaram na
+      checagem de saldo insuficiente. Corrigido com `SaldoEstoqueRepository.buscarParaAtualizar` (`SELECT ... FOR
+      UPDATE`); agora 3 aceitas e 5 com 422, saldo final 1. Residual conhecido: duas **primeiras** entradas
+      simultâneas do mesmo produto/depósito (saldo ainda não existe) colidem no UNIQUE
+      `uk_saldo_estoque_produto_deposito` — o banco protege (sem duplicar), mas uma das chamadas recebe 409.
+      Mesmo risco, não verificado, nos saldos por lote (`SaldoEstoqueLote`).
+
 ## Operacional / ambiente
 
 - [ ] **Variável de ambiente GLOBAL `DB_PASSWORD` derruba todo serviço do

@@ -220,7 +220,7 @@ public class EstoqueMovimentoService {
     }
 
     private SaldoEstoque buscarOuCriarSaldo(Long produtoId, Deposito deposito) {
-        return saldoRepository.findByProdutoIdAndDepositoId(produtoId, deposito.getId())
+        return saldoRepository.buscarParaAtualizar(produtoId, deposito.getId())
                 .orElseGet(() -> SaldoEstoque.builder()
                         .produtoId(produtoId)
                         .deposito(deposito)
