@@ -22,4 +22,10 @@ public interface PdvTefTransacaoRepository extends JpaRepository<PdvTefTransacao
     List<PdvTefTransacao> findBySituacaoInAndDataAtualizacaoBefore(Collection<StatusTef> situacoes, LocalDateTime limite);
 
     long countBySituacaoIn(Collection<StatusTef> situacoes);
+
+    /** Última transação do caixa em uma das situações (reimpressão do último comprovante). */
+    Optional<PdvTefTransacao> findFirstByIdPdvCaixaAndSituacaoInOrderByIdDesc(Long idCaixa, Collection<StatusTef> situacoes);
+
+    /** Transações do caixa criadas no intervalo (lista "transações do dia"). */
+    List<PdvTefTransacao> findByIdPdvCaixaAndDataCriacaoBetweenOrderByIdDesc(Long idCaixa, LocalDateTime inicio, LocalDateTime fim);
 }

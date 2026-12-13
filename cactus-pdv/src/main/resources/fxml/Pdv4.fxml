@@ -66,6 +66,17 @@
                    styleClass="pdv-banner-restrito-texto"/>
         </HBox>
 
+        <!-- Alerta de transações TEF pendentes/incertas (visível só quando há pendência) -->
+        <HBox fx:id="bannerTefPendente" styleClass="pdv-banner-restrito"
+              alignment="CENTER" visible="false" managed="false" spacing="10">
+            <VBox.margin>
+                <Insets left="12" right="12" top="12"/>
+            </VBox.margin>
+            <FontIcon iconLiteral="mdi2a-alert" iconSize="20" iconColor="white"/>
+            <Label fx:id="lblTefPendente" text="" styleClass="pdv-banner-restrito-texto"/>
+            <Button fx:id="btnTefResolver" text="Resolver agora" onAction="#handleTefResolver"/>
+        </HBox>
+
         <!-- ============================================== -->
         <!--  CORPO PRINCIPAL — 2 colunas (esquerda + direita) -->
         <!-- ============================================== -->
@@ -315,6 +326,9 @@
                     </Button>
                     <Button text="F10&#10;Pré-Venda" styleClass="pdv-btn-atalho">
                         <graphic><FontIcon iconLiteral="mdi2c-clock-outline" iconSize="16" iconColor="white"/></graphic>
+                    </Button>
+                    <Button text="Ctrl+T&#10;TEF" styleClass="pdv-btn-atalho" onAction="#handleTefOperacoes">
+                        <graphic><FontIcon iconLiteral="mdi2c-credit-card-outline" iconSize="16" iconColor="white"/></graphic>
                     </Button>
                 </HBox>
             </VBox>

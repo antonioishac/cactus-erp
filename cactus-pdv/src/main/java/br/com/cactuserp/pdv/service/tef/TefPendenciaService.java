@@ -76,6 +76,22 @@ public class TefPendenciaService {
         }
     }
 
+    /** Carência do "resolver agora" manual (curta, mas protege transação de outro terminal em andamento). */
+    @Value("${cactus.pdv.tef.pendencia.carencia-manual-segundos:15}")
+    private long carenciaManualSegundos = 15;
+
+    /** Situação para o alerta da tela principal. */
+    public TefAlertaPendencia alerta() {
+        long incertas = repository.countBySituacaoIn(EnumSet.of(StatusTef.INICIADA, StatusTef.INCERTA));
+        long aprovadas = repository.countBySituacaoIn(EnumSet.of(StatusTef.APROVADA));
+        return new TefAlertaPendencia(incertas, aprovadas, provider.atual().isPresent());
+    }
+
+    /** Ação "resolver agora" do operador: resolve as pendentes e devolve quantas continuam pendentes. */
+    public int resolverAgora() {
+        return resolver(LocalDateTime.now().minusSeconds(carenciaManualSegundos));
+    }
+
     /** Quantas transações exigem ação (para alerta na tela do operador). */
     public long contarPendentes() {
         return repository.countBySituacaoIn(EnumSet.of(StatusTef.INICIADA, StatusTef.INCERTA, StatusTef.APROVADA));

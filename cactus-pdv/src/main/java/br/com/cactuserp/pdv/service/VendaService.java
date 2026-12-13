@@ -848,6 +848,16 @@ public class VendaService {
         public Integer getParcelas() { return parcelas; }
         public Long getIdTefTransacao() { return idTefTransacao; }
 
+        /** Cópia deste pagamento com o número de parcelas escolhido na tela (crédito). */
+        public PagamentoLancado comParcelas(Integer parcelas) {
+            PagamentoLancado c = new PagamentoLancado(tipoPagamento, valor, nsu, rede, cartaoDc);
+            c.autorizacao = autorizacao;
+            c.bandeira = bandeira;
+            c.parcelas = parcelas;
+            c.idTefTransacao = idTefTransacao;
+            return c;
+        }
+
         /** Cópia deste pagamento enriquecida com o resultado da transação TEF aprovada. */
         public PagamentoLancado comTef(String nsu, String rede, String cartaoDc, String autorizacao,
                                        String bandeira, Integer parcelas, Long idTefTransacao) {

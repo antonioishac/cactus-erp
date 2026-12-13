@@ -24,6 +24,8 @@ public interface PdvTotalTipoPagamentoRepository
     /** Existe pagamento gravado a partir desta transação TEF? (decide CNF x NCN na recuperação pós-crash) */
     boolean existsByIdPdvTefTransacao(Long idPdvTefTransacao);
 
+    List<PdvTotalTipoPagamento> findByIdPdvTefTransacaoIn(java.util.Collection<Long> ids);
+
     List<PdvTotalTipoPagamento> findByIdPdvVendaCabecalhoOrderByIdAsc(Long idPdvVendaCabecalho);
 
     /**

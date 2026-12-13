@@ -10,6 +10,7 @@ import br.com.cactuserp.pdv.service.VendaService;
 import br.com.cactuserp.pdv.service.VendaService.PagamentoLancado;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -37,10 +38,19 @@ public class VendaTefOrquestrador {
     private final TefTransacaoService transacaoService;
     private final SessaoPdv sessaoPdv;
 
+    private final TefParcelamentoPolicy parcelamento;
+
     public VendaTefOrquestrador(VendaService vendaService, TefTransacaoService transacaoService, SessaoPdv sessaoPdv) {
+        this(vendaService, transacaoService, sessaoPdv, TefParcelamentoPolicy.padrao());
+    }
+
+    @Autowired
+    public VendaTefOrquestrador(VendaService vendaService, TefTransacaoService transacaoService, SessaoPdv sessaoPdv,
+                                TefParcelamentoPolicy parcelamento) {
         this.vendaService = vendaService;
         this.transacaoService = transacaoService;
         this.sessaoPdv = sessaoPdv;
+        this.parcelamento = parcelamento;
     }
 
     /** Forma de pagamento marcada como TEF no cadastro ({@code PDV_TIPO_PAGAMENTO.TEF = 'S'}). */
@@ -49,6 +59,14 @@ public class VendaTefOrquestrador {
     }
 
     public PdvVendaCabecalho finalizar(PdvVendaCabecalho cupom, List<PagamentoLancado> pagamentos) {
+        return finalizar(cupom, pagamentos, TefProgressoListener.NENHUM);
+    }
+
+    /**
+     * Igual a {@link #finalizar(PdvVendaCabecalho, List)} informando o progresso à tela e honrando o pedido de
+     * cancelamento do operador entre as etapas (nunca no meio de uma chamada ao TEF).
+     */
+    public PdvVendaCabecalho finalizar(PdvVendaCabecalho cupom, List<PagamentoLancado> pagamentos, TefProgressoListener progresso) {
         if (pagamentos == null || pagamentos.stream().noneMatch(p -> ehTef(p.getTipoPagamento()))) {
             return vendaService.finalizarVenda(cupom, pagamentos);
         }
@@ -64,6 +82,7 @@ public class VendaTefOrquestrador {
 
         try {
             int sequencia = 0;
+            long totalTef = pagamentos.stream().filter(x -> ehTef(x.getTipoPagamento())).count();
             for (int i = 0; i < pagamentos.size(); i++) {
                 PagamentoLancado p = pagamentos.get(i);
                 if (!ehTef(p.getTipoPagamento())) {
@@ -77,11 +96,17 @@ public class VendaTefOrquestrador {
                 }
                 sequencia++;
                 int parcelas = p.getParcelas() != null ? p.getParcelas() : 1;
+                parcelamento.validar(tipo, p.getValor(), parcelas);
+                verificarCancelamento(progresso);
+                progresso.etapa("Pagamento " + sequencia + " de " + totalTef + ": " + p.getTipoPagamento().getDescricao()
+                        + " R$ " + p.getValor().setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
+                        + (parcelas > 1 ? " em " + parcelas + "x" : "") + " - siga as instruções no PIN pad.");
                 PdvTefTransacao t = transacaoService.autorizar(cupom.getId(), sequencia, tipo, p.getValor(), parcelas, idCaixa, idOperador);
                 if (t.getSituacao() != StatusTef.APROVADA) {
                     throw new TefException(mensagemFalha(t));
                 }
                 aprovadas.add(t);
+                progresso.etapa("Pagamento " + sequencia + " aprovado (NSU " + t.getNsu() + ").");
                 finais.set(i, p.comTef(t.getNsu(), t.getRede(), tipo == TipoTransacaoTef.CREDITO ? "C" : tipo == TipoTransacaoTef.DEBITO ? "D" : null,
                         t.getAutorizacao(), t.getBandeira(), t.getParcelas(), t.getId()));
             }
@@ -92,6 +117,8 @@ public class VendaTefOrquestrador {
 
         PdvVendaCabecalho finalizada;
         try {
+            verificarCancelamento(progresso);
+            progresso.etapa("Gravando a venda...");
             finalizada = vendaService.finalizarVenda(cupom, finais);
         } catch (RuntimeException ex) {
             LOGGER.error("Venda do cupom {} falhou após aprovação TEF — desfazendo {} transação(ões).", cupom.getId(), aprovadas.size(), ex);
@@ -99,6 +126,7 @@ public class VendaTefOrquestrador {
             throw ex;
         }
 
+        progresso.etapa("Confirmando a(s) transação(ões) com o TEF...");
         for (PdvTefTransacao t : aprovadas) {
             try {
                 if (!transacaoService.confirmar(t.getId())) {
@@ -109,6 +137,12 @@ public class VendaTefOrquestrador {
             }
         }
         return finalizada;
+    }
+
+    private static void verificarCancelamento(TefProgressoListener progresso) {
+        if (progresso.cancelamentoSolicitado()) {
+            throw new TefException("Operação cancelada pelo operador. Nenhuma cobrança será mantida.");
+        }
     }
 
     private void validarValores(PdvVendaCabecalho cupom, List<PagamentoLancado> pagamentos) {

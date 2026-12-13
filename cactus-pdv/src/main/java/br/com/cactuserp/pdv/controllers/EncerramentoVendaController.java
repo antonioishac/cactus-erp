@@ -10,7 +10,12 @@ import br.com.cactuserp.pdv.service.EmissaoFiscalService;
 import br.com.cactuserp.pdv.service.FidelidadeService;
 import br.com.cactuserp.pdv.service.ImpressaoService;
 import br.com.cactuserp.pdv.service.tef.TefComprovanteService;
+import br.com.cactuserp.pdv.service.tef.TefParcelamentoPolicy;
+import br.com.cactuserp.pdv.service.tef.TefProgressoModel;
 import br.com.cactuserp.pdv.service.tef.VendaTefOrquestrador;
+import br.com.cactuserp.pdv.config.util.TefParcelasDialog;
+import br.com.cactuserp.pdv.config.util.TefProgressoDialog;
+import org.springframework.beans.factory.annotation.Value;
 import br.com.cactuserp.pdv.service.IntegracaoContaPdvService;
 import br.com.cactuserp.pdv.service.TipoPagamentoService;
 import br.com.cactuserp.pdv.service.dto.ResultadoEmissaoFiscal;
@@ -96,6 +101,10 @@ public class EncerramentoVendaController implements Initializable {
     private final ImpressaoService impressaoService;
     private final VendaTefOrquestrador vendaTefOrquestrador;
     private final TefComprovanteService tefComprovanteService;
+    private final TefParcelamentoPolicy tefParcelamentoPolicy;
+
+    @Value("${cactus.pdv.tef.hiperlink.timeout-transacao-segundos:120}")
+    private int tefTimeoutSegundos = 120;
 
     @FXML
     private AnchorPane root;
@@ -182,7 +191,8 @@ public class EncerramentoVendaController implements Initializable {
                                        FidelidadeService fidelidadeService,
                                        ImpressaoService impressaoService,
                                        VendaTefOrquestrador vendaTefOrquestrador,
-                                       TefComprovanteService tefComprovanteService) {
+                                       TefComprovanteService tefComprovanteService,
+                                       TefParcelamentoPolicy tefParcelamentoPolicy) {
         this.tipoPagamentoService = tipoPagamentoService;
         this.stageManager = stageManager;
         this.sessaoPdv = sessaoPdv;
@@ -195,6 +205,7 @@ public class EncerramentoVendaController implements Initializable {
         this.impressaoService = impressaoService;
         this.vendaTefOrquestrador = vendaTefOrquestrador;
         this.tefComprovanteService = tefComprovanteService;
+        this.tefParcelamentoPolicy = tefParcelamentoPolicy;
     }
 
     @FXML
@@ -683,12 +694,26 @@ public class EncerramentoVendaController implements Initializable {
             return;
         }
 
-        pagamentosAdicionados.add(new PagamentoAdicionado(formaSelecionada, valor));
+        Integer parcelas = null;
+        if (ehCredito(formaSelecionada)) {
+            var escolha = TefParcelasDialog.escolher(tfValor.getScene().getWindow(), tefParcelamentoPolicy, valor);
+            if (escolha.isEmpty()) {
+                tfValor.requestFocus();
+                return; // operador desistiu da escolha de parcelas
+            }
+            parcelas = escolha.get();
+        }
+        pagamentosAdicionados.add(new PagamentoAdicionado(formaSelecionada, valor, parcelas));
 
         atualizarTela();
 
         tfValor.clear();
         tfValor.requestFocus();
+    }
+
+    /** Crédito por TEF: forma marcada TEF com código NFC-e 03 — é onde o parcelamento se aplica. */
+    private static boolean ehCredito(TipoPagamentoDTO forma) {
+        return forma != null && "S".equalsIgnoreCase(forma.getTef()) && "03".equals(forma.getCodigoPagamentoNfce());
     }
 
     private void removerPagamento(PagamentoAdicionado p) {
@@ -762,7 +787,7 @@ public class EncerramentoVendaController implements Initializable {
         icone.setIconSize(18);
         icone.setStyle("-fx-icon-color: #555;");
 
-        Label desc = new Label(p.forma.getDescricao());
+        Label desc = new Label(p.forma.getDescricao() + (p.parcelas != null && p.parcelas > 1 ? " (" + p.parcelas + "x)" : ""));
         desc.setStyle("-fx-text-fill: #333; -fx-font-size: 15px; -fx-font-weight: 600;");
 
         Region spacer = new Region();
@@ -905,11 +930,36 @@ public class EncerramentoVendaController implements Initializable {
             return;
         }
 
+        boolean temTef = pagamentosParaService.stream().anyMatch(p -> VendaTefOrquestrador.ehTef(p.getTipoPagamento()));
+        if (temTef) {
+            // TEF: fala com PIN pad/adquirente — roda em thread de fundo com janela de progresso (UI não bloqueia).
+            TefProgressoModel progresso = new TefProgressoModel(tefTimeoutSegundos);
+            TefProgressoDialog.executar(tfValor.getScene().getWindow(), progresso,
+                    () -> vendaTefOrquestrador.finalizar(cupom, pagamentosParaService, progresso),
+                    this::concluirVenda,
+                    ex -> {
+                        LOGGER.error("Erro ao finalizar venda com TEF", ex);
+                        mostrarAlerta(Alert.AlertType.ERROR,
+                                "Não foi possível finalizar a venda.\n\nMotivo: " + ex.getMessage()
+                                        + "\n\nA venda NÃO foi concluída.");
+                    });
+            return;
+        }
+
         // Persiste tudo em transação atômica
         try {
-            PdvVendaCabecalho cupomFinalizado =
-                    vendaTefOrquestrador.finalizar(cupom, pagamentosParaService);
+            concluirVenda(vendaTefOrquestrador.finalizar(cupom, pagamentosParaService));
+        } catch (Exception e) {
+            LOGGER.error("Erro ao finalizar venda", e);
+            mostrarAlerta(Alert.AlertType.ERROR,
+                    "Não foi possível finalizar a venda.\n\nMotivo: " + e.getMessage()
+                            + "\n\nA venda NÃO foi concluída.");
+        }
+    }
 
+    /** Pós-gravação: vínculo de conta, fiscal, fidelidade, comprovantes TEF, cupom e volta ao PDV. */
+    private void concluirVenda(PdvVendaCabecalho cupomFinalizado) {
+        try {
             LOGGER.info("Venda finalizada com sucesso. Cupom #{}, Total R$ {}, Recebido R$ {}, Troco R$ {}",
                     cupomFinalizado.getId(),
                     cupomFinalizado.getValorTotalDocumento(),
@@ -978,10 +1028,9 @@ public class EncerramentoVendaController implements Initializable {
             stageManager.showPdv4Scene();
 
         } catch (Exception e) {
-            LOGGER.error("Erro ao finalizar venda", e);
+            LOGGER.error("Erro após gravar a venda #{}", cupomFinalizado.getId(), e);
             mostrarAlerta(Alert.AlertType.ERROR,
-                    "Não foi possível finalizar a venda.\n\nMotivo: " + e.getMessage()
-                            + "\n\nA venda NÃO foi concluída.");
+                    "A venda foi gravada, mas houve um erro no pós-processamento.\n\nMotivo: " + e.getMessage());
         }
     }
 
@@ -997,7 +1046,8 @@ public class EncerramentoVendaController implements Initializable {
         TipoPagamento tipo = pdvTipoPagamentoRepository.findById(p.forma.getId())
                 .orElseThrow(() -> new IllegalStateException(
                         "Tipo de pagamento #" + p.forma.getId() + " não encontrado."));
-        return new PagamentoLancado(tipo, p.valor);
+        PagamentoLancado lancado = new PagamentoLancado(tipo, p.valor);
+        return p.parcelas != null ? lancado.comParcelas(p.parcelas) : lancado;
     }
 
     /**
@@ -1016,10 +1066,12 @@ public class EncerramentoVendaController implements Initializable {
     private static class PagamentoAdicionado {
         final TipoPagamentoDTO forma;
         final BigDecimal valor;
+        final Integer parcelas;
 
-        PagamentoAdicionado(TipoPagamentoDTO forma, BigDecimal valor) {
+        PagamentoAdicionado(TipoPagamentoDTO forma, BigDecimal valor, Integer parcelas) {
             this.forma = forma;
             this.valor = valor;
+            this.parcelas = parcelas;
         }
     }
 }

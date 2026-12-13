@@ -17,6 +17,7 @@ import br.com.cactuserp.pdv.repository.PdvNfceNumeroPendenteRepository;
 import br.com.cactuserp.pdv.repository.PdvVendaCabecalhoRepository;
 import br.com.cactuserp.pdv.repository.PdvVendaDetalheRepository;
 import br.com.cactuserp.pdv.service.tef.TefComprovanteService;
+import br.com.cactuserp.pdv.service.tef.TefEstornoMarcador;
 import br.com.cactuserp.pdv.service.tef.TefTransacaoService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -85,6 +86,7 @@ public class CancelamentoVendaService {
     private final PdvConfiguracaoRepository configuracaoRepository;
     private final TefTransacaoService tefTransacaoService;
     private final TefComprovanteService tefComprovanteService;
+    private final TefEstornoMarcador tefEstornoMarcador;
 
     @Value("${cactus.pdv.fiscal.prazo-cancelamento-nfce-minutos:30}")
     private long prazoCancelamentoNfceMinutos;
@@ -97,7 +99,8 @@ public class CancelamentoVendaService {
                                     PdvNfceNumeroPendenteRepository numeroPendenteRepository,
                                     PdvConfiguracaoRepository configuracaoRepository,
                                     TefTransacaoService tefTransacaoService,
-                                    TefComprovanteService tefComprovanteService) {
+                                    TefComprovanteService tefComprovanteService,
+                                    TefEstornoMarcador tefEstornoMarcador) {
         this.cabecalhoRepository = cabecalhoRepository;
         this.detalheRepository = detalheRepository;
         this.devolucaoService = devolucaoService;
@@ -107,6 +110,7 @@ public class CancelamentoVendaService {
         this.configuracaoRepository = configuracaoRepository;
         this.tefTransacaoService = tefTransacaoService;
         this.tefComprovanteService = tefComprovanteService;
+        this.tefEstornoMarcador = tefEstornoMarcador;
     }
 
     /** Pré-checagem para a tela: devolve o motivo de bloqueio, ou {@code null} se pode cancelar. */
@@ -163,7 +167,9 @@ public class CancelamentoVendaService {
         // do cancelamento fiscal (irreversível) evita NFC-e cancelada com o cartão ainda cobrado. Idempotente:
         // se a SEFAZ falhar depois, repetir o cancelamento não estorna duas vezes.
         if (tefTransacaoService.temTefAtivo(gerenciado.getId())) {
-            tefTransacaoService.cancelarDaVenda(gerenciado.getId(), motivo, gerenteAutorizador.getId());
+            var canceladasTef = tefTransacaoService.cancelarDaVenda(gerenciado.getId(), motivo, gerenteAutorizador.getId());
+            // Padrão do DDL: ESTORNO 'S'/'N' no pagamento; o ERP lê como "estornado" (recebível estornado).
+            tefEstornoMarcador.marcar(canceladasTef);
             tefComprovanteService.imprimirDaVenda(caixa, gerenciado.getId());
         }
         if (temNfceEmitida(gerenciado)) {

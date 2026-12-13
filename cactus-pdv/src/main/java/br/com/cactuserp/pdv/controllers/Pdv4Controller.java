@@ -79,6 +79,8 @@ public class Pdv4Controller implements Initializable {
     private Cliente clienteAtual;
     private boolean recuperacaoJaVerificada = false;
     private Timeline timelineRelogio;
+    private Timeline timelineTef;
+    private final TefOperacoesController tefOperacoes;
 
     // ====================================================================
     //  @FXML — raiz e header
@@ -89,6 +91,9 @@ public class Pdv4Controller implements Initializable {
     @FXML private Label lblHeaderPdv;
     @FXML private Label lblHeaderHora;
     @FXML private HBox bannerModoRestrito;
+    @FXML private HBox bannerTefPendente;
+    @FXML private Label lblTefPendente;
+    @FXML private javafx.scene.control.Button btnTefResolver;
 
     // ====================================================================
     //  @FXML — Card do último item bipado
@@ -149,7 +154,8 @@ public class Pdv4Controller implements Initializable {
                           VendaService vendaService,
                           LoginService loginService,
                           IntegracaoContaPdvService integracaoContaService,
-                          BalancaService balancaService) {
+                          BalancaService balancaService,
+                          TefOperacoesController tefOperacoes) {
         this.stageManager = stageManager;
         this.produtoService = produtoService;
         this.produtoImagemService = produtoImagemService;
@@ -158,6 +164,7 @@ public class Pdv4Controller implements Initializable {
         this.loginService = loginService;
         this.integracaoContaService = integracaoContaService;
         this.balancaService = balancaService;
+        this.tefOperacoes = tefOperacoes;
     }
 
     // ====================================================================
@@ -184,6 +191,7 @@ public class Pdv4Controller implements Initializable {
 
             atualizarModoDeOperacao();
             iniciarRelogio();
+            iniciarMonitorTef();
             atualizarHeader();
 
             if (!recuperacaoJaVerificada) {
@@ -227,6 +235,39 @@ public class Pdv4Controller implements Initializable {
         timelineRelogio.play();
         // Primeira atualização imediata
         lblHeaderHora.setText(LocalTime.now().format(FMT_HORA));
+    }
+
+    // ====================================================================
+    //  TEF — alerta de pendências e operações (Ctrl+T)
+    // ====================================================================
+    private void iniciarMonitorTef() {
+        if (timelineTef != null) timelineTef.stop();
+        timelineTef = new Timeline(new KeyFrame(Duration.seconds(30), e -> atualizarAlertaTef()));
+        timelineTef.setCycleCount(Animation.INDEFINITE);
+        timelineTef.play();
+        atualizarAlertaTef();
+    }
+
+    private void atualizarAlertaTef() {
+        tefOperacoes.atualizarAlerta(alerta -> {
+            bannerTefPendente.setVisible(alerta.visivel());
+            bannerTefPendente.setManaged(alerta.visivel());
+            lblTefPendente.setText(alerta.texto());
+            btnTefResolver.setDisable(!alerta.podeResolver());
+        });
+    }
+
+    @FXML
+    private void handleTefResolver() {
+        btnTefResolver.setDisable(true);
+        tefOperacoes.resolverAgora(root.getScene().getWindow(), this::atualizarAlertaTef);
+    }
+
+    @FXML
+    private void handleTefOperacoes() {
+        tefOperacoes.abrir(root.getScene().getWindow());
+        atualizarAlertaTef();
+        tfCampoBusca.requestFocus();
     }
 
     private void atualizarHeader() {
@@ -602,6 +643,13 @@ public class Pdv4Controller implements Initializable {
             if (event.getCode() == KeyCode.M && event.isControlDown()) {
                 LOGGER.info("Ctrl+M → abrindo Salão de Mesas");
                 stageManager.showSalaoMesas();
+                event.consume();
+                return;
+            }
+
+            // Ctrl+T → Operações TEF (pendências, reimpressão, transações do dia)
+            if (event.getCode() == KeyCode.T && event.isControlDown()) {
+                handleTefOperacoes();
                 event.consume();
                 return;
             }
