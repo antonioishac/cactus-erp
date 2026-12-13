@@ -57,7 +57,12 @@ public class ProdutoKitService {
 
     @Transactional
     public void baixar(Long produtoKitId, BaixarKitRequest request, Long usuarioId) {
-        for (ProdutoKitComponente componente : repository.findByProdutoKitId(produtoKitId)) {
+        // Ordem fixa por produto: kits concorrentes que compartilham componentes travam os saldos na mesma
+        // sequência, evitando deadlock entre transações.
+        var componentes = repository.findByProdutoKitId(produtoKitId).stream()
+                .sorted(java.util.Comparator.comparing(ProdutoKitComponente::getProdutoComponenteId))
+                .toList();
+        for (ProdutoKitComponente componente : componentes) {
             movimentoService.registrar(new EstoqueMovimentoRequest(
                     componente.getProdutoComponenteId(), request.depositoId(), null, null,
                     TipoMovimentoEstoque.SAIDA, null, componente.getQuantidade().multiply(request.quantidade()), null,
