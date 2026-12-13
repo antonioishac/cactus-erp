@@ -1,0 +1,119 @@
+package br.com.cactusdigital.erp.contabilidade.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import br.com.cactusdigital.erp.contabilidade.dto.RegraContabilizacaoRequest;
+import br.com.cactusdigital.erp.contabilidade.entity.EventoContabil;
+import br.com.cactusdigital.erp.contabilidade.service.RegraContabilizacaoService;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.web.context.WebApplicationContext;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.mysql.MySQLContainer;
+
+/** Motor contábil de ponta a ponta com MySQL real (migrations Flyway V1–V4 + validate do Hibernate). */
+@Testcontainers
+@SpringBootTest
+class ContabilizacaoIntegrationTest {
+
+    private static final long EMPRESA = 1L;
+
+    @Container
+    static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.0.22");
+
+    @DynamicPropertySource
+    static void propriedades(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
+        registry.add("spring.datasource.username", MYSQL::getUsername);
+        registry.add("spring.datasource.password", MYSQL::getPassword);
+    }
+
+    @Autowired WebApplicationContext contexto;
+    MockMvc mvc;
+
+    @BeforeEach
+    void montarMvc() {
+        mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
+    }
+    @Autowired JdbcTemplate jdbc;
+    @Autowired RegraContabilizacaoService regraService;
+
+    private org.springframework.test.web.servlet.request.RequestPostProcessor lancador() {
+        return jwt().authorities(new SimpleGrantedAuthority("CONTABIL_LANCAR"));
+    }
+
+    private String evento(String evento, long origemId, String valor) {
+        return """
+                {"empresaId":%d,"evento":"%s","origemId":%d,"valor":%s,"dataLancamento":"2026-12-01","numeroDocumento":"DOC1"}
+                """.formatted(EMPRESA, evento, origemId, valor);
+    }
+
+    @Test
+    void semRegraAtivaRetorna422() throws Exception {
+        mvc.perform(post("/api/v1/contabilizacao/eventos").with(lancador()).contentType(MediaType.APPLICATION_JSON)
+                        .content(evento("VENDA_FATURADA", 900, "10.00")))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void contabilizaIdempotenteEEstornaInvertendoPartidas() throws Exception {
+        List<Long> contas = jdbc.queryForList(
+                "SELECT id FROM plano_conta WHERE empresa_id = ? AND conta_analitica = 1 ORDER BY id LIMIT 2", Long.class, EMPRESA);
+        assertThat(contas).hasSize(2);
+        EventoContabil ev = EventoContabil.CONTA_RECEBER_BAIXADA;
+        regraService.criar(new RegraContabilizacaoRequest(EMPRESA, ev, "Teste IT", contas.get(0), contas.get(1), null,
+                "Baixa {origemId}", null));
+
+        String corpo = evento(ev.name(), 501, "100.00");
+        var criado = mvc.perform(post("/api/v1/contabilizacao/eventos").with(lancador())
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.partidas.length()").value(2))
+                .andReturn().getResponse().getContentAsString();
+
+        // Reenvio: idempotente (200), sem novo lançamento.
+        mvc.perform(post("/api/v1/contabilizacao/eventos").with(lancador())
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM lancamento_contabil WHERE origem_id = 501", Integer.class)).isEqualTo(1);
+
+        String estorno = """
+                {"empresaId":%d,"evento":"%s","origemId":501,"motivo":"cancelamento"}
+                """.formatted(EMPRESA, ev.name());
+        mvc.perform(post("/api/v1/contabilizacao/eventos/estorno").with(lancador())
+                        .contentType(MediaType.APPLICATION_JSON).content(estorno))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/api/v1/contabilizacao/eventos/estorno").with(lancador())
+                        .contentType(MediaType.APPLICATION_JSON).content(estorno))
+                .andExpect(status().isOk());
+
+        // Origem estornada não volta a ser contabilizada.
+        mvc.perform(post("/api/v1/contabilizacao/eventos").with(lancador())
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isConflict());
+        assertThat(criado).contains("partidas");
+    }
+
+    @Test
+    void semAuthorityRetorna403() throws Exception {
+        mvc.perform(post("/api/v1/contabilizacao/eventos").with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON).content(evento("VENDA_FATURADA", 1, "1.00")))
+                .andExpect(status().isForbidden());
+    }
+}
