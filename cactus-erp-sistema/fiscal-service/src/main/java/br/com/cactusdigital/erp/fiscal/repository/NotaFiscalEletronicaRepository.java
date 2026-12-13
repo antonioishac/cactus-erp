@@ -2,18 +2,18 @@ package br.com.cactusdigital.erp.fiscal.repository;
 
 import br.com.cactusdigital.erp.fiscal.dto.NotaFiscalPeriodoItemResponse;
 import br.com.cactusdigital.erp.fiscal.entity.NotaFiscalEletronica;
+import br.com.cactusdigital.erp.fiscal.entity.SituacaoNotaFiscal;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface NotaFiscalEletronicaRepository extends JpaRepository<NotaFiscalEletronica, Long> {
 
-    boolean existsByVendaId(Long vendaId);
-
-    Optional<NotaFiscalEletronica> findByVendaId(Long vendaId);
+    /** Existe NF-e da venda em situação que impede uma nova (qualquer uma fora de {@code situacoesLiberadas}). */
+    boolean existsByVendaIdAndSituacaoNotIn(Long vendaId, Collection<SituacaoNotaFiscal> situacoesLiberadas);
 
     /** Alguma NF-e do ERP (em qualquer situação) usa um número da faixa? Usa o índice empresa/série/número. */
     boolean existsByEmpresaIdAndSerieAndNumeroBetween(Long empresaId, String serie, Long numeroInicial, Long numeroFinal);

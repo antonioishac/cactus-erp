@@ -112,6 +112,10 @@ public class NotaFiscalEletronica extends BaseEntity {
     @Column(name = "mensagem_sefaz", length = 500)
     private String mensagemSefaz;
 
+    /** Aviso não bloqueante da SEFAZ (ex.: cancelamento homologado fora do prazo, cStat 155). */
+    @Column(name = "aviso_sefaz", length = 500)
+    private String avisoSefaz;
+
     /** cStat do último retorno da SEFAZ (100 = autorizada; 2xx/5xx/7xx = rejeição; 110/301/302/303 = denegada). */
     @Column(name = "codigo_status_sefaz", length = 3)
     private String codigoStatusSefaz;

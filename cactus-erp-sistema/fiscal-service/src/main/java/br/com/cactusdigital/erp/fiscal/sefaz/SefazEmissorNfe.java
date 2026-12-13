@@ -58,9 +58,10 @@ class SefazEmissorNfe implements EmissorNfe {
 
     @Override
     public RetornoSefazNfe autorizar(NotaFiscalEletronica nota, EmpresaFiscalDTO emitente, ClienteFiscalDTO destinatario,
-                                     ClienteFiscalDTO transportadora, EmpresaConfiguracaoFiscalDTO configuracao) {
+                                     ClienteFiscalDTO transportadora, EmpresaConfiguracaoFiscalDTO configuracao,
+                                     String codigoMeioPagamento) {
         NFeConfig config = configFactory.criar(nota.getAmbiente(), emitente, configuracao);
-        NFNota documento = montar(nota, emitente, destinatario, transportadora);
+        NFNota documento = montar(nota, emitente, destinatario, transportadora, codigoMeioPagamento);
 
         try (WSFacade facade = new WSFacade(config)) {
             NFLoteEnvio loteAssinado = assinarEValidar(facade, nota, documento);
@@ -85,9 +86,9 @@ class SefazEmissorNfe implements EmissorNfe {
     }
 
     private NFNota montar(NotaFiscalEletronica nota, EmpresaFiscalDTO emitente, ClienteFiscalDTO destinatario,
-                          ClienteFiscalDTO transportadora) {
+                          ClienteFiscalDTO transportadora, String codigoMeioPagamento) {
         try {
-            return documentoBuilder.construir(nota, emitente, destinatario, transportadora);
+            return documentoBuilder.construir(nota, emitente, destinatario, transportadora, codigoMeioPagamento);
         } catch (BusinessException ex) {
             throw ex;
         } catch (RuntimeException ex) {

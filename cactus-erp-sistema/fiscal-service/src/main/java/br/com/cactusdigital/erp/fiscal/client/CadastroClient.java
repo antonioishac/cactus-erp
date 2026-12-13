@@ -6,6 +6,7 @@ import br.com.cactusdigital.erp.fiscal.client.dto.ClassificacaoIbsCbsDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.ClienteFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.EmpresaConfiguracaoFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.EmpresaFiscalDTO;
+import br.com.cactusdigital.erp.fiscal.client.dto.FormaPagamentoFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.NumeroFiscalPuladoClientRequest;
 import br.com.cactusdigital.erp.fiscal.client.dto.ProdutoFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.RegularizarNumerosPuladosClientRequest;
@@ -32,6 +33,10 @@ public class CadastroClient {
 
     public ProdutoFiscalDTO buscarProduto(Long produtoId) {
         return get("/api/v1/produtos/{id}", produtoId, ProdutoFiscalDTO.class, "produto");
+    }
+
+    public FormaPagamentoFiscalDTO buscarFormaPagamento(Long formaPagamentoId) {
+        return get("/api/v1/formas-pagamento/{id}", formaPagamentoId, FormaPagamentoFiscalDTO.class, "forma de pagamento");
     }
 
     public ClassificacaoIbsCbsDTO buscarClassificacaoIbsCbs(String codigo) {

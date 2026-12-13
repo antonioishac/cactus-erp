@@ -98,7 +98,7 @@ import org.springframework.stereotype.Component;
  * <h3>Simplificações conscientes</h3>
  * <ul>
  *   <li>Operação interestadual é recusada (CFOP 6xxx, DIFAL e partilha não implementados).</li>
- *   <li>Pagamento: um único {@code detPag} com {@code tPag=99} ("Outros") no valor da nota — a forma de pagamento da
+ *   <li>Pagamento: um único {@code detPag} no valor da nota, com o {@code tPag} da forma de pagamento da venda ({@code 99} "Outros" quando ausente) — a forma de pagamento da
  *       venda ainda não é traduzida para o código da SEFAZ (ver BACKLOG.md).</li>
  *   <li>Frete: com transportadora, {@code modFrete=0} (CIF); sem, {@code modFrete=9}.</li>
  * </ul>
@@ -125,7 +125,7 @@ class NfeDocumentoBuilder {
     }
 
     NFNota construir(NotaFiscalEletronica nota, EmpresaFiscalDTO emitente, ClienteFiscalDTO destinatario,
-                     ClienteFiscalDTO transportadora) {
+                     ClienteFiscalDTO transportadora, String codigoMeioPagamento) {
         EnderecoClienteDTO enderecoDestinatario = destinatario.enderecos().stream()
                 .filter(e -> e.codigoIbgeMunicipio() != null)
                 .findFirst()
@@ -153,7 +153,7 @@ class NfeDocumentoBuilder {
         info.setItens(itens);
         info.setTotal(total(nota, totalIcms));
         info.setTransporte(transporte(transportadora));
-        info.setPagamento(pagamento(totalIcms.getValorTotalNFe()));
+        info.setPagamento(pagamento(totalIcms.getValorTotalNFe(), codigoMeioPagamento));
         responsavelTecnico().ifPresent(info::setInformacaoResposavelTecnico);
 
         NFNota nfNota = new NFNota();
@@ -603,12 +603,27 @@ class NfeDocumentoBuilder {
         return transporte;
     }
 
-    private NFNotaInfoPagamento pagamento(String valorNota) {
-        NFNotaInfoFormaPagamento forma = new NFNotaInfoFormaPagamento()
-                .setMeioPagamento(NFMeioPagamento.OUTRO)
-                .setDescricaoMeioPagamento("Conforme condicao comercial da venda")
-                .setValorPagamento(new BigDecimal(valorNota));
+    /**
+     * {@code detPag} único no valor da nota, com o {@code tPag} da forma de pagamento da venda. {@code xPag} só existe
+     * (e é obrigatório) para {@code 99}; {@code 90} (sem pagamento) exige {@code vPag} zerado. Código ausente ou fora da
+     * tabela da SEFAZ cai em {@code 99}.
+     */
+    private NFNotaInfoPagamento pagamento(String valorNota, String codigoMeioPagamento) {
+        NFMeioPagamento meio = meioPagamento(codigoMeioPagamento);
+        NFNotaInfoFormaPagamento forma = new NFNotaInfoFormaPagamento().setMeioPagamento(meio);
+        if (meio == NFMeioPagamento.OUTRO) {
+            forma.setDescricaoMeioPagamento("Conforme condicao comercial da venda");
+        }
+        forma.setValorPagamento(meio == NFMeioPagamento.SEM_PAGAMENTO ? BigDecimal.ZERO : new BigDecimal(valorNota));
         return new NFNotaInfoPagamento().setDetalhamentoFormasPagamento(List.of(forma));
+    }
+
+    static NFMeioPagamento meioPagamento(String codigo) {
+        if (codigo == null || codigo.isBlank()) {
+            return NFMeioPagamento.OUTRO;
+        }
+        NFMeioPagamento meio = NFMeioPagamento.valueOfCodigo(codigo.trim());
+        return meio != null ? meio : NFMeioPagamento.OUTRO;
     }
 
     private Optional<NFNotaInfoResponsavelTecnico> responsavelTecnico() {

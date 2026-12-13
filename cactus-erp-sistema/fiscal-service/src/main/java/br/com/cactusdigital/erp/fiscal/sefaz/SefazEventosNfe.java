@@ -15,6 +15,8 @@ import com.fincatto.documentofiscal.nfe400.classes.evento.NFInfoEventoRetorno;
 import com.fincatto.documentofiscal.nfe400.classes.evento.inutilizacao.NFRetornoEventoInutilizacao;
 import com.fincatto.documentofiscal.nfe400.classes.evento.inutilizacao.NFRetornoEventoInutilizacaoDados;
 import com.fincatto.documentofiscal.nfe400.classes.lote.envio.NFCancelamentoRetornoDados;
+import com.fincatto.documentofiscal.nfe400.classes.nota.consulta.NFNotaConsultaRetorno;
+import com.fincatto.documentofiscal.nfe400.classes.nota.consulta.NFProtocoloEvento;
 import com.fincatto.documentofiscal.nfe400.webservices.WSFacade;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -39,6 +41,7 @@ class SefazEventosNfe implements EventosNfe {
     private static final int LOTE_EVENTO_PROCESSADO = 128;
     /** 135 = evento registrado e vinculado; 155 = cancelamento homologado fora de prazo. */
     private static final Set<Integer> CANCELAMENTO_HOMOLOGADO = Set.of(135, 155);
+    private static final String TIPO_EVENTO_CANCELAMENTO = "110111";
     private static final String INUTILIZACAO_HOMOLOGADA = "102";
 
     private final NfeConfigFactory configFactory;
@@ -67,6 +70,23 @@ class SefazEventosNfe implements EventosNfe {
         return new RetornoEventoSefaz(homologado, String.valueOf(evento.getCodigoStatus()), evento.getMotivo(),
                 evento.getNumeroProtocolo(), instante(evento.getDataHoraRegistro()),
                 homologado ? dados.getProtocolo().toString() : null);
+    }
+
+    @Override
+    public RetornoEventoSefaz consultarCancelamento(NotaFiscalEletronica nota, EmpresaFiscalDTO emitente, EmpresaConfiguracaoFiscalDTO configuracao) {
+        NFeConfig config = configFactory.criar(nota.getAmbiente(), emitente, configuracao);
+        NFNotaConsultaRetorno consulta = executar(config, nota.getChaveAcesso(), facade -> facade.consultaNota(nota.getChaveAcesso()));
+        if (consulta.getProtocoloEvento() != null) {
+            for (NFProtocoloEvento protocolo : consulta.getProtocoloEvento()) {
+                NFInfoEventoRetorno evento = protocolo.getInfoEventoRetorno() == null ? null : protocolo.getInfoEventoRetorno().getInfoEventoRetorno();
+                if (evento != null && TIPO_EVENTO_CANCELAMENTO.equals(evento.getTipoEvento())
+                        && evento.getCodigoStatus() != null && CANCELAMENTO_HOMOLOGADO.contains(evento.getCodigoStatus())) {
+                    return new RetornoEventoSefaz(true, String.valueOf(evento.getCodigoStatus()), evento.getMotivo(),
+                            evento.getNumeroProtocolo(), instante(evento.getDataHoraRegistro()), null);
+                }
+            }
+        }
+        return new RetornoEventoSefaz(false, consulta.getStatus(), consulta.getMotivo(), null, null, null);
     }
 
     @Override

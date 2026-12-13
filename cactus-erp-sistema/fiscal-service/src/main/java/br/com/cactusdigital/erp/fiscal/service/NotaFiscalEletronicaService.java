@@ -38,10 +38,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -97,6 +99,11 @@ public class NotaFiscalEletronicaService {
     /** CRT do emitente que exige IBS/CBS na NF-e hoje (NT 2025.002-RTC: obrigatório para o Regime Normal desde
      * 03/08/2026; Simples Nacional/MEI aguardam NT futura e seguem sem o grupo). */
     private static final String CRT_REGIME_NORMAL = "3";
+    /** Nova NF-e para a venda só quando todas as anteriores estão nestes estados (sem efeito fiscal vigente). */
+    private static final Set<SituacaoNotaFiscal> SITUACOES_QUE_LIBERAM_NOVA_NOTA = EnumSet.of(SituacaoNotaFiscal.CANCELADA, SituacaoNotaFiscal.REJEITADA);
+    private static final String CSTAT_DUPLICIDADE_EVENTO = "573";
+    private static final String CSTAT_CANCELAMENTO_EXTEMPORANEO = "155";
+
     /** "Ano de emissão" das alíquotas de IBS/CBS é o do horário oficial de Brasília. */
     private static final ZoneId FUSO_BRASILIA = ZoneId.of("America/Sao_Paulo");
 
@@ -123,7 +130,7 @@ public class NotaFiscalEletronicaService {
      */
     @Transactional
     public NotaFiscalEletronicaResponse gerarDeVenda(Long vendaId) {
-        if (repository.existsByVendaId(vendaId)) {
+        if (repository.existsByVendaIdAndSituacaoNotIn(vendaId, SITUACOES_QUE_LIBERAM_NOVA_NOTA)) {
             throw new ConflictException(FiscalErrorCode.VENDA_JA_TEM_NOTA_FISCAL);
         }
 
@@ -246,7 +253,8 @@ public class NotaFiscalEletronicaService {
         }
 
         try {
-            aplicarRetorno(nota, emissorNfe.autorizar(nota, emitente, destinatario, transportadora, configuracao));
+            aplicarRetorno(nota, emissorNfe.autorizar(nota, emitente, destinatario, transportadora, configuracao,
+                    codigoMeioPagamento(nota)));
         } catch (FalhaComunicacaoSefazException ex) {
             nota.setSituacao(SituacaoNotaFiscal.ERRO);
             nota.setChaveAcesso(ex.getChaveAcesso());
@@ -254,6 +262,15 @@ public class NotaFiscalEletronicaService {
             nota.setMensagemSefaz(truncar(ex.getMessage(), 500));
         }
         return mapper.toResponse(nota);
+    }
+
+    /** {@code tPag} da forma de pagamento da venda de origem; {@code null} (vira 99 no documento) quando não há venda ou forma. */
+    private String codigoMeioPagamento(NotaFiscalEletronica nota) {
+        if (nota.getVendaId() == null) {
+            return null;
+        }
+        Long formaPagamentoId = vendaClient.buscarVenda(nota.getVendaId()).formaPagamentoId();
+        return formaPagamentoId == null ? null : cadastroClient.buscarFormaPagamento(formaPagamentoId).codigoPagamentoNfce();
     }
 
     /**
@@ -277,6 +294,18 @@ public class NotaFiscalEletronicaService {
         } catch (FalhaComunicacaoSefazException ex) {
             throw new BusinessException(FiscalErrorCode.FALHA_COMUNICACAO_SEFAZ, ex.getMessage());
         }
+        if (!retorno.homologado() && CSTAT_DUPLICIDADE_EVENTO.equals(retorno.codigoStatus())) {
+            // 573: o evento já está registrado (resposta anterior perdida) — a consulta da chave confirma e traz o protocolo.
+            try {
+                RetornoEventoSefaz consulta = eventosNfe.consultarCancelamento(nota, emitente, configuracao);
+                if (consulta.homologado()) {
+                    log.info("NF-e #{}: cancelamento já registrado na SEFAZ (573), reconciliado pela consulta", id);
+                    retorno = consulta;
+                }
+            } catch (FalhaComunicacaoSefazException ex) {
+                throw new BusinessException(FiscalErrorCode.FALHA_COMUNICACAO_SEFAZ, ex.getMessage());
+            }
+        }
         if (!retorno.homologado()) {
             throw new BusinessException(FiscalErrorCode.SEFAZ_REJEITOU_DOCUMENTO,
                     "Cancelamento rejeitado pela SEFAZ: " + retorno.codigoStatus() + " - " + retorno.motivo());
@@ -288,9 +317,16 @@ public class NotaFiscalEletronicaService {
         nota.setJustificativaCancelamento(request.justificativa());
         nota.setCodigoStatusSefaz(retorno.codigoStatus());
         nota.setMensagemSefaz(truncar(retorno.codigoStatus() + " - " + retorno.motivo(), 500));
-        xmlRepository.findById(id).ifPresentOrElse(
-                xml -> xml.registrarCancelamento(retorno.xml()),
-                () -> log.warn("NF-e #{} cancelada (protocolo {}) sem nfeProc guardado para anexar o evento", id, retorno.protocolo()));
+        if (CSTAT_CANCELAMENTO_EXTEMPORANEO.equals(retorno.codigoStatus())) {
+            nota.setAvisoSefaz(truncar("Cancelamento homologado fora do prazo (cStat 155): " + retorno.motivo()
+                    + ". Verifique a obrigação de ajustes fiscais/escrituração.", 500));
+        }
+        if (retorno.xml() != null) {
+            final RetornoEventoSefaz homologado = retorno;
+            xmlRepository.findById(id).ifPresentOrElse(
+                    xml -> xml.registrarCancelamento(homologado.xml()),
+                    () -> log.warn("NF-e #{} cancelada (protocolo {}) sem nfeProc guardado para anexar o evento", id, homologado.protocolo()));
+        }
         return mapper.toResponse(nota);
     }
 

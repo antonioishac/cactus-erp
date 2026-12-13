@@ -20,6 +20,12 @@ public interface EventosNfe {
     RetornoEventoSefaz cancelar(NotaFiscalEletronica nota, EmpresaFiscalDTO emitente, EmpresaConfiguracaoFiscalDTO configuracao,
                                 String justificativa);
 
+    /**
+     * Consulta a situação da NF-e pela chave de acesso. {@code homologado=true} quando a SEFAZ já tem o cancelamento
+     * registrado (protocolo/data do evento no retorno); {@code false} caso contrário (código/motivo da consulta).
+     */
+    RetornoEventoSefaz consultarCancelamento(NotaFiscalEletronica nota, EmpresaFiscalDTO emitente, EmpresaConfiguracaoFiscalDTO configuracao);
+
     /** Inutilização da faixa {@code [numeroInicial, numeroFinal]} da série, no ano corrente (horário de Brasília). */
     RetornoEventoSefaz inutilizar(AmbienteFiscal ambiente, EmpresaFiscalDTO emitente, EmpresaConfiguracaoFiscalDTO configuracao,
                                   String serie, long numeroInicial, long numeroFinal, int ano, String justificativa);

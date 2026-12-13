@@ -3,7 +3,10 @@ package br.com.cactusdigital.erp.fiscal.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -24,10 +27,12 @@ import br.com.cactusdigital.erp.fiscal.sefaz.FalhaComunicacaoSefazException;
 import br.com.cactusdigital.erp.fiscal.sefaz.RetornoEventoSefaz;
 import java.io.IOException;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -108,5 +113,80 @@ class CancelamentoNotaFiscalEletronicaTest {
         assertThat(nota.getProtocoloAutorizacao()).as("protocolo de autorização é preservado").isEqualTo("135260000000010");
         assertThat(xml.getXmlProcessado()).isEqualTo("<nfeProc/>");
         assertThat(xml.getXmlCancelamento()).isEqualTo("<procEventoNFe/>");
+    }
+
+    @Test
+    void duplicidadeDeEventoReconciliaPorConsultaEMarcaCancelada() {
+        Instant registro = Instant.parse("2026-11-01T13:00:00Z");
+        when(eventosNfe.cancelar(any(), any(), any(), anyString()))
+                .thenReturn(new RetornoEventoSefaz(false, "573", "Rejeicao: Duplicidade de evento", null, null, null));
+        when(eventosNfe.consultarCancelamento(any(), any(), any()))
+                .thenReturn(new RetornoEventoSefaz(true, "135", "Evento registrado e vinculado a NF-e", "135260000000077", registro, null));
+
+        service.cancelar(7L, PEDIDO);
+
+        assertThat(nota.getSituacao()).isEqualTo(SituacaoNotaFiscal.CANCELADA);
+        assertThat(nota.getProtocoloCancelamento()).isEqualTo("135260000000077");
+        assertThat(nota.getDataCancelamento()).isEqualTo(registro);
+        assertThat(nota.getAvisoSefaz()).isNull();
+        assertThat(xml.getXmlCancelamento()).isNull();
+    }
+
+    @Test
+    void duplicidadeSemCancelamentoNaConsultaContinuaRejeitada() {
+        when(eventosNfe.cancelar(any(), any(), any(), anyString()))
+                .thenReturn(new RetornoEventoSefaz(false, "573", "Rejeicao: Duplicidade de evento", null, null, null));
+        when(eventosNfe.consultarCancelamento(any(), any(), any()))
+                .thenReturn(new RetornoEventoSefaz(false, "100", "Autorizado o uso da NF-e", null, null, null));
+
+        assertThatThrownBy(() -> service.cancelar(7L, PEDIDO))
+                .isInstanceOfSatisfying(BusinessException.class, ex -> assertThat(ex.getErrorCode()).isEqualTo(FiscalErrorCode.SEFAZ_REJEITOU_DOCUMENTO));
+        assertThat(nota.getSituacao()).isEqualTo(SituacaoNotaFiscal.AUTORIZADA);
+    }
+
+    @Test
+    void duplicidadeComFalhaNaConsultaVira502() {
+        when(eventosNfe.cancelar(any(), any(), any(), anyString()))
+                .thenReturn(new RetornoEventoSefaz(false, "573", "Rejeicao: Duplicidade de evento", null, null, null));
+        when(eventosNfe.consultarCancelamento(any(), any(), any())).thenThrow(new FalhaComunicacaoSefazException(null, new IOException("timeout")));
+
+        assertThatThrownBy(() -> service.cancelar(7L, PEDIDO))
+                .isInstanceOfSatisfying(BusinessException.class, ex -> assertThat(ex.getErrorCode()).isEqualTo(FiscalErrorCode.FALHA_COMUNICACAO_SEFAZ));
+        assertThat(nota.getSituacao()).isEqualTo(SituacaoNotaFiscal.AUTORIZADA);
+    }
+
+    @Test
+    void cancelamentoExtemporaneoRegistraAviso() {
+        when(eventosNfe.cancelar(any(), any(), any(), anyString()))
+                .thenReturn(new RetornoEventoSefaz(true, "155", "Cancelamento homologado fora de prazo", "135260000000088",
+                        Instant.parse("2026-11-05T13:00:00Z"), "<procEventoNFe/>"));
+
+        service.cancelar(7L, PEDIDO);
+
+        assertThat(nota.getSituacao()).isEqualTo(SituacaoNotaFiscal.CANCELADA);
+        assertThat(nota.getAvisoSefaz()).contains("155").contains("fora do prazo");
+    }
+
+    @Test
+    void cancelamentoNormalNaoGeraAviso() {
+        when(eventosNfe.cancelar(any(), any(), any(), anyString()))
+                .thenReturn(new RetornoEventoSefaz(true, "135", "Evento registrado", "1", Instant.now(), "<procEventoNFe/>"));
+
+        service.cancelar(7L, PEDIDO);
+
+        assertThat(nota.getAvisoSefaz()).isNull();
+    }
+
+    @Test
+    void novaNotaDaVendaSoLiberadaQuandoAnterioresCanceladasOuRejeitadas() {
+        when(repository.existsByVendaIdAndSituacaoNotIn(anyLong(), any())).thenReturn(true);
+
+        assertThatThrownBy(() -> service.gerarDeVenda(99L))
+                .isInstanceOfSatisfying(ConflictException.class, ex -> assertThat(ex.getErrorCode()).isEqualTo(FiscalErrorCode.VENDA_JA_TEM_NOTA_FISCAL));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Collection<SituacaoNotaFiscal>> liberadas = ArgumentCaptor.forClass(Collection.class);
+        verify(repository).existsByVendaIdAndSituacaoNotIn(eq(99L), liberadas.capture());
+        assertThat(liberadas.getValue()).containsExactlyInAnyOrder(SituacaoNotaFiscal.CANCELADA, SituacaoNotaFiscal.REJEITADA);
     }
 }

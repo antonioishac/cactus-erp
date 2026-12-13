@@ -30,6 +30,7 @@ public record NotaFiscalEletronicaResponse(
         BigDecimal valorCbs,
         SituacaoNotaFiscal situacao,
         String mensagemSefaz,
+        String avisoSefaz,
         String codigoStatusSefaz,
         List<NotaFiscalEletronicaItemResponse> itens) {
 }

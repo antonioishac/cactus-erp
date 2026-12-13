@@ -94,7 +94,7 @@ class NfeDocumentoBuilderTest {
         nota.getItens().addAll(List.of(integral, reduzido, imune));
         calculadora.totalizar(nota);
 
-        String xml = assinarEValidar(builder.construir(nota, emitente("3"), destinatario("SP", "123456789012"), null));
+        String xml = assinarEValidar(builder.construir(nota, emitente("3"), destinatario("SP", "123456789012"), null, null));
 
         assertThat(xml)
                 .contains("<xNome>" + NfeDocumentoBuilder.NOME_DESTINATARIO_HOMOLOGACAO + "</xNome>")
@@ -109,6 +109,24 @@ class NfeDocumentoBuilderTest {
     }
 
     @Test
+    void tPagVemDaFormaDePagamentoDaVendaEPassaNoXsd() throws Exception {
+        NotaFiscalEletronica nota = nota();
+        NotaFiscalEletronicaItem item = item(1, "3", "9.99", "0", null);
+        item.setCsosn("102");
+        item.setCstPis("49");
+        item.setCstCofins("49");
+        nota.getItens().add(item);
+
+        String pix = assinarEValidar(builder.construir(nota, emitente("1"), destinatario("SP", null), null, "17"));
+        String semCodigo = assinarEValidar(builder.construir(nota, emitente("1"), destinatario("SP", null), null, null));
+        String desconhecido = assinarEValidar(builder.construir(nota, emitente("1"), destinatario("SP", null), null, "ZZ"));
+
+        assertThat(pix).contains("<tPag>17</tPag>").doesNotContain("<xPag>");
+        assertThat(semCodigo).contains("<tPag>99</tPag>", "<xPag>");
+        assertThat(desconhecido).contains("<tPag>99</tPag>", "<xPag>");
+    }
+
+    @Test
     void simplesNacionalSemIbsCbsPassaNoXsd() throws Exception {
         NotaFiscalEletronica nota = nota();
         NotaFiscalEletronicaItem item = item(1, "3", "9.99", "0", null);
@@ -117,7 +135,7 @@ class NfeDocumentoBuilderTest {
         item.setCstCofins("49");
         nota.getItens().add(item);
 
-        String xml = assinarEValidar(builder.construir(nota, emitente("1"), destinatario("SP", null), null));
+        String xml = assinarEValidar(builder.construir(nota, emitente("1"), destinatario("SP", null), null, null));
 
         assertThat(xml).contains("<ICMSSN102><orig>0</orig><CSOSN>102</CSOSN></ICMSSN102>", "<CRT>1</CRT>",
                 "<indFinal>1</indFinal>", "<indIEDest>9</indIEDest>", "<vNF>29.97</vNF>").doesNotContain("<IBSCBS>");
@@ -128,7 +146,7 @@ class NfeDocumentoBuilderTest {
         NotaFiscalEletronica nota = nota();
         nota.getItens().add(item(1, "1", "10.00", "0", "40"));
 
-        assertThatThrownBy(() -> builder.construir(nota, emitente("3"), destinatario("RJ", null), null))
+        assertThatThrownBy(() -> builder.construir(nota, emitente("3"), destinatario("RJ", null), null, null))
                 .isInstanceOf(BusinessException.class).hasMessageContaining("RJ");
     }
 
@@ -137,7 +155,7 @@ class NfeDocumentoBuilderTest {
         NotaFiscalEletronica nota = nota();
         nota.getItens().add(item(1, "1", "10.00", "0", "10"));
 
-        assertThatThrownBy(() -> builder.construir(nota, emitente("3"), destinatario("SP", null), null))
+        assertThatThrownBy(() -> builder.construir(nota, emitente("3"), destinatario("SP", null), null, null))
                 .isInstanceOf(BusinessException.class).hasMessageContaining("CST de ICMS 10");
     }
 
