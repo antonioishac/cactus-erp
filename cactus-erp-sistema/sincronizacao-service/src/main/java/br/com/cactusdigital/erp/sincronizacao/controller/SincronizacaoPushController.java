@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -43,6 +44,12 @@ public class SincronizacaoPushController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<LoteSincronizacaoResponse> receberLote(@Valid @RequestBody LoteSincronizacaoRequest request, @AuthenticationPrincipal Jwt jwt) {
         lojaAutorizacaoService.validarAcesso(jwt, request.lojaId());
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.receber(request));
+        try {
+            return ResponseEntity.status(HttpStatus.CREATED).body(service.receber(request));
+        } catch (DataIntegrityViolationException entregaSimultanea) {
+            // O PDV reenviou o mesmo lote enquanto o primeiro ainda gravava: o UNIQUE da chave de idempotência barrou
+            // o segundo (nada duplicou). Em nova transação o registro já existe e a resposta sai idempotente.
+            return ResponseEntity.status(HttpStatus.CREATED).body(service.receber(request));
+        }
     }
 }

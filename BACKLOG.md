@@ -1003,8 +1003,15 @@ outros itens deste backlog.
 - [x] **`seguranca-service` ganhou o primeiro teste automatizado (2026-12-13)**: `UsuarioIntegrationTest`
       (Testcontainers; sobe o servidor de autorização inteiro com as migrations V1+ e `ddl-auto=validate`) —
       senha gravada só como hash BCrypt (e nunca devolvida na resposta), login duplicado → 409, senha curta
-      → 400, sem `SEGURANCA_GERENCIAR` → 403. Serviços ainda sem nenhum teste: `sincronizacao-service`.
-      Pouco cobertos (1 teste): cadastro-base (254 classes), compras, CRM, GED, OS, loja virtual.
+      → 400, sem `SEGURANCA_GERENCIAR` → 403.       Pouco cobertos (1 teste): cadastro-base (254 classes), compras, CRM, GED, OS, loja virtual.
+
+- [x] **`sincronizacao-service` ganhou testes e uma correção (2026-12-13)**: `PushLoteIntegrationTest`
+      (Testcontainers, 4 casos): reenvio do mesmo `idOrigem` não duplica; payload sem campos obrigatórios →
+      REJEITADO sem consumir a chave (reenvio corrigido é aceito); client de uma loja não empurra dado de
+      outra (403); 8 entregas simultâneas do mesmo lote. Esta última pegou um problema real: 7 de 8 recebiam
+      **409** (o UNIQUE da chave de idempotência barrava a corrida e o erro subia). Sem duplicar nada, mas um
+      PDV que reenvia na hora via falha; o controller agora repete uma vez em nova transação e responde 201
+      idempotente. Falta testar os demais tipos de registro (venda/caixa/fiado), o pull e o relay do outbox.
 
 ## Operacional / ambiente
 
