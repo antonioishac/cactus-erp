@@ -1027,9 +1027,11 @@ outros itens deste backlog.
       valor em todas e a saga rodava 5 vezes). `VendaService.confirmar/cancelar` agora usam
       `VendaCabecalhoRepository.buscarParaAtualizar` (`FOR UPDATE`): 1 aceita, as demais 409/422, saída de
       estoque chamada uma única vez. **Gerar venda de um orçamento em paralelo** tinha o mesmo defeito (5 chamadas → 500 por deadlock/UNIQUE) e foi
-      corrigido igual (`FOR UPDATE` no orçamento; teste exige 1 só venda). **Mesmo padrão provável, não verificado**, em outras transições de
-      situação sem lock: aprovar/enviar/cancelar pedido de compra,
-      NF-e/CT-e/NFS-e de uma venda/OS, encerrar OS, movimentos de inventário e transferência de estoque.
+      corrigido igual (`FOR UPDATE` no orçamento; teste exige 1 só venda). **Mesmo padrão tratado depois (2026-12-13)**: pedido de compra
+      (adicionar/remover item, enviar, aprovar, cancelar → `FOR UPDATE`), aprovar orçamento da OS, baixa de kit (ordem fixa
+      de travamento), NF-e (índice único em coluna gerada + retry), NFS-e/CT-e (retry sobre o UNIQUE existente),
+      inventário e transferência. Sem teste de concorrência dedicado: pedido de compra (além do recebimento), OS, kit,
+      NFS-e/CT-e. `encerrar` OS e `trocarStatus` deixados sem lock de propósito (só gravam valor, repetição inofensiva).
 
 - [x] **BUG REAL corrigido (2026-12-13): enviar/receber a mesma transferência de estoque em paralelo movimentava
       o estoque várias vezes.** 5 envios simultâneos → 5 aceitos (cada um lia `SOLICITADA`; o lock do saldo não
