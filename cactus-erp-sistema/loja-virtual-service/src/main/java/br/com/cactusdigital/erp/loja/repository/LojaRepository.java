@@ -1,9 +1,15 @@
 package br.com.cactusdigital.erp.loja.repository;
 
 import br.com.cactusdigital.erp.loja.entity.Loja;
+import br.com.cactusdigital.erp.common.domain.Situacao;
+import br.com.cactusdigital.erp.loja.entity.SituacaoAssinatura;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface LojaRepository extends JpaRepository<Loja, Long> {
+
+    Optional<Loja> findBySubdominioAndSituacaoAndSituacaoAssinatura(
+            String subdominio, Situacao situacao, SituacaoAssinatura situacaoAssinatura);
 
     boolean existsBySubdominio(String subdominio);
 

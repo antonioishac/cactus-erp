@@ -28,6 +28,8 @@ public class ResourceServerConfig {
                 // de segurança". Pedido (o que nasce do checkout) fica fora deste permitAll,
                 // atrás do RBAC de sempre — é trabalho de staff/lojista, não do comprador.
                 .requestMatchers("/api/v1/carrinhos/**").permitAll()
+                // Vitrine: leitura pública do catálogo (só GET), consumida pelo storefront sem login.
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/vitrine/**").permitAll()
                 .anyRequest().authenticated());
 
         return http.build();

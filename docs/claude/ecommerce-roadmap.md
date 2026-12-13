@@ -15,6 +15,13 @@ carrinho público por token (guest checkout), pedido com snapshot e máquina de 
 expiração de carrinho, emissão de NFC-e (Simples) via `fiscal-service`, relatórios de pedidos, admin da plataforma
 no `cactus-erp-web` (Lojas/Categorias/Atributos/Produtos/Variantes/Pedidos).
 
+**Correção (2026-12-13, a pedido do usuário "o back estava pronto?")**: o backend NÃO estava pronto para um storefront — todo o
+catálogo (`/lojas`, `/categorias-loja`, `/produtos-loja`) exige token de staff (`LOJA_CONSULTAR`); só `/carrinhos/**` era
+público. Faltava a leitura pública do catálogo. Entregue em seguida: `GET /api/v1/vitrine/{subdominio}` (loja),
+`/categorias`, `/produtos?categoriaId&busca&page&size&sort` e `/produtos/{id}` — só loja ativa com assinatura ativa, só
+produto/variante/categoria ativos, sem NCM/CSOSN/GTIN nem quantidades de estoque (só `disponivel`); testado com MySQL real
+(`VitrineIntegrationTest`, 10 casos). Ainda faltam para vender de verdade: gateway, frete, notificações (E1-E3).
+
 **Não existe** (confirmado: nenhum código de gateway, frete, notificação, vitrine):
 | Lacuna | Consequência hoje |
 |---|---|
