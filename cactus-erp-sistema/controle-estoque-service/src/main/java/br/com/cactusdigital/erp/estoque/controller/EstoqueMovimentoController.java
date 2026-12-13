@@ -16,6 +16,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.dao.ConcurrencyFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -78,6 +80,17 @@ public class EstoqueMovimentoController {
     public ResponseEntity<EstoqueMovimentoResponse> registrar(
             @Valid @RequestBody EstoqueMovimentoRequest request, @AuthenticationPrincipal Jwt jwt) {
         Long usuarioId = jwt.getClaim("usuarioId");
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.registrar(request, usuarioId));
+        // Primeiros movimentos simultâneos do mesmo produto/depósito: o saldo ainda não existe, então o FOR UPDATE
+        // trava só um intervalo e as inserções concorrentes colidem (UNIQUE ou deadlock do InnoDB). O banco não
+        // duplica nada; repetir em nova transação já enxerga o saldo criado e o trava normalmente.
+        for (int tentativa = 1; ; tentativa++) {
+            try {
+                return ResponseEntity.status(HttpStatus.CREATED).body(service.registrar(request, usuarioId));
+            } catch (DataIntegrityViolationException | ConcurrencyFailureException concorrencia) {
+                if (tentativa >= 5) {
+                    throw concorrencia;
+                }
+            }
+        }
     }
 }

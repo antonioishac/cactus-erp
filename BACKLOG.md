@@ -988,10 +988,11 @@ outros itens deste backlog.
       maior que o saldo → 422 sem alterar, 8 saídas simultâneas de 3 sobre saldo 10, 403) mostrou que
       `EstoqueMovimentoService.registrar` lia o saldo sem lock (read-modify-write): 8 de 8 saídas passaram na
       checagem de saldo insuficiente. Corrigido com `SaldoEstoqueRepository.buscarParaAtualizar` (`SELECT ... FOR
-      UPDATE`); agora 3 aceitas e 5 com 422, saldo final 1. Residual conhecido: duas **primeiras** entradas
-      simultâneas do mesmo produto/depósito (saldo ainda não existe) colidem no UNIQUE
-      `uk_saldo_estoque_produto_deposito` — o banco protege (sem duplicar), mas uma das chamadas recebe 409.
-      Mesmo risco, não verificado, nos saldos por lote (`SaldoEstoqueLote`).
+      UPDATE`); agora 3 aceitas e 5 com 422, saldo final 1. As **primeiras** entradas simultâneas do mesmo
+      produto/depósito (saldo ainda inexistente) davam 500 por deadlock do InnoDB (FOR UPDATE sem linha trava só
+      o intervalo) ou 409 por UNIQUE: o controller agora repete até 5 vezes em nova transação (padrão do
+      financeiro) e o 5º teste (8 primeiras entradas de 2 → todas 201, saldo 16) passa. Saldos por lote ficam
+      cobertos porque o lock do saldo pai é mantido até o fim da transação.
 
 ## Operacional / ambiente
 

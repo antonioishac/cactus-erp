@@ -135,6 +135,26 @@ class MovimentoEstoqueIntegrationTest {
     }
 
     @Test
+    void primeirasEntradasSimultaneasDeUmProdutoNovoSomamTodas() throws Exception {
+        int threads = 8;
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        CountDownLatch largada = new CountDownLatch(1);
+        List<Future<Integer>> respostas = new ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            respostas.add(pool.submit(() -> {
+                largada.await();
+                return enviar(movimento(8005, "ENTRADA", "2", "3.00"));
+            }));
+        }
+        largada.countDown();
+        for (Future<Integer> r : respostas) {
+            assertThat(r.get()).isEqualTo(201);
+        }
+        pool.shutdown();
+        assertThat(saldo(8005, "quantidade")).isEqualByComparingTo("16");
+    }
+
+    @Test
     void semAuthorityRetorna403() throws Exception {
         int codigo = mvc.perform(post(URL).with(jwt().jwt(j -> j.claim("usuarioId", 1L)))
                         .contentType(MediaType.APPLICATION_JSON).content(movimento(8004, "ENTRADA", "1", "1")))
