@@ -1061,7 +1061,7 @@ outros itens deste backlog.
 
 ## Operacional / ambiente
 
-- [ ] **Variável de ambiente GLOBAL `DB_PASSWORD` derruba todo serviço do
+- [x] **(RESOLVIDO: cada serviço lê `CACTUS_<SERVICO>_DB_PASSWORD`, default `_local`; ver memória do projeto)** Variável de ambiente GLOBAL `DB_PASSWORD` derruba todo serviço do
       ERP no boot** (`Access denied`, erro 1045). Ela provavelmente veio da
       mudança do `cactus-pdv` pra `${DB_PASSWORD:changeme}`. Todo serviço do ERP
       lê `${DB_PASSWORD:<senha_local>}`, então a variável global sobrescreve a
