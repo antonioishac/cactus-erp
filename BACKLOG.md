@@ -1011,7 +1011,7 @@ outros itens deste backlog.
       outra (403); 8 entregas simultâneas do mesmo lote. Esta última pegou um problema real: 7 de 8 recebiam
       **409** (o UNIQUE da chave de idempotência barrava a corrida e o erro subia). Sem duplicar nada, mas um
       PDV que reenvia na hora via falha; o controller agora repete uma vez em nova transação e responde 201
-      idempotente. Falta testar os demais tipos de registro (venda/caixa/fiado), o pull e o relay do outbox.
+      idempotente. `OutboxRelayServiceTest` (5 casos unitários: roteamento por tipo, campos extras de venda/caixa, broker fora do ar mantém RECEBIDO, payload corrompido não trava os demais). Falta testar o pull e os tipos venda/caixa/fiado de ponta a ponta no push.
 
 ## Operacional / ambiente
 
