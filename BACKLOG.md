@@ -1030,7 +1030,7 @@ outros itens deste backlog.
       corrigido igual (`FOR UPDATE` no orçamento; teste exige 1 só venda). **Mesmo padrão tratado depois (2026-12-13)**: pedido de compra
       (adicionar/remover item, enviar, aprovar, cancelar → `FOR UPDATE`), aprovar orçamento da OS, baixa de kit (ordem fixa
       de travamento), NF-e (índice único em coluna gerada + retry), NFS-e/CT-e (retry sobre o UNIQUE existente),
-      inventário e transferência. Teste de concorrência de pedido de compra: cancelar ×5 e cancelar×receber (3 rodadas), passam, mas não foram provados contra o código antigo (corrida probabilística). Teste de OS (aprovar orçamento ×6: 1 aceita; sem o lock passavam 6, provado): feito. Sem teste dedicado: kit,
+      inventário e transferência. Teste de concorrência de pedido de compra: cancelar ×5 e cancelar×receber (3 rodadas), passam, mas não foram provados contra o código antigo (corrida probabilística). Teste de OS (aprovar orçamento ×6: 1 aceita; sem o lock passavam 6, provado): feito. Teste de kits concorrentes com componentes em ordem inversa (8 baixas, sem deadlock): passa, mas passava também sem a ordenação (deadlock não reproduzido; ordenação é preventiva). Sem teste dedicado:
       NFS-e/CT-e. `encerrar` OS e `trocarStatus` deixados sem lock de propósito (só gravam valor, repetição inofensiva).
 
 - [x] **BUG REAL corrigido (2026-12-13): enviar/receber a mesma transferência de estoque em paralelo movimentava

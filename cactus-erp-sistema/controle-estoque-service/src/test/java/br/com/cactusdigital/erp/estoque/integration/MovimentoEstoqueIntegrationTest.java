@@ -269,4 +269,39 @@ class MovimentoEstoqueIntegrationTest {
                 .andExpect(status().isForbidden()).andReturn().getResponse().getStatus();
         assertThat(codigo).isEqualTo(403);
     }
+
+    @Test
+    void baixasDeKitsQueCompartilhamComponentesNaoTravamEntreSi() throws Exception {
+        // Kits 8301 e 8302 têm os mesmos componentes (8310, 8311) cadastrados em ordem inversa.
+        assertThat(enviar(movimento(8310, "ENTRADA", "50", "1.00"))).isEqualTo(201);
+        assertThat(enviar(movimento(8311, "ENTRADA", "50", "1.00"))).isEqualTo(201);
+        String ins = "INSERT INTO produto_kit_componente (produto_kit_id, produto_componente_id, quantidade, data_criacao, data_atualizacao) "
+                + "VALUES (?, ?, 1, NOW(6), NOW(6))";
+        jdbc.update(ins, 8301, 8310);
+        jdbc.update(ins, 8301, 8311);
+        jdbc.update(ins, 8302, 8311);
+        jdbc.update(ins, 8302, 8310);
+
+        int threads = 8;
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads);
+        java.util.concurrent.CountDownLatch largada = new java.util.concurrent.CountDownLatch(1);
+        java.util.List<java.util.concurrent.Future<Integer>> respostas = new java.util.ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            long kit = i % 2 == 0 ? 8301 : 8302;
+            respostas.add(pool.submit(() -> {
+                largada.await();
+                return mvc.perform(post("/api/v1/kits/" + kit + "/baixar").with(movimentador())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"depositoId\":" + depositoId + ",\"quantidade\":1}"))
+                        .andReturn().getResponse().getStatus();
+            }));
+        }
+        largada.countDown();
+        for (java.util.concurrent.Future<Integer> r : respostas) {
+            assertThat(r.get()).as("baixa de kit").isEqualTo(204);
+        }
+        pool.shutdown();
+        assertThat(saldo(8310, "quantidade")).isEqualByComparingTo("42");
+        assertThat(saldo(8311, "quantidade")).isEqualByComparingTo("42");
+    }
 }
