@@ -363,20 +363,17 @@ outros itens deste backlog.
       produção já passa de 1.8MB
       (majoritariamente antd); revisitar quando os módulos de negócio
       adicionarem peso real. (`cactus-erp-web/CLAUDE.md` item 6)
-- [~] Geração de tipos via OpenAPI — **parcial, 2026-12-13**: `npm run gen:api [serviço]`
-      (`scripts/gerar-api.mjs`, `openapi-typescript@7` via npx — não é dependência porque o peer
-      dele pede TypeScript 5.x e o projeto usa 6) gera `src/shared/api/generated/<serviço>.d.ts`
-      dos serviços no ar; gerado só `financeiro` (5,6 mil linhas). `contrato.financeiro.ts` checa em
-      compilação os 60 tipos do financeiro (33 Request: manual atribuível ao do backend; 27 Response:
-      todo campo lido existe na resposta — só presença, pois o springdoc não marca campos de resposta
-      como obrigatórios). Todos passam; prova negativa feita (campo inventado → `tsc` falha). Achado
-      de drift: `BaixaRequest` do backend tem `chequeEmitidoId`/`chequeRecebidoId` opcionais que a
-      tela de baixa não expõe. **Falta**:
-      gerar os outros 13 serviços (precisam estar no ar), ampliar os contratos e migrar tipos
-      manuais para os gerados aos poucos; decidir se os `.d.ts` ficam versionados (hoje sim).
-
-## Backend (cactus-erp-sistema)
-
+- [x] Geração de tipos via OpenAPI — **feito em 2026-12-13**: `npm run gen:api [serviço]`
+      (`scripts/gerar-api.mjs`, `openapi-typescript@7` via npx — não é dependência porque o peer dele
+      pede TypeScript 5.x e o projeto usa 6) gerou `src/shared/api/generated/<serviço>.d.ts` dos 13
+      serviços de negócio (sincronização fica de fora: sem tela). `scripts/gerar-contratos.py
+      <serviço> <features...>` gera `contrato.<serviço>.ts`: checagem em compilação dos tipos
+      `*Request` (manual atribuível ao do backend) e `*Response` (todo campo lido existe na resposta —
+      só presença, o springdoc não marca campos de resposta como obrigatórios) escritos à mão.
+      ~330 contratos, todos passam; prova negativa feita. Único drift: `BaixaRequest` do backend tem
+      `chequeEmitidoId`/`chequeRecebidoId` opcionais que a tela de baixa não expõe. Os `.d.ts` ficam
+      versionados; regenerar com os serviços no ar (um por vez basta) e rodar `tsc -b`. Não faz parte
+      do CI (precisa dos serviços de pé). Migrar os tipos manuais para os gerados é opcional.
 - [x] **Fase 6-B — Fechar os 7 gaps de push PDV→ERP (Sangria/Suprimento/
       Fiado/Caixa/Conferência/Venda/Devolução), agora que vendas-service e
       financeiro-service existem** — reavaliação completa feita em
