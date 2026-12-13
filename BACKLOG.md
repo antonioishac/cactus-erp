@@ -339,7 +339,7 @@ outros itens deste backlog.
 
 ## Backend (cactus-erp-sistema)
 
-- [ ] **Fase 6-B — Fechar os 7 gaps de push PDV→ERP (Sangria/Suprimento/
+- [x] **Fase 6-B — Fechar os 7 gaps de push PDV→ERP (Sangria/Suprimento/
       Fiado/Caixa/Conferência/Venda/Devolução), agora que vendas-service e
       financeiro-service existem** — reavaliação completa feita em
       2026-09-27 (pedido do usuário: "entender e deixar no backlog como
@@ -506,6 +506,7 @@ outros itens deste backlog.
       (sem migration necessária quando essa fase começar), só nunca usadas
       ainda (todo lançamento hoje nasce `MANUAL`). (2026-09-13, root
       `CLAUDE.md`, ANÁLISE: MÓDULO CONTÁBIL E FISCAL)
+      **Parcial em 2026-12-12**: motor pronto no `contabilidade-service` (migration V3, regras por empresa+evento, `POST /api/v1/contabilizacao/eventos` idempotente, 8 testes verdes; migration/endpoints sem teste de integração). **Falta**: hooks de vendas/compras/financeiro chamando o endpoint, regras com várias partidas/rateio.
 - [x] ~~`mvn compile -am` falha no reactor inteiro~~ — reverificado em 2026-09-03
       (`mvn -q compile` na raiz do monorepo, 9 módulos incluindo o novo
       `vendas-service`): reactor inteiro compila limpo, exit 0. Já não
@@ -633,25 +634,28 @@ outros itens deste backlog.
       (autorização, rejeições, duplicidade 204 + consulta). Flyway V10 já
       aplicado no MySQL local (2026-10-31). Ver `docs/claude/fiscal-tributario.md`,
       EMISSÃO DIRETA À SEFAZ.
-- [ ] **Operacional: `DB_PASSWORD` global colide entre cactus-pdv e ERP**
+- [x] **Operacional: `DB_PASSWORD` global colide entre cactus-pdv e ERP**
       (2026-10-31) — a máquina tem `DB_PASSWORD` definida (senha do MySQL usada
       pelo cactus-pdv), e todo serviço do ERP lê a mesma variável como senha do
       próprio usuário (`cactus_<serviço>_app`), então sobe com "Access denied".
       Contorno: `DB_PASSWORD=cactus_<serviço>_local` no processo. Correção
       sugerida: variável por serviço (ex.: `CACTUS_FISCAL_DB_PASSWORD`) nos
       `application.yml` do ERP.
-- [ ] **NF-e: forma de pagamento da venda → `tPag` da SEFAZ** (2026-10-31) — hoje
+- [x] **NF-e: forma de pagamento da venda → `tPag` da SEFAZ** (2026-10-31) — hoje
+      **Feito em 2026-12-12**: `tPag` vem de `forma_pagamento.codigo_pagamento_nfce` (99 quando ausente/desconhecido). NFC-e da Loja Virtual ainda sem `pag001`.
       vai um `detPag` único com `tPag=99` no valor da nota.
 - [ ] **NF-e: próximas fatias da emissão direta** (2026-10-31; cancelamento e
       inutilização feitos em 2026-11-01) — carta de correção, DANF-E em PDF,
       operação interestadual (CFOP 6xxx/DIFAL), CST com ST/redução de base e CSOSN
       com crédito; depois NFC-e, CT-e e MDF-e pela mesma biblioteca.
-- [ ] **NF-e cancelada trava a venda** (2026-11-01) — `uk_nota_fiscal_venda`
+- [x] **NF-e cancelada trava a venda** (2026-11-01) — `uk_nota_fiscal_venda`
+      **Feito em 2026-12-12**: migration V12 troca a unique por índice comum; nova NF-e só quando todas as anteriores estão CANCELADA/REJEITADA. Pendente: avisar o vendas-service do cancelamento (sem client/endpoint ainda).
       (unique em `venda_id`) e `existsByVendaId` impedem gerar uma NF-e nova para a
       mesma venda depois do cancelamento. Decidir a regra (permitir nova NF-e só
       quando todas as anteriores estão CANCELADA/REJEITADA?) antes de mexer na
       constraint. Também: o vendas-service não é avisado do cancelamento.
-- [ ] **Cancelamento/inutilização: casos de retorno ainda não tratados**
+- [x] **Cancelamento/inutilização: casos de retorno ainda não tratados**
+      **Feito em 2026-12-12**: 573 reconcilia por consulta da chave (marca CANCELADA); 155 grava `avisoSefaz` no response.
       (2026-11-01) — duplicidade de evento (573) após resposta perdida é tratada como
       rejeição (a nota continua AUTORIZADA localmente embora cancelada na SEFAZ:
       reconciliar por consulta da chave); cancelamento extemporâneo (155) é aceito
@@ -879,6 +883,7 @@ outros itens deste backlog.
       relatórios: (a) o serviço que gera o relatório busca os nomes em lote no
       dono do dado (ex: `cadastro-base-service`) na hora de gerar; ou (b) nome
       denormalizado no momento da gravação (como o BI já faz). (2026-10-01)
+      **Parcial em 2026-12-12 (abordagem a)**: `common.report.NomeResolver` + endpoints `GET /api/v1/{produtos,clientes,colaboradores,fornecedores}/nomes?ids=` (máx. 500) no cadastro-base; vendas, estoque e compras já exportam nomes (fallback `#id`). Sem teste de fluxo ponta a ponta com token. **Falta**: financeiro (`pessoaId`), OS, CRM, loja virtual, BI (`empresaId`), `empresaId`/`depositoId` e filtros do cabeçalho de vendas.
 
 ## Operacional / ambiente
 
