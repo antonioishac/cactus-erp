@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
@@ -207,6 +208,58 @@ class MovimentoEstoqueIntegrationTest {
         BigDecimal noDestino = jdbc.queryForObject(
                 "SELECT quantidade FROM saldo_estoque WHERE produto_id = 8100 AND deposito_id = ?", BigDecimal.class, destino);
         assertThat(noDestino).as("destino após receber").isEqualByComparingTo("10");
+    }
+
+    @Test
+    void finalizarOMesmoInventarioEmParaleloAjustaOEstoqueUmaVezSo() throws Exception {
+        assertThat(enviar(movimento(8200, "ENTRADA", "10", "4.00"))).isEqualTo(201);
+        var gestor = jwt().jwt(j -> j.claim("usuarioId", 1L))
+                .authorities(new SimpleGrantedAuthority("ESTOQUE_INVENTARIO_GERENCIAR"));
+
+        String aberto = mvc.perform(post("/api/v1/inventarios").with(gestor).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"empresaId\":1,\"depositoId\":%d,\"tipo\":\"POR_SALDO\"}".formatted(depositoId)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"id\":(\\d+)").matcher(aberto);
+        assertThat(m.find()).isTrue();
+        String inventario = m.group(1);
+        mvc.perform(post("/api/v1/inventarios/" + inventario + "/iniciar-contagem").with(gestor)).andExpect(status().isOk());
+
+        // Conta todos os itens do inventário; o produto 8200 contado a menos (7 em vez de 10) gera ajuste de -3.
+        List<Long> itens = jdbc.queryForList("SELECT id FROM inventario_fisico_item WHERE inventario_id = ?", Long.class,
+                Long.parseLong(inventario));
+        for (Long item : itens) {
+            String quantidade = jdbc.queryForObject("SELECT produto_id FROM inventario_fisico_item WHERE id = ?", Long.class, item) == 8200L
+                    ? "7" : jdbc.queryForObject("SELECT quantidade_sistema FROM inventario_fisico_item WHERE id = ?", String.class, item);
+            mvc.perform(put("/api/v1/inventarios/" + inventario + "/itens/" + item + "/contagem").with(gestor)
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"quantidadeContada\":" + quantidade + "}"))
+                    .andExpect(status().is2xxSuccessful());
+        }
+
+        int threads = 5;
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        CountDownLatch largada = new CountDownLatch(1);
+        List<Future<Integer>> respostas = new ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            respostas.add(pool.submit(() -> {
+                largada.await();
+                return mvc.perform(post("/api/v1/inventarios/" + inventario + "/finalizar").with(gestor))
+                        .andReturn().getResponse().getStatus();
+            }));
+        }
+        largada.countDown();
+        int aceitas = 0;
+        for (Future<Integer> r : respostas) {
+            int codigo = r.get();
+            if (codigo == 200) {
+                aceitas++;
+            } else {
+                assertThat(codigo).as("rejeição limpa").isIn(409, 422);
+            }
+        }
+        pool.shutdown();
+
+        assertThat(aceitas).as("finalizações aceitas").isEqualTo(1);
+        assertThat(saldo(8200, "quantidade")).as("saldo após ajuste de -3").isEqualByComparingTo("7");
     }
 
     @Test

@@ -1,5 +1,8 @@
 package br.com.cactusdigital.erp.estoque.repository;
 
+import java.util.Optional;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 import br.com.cactusdigital.erp.estoque.entity.InventarioFisico;
 import java.util.List;
 import org.springframework.data.domain.Page;
@@ -9,6 +12,12 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface InventarioFisicoRepository extends JpaRepository<InventarioFisico, Long> {
+
+    /** {@code FOR UPDATE}: serializa iniciar/finalizar/cancelar o mesmo inventário (finalizar em dobro ajustava o estoque em dobro). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT i FROM InventarioFisico i WHERE i.id = :id")
+    Optional<InventarioFisico> buscarParaAtualizar(@Param("id") Long id);
+
 
     Page<InventarioFisico> findByDepositoId(Long depositoId, Pageable pageable);
 

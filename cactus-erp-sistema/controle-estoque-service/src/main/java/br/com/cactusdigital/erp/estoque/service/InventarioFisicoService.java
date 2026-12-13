@@ -87,7 +87,7 @@ public class InventarioFisicoService {
 
     @Transactional
     public InventarioFisicoResponse iniciarContagem(Long id) {
-        InventarioFisico inventario = buscarEntidade(id);
+        InventarioFisico inventario = buscarEntidadeParaAtualizar(id);
         exigirSituacao(inventario, SituacaoInventario.ABERTO);
         inventario.setSituacao(SituacaoInventario.EM_CONTAGEM);
         return mapper.toResponse(inventario);
@@ -109,7 +109,7 @@ public class InventarioFisicoService {
 
     @Transactional
     public InventarioFisicoResponse finalizar(Long id, Long usuarioId) {
-        InventarioFisico inventario = buscarEntidade(id);
+        InventarioFisico inventario = buscarEntidadeParaAtualizar(id);
         if (inventario.getSituacao() != SituacaoInventario.EM_CONTAGEM && inventario.getSituacao() != SituacaoInventario.ABERTO) {
             throw new ConflictException(EstoqueErrorCode.INVENTARIO_SITUACAO_INVALIDA);
         }
@@ -139,7 +139,7 @@ public class InventarioFisicoService {
 
     @Transactional
     public InventarioFisicoResponse cancelar(Long id) {
-        InventarioFisico inventario = buscarEntidade(id);
+        InventarioFisico inventario = buscarEntidadeParaAtualizar(id);
         if (inventario.getSituacao() == SituacaoInventario.FINALIZADO) {
             throw new ConflictException(EstoqueErrorCode.INVENTARIO_SITUACAO_INVALIDA);
         }
@@ -151,6 +151,10 @@ public class InventarioFisicoService {
         if (inventario.getSituacao() != esperada) {
             throw new ConflictException(EstoqueErrorCode.INVENTARIO_SITUACAO_INVALIDA);
         }
+    }
+
+    private InventarioFisico buscarEntidadeParaAtualizar(Long id) {
+        return repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Inventário físico", id));
     }
 
     private InventarioFisico buscarEntidade(Long id) {

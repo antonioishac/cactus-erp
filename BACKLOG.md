@@ -1040,6 +1040,12 @@ outros itens deste backlog.
       outro fluxo que carregue o saldo na sessão antes de chamar `registrar` (baixa de kit, finalizar inventário)
       pode ter a mesma defasagem — não verificado.
 
+- [x] **BUG REAL corrigido (2026-12-13): finalizar o mesmo inventário em paralelo ajustava o estoque em dobro.**
+      3 de 5 finalizações aceitas (cada uma lia `EM_CONTAGEM` e gerava os ajustes). `InventarioFisicoService`
+      agora trava o inventário em iniciar/finalizar/cancelar (`buscarParaAtualizar`); teste: 1 aceita, saldo
+      do item contado a menos cai exatamente 3. Estoque: 7 testes de integração (ledger, transferência,
+      inventário). Resta verificar baixa de kit.
+
 ## Operacional / ambiente
 
 - [ ] **Variável de ambiente GLOBAL `DB_PASSWORD` derruba todo serviço do
