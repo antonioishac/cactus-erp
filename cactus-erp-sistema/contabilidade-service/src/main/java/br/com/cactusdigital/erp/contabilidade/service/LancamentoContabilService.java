@@ -9,7 +9,9 @@ import br.com.cactusdigital.erp.contabilidade.dto.LancamentoContabilRequest;
 import br.com.cactusdigital.erp.contabilidade.dto.LancamentoContabilResponse;
 import br.com.cactusdigital.erp.contabilidade.dto.PartidaContabilRequest;
 import br.com.cactusdigital.erp.contabilidade.entity.CentroCusto;
+import br.com.cactusdigital.erp.contabilidade.entity.EventoContabil;
 import br.com.cactusdigital.erp.contabilidade.entity.LancamentoContabil;
+import br.com.cactusdigital.erp.contabilidade.entity.OrigemLancamentoContabil;
 import br.com.cactusdigital.erp.contabilidade.entity.PartidaContabil;
 import br.com.cactusdigital.erp.contabilidade.entity.PlanoConta;
 import br.com.cactusdigital.erp.contabilidade.entity.SituacaoLancamentoContabil;
@@ -59,6 +61,13 @@ public class LancamentoContabilService {
 
     @Transactional
     public LancamentoContabilResponse criar(LancamentoContabilRequest request) {
+        return criar(request, OrigemLancamentoContabil.MANUAL, null, null);
+    }
+
+    /** Caminho único de criação (manual ou automático): mesma validação de partida dobrada e de contas. */
+    @Transactional
+    public LancamentoContabilResponse criar(LancamentoContabilRequest request, OrigemLancamentoContabil origemTipo,
+                                            Long origemId, EventoContabil evento) {
         if (request.partidas().size() < 2) {
             throw new BusinessException(ContabilidadeErrorCode.LANCAMENTO_PARTIDAS_INSUFICIENTES);
         }
@@ -69,6 +78,9 @@ public class LancamentoContabilService {
                 .dataLancamento(request.dataLancamento())
                 .historico(request.historico())
                 .numeroDocumento(request.numeroDocumento())
+                .origemTipo(origemTipo)
+                .origemId(origemId)
+                .eventoContabil(evento)
                 .build();
 
         request.partidas().stream()

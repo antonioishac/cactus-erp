@@ -6,6 +6,9 @@ import br.com.cactusdigital.erp.contabilidade.dto.LancamentoContabilResponse;
 import br.com.cactusdigital.erp.contabilidade.dto.PartidaContabilResponse;
 import br.com.cactusdigital.erp.contabilidade.dto.PlanoContaRequest;
 import br.com.cactusdigital.erp.contabilidade.dto.PlanoContaResponse;
+import br.com.cactusdigital.erp.contabilidade.dto.RegraContabilizacaoRequest;
+import br.com.cactusdigital.erp.contabilidade.dto.RegraContabilizacaoResponse;
+import br.com.cactusdigital.erp.contabilidade.entity.RegraContabilizacao;
 import br.com.cactusdigital.erp.contabilidade.entity.CentroCusto;
 import br.com.cactusdigital.erp.contabilidade.entity.LancamentoContabil;
 import br.com.cactusdigital.erp.contabilidade.entity.PartidaContabil;
@@ -66,4 +69,30 @@ public interface ContabilidadeMapper {
     PartidaContabilResponse toResponse(PartidaContabil partida);
 
     LancamentoContabilResponse toResponse(LancamentoContabil lancamento);
+
+    @Mapping(target = "contaDebitoId", source = "contaDebito.id")
+    @Mapping(target = "contaDebitoCodigo", source = "contaDebito.codigo")
+    @Mapping(target = "contaDebitoNome", source = "contaDebito.nome")
+    @Mapping(target = "contaCreditoId", source = "contaCredito.id")
+    @Mapping(target = "contaCreditoCodigo", source = "contaCredito.codigo")
+    @Mapping(target = "contaCreditoNome", source = "contaCredito.nome")
+    @Mapping(target = "centroCustoId", source = "centroCusto.id")
+    @Mapping(target = "centroCustoNome", source = "centroCusto.nome")
+    RegraContabilizacaoResponse toResponse(RegraContabilizacao regra);
+
+    /** Contas/centro de custo são resolvidos e validados no service. */
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "contaDebito", ignore = true)
+    @Mapping(target = "contaCredito", ignore = true)
+    @Mapping(target = "centroCusto", ignore = true)
+    @Mapping(target = "situacao", defaultValue = "ATIVO")
+    RegraContabilizacao toEntity(RegraContabilizacaoRequest request);
+
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "empresaId", ignore = true)
+    @Mapping(target = "contaDebito", ignore = true)
+    @Mapping(target = "contaCredito", ignore = true)
+    @Mapping(target = "centroCusto", ignore = true)
+    @Mapping(target = "situacao", nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    void atualizar(RegraContabilizacaoRequest request, @MappingTarget RegraContabilizacao entity);
 }

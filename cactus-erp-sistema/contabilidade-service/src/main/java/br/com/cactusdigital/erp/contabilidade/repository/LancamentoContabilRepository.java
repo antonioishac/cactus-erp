@@ -14,6 +14,9 @@ public interface LancamentoContabilRepository extends JpaRepository<LancamentoCo
     Page<LancamentoContabil> findByEmpresaIdAndDataLancamentoBetween(
             Long empresaId, LocalDate dataInicio, LocalDate dataFim, Pageable pageable);
 
+    java.util.Optional<LancamentoContabil> findByEmpresaIdAndEventoContabilAndOrigemId(
+            Long empresaId, br.com.cactusdigital.erp.contabilidade.entity.EventoContabil evento, Long origemId);
+
     Page<LancamentoContabil> findByEmpresaId(Long empresaId, Pageable pageable);
 
     /** {@code LEFT JOIN FETCH} da coleção {@code partidas} (+ os `ManyToOne` de dentro dela,

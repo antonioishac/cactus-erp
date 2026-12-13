@@ -23,7 +23,10 @@ public enum ContabilidadeErrorCode implements ErrorCode {
     LANCAMENTO_PARTIDAS_INSUFICIENTES("Um lançamento contábil precisa de pelo menos 2 partidas (débito e crédito)", HttpStatus.UNPROCESSABLE_ENTITY),
     LANCAMENTO_PARTIDA_DOBRADA_DIVERGENTE("A soma dos débitos precisa ser exatamente igual à soma dos créditos", HttpStatus.UNPROCESSABLE_ENTITY),
     LANCAMENTO_JA_ESTORNADO("Este lançamento já foi estornado anteriormente", HttpStatus.CONFLICT),
-    LANCAMENTO_E_UM_ESTORNO("Este lançamento já é o estorno de outro — não é possível estornar um estorno", HttpStatus.UNPROCESSABLE_ENTITY);
+    LANCAMENTO_E_UM_ESTORNO("Este lançamento já é o estorno de outro — não é possível estornar um estorno", HttpStatus.UNPROCESSABLE_ENTITY),
+    REGRA_CONTABILIZACAO_DUPLICADA("Já existe uma regra de contabilização para este evento nesta empresa", HttpStatus.CONFLICT),
+    REGRA_CONTABILIZACAO_CONTAS_IGUAIS("A conta de débito e a de crédito da regra precisam ser diferentes", HttpStatus.UNPROCESSABLE_ENTITY),
+    REGRA_CONTABILIZACAO_NAO_ENCONTRADA("Não há regra de contabilização ativa para este evento nesta empresa", HttpStatus.UNPROCESSABLE_ENTITY);
 
     private final String mensagemPadrao;
     private final HttpStatus httpStatusPadrao;

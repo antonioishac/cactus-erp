@@ -61,6 +61,11 @@ public class LancamentoContabil extends BaseEntity {
     @Column(name = "origem_id")
     private Long origemId;
 
+    /** Evento que originou o lançamento automático (null = manual/estorno); base da idempotência por origem. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "evento_contabil", length = 40)
+    private EventoContabil eventoContabil;
+
     @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "situacao", nullable = false, length = 10)

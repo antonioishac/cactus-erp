@@ -1,0 +1,19 @@
+package br.com.cactusdigital.erp.contabilidade.entity;
+
+/** Evento de negócio contabilizável; cada um pertence a uma {@link OrigemLancamentoContabil}. */
+public enum EventoContabil {
+    VENDA_FATURADA(OrigemLancamentoContabil.VENDA),
+    COMPRA_RECEBIDA(OrigemLancamentoContabil.COMPRA),
+    CONTA_RECEBER_BAIXADA(OrigemLancamentoContabil.FINANCEIRO),
+    CONTA_PAGAR_BAIXADA(OrigemLancamentoContabil.FINANCEIRO);
+
+    private final OrigemLancamentoContabil origem;
+
+    EventoContabil(OrigemLancamentoContabil origem) {
+        this.origem = origem;
+    }
+
+    public OrigemLancamentoContabil origem() {
+        return origem;
+    }
+}

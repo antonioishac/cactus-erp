@@ -1,0 +1,70 @@
+package br.com.cactusdigital.erp.contabilidade.service;
+
+import br.com.cactusdigital.erp.common.domain.Situacao;
+import br.com.cactusdigital.erp.common.exception.BusinessException;
+import br.com.cactusdigital.erp.contabilidade.dto.ContabilizarEventoRequest;
+import br.com.cactusdigital.erp.contabilidade.dto.LancamentoContabilRequest;
+import br.com.cactusdigital.erp.contabilidade.dto.PartidaContabilRequest;
+import br.com.cactusdigital.erp.contabilidade.dto.ResultadoContabilizacao;
+import br.com.cactusdigital.erp.contabilidade.entity.RegraContabilizacao;
+import br.com.cactusdigital.erp.contabilidade.entity.TipoPartida;
+import br.com.cactusdigital.erp.contabilidade.exception.ContabilidadeErrorCode;
+import br.com.cactusdigital.erp.contabilidade.mapper.ContabilidadeMapper;
+import br.com.cactusdigital.erp.contabilidade.repository.LancamentoContabilRepository;
+import br.com.cactusdigital.erp.contabilidade.repository.RegraContabilizacaoRepository;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Motor de contabilização automática: aplica a regra ativa do evento e gera o lançamento via
+ * {@link LancamentoContabilService} (mesma validação de partida dobrada do lançamento manual).
+ * Idempotente por (empresa, evento, origemId): reenviar o mesmo evento devolve o lançamento já
+ * gerado, sem duplicar (o índice único {@code uk_lancamento_evento_origem} é a barreira final
+ * contra corrida entre duas requisições simultâneas).
+ */
+@Service
+@RequiredArgsConstructor
+public class ContabilizacaoService {
+
+    private final RegraContabilizacaoRepository regraRepository;
+    private final LancamentoContabilRepository lancamentoRepository;
+    private final LancamentoContabilService lancamentoService;
+    private final ContabilidadeMapper mapper;
+
+    @Transactional
+    public ResultadoContabilizacao contabilizar(ContabilizarEventoRequest request) {
+        var existente = lancamentoRepository.findByEmpresaIdAndEventoContabilAndOrigemId(
+                request.empresaId(), request.evento(), request.origemId());
+        if (existente.isPresent()) {
+            return new ResultadoContabilizacao(mapper.toResponse(existente.get()), false);
+        }
+
+        RegraContabilizacao regra = regraRepository
+                .findByEmpresaIdAndEventoAndSituacao(request.empresaId(), request.evento(), Situacao.ATIVO)
+                .orElseThrow(() -> new BusinessException(ContabilidadeErrorCode.REGRA_CONTABILIZACAO_NAO_ENCONTRADA));
+
+        var lancamento = lancamentoService.criar(montarLancamento(request, regra),
+                request.evento().origem(), request.origemId(), request.evento());
+        return new ResultadoContabilizacao(lancamento, true);
+    }
+
+    private LancamentoContabilRequest montarLancamento(ContabilizarEventoRequest request, RegraContabilizacao regra) {
+        Long centroCustoId = regra.getCentroCusto() == null ? null : regra.getCentroCusto().getId();
+        List<PartidaContabilRequest> partidas = List.of(
+                new PartidaContabilRequest(regra.getContaDebito().getId(), centroCustoId, TipoPartida.DEBITO, request.valor(), null),
+                new PartidaContabilRequest(regra.getContaCredito().getId(), centroCustoId, TipoPartida.CREDITO, request.valor(), null));
+        return new LancamentoContabilRequest(request.empresaId(), request.dataLancamento(),
+                montarHistorico(regra.getHistoricoModelo(), request), request.numeroDocumento(), partidas);
+    }
+
+    /** Substitui {evento}, {origemId} e {documento}; trunca em 250 (limite da coluna). */
+    static String montarHistorico(String modelo, ContabilizarEventoRequest request) {
+        String historico = modelo
+                .replace("{evento}", request.evento().name())
+                .replace("{origemId}", String.valueOf(request.origemId()))
+                .replace("{documento}", request.numeroDocumento() == null ? "" : request.numeroDocumento());
+        return historico.length() > 250 ? historico.substring(0, 250) : historico;
+    }
+}
