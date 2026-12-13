@@ -425,10 +425,17 @@ outros itens deste backlog.
             taxa 2,5% = 0,83+0,83+0,84, débito D+1, PIX D+0), reenvio idempotente (0 geradas,
             5 existentes), listagem por venda, baixa (200) e baixa repetida recusada (409),
             estorno (5 cancelados) e estorno repetido (0), 401 sem token. Dados de teste e usuário
-            temporário removidos. **Ainda não validado**: o hop vendas-service → financeiro e a
-            fila PDV → vendas (registrarVenda com campos TEF), RBAC negativo (403), concorrência
-            no UNIQUE. O lado PDV (`MontadorPayloadErp`) já enviava os campos TEF; teste novo
-            cobre o payload, mas a migration TEF do PDV não foi aplicada em banco algum.
+            temporário removidos. **Caminho completo validado ao vivo (2026-12-13)**: migration TEF
+            aplicada num schema de teste `cactus_pdv_e2e` (cópia da estrutura real; o `cactus_pdv`
+            real continua sem ela); `MontadorPayloadErp` gerou o payload de uma venda com crédito 3x
+            + débito + PIX a partir do MySQL real (teste opt-in `MontadorPayloadErpBancoRealTest`,
+            env `PDV_E2E_SCHEMA`); enviado por `POST /api/v1/sync/lotes` (client credentials da loja;
+            403 ao enviar para outra loja) → RabbitMQ → vendas-service → financeiro: 5 recebíveis
+            corretos, `tefTransacaoId` número→texto OK, reenvio do lote sem duplicar, cancelamento
+            (`CANCELAMENTO_VENDA_PDV`) cancelou as 5 parcelas. Dados de teste removidos.
+            **Ainda não validado**: RBAC negativo (403) nos endpoints de recebíveis, concorrência no
+            UNIQUE, PDV real (telas JavaFX/simulador gravando as linhas — a venda foi semeada por
+            SQL), migration TEF no `cactus_pdv` real.
             `vendas-service` aceita `autorizacao/bandeira/parcelas/
             tefTransacaoId` por pagamento (migration V8) e chama `financeiro-service`
             (`POST /pdv/vendas/recebiveis` e `/estorno`): um recebível por parcela (crédito
