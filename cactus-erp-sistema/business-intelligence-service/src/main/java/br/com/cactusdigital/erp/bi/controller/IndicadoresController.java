@@ -10,6 +10,7 @@ import br.com.cactusdigital.erp.bi.dto.FaturamentoIndicadorResponse;
 import br.com.cactusdigital.erp.bi.dto.CurvaAbcIndicadorResponse;
 import br.com.cactusdigital.erp.bi.dto.EstoqueValorIndicadorResponse;
 import br.com.cactusdigital.erp.bi.service.IndicadoresService;
+import br.com.cactusdigital.erp.bi.service.RelatorioBiNomesService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -46,6 +47,7 @@ public class IndicadoresController {
 
     private final IndicadoresService service;
     private final ReportEngine reportEngine;
+    private final RelatorioBiNomesService nomesService;
 
     // ------------------------------------------------------------------- Valor de estoque
 
@@ -79,7 +81,7 @@ public class IndicadoresController {
         List<EstoqueValorIndicadorResponse> dados = service.estoqueValor(referencia, depositoId);
         Map<String, Object> parametros = new HashMap<>();
         parametros.put("P_DATA_REFERENCIA", referencia.format(FORMATO_DATA_REFERENCIA));
-        parametros.put("P_DEPOSITO", filtroDeposito(depositoId));
+        parametros.put("P_DEPOSITO", nomesService.nomeDeposito(depositoId));
         parametros.put("P_DATA_GERACAO", dataGeracao());
         byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/estoque-valor.jrxml", dados, parametros, formato);
         return ReportHttpSupport.download(conteudo, formato, "estoque-valor");
@@ -117,7 +119,7 @@ public class IndicadoresController {
         List<CurvaAbcIndicadorResponse> dados = service.curvaAbc(referencia, depositoId);
         Map<String, Object> parametros = new HashMap<>();
         parametros.put("P_DATA_REFERENCIA", referencia.format(FORMATO_DATA_REFERENCIA));
-        parametros.put("P_DEPOSITO", filtroDeposito(depositoId));
+        parametros.put("P_DEPOSITO", nomesService.nomeDeposito(depositoId));
         parametros.put("P_DATA_GERACAO", dataGeracao());
         byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/curva-abc-historico.jrxml", dados, parametros, formato);
         return ReportHttpSupport.download(conteudo, formato, "curva-abc-historico");
@@ -200,7 +202,7 @@ public class IndicadoresController {
         FaturamentoIndicadorResponse resultado = service.faturamento(inicio, fim, empresaId, canal);
         Map<String, Object> parametros = new HashMap<>();
         parametros.put("P_FILTRO", "Período: " + inicio.format(FORMATO_DATA_REFERENCIA) + " a " + fim.format(FORMATO_DATA_REFERENCIA)
-                + " | Empresa: " + (empresaId != null ? "#" + empresaId : "Todas")
+                + " | Empresa: " + nomesService.nomeEmpresa(empresaId)
                 + " | Canal: " + (canal != null ? canal.name() : "Todos"));
         parametros.put("P_DATA_GERACAO", dataGeracao());
         parametros.put("P_TICKET_MEDIO", resultado.ticketMedio());
@@ -217,10 +219,6 @@ public class IndicadoresController {
     }
 
     // -------------------------------------------------------------------------- helpers
-
-    private String filtroDeposito(Long depositoId) {
-        return depositoId != null ? "#" + depositoId : "Todos";
-    }
 
     private String dataGeracao() {
         return LocalDateTime.now().format(FORMATO_DATA_GERACAO);

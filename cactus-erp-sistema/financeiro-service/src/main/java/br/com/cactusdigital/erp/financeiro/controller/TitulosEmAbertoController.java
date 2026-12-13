@@ -5,6 +5,7 @@ import br.com.cactusdigital.erp.common.report.ReportFormat;
 import br.com.cactusdigital.erp.common.report.ReportHttpSupport;
 import br.com.cactusdigital.erp.financeiro.dto.TipoTituloRelatorio;
 import br.com.cactusdigital.erp.financeiro.dto.TituloEmAbertoResponse;
+import br.com.cactusdigital.erp.financeiro.service.RelatorioFinanceiroNomesService;
 import br.com.cactusdigital.erp.financeiro.service.TitulosEmAbertoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -41,6 +42,7 @@ public class TitulosEmAbertoController {
 
     private final TitulosEmAbertoService service;
     private final ReportEngine reportEngine;
+    private final RelatorioFinanceiroNomesService nomesService;
 
     @Operation(summary = "Títulos em aberto", description = "tipo=RECEBER (pessoaId = cliente) ou PAGAR (pessoaId = fornecedor); ordenado por vencimento")
     @ApiResponse(responseCode = "200", description = "Títulos ABERTA/PARCIAL, ordenados por vencimento")
@@ -90,10 +92,10 @@ public class TitulosEmAbertoController {
         parametros.put("P_TITULO", receber ? "Contas a Receber em Aberto" : "Contas a Pagar em Aberto");
         parametros.put("P_ROTULO_PESSOA", rotuloPessoa);
         parametros.put("P_PERIODO", periodo(dataInicio, dataFim));
-        parametros.put("P_FILTRO", "Empresa: #" + empresaId + "   |   " + rotuloPessoa + ": "
-                + (pessoaId != null ? "#" + pessoaId : "Todos"));
+        parametros.put("P_FILTRO", "Empresa: " + nomesService.nomeEmpresa(empresaId) + "   |   " + rotuloPessoa + ": "
+                + nomesService.nomePessoa(tipo, pessoaId));
         parametros.put("P_DATA_GERACAO", LocalDateTime.now().format(FORMATO_DATA_GERACAO));
-        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/titulos-em-aberto.jrxml", dados, parametros, formato);
+        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/titulos-em-aberto.jrxml", nomesService.titulosEmAberto(tipo, dados), parametros, formato);
         return ReportHttpSupport.download(conteudo, formato, receber ? "contas-receber-em-aberto" : "contas-pagar-em-aberto");
     }
 

@@ -37,7 +37,7 @@ class ContabilizacaoServiceTest {
     private final LancamentoContabilRepository lancamentoRepository = mock(LancamentoContabilRepository.class);
     private final LancamentoContabilService lancamentoService = mock(LancamentoContabilService.class);
     private final ContabilizacaoService service = new ContabilizacaoService(
-            regraRepository, lancamentoRepository, lancamentoService, new ContabilidadeMapperImpl());
+            regraRepository, lancamentoRepository, lancamentoService, new ContabilidadeMapperImpl(), new RateioPartidasCalculator());
 
     private static ContabilizarEventoRequest evento() {
         return new ContabilizarEventoRequest(EMPRESA, EventoContabil.VENDA_FATURADA, 99L,

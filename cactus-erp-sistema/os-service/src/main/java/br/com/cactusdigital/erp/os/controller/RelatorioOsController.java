@@ -76,7 +76,7 @@ public class RelatorioOsController {
         List<OsAberturaResponse> dados = service.osPorPeriodo(dataInicio, dataFim, osStatusId, empresaId);
         Map<String, Object> parametros = new HashMap<>();
         parametros.put("P_PERIODO", periodo(dataInicio, dataFim));
-        parametros.put("P_FILTRO", "Status: " + filtroOuTodos(osStatusId) + "   |   Empresa: " + filtroOuTodos(empresaId));
+        parametros.put("P_FILTRO", "Status: " + nomesService.nomeStatus(osStatusId) + "   |   Empresa: " + nomesService.nomeEmpresa(empresaId));
         parametros.put("P_DATA_GERACAO", dataGeracao());
         byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/os-periodo.jrxml", nomesService.osPorPeriodo(dados), parametros, formato);
         return ReportHttpSupport.download(conteudo, formato, "os-periodo");
@@ -84,10 +84,6 @@ public class RelatorioOsController {
 
     private String periodo(LocalDate dataInicio, LocalDate dataFim) {
         return dataInicio.format(FORMATO_DATA_PERIODO) + " a " + dataFim.format(FORMATO_DATA_PERIODO);
-    }
-
-    private String filtroOuTodos(Long id) {
-        return id != null ? "#" + id : "Todos";
     }
 
     private String dataGeracao() {

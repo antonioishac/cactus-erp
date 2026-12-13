@@ -28,9 +28,21 @@ public interface VendaPdvRepository extends JpaRepository<VendaPdv, Long> {
             WHERE v.empresaId = :empresaId
               AND v.dataHoraVenda >= :inicio AND v.dataHoraVenda < :fim
               AND (:pdvCaixaId IS NULL OR v.pdvCaixaId = :pdvCaixaId)
+              AND (:pdvDispositivoId IS NULL OR v.pdvDispositivoId = :pdvDispositivoId)
             """)
     Page<VendaPdv> buscarPorPeriodo(@Param("empresaId") Long empresaId, @Param("inicio") Instant inicio,
-            @Param("fim") Instant fim, @Param("pdvCaixaId") Long pdvCaixaId, Pageable pageable);
+            @Param("fim") Instant fim, @Param("pdvCaixaId") Long pdvCaixaId,
+            @Param("pdvDispositivoId") String pdvDispositivoId, Pageable pageable);
+
+    /** Terminais distintos (dispositivo + id + nome mais recente) que já enviaram venda da empresa. */
+    @Query("""
+            SELECT new br.com.cactusdigital.erp.vendas.dto.TerminalPdvResponse(v.pdvDispositivoId, v.pdvCaixaId, MAX(v.pdvCaixaNome))
+            FROM VendaPdv v
+            WHERE v.empresaId = :empresaId AND v.pdvDispositivoId IS NOT NULL
+            GROUP BY v.pdvDispositivoId, v.pdvCaixaId
+            ORDER BY v.pdvDispositivoId, v.pdvCaixaId
+            """)
+    List<br.com.cactusdigital.erp.vendas.dto.TerminalPdvResponse> listarTerminais(@Param("empresaId") Long empresaId);
 
     /** Ids das vendas {@code FECHADA} no intervalo, de todas as empresas — mesmo escopo dos relatórios B2B. */
     @Query("""

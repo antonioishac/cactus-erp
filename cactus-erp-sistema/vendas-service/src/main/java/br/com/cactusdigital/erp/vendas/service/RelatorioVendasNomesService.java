@@ -39,6 +39,19 @@ public class RelatorioVendasNomesService {
         this.colaboradores = new NomeLookupRestClient(cadastroBaseRestClient, "/api/v1/colaboradores/nomes");
     }
 
+    /** Filtro de cabeçalho: nome do vendedor ("#id" se não resolver; "Todos" se sem filtro). */
+    public String nomeVendedor(Long vendedorId) {
+        if (vendedorId == null) {
+            return "Todos";
+        }
+        return NomeResolver.nomeOuId(nomesDeVendedores(List.of(vendedorId)), vendedorId);
+    }
+
+    /** Filtro de cabeçalho: nome do cliente ("#id" se não resolver; "Todos" se sem filtro). */
+    public String nomeCliente(Long clienteId) {
+        return clienteId != null ? NomeResolver.nomeUnico(clientes, clienteId) : "Todos";
+    }
+
     public List<Map<String, Object>> vendasPeriodo(List<VendaPeriodoItemResponse> dados) {
         Map<Long, String> vendedores = nomesDeVendedores(dados.stream().map(VendaPeriodoItemResponse::vendedorId).toList());
         Map<Long, String> nomesClientes = NomeResolver.resolver(clientes, dados.stream().map(VendaPeriodoItemResponse::clienteId).toList());

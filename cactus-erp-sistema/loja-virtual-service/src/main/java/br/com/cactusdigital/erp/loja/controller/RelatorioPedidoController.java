@@ -5,6 +5,7 @@ import br.com.cactusdigital.erp.common.report.ReportFormat;
 import br.com.cactusdigital.erp.common.report.ReportHttpSupport;
 import br.com.cactusdigital.erp.loja.dto.PedidoResponse;
 import br.com.cactusdigital.erp.loja.entity.SituacaoPedido;
+import br.com.cactusdigital.erp.loja.service.RelatorioPedidoNomesService;
 import br.com.cactusdigital.erp.loja.service.RelatorioPedidoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -41,6 +42,7 @@ public class RelatorioPedidoController {
 
     private final RelatorioPedidoService service;
     private final ReportEngine reportEngine;
+    private final RelatorioPedidoNomesService nomesService;
 
     @Operation(summary = "Pedidos por período", description = "Filtro por período de criação do pedido, opcionalmente por loja/situação")
     @ApiResponse(responseCode = "200", description = "Pedidos do período, ordenados por data de criação")
@@ -76,7 +78,7 @@ public class RelatorioPedidoController {
         List<PedidoResponse> dados = service.pedidosPorPeriodo(dataInicio, dataFim, lojaId, situacao);
         Map<String, Object> parametros = new HashMap<>();
         parametros.put("P_PERIODO", periodo(dataInicio, dataFim));
-        parametros.put("P_FILTRO", "Loja: " + filtroOuTodos(lojaId) + "   |   Situação: " + (situacao != null ? situacao.name() : "Todas"));
+        parametros.put("P_FILTRO", "Loja: " + nomesService.nomeLoja(lojaId) + "   |   Situação: " + (situacao != null ? situacao.name() : "Todas"));
         parametros.put("P_DATA_GERACAO", dataGeracao());
         byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/pedidos-loja-periodo.jrxml", dados, parametros, formato);
         return ReportHttpSupport.download(conteudo, formato, "pedidos-loja-periodo");
@@ -84,10 +86,6 @@ public class RelatorioPedidoController {
 
     private String periodo(LocalDate dataInicio, LocalDate dataFim) {
         return dataInicio.format(FORMATO_DATA_PERIODO) + " a " + dataFim.format(FORMATO_DATA_PERIODO);
-    }
-
-    private String filtroOuTodos(Long id) {
-        return id != null ? "#" + id : "Todas";
     }
 
     private String dataGeracao() {

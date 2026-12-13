@@ -85,7 +85,7 @@ class ContabilizacaoEstornoServiceTest {
         when(repo.findByEmpresaIdAndEventoContabilAndOrigemId(EMPRESA, EVENTO, 99L)).thenReturn(Optional.of(
                 LancamentoContabil.builder().id(5L).empresaId(EMPRESA).situacao(SituacaoLancamentoContabil.ESTORNADO).build()));
         var contabilizacao = new ContabilizacaoService(mock(RegraContabilizacaoRepository.class), repo,
-                lancamentoService, new ContabilidadeMapperImpl());
+                lancamentoService, new ContabilidadeMapperImpl(), new RateioPartidasCalculator());
 
         assertThatThrownBy(() -> contabilizacao.contabilizar(new ContabilizarEventoRequest(
                 EMPRESA, EVENTO, 99L, new BigDecimal("10.00"), LocalDate.of(2026, 12, 1), "Venda #99")))

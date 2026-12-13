@@ -5,6 +5,7 @@ import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport;
 import br.com.cactusdigital.erp.vendas.client.FinanceiroClient;
 import br.com.cactusdigital.erp.vendas.client.VendaPdvDinheiroClientRequest;
+import br.com.cactusdigital.erp.vendas.dto.TerminalPdvResponse;
 import br.com.cactusdigital.erp.vendas.dto.VendaPdvResponse;
 import br.com.cactusdigital.erp.vendas.entity.OrigemVendaPdv;
 import br.com.cactusdigital.erp.vendas.entity.SituacaoVendaPdv;
@@ -73,11 +74,18 @@ public class VendaPdvService {
     private String fusoHorario;
 
     @Transactional(readOnly = true)
-    public Page<VendaPdvResponse> listar(Long empresaId, LocalDate dataInicio, LocalDate dataFim, Long pdvCaixaId, Pageable pageable) {
+    public Page<VendaPdvResponse> listar(Long empresaId, LocalDate dataInicio, LocalDate dataFim, Long pdvCaixaId,
+            String pdvDispositivoId, Pageable pageable) {
         ZoneId fuso = ZoneId.of(fusoHorario);
+        String dispositivo = pdvDispositivoId == null || pdvDispositivoId.isBlank() ? null : pdvDispositivoId.trim();
         Page<VendaPdv> pagina = repository.buscarPorPeriodo(empresaId, dataInicio.atStartOfDay(fuso).toInstant(),
-                dataFim.plusDays(1).atStartOfDay(fuso).toInstant(), pdvCaixaId, pageable);
+                dataFim.plusDays(1).atStartOfDay(fuso).toInstant(), pdvCaixaId, dispositivo, pageable);
         return PaginatedFetchSupport.comColecoesCarregadas(pagina, VendaPdv::getId, this::hidratar, mapper::toResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TerminalPdvResponse> listarTerminais(Long empresaId) {
+        return repository.listarTerminais(empresaId);
     }
 
     @Transactional(readOnly = true)

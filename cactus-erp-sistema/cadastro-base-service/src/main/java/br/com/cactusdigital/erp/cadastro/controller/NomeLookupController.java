@@ -3,6 +3,7 @@ package br.com.cactusdigital.erp.cadastro.controller;
 import br.com.cactusdigital.erp.cadastro.dto.NomeItem;
 import br.com.cactusdigital.erp.cadastro.repository.ClienteRepository;
 import br.com.cactusdigital.erp.cadastro.repository.ColaboradorRepository;
+import br.com.cactusdigital.erp.cadastro.repository.EmpresaRepository;
 import br.com.cactusdigital.erp.cadastro.repository.FornecedorRepository;
 import br.com.cactusdigital.erp.cadastro.repository.ProdutoRepository;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
@@ -37,6 +38,7 @@ public class NomeLookupController {
     private final ClienteRepository clienteRepository;
     private final ColaboradorRepository colaboradorRepository;
     private final FornecedorRepository fornecedorRepository;
+    private final EmpresaRepository empresaRepository;
 
     @Operation(summary = "Nomes de produtos em lote")
     @GetMapping("/produtos/nomes")
@@ -64,6 +66,13 @@ public class NomeLookupController {
     @PreAuthorize("hasAuthority('CADASTRO_FORNECEDOR_CONSULTAR')")
     public Map<Long, String> fornecedores(@RequestParam List<Long> ids) {
         return resolver(ids, fornecedorRepository::buscarNomes);
+    }
+
+    @Operation(summary = "Nomes de empresas/filiais em lote")
+    @GetMapping("/empresas/nomes")
+    @PreAuthorize("hasAuthority('CADASTRO_EMPRESA_CONSULTAR')")
+    public Map<Long, String> empresas(@RequestParam List<Long> ids) {
+        return resolver(ids, empresaRepository::buscarNomes);
     }
 
     private Map<Long, String> resolver(List<Long> ids, Function<List<Long>, List<NomeItem>> busca) {

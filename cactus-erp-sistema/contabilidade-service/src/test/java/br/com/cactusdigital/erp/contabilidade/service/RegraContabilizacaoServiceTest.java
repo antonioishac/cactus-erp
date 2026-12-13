@@ -26,7 +26,7 @@ class RegraContabilizacaoServiceTest {
     private final PlanoContaService planoContaService = mock(PlanoContaService.class);
     private final CentroCustoService centroCustoService = mock(CentroCustoService.class);
     private final RegraContabilizacaoService service = new RegraContabilizacaoService(
-            repository, planoContaService, centroCustoService, new ContabilidadeMapperImpl());
+            repository, planoContaService, centroCustoService, new ContabilidadeMapperImpl(), new RateioPartidasCalculator());
 
     private static RegraContabilizacaoRequest request(long debito, long credito) {
         return new RegraContabilizacaoRequest(EMPRESA, EventoContabil.COMPRA_RECEBIDA, null, debito, credito, null, "Compra {origemId}", null);

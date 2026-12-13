@@ -63,7 +63,7 @@ public class AuthorizationServerConfig {
             "gestao-compras-service", List.of("ESTOQUE_MOVIMENTAR", "ESTOQUE_CONSULTAR", "FINANCEIRO_LANCAR", "CONTABIL_LANCAR",
                     "CADASTRO_FORNECEDOR_CONSULTAR"),
             "controle-estoque-service", List.of("CADASTRO_PRODUTO_CONSULTAR"),
-            "business-intelligence-service", List.of("ESTOQUE_CONSULTAR"),
+            "business-intelligence-service", List.of("ESTOQUE_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR"),
             "sincronizacao-service", List.of(
                     "CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_CLIENTE_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR",
                     "ESTOQUE_CONSULTAR", "SEGURANCA_CONSULTAR"),
@@ -75,7 +75,7 @@ public class AuthorizationServerConfig {
                     // somente leitura: nomes em lote pros relatórios exportados (PDF/Excel)
                     "CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_CLIENTE_CONSULTAR", "CADASTRO_COLABORADOR_CONSULTAR"),
             // os-service e crm-service: só nome de cliente (somente leitura) nos relatórios exportados
-            "os-service", List.of("CADASTRO_CLIENTE_CONSULTAR"),
+            "os-service", List.of("CADASTRO_CLIENTE_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR"),
             "crm-service", List.of("CADASTRO_CLIENTE_CONSULTAR"),
             // fiscal-service (Fase 8) compõe NF-e a partir de uma Venda: lê venda
             // (vendas-service) e cliente/produto/empresa/transportadora (cadastro-base),
@@ -84,7 +84,9 @@ public class AuthorizationServerConfig {
             // Fase 9 (NFS-e) adicionou OS_CONSULTAR — fiscal-service também lê a OsAbertura
             // no os-service pra compor a nota de serviço.
             // contabilização automática das baixas de contas a receber/pagar (contabilidade-service)
-            "financeiro-service", List.of("CONTABIL_LANCAR"),
+            "financeiro-service", List.of("CONTABIL_LANCAR",
+                    // somente leitura: nomes em lote pros relatórios exportados (PDF/Excel)
+                    "CADASTRO_CLIENTE_CONSULTAR", "CADASTRO_FORNECEDOR_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR"),
             "fiscal-service", List.of("VENDAS_CONSULTAR", "CADASTRO_CLIENTE_CONSULTAR",
                     "CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR", "CADASTRO_EMPRESA_EDITAR",
                     "CADASTRO_TRANSPORTADORA_CONSULTAR", "OS_CONSULTAR", "LOJA_CONSULTAR",

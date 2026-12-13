@@ -22,6 +22,8 @@
 
     <field name="tituloId" class="java.lang.Long"/>
     <field name="pessoaId" class="java.lang.Long"/>
+    <!-- Linha extra (RelatorioFinanceiroNomesService): nome do cliente/fornecedor, "#id" se o lookup falhar. -->
+    <field name="pessoaNome" class="java.lang.String"/>
     <field name="numeroDocumento" class="java.lang.String"/>
     <field name="descricao" class="java.lang.String"/>
     <!-- Convertidos de java.time.LocalDate pra java.util.Date pelo ReportEngine. -->
@@ -96,13 +98,13 @@
                 <text><![CDATA[Título]]></text>
             </staticText>
             <textField>
-                <reportElement x="45" y="0" width="60" height="20" backcolor="#EFEFEF" mode="Opaque"/>
+                <reportElement x="45" y="0" width="95" height="20" backcolor="#EFEFEF" mode="Opaque"/>
                 <box><pen lineWidth="0.5"/></box>
                 <textElement textAlignment="Center" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
                 <textFieldExpression><![CDATA[$P{P_ROTULO_PESSOA}]]></textFieldExpression>
             </textField>
             <staticText>
-                <reportElement x="105" y="0" width="95" height="20" backcolor="#EFEFEF" mode="Opaque"/>
+                <reportElement x="140" y="0" width="60" height="20" backcolor="#EFEFEF" mode="Opaque"/>
                 <box><pen lineWidth="0.5"/></box>
                 <textElement textAlignment="Center" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
                 <text><![CDATA[Documento]]></text>
@@ -178,14 +180,14 @@
                 <textElement textAlignment="Center" verticalAlignment="Middle"><font size="8"/></textElement>
                 <textFieldExpression><![CDATA["#" + $F{tituloId}]]></textFieldExpression>
             </textField>
-            <textField>
-                <reportElement x="45" y="0" width="60" height="16"/>
-                <box><pen lineWidth="0.25" lineColor="#CCCCCC"/></box>
-                <textElement textAlignment="Center" verticalAlignment="Middle"><font size="8"/></textElement>
-                <textFieldExpression><![CDATA["#" + $F{pessoaId}]]></textFieldExpression>
+            <textField isBlankWhenNull="true" textAdjust="ScaleFont">
+                <reportElement x="45" y="0" width="95" height="16"/>
+                <box leftPadding="2"><pen lineWidth="0.25" lineColor="#CCCCCC"/></box>
+                <textElement verticalAlignment="Middle"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{pessoaNome}]]></textFieldExpression>
             </textField>
             <textField isBlankWhenNull="true" textAdjust="ScaleFont">
-                <reportElement x="105" y="0" width="95" height="16"/>
+                <reportElement x="140" y="0" width="60" height="16"/>
                 <box leftPadding="2"><pen lineWidth="0.25" lineColor="#CCCCCC"/></box>
                 <textElement verticalAlignment="Middle"><font size="8"/></textElement>
                 <textFieldExpression><![CDATA[$F{numeroDocumento}]]></textFieldExpression>

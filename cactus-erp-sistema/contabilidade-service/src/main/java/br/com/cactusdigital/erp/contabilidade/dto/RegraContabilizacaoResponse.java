@@ -2,6 +2,7 @@ package br.com.cactusdigital.erp.contabilidade.dto;
 
 import br.com.cactusdigital.erp.common.domain.Situacao;
 import br.com.cactusdigital.erp.contabilidade.entity.EventoContabil;
+import java.util.List;
 
 public record RegraContabilizacaoResponse(
         Long id,
@@ -17,5 +18,6 @@ public record RegraContabilizacaoResponse(
         Long centroCustoId,
         String centroCustoNome,
         String historicoModelo,
-        Situacao situacao) {
+        Situacao situacao,
+        List<RegraPartidaResponse> partidas) {
 }

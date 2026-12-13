@@ -57,6 +57,14 @@ spring:
             client-secret: ${CACTUS_SERVICE_CLIENT_SECRET:cactus-service-secret-local-dev}
             authorization-grant-type: client_credentials
             scope: internal
+          # Cadastro-base (somente leitura): nome de cliente/fornecedor/empresa em lote só pros
+          # relatórios exportados (PDF/Excel).
+          cadastro-base-service:
+            provider: seguranca-service
+            client-id: financeiro-service
+            client-secret: ${CACTUS_SERVICE_CLIENT_SECRET:cactus-service-secret-local-dev}
+            authorization-grant-type: client_credentials
+            scope: internal
         provider:
           seguranca-service:
             token-uri: ${CACTUS_SEGURANCA_TOKEN_URI:http://localhost:8082/oauth2/token}
@@ -75,5 +83,7 @@ cactus:
       # O PDV não tem vencimento de fiado: o título nasce vencendo N dias depois da compra.
       fiado-prazo-vencimento-dias: ${CACTUS_FIADO_PRAZO_DIAS:30}
   clients:
+    cadastro-base-service:
+      base-url: ${CACTUS_CADASTRO_BASE_URL:http://localhost:8081}
     contabilidade-service:
       base-url: ${CACTUS_CONTABILIDADE_BASE_URL:http://localhost:8094}

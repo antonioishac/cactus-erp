@@ -6,6 +6,7 @@ import br.com.cactusdigital.erp.common.report.ReportHttpSupport;
 import br.com.cactusdigital.erp.financeiro.dto.AgrupamentoFluxoCaixa;
 import br.com.cactusdigital.erp.financeiro.dto.FluxoCaixaPeriodoResponse;
 import br.com.cactusdigital.erp.financeiro.service.FluxoCaixaService;
+import br.com.cactusdigital.erp.financeiro.service.RelatorioFinanceiroNomesService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -35,6 +36,7 @@ public class FluxoCaixaController {
 
     private final FluxoCaixaService service;
     private final ReportEngine reportEngine;
+    private final RelatorioFinanceiroNomesService nomesService;
 
     @Operation(summary = "Fluxo de caixa projetado", description = "Soma valorSaldo de títulos ABERTA/PARCIAL com dataVencimento no intervalo, agrupado por dia ou mês — não é fluxo realizado (não considera baixas já pagas)")
     @ApiResponse(responseCode = "200", description = "Períodos do fluxo de caixa, em ordem cronológica, com saldo acumulado")
@@ -77,7 +79,7 @@ public class FluxoCaixaController {
         List<FluxoCaixaPeriodoResponse> dados = service.calcular(empresaId, dataInicio, dataFim, agrupamento);
         Map<String, Object> parametros = new HashMap<>();
         parametros.put("P_PERIODO", dataInicio.format(FORMATO_DATA_PERIODO) + " a " + dataFim.format(FORMATO_DATA_PERIODO));
-        parametros.put("P_FILTRO", "Empresa: #" + empresaId + "   |   Agrupamento: "
+        parametros.put("P_FILTRO", "Empresa: " + nomesService.nomeEmpresa(empresaId) + "   |   Agrupamento: "
                 + (agrupamento == AgrupamentoFluxoCaixa.MES ? "Mensal" : "Diário"));
         parametros.put("P_PADRAO_PERIODO", agrupamento == AgrupamentoFluxoCaixa.MES ? "MM/yyyy" : "dd/MM/yyyy");
         parametros.put("P_DATA_GERACAO", LocalDateTime.now().format(FORMATO_DATA_GERACAO));

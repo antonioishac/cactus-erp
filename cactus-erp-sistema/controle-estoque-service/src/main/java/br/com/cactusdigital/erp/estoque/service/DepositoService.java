@@ -8,7 +8,9 @@ import br.com.cactusdigital.erp.estoque.entity.Deposito;
 import br.com.cactusdigital.erp.estoque.exception.EstoqueErrorCode;
 import br.com.cactusdigital.erp.estoque.mapper.EstoqueMapper;
 import br.com.cactusdigital.erp.estoque.repository.DepositoRepository;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -28,6 +30,16 @@ public class DepositoService {
                 ? repository.findByEmpresaId(empresaId, pageable)
                 : repository.findAll(pageable);
         return pagina.map(mapper::toResponse);
+    }
+
+    /** Lookup em lote id -> nome (código + nome) pros relatórios exportados; ids inexistentes ficam fora do mapa. */
+    @Transactional(readOnly = true)
+    public Map<Long, String> nomes(List<Long> ids) {
+        Map<Long, String> resultado = new LinkedHashMap<>();
+        if (!ids.isEmpty()) {
+            repository.findAllById(ids).forEach(d -> resultado.put(d.getId(), d.getNome()));
+        }
+        return resultado;
     }
 
     @Transactional(readOnly = true)

@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.estoque.controller;
 
+import br.com.cactusdigital.erp.common.exception.BusinessException;
+import br.com.cactusdigital.erp.common.exception.ErroComumCode;
 import br.com.cactusdigital.erp.common.rest.PageResponse;
 import br.com.cactusdigital.erp.estoque.dto.DepositoRequest;
 import br.com.cactusdigital.erp.estoque.dto.DepositoResponse;
@@ -12,6 +14,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -50,6 +53,16 @@ public class DepositoController {
     @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
     public List<DepositoResponse> listarAtivosDaEmpresa(@PathVariable Long empresaId) {
         return service.listarAtivosDaEmpresa(empresaId);
+    }
+
+    @Operation(summary = "Nomes de depósitos em lote", description = "Uso interno dos relatórios exportados; no máximo 500 ids por chamada")
+    @GetMapping("/nomes")
+    @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
+    public Map<Long, String> nomes(@RequestParam List<Long> ids) {
+        if (ids.size() > 500) {
+            throw new BusinessException(ErroComumCode.PARAMETRO_INVALIDO, "No máximo 500 ids por chamada");
+        }
+        return service.nomes(ids);
     }
 
     @Operation(summary = "Buscar depósito por id")

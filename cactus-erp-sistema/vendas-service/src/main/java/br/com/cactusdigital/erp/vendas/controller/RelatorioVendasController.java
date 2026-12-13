@@ -86,8 +86,8 @@ public class RelatorioVendasController {
         List<VendaPeriodoItemResponse> dados = service.vendasPorPeriodo(dataInicio, dataFim, vendedorId, clienteId, canal);
         Map<String, Object> parametros = new HashMap<>();
         parametros.put("P_PERIODO", periodo(dataInicio, dataFim));
-        parametros.put("P_FILTRO", "Canal: " + (canal != null ? canal.name() : "Todos") + "   |   Vendedor: " + filtroOuTodos(vendedorId)
-                + "   |   Cliente: " + filtroOuTodos(clienteId));
+        parametros.put("P_FILTRO", "Canal: " + (canal != null ? canal.name() : "Todos") + "   |   Vendedor: " + nomesService.nomeVendedor(vendedorId)
+                + "   |   Cliente: " + nomesService.nomeCliente(clienteId));
         parametros.put("P_DATA_GERACAO", dataGeracao());
         byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/vendas-periodo.jrxml", nomesService.vendasPeriodo(dados), parametros, formato);
         return ReportHttpSupport.download(conteudo, formato, "vendas-periodo");
@@ -170,10 +170,6 @@ public class RelatorioVendasController {
 
     private String periodo(LocalDate dataInicio, LocalDate dataFim) {
         return dataInicio.format(FORMATO_DATA_PERIODO) + " a " + dataFim.format(FORMATO_DATA_PERIODO);
-    }
-
-    private String filtroOuTodos(Long id) {
-        return id != null ? "#" + id : "Todos";
     }
 
     private String dataGeracao() {

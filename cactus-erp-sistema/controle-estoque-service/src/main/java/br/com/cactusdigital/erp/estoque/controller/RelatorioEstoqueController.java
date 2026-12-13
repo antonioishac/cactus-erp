@@ -73,7 +73,7 @@ public class RelatorioEstoqueController {
     private ResponseEntity<byte[]> exportarSaldoPorDeposito(Long produtoId, Long depositoId, ReportFormat formato) {
         List<SaldoEstoqueResponse> dados = service.saldoPorDeposito(produtoId, depositoId);
         Map<String, Object> parametros = new HashMap<>();
-        parametros.put("P_FILTRO", "Produto: " + (produtoId != null ? nomesService.nomeProduto(produtoId) : "Todos") + "   |   Depósito: " + filtroOuTodos(depositoId));
+        parametros.put("P_FILTRO", "Produto: " + (produtoId != null ? nomesService.nomeProduto(produtoId) : "Todos") + "   |   Depósito: " + (depositoId != null ? nomesService.nomeDeposito(depositoId) : "Todos"));
         parametros.put("P_DATA_GERACAO", dataGeracao());
         byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/saldo-estoque.jrxml", nomesService.saldos(dados), parametros, formato);
         return ReportHttpSupport.download(conteudo, formato, "saldo-estoque");
@@ -116,7 +116,7 @@ public class RelatorioEstoqueController {
         Map<String, Object> parametros = new HashMap<>();
         parametros.put("P_PRODUTO", nomesService.nomeProduto(produtoId));
         parametros.put("P_PERIODO", periodo(dataInicio, dataFim));
-        parametros.put("P_FILTRO", "Depósito: " + filtroOuTodos(depositoId));
+        parametros.put("P_FILTRO", "Depósito: " + (depositoId != null ? nomesService.nomeDeposito(depositoId) : "Todos"));
         parametros.put("P_DATA_GERACAO", dataGeracao());
         byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/ficha-movimentacao-produto.jrxml", dados, parametros, formato);
         return ReportHttpSupport.download(conteudo, formato, "ficha-movimentacao-produto");
@@ -126,10 +126,6 @@ public class RelatorioEstoqueController {
 
     private String periodo(LocalDate dataInicio, LocalDate dataFim) {
         return dataInicio.format(FORMATO_DATA_PERIODO) + " a " + dataFim.format(FORMATO_DATA_PERIODO);
-    }
-
-    private String filtroOuTodos(Long id) {
-        return id != null ? "#" + id : "Todos";
     }
 
     private String dataGeracao() {

@@ -9,7 +9,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import br.com.cactusdigital.erp.vendas.dto.TerminalPdvResponse;
 import java.time.LocalDate;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -40,8 +42,17 @@ public class VendaPdvController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
             @RequestParam(required = false) Long pdvCaixaId,
+            @RequestParam(required = false) String pdvDispositivoId,
             @PageableDefault(sort = "dataHoraVenda", direction = Sort.Direction.DESC) Pageable pageable) {
-        return PageResponse.of(service.listar(empresaId, dataInicio, dataFim, pdvCaixaId, pageable));
+        return PageResponse.of(service.listar(empresaId, dataInicio, dataFim, pdvCaixaId, pdvDispositivoId, pageable));
+    }
+
+    @Operation(summary = "Listar terminais do PDV", description = "Terminais distintos (dispositivo + terminal) que já enviaram venda da empresa, para alimentar os filtros")
+    @ApiResponse(responseCode = "200", description = "Terminais")
+    @GetMapping("/terminais")
+    @PreAuthorize("hasAuthority('VENDAS_CONSULTAR')")
+    public List<TerminalPdvResponse> listarTerminais(@RequestParam Long empresaId) {
+        return service.listarTerminais(empresaId);
     }
 
     @Operation(summary = "Buscar venda do PDV por id")

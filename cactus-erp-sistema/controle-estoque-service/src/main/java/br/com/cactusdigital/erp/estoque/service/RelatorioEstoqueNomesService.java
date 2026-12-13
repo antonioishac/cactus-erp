@@ -6,6 +6,7 @@ import br.com.cactusdigital.erp.common.report.NomeResolver;
 import br.com.cactusdigital.erp.common.report.ReportRows;
 import br.com.cactusdigital.erp.estoque.dto.CurvaAbcItemResponse;
 import br.com.cactusdigital.erp.estoque.dto.SaldoEstoqueResponse;
+import br.com.cactusdigital.erp.estoque.repository.DepositoRepository;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -21,8 +22,15 @@ import org.springframework.web.client.RestClient;
 public class RelatorioEstoqueNomesService {
 
     private final NomeLookup produtos;
+    private final NomeLookup depositos;
 
-    public RelatorioEstoqueNomesService(RestClient cadastroBaseRestClient) {
+    public RelatorioEstoqueNomesService(RestClient cadastroBaseRestClient, DepositoRepository depositoRepository) {
+        // depósito é dado local do estoque — sem HTTP
+        this.depositos = ids -> {
+            Map<Long, String> nomes = new java.util.HashMap<>();
+            depositoRepository.findAllById(ids).forEach(d -> nomes.put(d.getId(), d.getNome()));
+            return nomes;
+        };
         this.produtos = new NomeLookupRestClient(cadastroBaseRestClient, "/api/v1/produtos/nomes");
     }
 
@@ -41,5 +49,10 @@ public class RelatorioEstoqueNomesService {
     /** Nome de um único produto (cabeçalho da ficha de movimentação); "#id" se não resolver. */
     public String nomeProduto(Long produtoId) {
         return NomeResolver.nomeOuId(NomeResolver.resolver(produtos, List.of(produtoId)), produtoId);
+    }
+
+    /** Nome de um único depósito (cabeçalho); "#id" se não resolver. */
+    public String nomeDeposito(Long depositoId) {
+        return NomeResolver.nomeOuId(NomeResolver.resolver(depositos, List.of(depositoId)), depositoId);
     }
 }

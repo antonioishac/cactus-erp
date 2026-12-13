@@ -28,7 +28,13 @@ public enum ContabilidadeErrorCode implements ErrorCode {
     REGRA_CONTABILIZACAO_CONTAS_IGUAIS("A conta de débito e a de crédito da regra precisam ser diferentes", HttpStatus.UNPROCESSABLE_ENTITY),
     LANCAMENTO_ORIGEM_NAO_CONTABILIZADA("Não há lançamento contábil gerado por este evento/origem — nada a estornar", HttpStatus.UNPROCESSABLE_ENTITY),
     LANCAMENTO_ORIGEM_JA_ESTORNADA("Esta origem já foi contabilizada e estornada; não pode ser contabilizada de novo", HttpStatus.CONFLICT),
-    REGRA_CONTABILIZACAO_NAO_ENCONTRADA("Não há regra de contabilização ativa para este evento nesta empresa", HttpStatus.UNPROCESSABLE_ENTITY);
+    REGRA_CONTABILIZACAO_NAO_ENCONTRADA("Não há regra de contabilização ativa para este evento nesta empresa", HttpStatus.UNPROCESSABLE_ENTITY),
+    REGRA_CONTABILIZACAO_SEM_CONTAS("Informe o par conta de débito/crédito ou a lista de partidas da regra", HttpStatus.UNPROCESSABLE_ENTITY),
+    REGRA_CONTABILIZACAO_MODO_AMBIGUO("Use o par conta de débito/crédito OU a lista de partidas, não os dois ao mesmo tempo", HttpStatus.UNPROCESSABLE_ENTITY),
+    REGRA_PARTIDAS_SEM_DEBITO_OU_CREDITO("A regra precisa de pelo menos uma partida de débito e uma de crédito", HttpStatus.UNPROCESSABLE_ENTITY),
+    REGRA_RATEIO_PERCENTUAL_INVALIDO("Em cada grupo (tipo + base de valor) os percentuais de rateio precisam somar exatamente 100", HttpStatus.UNPROCESSABLE_ENTITY),
+    REGRA_PARTIDA_DOBRADA_DIVERGENTE("As partidas da regra não fecham: débitos e créditos precisam cobrir os mesmos componentes do valor", HttpStatus.UNPROCESSABLE_ENTITY),
+    EVENTO_COMPONENTES_INCONSISTENTES("Principal + juros + multa - desconto precisa ser igual ao valor do evento", HttpStatus.UNPROCESSABLE_ENTITY);
 
     private final String mensagemPadrao;
     private final HttpStatus httpStatusPadrao;

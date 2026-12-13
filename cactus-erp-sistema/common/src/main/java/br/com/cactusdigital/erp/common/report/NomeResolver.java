@@ -50,4 +50,12 @@ public final class NomeResolver {
         String nome = nomes.get(id);
         return nome != null && !nome.isBlank() ? nome : "#" + id;
     }
+
+    /** Nome de um único id (filtros de cabeçalho dos relatórios); "#id" se não resolver, {@code null} se o id for nulo. */
+    public static String nomeUnico(NomeLookup lookup, Long id) {
+        if (id == null) {
+            return null;
+        }
+        return nomeOuId(resolver(lookup, List.of(id)), id);
+    }
 }
