@@ -5,7 +5,9 @@ public enum EventoContabil {
     VENDA_FATURADA(OrigemLancamentoContabil.VENDA),
     COMPRA_RECEBIDA(OrigemLancamentoContabil.COMPRA),
     CONTA_RECEBER_BAIXADA(OrigemLancamentoContabil.FINANCEIRO),
-    CONTA_PAGAR_BAIXADA(OrigemLancamentoContabil.FINANCEIRO);
+    CONTA_PAGAR_BAIXADA(OrigemLancamentoContabil.FINANCEIRO),
+    /** Repasse de cartão/PIX recebido: principal = bruto, desconto = taxa de adquirência, valor = líquido recebido. */
+    RECEBIVEL_CARTAO_BAIXADO(OrigemLancamentoContabil.FINANCEIRO);
 
     private final OrigemLancamentoContabil origem;
 

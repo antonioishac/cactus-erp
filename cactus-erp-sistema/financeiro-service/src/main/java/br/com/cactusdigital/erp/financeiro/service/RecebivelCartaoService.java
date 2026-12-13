@@ -4,6 +4,7 @@ import br.com.cactusdigital.erp.financeiro.dto.BaixaRecebivelRequest;
 import br.com.cactusdigital.erp.financeiro.dto.ConciliacaoRecebivelRequest;
 import br.com.cactusdigital.erp.financeiro.dto.RecebivelCartaoResponse;
 import br.com.cactusdigital.erp.financeiro.entity.ModalidadeRecebivel;
+import br.com.cactusdigital.erp.financeiro.event.ContabilizacaoSolicitadaEvent;
 import br.com.cactusdigital.erp.financeiro.entity.OrigemMovimentoCaixa;
 import br.com.cactusdigital.erp.financeiro.entity.RecebivelCartao;
 import br.com.cactusdigital.erp.financeiro.entity.SituacaoRecebivel;
@@ -14,11 +15,13 @@ import br.com.cactusdigital.erp.financeiro.repository.RecebivelCartaoRepository;
 import br.com.cactusdigital.erp.financeiro.specification.RecebivelCartaoSpecifications;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
+import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +33,7 @@ public class RecebivelCartaoService {
     private final RecebivelCartaoRepository repository;
     private final RecebivelMapper mapper;
     private final MovimentoCaixaBancoService movimentoService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public Page<RecebivelCartaoResponse> listar(Long empresaId, SituacaoRecebivel situacao, ModalidadeRecebivel modalidade, String bandeira,
@@ -67,7 +71,24 @@ public class RecebivelCartaoService {
                     "Recebível " + salvo.getModalidade() + " " + salvo.getParcela() + "/" + salvo.getTotalParcelas()
                             + " (venda PDV " + salvo.getVendaRegistroId() + ")", null);
         }
+        publicarContabilizacao(salvo);
         return mapper.toResponse(salvo);
+    }
+
+    /**
+     * Contabilização do repasse (entregue só após o commit, nunca derruba a baixa): {@code valor} = líquido recebido,
+     * {@code principal} = bruto da parcela, {@code desconto} = taxa retida pela adquirência (bruto − recebido). Se o
+     * recebido superar o bruto, a diferença vai em {@code juros}. Uma regra com partidas por base pode lançar a taxa
+     * como despesa financeira e o restante contra "cartões a receber".
+     */
+    private void publicarContabilizacao(RecebivelCartao r) {
+        BigDecimal bruto = r.getValorBruto();
+        BigDecimal recebido = r.getValorRecebido();
+        BigDecimal diferenca = bruto.subtract(recebido);
+        BigDecimal desconto = diferenca.signum() > 0 ? diferenca : BigDecimal.ZERO;
+        BigDecimal juros = diferenca.signum() < 0 ? diferenca.negate() : BigDecimal.ZERO;
+        eventPublisher.publishEvent(new ContabilizacaoSolicitadaEvent(r.getEmpresaId(), "RECEBIVEL_CARTAO_BAIXADO", r.getId(),
+                recebido, r.getDataRecebimento(), "Recebível #" + r.getId(), bruto, juros, BigDecimal.ZERO, desconto));
     }
 
     @Transactional

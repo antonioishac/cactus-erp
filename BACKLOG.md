@@ -450,8 +450,17 @@ outros itens deste backlog.
             Verificado por teste unitário (Mockito, sem banco): parcelamento, centavos na última
             parcela, taxa HALF_UP, idempotência, estorno, payload antigo sem campos TEF.
             (V8/V10, `ddl-auto=validate`, Specifications, controllers e fluxo fila -> vendas ->
-            financeiro: validados ao vivo, ver acima.) Pendente: contabilização dos recebíveis (sem
-            evento/regra contábil), [baixa com `contaBancariaId` agora lança ENTRADA no saldo da conta
+            financeiro: validados ao vivo, ver acima.) **Contabilização feita (2026-12-13)**: evento
+            `RECEBIVEL_CARTAO_BAIXADO` (valor = líquido recebido, principal = bruto, desconto = taxa
+            de adquirência, juros = excesso); a regra por empresa é configurada na tela de regras
+            (ex.: D banco TOTAL / D despesa de taxa DESCONTO / C cartões a receber PRINCIPAL + C
+            receita JUROS e MULTA — a prova de partida dobrada exige crédito para todos os
+            componentes). Validado ao vivo: baixa de 100,00 com taxa 3% → D 97,00 + D 3,00 / C 100,00,
+            balanceado. **Sem regra ativa cadastrada o motor responde 422
+            `REGRA_CONTABILIZACAO_NAO_ENCONTRADA`; o hook do financeiro só loga o aviso e a baixa
+            segue normalmente** (o lançamento contábil não é gerado até a regra existir).
+            Estorno de recebível já recebido não estorna o lançamento contábil nem o movimento da
+            conta (depende de decisão de negócio). [baixa com `contaBancariaId` agora lança ENTRADA no saldo da conta
             (origem `RECEBIVEL_CARTAO`), validado ao vivo 2026-12-13: saldo 1000→1050, baixa repetida
             409 sem mexer no saldo],
             estorno de recebível já RECEBIDO apenas marca CANCELADO (sem tratar a devolução).

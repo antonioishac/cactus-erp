@@ -33,13 +33,14 @@ class RecebivelCartaoServiceTest {
     private final RecebivelCartaoRepository repository = mock(RecebivelCartaoRepository.class);
     private final RecebivelMapper mapper = mock(RecebivelMapper.class);
     private final MovimentoCaixaBancoService movimentoService = mock(MovimentoCaixaBancoService.class);
-    private final RecebivelCartaoService service = new RecebivelCartaoService(repository, mapper, movimentoService);
+    private final org.springframework.context.ApplicationEventPublisher publisher = mock(org.springframework.context.ApplicationEventPublisher.class);
+    private final RecebivelCartaoService service = new RecebivelCartaoService(repository, mapper, movimentoService, publisher);
 
     private final TaxaAdquirenciaRepository taxaRepository = mock(TaxaAdquirenciaRepository.class);
     private final TaxaAdquirenciaService taxaService = new TaxaAdquirenciaService(taxaRepository, mock(RecebivelMapper.class));
 
     private RecebivelCartao recebivel(SituacaoRecebivel situacao) {
-        RecebivelCartao r = RecebivelCartao.builder().empresaId(1L).valorLiquido(new BigDecimal("97.00")).situacao(situacao).build();
+        RecebivelCartao r = RecebivelCartao.builder().empresaId(1L).valorBruto(new BigDecimal("100.00")).valorLiquido(new BigDecimal("97.00")).situacao(situacao).build();
         when(repository.findById(5L)).thenReturn(Optional.of(r));
         when(repository.save(any())).thenAnswer(i -> i.getArgument(0));
         return r;
@@ -66,6 +67,35 @@ class RecebivelCartaoServiceTest {
         org.mockito.Mockito.verify(movimentoService).registrar(eq(3L), eq(TipoMovimentoCaixa.ENTRADA),
                 eq(OrigemMovimentoCaixa.RECEBIVEL_CARTAO), any(), eq(new BigDecimal("97.00")), eq(LocalDate.of(2026, 12, 31)),
                 any(), any());
+    }
+
+    @Test
+    void baixaPublicaEventoContabilComBrutoComoPrincipalETaxaComoDesconto() {
+        recebivel(SituacaoRecebivel.A_RECEBER);
+
+        service.baixar(5L, new BaixaRecebivelRequest(LocalDate.of(2026, 12, 31), null, null, null));
+
+        var captor = org.mockito.ArgumentCaptor.forClass(Object.class);
+        org.mockito.Mockito.verify(publisher).publishEvent(captor.capture());
+        var ev = (br.com.cactusdigital.erp.financeiro.event.ContabilizacaoSolicitadaEvent) captor.getValue();
+        assertThat(ev.evento()).isEqualTo("RECEBIVEL_CARTAO_BAIXADO");
+        assertThat(ev.valor()).isEqualByComparingTo("97.00");
+        assertThat(ev.principal()).isEqualByComparingTo("100.00");
+        assertThat(ev.desconto()).isEqualByComparingTo("3.00");
+        assertThat(ev.juros()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void baixaComValorMaiorQueOBrutoSeparaADiferencaEmJuros() {
+        recebivel(SituacaoRecebivel.A_RECEBER);
+
+        service.baixar(5L, new BaixaRecebivelRequest(LocalDate.of(2026, 12, 31), new BigDecimal("101.50"), null, null));
+
+        var captor = org.mockito.ArgumentCaptor.forClass(Object.class);
+        org.mockito.Mockito.verify(publisher).publishEvent(captor.capture());
+        var ev = (br.com.cactusdigital.erp.financeiro.event.ContabilizacaoSolicitadaEvent) captor.getValue();
+        assertThat(ev.juros()).isEqualByComparingTo("1.50");
+        assertThat(ev.desconto()).isEqualByComparingTo("0");
     }
 
     @Test

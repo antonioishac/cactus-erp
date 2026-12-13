@@ -21,7 +21,8 @@ public class ContabilizacaoEventListener {
     public void aoSolicitar(ContabilizacaoSolicitadaEvent event) {
         try {
             client.contabilizar(new ContabilizarEventoClientRequest(event.empresaId(), event.evento(), event.origemId(),
-                    event.valor(), event.dataLancamento(), event.numeroDocumento()));
+                    event.valor(), event.dataLancamento(), event.numeroDocumento(),
+                    event.principal(), event.juros(), event.multa(), event.desconto()));
         } catch (Exception ex) {
             log.warn("Falha inesperada ao contabilizar (evento={}, origemId={}): {}", event.evento(), event.origemId(), ex.toString());
         }

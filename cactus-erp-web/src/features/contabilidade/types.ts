@@ -163,12 +163,13 @@ export interface LancamentosFiltro {
 
 // --- Regras de Contabilização ---
 
-export type EventoContabil = 'VENDA_FATURADA' | 'COMPRA_RECEBIDA' | 'CONTA_RECEBER_BAIXADA' | 'CONTA_PAGAR_BAIXADA'
+export type EventoContabil = 'VENDA_FATURADA' | 'COMPRA_RECEBIDA' | 'CONTA_RECEBER_BAIXADA' | 'CONTA_PAGAR_BAIXADA' | 'RECEBIVEL_CARTAO_BAIXADO'
 export const EVENTO_CONTABIL_LABEL: Record<EventoContabil, string> = {
   VENDA_FATURADA: 'Venda faturada',
   COMPRA_RECEBIDA: 'Compra recebida',
   CONTA_RECEBER_BAIXADA: 'Conta a receber baixada',
   CONTA_PAGAR_BAIXADA: 'Conta a pagar baixada',
+  RECEBIVEL_CARTAO_BAIXADO: 'Recebível de cartão/PIX baixado',
 }
 
 /** Marcadores aceitos pelo backend em `historicoModelo`. */

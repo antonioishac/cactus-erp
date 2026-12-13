@@ -10,5 +10,14 @@ public record ContabilizarEventoClientRequest(
         Long origemId,
         BigDecimal valor,
         LocalDate dataLancamento,
-        String numeroDocumento) {
+        String numeroDocumento,
+        BigDecimal principal,
+        BigDecimal juros,
+        BigDecimal multa,
+        BigDecimal desconto) {
+
+    public ContabilizarEventoClientRequest(Long empresaId, String evento, Long origemId, BigDecimal valor,
+            LocalDate dataLancamento, String numeroDocumento) {
+        this(empresaId, evento, origemId, valor, dataLancamento, numeroDocumento, null, null, null, null);
+    }
 }
