@@ -1046,6 +1046,12 @@ outros itens deste backlog.
       do item contado a menos cai exatamente 3. Estoque: 7 testes de integração (ledger, transferência,
       inventário). Resta verificar baixa de kit.
 
+- [x] **BUG REAL corrigido (2026-12-13): renegociar o mesmo título em paralelo gerava parcelas em dobro.** 5
+      renegociações simultâneas de um título de R$100 → 5 aceitas (10 parcelas novas = R$500 a receber). Contas a
+      receber e a pagar agora travam o título (`buscarParaAtualizar`, `FOR UPDATE`) em baixa, estorno,
+      cancelamento e renegociação; teste: 1 renegociação aceita, 2 parcelas. A conta a pagar recebeu o mesmo
+      lock mas **não tem teste próprio** (só a conta a receber foi exercitada).
+
 ## Operacional / ambiente
 
 - [ ] **Variável de ambiente GLOBAL `DB_PASSWORD` derruba todo serviço do

@@ -211,7 +211,7 @@ public class ContaPagarService {
      * {@code SAIDA}, não {@code ENTRADA}). */
     @Transactional
     public ContaPagarResponse registrarBaixa(Long id, BaixaRequest request) {
-        ContaPagar conta = buscarEntidade(id);
+        ContaPagar conta = buscarEntidadeParaAtualizar(id);
         exigirTituloBaixavel(conta);
 
         LocalDate dataBaixa = request.dataBaixa() != null ? request.dataBaixa() : LocalDate.now();
@@ -247,7 +247,7 @@ public class ContaPagarService {
      * {@code ENTRADA} compensatória, não {@code SAIDA}). */
     @Transactional
     public ContaPagarResponse estornarBaixa(Long id, Long baixaId, EstornarBaixaRequest request) {
-        ContaPagar conta = buscarEntidade(id);
+        ContaPagar conta = buscarEntidadeParaAtualizar(id);
         BaixaContaPagar baixa = conta.getBaixas().stream()
                 .filter(b -> b.getId().equals(baixaId))
                 .findFirst()
@@ -276,7 +276,7 @@ public class ContaPagarService {
 
     @Transactional
     public ContaPagarResponse cancelar(Long id, CancelarTituloRequest request) {
-        ContaPagar conta = buscarEntidade(id);
+        ContaPagar conta = buscarEntidadeParaAtualizar(id);
         if (conta.getSituacao() == SituacaoTitulo.CANCELADA) {
             throw new ConflictException(FinanceiroErrorCode.TITULO_CANCELADO);
         }
@@ -295,7 +295,7 @@ public class ContaPagarService {
     /** Espelho de {@code ContaReceberService#renegociar} — ver Javadoc lá. */
     @Transactional
     public ContaPagarResponse renegociar(Long id, RenegociarTituloRequest request) {
-        ContaPagar original = buscarEntidade(id);
+        ContaPagar original = buscarEntidadeParaAtualizar(id);
         if (original.getSituacao() != SituacaoTitulo.ABERTA && original.getSituacao() != SituacaoTitulo.PARCIAL) {
             throw new ConflictException(FinanceiroErrorCode.TITULO_NAO_PODE_SER_RENEGOCIADO);
         }
@@ -414,6 +414,11 @@ public class ContaPagarService {
             }
             conta.setSituacao(novaSituacao);
         }
+    }
+
+    /** Como {@link #buscarEntidade}, com {@code FOR UPDATE} — para operações que mudam saldo/situação do título. */
+    ContaPagar buscarEntidadeParaAtualizar(Long id) {
+        return repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Conta a pagar", id));
     }
 
     ContaPagar buscarEntidade(Long id) {

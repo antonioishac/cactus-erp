@@ -196,7 +196,7 @@ public class ContaReceberService {
      * {@code MovimentoCaixaBanco} real ({@code ENTRADA}) na conta bancária informada. */
     @Transactional
     public ContaReceberResponse registrarBaixa(Long id, BaixaRequest request) {
-        ContaReceber conta = buscarEntidade(id);
+        ContaReceber conta = buscarEntidadeParaAtualizar(id);
         exigirTituloBaixavel(conta);
 
         LocalDate dataBaixa = request.dataBaixa() != null ? request.dataBaixa() : LocalDate.now();
@@ -238,7 +238,7 @@ public class ContaReceberService {
      */
     @Transactional
     public ContaReceberResponse estornarBaixa(Long id, Long baixaId, EstornarBaixaRequest request) {
-        ContaReceber conta = buscarEntidade(id);
+        ContaReceber conta = buscarEntidadeParaAtualizar(id);
         BaixaContaReceber baixa = conta.getBaixas().stream()
                 .filter(b -> b.getId().equals(baixaId))
                 .findFirst()
@@ -267,7 +267,7 @@ public class ContaReceberService {
 
     @Transactional
     public ContaReceberResponse cancelar(Long id, CancelarTituloRequest request) {
-        ContaReceber conta = buscarEntidade(id);
+        ContaReceber conta = buscarEntidadeParaAtualizar(id);
         if (conta.getSituacao() == SituacaoTitulo.CANCELADA) {
             throw new ConflictException(FinanceiroErrorCode.TITULO_CANCELADO);
         }
@@ -321,7 +321,7 @@ public class ContaReceberService {
      */
     @Transactional
     public ContaReceberResponse renegociar(Long id, RenegociarTituloRequest request) {
-        ContaReceber original = buscarEntidade(id);
+        ContaReceber original = buscarEntidadeParaAtualizar(id);
         if (original.getSituacao() != SituacaoTitulo.ABERTA && original.getSituacao() != SituacaoTitulo.PARCIAL) {
             throw new ConflictException(FinanceiroErrorCode.TITULO_NAO_PODE_SER_RENEGOCIADO);
         }
@@ -443,6 +443,11 @@ public class ContaReceberService {
             }
             conta.setSituacao(novaSituacao);
         }
+    }
+
+    /** Como {@link #buscarEntidade}, com {@code FOR UPDATE} — para operações que mudam saldo/situação do título. */
+    ContaReceber buscarEntidadeParaAtualizar(Long id) {
+        return repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Conta a receber", id));
     }
 
     ContaReceber buscarEntidade(Long id) {

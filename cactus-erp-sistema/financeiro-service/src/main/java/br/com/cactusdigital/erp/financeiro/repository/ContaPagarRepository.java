@@ -1,5 +1,8 @@
 package br.com.cactusdigital.erp.financeiro.repository;
 
+import java.util.Optional;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 import br.com.cactusdigital.erp.financeiro.entity.ContaPagar;
 import br.com.cactusdigital.erp.financeiro.entity.SituacaoTitulo;
 import java.time.LocalDate;
@@ -11,6 +14,12 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ContaPagarRepository extends JpaRepository<ContaPagar, Long> {
+
+    /** {@code FOR UPDATE}: serializa baixa/estorno/cancelamento/renegociação do mesmo título (chamadas simultâneas duplicavam o efeito financeiro). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM ContaPagar c WHERE c.id = :id")
+    Optional<ContaPagar> buscarParaAtualizar(@Param("id") Long id);
+
 
     Page<ContaPagar> findByEmpresaId(Long empresaId, Pageable pageable);
 

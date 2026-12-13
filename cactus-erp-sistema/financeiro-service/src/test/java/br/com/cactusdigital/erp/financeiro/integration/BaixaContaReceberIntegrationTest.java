@@ -118,6 +118,40 @@ class BaixaContaReceberIntegrationTest {
     }
 
     @Test
+    void renegociacoesSimultaneasDoMesmoTituloGeramUmaSoRenegociacao() throws Exception {
+        long[] b = base();
+        long titulo = novoTitulo(b[2], b[0], b[1], "100.00");
+        String corpo = "{\"motivo\":\"IT\",\"novasParcelas\":[{\"dataVencimento\":\"2027-01-10\",\"valor\":50.00},"
+                + "{\"dataVencimento\":\"2027-02-10\",\"valor\":50.00}]}";
+        int threads = 5;
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        CountDownLatch largada = new CountDownLatch(1);
+        List<Future<Integer>> respostas = new ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            respostas.add(pool.submit(() -> {
+                largada.await();
+                return mvc.perform(post("/api/v1/contas-receber/" + titulo + "/renegociar").with(admin())
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo)).andReturn().getResponse().getStatus();
+            }));
+        }
+        largada.countDown();
+        int aceitas = 0;
+        for (Future<Integer> r : respostas) {
+            int codigo = r.get();
+            if (codigo == 200) {
+                aceitas++;
+            } else {
+                assertThat(codigo).as("rejeição limpa").isIn(409, 422);
+            }
+        }
+        pool.shutdown();
+
+        assertThat(aceitas).as("renegociações aceitas").isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM conta_receber WHERE origem_tipo = 'RENEGOCIACAO' AND origem_id = ?",
+                Integer.class, titulo)).as("parcelas geradas").isEqualTo(2);
+    }
+
+    @Test
     void baixasSimultaneasDoValorTotalAceitamApenasUma() throws Exception {
         long[] b = base();
         long titulo = novoTitulo(b[2], b[0], b[1], "100.00");
