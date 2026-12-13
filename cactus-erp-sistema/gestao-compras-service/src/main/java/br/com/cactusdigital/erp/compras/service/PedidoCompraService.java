@@ -148,7 +148,7 @@ public class PedidoCompraService {
 
     @Transactional
     public PedidoCompraItemResponse adicionarItem(Long pedidoId, PedidoCompraItemRequest request) {
-        PedidoCompra pedido = buscarEntidade(pedidoId);
+        PedidoCompra pedido = buscarEntidadeParaAtualizar(pedidoId);
         exigirSituacao(pedido, SituacaoPedidoCompra.RASCUNHO, ComprasErrorCode.PEDIDO_ITEM_APENAS_EM_RASCUNHO);
 
         BigDecimal subtotalItem = request.quantidade().multiply(request.valorUnitario());
@@ -179,7 +179,7 @@ public class PedidoCompraService {
 
     @Transactional
     public void removerItem(Long pedidoId, Long itemId) {
-        PedidoCompra pedido = buscarEntidade(pedidoId);
+        PedidoCompra pedido = buscarEntidadeParaAtualizar(pedidoId);
         exigirSituacao(pedido, SituacaoPedidoCompra.RASCUNHO, ComprasErrorCode.PEDIDO_ITEM_APENAS_EM_RASCUNHO);
         PedidoCompraItem item = buscarItemEntidade(pedidoId, itemId);
         pedido.getItens().remove(item);
@@ -188,7 +188,7 @@ public class PedidoCompraService {
 
     @Transactional
     public PedidoCompraResponse enviar(Long id) {
-        PedidoCompra pedido = buscarEntidade(id);
+        PedidoCompra pedido = buscarEntidadeParaAtualizar(id);
         exigirSituacao(pedido, SituacaoPedidoCompra.RASCUNHO, ComprasErrorCode.PEDIDO_SITUACAO_INVALIDA);
         if (pedido.getItens().isEmpty()) {
             throw new BusinessException(ComprasErrorCode.PEDIDO_SEM_ITENS);
@@ -202,7 +202,7 @@ public class PedidoCompraService {
 
     @Transactional
     public PedidoCompraResponse aprovar(Long id, Long aprovadorId) {
-        PedidoCompra pedido = buscarEntidade(id);
+        PedidoCompra pedido = buscarEntidadeParaAtualizar(id);
         exigirSituacao(pedido, SituacaoPedidoCompra.AGUARDANDO_APROVACAO, ComprasErrorCode.PEDIDO_SITUACAO_INVALIDA);
         pedido.setAprovadorId(aprovadorId);
         pedido.setDataAprovacao(Instant.now());
@@ -212,7 +212,7 @@ public class PedidoCompraService {
 
     @Transactional
     public PedidoCompraResponse cancelar(Long id) {
-        PedidoCompra pedido = buscarEntidade(id);
+        PedidoCompra pedido = buscarEntidadeParaAtualizar(id);
         boolean jaRecebeuAlgo = pedido.getSituacao() == SituacaoPedidoCompra.PARCIALMENTE_RECEBIDO
                 || pedido.getSituacao() == SituacaoPedidoCompra.RECEBIDO_TOTAL;
         if (jaRecebeuAlgo || pedido.getSituacao() == SituacaoPedidoCompra.CANCELADO) {
