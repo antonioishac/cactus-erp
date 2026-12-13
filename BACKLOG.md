@@ -997,8 +997,8 @@ outros itens deste backlog.
 - [x] **Baixa de conta a receber sob concorrência verificada (2026-12-13)**: `BaixaContaReceberIntegrationTest`
       (Testcontainers) — 6 baixas simultâneas do valor total de um título de R$100: exatamente 1 aceita e 1
       linha gravada, estável em 3 execuções seguidas. Sem lock explícito no título (a proteção vem do lock
-      pessimista da conta bancária no ledger de caixa); **não testado**: baixas parciais simultâneas somando
-      mais que o saldo e a conta a pagar (mesmo desenho, não exercitada).
+      pessimista da conta bancária no ledger de caixa); baixas parciais simultâneas (6 × R$40 sobre R$100) também
+      nunca somam mais que o título. **Não testado**: a conta a pagar (mesmo desenho, não exercitada).
 
 ## Operacional / ambiente
 

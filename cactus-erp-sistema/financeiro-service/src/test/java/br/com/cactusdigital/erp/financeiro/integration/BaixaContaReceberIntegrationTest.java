@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -70,20 +71,15 @@ class BaixaContaReceberIntegrationTest {
         return Long.parseLong(m.group(1));
     }
 
-    @Test
-    void baixasSimultaneasDoValorTotalAceitamApenasUma() throws Exception {
-        long natureza = criar("/api/v1/naturezas-financeiras",
-                "{\"empresaId\":1,\"codigo\":\"REC\",\"descricao\":\"Receita\",\"tipo\":\"RECEITA\"}");
-        long tipoDoc = criar("/api/v1/tipos-documento-financeiro", "{\"codigo\":\"DUP\",\"descricao\":\"Duplicata\"}");
-        long conta = criar("/api/v1/contas-bancarias",
-                "{\"empresaId\":1,\"tipo\":\"CAIXA_INTERNO\",\"nome\":\"Caixa IT\",\"dataSaldoInicial\":\"2026-01-01\",\"saldoInicial\":0}");
-        long titulo = criar("/api/v1/contas-receber", """
+    private long novoTitulo(long conta, long natureza, long tipoDoc, String valor) throws Exception {
+        return criar("/api/v1/contas-receber", """
                 {"empresaId":1,"clienteId":1,"naturezaFinanceiraId":%d,"tipoDocumentoId":%d,"contaBancariaId":%d,
-                 "dataEmissao":"2026-12-01","dataVencimento":"2026-12-30","valorOriginal":100.00}
-                """.formatted(natureza, tipoDoc, conta));
+                 "dataEmissao":"2026-12-01","dataVencimento":"2026-12-30","valorOriginal":%s}
+                """.formatted(natureza, tipoDoc, conta, valor));
+    }
 
-        String baixa = "{\"valorBaixa\":100.00,\"contaBancariaId\":%d,\"dataBaixa\":\"2026-12-02\"}".formatted(conta);
-        int threads = 6;
+    private int baixarEmParalelo(long titulo, long conta, String valor, int threads) throws Exception {
+        String baixa = "{\"valorBaixa\":%s,\"contaBancariaId\":%d,\"dataBaixa\":\"2026-12-02\"}".formatted(valor, conta);
         ExecutorService pool = Executors.newFixedThreadPool(threads);
         CountDownLatch largada = new CountDownLatch(1);
         List<Future<Integer>> respostas = new ArrayList<>();
@@ -102,10 +98,40 @@ class BaixaContaReceberIntegrationTest {
             }
         }
         pool.shutdown();
+        return aceitas;
+    }
 
-        Integer baixas = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM baixa_conta_receber WHERE conta_receber_id = ? AND estornado = 0", Integer.class, titulo);
+    private long[] base() throws Exception {
+        long natureza = criar("/api/v1/naturezas-financeiras",
+                "{\"empresaId\":1,\"codigo\":\"R%d\",\"descricao\":\"Receita\",\"tipo\":\"RECEITA\"}".formatted(System.nanoTime() % 100000));
+        long tipoDoc = criar("/api/v1/tipos-documento-financeiro",
+                "{\"codigo\":\"D%d\",\"descricao\":\"Duplicata\"}".formatted(System.nanoTime() % 100000));
+        long conta = criar("/api/v1/contas-bancarias",
+                "{\"empresaId\":1,\"tipo\":\"CAIXA_INTERNO\",\"nome\":\"Caixa IT\",\"dataSaldoInicial\":\"2026-01-01\",\"saldoInicial\":0}");
+        return new long[] {natureza, tipoDoc, conta};
+    }
+
+    private BigDecimal totalBaixado(long titulo) {
+        return jdbc.queryForObject(
+                "SELECT COALESCE(SUM(valor_baixa), 0) FROM baixa_conta_receber WHERE conta_receber_id = ? AND estornado = 0",
+                BigDecimal.class, titulo);
+    }
+
+    @Test
+    void baixasSimultaneasDoValorTotalAceitamApenasUma() throws Exception {
+        long[] b = base();
+        long titulo = novoTitulo(b[2], b[0], b[1], "100.00");
+        int aceitas = baixarEmParalelo(titulo, b[2], "100.00", 6);
         assertThat(aceitas).as("baixas aceitas").isEqualTo(1);
-        assertThat(baixas).as("baixas gravadas").isEqualTo(1);
+        assertThat(totalBaixado(titulo)).isEqualByComparingTo("100.00");
+    }
+
+    @Test
+    void baixasParciaisSimultaneasNuncaSomamMaisQueOTitulo() throws Exception {
+        long[] b = base();
+        long titulo = novoTitulo(b[2], b[0], b[1], "100.00");
+        int aceitas = baixarEmParalelo(titulo, b[2], "40.00", 6);
+        assertThat(aceitas).as("baixas aceitas").isLessThanOrEqualTo(2);
+        assertThat(totalBaixado(titulo)).as("total baixado").isLessThanOrEqualTo(new BigDecimal("100.00"));
     }
 }
