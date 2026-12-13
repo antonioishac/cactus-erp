@@ -418,8 +418,21 @@ outros itens deste backlog.
       **Itens 5, 6 e 7 também feitos (2026-10-24)** — `VendaPdv` própria,
       pagamento fracionado e devolução (seção 13 do FASE6). Os 7 gaps estão
       fechados. Pendências novas que sobraram:
-      - [ ] Recebíveis de cartão/PIX das vendas do PDV: hoje só registrados na
-            venda. Exige cadastro de adquirente, taxa e prazo de repasse.
+      - [~] Recebíveis de cartão/PIX das vendas do PDV — implementado no backend (2026-12-13),
+            falta validar contra MySQL. `vendas-service` aceita `autorizacao/bandeira/parcelas/
+            tefTransacaoId` por pagamento (migration V8) e chama `financeiro-service`
+            (`POST /pdv/vendas/recebiveis` e `/estorno`): um recebível por parcela (crédito
+            30d×n, débito D+1, PIX D+0), taxa por empresa×bandeira×modalidade
+            (`/taxas-adquirencia`, default 0), idempotência (dispositivo, tefTransacaoId, parcela),
+            estorno no cancelamento da venda; consulta/baixa/conciliação em `/recebiveis-cartao`
+            (migration financeiro V10).
+            Verificado por teste unitário (Mockito, sem banco): parcelamento, centavos na última
+            parcela, taxa HALF_UP, idempotência, estorno, payload antigo sem campos TEF.
+            NÃO validado: migrations V8 (vendas) / V10 (financeiro) e `ddl-auto=validate` contra
+            MySQL, UNIQUE/Specifications em banco real, controllers/RBAC via HTTP, fluxo fila ->
+            vendas -> financeiro ponta a ponta. Pendente: contabilização dos recebíveis (sem
+            evento/regra contábil), baixa não lança movimento na conta bancária, tela no frontend,
+            estorno de recebível já RECEBIDO apenas marca CANCELADO (sem tratar a devolução).
       - [x] ~~Relatórios de vendas somarem `VendaPdv`~~ — feito (2026-10-25):
             "Vendas por período" e "Produtos mais vendidos" passam a juntar B2B +
             PDV, com filtro de canal (ver `FASE6_SINCRONIZACAO_PDV.md`, seção 14).
@@ -541,7 +554,7 @@ outros itens deste backlog.
       (sem migration necessária quando essa fase começar), só nunca usadas
       ainda (todo lançamento hoje nasce `MANUAL`). (2026-09-13, root
       `CLAUDE.md`, ANÁLISE: MÓDULO CONTÁBIL E FISCAL)
-      **Parcial em 2026-12-12**: motor pronto no `contabilidade-service` (migration V3, regras por empresa+evento, `POST /api/v1/contabilizacao/eventos` idempotente, 8 testes verdes; migration/endpoints sem teste de integração). **Múltiplas partidas/rateio feito em 2026-12-13**: migration V4 (`regra_contabilizacao_partida`: tipo, conta, centro de custo, `base_valor` TOTAL/PRINCIPAL/JUROS/MULTA/DESCONTO, `percentual`; par antigo vira opcional e regra sem filhas segue no modo antigo); `RateioPartidasCalculator` valida (grupo tipo+base soma 100%, partida dobrada provada por coeficientes) e rateia (centavos na última partida); `ContabilizarEventoRequest` ganhou `principal/juros/multa/desconto` opcionais; 6 novos ErrorCodes; estorno já inverte N partidas; 27 testes no módulo (migration V4 sem teste de integração). **Falta**: hooks de vendas/compras/financeiro chamando o endpoint; tela de regras do frontend ainda só edita o par débito/crédito (sem partidas).
+      **Parcial em 2026-12-12**: motor pronto no `contabilidade-service` (migration V3, regras por empresa+evento, `POST /api/v1/contabilizacao/eventos` idempotente, 8 testes verdes; migration/endpoints sem teste de integração). **Múltiplas partidas/rateio feito em 2026-12-13**: migration V4 (`regra_contabilizacao_partida`: tipo, conta, centro de custo, `base_valor` TOTAL/PRINCIPAL/JUROS/MULTA/DESCONTO, `percentual`; par antigo vira opcional e regra sem filhas segue no modo antigo); `RateioPartidasCalculator` valida (grupo tipo+base soma 100%, partida dobrada provada por coeficientes) e rateia (centavos na última partida); `ContabilizarEventoRequest` ganhou `principal/juros/multa/desconto` opcionais; 6 novos ErrorCodes; estorno já inverte N partidas; 27 testes no módulo (migration V4 sem teste de integração). **Atualização 2026-12-13**: hooks de vendas/compras/financeiro **feitos** (commit 205f2fd) e estorno idempotente feito (06b1f49); tela de regras com partidas/rateio **feita** (frontend); validado ao vivo contra MySQL (V4: regra com 6 partidas, rateio 54,01+36,00, partida dobrada, idempotência). **Falta**: hook de venda fica inerte enquanto `cancelar` só vale em RASCUNHO; sem teste de integração automatizado.
 - [x] ~~`mvn compile -am` falha no reactor inteiro~~ — reverificado em 2026-09-03
       (`mvn -q compile` na raiz do monorepo, 9 módulos incluindo o novo
       `vendas-service`): reactor inteiro compila limpo, exit 0. Já não
@@ -918,7 +931,7 @@ outros itens deste backlog.
       relatórios: (a) o serviço que gera o relatório busca os nomes em lote no
       dono do dado (ex: `cadastro-base-service`) na hora de gerar; ou (b) nome
       denormalizado no momento da gravação (como o BI já faz). (2026-10-01)
-      **Parcial em 2026-12-12 (abordagem a)**: `common.report.NomeResolver` + endpoints `GET /api/v1/{produtos,clientes,colaboradores,fornecedores}/nomes?ids=` (máx. 500) no cadastro-base; vendas, estoque e compras já exportam nomes (fallback `#id`). Sem teste de fluxo ponta a ponta com token. **Fechado em 2026-12-13**: financeiro (`pessoaNome` cliente/fornecedor no PDF/XLSX de títulos em aberto + `Empresa:` do cabeçalho de títulos e fluxo de caixa, via `RelatorioFinanceiroNomesService`/`CadastroNomesClientConfig`), OS e CRM (nome do cliente; OS também `Empresa:` e `Status:` no cabeçalho), vendas (`Vendedor:`/`Cliente:` do cabeçalho), estoque (`Depósito:`, lookup local), BI (`Empresa:`/depósito via cadastro-base e `GET /api/v1/depositos/nomes` do estoque), loja virtual (`Loja:`, lookup local). Novos endpoints: `GET /api/v1/empresas/nomes` (cadastro-base, `CADASTRO_EMPRESA_CONSULTAR`) e `GET /api/v1/depositos/nomes` (estoque, `ESTOQUE_CONSULTAR`); `seguranca-service` ganhou `CADASTRO_{CLIENTE,FORNECEDOR,EMPRESA}_CONSULTAR` pro client `financeiro-service`, `CADASTRO_EMPRESA_CONSULTAR` pra `os-service` e `business-intelligence-service` (autoridades calculadas na emissão do token; precisa reiniciar o seguranca-service). Fallback `#id` coberto por testes unitários em cada serviço. **Falta**: validação ponta a ponta com token real (nenhum serviço foi subido); cabeçalho do relatório de documentos do GED ainda mostra `Pasta: #id`/`Tipo: #id` (dado local do GED, resolver via repositório como no estoque); sem teste de controller dos novos `/nomes`.
+      **Parcial em 2026-12-12 (abordagem a)**: `common.report.NomeResolver` + endpoints `GET /api/v1/{produtos,clientes,colaboradores,fornecedores}/nomes?ids=` (máx. 500) no cadastro-base; vendas, estoque e compras já exportam nomes (fallback `#id`). Sem teste de fluxo ponta a ponta com token. **Fechado em 2026-12-13**: financeiro (`pessoaNome` cliente/fornecedor no PDF/XLSX de títulos em aberto + `Empresa:` do cabeçalho de títulos e fluxo de caixa, via `RelatorioFinanceiroNomesService`/`CadastroNomesClientConfig`), OS e CRM (nome do cliente; OS também `Empresa:` e `Status:` no cabeçalho), vendas (`Vendedor:`/`Cliente:` do cabeçalho), estoque (`Depósito:`, lookup local), BI (`Empresa:`/depósito via cadastro-base e `GET /api/v1/depositos/nomes` do estoque), loja virtual (`Loja:`, lookup local). Novos endpoints: `GET /api/v1/empresas/nomes` (cadastro-base, `CADASTRO_EMPRESA_CONSULTAR`) e `GET /api/v1/depositos/nomes` (estoque, `ESTOQUE_CONSULTAR`); `seguranca-service` ganhou `CADASTRO_{CLIENTE,FORNECEDOR,EMPRESA}_CONSULTAR` pro client `financeiro-service`, `CADASTRO_EMPRESA_CONSULTAR` pra `os-service` e `business-intelligence-service` (autoridades calculadas na emissão do token; precisa reiniciar o seguranca-service). Fallback `#id` coberto por testes unitários em cada serviço. **Validado ao vivo com token em 2026-12-13** (relatórios de OS e títulos em aberto sem `#id` além do identificador do título/venda, `/empresas/nomes`, `/depositos/nomes`). GED fechado em 2026-12-13: cabeçalho `Pasta:`/`Tipo:` do relatório de documentos resolve o nome via repositório local (`RelatorioDocumentoNomesService`, fallback `#id`, teste unitário); colunas da tabela já traziam nomes. **Falta**: sem teste de controller dos novos `/nomes`.
 
 ## Operacional / ambiente
 
