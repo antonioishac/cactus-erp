@@ -1016,10 +1016,10 @@ outros itens deste backlog.
 - [x] **Recebimento de compra sob concorrência verificado (2026-12-13)**: `RecebimentoCompraIntegrationTest`
       (Testcontainers; estoque/financeiro/contabilidade mockados) — 6 recebimentos simultâneos de 4 sobre um
       item de 10: o total recebido nunca passa de 10 e no máximo 2 são aceitos, estável em 3 execuções. Achado
-      residual (não corrigido): sem lock explícito no pedido/item, a proteção vem do **deadlock do InnoDB** —
-      as chamadas perdedoras recebem erro 500 (`CannotAcquireLockException`) em vez de um 409/422 limpo.
-      Não corrompe dado; se virar incômodo, travar o `PedidoCompra` com `FOR UPDATE` em `registrar` e
-      responder 422 `RECEBIMENTO_QUANTIDADE_EXCEDE_PEDIDO`.
+      residual **corrigido na sequência**: sem lock explícito, a proteção vinha só do deadlock do InnoDB
+      (perdedoras com 500). `RecebimentoCompraService.registrar` agora trava o pedido com `FOR UPDATE`
+      (`PedidoCompraRepository.buscarParaAtualizar`); o teste passou a exigir exatamente 2 aceitos e que as
+      demais recebam 409/422 (nunca 500).
 
 ## Operacional / ambiente
 

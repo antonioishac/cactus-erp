@@ -118,8 +118,12 @@ class RecebimentoCompraIntegrationTest {
         largada.countDown();
         int aceitos = 0;
         for (Future<Integer> r : respostas) {
-            if (r.get() == 201) {
+            int codigo = r.get();
+            if (codigo == 201) {
                 aceitos++;
+            } else {
+                // Perdedoras recebem erro de negócio limpo (excede o pedido / pedido já recebido), nunca 500 por deadlock.
+                assertThat(codigo).as("status de recebimento rejeitado").isIn(409, 422);
             }
         }
         pool.shutdown();
@@ -128,6 +132,6 @@ class RecebimentoCompraIntegrationTest {
                 "SELECT quantidade_recebida FROM pedido_compra_item WHERE id = ?", BigDecimal.class, ids[1]);
         // 10 unidades pedidas, recebimentos de 4: só cabem 2 (8); o terceiro excederia o pedido.
         assertThat(recebido).as("quantidade recebida do item").isLessThanOrEqualTo(new BigDecimal("10"));
-        assertThat(aceitos).as("recebimentos aceitos").isLessThanOrEqualTo(2);
+        assertThat(aceitos).as("recebimentos aceitos").isEqualTo(2);
     }
 }

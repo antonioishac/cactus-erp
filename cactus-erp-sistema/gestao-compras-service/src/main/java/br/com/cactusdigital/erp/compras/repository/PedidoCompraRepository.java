@@ -1,8 +1,13 @@
 package br.com.cactusdigital.erp.compras.repository;
 
+import org.springframework.data.jpa.repository.Lock;
+
+import jakarta.persistence.LockModeType;
+
 import br.com.cactusdigital.erp.compras.entity.PedidoCompra;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -10,6 +15,15 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface PedidoCompraRepository extends JpaRepository<PedidoCompra, Long> {
+
+    /**
+     * {@code SELECT ... FOR UPDATE} do pedido: serializa recebimentos simultâneos do mesmo pedido. Sem ele, a
+     * checagem "quantidade ≤ pendente" lia o mesmo valor nas duas chamadas e só o deadlock do InnoDB impedia
+     * receber a mais (com erro 500 para a perdedora).
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM PedidoCompra p WHERE p.id = :id")
+    Optional<PedidoCompra> buscarParaAtualizar(@Param("id") Long id);
 
     Page<PedidoCompra> findByFornecedorId(Long fornecedorId, Pageable pageable);
 

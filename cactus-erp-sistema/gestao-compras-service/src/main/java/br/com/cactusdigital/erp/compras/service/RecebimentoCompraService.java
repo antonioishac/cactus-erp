@@ -74,7 +74,7 @@ public class RecebimentoCompraService {
 
     @Transactional
     public RecebimentoCompraResponse registrar(RecebimentoCompraRequest request, Long usuarioId) {
-        PedidoCompra pedido = pedidoCompraService.buscarEntidade(request.pedidoId());
+        PedidoCompra pedido = pedidoCompraService.buscarEntidadeParaAtualizar(request.pedidoId());
         boolean situacaoValida = pedido.getSituacao() == SituacaoPedidoCompra.ENVIADO
                 || pedido.getSituacao() == SituacaoPedidoCompra.PARCIALMENTE_RECEBIDO;
         if (!situacaoValida) {

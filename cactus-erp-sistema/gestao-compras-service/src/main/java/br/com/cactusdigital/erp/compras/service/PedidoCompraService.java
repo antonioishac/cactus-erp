@@ -351,6 +351,11 @@ public class PedidoCompraService {
                 .orElseThrow(() -> NotFoundException.of("Item de pedido de compra", itemId));
     }
 
+    /** Como {@link #buscarEntidade}, mas com {@code FOR UPDATE} — para operações que alteram a quantidade recebida. */
+    PedidoCompra buscarEntidadeParaAtualizar(Long id) {
+        return repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Pedido de compra", id));
+    }
+
     PedidoCompra buscarEntidade(Long id) {
         return repository.findById(id).orElseThrow(() -> NotFoundException.of("Pedido de compra", id));
     }
