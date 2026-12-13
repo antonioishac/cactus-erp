@@ -433,9 +433,13 @@ outros itens deste backlog.
             403 ao enviar para outra loja) → RabbitMQ → vendas-service → financeiro: 5 recebíveis
             corretos, `tefTransacaoId` número→texto OK, reenvio do lote sem duplicar, cancelamento
             (`CANCELAMENTO_VENDA_PDV`) cancelou as 5 parcelas. Dados de teste removidos.
-            **Ainda não validado**: RBAC negativo (403) nos endpoints de recebíveis, concorrência no
-            UNIQUE, PDV real (telas JavaFX/simulador gravando as linhas — a venda foi semeada por
-            SQL), migration TEF no `cactus_pdv` real.
+            **RBAC e concorrência validados ao vivo (2026-12-13)**: OPERADOR (tem CONSULTAR/LANCAR)
+            lista e gera, mas recebe 403 ao criar taxa (GERENCIAR). 10 envios simultâneos da mesma
+            venda expuseram um bug real: o UNIQUE protegia o dinheiro (3 linhas), mas 9 chamadas
+            recebiam 409; corrigido em `PdvRecebivelController.gerar` (repete uma vez em nova
+            transação e responde idempotente) e revalidado: 0 erros, 3 parcelas.
+            **Ainda não validado**: PDV real (telas JavaFX/simulador gravando as linhas — a venda foi
+            semeada por SQL), migration TEF no `cactus_pdv` real.
             `vendas-service` aceita `autorizacao/bandeira/parcelas/
             tefTransacaoId` por pagamento (migration V8) e chama `financeiro-service`
             (`POST /pdv/vendas/recebiveis` e `/estorno`): um recebível por parcela (crédito

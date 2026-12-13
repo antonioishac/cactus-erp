@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -30,7 +31,13 @@ public class PdvRecebivelController {
     @PostMapping
     @PreAuthorize("hasAuthority('FINANCEIRO_LANCAR')")
     public RecebiveisVendaPdvResponse gerar(@Valid @RequestBody RecebiveisVendaPdvRequest request) {
-        return service.gerar(request);
+        try {
+            return service.gerar(request);
+        } catch (DataIntegrityViolationException concorrencia) {
+            // Duas entregas simultâneas da mesma venda: o UNIQUE do banco barrou a segunda (sem duplicar dinheiro).
+            // Repetir em nova transação enxerga as parcelas já gravadas e responde de forma idempotente.
+            return service.gerar(request);
+        }
     }
 
     @Operation(summary = "Estornar (cancelar) os recebíveis de uma venda do PDV cancelada",
