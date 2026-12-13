@@ -68,6 +68,30 @@ public class FinanceiroClient {
         }
     }
 
+    /** Gera os recebíveis de cartão/PIX de uma venda do PDV ({@code POST /pdv/vendas/recebiveis}, idempotente). Mesma política de erro do dinheiro. */
+    public void registrarRecebiveisVendaPdv(RecebiveisVendaPdvClientRequest request) {
+        try {
+            financeiroRestClient.post().uri("/api/v1/pdv/vendas/recebiveis").body(request).retrieve().toBodilessEntity();
+        } catch (org.springframework.web.client.HttpClientErrorException ex) {
+            throw new BusinessException(VendasErrorCode.FALHA_INTEGRACAO_FINANCEIRO,
+                    "Financeiro rejeitou os recebíveis da venda do PDV (registro #" + request.registroId() + "): " + ex.getMessage());
+        } catch (RestClientException ex) {
+            throw new IllegalStateException("Falha de comunicação ao gerar os recebíveis da venda do PDV no financeiro-service: " + ex.getMessage(), ex);
+        }
+    }
+
+    /** Cancela os recebíveis de uma venda do PDV cancelada ({@code POST /pdv/vendas/recebiveis/estorno}, idempotente). */
+    public void estornarRecebiveisVendaPdv(EstornoRecebiveisVendaPdvClientRequest request) {
+        try {
+            financeiroRestClient.post().uri("/api/v1/pdv/vendas/recebiveis/estorno").body(request).retrieve().toBodilessEntity();
+        } catch (org.springframework.web.client.HttpClientErrorException ex) {
+            throw new BusinessException(VendasErrorCode.FALHA_INTEGRACAO_FINANCEIRO,
+                    "Financeiro rejeitou o estorno dos recebíveis da venda do PDV (registro #" + request.vendaRegistroId() + "): " + ex.getMessage());
+        } catch (RestClientException ex) {
+            throw new IllegalStateException("Falha de comunicação ao estornar os recebíveis da venda do PDV no financeiro-service: " + ex.getMessage(), ex);
+        }
+    }
+
     public void gerarContasReceber(GerarContasReceberClientRequest request) {
         try {
             financeiroRestClient.post()

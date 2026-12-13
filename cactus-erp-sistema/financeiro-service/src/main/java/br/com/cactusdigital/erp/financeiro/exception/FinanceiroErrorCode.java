@@ -45,7 +45,16 @@ public enum FinanceiroErrorCode implements ErrorCode {
     // EDI Bancário (2026-09-07)
     ARQUIVO_CNAB240_INVALIDO("Arquivo não é um retorno CNAB240 válido ou não contém nenhum par de segmentos T+U reconhecível", HttpStatus.UNPROCESSABLE_ENTITY),
     TITULO_NAO_APTO_PARA_REMESSA("Só título ABERTO ou PARCIAL pode ser incluído numa remessa de cobrança", HttpStatus.CONFLICT),
-    CONFIGURACAO_COBRANCA_INCOMPATIVEL_COM_LAYOUT("Configuração de cobrança da conta bancária (carteira/convênio/código do cedente) não cabe nas posições do layout CNAB240 usado — confira o tamanho de cada código configurado", HttpStatus.UNPROCESSABLE_ENTITY);
+    CONFIGURACAO_COBRANCA_INCOMPATIVEL_COM_LAYOUT("Configuração de cobrança da conta bancária (carteira/convênio/código do cedente) não cabe nas posições do layout CNAB240 usado — confira o tamanho de cada código configurado", HttpStatus.UNPROCESSABLE_ENTITY),
+
+    // Recebíveis de cartão/PIX do PDV (2026-12-13)
+    RECEBIVEL_JA_RECEBIDO("Este recebível já foi baixado", HttpStatus.CONFLICT),
+    RECEBIVEL_CANCELADO("Este recebível está cancelado (venda do PDV cancelada)", HttpStatus.CONFLICT),
+    RECEBIVEL_NAO_RECEBIDO_PARA_CONCILIAR("Só é possível conciliar um recebível já recebido", HttpStatus.CONFLICT),
+    RECEBIVEL_JA_CONCILIADO("Este recebível já está conciliado", HttpStatus.CONFLICT),
+    RECEBIVEL_FORMA_PAGAMENTO_INVALIDA("Forma de pagamento não gera recebível de cartão/PIX", HttpStatus.UNPROCESSABLE_ENTITY),
+    RECEBIVEL_PARCELAMENTO_INVALIDO("Parcelamento inválido para o valor informado", HttpStatus.UNPROCESSABLE_ENTITY),
+    TAXA_ADQUIRENCIA_DUPLICADA("Já existe taxa de adquirência para esta empresa, bandeira e modalidade", HttpStatus.CONFLICT);
 
     private final String mensagemPadrao;
     private final HttpStatus httpStatusPadrao;

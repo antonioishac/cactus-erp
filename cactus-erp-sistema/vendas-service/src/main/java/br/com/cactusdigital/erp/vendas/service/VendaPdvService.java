@@ -4,6 +4,9 @@ import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport;
 import br.com.cactusdigital.erp.vendas.client.FinanceiroClient;
+import br.com.cactusdigital.erp.vendas.client.EstornoRecebiveisVendaPdvClientRequest;
+import br.com.cactusdigital.erp.vendas.client.RecebiveisVendaPdvClientRequest;
+import br.com.cactusdigital.erp.vendas.client.RecebivelPdvPagamentoClientRequest;
 import br.com.cactusdigital.erp.vendas.client.VendaPdvDinheiroClientRequest;
 import br.com.cactusdigital.erp.vendas.dto.TerminalPdvResponse;
 import br.com.cactusdigital.erp.vendas.dto.VendaPdvResponse;
@@ -22,6 +25,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -43,8 +47,8 @@ import tools.jackson.databind.JsonNode;
  *   financeiro-service. É exatamente o que o PDV soma como "esperado" de dinheiro na conferência (fundo +
  *   suprimentos + vendas em dinheiro − sangrias − troco), então o saldo do terminal no ERP bate com a gaveta.</li>
  *   <li><b>Cartão/PIX/outros:</b> ficam registrados nos pagamentos da venda (base de BI e conciliação), mas
- *   ainda não viram título a receber da operadora: isso exige cadastro de adquirente, taxa e prazo de
- *   repasse, que não existe — gerar prazo/taxa "no chute" seria pior que não gerar.</li>
+ *   viram <b>recebíveis</b> no financeiro-service (um por parcela, com taxa de adquirência
+ *   configurável por empresa × bandeira × modalidade; sem configuração, taxa 0 e prazo padrão).</li>
  *   <li><b>Fiado (tPag 05):</b> nada aqui — a dívida já chega pelo {@code FIADO_LANCAMENTO} tipo C.</li>
  * </ul>
  *
@@ -170,6 +174,10 @@ public class VendaPdvService {
                         .nsu(texto(p, "nsu"))
                         .rede(texto(p, "rede"))
                         .cartaoDebitoCredito(texto(p, "cartaoDebitoCredito"))
+                        .autorizacao(texto(p, "autorizacao"))
+                        .bandeira(texto(p, "bandeira"))
+                        .parcelas(inteiro(p, "parcelas"))
+                        .tefTransacaoId(texto(p, "tefTransacaoId"))
                         .estornado(p.has("estornado") && p.get("estornado").asBoolean())
                         .build());
             }
@@ -187,7 +195,32 @@ public class VendaPdvService {
                     LocalDateTime.ofInstant(venda.getDataHoraVenda(), ZoneId.of(fusoHorario)).toLocalDate(),
                     "venda " + venda.getIdOrigem()));
         }
+        registrarRecebiveis(venda, registroId);
         return true;
+    }
+
+    /**
+     * Cartão/PIX viram recebíveis no financeiro-service (um por parcela). Só vendas FECHADAS; a idempotência é do
+     * financeiro (dispositivo + tefTransacaoId + parcela), então o retry da fila não duplica.
+     */
+    private void registrarRecebiveis(VendaPdv venda, Long registroId) {
+        if (venda.getSituacao() != SituacaoVendaPdv.FECHADA) {
+            return;
+        }
+        List<RecebivelPdvPagamentoClientRequest> pagamentos = new ArrayList<>();
+        int indice = 0;
+        for (VendaPdvPagamento p : venda.getPagamentos()) {
+            indice++;
+            if (!p.isEstornado() && RecebivelPdvPagamentoClientRequest.geraRecebivel(p.getCodigoPagamentoNfce())) {
+                pagamentos.add(RecebivelPdvPagamentoClientRequest.de(p, indice));
+            }
+        }
+        if (pagamentos.isEmpty()) {
+            return;
+        }
+        financeiroClient.registrarRecebiveisVendaPdv(new RecebiveisVendaPdvClientRequest(registroId, venda.getEmpresaId(),
+                venda.getPdvDispositivoId(), LocalDateTime.ofInstant(venda.getDataHoraVenda(), ZoneId.of(fusoHorario)).toLocalDate(),
+                venda.getIdOrigem(), pagamentos));
     }
 
     /**
@@ -277,6 +310,8 @@ public class VendaPdvService {
                     LocalDateTime.ofInstant(dataHoraCancelamento, ZoneId.of(fusoHorario)).toLocalDate(),
                     "venda " + venda.getIdOrigem()));
         }
+        financeiroClient.estornarRecebiveisVendaPdv(new EstornoRecebiveisVendaPdvClientRequest(
+                venda.getRegistroSincronizacaoId(), registroId, empresaId, venda.getPdvDispositivoId()));
         return true;
     }
 

@@ -11,5 +11,9 @@ public record VendaPdvPagamentoResponse(
         String nsu,
         String rede,
         String cartaoDebitoCredito,
+        String autorizacao,
+        String bandeira,
+        Integer parcelas,
+        String tefTransacaoId,
         boolean estornado) {
 }

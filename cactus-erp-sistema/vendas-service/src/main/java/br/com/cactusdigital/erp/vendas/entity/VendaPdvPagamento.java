@@ -37,6 +37,9 @@ import lombok.experimental.SuperBuilder;
 public class VendaPdvPagamento extends BaseEntity {
 
     public static final String TPAG_DINHEIRO = "01";
+    public static final String TPAG_CREDITO = "03";
+    public static final String TPAG_DEBITO = "04";
+    public static final String TPAG_PIX = "17";
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "venda_pdv_id", nullable = false)
@@ -62,6 +65,19 @@ public class VendaPdvPagamento extends BaseEntity {
 
     @Column(name = "cartao_debito_credito", length = 1)
     private String cartaoDebitoCredito;
+
+    @Column(name = "autorizacao", length = 20)
+    private String autorizacao;
+
+    @Column(name = "bandeira", length = 30)
+    private String bandeira;
+
+    @Column(name = "parcelas")
+    private Integer parcelas;
+
+    /** Id da transação TEF no banco local do PDV (só é único por dispositivo). */
+    @Column(name = "tef_transacao_id", length = 30)
+    private String tefTransacaoId;
 
     @Builder.Default
     @Column(name = "estornado", nullable = false)

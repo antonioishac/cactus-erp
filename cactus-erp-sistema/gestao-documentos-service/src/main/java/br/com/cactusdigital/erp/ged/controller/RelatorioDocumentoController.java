@@ -5,6 +5,7 @@ import br.com.cactusdigital.erp.common.report.ReportEngine;
 import br.com.cactusdigital.erp.common.report.ReportFormat;
 import br.com.cactusdigital.erp.common.report.ReportHttpSupport;
 import br.com.cactusdigital.erp.ged.dto.DocumentoResponse;
+import br.com.cactusdigital.erp.ged.service.RelatorioDocumentoNomesService;
 import br.com.cactusdigital.erp.ged.service.RelatorioDocumentoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -37,6 +38,7 @@ public class RelatorioDocumentoController {
 
     private final RelatorioDocumentoService service;
     private final ReportEngine reportEngine;
+    private final RelatorioDocumentoNomesService nomes;
 
     @Operation(summary = "Documentos por pasta/tipo", description = "Filtro opcional por pasta, tipo de documento e situação")
     @ApiResponse(responseCode = "200", description = "Documentos encontrados")
@@ -71,15 +73,12 @@ public class RelatorioDocumentoController {
     private ResponseEntity<byte[]> exportarDocumentos(Long pastaId, Long tipoDocumentoId, Situacao situacao, ReportFormat formato) {
         List<DocumentoResponse> dados = service.documentos(pastaId, tipoDocumentoId, situacao);
         Map<String, Object> parametros = new HashMap<>();
-        parametros.put("P_FILTRO", "Pasta: " + filtroOuTodos(pastaId) + "   |   Tipo: " + filtroOuTodos(tipoDocumentoId)
+        parametros.put("P_FILTRO", "Pasta: " + (pastaId != null ? nomes.nomePasta(pastaId) : "Todos")
+                + "   |   Tipo: " + (tipoDocumentoId != null ? nomes.nomeTipo(tipoDocumentoId) : "Todos")
                 + "   |   Situação: " + (situacao != null ? situacao.name() : "Todas"));
         parametros.put("P_DATA_GERACAO", dataGeracao());
         byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/documentos-cadastro.jrxml", dados, parametros, formato);
         return ReportHttpSupport.download(conteudo, formato, "documentos-cadastro");
-    }
-
-    private String filtroOuTodos(Long id) {
-        return id != null ? "#" + id : "Todos";
     }
 
     private String dataGeracao() {
