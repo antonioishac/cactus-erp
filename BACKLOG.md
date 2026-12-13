@@ -994,6 +994,12 @@ outros itens deste backlog.
       financeiro) e o 5º teste (8 primeiras entradas de 2 → todas 201, saldo 16) passa. Saldos por lote ficam
       cobertos porque o lock do saldo pai é mantido até o fim da transação.
 
+- [x] **Baixa de conta a receber sob concorrência verificada (2026-12-13)**: `BaixaContaReceberIntegrationTest`
+      (Testcontainers) — 6 baixas simultâneas do valor total de um título de R$100: exatamente 1 aceita e 1
+      linha gravada, estável em 3 execuções seguidas. Sem lock explícito no título (a proteção vem do lock
+      pessimista da conta bancária no ledger de caixa); **não testado**: baixas parciais simultâneas somando
+      mais que o saldo e a conta a pagar (mesmo desenho, não exercitada).
+
 ## Operacional / ambiente
 
 - [ ] **Variável de ambiente GLOBAL `DB_PASSWORD` derruba todo serviço do
