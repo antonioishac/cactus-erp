@@ -200,6 +200,48 @@ class ContaClienteIntegrationTest {
     }
 
     @Test
+    void soAvaliaQuemRecebeuEUmaVez() throws Exception {
+        long pedido = jdbc.queryForObject("SELECT MAX(id) FROM pedido", Long.class);
+        long lojaId = jdbc.queryForObject("SELECT loja_id FROM pedido WHERE id = ?", Long.class, pedido);
+        jdbc.update("INSERT INTO categoria_loja (loja_id, nome, data_criacao, data_atualizacao) VALUES (?, 'C', NOW(6), NOW(6))", lojaId);
+        jdbc.update("INSERT INTO produto_loja (loja_id, categoria_loja_id, nome, data_criacao, data_atualizacao) VALUES (?, ?, 'P', NOW(6), NOW(6))",
+                lojaId, jdbc.queryForObject("SELECT MAX(id) FROM categoria_loja", Long.class));
+        long produto = jdbc.queryForObject("SELECT MAX(id) FROM produto_loja", Long.class);
+        jdbc.update("""
+                INSERT INTO variante_produto_loja (produto_loja_id, sku, preco_venda, estoque_quantidade, ncm, data_criacao, data_atualizacao)
+                VALUES (?, ?, 10, 4, '61091000', NOW(6), NOW(6))
+                """, produto, "av" + sub);
+        jdbc.update("""
+                INSERT INTO item_pedido (pedido_id, variante_produto_loja_id, sku_snapshot, nome_snapshot, quantidade, preco_unitario,
+                                         valor_total, data_criacao, data_atualizacao)
+                VALUES (?, ?, 'S', 'Camiseta', 1, 10, 10, NOW(6), NOW(6))
+                """, pedido, jdbc.queryForObject("SELECT MAX(id) FROM variante_produto_loja", Long.class));
+        String sessao = entrar();
+        String corpo = "{\"produtoId\":" + produto + ",\"nota\":4,\"comentario\":\"Boa\"}";
+        var avaliar = post("/api/v1/vitrine/{s}/meus-pedidos/{p}/avaliacoes", sub, pedido)
+                .header("X-Sessao-Cliente", sessao).contentType(MediaType.APPLICATION_JSON).content(corpo);
+
+        mvc.perform(avaliar).andExpect(status().isUnprocessableContent()); // ainda não entregue
+        jdbc.update("UPDATE pedido SET situacao = 'ENTREGUE' WHERE id = ?", pedido);
+        mvc.perform(avaliar).andExpect(status().isCreated());
+        mvc.perform(avaliar).andExpect(status().isUnprocessableContent());
+
+        mvc.perform(get("/api/v1/vitrine/{s}/produtos/{p}", sub, produto))
+                .andExpect(jsonPath("$.notaMedia", is(4.0))).andExpect(jsonPath("$.totalAvaliacoes", is(1)));
+        mvc.perform(get("/api/v1/vitrine/{s}/produtos/{p}/avaliacoes", sub, produto))
+                .andExpect(jsonPath("$.conteudo[0].comentario", is("Boa")));
+
+        long avaliacao = jdbc.queryForObject("SELECT MAX(id) FROM avaliacao_produto", Long.class);
+        var moderar = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/avaliacoes/{a}", avaliacao)
+                .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt()
+                        .jwt(j -> j.claim("lojaId", lojaId))
+                        .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("LOJA_GERENCIAR")))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"oculta\":true}");
+        mvc.perform(moderar).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/vitrine/{s}/produtos/{p}", sub, produto)).andExpect(jsonPath("$.totalAvaliacoes", is(0)));
+    }
+
+    @Test
     void foraDoPrazoDeEntregaNaoDevolve() throws Exception {
         long pedido = jdbc.queryForObject("SELECT MAX(id) FROM pedido", Long.class);
         jdbc.update("UPDATE pedido SET situacao = 'ENTREGUE', data_entrega = NOW(6) - INTERVAL 8 DAY WHERE id = ?", pedido);

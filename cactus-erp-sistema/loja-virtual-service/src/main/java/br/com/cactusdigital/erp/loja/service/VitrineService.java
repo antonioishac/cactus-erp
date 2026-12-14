@@ -44,6 +44,7 @@ public class VitrineService {
     private final ImagemProdutoLojaRepository imagemRepository;
     private final ImagemProdutoService imagemService;
     private final LogoLojaService logoService;
+    private final br.com.cactusdigital.erp.loja.repository.AvaliacaoProdutoRepository avaliacaoRepository;
 
     @Transactional(readOnly = true)
     public LojaVitrineResponse loja(String subdominio) {
@@ -68,16 +69,18 @@ public class VitrineService {
         Page<ProdutoLoja> pagina = produtoRepository.buscarParaVitrine(loja.getId(), Situacao.ATIVO, categoriaId, nomeLike, pageable);
         // Uma consulta só para as imagens da página inteira.
         Map<Long, List<Long>> imagens = imagensDe(pagina.getContent().stream().map(ProdutoLoja::getId).toList());
+        var notas = notasDe(pagina.getContent().stream().map(ProdutoLoja::getId).toList());
         return PaginatedFetchSupport.comColecoesCarregadas(
                 pagina, ProdutoLoja::getId, produtoRepository::buscarComVariantes,
-                p -> paraVitrine(p, imagens.getOrDefault(p.getId(), List.of())));
+                p -> paraVitrine(p, imagens.getOrDefault(p.getId(), List.of()), notas.get(p.getId())));
     }
 
     @Transactional(readOnly = true)
     public ProdutoVitrineResponse produto(String subdominio, Long produtoId) {
         Loja loja = buscarLoja(subdominio);
         return produtoRepository.findByIdAndLojaIdAndSituacao(produtoId, loja.getId(), Situacao.ATIVO)
-                .map(p -> paraVitrine(p, imagensDe(List.of(p.getId())).getOrDefault(p.getId(), List.of())))
+                .map(p -> paraVitrine(p, imagensDe(List.of(p.getId())).getOrDefault(p.getId(), List.of()),
+                        notasDe(List.of(p.getId())).get(p.getId())))
                 .orElseThrow(() -> NotFoundException.of("Produto da loja", produtoId));
     }
 
@@ -107,6 +110,14 @@ public class VitrineService {
                         Collectors.mapping(ImagemProdutoLoja::getId, Collectors.toList())));
     }
 
+    private Map<Long, br.com.cactusdigital.erp.loja.repository.AvaliacaoProdutoRepository.Resumo> notasDe(List<Long> produtoIds) {
+        if (produtoIds.isEmpty()) {
+            return Map.of();
+        }
+        return avaliacaoRepository.resumir(produtoIds).stream()
+                .collect(Collectors.toMap(r -> r.produtoId(), r -> r));
+    }
+
     private Loja buscarLoja(String subdominio) {
         return lojaRepository
                 .findBySubdominioAndSituacaoAndSituacaoAssinatura(
@@ -114,7 +125,8 @@ public class VitrineService {
                 .orElseThrow(() -> NotFoundException.of("Loja", subdominio));
     }
 
-    private ProdutoVitrineResponse paraVitrine(ProdutoLoja produto, List<Long> imagens) {
+    private ProdutoVitrineResponse paraVitrine(
+            ProdutoLoja produto, List<Long> imagens, br.com.cactusdigital.erp.loja.repository.AvaliacaoProdutoRepository.Resumo nota) {
         List<VarianteVitrineResponse> variantes = produto.getVariantes().stream()
                 .filter(v -> v.getSituacao() == Situacao.ATIVO)
                 .map(this::paraVitrine)
@@ -126,7 +138,8 @@ public class VitrineService {
                 produto.getId(),
                 produto.getCategoriaLoja().getId(), produto.getCategoriaLoja().getNome(),
                 produto.getNome(), produto.getDescricao(), produto.getMarca(),
-                aPartirDe, variantes.stream().anyMatch(VarianteVitrineResponse::disponivel), variantes, imagens);
+                aPartirDe, variantes.stream().anyMatch(VarianteVitrineResponse::disponivel), variantes, imagens,
+                nota == null ? null : nota.media(), nota == null ? 0 : nota.total());
     }
 
     private VarianteVitrineResponse paraVitrine(VarianteProdutoLoja v) {

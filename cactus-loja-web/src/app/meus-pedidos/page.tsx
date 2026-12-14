@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { pedirDevolucao, sair } from "@/lib/acoes";
+import { avaliar, pedirDevolucao, sair } from "@/lib/acoes";
 import { moeda } from "@/lib/api";
 import { COOKIE_CONTA, ErroApi, chamar, lerCookie } from "@/lib/carrinho";
 import { subdominio } from "@/lib/loja-do-host";
@@ -13,7 +13,7 @@ interface MeuPedido {
   valorTotal: number;
   transportadora: string | null;
   codigoRastreio: string | null;
-  itens: { nome: string; quantidade: number; valorTotal: number }[];
+  itens: { nome: string; quantidade: number; valorTotal: number; produtoId: number | null; podeAvaliar: boolean }[];
   podeDevolver: boolean;
   devolucao: string | null;
   devolucaoResposta: string | null;
@@ -80,6 +80,30 @@ export default async function MeusPedidosPage({ searchParams }: Props) {
             </span>
             <span>{SITUACAO[p.situacao] ?? p.situacao}</span>
             <span className="preco">{moeda(p.valorTotal)}</span>
+            {p.itens
+              .filter((i, indice) => i.podeAvaliar && p.itens.findIndex((x) => x.produtoId === i.produtoId) === indice)
+              .map((i) => (
+                <details key={i.produtoId} className="devolver">
+                  <summary>Avaliar {i.nome}</summary>
+                  <form action={avaliar} className="formulario">
+                    <input type="hidden" name="pedidoId" value={p.id} />
+                    <input type="hidden" name="produtoId" value={i.produtoId!} />
+                    <label>
+                      Nota
+                      <select name="nota" defaultValue="5">
+                        {[5, 4, 3, 2, 1].map((n) => (
+                          <option key={n} value={n}>{"★".repeat(n)}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Comentário (opcional; aparece na loja com o seu primeiro nome)
+                      <textarea name="comentario" maxLength={500} rows={3} />
+                    </label>
+                    <button type="submit">Publicar avaliação</button>
+                  </form>
+                </details>
+              ))}
             {p.podeDevolver && (
               <details className="devolver">
                 <summary>Devolver pedido</summary>

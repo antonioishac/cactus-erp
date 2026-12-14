@@ -63,6 +63,16 @@ public class ContaClienteController {
         return ResponseEntity.accepted().build();
     }
 
+    @Operation(summary = "Avaliar um produto de um pedido entregue")
+    @PostMapping("/meus-pedidos/{pedidoId}/avaliacoes")
+    public ResponseEntity<Void> avaliar(
+            @PathVariable String subdominio, @PathVariable Long pedidoId,
+            @RequestHeader(value = SESSAO, required = false) String sessao,
+            @Valid @RequestBody br.com.cactusdigital.erp.loja.dto.AvaliarRequest request) {
+        service.avaliar(subdominio, sessao, pedidoId, request);
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED).build();
+    }
+
     @Operation(summary = "Encerrar a sessão")
     @PostMapping("/sair")
     public ResponseEntity<Void> sair(@PathVariable String subdominio, @RequestHeader(value = SESSAO, required = false) String sessao) {

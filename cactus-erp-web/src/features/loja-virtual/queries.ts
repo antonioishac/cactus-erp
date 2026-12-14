@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Situacao } from '@shared/domain/situacao'
 import {
   alterarSituacaoCupom,
+  listarAvaliacoes,
+  moderarAvaliacao,
   buscarSituacaoErp,
   sincronizarErp,
   vincularClienteErp,
@@ -63,6 +65,7 @@ import type {
   CategoriaLojaRequest,
   CupomRequest,
   EnvioPedidoRequest,
+  ModerarAvaliacaoRequest,
   SituacaoDevolucao,
   LojaRequest,
   PedidosFiltro,
@@ -492,6 +495,24 @@ export function useVincularProdutoErp() {
     mutationFn: (v: { varianteId: number; produtoErpId?: number }) =>
       vincularProdutoErp(v.varianteId, { produtoErpId: v.produtoErpId }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY_PRODUTOS }),
+  })
+}
+
+// --- Avaliações ---
+
+export function useAvaliacoes(lojaId: number | undefined, pagina: number, tamanho = 10) {
+  return useQuery({
+    queryKey: ['avaliacoes-loja', lojaId, pagina, tamanho],
+    queryFn: () => listarAvaliacoes(lojaId, pagina, tamanho),
+    placeholderData: (dadosAnteriores) => dadosAnteriores,
+  })
+}
+
+export function useModerarAvaliacao() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...request }: { id: number } & ModerarAvaliacaoRequest) => moderarAvaliacao(id, request),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['avaliacoes-loja'] }),
   })
 }
 

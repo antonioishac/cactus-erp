@@ -19,6 +19,7 @@ public record MeuPedidoResponse(
         SituacaoDevolucao devolucao,
         String devolucaoResposta) {
 
-    public record Item(String nome, BigDecimal quantidade, BigDecimal valorTotal) {
+    /** @param produtoId nulo quando o produto saiu do catálogo */
+    public record Item(String nome, BigDecimal quantidade, BigDecimal valorTotal, Long produtoId, boolean podeAvaliar) {
     }
 }

@@ -17,5 +17,8 @@ public record ProdutoVitrineResponse(
         BigDecimal precoAPartirDe,
         boolean disponivel,
         List<VarianteVitrineResponse> variantes,
-        List<Long> imagens) {
+        List<Long> imagens,
+        /** Média das avaliações publicadas; nulo sem avaliação. */
+        Double notaMedia,
+        long totalAvaliacoes) {
 }

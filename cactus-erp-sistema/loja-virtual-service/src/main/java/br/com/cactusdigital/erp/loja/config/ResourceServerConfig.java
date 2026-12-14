@@ -33,7 +33,8 @@ public class ResourceServerConfig {
                 // Conta do comprador: a credencial é o link/sessão, não um JWT.
                 .requestMatchers(org.springframework.http.HttpMethod.POST,
                         "/api/v1/vitrine/*/acesso", "/api/v1/vitrine/*/acesso/confirmar", "/api/v1/vitrine/*/sair",
-                        "/api/v1/vitrine/*/meus-pedidos/*/devolucao")
+                        "/api/v1/vitrine/*/meus-pedidos/*/devolucao",
+                        "/api/v1/vitrine/*/meus-pedidos/*/avaliacoes")
                 .permitAll()
                 // Webhook do gateway de pagamento: autenticado por assinatura HMAC, não por JWT.
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/pagamentos/webhook/**").permitAll()

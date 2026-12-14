@@ -159,6 +159,21 @@ export async function pedirDevolucao(form: FormData) {
   await avisar("Pedido de devolução enviado à loja. Acompanhe por aqui e pelo seu e-mail.", "/meus-pedidos");
 }
 
+export async function avaliar(form: FormData) {
+  const sessao = await lerCookie(COOKIE_CONTA);
+  if (!sessao) redirect("/entrar");
+  const pedidoId = Math.trunc(Number(texto(form, "pedidoId")));
+  await tentar("/meus-pedidos", async () => {
+    await chamar(
+      "POST",
+      `/vitrine/${await subdominio()}/meus-pedidos/${pedidoId}/avaliacoes`,
+      { produtoId: Number(texto(form, "produtoId")), nota: Number(texto(form, "nota")), comentario: opcional(form, "comentario") },
+      { "X-Sessao-Cliente": sessao },
+    );
+  });
+  await avisar("Obrigado pela avaliação!", "/meus-pedidos");
+}
+
 export async function sair() {
   const sessao = await lerCookie(COOKIE_CONTA);
   if (sessao) {

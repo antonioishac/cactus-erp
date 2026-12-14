@@ -87,6 +87,25 @@ export interface LojaRequest {
   corPrimaria?: string
 }
 
+export interface AvaliacaoResponse {
+  id: number
+  lojaId: number
+  produtoLojaId: number
+  produtoNome: string
+  clienteNome: string
+  pedidoId: number
+  nota: number
+  comentario?: string
+  oculta: boolean
+  resposta?: string
+  dataCriacao: string
+}
+
+export interface ModerarAvaliacaoRequest {
+  oculta: boolean
+  resposta?: string
+}
+
 export interface SituacaoErpResponse {
   depositoErpId?: number
   clienteErpId?: number

@@ -3,6 +3,8 @@ import { baixarArquivo, type FormatoRelatorio } from '@shared/api/download'
 import type { PageResponse } from '@shared/api/pageResponse'
 import type { Situacao } from '@shared/domain/situacao'
 import type {
+  AvaliacaoResponse,
+  ModerarAvaliacaoRequest,
   AtributoCategoriaOpcaoRequest,
   AtributoCategoriaOpcaoResponse,
   AtributoCategoriaRequest,
@@ -321,6 +323,20 @@ export async function vincularClienteErp(lojaId: number, request: VinculoCliente
 
 export async function vincularProdutoErp(varianteId: number, request: VinculoProdutoRequest): Promise<void> {
   await lojaApi.put(`${BASE}/variantes/${varianteId}/erp`, request)
+}
+
+// --- Avaliações ---
+
+export async function listarAvaliacoes(lojaId: number | undefined, pagina: number, tamanho = 10): Promise<PageResponse<AvaliacaoResponse>> {
+  const { data } = await lojaApi.get<PageResponse<AvaliacaoResponse>>(`${BASE}/avaliacoes`, {
+    params: { lojaId, page: pagina, size: tamanho },
+  })
+  return data
+}
+
+export async function moderarAvaliacao(id: number, request: ModerarAvaliacaoRequest): Promise<AvaliacaoResponse> {
+  const { data } = await lojaApi.put<AvaliacaoResponse>(`${BASE}/avaliacoes/${id}`, request)
+  return data
 }
 
 // --- Devolução ---

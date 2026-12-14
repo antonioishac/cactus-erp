@@ -182,3 +182,8 @@ Princípios:
 - `loja.cliente_erp_id` (V19) liga o título; outbox `integracao_financeira` (LANCAR/CANCELAR). Financeiro: `POST /contas-receber/de-pedido-loja` (idempotente) e `/{pedidoId}/cancelar` (409 com baixa).
 - O `loja-virtual-service` ganhou `CADASTRO_CLIENTE_CONSULTAR` e `FINANCEIRO_LANCAR`; porta do financeiro em `CACTUS_FINANCEIRO_BASE_URL`.
 - Devolução concluída cancela o título mesmo sem repor estoque.
+
+## E8 — avaliações de produto (2026-12-14)
+
+- `avaliacao_produto` (V20). Comprador: `POST /vitrine/{sub}/meus-pedidos/{id}/avaliacoes`; público: `GET /vitrine/{sub}/produtos/{id}/avaliacoes`; loja: `GET/PUT /api/v1/avaliacoes`.
+- `notaMedia`/`totalAvaliacoes` no produto da vitrine (a vitrine tem cache de 30 s).

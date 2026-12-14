@@ -335,7 +335,7 @@ outros itens deste backlog.
       - [ ] E5 Painel do lojista self-service (login por loja).
       - [ ] E6 Modo canal: sync ERP↔loja (catálogo/preço/estoque; pedido → Venda via saga; financeiro/fiscal/contábil).
       - [x] 2026-12-14 E7 devolução do pedido inteiro + estorno (ver linhas abaixo; troca e parcial pendentes).
-      - [ ] E7 restante: devolução parcial, troca, NF-e de devolução (decisão fiscal), ver a tela de Devoluções em navegador. E8 Cupons, avaliações, carrinho abandonado, busca, SEO/analytics.
+      - [ ] E7 restante: devolução parcial, troca, NF-e de devolução (decisão fiscal), ver a tela de Devoluções em navegador. E8: cupons, avaliações, carrinho abandonado e SEO básico prontos; faltam busca com facetas, analytics e promoções automáticas.
       - [ ] E9 Plataforma SaaS (planos, cobrança, onboarding, LGPD). E10 Marketplaces + app mobile do lojista.
       Decisões confirmadas (2026-12-13): Mercado Pago, Melhor Envio, Next.js, e-mail antes de WhatsApp; pendente: NF-e×NFC-e (contador). Backlog — não iniciar antes de esvaziar a fila corrente.
 
@@ -1172,3 +1172,4 @@ outros itens deste backlog.
 - [ ] E6 restante: pedido online virar Venda no ERP (fiscal, contábil, cliente no CRM; o título no financeiro já sai); vínculo em massa por GTIN/SKU; catálogo (nome/foto) vindo do ERP; lock distribuído se a loja virtual tiver réplicas.
 - [x] 2026-12-14 Modo canal exercitado com segurança + cadastro + estoque + loja reais (11 checagens OK). Falta ver as telas em navegador.
 - [x] 2026-12-14 E6 fatia 2: venda online paga gera conta a receber (origem PEDIDO_LOJA, cliente definido por loja; PIX D+1, boleto D+2, cartão D+30); cancelamento/devolução cancela o título (título com baixa fica como pendência para acerto manual). A baixa do título continua manual/conciliação.
+- [x] 2026-12-14 E8 avaliações: só de pedido ENTREGUE, uma por comprador e produto, publicação imediata; loja oculta/responde em Loja Virtual > Avaliações; vitrine mostra média e lista (só o primeiro nome). Tela do lojista não vista em navegador.

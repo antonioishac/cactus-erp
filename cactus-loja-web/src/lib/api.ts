@@ -38,7 +38,17 @@ export interface Variante {
   atributos: Atributo[];
 }
 
+export interface Avaliacao {
+  autor: string;
+  nota: number;
+  comentario: string | null;
+  resposta: string | null;
+  data: string;
+}
+
 export interface Produto {
+  notaMedia: number | null;
+  totalAvaliacoes: number;
   id: number;
   categoriaId: number;
   categoriaNome: string;
@@ -90,6 +100,7 @@ export const vitrine = {
     return get<Pagina<Produto>>(`/produtos?${params}`);
   },
   produto: (id: number) => get<Produto>(`/produtos/${id}`),
+  avaliacoes: (id: number) => get<Pagina<Avaliacao>>(`/produtos/${id}/avaliacoes?size=10`),
 };
 
 export const moeda = (valor: number) => valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });

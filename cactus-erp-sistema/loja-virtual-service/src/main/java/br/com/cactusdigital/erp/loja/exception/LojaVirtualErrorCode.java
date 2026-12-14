@@ -39,6 +39,7 @@ public enum LojaVirtualErrorCode implements ErrorCode {
     LOJA_SEM_MODO_CANAL("A loja não está ligada a um depósito do ERP", HttpStatus.UNPROCESSABLE_ENTITY),
     ERP_INDISPONIVEL("Não foi possível consultar o ERP agora", HttpStatus.SERVICE_UNAVAILABLE),
     CLIENTE_ERP_INVALIDO("Cliente não encontrado no ERP ou loja sem empresa definida", HttpStatus.UNPROCESSABLE_ENTITY),
+    AVALIACAO_NAO_PERMITIDA("Só é possível avaliar uma vez um produto de um pedido entregue", HttpStatus.UNPROCESSABLE_ENTITY),
     LOGO_GRANDE("O logo passa do limite de 1 MB", HttpStatus.UNPROCESSABLE_ENTITY),
     IMAGEM_LIMITE("O produto já tem o máximo de 8 imagens", HttpStatus.UNPROCESSABLE_ENTITY),
     IMAGEM_ARMAZENAMENTO("Não foi possível armazenar a imagem", HttpStatus.INTERNAL_SERVER_ERROR),

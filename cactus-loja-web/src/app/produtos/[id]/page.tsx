@@ -26,6 +26,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
+const estrelas = (nota: number) => "★".repeat(Math.round(nota)) + "☆".repeat(5 - Math.round(nota));
+
 export default async function ProdutoPage({ params }: Props) {
   const { id } = await params;
   const produtoId = Number(id);
@@ -39,11 +41,18 @@ export default async function ProdutoPage({ params }: Props) {
     throw e;
   }
 
+  const avaliacoes = produto.totalAvaliacoes > 0 ? (await vitrine.avaliacoes(produto.id)).conteudo : [];
+
   return (
     <article className="detalhe">
       <Link href="/" className="suave">← Voltar</Link>
       <h1>{produto.nome}</h1>
       <span className="suave">{[produto.marca, produto.categoriaNome].filter(Boolean).join(" · ")}</span>
+      {produto.notaMedia !== null && (
+        <a href="#avaliacoes" className="suave">
+          {estrelas(produto.notaMedia)} {produto.notaMedia.toFixed(1).replace(".", ",")} ({produto.totalAvaliacoes})
+        </a>
+      )}
       {produto.imagens.length > 0 && (
         <div className="galeria">
           {produto.imagens.map((imagem, i) => (
@@ -82,6 +91,32 @@ export default async function ProdutoPage({ params }: Props) {
           </div>
         ))}
       </div>
+      {avaliacoes.length > 0 && (
+        <>
+          <h2 id="avaliacoes">Avaliações de quem comprou</h2>
+          <div className="variantes">
+            {avaliacoes.map((a, i) => (
+              <div key={i} className="variante">
+                <span>
+                  <strong>{a.autor}</strong> <span aria-label={`Nota ${a.nota} de 5`}>{estrelas(a.nota)}</span>
+                  {a.comentario && (
+                    <>
+                      <br />
+                      {a.comentario}
+                    </>
+                  )}
+                  {a.resposta && (
+                    <>
+                      <br />
+                      <span className="suave">Resposta da loja: {a.resposta}</span>
+                    </>
+                  )}
+                </span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </article>
   );
 }

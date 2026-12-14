@@ -6,6 +6,7 @@ import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport;
 import br.com.cactusdigital.erp.loja.dto.MeuPedidoResponse;
 import br.com.cactusdigital.erp.loja.entity.AcessoCliente;
+import br.com.cactusdigital.erp.loja.dto.AvaliarRequest;
 import br.com.cactusdigital.erp.loja.entity.ClienteLoja;
 import br.com.cactusdigital.erp.loja.entity.Devolucao;
 import br.com.cactusdigital.erp.loja.entity.EventoNotificacao;
@@ -61,6 +62,9 @@ public class ContaClienteService {
     private final PedidoRepository pedidoRepository;
     private final DevolucaoRepository devolucaoRepository;
     private final DevolucaoService devolucaoService;
+    private final AvaliacaoService avaliacaoService;
+    private final br.com.cactusdigital.erp.loja.repository.AvaliacaoProdutoRepository avaliacaoRepository;
+    private final br.com.cactusdigital.erp.loja.repository.VarianteProdutoLojaRepository varianteRepository;
 
     @Value("${cactus.loja.vitrine.url}")
     private String urlVitrine;
@@ -92,8 +96,18 @@ public class ContaClienteService {
         Map<Long, Devolucao> devolucoes = devolucaoRepository
                 .findByPedidoIdIn(pagina.getContent().stream().map(Pedido::getId).toList()).stream()
                 .collect(Collectors.toMap(Devolucao::getPedidoId, Function.identity()));
-        return PaginatedFetchSupport.comColecoesCarregadas(
-                pagina, Pedido::getId, pedidoRepository::buscarComItens, p -> paraResposta(p, devolucoes.get(p.getId())));
+        java.util.Set<Long> avaliados = new java.util.HashSet<>(avaliacaoRepository.produtosAvaliadosPor(cliente.getId()));
+        return PaginatedFetchSupport.comColecoesCarregadas(pagina, Pedido::getId, pedidoRepository::buscarComItens,
+                p -> paraResposta(p, devolucoes.get(p.getId()), avaliados));
+    }
+
+    @Transactional
+    public void avaliar(String subdominio, String sessao, Long pedidoId, AvaliarRequest request) {
+        ClienteLoja cliente = clienteDaLoja(sessaoVigente(sessao), buscarLoja(subdominio));
+        pedidoRepository.findByIdAndClienteLojaId(pedidoId, cliente.getId())
+                .orElseThrow(() -> NotFoundException.of("Pedido", pedidoId));
+        avaliacaoService.avaliar(pedidoRepository.findById(pedidoId).orElseThrow(), request.produtoId(), request.nota(),
+                request.comentario());
     }
 
     @Transactional
@@ -171,11 +185,19 @@ public class ContaClienteService {
                 .orElseThrow(() -> NotFoundException.of("Loja", subdominio));
     }
 
-    private MeuPedidoResponse paraResposta(Pedido p, Devolucao d) {
+    private MeuPedidoResponse paraResposta(Pedido p, Devolucao d, java.util.Set<Long> avaliados) {
+        Map<Long, Long> produtoDaVariante = varianteRepository
+                .produtosDasVariantes(p.getItens().stream().map(i -> i.getVarianteProdutoLojaId()).toList()).stream()
+                .collect(Collectors.toMap(par -> (Long) par[0], par -> (Long) par[1]));
+        boolean entregue = p.getSituacao() == br.com.cactusdigital.erp.loja.entity.SituacaoPedido.ENTREGUE;
         return new MeuPedidoResponse(p.getId(), p.getDataCriacao(), p.getSituacao(), p.getValorTotal(),
                 p.getTransportadora(), p.getCodigoRastreio(),
                 p.getItens().stream()
-                        .map(i -> new MeuPedidoResponse.Item(i.getNomeSnapshot(), i.getQuantidade(), i.getValorTotal()))
+                        .map(i -> {
+                            Long produto = produtoDaVariante.get(i.getVarianteProdutoLojaId());
+                            return new MeuPedidoResponse.Item(i.getNomeSnapshot(), i.getQuantidade(), i.getValorTotal(), produto,
+                                    entregue && produto != null && !avaliados.contains(produto));
+                        })
                         .toList(),
                 d == null && devolucaoService.podeDevolver(p),
                 d == null ? null : d.getSituacao(),

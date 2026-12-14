@@ -214,6 +214,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/avaliacoes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Ocultar/publicar e responder */
+        put: operations["moderar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/atributos-categoria/{id}": {
         parameters: {
             query?: never;
@@ -264,6 +281,23 @@ export interface paths {
         put?: never;
         /** Pedir a devolução de um pedido próprio */
         post: operations["devolver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/meus-pedidos/{pedidoId}/avaliacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Avaliar um produto de um pedido entregue */
+        post: operations["avaliar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -869,6 +903,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vitrine/{subdominio}/produtos/{produtoId}/avaliacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Avaliações publicadas de um produto (público) */
+        get: operations["daVitrine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vitrine/{subdominio}/meus-pedidos": {
         parameters: {
             query?: never;
@@ -1122,6 +1173,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/avaliacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Avaliações recebidas pela loja */
+        get: operations["listar_8"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/produtos-loja/{produtoId}/imagens/{imagemId}": {
         parameters: {
             query?: never;
@@ -1350,6 +1418,29 @@ export interface components {
             /** Format: email */
             email: string;
         };
+        ModerarAvaliacaoRequest: {
+            oculta?: boolean;
+            resposta?: string;
+        };
+        AvaliacaoResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            lojaId?: number;
+            /** Format: int64 */
+            produtoLojaId?: number;
+            produtoNome?: string;
+            clienteNome?: string;
+            /** Format: int64 */
+            pedidoId?: number;
+            /** Format: int32 */
+            nota?: number;
+            comentario?: string;
+            oculta?: boolean;
+            resposta?: string;
+            /** Format: date-time */
+            dataCriacao?: string;
+        };
         AtributoCategoriaOpcaoRequest: {
             valor: string;
             /** Format: int32 */
@@ -1390,6 +1481,13 @@ export interface components {
         };
         SolicitarDevolucaoRequest: {
             motivo: string;
+        };
+        AvaliarRequest: {
+            /** Format: int64 */
+            produtoId: number;
+            /** Format: int32 */
+            nota?: number;
+            comentario?: string;
         };
         PedirAcessoRequest: {
             /** Format: email */
@@ -1471,9 +1569,9 @@ export interface components {
             name?: string;
             filename?: string;
             charset?: string;
-            inline?: boolean;
             formData?: boolean;
             attachment?: boolean;
+            inline?: boolean;
         };
         HttpHeaders: {
             empty?: boolean;
@@ -1512,44 +1610,44 @@ export interface components {
             date?: number;
             /** Format: int64 */
             contentLength?: number;
-            connection?: string[];
-            range?: components["schemas"]["HttpRange"][];
             contentType?: components["schemas"]["MediaType"];
             origin?: string;
-            acceptCharset?: string[];
+            range?: components["schemas"]["HttpRange"][];
             cacheControl?: string;
-            contentDisposition?: components["schemas"]["ContentDisposition"];
-            bearerAuth?: string;
             acceptLanguage?: {
                 range?: string;
                 /** Format: double */
                 weight?: number;
             }[];
-            /** Format: int64 */
-            ifUnmodifiedSince?: number;
-            acceptPatch?: components["schemas"]["MediaType"][];
-            /** Format: int64 */
-            accessControlMaxAge?: number;
-            acceptLanguageAsLocales?: string[];
-            ifNoneMatch?: string[];
-            contentLanguage?: string;
-            accessControlRequestHeaders?: string[];
-            accessControlAllowCredentials?: boolean;
-            accessControlAllowOrigin?: string;
-            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
-            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
-            accessControlExposeHeaders?: string[];
             accessControlAllowHeaders?: string[];
+            accessControlAllowCredentials?: boolean;
+            contentDisposition?: components["schemas"]["ContentDisposition"];
+            connection?: string[];
+            acceptCharset?: string[];
+            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
+            accessControlAllowOrigin?: string;
             basicAuth?: string;
+            bearerAuth?: string;
             etag?: string;
-            accept?: components["schemas"]["MediaType"][];
-            vary?: string[];
-            ifMatch?: string[];
+            pragma?: string;
             /** Format: int64 */
             expires?: number;
-            pragma?: string;
             upgrade?: string;
+            vary?: string[];
+            ifMatch?: string[];
+            accept?: components["schemas"]["MediaType"][];
             allow?: components["schemas"]["HttpMethod"][];
+            accessControlExposeHeaders?: string[];
+            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
+            accessControlRequestHeaders?: string[];
+            contentLanguage?: string;
+            ifNoneMatch?: string[];
+            acceptPatch?: components["schemas"]["MediaType"][];
+            acceptLanguageAsLocales?: string[];
+            /** Format: int64 */
+            accessControlMaxAge?: number;
+            /** Format: int64 */
+            ifUnmodifiedSince?: number;
             /** Format: int64 */
             ifModifiedSince?: number;
         };
@@ -1563,10 +1661,10 @@ export interface components {
             };
             /** Format: double */
             qualityValue?: number;
-            concrete?: boolean;
             charset?: string;
-            subtypeSuffix?: string;
+            concrete?: boolean;
             wildcardSubtype?: boolean;
+            subtypeSuffix?: string;
             wildcardType?: boolean;
         };
         Pendencia: {
@@ -1741,6 +1839,10 @@ export interface components {
             disponivel?: boolean;
             variantes?: components["schemas"]["VarianteVitrineResponse"][];
             imagens?: number[];
+            /** Format: double */
+            notaMedia?: number;
+            /** Format: int64 */
+            totalAvaliacoes?: number;
         };
         VarianteVitrineResponse: {
             /** Format: int64 */
@@ -1752,10 +1854,35 @@ export interface components {
             disponivel?: boolean;
             atributos?: components["schemas"]["ValorAtributoResponse"][];
         };
+        AvaliacaoVitrineResponse: {
+            autor?: string;
+            /** Format: int32 */
+            nota?: number;
+            comentario?: string;
+            resposta?: string;
+            /** Format: date-time */
+            data?: string;
+        };
+        PageResponseAvaliacaoVitrineResponse: {
+            conteudo?: components["schemas"]["AvaliacaoVitrineResponse"][];
+            /** Format: int32 */
+            paginaAtual?: number;
+            /** Format: int32 */
+            tamanhoPagina?: number;
+            /** Format: int64 */
+            totalRegistros?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+            primeiraPagina?: boolean;
+            ultimaPagina?: boolean;
+        };
         Item: {
             nome?: string;
             quantidade?: number;
             valorTotal?: number;
+            /** Format: int64 */
+            produtoId?: number;
+            podeAvaliar?: boolean;
         };
         MeuPedidoResponse: {
             /** Format: int64 */
@@ -1893,6 +2020,19 @@ export interface components {
             codigoRastreio?: string;
             /** Format: date-time */
             dataCriacao?: string;
+        };
+        PageResponseAvaliacaoResponse: {
+            conteudo?: components["schemas"]["AvaliacaoResponse"][];
+            /** Format: int32 */
+            paginaAtual?: number;
+            /** Format: int32 */
+            tamanhoPagina?: number;
+            /** Format: int64 */
+            totalRegistros?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+            primeiraPagina?: boolean;
+            ultimaPagina?: boolean;
         };
         PageResponseAtributoCategoriaResponse: {
             conteudo?: components["schemas"]["AtributoCategoriaResponse"][];
@@ -2577,6 +2717,32 @@ export interface operations {
             };
         };
     };
+    moderar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModerarAvaliacaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AvaliacaoResponse"];
+                };
+            };
+        };
+    };
     buscarPorId_4: {
         parameters: {
             query?: never;
@@ -2709,6 +2875,33 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SolicitarDevolucaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    avaliar: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Sessao-Cliente"?: string;
+            };
+            path: {
+                subdominio: string;
+                pedidoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvaliarRequest"];
             };
         };
         responses: {
@@ -3865,6 +4058,31 @@ export interface operations {
             };
         };
     };
+    daVitrine: {
+        parameters: {
+            query: {
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path: {
+                subdominio: string;
+                produtoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseAvaliacaoVitrineResponse"];
+                };
+            };
+        };
+    };
     pedidos: {
         parameters: {
             query: {
@@ -4207,6 +4425,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AcompanhamentoPedidoResponse"];
+                };
+            };
+        };
+    };
+    listar_8: {
+        parameters: {
+            query: {
+                lojaId?: number;
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseAvaliacaoResponse"];
                 };
             };
         };

@@ -13,6 +13,7 @@ export const loja_virtual_AtributoCategoriaOpcaoRequest: Aceito<loja_virtual.Atr
 export const loja_virtual_AtributoCategoriaOpcaoResponse: CamposExistem<loja_virtual.AtributoCategoriaOpcaoResponse, S['AtributoCategoriaOpcaoResponse']> = true
 export const loja_virtual_AtributoCategoriaRequest: Aceito<loja_virtual.AtributoCategoriaRequest, S['AtributoCategoriaRequest']> = true
 export const loja_virtual_AtributoCategoriaResponse: CamposExistem<loja_virtual.AtributoCategoriaResponse, S['AtributoCategoriaResponse']> = true
+export const loja_virtual_AvaliacaoResponse: CamposExistem<loja_virtual.AvaliacaoResponse, S['AvaliacaoResponse']> = true
 export const loja_virtual_CancelarPedidoRequest: Aceito<loja_virtual.CancelarPedidoRequest, S['CancelarPedidoRequest']> = true
 export const loja_virtual_CategoriaLojaRequest: Aceito<loja_virtual.CategoriaLojaRequest, S['CategoriaLojaRequest']> = true
 export const loja_virtual_CategoriaLojaResponse: CamposExistem<loja_virtual.CategoriaLojaResponse, S['CategoriaLojaResponse']> = true
@@ -25,6 +26,7 @@ export const loja_virtual_ImagemProdutoResponse: CamposExistem<loja_virtual.Imag
 export const loja_virtual_ItemPedidoResponse: CamposExistem<loja_virtual.ItemPedidoResponse, S['ItemPedidoResponse']> = true
 export const loja_virtual_LojaRequest: Aceito<loja_virtual.LojaRequest, S['LojaRequest']> = true
 export const loja_virtual_LojaResponse: CamposExistem<loja_virtual.LojaResponse, S['LojaResponse']> = true
+export const loja_virtual_ModerarAvaliacaoRequest: Aceito<loja_virtual.ModerarAvaliacaoRequest, S['ModerarAvaliacaoRequest']> = true
 export const loja_virtual_PedidoResponse: CamposExistem<loja_virtual.PedidoResponse, S['PedidoResponse']> = true
 export const loja_virtual_ProdutoLojaRequest: Aceito<loja_virtual.ProdutoLojaRequest, S['ProdutoLojaRequest']> = true
 export const loja_virtual_ProdutoLojaResponse: CamposExistem<loja_virtual.ProdutoLojaResponse, S['ProdutoLojaResponse']> = true
