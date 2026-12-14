@@ -1,3 +1,4 @@
+import { Navigate } from 'react-router-dom'
 import { Col, Row, Skeleton, Typography } from 'antd'
 import {
   BarChartOutlined,
@@ -12,8 +13,10 @@ import PlaceholderKpiCard from './PlaceholderKpiCard'
 const { Title, Text } = Typography
 
 export default function DashboardPage() {
-  const { login } = useAuth()
+  const { login, lojaId } = useAuth()
   const { data: me, isLoading } = useMe()
+
+  if (lojaId != null) return <Navigate to="/loja-virtual/pedidos" replace />
 
   return (
     <div>

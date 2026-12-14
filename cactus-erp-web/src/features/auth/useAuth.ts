@@ -11,6 +11,7 @@ export function useAuth() {
   const initialized = useAuthStore((s) => s.initialized)
   const login = useAuthStore((s) => s.login)
   const usuarioId = useAuthStore((s) => s.usuarioId)
+  const lojaId = useAuthStore((s) => s.lojaId)
   const empresaAtivaId = useAuthStore((s) => s.empresaAtivaId)
   const empresaPadraoId = useAuthStore((s) => s.empresaPadraoId)
   const authorities = useAuthStore((s) => s.effectiveAuthorities)
@@ -21,6 +22,7 @@ export function useAuth() {
     initialized,
     login,
     usuarioId,
+    lojaId,
     empresaAtivaId,
     empresaPadraoId,
     authorities,

@@ -11,6 +11,8 @@ export interface CactusTokenClaims {
   usuarioId: number
   login: string
   empresaId?: number
+  /** Presente só no token de lojista (usuário externo preso a uma loja da loja virtual). */
+  lojaId?: number
   authorities: string[]
   exp: number
   iat: number

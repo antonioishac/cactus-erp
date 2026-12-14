@@ -479,6 +479,8 @@ export interface components {
             /** Format: int64 */
             colaboradorId?: number;
             ativo?: boolean;
+            /** Format: int64 */
+            lojaId?: number;
         };
         ProblemDetail: {
             /** Format: uri */
@@ -494,6 +496,8 @@ export interface components {
             };
         };
         UsuarioResponse: {
+            /** Format: int64 */
+            lojaId?: number;
             /** Format: int64 */
             id?: number;
             login?: string;

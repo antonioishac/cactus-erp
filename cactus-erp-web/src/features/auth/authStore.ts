@@ -20,6 +20,8 @@ interface AuthState {
   effectiveToken: string | null
   effectiveAuthorities: string[]
   usuarioId: number | null
+  /** Preenchido = lojista. */
+  lojaId: number | null
   login: string | null
   status: AuthStatus
   /** true assim que a checagem de sessão existente (no boot do app) terminou —
@@ -41,6 +43,7 @@ const initialState = {
   effectiveToken: null as string | null,
   effectiveAuthorities: [] as string[],
   usuarioId: null as number | null,
+  lojaId: null as number | null,
   login: null as string | null,
   status: 'idle' as AuthStatus,
   initialized: false,
@@ -55,6 +58,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({
       oidcUser: user,
       usuarioId: claims.usuarioId,
+      lojaId: claims.lojaId ?? null,
       login: claims.login,
       empresaPadraoId: empresaId,
       empresaAtivaId: empresaId,

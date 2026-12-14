@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { App, Form, Input, InputNumber, Modal, Select } from 'antd'
+import { useAuth } from '@features/auth/useAuth'
 import { useAtualizarLoja, useCriarLoja } from '../queries'
 import { PLANO_ASSINATURA_LABEL } from '../types'
 import type { LojaRequest, LojaResponse } from '../types'
@@ -12,6 +13,7 @@ interface Props {
 
 export default function LojaModal({ open, valorInicial, onClose }: Props) {
   const { message } = App.useApp()
+  const ehLojista = useAuth().lojaId != null
   const [form] = Form.useForm<LojaRequest>()
   const criar = useCriarLoja()
   const atualizar = useAtualizarLoja()
@@ -73,7 +75,7 @@ export default function LojaModal({ open, valorInicial, onClose }: Props) {
             { pattern: /^[a-z0-9-]+$/, message: 'Só letras minúsculas, números e hífen' },
           ]}
         >
-          <Input />
+          <Input disabled={ehLojista} />
         </Form.Item>
         <Form.Item name="emailContato" label="E-mail de contato" rules={[{ type: 'email' }, { max: 120 }]}>
           <Input />
@@ -82,10 +84,10 @@ export default function LojaModal({ open, valorInicial, onClose }: Props) {
           <Input />
         </Form.Item>
         <Form.Item name="empresaId" label="Empresa fiscal (ERP)" tooltip="Vincula a filial do Cactus ERP responsável pela emissão fiscal desta loja.">
-          <InputNumber style={{ width: '100%' }} min={1} />
+          <InputNumber style={{ width: '100%' }} min={1} disabled={ehLojista} />
         </Form.Item>
         <Form.Item name="planoAssinatura" label="Plano de assinatura">
-          <Select options={Object.entries(PLANO_ASSINATURA_LABEL).map(([value, label]) => ({ value, label }))} />
+          <Select disabled={ehLojista} options={Object.entries(PLANO_ASSINATURA_LABEL).map(([value, label]) => ({ value, label }))} />
         </Form.Item>
         <Form.Item
           name="freteGratisAcima"

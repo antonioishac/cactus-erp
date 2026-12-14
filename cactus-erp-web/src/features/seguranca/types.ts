@@ -56,6 +56,8 @@ export interface UsuarioRequest {
   email?: string
   colaboradorId?: number
   ativo: boolean
+  /** Só na criação: torna o usuário um lojista preso a essa loja. */
+  lojaId?: number
 }
 
 export interface UsuarioResponse {
@@ -68,6 +70,7 @@ export interface UsuarioResponse {
   ativo: boolean
   bloqueado: boolean
   dataUltimoLogin?: string
+  lojaId: number | null
 }
 
 export interface UsuariosFiltro {

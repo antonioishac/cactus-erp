@@ -15,7 +15,7 @@ import { useEmpresasDisponiveis } from '@features/auth/queries'
  */
 export default function CompanySwitcher() {
   const { message } = App.useApp()
-  const { empresaAtivaId, trocarEmpresaAtiva } = useAuth()
+  const { empresaAtivaId, trocarEmpresaAtiva, lojaId } = useAuth()
   const { data: empresas, isLoading } = useEmpresasDisponiveis()
   const [trocando, setTrocando] = useState(false)
 
@@ -40,6 +40,8 @@ export default function CompanySwitcher() {
       setTrocando(false)
     }
   }
+
+  if (lojaId != null) return null
 
   return (
     <Select

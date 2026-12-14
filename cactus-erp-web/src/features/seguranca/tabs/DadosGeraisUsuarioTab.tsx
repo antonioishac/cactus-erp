@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Col, Form, Input, Row, Select } from 'antd'
 import AsyncSelect from '@shared/ui/AsyncSelect'
+import { useAuth } from '@features/auth/useAuth'
+import { hasAuthority } from '@features/auth/authority'
+import { useTodasLojas } from '@features/loja-virtual/queries'
 import { useBuscaColaboradoresParaSelecao, useBuscaEmpresasParaSelecao, useColaboradorResumo, useTodosPapeis } from '../queries'
 
 interface DadosGeraisUsuarioTabProps {
@@ -24,6 +27,8 @@ export default function DadosGeraisUsuarioTab({ modoEdicao, colaboradorIdInicial
   const [termoEmpresaInicial, setTermoEmpresaInicial] = useState<string | undefined>(undefined)
   const { data: empresasIniciais, isLoading: carregandoEmpresasIniciais } = useBuscaEmpresasParaSelecao(termoEmpresaInicial)
   const { data: papeis, isLoading: carregandoPapeis } = useTodosPapeis()
+  const podeVerLojas = hasAuthority(useAuth().authorities, 'LOJA_CONSULTAR')
+  const ehLojista = Form.useWatch('lojaId') != null
 
   return (
     <>
@@ -49,6 +54,7 @@ export default function DadosGeraisUsuarioTab({ modoEdicao, colaboradorIdInicial
         <Col span={12}>
           <Form.Item
             name="colaboradorId"
+            hidden={ehLojista}
             label="Colaborador vinculado"
             tooltip="Opcional — contas de sistema/suporte/administração pura não precisam de um funcionário por trás."
           >
@@ -82,7 +88,9 @@ export default function DadosGeraisUsuarioTab({ modoEdicao, colaboradorIdInicial
             </Col>
           </Row>
 
-          <Row gutter={12}>
+          {!modoEdicao && podeVerLojas && <CampoLojaDoLojista />}
+
+          <Row gutter={12} style={ehLojista ? { display: 'none' } : undefined}>
             <Col span={12}>
               <Form.Item
                 name="empresaInicialId"
@@ -114,5 +122,29 @@ export default function DadosGeraisUsuarioTab({ modoEdicao, colaboradorIdInicial
         </>
       )}
     </>
+  )
+}
+
+/** Separado para só consultar o loja-virtual-service quando o campo aparece. */
+function CampoLojaDoLojista() {
+  const { data: lojas, isLoading } = useTodasLojas()
+  return (
+    <Row gutter={12}>
+      <Col span={12}>
+        <Form.Item
+          name="lojaId"
+          label="Lojista da loja"
+          tooltip="Preencha para criar um usuário externo que só enxerga esta loja. Ele não recebe empresa nem papéis, e o vínculo não pode ser alterado depois."
+        >
+          <Select
+            allowClear
+            showSearch
+            loading={isLoading}
+            optionFilterProp="label"
+            options={lojas?.map((l) => ({ value: l.id, label: l.nome }))}
+          />
+        </Form.Item>
+      </Col>
+    </Row>
   )
 }

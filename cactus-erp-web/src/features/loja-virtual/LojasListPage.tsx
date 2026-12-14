@@ -16,7 +16,8 @@ const COR_ASSINATURA: Record<string, string> = { ATIVA: 'success', INADIMPLENTE:
 
 export default function LojasListPage() {
   const { message } = App.useApp()
-  const { authorities } = useAuth()
+  const { authorities, lojaId } = useAuth()
+  const ehLojista = lojaId != null
   const podeGerenciar = hasAuthority(authorities, 'LOJA_GERENCIAR')
   const [pagina, setPagina] = useState(0)
   const [modalAberto, setModalAberto] = useState(false)
@@ -50,6 +51,7 @@ export default function LojasListPage() {
         <Title level={3} style={{ margin: 0 }}>
           Lojas
         </Title>
+        {!ehLojista && (
         <Tooltip title={podeGerenciar ? undefined : 'Você não tem permissão para gerenciar lojas'}>
           <Button
             type="primary"
@@ -63,6 +65,7 @@ export default function LojasListPage() {
             Nova Loja
           </Button>
         </Tooltip>
+        )}
       </Flex>
 
       <Card>
@@ -116,7 +119,7 @@ export default function LojasListPage() {
                         >
                           Editar
                         </Button>
-                        {loja.situacaoAssinatura === 'CANCELADA' ? (
+                        {ehLojista ? null : loja.situacaoAssinatura === 'CANCELADA' ? (
                           <Popconfirm title="Reativar esta assinatura?" onConfirm={() => handleReativarAssinatura(loja.id)}>
                             <Button size="small">Reativar</Button>
                           </Popconfirm>

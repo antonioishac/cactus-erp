@@ -64,7 +64,7 @@ export default function UsuarioFormPage() {
     if (usuario) {
       // colaboradorId vem `null` (não `undefined`) quando não há vínculo —
       // o Select do form trata `undefined` como "sem valor", não `null`.
-      form.setFieldsValue({ ...usuario, colaboradorId: usuario.colaboradorId ?? undefined })
+      form.setFieldsValue({ ...usuario, colaboradorId: usuario.colaboradorId ?? undefined, lojaId: usuario.lojaId ?? undefined })
     }
   }, [usuario, form])
   /* oxlint-enable react-hooks/set-state-in-effect */
@@ -97,7 +97,7 @@ export default function UsuarioFormPage() {
         // seu próprio try/catch: uma falha aqui não deve impedir a navegação
         // pro usuário recém-criado, que já existe de verdade e pode ganhar o
         // papel depois pela própria aba Papéis por Empresa.
-        if (papelInicialId != null && empresaInicialId != null) {
+        if (valoresUsuario.lojaId == null && papelInicialId != null && empresaInicialId != null) {
           try {
             await atribuirPapelEmpresa(criado.id, { papelId: papelInicialId, empresaId: empresaInicialId })
             message.success('Papel inicial atribuído.')
@@ -157,6 +157,7 @@ export default function UsuarioFormPage() {
                 <>
                   <Tag color={usuario.ativo ? 'success' : 'default'}>{usuario.ativo ? 'Ativo' : 'Inativo'}</Tag>
                   {usuario.bloqueado && <Tag color="error">Bloqueado</Tag>}
+                  {usuario.lojaId != null && <Tag color="blue">Lojista da loja #{usuario.lojaId}</Tag>}
                 </>
               )}
             </Space>
@@ -209,7 +210,7 @@ export default function UsuarioFormPage() {
               {
                 key: 'papeis-empresa',
                 label: 'Papéis por Empresa',
-                disabled: !modoEdicao,
+                disabled: !modoEdicao || usuario?.lojaId != null,
                 children:
                   usuarioId !== undefined ? (
                     <PapeisEmpresaTab usuarioId={usuarioId} podeGerenciar={podeGerenciar} />
