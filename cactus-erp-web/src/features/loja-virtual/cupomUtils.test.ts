@@ -6,6 +6,6 @@ describe('formatarValorCupom', () => {
     expect(formatarValorCupom({ tipo: 'PERCENTUAL', valor: 10 })).toBe('10%')
   })
   it('formata valor fixo em reais com duas casas', () => {
-    expect(formatarValorCupom({ tipo: 'VALOR_FIXO', valor: 15 })).toBe('R$ 15.00')
+    expect(formatarValorCupom({ tipo: 'VALOR_FIXO', valor: 15 })).toMatch(/^R\$\s15,00$/)
   })
 })

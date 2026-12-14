@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useNavigate, useParams } from 'react-router-dom'
 import { App, Alert, Breadcrumb, Button, Card, Descriptions, Flex, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
 import { SendOutlined } from '@ant-design/icons'
@@ -101,12 +102,12 @@ export default function CteDetailPage() {
           <Descriptions.Item label="Peso bruto / Volumes">
             {cte.pesoBruto != null ? `${cte.pesoBruto} kg` : '—'} / {cte.quantidadeVolume ?? '—'}
           </Descriptions.Item>
-          <Descriptions.Item label="Valor do serviço">R$ {cte.valorTotalServico.toFixed(2)}</Descriptions.Item>
+          <Descriptions.Item label="Valor do serviço">{moeda(cte.valorTotalServico)}</Descriptions.Item>
           <Descriptions.Item label="Valor da carga">
-            {cte.valorTotalCarga != null ? `R$ ${cte.valorTotalCarga.toFixed(2)}` : '—'}
+            {cte.valorTotalCarga != null ? moeda(cte.valorTotalCarga) : '—'}
           </Descriptions.Item>
           <Descriptions.Item label="ICMS (alíquota/valor)">
-            {cte.aliquotaIcms != null ? `${cte.aliquotaIcms}% / R$ ${(cte.valorIcms ?? 0).toFixed(2)}` : '—'}
+            {cte.aliquotaIcms != null ? `${cte.aliquotaIcms}% / ${moeda(cte.valorIcms ?? 0)}` : '—'}
           </Descriptions.Item>
           <Descriptions.Item label="Chave de acesso" span={2}>
             {cte.chaveAcesso || '—'}
@@ -129,7 +130,7 @@ export default function CteDetailPage() {
           locale={{ emptyText: 'Nenhum componente informado' }}
           columns={[
             { title: 'Nome', dataIndex: 'nome' },
-            { title: 'Valor', dataIndex: 'valor', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Valor', dataIndex: 'valor', align: 'right', render: (v: number) => moeda(v) },
           ]}
         />
       </Card>

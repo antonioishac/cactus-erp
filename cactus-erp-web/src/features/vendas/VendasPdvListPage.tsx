@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useMemo, useState } from 'react'
 import { Alert, Card, DatePicker, Descriptions, Flex, Select, Space, Table, Tag, Typography } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
@@ -14,7 +15,7 @@ import type { VendaPdv, VendaPdvDevolucao, VendaPdvItem, VendaPdvPagamento, Vend
 
 const { Title, Text } = Typography
 const TAMANHO_PAGINA = 10
-const reais = (v?: number | null) => (v != null ? `R$ ${v.toFixed(2)}` : '—')
+const reais = (v?: number | null) => (v != null ? moeda(v) : '—')
 
 /**
  * Consulta das vendas de balcão vindas do cactus-pdv. Só leitura — a venda nasce no PDV. Itens, pagamentos

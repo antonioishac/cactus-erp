@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
@@ -269,8 +270,8 @@ export default function VendedorFormPage() {
               columns={[
                 { title: 'Cliente', key: 'cliente', render: (_, item) => <ClienteResumoCell clienteId={item.clienteId} /> },
                 { title: 'Período', dataIndex: 'periodoMeta', render: (v?: keyof typeof PERIODO_META_LABEL) => (v ? PERIODO_META_LABEL[v] : '—') },
-                { title: 'Meta orçada', dataIndex: 'metaOrcada', align: 'right', render: (v?: number) => (v != null ? `R$ ${v.toFixed(2)}` : '—') },
-                { title: 'Meta realizada', dataIndex: 'metaRealizada', align: 'right', render: (v?: number) => (v != null ? `R$ ${v.toFixed(2)}` : '—') },
+                { title: 'Meta orçada', dataIndex: 'metaOrcada', align: 'right', render: (v?: number) => (v != null ? moeda(v) : '—') },
+                { title: 'Meta realizada', dataIndex: 'metaRealizada', align: 'right', render: (v?: number) => (v != null ? moeda(v) : '—') },
                 { title: 'Início', dataIndex: 'dataInicio', render: (v?: string) => (v ? dayjs(v).format('DD/MM/YYYY') : '—') },
                 { title: 'Fim', dataIndex: 'dataFim', render: (v?: string) => (v ? dayjs(v).format('DD/MM/YYYY') : '—') },
                 ...(podeSalvar

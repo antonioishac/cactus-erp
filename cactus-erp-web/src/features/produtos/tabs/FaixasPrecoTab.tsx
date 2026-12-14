@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { Button, Empty, Flex, Popconfirm, Space, Table, Tag } from 'antd'
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
@@ -63,7 +64,7 @@ export default function FaixasPrecoTab({ faixas, onChange, somenteLeitura }: Fai
           {
             title: 'Valor unitário',
             dataIndex: 'valorUnitario',
-            render: (v: number) => `R$ ${v.toFixed(2)}`,
+            render: (v: number) => moeda(v),
           },
           { title: 'Rótulo', dataIndex: 'rotulo', render: (v) => v || '—' },
           {

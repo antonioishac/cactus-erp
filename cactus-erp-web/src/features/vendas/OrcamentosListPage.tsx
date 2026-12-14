@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Card, Flex, Table, Tag, Typography } from 'antd'
@@ -59,7 +60,7 @@ export default function OrcamentosListPage() {
             { title: 'Cliente', key: 'cliente', render: (_, orcamento) => <ClienteResumoCell clienteId={orcamento.clienteId} /> },
             { title: 'Data', dataIndex: 'dataCadastro', render: (v: string) => dayjs(v).format('DD/MM/YYYY') },
             { title: 'Validade', dataIndex: 'validade', render: (v?: string) => (v ? dayjs(v).format('DD/MM/YYYY') : '—') },
-            { title: 'Total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },
             {
               title: 'Situação',
               dataIndex: 'situacao',

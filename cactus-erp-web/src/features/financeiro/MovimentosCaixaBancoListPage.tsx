@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { Button, Card, Flex, Select, Table, Tag, Tooltip, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
@@ -79,9 +80,9 @@ export default function MovimentosCaixaBancoListPage() {
             },
             { title: 'Origem', dataIndex: 'origemTipo', render: (v: keyof typeof ORIGEM_MOVIMENTO_CAIXA_LABEL) => ORIGEM_MOVIMENTO_CAIXA_LABEL[v] },
             { title: 'Histórico', dataIndex: 'historico' },
-            { title: 'Valor', dataIndex: 'valor', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
-            { title: 'Saldo anterior', dataIndex: 'saldoAnterior', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
-            { title: 'Saldo posterior', dataIndex: 'saldoPosterior', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Valor', dataIndex: 'valor', align: 'right', render: (v: number) => moeda(v) },
+            { title: 'Saldo anterior', dataIndex: 'saldoAnterior', align: 'right', render: (v: number) => moeda(v) },
+            { title: 'Saldo posterior', dataIndex: 'saldoPosterior', align: 'right', render: (v: number) => moeda(v) },
           ]}
         />
       </Card>

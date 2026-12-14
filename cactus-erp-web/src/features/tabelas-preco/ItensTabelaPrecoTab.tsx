@@ -1,3 +1,4 @@
+import { moeda, duasCasas } from '@shared/format/moeda'
 import { useState } from 'react'
 import { Button, Empty, Flex, Popconfirm, Space, Table } from 'antd'
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
@@ -48,11 +49,11 @@ export default function ItensTabelaPrecoTab({ itens, tipoAjuste, onChange, somen
           { title: 'Código', dataIndex: 'produtoCodigoInterno', width: 120, render: (v) => v || '—' },
           { title: 'Produto', dataIndex: 'produtoNome', render: (v) => v || '—' },
           tipoAjuste === 'VALOR_FIXO'
-            ? { title: 'Valor', dataIndex: 'valor', render: (v?: number) => (v != null ? `R$ ${v.toFixed(2)}` : '—') }
+            ? { title: 'Valor', dataIndex: 'valor', render: (v?: number) => (v != null ? moeda(v) : '—') }
             : {
                 title: 'Ajuste',
                 dataIndex: 'percentualAjuste',
-                render: (v?: number) => (v != null ? `${v > 0 ? '+' : ''}${v.toFixed(2)}%` : '—'),
+                render: (v?: number) => (v != null ? `${v > 0 ? '+' : ''}${duasCasas(v)}%` : '—'),
               },
           ...(somenteLeitura
             ? []

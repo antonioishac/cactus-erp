@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { Button, Card, Flex, Select, Table, Tag, Tooltip, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
@@ -69,13 +70,13 @@ export default function AplicacoesFinanceirasListPage() {
             { title: 'Tipo', dataIndex: 'tipoAplicacao', render: (v: keyof typeof TIPO_APLICACAO_FINANCEIRA_LABEL) => TIPO_APLICACAO_FINANCEIRA_LABEL[v] },
             { title: 'Descrição', dataIndex: 'descricao', render: (v?: string) => v || '—' },
             { title: 'Data aplicação', dataIndex: 'dataAplicacao', render: (v?: string) => (v ? dayjs(v).format('DD/MM/YYYY') : '—') },
-            { title: 'Valor aplicado', dataIndex: 'valorAplicado', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
-            { title: 'Valor resgatado', dataIndex: 'valorResgatado', align: 'right', render: (v?: number) => (v != null ? `R$ ${v.toFixed(2)}` : '—') },
+            { title: 'Valor aplicado', dataIndex: 'valorAplicado', align: 'right', render: (v: number) => moeda(v) },
+            { title: 'Valor resgatado', dataIndex: 'valorResgatado', align: 'right', render: (v?: number) => (v != null ? moeda(v) : '—') },
             {
               title: 'Rendimento',
               dataIndex: 'rendimento',
               align: 'right',
-              render: (v?: number) => (v != null ? <Tag color={v >= 0 ? 'success' : 'error'}>R$ {v.toFixed(2)}</Tag> : '—'),
+              render: (v?: number) => (v != null ? <Tag color={v >= 0 ? 'success' : 'error'}>{moeda(v)}</Tag> : '—'),
             },
             {
               title: 'Situação',

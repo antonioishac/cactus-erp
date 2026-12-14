@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { Card, Flex, Input, Select, Table, Typography, theme } from 'antd'
 import dayjs from 'dayjs'
@@ -61,19 +62,19 @@ export default function FluxoCaixaPage() {
               dataIndex: 'periodo',
               render: (v: string) => dayjs(v).format(agrupamento === 'MES' ? 'MM/YYYY' : 'DD/MM/YYYY'),
             },
-            { title: 'Entradas (a receber)', dataIndex: 'totalEntradas', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
-            { title: 'Saídas (a pagar)', dataIndex: 'totalSaidas', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Entradas (a receber)', dataIndex: 'totalEntradas', align: 'right', render: (v: number) => moeda(v) },
+            { title: 'Saídas (a pagar)', dataIndex: 'totalSaidas', align: 'right', render: (v: number) => moeda(v) },
             {
               title: 'Saldo do período',
               dataIndex: 'saldoPeriodo',
               align: 'right',
-              render: (v: number) => <strong style={{ color: v >= 0 ? token.colorSuccess : token.colorError }}>R$ {v.toFixed(2)}</strong>,
+              render: (v: number) => <strong style={{ color: v >= 0 ? token.colorSuccess : token.colorError }}>{moeda(v)}</strong>,
             },
             {
               title: 'Saldo acumulado',
               dataIndex: 'saldoAcumulado',
               align: 'right',
-              render: (v: number) => <strong style={{ color: v >= 0 ? token.colorSuccess : token.colorError }}>R$ {v.toFixed(2)}</strong>,
+              render: (v: number) => <strong style={{ color: v >= 0 ? token.colorSuccess : token.colorError }}>{moeda(v)}</strong>,
             },
           ]}
         />

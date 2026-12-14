@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Breadcrumb, Button, Card, Descriptions, Flex, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
@@ -138,15 +139,15 @@ export default function ContaPagarDetailPage() {
           <Descriptions.Item label="Documento">{conta.numeroDocumento || '—'}</Descriptions.Item>
           <Descriptions.Item label="Emissão">{dayjs(conta.dataEmissao).format('DD/MM/YYYY')}</Descriptions.Item>
           <Descriptions.Item label="Vencimento">{dayjs(conta.dataVencimento).format('DD/MM/YYYY')}</Descriptions.Item>
-          <Descriptions.Item label="Valor original">R$ {conta.valorOriginal.toFixed(2)}</Descriptions.Item>
-          <Descriptions.Item label="Valor pago">R$ {conta.valorPago.toFixed(2)}</Descriptions.Item>
+          <Descriptions.Item label="Valor original">{moeda(conta.valorOriginal)}</Descriptions.Item>
+          <Descriptions.Item label="Valor pago">{moeda(conta.valorPago)}</Descriptions.Item>
           <Descriptions.Item label="Saldo">
-            <strong>R$ {conta.valorSaldo.toFixed(2)}</strong>
+            <strong>{moeda(conta.valorSaldo)}</strong>
           </Descriptions.Item>
-          <Descriptions.Item label="Multa (atraso)">R$ {conta.valorMulta.toFixed(2)}</Descriptions.Item>
-          <Descriptions.Item label="Juros (atraso)">R$ {conta.valorJuros.toFixed(2)}</Descriptions.Item>
+          <Descriptions.Item label="Multa (atraso)">{moeda(conta.valorMulta)}</Descriptions.Item>
+          <Descriptions.Item label="Juros (atraso)">{moeda(conta.valorJuros)}</Descriptions.Item>
           <Descriptions.Item label="Valor atualizado">
-            <strong>R$ {conta.valorAtualizado.toFixed(2)}</strong>
+            <strong>{moeda(conta.valorAtualizado)}</strong>
           </Descriptions.Item>
           <Descriptions.Item label="Conta bancária prevista">{conta.contaBancariaId ? `#${conta.contaBancariaId}` : '—'}</Descriptions.Item>
           <Descriptions.Item label="Desconto até">
@@ -171,8 +172,8 @@ export default function ContaPagarDetailPage() {
           locale={{ emptyText: 'Nenhuma baixa registrada ainda' }}
           columns={[
             { title: 'Data', dataIndex: 'dataBaixa', render: (v: string) => dayjs(v).format('DD/MM/YYYY') },
-            { title: 'Valor', dataIndex: 'valorBaixa', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
-            { title: 'Desconto', dataIndex: 'valorDesconto', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Valor', dataIndex: 'valorBaixa', align: 'right', render: (v: number) => moeda(v) },
+            { title: 'Desconto', dataIndex: 'valorDesconto', align: 'right', render: (v: number) => moeda(v) },
             { title: 'Conta bancária', dataIndex: 'contaBancariaId', render: (v?: number) => (v ? `#${v}` : '—') },
             { title: 'Observação', dataIndex: 'observacao', render: (v?: string) => v || '—' },
             {

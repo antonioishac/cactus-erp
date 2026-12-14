@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { App, Button, Col, Flex, Form, Input, InputNumber, Modal, Row, Typography } from 'antd'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
@@ -55,7 +56,7 @@ export default function RenegociarTituloModal({ open, onClose, onSubmit, submitt
         </Form.Item>
 
         <Typography.Text type="secondary">
-          Saldo em aberto: <strong>R$ {valorSaldo.toFixed(2)}</strong> — a soma das novas parcelas precisa bater exatamente com esse valor.
+          Saldo em aberto: <strong>{moeda(valorSaldo)}</strong> — a soma das novas parcelas precisa bater exatamente com esse valor.
         </Typography.Text>
 
         <Form.List name="novasParcelas">
@@ -86,7 +87,7 @@ export default function RenegociarTituloModal({ open, onClose, onSubmit, submitt
                 <Button icon={<PlusOutlined />} onClick={() => add({})}>
                   Adicionar parcela
                 </Button>
-                <Typography.Text type={somaBate ? 'success' : 'danger'}>Soma: R$ {somaParcelas.toFixed(2)}</Typography.Text>
+                <Typography.Text type={somaBate ? 'success' : 'danger'}>Soma: {moeda(somaParcelas)}</Typography.Text>
               </Flex>
             </Flex>
           )}

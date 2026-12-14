@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Alert, App, Col, DatePicker, Form, Input, InputNumber, Modal, Row, Select } from 'antd'
@@ -33,7 +34,7 @@ export default function GerarMdfeModal({ open, onClose }: GerarMdfeModalProps) {
     () =>
       (ctes ?? []).map((cte) => ({
         value: cte.id,
-        label: `CT-e ${cte.serie}/${cte.numero} — Venda #${cte.vendaId} — carga R$ ${(cte.valorTotalCarga ?? 0).toFixed(2)}`,
+        label: `CT-e ${cte.serie}/${cte.numero} — Venda #${cte.vendaId} — carga ${moeda(cte.valorTotalCarga ?? 0)}`,
       })),
     [ctes],
   )

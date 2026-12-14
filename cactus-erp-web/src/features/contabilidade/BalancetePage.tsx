@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { Card, Flex, Input, Table, Typography } from 'antd'
 import { useAuth } from '@features/auth/useAuth'
@@ -8,8 +9,6 @@ import { NATUREZA_CONTA_LABEL, TIPO_CONTA_CONTABIL_LABEL } from './types'
 import type { BalanceteItemResponse } from './types'
 
 const { Title, Text } = Typography
-
-const moeda = (v: number) => `R$ ${v.toFixed(2)}`
 
 /**
  * Soma já ajustada pela natureza da conta (ver `RelatorioContabilController` do

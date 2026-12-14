@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { Card, Col, Flex, Row, Skeleton, Statistic, Table, Typography } from 'antd'
 import { useAuth } from '@features/auth/useAuth'
 import { usePosicaoCaixa } from './queries'
@@ -25,7 +26,7 @@ export default function PosicaoCaixaPage() {
       ) : (
         <>
           <Card>
-            <Statistic title="Saldo geral consolidado" value={data.saldoGeral} precision={2} prefix="R$" />
+            <Statistic title="Saldo geral consolidado" value={data.saldoGeral} formatter={(v) => moeda(Number(v))} />
           </Card>
           <Card title="Por tipo de conta">
             <Table<PosicaoCaixaTipoResponse>
@@ -35,7 +36,7 @@ export default function PosicaoCaixaPage() {
               columns={[
                 { title: 'Tipo', dataIndex: 'tipo', render: (v: keyof typeof TIPO_CONTA_BANCARIA_LABEL) => TIPO_CONTA_BANCARIA_LABEL[v] },
                 { title: 'Qtd. contas', dataIndex: 'quantidadeContas', align: 'right' },
-                { title: 'Saldo total', dataIndex: 'saldoTotal', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+                { title: 'Saldo total', dataIndex: 'saldoTotal', align: 'right', render: (v: number) => moeda(v) },
               ]}
             />
           </Card>
@@ -43,7 +44,7 @@ export default function PosicaoCaixaPage() {
             {data.porTipo.map((p) => (
               <Col span={6} key={p.tipo}>
                 <Card>
-                  <Statistic title={TIPO_CONTA_BANCARIA_LABEL[p.tipo]} value={p.saldoTotal} precision={2} prefix="R$" />
+                  <Statistic title={TIPO_CONTA_BANCARIA_LABEL[p.tipo]} value={p.saldoTotal} formatter={(v) => moeda(Number(v))} />
                 </Card>
               </Col>
             ))}

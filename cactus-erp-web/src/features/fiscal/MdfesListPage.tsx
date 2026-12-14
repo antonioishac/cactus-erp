@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Card, Flex, Table, Tag, Tooltip, Typography } from 'antd'
@@ -61,7 +62,7 @@ export default function MdfesListPage() {
               title: 'Valor da carga',
               dataIndex: 'valorTotalCarga',
               align: 'right',
-              render: (v?: number) => (v != null ? `R$ ${v.toFixed(2)}` : '—'),
+              render: (v?: number) => (v != null ? moeda(v) : '—'),
             },
             {
               title: 'Situação',

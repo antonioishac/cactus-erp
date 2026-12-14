@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { Button, Col, Flex, Form, Input, Modal, Row, Select, Typography, App, theme } from 'antd'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { useAuth } from '@features/auth/useAuth'
@@ -67,7 +68,7 @@ export default function GerarRemessaModal({ open, contaBancariaId, onClose, onGe
                         optionFilterProp="label"
                         options={titulosEmAberto?.map((t) => ({
                           value: t.id,
-                          label: `#${t.id} — ${t.numeroDocumento ?? 'sem documento'} — saldo R$ ${t.valorSaldo.toFixed(2)}`,
+                          label: `#${t.id} — ${t.numeroDocumento ?? 'sem documento'} — saldo ${moeda(t.valorSaldo)}`,
                         }))}
                       />
                     </Form.Item>

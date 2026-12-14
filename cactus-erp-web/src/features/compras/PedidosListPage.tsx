@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Card, Flex, Table, Tag, Typography } from 'antd'
@@ -78,7 +79,7 @@ export default function PedidosListPage() {
             { title: 'Fornecedor', key: 'fornecedor', render: (_, p) => <FornecedorResumoCell fornecedorId={p.fornecedorId} /> },
             { title: 'Tipo', dataIndex: 'tipo', render: (tipo: keyof typeof TIPO_PEDIDO_LABEL) => TIPO_PEDIDO_LABEL[tipo] },
             { title: 'Origem', dataIndex: 'origemTipo', render: (origem: keyof typeof ORIGEM_PEDIDO_LABEL) => ORIGEM_PEDIDO_LABEL[origem] },
-            { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },
             {
               title: 'Situação',
               dataIndex: 'situacao',

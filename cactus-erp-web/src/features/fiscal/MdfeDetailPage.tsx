@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { App, Alert, Breadcrumb, Button, Card, Descriptions, Flex, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
@@ -129,7 +130,7 @@ export default function MdfeDetailPage() {
           <Descriptions.Item label="CPF do condutor">{mdfe.condutorCpf ?? '—'}</Descriptions.Item>
           <Descriptions.Item label="RNTRC">{mdfe.rntrc ?? '—'}</Descriptions.Item>
           <Descriptions.Item label="Valor da carga">
-            {mdfe.valorTotalCarga != null ? `R$ ${mdfe.valorTotalCarga.toFixed(2)}` : '—'}
+            {mdfe.valorTotalCarga != null ? moeda(mdfe.valorTotalCarga) : '—'}
           </Descriptions.Item>
           <Descriptions.Item label="Peso bruto">{mdfe.pesoBrutoTotal != null ? `${mdfe.pesoBrutoTotal} kg` : '—'}</Descriptions.Item>
           <Descriptions.Item label="Data de emissão">

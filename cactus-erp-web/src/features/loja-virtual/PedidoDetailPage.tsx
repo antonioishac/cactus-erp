@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { App, Breadcrumb, Button, Card, Descriptions, Flex, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
@@ -110,8 +111,8 @@ export default function PedidoDetailPage() {
               .filter(Boolean)
               .join(', ') || '—'}
           </Descriptions.Item>
-          <Descriptions.Item label="Subtotal">R$ {pedido.valorSubtotal.toFixed(2)}</Descriptions.Item>
-          <Descriptions.Item label="Frete">R$ {pedido.valorFrete.toFixed(2)}</Descriptions.Item>
+          <Descriptions.Item label="Subtotal">{moeda(pedido.valorSubtotal)}</Descriptions.Item>
+          <Descriptions.Item label="Frete">{moeda(pedido.valorFrete)}</Descriptions.Item>
           <Descriptions.Item label="Serviço de frete">
             {pedido.servicoFrete
               ? `${pedido.servicoFrete}${pedido.prazoFreteDias != null ? ` — ${pedido.prazoFreteDias} dia(s)` : ''}`
@@ -122,10 +123,10 @@ export default function PedidoDetailPage() {
           </Descriptions.Item>
           <Descriptions.Item label="Cupom">{pedido.cupomCodigo ?? '—'}</Descriptions.Item>
           <Descriptions.Item label="Desconto">
-            {pedido.valorDesconto ? `- R$ ${pedido.valorDesconto.toFixed(2)}` : '—'}
+            {pedido.valorDesconto ? `- ${moeda(pedido.valorDesconto)}` : '—'}
           </Descriptions.Item>
           <Descriptions.Item label="Total" span={2}>
-            <strong>R$ {pedido.valorTotal.toFixed(2)}</strong>
+            <strong>{moeda(pedido.valorTotal)}</strong>
           </Descriptions.Item>
         </Descriptions>
       </Card>
@@ -139,8 +140,8 @@ export default function PedidoDetailPage() {
             { title: 'SKU', dataIndex: 'skuSnapshot' },
             { title: 'Produto', dataIndex: 'nomeSnapshot' },
             { title: 'Quantidade', dataIndex: 'quantidade', align: 'right' },
-            { title: 'Preço unitário', dataIndex: 'precoUnitario', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
-            { title: 'Total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Preço unitário', dataIndex: 'precoUnitario', align: 'right', render: (v: number) => moeda(v) },
+            { title: 'Total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },
           ]}
         />
       </Card>

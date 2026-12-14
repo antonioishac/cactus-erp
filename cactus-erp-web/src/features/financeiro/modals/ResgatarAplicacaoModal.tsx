@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { App, Form, Input, InputNumber, Modal } from 'antd'
 import type { ResgatarAplicacaoRequest } from '../types'
 
@@ -47,7 +48,7 @@ export default function ResgatarAplicacaoModal({ open, onClose, onSubmit, submit
           name="valorResgatado"
           label="Valor resgatado (R$)"
           rules={[{ required: true, message: 'Informe o valor' }]}
-          tooltip={`Valor aplicado: R$ ${valorAplicado.toFixed(2)} — pode ser maior ou menor (rendimento positivo ou negativo)`}
+          tooltip={`Valor aplicado: ${moeda(valorAplicado)} — pode ser maior ou menor (rendimento positivo ou negativo)`}
         >
           <InputNumber<number> style={{ width: '100%' }} min={0.01} precision={2} decimalSeparator="," />
         </Form.Item>

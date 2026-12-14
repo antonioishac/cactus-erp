@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Card, Flex, Table, Tag, Typography } from 'antd'
@@ -71,7 +72,7 @@ export default function OsAberturasListPage() {
             { title: 'Status', dataIndex: 'osStatusNome', render: (v) => <Tag>{v}</Tag> },
             { title: 'Data de início', dataIndex: 'dataInicio', render: (v?: string) => (v ? dayjs(v).format('DD/MM/YYYY') : '—') },
             { title: 'Previsão', dataIndex: 'dataPrevisao', render: (v?: string) => (v ? dayjs(v).format('DD/MM/YYYY') : '—') },
-            { title: 'Total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },
             {
               title: 'Orçamento',
               dataIndex: 'orcamentoAprovado',

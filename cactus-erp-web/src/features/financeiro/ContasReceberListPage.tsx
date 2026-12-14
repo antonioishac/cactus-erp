@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Card, Flex, Table, Tag, Typography } from 'antd'
@@ -60,8 +61,8 @@ export default function ContasReceberListPage() {
             { title: 'Documento', dataIndex: 'numeroDocumento', render: (v?: string) => v || '—' },
             { title: 'Origem', dataIndex: 'origemTipo', render: (v: keyof typeof ORIGEM_CONTA_RECEBER_LABEL) => ORIGEM_CONTA_RECEBER_LABEL[v] },
             { title: 'Vencimento', dataIndex: 'dataVencimento', render: (v: string) => dayjs(v).format('DD/MM/YYYY') },
-            { title: 'Valor original', dataIndex: 'valorOriginal', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
-            { title: 'Saldo', dataIndex: 'valorSaldo', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Valor original', dataIndex: 'valorOriginal', align: 'right', render: (v: number) => moeda(v) },
+            { title: 'Saldo', dataIndex: 'valorSaldo', align: 'right', render: (v: number) => moeda(v) },
             {
               title: 'Situação',
               key: 'situacao',

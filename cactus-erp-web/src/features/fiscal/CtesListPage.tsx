@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Card, Flex, Table, Tag, Typography } from 'antd'
@@ -53,7 +54,7 @@ export default function CtesListPage() {
             { title: 'Cliente', key: 'cliente', render: (_, cte) => <ClienteResumoCell clienteId={cte.clienteId} /> },
             { title: 'Série/Número', key: 'numero', render: (_, cte) => (cte.numero ? `${cte.serie}/${cte.numero}` : '—') },
             { title: 'Emissão', dataIndex: 'dataEmissao', render: (v?: string) => (v ? dayjs(v).format('DD/MM/YYYY HH:mm') : '—') },
-            { title: 'Valor do serviço', dataIndex: 'valorTotalServico', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Valor do serviço', dataIndex: 'valorTotalServico', align: 'right', render: (v: number) => moeda(v) },
             {
               title: 'Situação',
               dataIndex: 'situacao',

@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
@@ -194,7 +195,7 @@ export default function OsAberturaDetailPage() {
             {os.colaboradorId ? <ColaboradorResumoCell colaboradorId={os.colaboradorId} /> : '—'}
           </Descriptions.Item>
           <Descriptions.Item label="Valor total">
-            <strong>R$ {os.valorTotal.toFixed(2)}</strong>
+            <strong>{moeda(os.valorTotal)}</strong>
           </Descriptions.Item>
           <Descriptions.Item label="Data de início">{os.dataInicio ? dayjs(os.dataInicio).format('DD/MM/YYYY') : '—'}</Descriptions.Item>
           <Descriptions.Item label="Previsão">
@@ -274,9 +275,9 @@ export default function OsAberturaDetailPage() {
               render: (_, item) => (item.tipo === 'PRODUTO' && item.produtoId ? <ProdutoResumoCell produtoId={item.produtoId} /> : item.complemento || '—'),
             },
             { title: 'Quantidade', dataIndex: 'quantidade', align: 'right' },
-            { title: 'Valor unitário', dataIndex: 'valorUnitario', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
-            { title: 'Desconto', dataIndex: 'valorDesconto', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
-            { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Valor unitário', dataIndex: 'valorUnitario', align: 'right', render: (v: number) => moeda(v) },
+            { title: 'Desconto', dataIndex: 'valorDesconto', align: 'right', render: (v: number) => moeda(v) },
+            { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },
             ...(podeAlterar
               ? [
                   {

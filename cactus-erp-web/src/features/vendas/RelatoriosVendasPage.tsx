@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Card, Flex, Input, Select, Table, Tabs, Tag, Typography } from 'antd'
@@ -18,8 +19,6 @@ import { CANAL_VENDA_LABEL } from './types'
 import type { CanalVenda, ComissaoVendedorPeriodoResponse, ProdutoMaisVendidoResponse, VendaPeriodoItemResponse, VendedorResponse } from './types'
 
 const { Title, Text } = Typography
-
-const moeda = (v: number) => `R$ ${v.toFixed(2)}`
 
 /** `vendedorId` é o id do `Vendedor` (vendas-service), não do colaborador — resolve o
  * nome pelo colaborador vinculado, mesmo critério de `ComissoesListPage`. */

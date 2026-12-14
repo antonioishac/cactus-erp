@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { App, Checkbox, Form, Input, Modal, Typography } from 'antd'
 import { useDecidirDevolucao } from '../queries'
 import type { DevolucaoResponse } from '../types'
@@ -56,7 +57,7 @@ export default function DevolucaoModal({ devolucao, acao, onClose }: Props) {
         ) : (
           <>Pedido inteiro.</>
         )}{' '}
-        Valor a devolver: <strong>R$ {devolucao.valorDevolucao?.toFixed(2)}</strong>
+        Valor a devolver: <strong>{moeda(devolucao.valorDevolucao)}</strong>
       </Typography.Paragraph>
       <Form form={form} name="devolucaoForm" layout="vertical" initialValues={{ reporEstoque: true }}>
         {acao === 'concluir' ? (

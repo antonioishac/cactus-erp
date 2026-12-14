@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { Card, DatePicker, Flex, Select, Table, Typography } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
@@ -80,9 +81,9 @@ export default function EstoqueValorPage() {
               title: 'Custo médio ponderado',
               dataIndex: 'custoMedioPonderado',
               align: 'right',
-              render: (v: number) => `R$ ${v.toFixed(2)}`,
+              render: (v: number) => moeda(v),
             },
-            { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },
           ]}
           summary={(linhas) => {
             if (linhas.length === 0) return null
@@ -93,7 +94,7 @@ export default function EstoqueValorPage() {
                   <strong>Total da página</strong>
                 </Table.Summary.Cell>
                 <Table.Summary.Cell index={1} align="right">
-                  <strong>R$ {total.toFixed(2)}</strong>
+                  <strong>{moeda(total)}</strong>
                 </Table.Summary.Cell>
               </Table.Summary.Row>
             )

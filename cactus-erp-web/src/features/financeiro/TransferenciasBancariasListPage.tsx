@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { Button, Card, Flex, Table, Tooltip, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
@@ -48,7 +49,7 @@ export default function TransferenciasBancariasListPage() {
             { title: 'Data', dataIndex: 'dataTransferencia', render: (v: string) => dayjs(v).format('DD/MM/YYYY') },
             { title: 'Origem', key: 'origem', render: (_, t) => <ContaBancariaResumoCell contaBancariaId={t.contaOrigemId} /> },
             { title: 'Destino', key: 'destino', render: (_, t) => <ContaBancariaResumoCell contaBancariaId={t.contaDestinoId} /> },
-            { title: 'Valor', dataIndex: 'valor', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Valor', dataIndex: 'valor', align: 'right', render: (v: number) => moeda(v) },
             { title: 'Histórico', dataIndex: 'historico', render: (v?: string) => v || '—' },
           ]}
         />

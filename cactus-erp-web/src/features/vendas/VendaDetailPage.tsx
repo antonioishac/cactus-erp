@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { App, Breadcrumb, Button, Card, Descriptions, Flex, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
@@ -178,10 +179,10 @@ export default function VendaDetailPage() {
           <Descriptions.Item label="Local de entrega">{venda.localEntrega || '—'}</Descriptions.Item>
           <Descriptions.Item label="Local de cobrança">{venda.localCobranca || '—'}</Descriptions.Item>
           <Descriptions.Item label="Nº da fatura">{venda.numeroFatura ?? '—'}</Descriptions.Item>
-          <Descriptions.Item label="Subtotal">R$ {venda.valorSubtotal.toFixed(2)}</Descriptions.Item>
-          <Descriptions.Item label="Desconto">R$ {venda.valorDesconto.toFixed(2)}</Descriptions.Item>
+          <Descriptions.Item label="Subtotal">{moeda(venda.valorSubtotal)}</Descriptions.Item>
+          <Descriptions.Item label="Desconto">{moeda(venda.valorDesconto)}</Descriptions.Item>
           <Descriptions.Item label="Total">
-            <strong>R$ {venda.valorTotal.toFixed(2)}</strong>
+            <strong>{moeda(venda.valorTotal)}</strong>
           </Descriptions.Item>
           <Descriptions.Item label="Observação" span={3}>
             {venda.observacao || '—'}
@@ -219,9 +220,9 @@ export default function VendaDetailPage() {
               render: (v?: number) => (v ? `#${v}` : <Tag color="warning">Sem depósito</Tag>),
             },
             { title: 'Quantidade', dataIndex: 'quantidade', align: 'right' },
-            { title: 'Valor unitário', dataIndex: 'valorUnitario', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
-            { title: 'Desconto', dataIndex: 'valorDesconto', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
-            { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Valor unitário', dataIndex: 'valorUnitario', align: 'right', render: (v: number) => moeda(v) },
+            { title: 'Desconto', dataIndex: 'valorDesconto', align: 'right', render: (v: number) => moeda(v) },
+            { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },
             ...(podeEditarItens
               ? [
                   {
@@ -257,9 +258,9 @@ export default function VendaDetailPage() {
         <Card title="Comissão do vendedor">
           {comissaoDaVenda ? (
             <Descriptions column={3}>
-              <Descriptions.Item label="Valor da venda">R$ {comissaoDaVenda.valorVenda.toFixed(2)}</Descriptions.Item>
+              <Descriptions.Item label="Valor da venda">{moeda(comissaoDaVenda.valorVenda)}</Descriptions.Item>
               <Descriptions.Item label="Valor da comissão">
-                <strong>R$ {comissaoDaVenda.valorComissao.toFixed(2)}</strong>
+                <strong>{moeda(comissaoDaVenda.valorComissao)}</strong>
               </Descriptions.Item>
               <Descriptions.Item label="Situação">
                 <Tag color={COR_SITUACAO_COMISSAO[comissaoDaVenda.situacao]}>{SITUACAO_COMISSAO_LABEL[comissaoDaVenda.situacao]}</Tag>

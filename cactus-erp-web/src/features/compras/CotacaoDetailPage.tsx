@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { App, Breadcrumb, Button, Card, Descriptions, Flex, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography, theme } from 'antd'
@@ -164,9 +165,9 @@ export default function CotacaoDetailPage() {
             columns={[
               { title: 'Produto', key: 'produto', render: (_, item) => <ProdutoResumoCell produtoId={item.produtoId} /> },
               { title: 'Quantidade', dataIndex: 'quantidade', align: 'right' },
-              { title: 'Valor unitário', dataIndex: 'valorUnitario', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+              { title: 'Valor unitário', dataIndex: 'valorUnitario', align: 'right', render: (v: number) => moeda(v) },
               { title: 'Desconto (%)', dataIndex: 'taxaDesconto', align: 'right', render: (v?: number) => v ?? '—' },
-              { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+              { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },
             ]}
             summary={() => (
               <Table.Summary.Row>
@@ -174,8 +175,7 @@ export default function CotacaoDetailPage() {
                   <strong>Subtotal / Desconto / Total</strong>
                 </Table.Summary.Cell>
                 <Table.Summary.Cell index={1} align="right">
-                  R$ {fornecedor.valorSubtotal.toFixed(2)} / R$ {fornecedor.valorDesconto.toFixed(2)} / R${' '}
-                  {fornecedor.valorTotal.toFixed(2)}
+                  {moeda(fornecedor.valorSubtotal)} / {moeda(fornecedor.valorDesconto)} / {moeda(fornecedor.valorTotal)}
                 </Table.Summary.Cell>
               </Table.Summary.Row>
             )}

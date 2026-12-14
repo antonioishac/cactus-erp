@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { App, Button, Card, Flex, Popconfirm, Table, Tag, Tooltip, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
@@ -97,7 +98,7 @@ export default function CuponsListPage() {
               title: 'Mínimo',
               dataIndex: 'valorMinimo',
               align: 'right' as const,
-              render: (v?: number) => (v == null ? '—' : `R$ ${v.toFixed(2)}`),
+              render: (v?: number) => (v == null ? '—' : moeda(v)),
             },
             {
               title: 'Válido até',

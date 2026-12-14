@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { App, Button, Card, Empty, Flex, Skeleton, Tag, Typography, theme } from 'antd'
@@ -53,7 +54,7 @@ function CartaoOportunidade({ oportunidade, estagioAtualId, podeArrastar, podePr
           </Text>
         )}
         <Flex justify="space-between" align="center">
-          <Text>{oportunidade.valorEstimado != null ? `R$ ${oportunidade.valorEstimado.toFixed(2)}` : '—'}</Text>
+          <Text>{oportunidade.valorEstimado != null ? moeda(oportunidade.valorEstimado) : '—'}</Text>
           {oportunidade.probabilidadePercentual != null && <Tag>{oportunidade.probabilidadePercentual}%</Tag>}
         </Flex>
         {podeProspectar && (
@@ -98,7 +99,7 @@ function ColunaFunil({ coluna, podeProspectar, onNavegar, onMover }: ColunaFunil
             <Tag>{coluna.oportunidades.length}</Tag>
           </Flex>
         }
-        extra={coluna.valorEstimadoTotal != null ? `R$ ${coluna.valorEstimadoTotal.toFixed(2)}` : undefined}
+        extra={coluna.valorEstimadoTotal != null ? moeda(coluna.valorEstimadoTotal) : undefined}
         styles={{ body: { minHeight: 200, background: isOver ? token.colorPrimaryBg : token.colorFillQuaternary, transition: 'background 0.15s' } }}
       >
         <Flex vertical gap={8}>

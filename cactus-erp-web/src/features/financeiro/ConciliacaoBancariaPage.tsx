@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { App, Alert, Button, Card, Col, Flex, Row, Select, Space, Table, Tag, Tooltip, Typography } from 'antd'
 import { UploadOutlined } from '@ant-design/icons'
@@ -51,7 +52,7 @@ function ItensImportacaoExpandidos({
       columns={[
         { title: 'Data', dataIndex: 'dataMovimento', render: (v: string) => dayjs(v).format('DD/MM/YYYY') },
         { title: 'Histórico', dataIndex: 'historico', render: (v?: string) => v || '—' },
-        { title: 'Valor', dataIndex: 'valor', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+        { title: 'Valor', dataIndex: 'valor', align: 'right', render: (v: number) => moeda(v) },
         {
           title: 'Situação',
           dataIndex: 'conciliado',
@@ -196,7 +197,7 @@ export default function ConciliacaoBancariaPage() {
                       title: 'Valor',
                       dataIndex: 'valor',
                       align: 'right',
-                      render: (v: number) => <Tag color={v >= 0 ? 'success' : 'error'}>R$ {v.toFixed(2)}</Tag>,
+                      render: (v: number) => <Tag color={v >= 0 ? 'success' : 'error'}>{moeda(v)}</Tag>,
                     },
                     ...(podeMovimentar
                       ? [
@@ -232,7 +233,7 @@ export default function ConciliacaoBancariaPage() {
                   columns={[
                     { title: 'Data', dataIndex: 'dataMovimento', render: (v: string) => dayjs(v).format('DD/MM') },
                     { title: 'Histórico', dataIndex: 'historico' },
-                    { title: 'Valor', dataIndex: 'valor', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+                    { title: 'Valor', dataIndex: 'valor', align: 'right', render: (v: number) => moeda(v) },
                   ]}
                 />
               </Col>

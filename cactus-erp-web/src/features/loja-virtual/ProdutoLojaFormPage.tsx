@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { App, Breadcrumb, Button, Card, Col, Flex, Form, Input, Popconfirm, Row, Select, Skeleton, Space, Table, Tooltip, Typography } from 'antd'
@@ -190,10 +191,10 @@ export default function ProdutoLojaFormPage() {
                 render: (v: number, variante) =>
                   variante.precoPromocional ? (
                     <span>
-                      <del>R$ {v.toFixed(2)}</del> R$ {variante.precoPromocional.toFixed(2)}
+                      <del>{moeda(v)}</del> {moeda(variante.precoPromocional)}
                     </span>
                   ) : (
-                    `R$ ${v.toFixed(2)}`
+                    moeda(v)
                   ),
               },
               { title: 'Estoque disponível', dataIndex: 'estoqueDisponivel', align: 'right' },

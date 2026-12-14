@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Card, Flex, Table, Tag, Typography } from 'antd'
@@ -53,7 +54,7 @@ export default function NotasFiscaisListPage() {
             { title: 'Cliente', key: 'cliente', render: (_, nota) => <ClienteResumoCell clienteId={nota.clienteId} /> },
             { title: 'Série/Número', key: 'numero', render: (_, nota) => (nota.numero ? `${nota.serie}/${nota.numero}` : '—') },
             { title: 'Emissão', dataIndex: 'dataEmissao', render: (v?: string) => (v ? dayjs(v).format('DD/MM/YYYY HH:mm') : '—') },
-            { title: 'Total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },
             {
               title: 'Situação',
               dataIndex: 'situacao',

@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { App, Breadcrumb, Button, Card, Col, Flex, Form, Input, Popconfirm, Row, Skeleton, Space, Switch, Table, Tooltip, Typography } from 'antd'
@@ -163,7 +164,7 @@ export default function ComissaoPerfilFormPage() {
                 render: (v?: keyof typeof TIPO_PAGAMENTO_VENDA_LABEL) => (v ? TIPO_PAGAMENTO_VENDA_LABEL[v] : '—'),
               },
               { title: 'Taxa (%)', dataIndex: 'taxaPagamento', align: 'right', render: (v?: number) => (v != null ? `${v}%` : '—') },
-              { title: 'Valor fixo (R$)', dataIndex: 'valorPagamento', align: 'right', render: (v?: number) => (v != null ? `R$ ${v.toFixed(2)}` : '—') },
+              { title: 'Valor fixo (R$)', dataIndex: 'valorPagamento', align: 'right', render: (v?: number) => (v != null ? moeda(v) : '—') },
               ...(podeSalvar
                 ? [
                     {

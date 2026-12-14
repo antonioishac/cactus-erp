@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { Card, Flex, Input, InputNumber, Table, Tag, Typography } from 'antd'
 import dayjs from 'dayjs'
@@ -79,7 +80,7 @@ export default function NotasPeriodoPage() {
                 <Tag color={COR_SITUACAO[v]}>{SITUACAO_NOTA_FISCAL_LABEL[v]}</Tag>
               ),
             },
-            { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },
           ]}
           summary={() =>
             notas.length > 0 && (
@@ -88,7 +89,7 @@ export default function NotasPeriodoPage() {
                   <Text strong>Total ({notas.length} documento(s))</Text>
                 </Table.Summary.Cell>
                 <Table.Summary.Cell index={5} align="right">
-                  <Text strong>R$ {total.toFixed(2)}</Text>
+                  <Text strong>{moeda(total)}</Text>
                 </Table.Summary.Cell>
               </Table.Summary.Row>
             )

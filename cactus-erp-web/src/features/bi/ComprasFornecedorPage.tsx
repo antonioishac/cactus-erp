@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { Card, DatePicker, Flex, Table, Typography } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
@@ -57,7 +58,7 @@ export default function ComprasFornecedorPage() {
               title: 'Valor total comprado',
               dataIndex: 'valorTotalComprado',
               align: 'right',
-              render: (v: number) => `R$ ${v.toFixed(2)}`,
+              render: (v: number) => moeda(v),
             },
           ]}
         />

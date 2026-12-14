@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { App, Form, Modal, Select } from 'antd'
 import dayjs from 'dayjs'
 import type { MovimentoCaixaBancoResponse } from '../types'
@@ -49,7 +50,7 @@ export default function ConciliarManualModal({ open, onClose, onSubmit, submitti
           <Select
             options={movimentosPendentes.map((m) => ({
               value: m.id,
-              label: `${dayjs(m.dataMovimento).format('DD/MM/YYYY')} — ${m.historico} — R$ ${m.valor.toFixed(2)}`,
+              label: `${dayjs(m.dataMovimento).format('DD/MM/YYYY')} — ${m.historico} — ${moeda(m.valor)}`,
             }))}
             notFoundContent="Nenhum movimento interno pendente"
           />

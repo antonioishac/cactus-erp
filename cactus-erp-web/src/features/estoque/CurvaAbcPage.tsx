@@ -1,3 +1,4 @@
+import { moeda, duasCasas } from '@shared/format/moeda'
 import { useState } from 'react'
 import { Button, Card, Flex, InputNumber, Select, Table, Tag, Typography } from 'antd'
 import { BarChartOutlined } from '@ant-design/icons'
@@ -64,19 +65,19 @@ export default function CurvaAbcPage() {
               title: 'Valor movimentado',
               dataIndex: 'valorMovimentado',
               align: 'right',
-              render: (v: number) => `R$ ${v.toFixed(2)}`,
+              render: (v: number) => moeda(v),
             },
             {
               title: 'Participação',
               dataIndex: 'percentualParticipacao',
               align: 'right',
-              render: (v: number) => `${v.toFixed(2)}%`,
+              render: (v: number) => `${duasCasas(v)}%`,
             },
             {
               title: 'Acumulado',
               dataIndex: 'percentualAcumulado',
               align: 'right',
-              render: (v: number) => `${v.toFixed(2)}%`,
+              render: (v: number) => `${duasCasas(v)}%`,
             },
             {
               title: 'Classe',

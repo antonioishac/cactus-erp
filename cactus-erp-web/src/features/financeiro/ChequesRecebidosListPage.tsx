@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { Button, Card, Flex, Space, Table, Tag, Tooltip, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
@@ -76,7 +77,7 @@ export default function ChequesRecebidosListPage() {
             { title: 'Cliente', key: 'cliente', render: (_, c) => (c.clienteId ? <ClienteResumoCell clienteId={c.clienteId} /> : '—') },
             { title: 'Número', dataIndex: 'numero', render: (v?: string) => v || '—' },
             { title: 'Emissão', dataIndex: 'dataEmissao', render: (v: string) => dayjs(v).format('DD/MM/YYYY') },
-            { title: 'Valor', dataIndex: 'valor', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Valor', dataIndex: 'valor', align: 'right', render: (v: number) => moeda(v) },
             {
               title: 'Situação',
               key: 'situacao',

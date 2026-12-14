@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { Card, Flex, Input, Select, Table, Typography } from 'antd'
 import AsyncSelect from '@shared/ui/AsyncSelect'
@@ -8,8 +9,6 @@ import { SITUACAO_PEDIDO_LABEL, TIPO_PEDIDO_LABEL } from './types'
 import type { SituacaoPedidoCompra } from './types'
 
 const { Title, Text } = Typography
-
-const moeda = (v: number) => `R$ ${v.toFixed(2)}`
 
 export default function RelatorioPedidosCompraPage() {
   const [dataInicio, setDataInicio] = useState('')

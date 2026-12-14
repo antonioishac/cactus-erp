@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Card, Flex, Select, Table, Tag, Typography } from 'antd'
@@ -75,8 +76,8 @@ export default function ComissoesListPage() {
               dataIndex: 'tipoContabil',
               render: (v: keyof typeof TIPO_PAGAMENTO_VENDA_LABEL) => TIPO_PAGAMENTO_VENDA_LABEL[v],
             },
-            { title: 'Valor da venda', dataIndex: 'valorVenda', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
-            { title: 'Valor da comissão', dataIndex: 'valorComissao', align: 'right', render: (v: number) => <strong>R$ {v.toFixed(2)}</strong> },
+            { title: 'Valor da venda', dataIndex: 'valorVenda', align: 'right', render: (v: number) => moeda(v) },
+            { title: 'Valor da comissão', dataIndex: 'valorComissao', align: 'right', render: (v: number) => <strong>{moeda(v)}</strong> },
             {
               title: 'Situação',
               dataIndex: 'situacao',

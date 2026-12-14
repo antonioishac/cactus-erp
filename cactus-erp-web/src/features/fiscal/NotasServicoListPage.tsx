@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Card, Flex, Table, Tag, Typography } from 'antd'
@@ -52,7 +53,7 @@ export default function NotasServicoListPage() {
             { title: 'Cliente', key: 'cliente', render: (_, nota) => <ClienteResumoCell clienteId={nota.clienteId} /> },
             { title: 'RPS', key: 'rps', render: (_, nota) => (nota.numeroRps ? `${nota.serieRps ?? ''}/${nota.numeroRps}` : '—') },
             { title: 'Competência', dataIndex: 'competencia', render: (v?: string) => v || '—' },
-            { title: 'Valor dos serviços', dataIndex: 'valorServicos', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Valor dos serviços', dataIndex: 'valorServicos', align: 'right', render: (v: number) => moeda(v) },
             {
               title: 'Situação',
               dataIndex: 'situacao',

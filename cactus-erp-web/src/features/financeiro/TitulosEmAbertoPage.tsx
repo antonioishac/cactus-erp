@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Card, Flex, Input, Segmented, Table, Tag, Typography } from 'antd'
@@ -12,8 +13,6 @@ import { SITUACAO_TITULO_LABEL } from './types'
 import type { TipoTituloRelatorio, TituloEmAbertoResponse, TitulosEmAbertoFiltro } from './types'
 
 const { Title, Text } = Typography
-
-const moeda = (v: number) => `R$ ${v.toFixed(2)}`
 
 /**
  * Relatório de títulos ABERTA/PARCIAL (Contas a Receber ou a Pagar) por vencimento —

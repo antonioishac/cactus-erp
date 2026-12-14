@@ -1,3 +1,4 @@
+import { duasCasas } from '@shared/format/moeda'
 import { useMemo, useState } from 'react'
 import { Button, Card, Col, Flex, Form, Input, Row, Select, Space, Statistic, Table, Tag, Tooltip, Typography } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
@@ -197,7 +198,7 @@ export default function RecebiveisCartaoListPage() {
               key: 'taxa',
               align: 'right',
               render: (_, r) => (
-                <Tooltip title={`${r.percentualTaxa.toFixed(2)}%`}>{formatarReais(r.valorTaxa)}</Tooltip>
+                <Tooltip title={`${duasCasas(r.percentualTaxa)}%`}>{formatarReais(r.valorTaxa)}</Tooltip>
               ),
             },
             { title: 'Líquido', dataIndex: 'valorLiquido', align: 'right', render: (v: number) => formatarReais(v) },

@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useNavigate, useParams } from 'react-router-dom'
 import { App, Alert, Breadcrumb, Button, Card, Descriptions, Flex, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
 import { SendOutlined } from '@ant-design/icons'
@@ -97,10 +98,10 @@ export default function NotaServicoDetailPage() {
             {nota.numero ? `${nota.numero} / ${nota.codigoVerificacao ?? '—'}` : '—'}
           </Descriptions.Item>
           <Descriptions.Item label="Valor dos serviços">
-            <strong>R$ {nota.valorServicos.toFixed(2)}</strong>
+            <strong>{moeda(nota.valorServicos)}</strong>
           </Descriptions.Item>
-          <Descriptions.Item label="Valor do ISS">R$ {nota.valorIss.toFixed(2)}</Descriptions.Item>
-          <Descriptions.Item label="Valor líquido">{nota.valorLiquido != null ? `R$ ${nota.valorLiquido.toFixed(2)}` : '—'}</Descriptions.Item>
+          <Descriptions.Item label="Valor do ISS">{moeda(nota.valorIss)}</Descriptions.Item>
+          <Descriptions.Item label="Valor líquido">{nota.valorLiquido != null ? moeda(nota.valorLiquido) : '—'}</Descriptions.Item>
         </Descriptions>
       </Card>
 
@@ -113,9 +114,9 @@ export default function NotaServicoDetailPage() {
             { title: 'Lista de serviço', dataIndex: 'listaServicoDescricao' },
             { title: 'Discriminação', dataIndex: 'discriminacao', render: (v) => v || '—' },
             { title: 'Cód. tributação', dataIndex: 'codigoTributacaoMunicipio', render: (v) => v || '—' },
-            { title: 'Valor dos serviços', dataIndex: 'valorServicos', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Valor dos serviços', dataIndex: 'valorServicos', align: 'right', render: (v: number) => moeda(v) },
             { title: 'Alíquota ISS', dataIndex: 'aliquotaIss', align: 'right', render: (v?: number) => (v != null ? `${v}%` : '—') },
-            { title: 'Valor do ISS', dataIndex: 'valorIss', align: 'right', render: (v?: number) => (v != null ? `R$ ${v.toFixed(2)}` : '—') },
+            { title: 'Valor do ISS', dataIndex: 'valorIss', align: 'right', render: (v?: number) => (v != null ? moeda(v) : '—') },
           ]}
         />
       </Card>

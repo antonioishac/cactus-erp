@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { Card, Flex, Input, Select, Table, Tag, Typography } from 'antd'
 import dayjs from 'dayjs'
@@ -58,7 +59,7 @@ export default function RelatorioOsPeriodoPage() {
             { title: 'Cliente', key: 'cliente', render: (_, os) => <ClienteResumoCell clienteId={os.clienteId} /> },
             { title: 'Início', dataIndex: 'dataInicio', render: (v?: string) => (v ? dayjs(v).format('DD/MM/YYYY') : '—') },
             { title: 'Fim', dataIndex: 'dataFim', render: (v?: string) => (v ? dayjs(v).format('DD/MM/YYYY') : '—') },
-            { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },
           ]}
           summary={() =>
             aberturas.length > 0 && (
@@ -67,7 +68,7 @@ export default function RelatorioOsPeriodoPage() {
                   <Text strong>Total ({aberturas.length} OS)</Text>
                 </Table.Summary.Cell>
                 <Table.Summary.Cell index={5} align="right">
-                  <Text strong>R$ {total.toFixed(2)}</Text>
+                  <Text strong>{moeda(total)}</Text>
                 </Table.Summary.Cell>
               </Table.Summary.Row>
             )

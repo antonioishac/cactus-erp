@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Card, Flex, Input, Select, Table, Tag, Typography } from 'antd'
@@ -86,7 +87,7 @@ export default function PedidosListPage() {
             { title: 'Pedido', dataIndex: 'id', render: (v: number) => `#${v}` },
             { title: 'Cliente', dataIndex: 'clienteNome' },
             { title: 'Data', dataIndex: 'dataCriacao', render: (v: string) => dayjs(v).format('DD/MM/YYYY HH:mm') },
-            { title: 'Total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },
             {
               title: 'Situação',
               dataIndex: 'situacao',

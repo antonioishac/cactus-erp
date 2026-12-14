@@ -11,10 +11,12 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.sf.jasperreports.engine.data.JRMapCollectionDataSource;
 import net.sf.jasperreports.engine.JRException;
+import net.sf.jasperreports.engine.JRParameter;
 import net.sf.jasperreports.engine.JasperCompileManager;
 import net.sf.jasperreports.engine.JasperFillManager;
 import net.sf.jasperreports.engine.JasperPrint;
@@ -51,6 +53,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class ReportEngine {
 
+    private static final Locale PT_BR = Locale.of("pt", "BR");
+
     private final Map<String, JasperReport> cacheDeTemplatesCompilados = new ConcurrentHashMap<>();
 
     /**
@@ -76,7 +80,10 @@ public class ReportEngine {
             // parâmetros do lado de quem chama) estoura UnsupportedOperationException em
             // runtime; por isso sempre copiamos pra um HashMap mutável aqui, nunca no
             // lado do chamador.
-            JasperPrint impresso = JasperFillManager.fillReport(template, new HashMap<>(parametros),
+            Map<String, Object> preenchimento = new HashMap<>(parametros);
+            // Números e datas sempre em pt-BR, independente do idioma do servidor.
+            preenchimento.put(JRParameter.REPORT_LOCALE, PT_BR);
+            JasperPrint impresso = JasperFillManager.fillReport(template, preenchimento,
                     new JRMapCollectionDataSource(paraLinhasDeMapa(dados)));
             return exportar(impresso, formato);
         } catch (JRException | RuntimeException e) {

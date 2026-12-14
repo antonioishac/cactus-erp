@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { App, Breadcrumb, Button, Card, Descriptions, Flex, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
@@ -141,10 +142,10 @@ export default function OrcamentoDetailPage() {
           <Descriptions.Item label="Data de cadastro">{dayjs(orcamento.dataCadastro).format('DD/MM/YYYY')}</Descriptions.Item>
           <Descriptions.Item label="Entrega prevista">{orcamento.dataEntrega ? dayjs(orcamento.dataEntrega).format('DD/MM/YYYY') : '—'}</Descriptions.Item>
           <Descriptions.Item label="Validade">{orcamento.validade ? dayjs(orcamento.validade).format('DD/MM/YYYY') : '—'}</Descriptions.Item>
-          <Descriptions.Item label="Subtotal">R$ {orcamento.valorSubtotal.toFixed(2)}</Descriptions.Item>
-          <Descriptions.Item label="Desconto">R$ {orcamento.valorDesconto.toFixed(2)}</Descriptions.Item>
+          <Descriptions.Item label="Subtotal">{moeda(orcamento.valorSubtotal)}</Descriptions.Item>
+          <Descriptions.Item label="Desconto">{moeda(orcamento.valorDesconto)}</Descriptions.Item>
           <Descriptions.Item label="Total">
-            <strong>R$ {orcamento.valorTotal.toFixed(2)}</strong>
+            <strong>{moeda(orcamento.valorTotal)}</strong>
           </Descriptions.Item>
           <Descriptions.Item label="Observação" span={3}>
             {orcamento.observacao || '—'}
@@ -170,9 +171,9 @@ export default function OrcamentoDetailPage() {
           columns={[
             { title: 'Produto', key: 'produto', render: (_, item) => <ProdutoResumoCell produtoId={item.produtoId} /> },
             { title: 'Quantidade', dataIndex: 'quantidade', align: 'right' },
-            { title: 'Valor unitário', dataIndex: 'valorUnitario', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
-            { title: 'Desconto', dataIndex: 'valorDesconto', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
-            { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Valor unitário', dataIndex: 'valorUnitario', align: 'right', render: (v: number) => moeda(v) },
+            { title: 'Desconto', dataIndex: 'valorDesconto', align: 'right', render: (v: number) => moeda(v) },
+            { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },
             ...(podeEditarItens
               ? [
                   {

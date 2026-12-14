@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { App, Button, Card, Flex, Popconfirm, Space, Table, Tag, Typography } from 'antd'
@@ -66,7 +67,7 @@ export default function ContasBancariasListPage() {
             { title: 'Nome', dataIndex: 'nome' },
             { title: 'Tipo', dataIndex: 'tipo', render: (v: keyof typeof TIPO_CONTA_BANCARIA_LABEL) => TIPO_CONTA_BANCARIA_LABEL[v] },
             { title: 'Agência/Número', key: 'agenciaNumero', render: (_, c) => [c.agencia, c.numero].filter(Boolean).join(' / ') || '—' },
-            { title: 'Saldo atual', dataIndex: 'saldoAtual', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Saldo atual', dataIndex: 'saldoAtual', align: 'right', render: (v: number) => moeda(v) },
             { title: 'Situação', dataIndex: 'ativo', render: (v: boolean) => <Tag color={v ? 'success' : 'default'}>{v ? 'Ativa' : 'Inativa'}</Tag> },
             {
               title: 'Ações',

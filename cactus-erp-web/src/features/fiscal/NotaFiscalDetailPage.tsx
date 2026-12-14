@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { App, Alert, Breadcrumb, Button, Card, Descriptions, Flex, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
@@ -132,7 +133,7 @@ export default function NotaFiscalDetailPage() {
             {nota.dataEmissao ? dayjs(nota.dataEmissao).format('DD/MM/YYYY HH:mm') : '—'}
           </Descriptions.Item>
           <Descriptions.Item label="Total">
-            <strong>R$ {nota.valorTotal.toFixed(2)}</strong>
+            <strong>{moeda(nota.valorTotal)}</strong>
           </Descriptions.Item>
           <Descriptions.Item label="Chave de acesso" span={2}>
             {nota.chaveAcesso || '—'}
@@ -164,8 +165,8 @@ export default function NotaFiscalDetailPage() {
             { title: 'CFOP', dataIndex: 'cfop', render: (v?: string) => v || '—' },
             { title: 'CST/CSOSN', key: 'cst', render: (_, item) => item.cstIcms || item.csosn || '—' },
             { title: 'Quantidade', dataIndex: 'quantidade', align: 'right' },
-            { title: 'Valor unitário', dataIndex: 'valorUnitario', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
-            { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Valor unitário', dataIndex: 'valorUnitario', align: 'right', render: (v: number) => moeda(v) },
+            { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },
           ]}
         />
       </Card>

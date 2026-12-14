@@ -1,3 +1,4 @@
+import { moeda, duasCasas } from '@shared/format/moeda'
 import { useState } from 'react'
 import { Card, DatePicker, Flex, Select, Table, Tag, Typography } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
@@ -77,10 +78,10 @@ export default function CurvaAbcIndicadorPage() {
               title: 'Valor movimentado',
               dataIndex: 'valorMovimentado',
               align: 'right',
-              render: (v: number) => `R$ ${v.toFixed(2)}`,
+              render: (v: number) => moeda(v),
             },
-            { title: '% Participação', dataIndex: 'percentualParticipacao', align: 'right', render: (v: number) => `${v.toFixed(2)}%` },
-            { title: '% Acumulado', dataIndex: 'percentualAcumulado', align: 'right', render: (v: number) => `${v.toFixed(2)}%` },
+            { title: '% Participação', dataIndex: 'percentualParticipacao', align: 'right', render: (v: number) => `${duasCasas(v)}%` },
+            { title: '% Acumulado', dataIndex: 'percentualAcumulado', align: 'right', render: (v: number) => `${duasCasas(v)}%` },
             {
               title: 'Classificação',
               dataIndex: 'classificacao',

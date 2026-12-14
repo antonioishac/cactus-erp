@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { Card, Flex, Input, Select, Table, Typography } from 'antd'
 import dayjs from 'dayjs'
@@ -9,8 +10,6 @@ import { TIPO_PARTIDA_LABEL } from './types'
 import type { RazaoItemResponse } from './types'
 
 const { Title, Text } = Typography
-
-const moeda = (v: number) => `R$ ${v.toFixed(2)}`
 
 export default function RazaoPage() {
   const { empresaAtivaId } = useAuth()

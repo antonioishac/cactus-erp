@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Card, Flex, Select, Table, Tag, Typography } from 'antd'
@@ -75,7 +76,7 @@ export default function OportunidadesListPage() {
               key: 'vendedor',
               render: (_, o) => (o.vendedorId ? <VendedorResumoCell vendedorId={o.vendedorId} /> : '—'),
             },
-            { title: 'Valor estimado', dataIndex: 'valorEstimado', align: 'right', render: (v?: number) => (v != null ? `R$ ${v.toFixed(2)}` : '—') },
+            { title: 'Valor estimado', dataIndex: 'valorEstimado', align: 'right', render: (v?: number) => (v != null ? moeda(v) : '—') },
             {
               title: 'Previsão de fechamento',
               dataIndex: 'dataPrevisaoFechamento',

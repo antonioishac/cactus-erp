@@ -63,7 +63,7 @@ public class NotificacaoPedidoService {
                     throw new IllegalArgumentException("Evento sem pedido: " + evento);
         };
         String corpo = "Olá, " + pedido.getClienteLoja().getNome() + "!\n\n" + assunto + ".\nTotal: R$ "
-                + pedido.getValorTotal().setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
+                + String.format(java.util.Locale.of("pt", "BR"), "%,.2f", pedido.getValorTotal())
                 + (evento == EventoNotificacao.PEDIDO_ENVIADO && pedido.getCodigoRastreio() != null
                         ? "\nRastreio" + (pedido.getTransportadora() != null ? " (" + pedido.getTransportadora() + ")" : "")
                                 + ": " + pedido.getCodigoRastreio() : "")

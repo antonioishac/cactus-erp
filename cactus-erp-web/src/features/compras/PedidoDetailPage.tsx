@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { App, Breadcrumb, Button, Card, Descriptions, Flex, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
@@ -154,10 +155,10 @@ export default function PedidoDetailPage() {
           <Descriptions.Item label="Previsão de entrega">
             {pedido.dataPrevistaEntrega ? dayjs(pedido.dataPrevistaEntrega).format('DD/MM/YYYY') : '—'}
           </Descriptions.Item>
-          <Descriptions.Item label="Subtotal">R$ {pedido.valorSubtotal.toFixed(2)}</Descriptions.Item>
-          <Descriptions.Item label="Desconto">R$ {pedido.valorDesconto.toFixed(2)}</Descriptions.Item>
+          <Descriptions.Item label="Subtotal">{moeda(pedido.valorSubtotal)}</Descriptions.Item>
+          <Descriptions.Item label="Desconto">{moeda(pedido.valorDesconto)}</Descriptions.Item>
           <Descriptions.Item label="Total">
-            <strong>R$ {pedido.valorTotal.toFixed(2)}</strong>
+            <strong>{moeda(pedido.valorTotal)}</strong>
           </Descriptions.Item>
           {pedido.aprovadorId && (
             <>
@@ -193,8 +194,8 @@ export default function PedidoDetailPage() {
             { title: 'Quantidade', dataIndex: 'quantidade', align: 'right' },
             { title: 'Recebida', dataIndex: 'quantidadeRecebida', align: 'right' },
             { title: 'Pendente', dataIndex: 'quantidadePendente', align: 'right' },
-            { title: 'Valor unitário', dataIndex: 'valorUnitario', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
-            { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Valor unitário', dataIndex: 'valorUnitario', align: 'right', render: (v: number) => moeda(v) },
+            { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },
             ...(podeEditarItens
               ? [
                   {

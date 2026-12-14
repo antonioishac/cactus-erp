@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { Card, Flex, Select, Table, Typography } from 'antd'
 import dayjs from 'dayjs'
@@ -80,7 +81,7 @@ export default function SaldosListPage() {
               title: 'Custo médio',
               dataIndex: 'custoMedioPonderado',
               align: 'right',
-              render: (v: number) => `R$ ${v.toFixed(2)}`,
+              render: (v: number) => moeda(v),
             },
             {
               title: 'Última movimentação',

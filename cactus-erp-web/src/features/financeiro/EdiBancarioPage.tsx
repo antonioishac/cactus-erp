@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { App, Button, Card, Flex, Select, Table, Tag, Tabs, Tooltip, Typography } from 'antd'
 import { DownloadOutlined, PlusOutlined, UploadOutlined } from '@ant-design/icons'
@@ -85,7 +86,7 @@ export default function EdiBancarioPage() {
                             { title: 'Documento', dataIndex: 'numeroDocumento', render: (v?: string) => v || '—' },
                             { title: 'Sacado', dataIndex: 'sacadoNome' },
                             { title: 'Vencimento', dataIndex: 'dataVencimento', render: (v: string) => dayjs(v).format('DD/MM/YYYY') },
-                            { title: 'Valor', dataIndex: 'valorTitulo', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+                            { title: 'Valor', dataIndex: 'valorTitulo', align: 'right', render: (v: number) => moeda(v) },
                           ]}
                         />
                       ),
@@ -94,7 +95,7 @@ export default function EdiBancarioPage() {
                       { title: 'Nº sequencial', dataIndex: 'numeroSequencialArquivo' },
                       { title: 'Data geração', dataIndex: 'dataGeracao', render: (v: string) => dayjs(v).format('DD/MM/YYYY') },
                       { title: 'Qtd. títulos', dataIndex: 'quantidadeTitulos', align: 'right' },
-                      { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+                      { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },
                       {
                         title: 'Ações',
                         key: 'acoes',
@@ -147,7 +148,7 @@ export default function EdiBancarioPage() {
                             { title: 'Nosso número', dataIndex: 'nossoNumero', render: (v?: string) => v || '—' },
                             { title: 'Documento', dataIndex: 'numeroDocumento', render: (v?: string) => v || '—' },
                             { title: 'Cód. movimento', dataIndex: 'codigoMovimento', render: (v?: string) => v || '—' },
-                            { title: 'Valor pago', dataIndex: 'valorPago', align: 'right', render: (v?: number) => (v != null ? `R$ ${v.toFixed(2)}` : '—') },
+                            { title: 'Valor pago', dataIndex: 'valorPago', align: 'right', render: (v?: number) => (v != null ? moeda(v) : '—') },
                             {
                               title: 'Processado',
                               key: 'processado',

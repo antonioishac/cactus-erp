@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Card, Flex, Select, Space, Table, Tag, Typography } from 'antd'
@@ -82,7 +83,7 @@ export default function DevolucoesListPage() {
             { title: 'Cliente', dataIndex: 'clienteNome' },
             { title: 'Solicitada em', dataIndex: 'dataCriacao', render: (v: string) => dayjs(v).format('DD/MM/YYYY HH:mm') },
             { title: 'Motivo', dataIndex: 'motivo', width: 260 },
-            { title: 'Valor do pedido', dataIndex: 'valorPedido', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Valor do pedido', dataIndex: 'valorPedido', align: 'right', render: (v: number) => moeda(v) },
             {
               title: 'Situação',
               dataIndex: 'situacao',
@@ -91,7 +92,7 @@ export default function DevolucoesListPage() {
                   <Tag color={COR_SITUACAO[v]}>{SITUACAO_DEVOLUCAO_LABEL[v]}</Tag>
                   {v === 'CONCLUIDA' && (
                     <Typography.Text type="secondary">
-                      {d.valorReembolsado ? `reembolsado R$ ${d.valorReembolsado.toFixed(2)}` : 'sem pagamento online: acertar por fora'}
+                      {d.valorReembolsado ? `reembolsado ${moeda(d.valorReembolsado)}` : 'sem pagamento online: acertar por fora'}
                     </Typography.Text>
                   )}
                 </>

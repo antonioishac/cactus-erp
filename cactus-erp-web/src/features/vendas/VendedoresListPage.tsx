@@ -1,3 +1,4 @@
+import { moeda, duasCasas } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Card, Flex, Table, Typography } from 'antd'
@@ -57,13 +58,13 @@ export default function VendedoresListPage() {
               title: 'Comissão (%)',
               dataIndex: 'comissaoPercentual',
               align: 'right',
-              render: (v?: number) => (v != null ? `${v.toFixed(2)}%` : '—'),
+              render: (v?: number) => (v != null ? `${duasCasas(v)}%` : '—'),
             },
             {
               title: 'Meta de venda',
               dataIndex: 'metaVenda',
               align: 'right',
-              render: (v?: number) => (v != null ? `R$ ${v.toFixed(2)}` : '—'),
+              render: (v?: number) => (v != null ? moeda(v) : '—'),
             },
             {
               title: 'Situação',

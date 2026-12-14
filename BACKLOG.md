@@ -1095,6 +1095,12 @@ outros itens deste backlog.
 - Padrões adotados: frete não volta em devolução parcial; o pedido continua na situação em que estava; uma devolução por pedido; o faturamento do painel desconta o que voltou (o ranking de produtos mais vendidos não).
 - [ ] telas ainda não vistas em navegador; troca e NF-e de devolução seguem pendentes.
 
+## Valores em reais no padrão brasileiro — feito (2026-12-14)
+
+- Web: `shared/format/moeda.ts` (`moeda`, `duasCasas`) usado nas telas que mostravam `R$ 40.00`; relatórios PDF/Excel com `REPORT_LOCALE` pt-BR; total no e-mail do pedido com vírgula.
+- Regra: valor exibido usa `moeda()`, nunca `toFixed(2)`.
+- [ ] Mensagens de erro do backend com valores (fiado/pagamentos do PDV) ainda usam ponto.
+
 ## Operacional / ambiente
 
 - [x] **(RESOLVIDO: cada serviço lê `CACTUS_<SERVICO>_DB_PASSWORD`, default `_local`; ver memória do projeto)** Variável de ambiente GLOBAL `DB_PASSWORD` derruba todo serviço do

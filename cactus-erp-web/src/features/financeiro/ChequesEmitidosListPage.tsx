@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { Button, Card, Flex, Popconfirm, Select, Space, Table, Tag, Tooltip, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
@@ -89,7 +90,7 @@ export default function ChequesEmitidosListPage() {
             { title: 'Emissão', dataIndex: 'dataEmissao', render: (v: string) => dayjs(v).format('DD/MM/YYYY') },
             { title: 'Bom para', dataIndex: 'bomPara', render: (v?: string) => (v ? dayjs(v).format('DD/MM/YYYY') : '—') },
             { title: 'Nominal a', dataIndex: 'nominalA', render: (v?: string) => v || '—' },
-            { title: 'Valor', dataIndex: 'valor', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Valor', dataIndex: 'valor', align: 'right', render: (v: number) => moeda(v) },
             {
               title: 'Situação',
               key: 'situacao',

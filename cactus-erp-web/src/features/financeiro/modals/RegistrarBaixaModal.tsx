@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useEffect } from 'react'
 import { App, Col, Form, Input, InputNumber, Modal, Row, Select } from 'antd'
 import dayjs from 'dayjs'
@@ -72,7 +73,7 @@ export default function RegistrarBaixaModal({ open, onClose, onSubmit, submittin
               name="valorBaixa"
               label="Valor da baixa (R$)"
               rules={[{ required: true, message: 'Informe o valor' }]}
-              tooltip={`Saldo em aberto: R$ ${valorSaldo.toFixed(2)}`}
+              tooltip={`Saldo em aberto: ${moeda(valorSaldo)}`}
             >
               <InputNumber<number> style={{ width: '100%' }} min={0.01} max={valorSaldo} precision={2} decimalSeparator="," />
             </Form.Item>

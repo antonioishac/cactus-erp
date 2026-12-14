@@ -1,3 +1,4 @@
+import { duasCasas } from '@shared/format/moeda'
 import { useState } from 'react'
 import { Alert, App, Button, Card, Flex, Popconfirm, Space, Table, Tag, Tooltip, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
@@ -76,7 +77,7 @@ export default function TaxasAdquirenciaListPage() {
           columns={[
             { title: 'Bandeira', dataIndex: 'bandeira', render: (v?: string | null) => v || 'TODAS' },
             { title: 'Modalidade', dataIndex: 'modalidade', render: (m: keyof typeof MODALIDADE_RECEBIVEL_LABEL) => MODALIDADE_RECEBIVEL_LABEL[m] },
-            { title: 'Taxa (MDR)', dataIndex: 'percentualTaxa', align: 'right', render: (v: number) => `${v.toFixed(2)}%` },
+            { title: 'Taxa (MDR)', dataIndex: 'percentualTaxa', align: 'right', render: (v: number) => `${duasCasas(v)}%` },
             { title: 'Prazo de repasse', dataIndex: 'prazoDias', align: 'right', render: (v?: number | null) => (v == null ? '—' : `${v} dia(s)`) },
             { title: 'Situação', dataIndex: 'ativo', render: (ativo: boolean) => <Tag color={ativo ? 'success' : 'default'}>{ativo ? 'Ativa' : 'Inativa'}</Tag> },
             ...(podeGerenciar

@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useEffect } from 'react'
 import { App, Button, Col, Divider, Form, Input, InputNumber, Modal, Row, Select, Table } from 'antd'
 import { EditOutlined, PlusOutlined } from '@ant-design/icons'
@@ -62,7 +63,7 @@ export default function GerenciarCargosModal({ open, onClose }: GerenciarCargosM
         pagination={false}
         columns={[
           { title: 'Nome', dataIndex: 'nome' },
-          { title: 'Salário', dataIndex: 'salario', render: (v?: number) => (v != null ? `R$ ${v.toFixed(2)}` : '—') },
+          { title: 'Salário', dataIndex: 'salario', render: (v?: number) => (v != null ? moeda(v) : '—') },
           {
             title: 'Ações',
             key: 'acoes',

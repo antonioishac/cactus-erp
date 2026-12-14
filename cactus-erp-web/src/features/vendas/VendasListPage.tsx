@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Card, Flex, Table, Tag, Typography } from 'antd'
@@ -55,7 +56,7 @@ export default function VendasListPage() {
             { title: 'Cliente', key: 'cliente', render: (_, venda) => <ClienteResumoCell clienteId={venda.clienteId} /> },
             { title: 'Data', dataIndex: 'dataVenda', render: (v?: string) => (v ? dayjs(v).format('DD/MM/YYYY') : '—') },
             { title: 'Origem', dataIndex: 'vendaOrcamentoId', render: (v?: number) => (v ? `Orçamento #${v}` : 'Avulsa') },
-            { title: 'Total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
+            { title: 'Total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },
             {
               title: 'Situação',
               dataIndex: 'situacao',

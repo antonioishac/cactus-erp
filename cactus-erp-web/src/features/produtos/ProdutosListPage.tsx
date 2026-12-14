@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Card, Flex, Input, Table, Typography } from 'antd'
@@ -84,7 +85,7 @@ export default function ProdutosListPage() {
             {
               title: 'Valor de venda',
               dataIndex: 'valorVenda',
-              render: (v?: number) => (v != null ? `R$ ${v.toFixed(2)}` : '—'),
+              render: (v?: number) => (v != null ? moeda(v) : '—'),
             },
             {
               title: 'Situação',

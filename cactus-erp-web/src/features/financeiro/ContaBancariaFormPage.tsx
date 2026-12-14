@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { App, Breadcrumb, Button, Card, Col, Flex, Form, Input, InputNumber, Row, Select, Skeleton, Space, Tooltip, Typography } from 'antd'
@@ -197,7 +198,7 @@ export default function ContaBancariaFormPage() {
             {modoEdicao && conta && (
               <Col span={8}>
                 <Form.Item label="Saldo atual">
-                  <Input value={`R$ ${conta.saldoAtual.toFixed(2)}`} disabled />
+                  <Input value={moeda(conta.saldoAtual)} disabled />
                 </Form.Item>
               </Col>
             )}

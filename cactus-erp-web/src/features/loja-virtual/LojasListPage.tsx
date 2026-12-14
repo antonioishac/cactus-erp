@@ -1,3 +1,4 @@
+import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { App, Button, Card, Flex, Popconfirm, Space, Table, Tag, Tooltip, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
@@ -101,7 +102,7 @@ export default function LojasListPage() {
               title: 'Frete grátis acima de',
               dataIndex: 'freteGratisAcima',
               align: 'right' as const,
-              render: (v?: number) => (v == null ? '—' : `R$ ${v.toFixed(2)}`),
+              render: (v?: number) => (v == null ? '—' : moeda(v)),
             },
             { title: 'Situação', dataIndex: 'situacao', render: (v) => <SituacaoTag situacao={v} /> },
             ...(podeGerenciar
