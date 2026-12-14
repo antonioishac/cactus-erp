@@ -57,6 +57,15 @@ public class ModoCanalController {
         return service.vincularEmLote(lojaId);
     }
 
+    @Operation(summary = "Criar produtos da loja a partir do ERP, inativos e já vinculados (plataforma)")
+    @PostMapping("/lojas/{lojaId}/erp/importar")
+    @PreAuthorize("hasAuthority('LOJA_GERENCIAR')")
+    public br.com.cactusdigital.erp.loja.dto.ImportarProdutosResponse importar(
+            @PathVariable Long lojaId,
+            @jakarta.validation.Valid @RequestBody br.com.cactusdigital.erp.loja.dto.ImportarProdutosRequest request) {
+        return service.importar(lojaId, request);
+    }
+
     @Operation(summary = "Situação da integração: vínculos e lançamentos ainda não aceitos pelo ERP")
     @GetMapping("/lojas/{lojaId}/erp")
     @PreAuthorize("hasAuthority('LOJA_CONSULTAR')")

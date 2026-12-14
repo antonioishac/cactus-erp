@@ -3,6 +3,7 @@ import type { Situacao } from '@shared/domain/situacao'
 import {
   alterarSituacaoCupom,
   buscarAnalytics,
+  importarDoErp,
   listarAvaliacoes,
   moderarAvaliacao,
   buscarSituacaoErp,
@@ -592,5 +593,17 @@ export function useAnalyticsLoja(lojaId: number | undefined, de: string, ate: st
     queryFn: () => buscarAnalytics(lojaId!, de, ate),
     enabled: lojaId !== undefined,
     placeholderData: (dadosAnteriores) => dadosAnteriores,
+  })
+}
+
+export function useImportarDoErp(lojaId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ categoriaId, produtoIds }: { categoriaId: number; produtoIds: number[] }) =>
+      importarDoErp(lojaId, categoriaId, produtoIds),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['erp-loja', lojaId] })
+      void queryClient.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith('produtos-loja') })
+    },
   })
 }

@@ -12,7 +12,12 @@ import org.springframework.web.client.RestClient;
 @Component
 public class ErpClient {
 
-    public record Produto(Long id, String nome, BigDecimal valorVenda) {
+    public record Produto(Long id, String nome, BigDecimal valorVenda, String codigoInterno, String gtin,
+                          String descricao, String ncmCodigo) {
+
+        public Produto(Long id, String nome, BigDecimal valorVenda) {
+            this(id, nome, valorVenda, null, null, null, null);
+        }
     }
 
     public record Deposito(Long id, Long empresaId, String nome) {

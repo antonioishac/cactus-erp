@@ -125,6 +125,27 @@ class ModoCanalIntegrationTest {
     }
 
     @Test
+    void importaDoErpInativoEVinculadoSemDuplicar() {
+        Long categoria = jdbc.queryForObject("SELECT MAX(id) FROM categoria_loja WHERE loja_id = ?", Long.class, loja);
+        when(erp.produto(200L)).thenReturn(Optional.of(new ErpClient.Produto(
+                200L, "Garrafa", new BigDecimal("19.90"), "GAR-200", "789000200", "Inox", "73239300")));
+        when(erp.produto(201L)).thenReturn(Optional.of(new ErpClient.Produto(201L, "Sem preço", BigDecimal.ZERO)));
+        var pedido = new br.com.cactusdigital.erp.loja.dto.ImportarProdutosRequest(categoria, java.util.List.of(200L, 201L));
+
+        var primeira = canal.importar(loja, pedido);
+        var segunda = canal.importar(loja, pedido);
+
+        assertThat(primeira.importados()).isEqualTo(1);
+        assertThat(primeira.ignorados()).extracting(i -> i.produtoId()).containsExactly(201L);
+        assertThat(segunda.importados()).isZero();
+        assertThat(jdbc.queryForObject("""
+                SELECT CONCAT(p.situacao, ':', v.sku, ':', v.produto_erp_id, ':', v.ncm)
+                FROM variante_produto_loja v JOIN produto_loja p ON p.id = v.produto_loja_id
+                WHERE p.loja_id = ? AND p.nome = 'Garrafa'
+                """, String.class, loja)).isEqualTo("I:GAR-200:200:73239300");
+    }
+
+    @Test
     void depositoDeOutraEmpresaERecusado() {
         assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> canal.vincularDeposito(loja, 8L)))
                 .isInstanceOf(BusinessException.class);

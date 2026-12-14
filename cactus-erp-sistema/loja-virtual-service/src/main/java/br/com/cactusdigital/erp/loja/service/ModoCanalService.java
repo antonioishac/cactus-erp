@@ -1,5 +1,9 @@
 package br.com.cactusdigital.erp.loja.service;
 
+import br.com.cactusdigital.erp.common.domain.Situacao;
+import br.com.cactusdigital.erp.loja.dto.ImportarProdutosRequest;
+import br.com.cactusdigital.erp.loja.dto.ImportarProdutosResponse;
+import br.com.cactusdigital.erp.loja.entity.ProdutoLoja;
 import br.com.cactusdigital.erp.loja.dto.VinculoEmLoteResponse;
 import org.springframework.util.StringUtils;
 import java.util.ArrayList;
@@ -36,6 +40,9 @@ public class ModoCanalService {
     private final br.com.cactusdigital.erp.loja.repository.IntegracaoFinanceiraRepository financeiraRepository;
     private final ErpSincronizacaoService sincronizacao;
     private final ErpClient erp;
+    private final br.com.cactusdigital.erp.loja.repository.CategoriaLojaRepository categoriaRepository;
+    private final br.com.cactusdigital.erp.loja.repository.AtributoCategoriaRepository atributoRepository;
+    private final br.com.cactusdigital.erp.loja.repository.ProdutoLojaRepository produtoRepository;
     private final EscopoLoja escopo;
 
     public void vincularDeposito(Long lojaId, Long depositoId) {
@@ -114,6 +121,63 @@ public class ModoCanalService {
             vinculadas++;
         }
         return new VinculoEmLoteResponse(vinculadas, semVinculo);
+    }
+
+    /**
+     * Cria produtos da loja a partir do ERP, já vinculados. Entram inativos para a loja completar foto e texto antes
+     * de publicar; preço vem do ERP e o estoque chega na próxima sincronização.
+     */
+    public ImportarProdutosResponse importar(Long lojaId, ImportarProdutosRequest request) {
+        escopo.exigirStaff();
+        buscarLoja(lojaId);
+        var categoria = categoriaRepository.findById(request.categoriaId())
+                .filter(c -> c.getLojaId().equals(lojaId))
+                .orElseThrow(() -> NotFoundException.of("Categoria", request.categoriaId()));
+        if (atributoRepository.findByCategoriaLoja_IdOrderByOrdemAsc(categoria.getId()).stream()
+                .anyMatch(a -> a.isObrigatorio() && a.isGeraVariacao())) {
+            throw new BusinessException(LojaVirtualErrorCode.CATEGORIA_EXIGE_ATRIBUTOS);
+        }
+        int importados = 0;
+        List<ImportarProdutosResponse.Ignorado> ignorados = new ArrayList<>();
+        for (Long produtoId : request.produtoIds().stream().distinct().toList()) {
+            String motivo = null;
+            ErpClient.Produto produto = null;
+            if (varianteRepository.existsByProdutoLoja_LojaIdAndProdutoErpIdAndIdNot(lojaId, produtoId, -1L)) {
+                motivo = "Já está na loja";
+            } else {
+                produto = chamarErp(() -> erp.produto(produtoId)).orElse(null);
+                if (produto == null) {
+                    motivo = "Não encontrado no ERP";
+                } else if (produto.valorVenda() == null || produto.valorVenda().signum() <= 0) {
+                    motivo = "Sem preço de venda no ERP";
+                }
+            }
+            String sku = produto == null ? null
+                    : StringUtils.hasText(produto.codigoInterno()) ? produto.codigoInterno() : "ERP-" + produtoId;
+            if (motivo == null && varianteRepository.existsByProdutoLoja_LojaIdAndSku(lojaId, sku)) {
+                motivo = "SKU " + sku + " já usado na loja";
+            }
+            if (motivo != null) {
+                ignorados.add(new ImportarProdutosResponse.Ignorado(produtoId, motivo));
+                continue;
+            }
+            ProdutoLoja novo = ProdutoLoja.builder()
+                    .lojaId(lojaId).categoriaLoja(categoria).nome(cortar(produto.nome(), 150))
+                    .descricao(cortar(produto.descricao(), 2000)).situacao(Situacao.INATIVO)
+                    .build();
+            // a cascata grava produto e variante juntos
+            novo.getVariantes().add(VarianteProdutoLoja.builder()
+                    .produtoLoja(novo).sku(sku).gtin(produto.gtin()).ncm(produto.ncmCodigo())
+                    .precoVenda(produto.valorVenda()).produtoErpId(produtoId)
+                    .build());
+            produtoRepository.save(novo);
+            importados++;
+        }
+        return new ImportarProdutosResponse(importados, ignorados);
+    }
+
+    private static String cortar(String texto, int maximo) {
+        return texto == null || texto.length() <= maximo ? texto : texto.substring(0, maximo);
     }
 
     public SituacaoErpResponse situacao(Long lojaId) {

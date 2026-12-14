@@ -381,3 +381,8 @@ export interface AnalyticsLojaResponse {
   porDia: { dia: string; faturamento: number; pedidos: number }[]
   maisVendidos: { sku: string; nome: string; quantidade: number; valor: number }[]
 }
+
+export interface ImportarProdutosResponse {
+  importados: number
+  ignorados: { produtoId: number; motivo: string }[]
+}

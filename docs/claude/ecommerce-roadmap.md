@@ -212,3 +212,9 @@ foram finalizados. Visto no navegador com um pedido de teste; a tela de devoluç
 É um cupom com `automatico=true` (V21): aplicado no checkout sem código, respeitando mínimo, validade e limite de
 usos. Não acumula: entre o cupom digitado e a melhor automática vale o maior desconto, e só o escolhido gasta uso.
 A vitrine anuncia as vigentes (`GET /vitrine/{sub}/promocoes`). Promoção por produto ou categoria não existe.
+
+## E6 — importar catálogo do ERP (2026-12-14)
+
+`POST /lojas/{id}/erp/importar` (só plataforma; até 100 produtos) cria produto e variante já vinculados, **inativos**,
+com nome, descrição, SKU (código interno), GTIN, NCM e preço. Estoque chega na sincronização. Fica de fora: já
+vinculado, sem preço, SKU em uso; categoria com atributo obrigatório de variação é recusada. Fotos não são copiadas.

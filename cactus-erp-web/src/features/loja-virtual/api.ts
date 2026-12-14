@@ -399,3 +399,12 @@ export async function buscarAnalytics(lojaId: number, de: string, ate: string): 
   const { data } = await lojaApi.get(`${BASE}/lojas/${lojaId}/analytics`, { params: { de, ate } })
   return data
 }
+
+export async function importarDoErp(
+  lojaId: number,
+  categoriaId: number,
+  produtoIds: number[],
+): Promise<import('./types').ImportarProdutosResponse> {
+  const { data } = await lojaApi.post(`${BASE}/lojas/${lojaId}/erp/importar`, { categoriaId, produtoIds })
+  return data
+}

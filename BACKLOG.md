@@ -1008,7 +1008,7 @@ outros itens deste backlog.
       (Testcontainers) — 6 baixas simultâneas do valor total de um título de R$100: exatamente 1 aceita e 1
       linha gravada, estável em 3 execuções seguidas. Sem lock explícito no título (a proteção vem do lock
       pessimista da conta bancária no ledger de caixa); baixas parciais simultâneas (6 × R$40 sobre R$100) também
-      nunca somam mais que o título. **Não testado**: a conta a pagar (mesmo desenho, não exercitada).
+      nunca somam mais que o título. Conta a pagar coberta por `BaixaContaPagarIntegrationTest`.
 
 - [x] **`seguranca-service` ganhou o primeiro teste automatizado (2026-12-13)**: `UsuarioIntegrationTest`
       (Testcontainers; sobe o servidor de autorização inteiro com as migrations V1+ e `ddl-auto=validate`) —
@@ -1178,7 +1178,7 @@ outros itens deste backlog.
 - [x] 2026-12-14 **Conta do comprador** por link de e-mail (`/entrar`, `/meus-pedidos`). Depende de SMTP real; definir `CACTUS_LOJA_VITRINE_URL` no deploy. Limite por IP fica no proxy reverso do deploy (a API só enxerga o servidor do site); na aplicação há o limite de 3 links ativos por comprador.
 - [x] 2026-12-14 E7: comprador pede a devolução em "Meus pedidos" (enviado, ou entregue há até `cactus.loja.devolucao.prazo-dias`=7); loja aprova/recusa/conclui em Loja Virtual > Devoluções; concluir reembolsa pelo gateway e repõe estoque (opcional); pedido vira DEVOLVIDO. Migration V17. Testes de integração e fluxo do comprador ao vivo OK; tela do lojista **não vista em navegador**. Cupom usado não é devolvido; devolução recusada não pode ser reaberta.
 - [x] 2026-12-14 E6 fatia 1 (modo canal): depósito do ERP por loja e produto do ERP por variante (só plataforma); preço/saldo vêm do ERP (cron 5 min e botão); venda paga lança SAIDA e cancelamento/devolução lança ENTRADA (outbox `integracao_estoque`, idempotente no ERP por `VENDA_ONLINE`+item). Telas em Lojas > ERP e na variante.
-- [ ] E6 restante: pedido online virar Venda no ERP (fiscal, contábil, cliente no CRM; o título no financeiro já sai); vínculo em massa por GTIN/SKU; catálogo (nome/foto) vindo do ERP; lock distribuído se a loja virtual tiver réplicas.
+- [ ] E6 restante: pedido online virar Venda no ERP (fiscal, contábil, cliente no CRM; o título no financeiro já sai); vínculo em massa por GTIN/SKU e importação do catálogo do ERP prontos (2026-12-14; fotos não são copiadas); lock distribuído se a loja virtual tiver réplicas.
 - [x] 2026-12-14 Modo canal exercitado com segurança + cadastro + estoque + loja reais (11 checagens OK). Falta ver as telas em navegador.
 - [x] 2026-12-14 E6 fatia 2: venda online paga gera conta a receber (origem PEDIDO_LOJA, cliente definido por loja; PIX D+1, boleto D+2, cartão D+30); cancelamento/devolução cancela o título (título com baixa fica como pendência para acerto manual). A baixa do título continua manual/conciliação.
 - [x] 2026-12-14 E8 avaliações: só de pedido ENTREGUE, uma por comprador e produto, publicação imediata; loja oculta/responde em Loja Virtual > Avaliações; vitrine mostra média e lista (só o primeiro nome). Tela do lojista não vista em navegador.

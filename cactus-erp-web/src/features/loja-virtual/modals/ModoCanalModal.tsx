@@ -5,6 +5,7 @@ import { useDepositosAtivos } from '@features/estoque/queries'
 import { useBuscaClientesParaSelecao, useClienteResumo } from '@features/financeiro/queries'
 import { useSincronizarErp, useSituacaoErp, useVincularClienteErp, useVincularDepositoErp, useVincularEmLoteErp } from '../queries'
 import type { LojaResponse, SituacaoErpResponse } from '../types'
+import ImportarDoErp from './ImportarDoErp'
 
 const { Paragraph, Text } = Typography
 
@@ -106,6 +107,12 @@ export default function ModoCanalModal({ loja, onClose }: Props) {
             />
           )}
         </Flex>
+      )}
+
+      {ehStaff && loja.empresaId && (
+        <div style={{ marginBottom: 16 }}>
+          <ImportarDoErp lojaId={loja.id} />
+        </div>
       )}
 
       <Flex justify="space-between" align="center" style={{ marginBottom: 8 }}>
