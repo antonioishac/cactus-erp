@@ -1,0 +1,160 @@
+package br.com.cactusdigital.erp.financeiro.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.mysql.MySQLContainer;
+
+/** Duplo clique em resgate, cheque ou baixa de cartão lança o dinheiro na conta uma vez só. */
+@Testcontainers
+@SpringBootTest
+class OperacaoDuplicadaIntegrationTest {
+
+    @Container
+    static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.0.22");
+
+    @DynamicPropertySource
+    static void propriedades(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
+        registry.add("spring.datasource.username", MYSQL::getUsername);
+        registry.add("spring.datasource.password", MYSQL::getPassword);
+    }
+
+    @Autowired WebApplicationContext contexto;
+    @Autowired JdbcTemplate jdbc;
+    MockMvc mvc;
+
+    @BeforeEach
+    void montarMvc() {
+        mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
+    }
+
+    private static RequestPostProcessor tesoureiro() {
+        return jwt().authorities(new SimpleGrantedAuthority("CAIXA_MOVIMENTAR"), new SimpleGrantedAuthority("CAIXA_GERENCIAR"),
+                new SimpleGrantedAuthority("FINANCEIRO_LANCAR"));
+    }
+
+    @Test
+    void resgateSimultaneoEntraUmaVez() throws Exception {
+        long conta = conta();
+        long aplicacao = criar(json("/api/v1/aplicacoes-financeiras",
+                "{\"contaBancariaId\":%d,\"tipoAplicacao\":\"CDB\",\"valorAplicado\":100}".formatted(conta)));
+
+        umaAceita(409, "/api/v1/aplicacoes-financeiras/" + aplicacao + "/resgatar", "{\"valorResgatado\":110}");
+
+        assertThat(entradas(conta)).isEqualByComparingTo("110");
+    }
+
+    @Test
+    void compensacaoSimultaneaDeChequeEmitidoSaiUmaVez() throws Exception {
+        long conta = conta();
+        long cheque = criar(json("/api/v1/cheques-emitidos",
+                "{\"contaBancariaId\":%d,\"numero\":\"1\",\"dataEmissao\":\"2026-12-01\",\"valor\":40}".formatted(conta)));
+
+        umaAceita(409, "/api/v1/cheques-emitidos/" + cheque + "/compensar", "{}");
+
+        assertThat(movimentado(conta, "SAIDA")).isEqualByComparingTo("40");
+    }
+
+    @Test
+    void descontoSimultaneoDeChequeRecebidoEntraUmaVez() throws Exception {
+        long conta = conta();
+        long cheque = criar(json("/api/v1/cheques-recebidos",
+                "{\"nomeEmitente\":\"Fulano\",\"dataEmissao\":\"2026-12-01\",\"valor\":75}"));
+
+        umaAceita(409, "/api/v1/cheques-recebidos/" + cheque + "/descontar", "{\"contaBancariaId\":%d}".formatted(conta));
+
+        assertThat(entradas(conta)).isEqualByComparingTo("75");
+    }
+
+    @Test
+    void baixaSimultaneaDeCartaoEntraUmaVez() throws Exception {
+        long conta = conta();
+        mvc.perform(json("/api/v1/pdv/vendas/recebiveis", """
+                {"registroId":8001,"empresaId":1,"pdvDispositivoId":"PDV-IT","dataVenda":"2026-12-01",
+                 "pagamentos":[{"ordem":1,"codigoPagamentoNfce":"03","valor":50,"tefTransacaoId":"TEF-8001",
+                 "bandeira":"VISA","parcelas":1}]}""").with(tesoureiro())).andExpect(status().isOk());
+        long recebivel = jdbc.queryForObject("SELECT id FROM recebivel_cartao WHERE venda_registro_id = 8001", Long.class);
+
+        umaAceita(409, "/api/v1/recebiveis-cartao/" + recebivel + "/baixa",
+                "{\"dataRecebimento\":\"2026-12-10\",\"valorRecebido\":48,\"contaBancariaId\":%d}".formatted(conta));
+
+        assertThat(entradas(conta)).isEqualByComparingTo("48");
+    }
+
+    private long conta() throws Exception {
+        return criar(json("/api/v1/contas-bancarias",
+                "{\"empresaId\":1,\"tipo\":\"CAIXA_INTERNO\",\"nome\":\"Conta %d\",\"dataSaldoInicial\":\"2026-01-01\",\"saldoInicial\":1000}"
+                        .formatted(System.nanoTime() % 100000)));
+    }
+
+    private BigDecimal entradas(long conta) {
+        return movimentado(conta, "ENTRADA");
+    }
+
+    private BigDecimal movimentado(long conta, String tipo) {
+        return jdbc.queryForObject("SELECT COALESCE(SUM(valor),0) FROM movimento_caixa_banco "
+                + "WHERE conta_bancaria_id = ? AND tipo_movimento = ?", BigDecimal.class, conta, tipo);
+    }
+
+    private static MockHttpServletRequestBuilder json(String url, String corpo) {
+        return post(url).contentType(MediaType.APPLICATION_JSON).content(corpo);
+    }
+
+    private long criar(MockHttpServletRequestBuilder requisicao) throws Exception {
+        String criado = mvc.perform(requisicao.with(tesoureiro()))
+                .andExpect(status().is2xxSuccessful()).andReturn().getResponse().getContentAsString();
+        Matcher m = Pattern.compile("\"id\":(\\d+)").matcher(criado);
+        assertThat(m.find()).isTrue();
+        return Long.parseLong(m.group(1));
+    }
+
+    private void umaAceita(int recusa, String url, String corpo) throws Exception {
+        int threads = 6;
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        CountDownLatch largada = new CountDownLatch(1);
+        List<Future<Integer>> respostas = new ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            respostas.add(pool.submit(() -> {
+                largada.await();
+                return mvc.perform(json(url, corpo).with(tesoureiro())).andReturn().getResponse().getStatus();
+            }));
+        }
+        largada.countDown();
+        List<Integer> codigos = new ArrayList<>();
+        for (Future<Integer> r : respostas) {
+            codigos.add(r.get());
+        }
+        pool.shutdown();
+        assertThat(codigos).filteredOn(c -> c == 200).as("aceitas em %s", url).hasSize(1);
+        assertThat(codigos).filteredOn(c -> c != 200).containsOnly(recusa);
+    }
+}

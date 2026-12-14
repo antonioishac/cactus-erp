@@ -86,7 +86,7 @@ public class ChequeEmitidoService {
     }
 
     private ChequeEmitido exigirSituacao(Long id, SituacaoChequeEmitido esperada) {
-        ChequeEmitido cheque = repository.findById(id).orElseThrow(() -> NotFoundException.of("Cheque emitido", id));
+        ChequeEmitido cheque = repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Cheque emitido", id));
         if (cheque.getSituacao() != esperada) {
             throw new ConflictException(FinanceiroErrorCode.CHEQUE_SITUACAO_INVALIDA_PARA_OPERACAO);
         }

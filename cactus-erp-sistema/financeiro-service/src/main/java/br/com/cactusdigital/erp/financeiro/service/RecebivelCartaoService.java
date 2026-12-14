@@ -51,7 +51,7 @@ public class RecebivelCartaoService {
 
     @Transactional
     public RecebivelCartaoResponse baixar(Long id, BaixaRecebivelRequest request) {
-        RecebivelCartao r = obter(id);
+        RecebivelCartao r = bloquear(id);
         if (r.getSituacao() == SituacaoRecebivel.CANCELADO) {
             throw new BusinessException(FinanceiroErrorCode.RECEBIVEL_CANCELADO);
         }
@@ -93,7 +93,7 @@ public class RecebivelCartaoService {
 
     @Transactional
     public RecebivelCartaoResponse conciliar(Long id, ConciliacaoRecebivelRequest request) {
-        RecebivelCartao r = obter(id);
+        RecebivelCartao r = bloquear(id);
         if (r.getSituacao() != SituacaoRecebivel.RECEBIDO) {
             throw new BusinessException(FinanceiroErrorCode.RECEBIVEL_NAO_RECEBIDO_PARA_CONCILIAR);
         }
@@ -104,6 +104,10 @@ public class RecebivelCartaoService {
         r.setDataConciliacao(request.dataConciliacao());
         r.setReferenciaConciliacao(request.referencia());
         return mapper.toResponse(repository.save(r));
+    }
+
+    private RecebivelCartao bloquear(Long id) {
+        return repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Recebível de cartão", id));
     }
 
     private RecebivelCartao obter(Long id) {

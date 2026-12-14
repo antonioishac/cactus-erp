@@ -41,7 +41,7 @@ class RecebivelCartaoServiceTest {
 
     private RecebivelCartao recebivel(SituacaoRecebivel situacao) {
         RecebivelCartao r = RecebivelCartao.builder().empresaId(1L).valorBruto(new BigDecimal("100.00")).valorLiquido(new BigDecimal("97.00")).situacao(situacao).build();
-        when(repository.findById(5L)).thenReturn(Optional.of(r));
+        when(repository.buscarParaAtualizar(5L)).thenReturn(Optional.of(r));
         when(repository.save(any())).thenAnswer(i -> i.getArgument(0));
         return r;
     }
@@ -144,7 +144,7 @@ class RecebivelCartaoServiceTest {
 
     @Test
     void recebivelInexistenteDa404() {
-        when(repository.findById(9L)).thenReturn(Optional.empty());
+        when(repository.buscarParaAtualizar(9L)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.buscarPorId(9L)).isInstanceOf(NotFoundException.class);
     }
 

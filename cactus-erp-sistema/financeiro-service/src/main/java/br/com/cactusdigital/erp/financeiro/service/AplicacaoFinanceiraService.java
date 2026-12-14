@@ -65,7 +65,8 @@ public class AplicacaoFinanceiraService {
 
     @Transactional
     public AplicacaoFinanceiraResponse resgatar(Long id, ResgatarAplicacaoRequest request) {
-        AplicacaoFinanceira aplicacao = buscarEntidade(id);
+        AplicacaoFinanceira aplicacao = repository.buscarParaAtualizar(id)
+                .orElseThrow(() -> NotFoundException.of("Aplicação financeira", id));
         if (aplicacao.getSituacao() == SituacaoAplicacaoFinanceira.RESGATADA) {
             throw new ConflictException(FinanceiroErrorCode.APLICACAO_JA_RESGATADA);
         }

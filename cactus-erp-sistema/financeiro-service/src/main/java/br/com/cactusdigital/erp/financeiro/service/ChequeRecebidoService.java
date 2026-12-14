@@ -100,7 +100,7 @@ public class ChequeRecebidoService {
 
     @Transactional
     public ChequeRecebidoResponse devolver(Long id, DevolverChequeRequest request) {
-        ChequeRecebido cheque = repository.findById(id).orElseThrow(() -> NotFoundException.of("Cheque recebido", id));
+        ChequeRecebido cheque = repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Cheque recebido", id));
         if (!DEVOLUCAO_PERMITIDA.contains(cheque.getSituacao())) {
             throw new ConflictException(FinanceiroErrorCode.CHEQUE_SITUACAO_INVALIDA_PARA_OPERACAO);
         }
@@ -111,7 +111,7 @@ public class ChequeRecebidoService {
     }
 
     private ChequeRecebido exigirSituacao(Long id, SituacaoChequeRecebido esperada) {
-        ChequeRecebido cheque = repository.findById(id).orElseThrow(() -> NotFoundException.of("Cheque recebido", id));
+        ChequeRecebido cheque = repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Cheque recebido", id));
         if (cheque.getSituacao() != esperada) {
             throw new ConflictException(FinanceiroErrorCode.CHEQUE_SITUACAO_INVALIDA_PARA_OPERACAO);
         }
