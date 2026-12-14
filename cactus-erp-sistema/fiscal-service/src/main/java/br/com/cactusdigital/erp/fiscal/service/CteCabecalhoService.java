@@ -153,6 +153,7 @@ public class CteCabecalhoService {
      */
     @Transactional
     public CteCabecalhoResponse emitir(Long id) {
+        repository.buscarParaAtualizar(id); // segundo clique espera e encontra a nova situação
         CteCabecalho cte = buscarEntidade(id);
         if (cte.getSituacao() != SituacaoNotaFiscal.RASCUNHO && cte.getSituacao() != SituacaoNotaFiscal.ERRO) {
             throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA);

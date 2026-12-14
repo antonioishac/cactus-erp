@@ -1,5 +1,8 @@
 package br.com.cactusdigital.erp.fiscal.repository;
 
+import org.springframework.data.jpa.repository.Lock;
+import java.util.Optional;
+import jakarta.persistence.LockModeType;
 import br.com.cactusdigital.erp.fiscal.dto.NotaFiscalPeriodoItemResponse;
 import br.com.cactusdigital.erp.fiscal.entity.NotaFiscalConsumidor;
 import java.time.Instant;
@@ -27,4 +30,9 @@ public interface NotaFiscalConsumidorRepository extends JpaRepository<NotaFiscal
             """)
     List<NotaFiscalPeriodoItemResponse> buscarParaRelatorio(
             @Param("inicio") Instant inicio, @Param("fim") Instant fim, @Param("empresaId") Long empresaId);
+
+    /** Trava o documento antes de transmitir, para não enviar o mesmo duas vezes à SEFAZ. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT e FROM NotaFiscalConsumidor e WHERE e.id = :id")
+    Optional<NotaFiscalConsumidor> buscarParaAtualizar(@Param("id") Long id);
 }

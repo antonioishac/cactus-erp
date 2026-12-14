@@ -1079,6 +1079,7 @@ outros itens deste backlog.
 ## Ações simultâneas em CRM, GED e financeiro (feito em 2026-12-14)
 - [x] Financeiro: resgate de aplicação, compensação/desconto de cheque e baixa de cartão podiam lançar o dinheiro em dobro; registros agora travados.
 - [x] Compras: uma cotação gerava vários pedidos (até em sequência, e mesmo cancelada); agora só cotação aberta gera, uma vez. Requisição cancelada não gera pedido.
+- [x] Fiscal: dois cliques em emitir/cancelar/encerrar transmitiam o mesmo documento duas vezes à SEFAZ (NF-e, NFC-e, NFS-e, CT-e, MDF-e travados).
 - [ ] Estorno de venda do PDV cancela também recebível já RECEBIDO sem lançar a saída na conta: decidir se deve gerar estorno no caixa.
 - [x] CRM: lead podia ser convertido duas vezes (cliente sobrescrito) e oportunidade fechada como ganha e perdida; registros agora travados.
 - [x] Duas versões enviadas ao mesmo tempo disputavam o mesmo número (uma falhava e deixava arquivo órfão); o documento agora é travado.

@@ -126,6 +126,7 @@ public class NotaFiscalConsumidorService {
     /** Monta o comando {@code NFE.CriarEnviarNFe} (via {@link NfceIniBuilder}) e chama o ACBr Monitor. Nunca invocado ao vivo nesta sessão. */
     @Transactional
     public NotaFiscalConsumidorResponse emitir(Long id) {
+        repository.buscarParaAtualizar(id); // segundo clique espera e encontra a nova situação
         NotaFiscalConsumidor nota = buscarEntidade(id);
         if (nota.getSituacao() != SituacaoNotaFiscal.RASCUNHO && nota.getSituacao() != SituacaoNotaFiscal.ERRO) {
             throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA);

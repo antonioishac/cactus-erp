@@ -232,6 +232,7 @@ public class NotaFiscalEletronicaService {
      */
     @Transactional
     public NotaFiscalEletronicaResponse emitir(Long id) {
+        repository.buscarParaAtualizar(id); // segundo clique espera e encontra a nova situação
         NotaFiscalEletronica nota = buscarEntidade(id);
         SituacaoNotaFiscal situacao = nota.getSituacao();
         if (situacao != SituacaoNotaFiscal.RASCUNHO && situacao != SituacaoNotaFiscal.ERRO && situacao != SituacaoNotaFiscal.REJEITADA) {
@@ -281,6 +282,7 @@ public class NotaFiscalEletronicaService {
      */
     @Transactional
     public NotaFiscalEletronicaResponse cancelar(Long id, CancelarNotaFiscalRequest request) {
+        repository.buscarParaAtualizar(id); // segundo clique espera e encontra a nova situação
         NotaFiscalEletronica nota = buscarEntidade(id);
         if (nota.getSituacao() != SituacaoNotaFiscal.AUTORIZADA) {
             throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA, "Só NF-e AUTORIZADA pode ser cancelada (situação atual: " + nota.getSituacao() + ")");

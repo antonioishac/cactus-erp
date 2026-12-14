@@ -150,6 +150,7 @@ public class NotaFiscalServicoService {
      */
     @Transactional
     public NotaFiscalServicoResponse emitir(Long id) {
+        repository.buscarParaAtualizar(id); // segundo clique espera e encontra a nova situação
         NotaFiscalServico nota = buscarEntidade(id);
         if (nota.getSituacao() != SituacaoNotaFiscal.RASCUNHO && nota.getSituacao() != SituacaoNotaFiscal.ERRO) {
             throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA);

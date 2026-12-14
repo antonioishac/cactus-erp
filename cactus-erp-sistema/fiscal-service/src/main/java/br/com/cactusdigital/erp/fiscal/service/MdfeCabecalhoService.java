@@ -176,6 +176,7 @@ public class MdfeCabecalhoService {
     /** Monta o comando {@code MDFE.CriarEnviarMDFe} e chama o ACBr Monitor. Nunca invocado ao vivo — ver Javadoc de {@link MdfeIniBuilder}. */
     @Transactional
     public MdfeCabecalhoResponse emitir(Long id) {
+        repository.buscarParaAtualizar(id); // segundo clique espera e encontra a nova situação
         MdfeCabecalho mdfe = buscarComDocumentos(id);
         if (mdfe.getSituacao() != SituacaoNotaFiscal.RASCUNHO && mdfe.getSituacao() != SituacaoNotaFiscal.ERRO) {
             throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA);
@@ -213,6 +214,7 @@ public class MdfeCabecalhoService {
      */
     @Transactional
     public MdfeCabecalhoResponse encerrar(Long id, EncerrarMdfeRequest request) {
+        repository.buscarParaAtualizar(id); // segundo clique espera e encontra a nova situação
         MdfeCabecalho mdfe = buscarComDocumentos(id);
         exigirAutorizada(mdfe);
 
@@ -244,6 +246,7 @@ public class MdfeCabecalhoService {
      */
     @Transactional
     public MdfeCabecalhoResponse cancelar(Long id, CancelarMdfeRequest request) {
+        repository.buscarParaAtualizar(id); // segundo clique espera e encontra a nova situação
         MdfeCabecalho mdfe = buscarComDocumentos(id);
         exigirAutorizada(mdfe);
         if (mdfe.getDataEmissao() == null || mdfe.getDataEmissao().plus(Duration.ofHours(24)).isBefore(Instant.now())) {
