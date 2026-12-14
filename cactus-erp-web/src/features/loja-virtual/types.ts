@@ -364,3 +364,18 @@ export interface CupomResponse {
   usosRealizados: number
   situacao: Situacao
 }
+
+export interface AnalyticsLojaResponse {
+  de: string
+  ate: string
+  faturamento: number
+  pedidosPagos: number
+  ticketMedio: number
+  pedidosCancelados: number
+  pedidosDevolvidos: number
+  carrinhos: number
+  carrinhosFinalizados: number
+  conversao: number
+  porDia: { dia: string; faturamento: number; pedidos: number }[]
+  maisVendidos: { sku: string; nome: string; quantidade: number; valor: number }[]
+}

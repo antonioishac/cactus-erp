@@ -200,3 +200,9 @@ devolve o motivo por SKU. Botão no modal de integração da loja (tela não vis
 `ordem` (NOME, MENOR_PRECO, MAIOR_PRECO); preço, estoque e atributos valem para a mesma variante. `/facetas` devolve
 atributos com contagem de produtos e a faixa de preço da categoria/busca. Na loja, formulário GET que funciona sem
 JavaScript. O `sort` do Spring deixou de ser usado nessa rota.
+
+## E8 — desempenho da loja (2026-12-14)
+
+`GET /api/v1/lojas/{id}/analytics?de&ate` (padrão 30 dias, máximo 366; dias no fuso de São Paulo; lojista só a própria).
+Venda = pedido pago no período, fora cancelados e devolvidos. Conversão = carrinhos com item criados no período que
+foram finalizados. Visto no navegador com um pedido de teste; a tela de devoluções também foi vista (vazia).

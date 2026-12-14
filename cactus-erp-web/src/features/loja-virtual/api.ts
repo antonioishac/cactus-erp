@@ -394,3 +394,8 @@ export async function alterarSituacaoCupom(id: number, situacao: Situacao): Prom
   const { data } = await lojaApi.patch<CupomResponse>(`${BASE}/cupons/${id}/situacao`, null, { params: { situacao } })
   return data
 }
+
+export async function buscarAnalytics(lojaId: number, de: string, ate: string): Promise<import('./types').AnalyticsLojaResponse> {
+  const { data } = await lojaApi.get(`${BASE}/lojas/${lojaId}/analytics`, { params: { de, ate } })
+  return data
+}

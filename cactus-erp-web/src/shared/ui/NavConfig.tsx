@@ -705,6 +705,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['LOJA_CONSULTAR'],
       },
       {
+        key: 'loja-virtual-desempenho',
+        label: 'Desempenho',
+        path: '/loja-virtual/desempenho',
+        requiredAuthorities: ['LOJA_CONSULTAR'],
+      },
+      {
         key: 'loja-virtual-avaliacoes',
         label: 'Avaliações',
         path: '/loja-virtual/avaliacoes',

@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
  */
 public enum LojaVirtualErrorCode implements ErrorCode {
 
+    PERIODO_INVALIDO("Período inválido: a data final não pode ser anterior à inicial nem passar de 366 dias", HttpStatus.UNPROCESSABLE_ENTITY),
     SUBDOMINIO_JA_UTILIZADO("Este subdomínio já está em uso por outra loja", HttpStatus.CONFLICT),
     SKU_JA_UTILIZADO("Este SKU já está em uso por outra variante desta loja", HttpStatus.CONFLICT),
     ATRIBUTO_CATEGORIA_DIVERGENTE("O atributo informado não pertence à categoria do produto", HttpStatus.UNPROCESSABLE_ENTITY),

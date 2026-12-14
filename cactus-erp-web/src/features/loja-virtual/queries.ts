@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Situacao } from '@shared/domain/situacao'
 import {
   alterarSituacaoCupom,
+  buscarAnalytics,
   listarAvaliacoes,
   moderarAvaliacao,
   buscarSituacaoErp,
@@ -582,5 +583,14 @@ export function useAlterarSituacaoCupom() {
   return useMutation({
     mutationFn: ({ id, situacao }: { id: number; situacao: Situacao }) => alterarSituacaoCupom(id, situacao),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY_CUPONS }),
+  })
+}
+
+export function useAnalyticsLoja(lojaId: number | undefined, de: string, ate: string) {
+  return useQuery({
+    queryKey: ['analytics-loja', lojaId, de, ate],
+    queryFn: () => buscarAnalytics(lojaId!, de, ate),
+    enabled: lojaId !== undefined,
+    placeholderData: (dadosAnteriores) => dadosAnteriores,
   })
 }

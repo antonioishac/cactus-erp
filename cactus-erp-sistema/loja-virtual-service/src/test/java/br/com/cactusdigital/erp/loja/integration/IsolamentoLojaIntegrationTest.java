@@ -5,6 +5,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -120,6 +121,30 @@ class IsolamentoLojaIntegrationTest {
         String lojas = mvc.perform(get("/api/v1/lojas").with(lojistaDaLojaA())).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         assertThat(lojas).contains("\"id\":" + lojaA).doesNotContain("\"id\":" + lojaB);
+    }
+
+    @Test
+    void analyticsSomaSoVendasDaLojaPedida() throws Exception {
+        jdbc.update("UPDATE pedido SET situacao = 'PAGO', data_pagamento = NOW(6) WHERE id = ?", pedidoB);
+        jdbc.update("""
+                INSERT INTO item_pedido (pedido_id, variante_produto_loja_id, sku_snapshot, nome_snapshot, quantidade,
+                                         preco_unitario, valor_total, data_criacao, data_atualizacao)
+                VALUES (?, 1, 'SKU1', 'Caneca', 2, 5, 10, NOW(6), NOW(6))
+                """, pedidoB);
+
+        mvc.perform(get("/api/v1/lojas/" + lojaB + "/analytics").with(staff()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pedidosPagos").value(1))
+                .andExpect(jsonPath("$.faturamento").value(10.0))
+                .andExpect(jsonPath("$.porDia.length()").value(1))
+                .andExpect(jsonPath("$.maisVendidos[0].sku").value("SKU1"));
+        mvc.perform(get("/api/v1/lojas/" + lojaA + "/analytics").with(lojistaDaLojaA()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pedidosPagos").value(0))
+                .andExpect(jsonPath("$.maisVendidos.length()").value(0));
+        mvc.perform(get("/api/v1/lojas/" + lojaB + "/analytics").with(lojistaDaLojaA())).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/lojas/" + lojaA + "/analytics").param("de", "2026-02-01").param("ate", "2026-01-01")
+                .with(staff())).andExpect(status().isUnprocessableEntity());
     }
 
     @Test
