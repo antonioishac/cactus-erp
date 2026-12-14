@@ -103,6 +103,36 @@ class CupomIntegrationTest {
     }
 
     @Test
+    void promocaoAutomaticaValeSemCodigoEPerdeParaCupomMaior() throws Exception {
+        criarCupom("AUTO10", "PERCENTUAL", "10", ",\"automatico\":true").andExpect(status().isCreated());
+
+        finalizar(carrinho(1), null, null).andExpect(status().isCreated());
+        assertThat(ultimoCupom()).isEqualTo("AUTO10");
+
+        criarCupom("MEU50", "PERCENTUAL", "50", "").andExpect(status().isCreated());
+        finalizar(carrinho(1), "MEU50", null).andExpect(status().isCreated());
+        assertThat(ultimoCupom()).isEqualTo("MEU50");
+
+        criarCupom("MEU05", "PERCENTUAL", "5", "").andExpect(status().isCreated());
+        finalizar(carrinho(1), "MEU05", null).andExpect(status().isCreated());
+        assertThat(ultimoCupom()).isEqualTo("AUTO10");
+        assertThat(jdbc.queryForObject("SELECT usos_realizados FROM cupom_loja WHERE loja_id = ? AND codigo = 'MEU05'",
+                Integer.class, lojaId)).isZero();
+
+        String subdominio = jdbc.queryForObject("SELECT subdominio FROM loja WHERE id = ?", String.class, lojaId);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/vitrine/" + subdominio + "/promocoes"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].valor").value(10.0));
+    }
+
+    private String ultimoCupom() {
+        return jdbc.queryForObject("SELECT cupom_codigo FROM pedido WHERE loja_id = ? ORDER BY id DESC LIMIT 1",
+                String.class, lojaId);
+    }
+
+    @Test
     void cupomPercentualDescontaSoOSubtotalEMaiusculasNaoImportam() throws Exception {
         criarCupom("dez", "PERCENTUAL", "10", "").andExpect(status().isCreated()).andExpect(jsonPath("$.codigo", is("DEZ")));
         // 2 × 50 = 100; 10% = 10; frete EXPRESSO (0,6 kg): 28,60 não sofre desconto → 100 − 10 + 28,60 = 118,60.

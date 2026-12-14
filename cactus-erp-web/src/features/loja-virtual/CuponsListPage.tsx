@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { App, Button, Card, Flex, Popconfirm, Table, Tooltip, Typography } from 'antd'
+import { App, Button, Card, Flex, Popconfirm, Table, Tag, Tooltip, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
@@ -82,7 +82,15 @@ export default function CuponsListPage() {
             showTotal: (total) => `${total} cupom(ns)`,
           }}
           columns={[
-            { title: 'Código', dataIndex: 'codigo' },
+            {
+              title: 'Código',
+              key: 'codigo',
+              render: (_: unknown, c: CupomResponse) => (
+                <>
+                  {c.codigo} {c.automatico && <Tag color="processing">Automática</Tag>}
+                </>
+              ),
+            },
             { title: 'Tipo', dataIndex: 'tipo', render: (v: keyof typeof TIPO_CUPOM_LABEL) => TIPO_CUPOM_LABEL[v] },
             { title: 'Desconto', key: 'valor', align: 'right' as const, render: (_: unknown, c: CupomResponse) => formatarValorCupom(c) },
             {

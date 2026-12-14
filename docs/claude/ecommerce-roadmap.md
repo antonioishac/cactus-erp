@@ -206,3 +206,9 @@ JavaScript. O `sort` do Spring deixou de ser usado nessa rota.
 `GET /api/v1/lojas/{id}/analytics?de&ate` (padrão 30 dias, máximo 366; dias no fuso de São Paulo; lojista só a própria).
 Venda = pedido pago no período, fora cancelados e devolvidos. Conversão = carrinhos com item criados no período que
 foram finalizados. Visto no navegador com um pedido de teste; a tela de devoluções também foi vista (vazia).
+
+## E8 — promoções automáticas (2026-12-14)
+
+É um cupom com `automatico=true` (V21): aplicado no checkout sem código, respeitando mínimo, validade e limite de
+usos. Não acumula: entre o cupom digitado e a melhor automática vale o maior desconto, e só o escolhido gasta uso.
+A vitrine anuncia as vigentes (`GET /vitrine/{sub}/promocoes`). Promoção por produto ou categoria não existe.

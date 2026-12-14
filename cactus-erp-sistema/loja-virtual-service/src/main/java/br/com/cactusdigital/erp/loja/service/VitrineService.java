@@ -47,6 +47,7 @@ public class VitrineService {
     private final ImagemProdutoLojaRepository imagemRepository;
     private final ImagemProdutoService imagemService;
     private final LogoLojaService logoService;
+    private final CupomService cupomService;
     private final br.com.cactusdigital.erp.loja.repository.AvaliacaoProdutoRepository avaliacaoRepository;
 
     @Transactional(readOnly = true)
@@ -54,6 +55,11 @@ public class VitrineService {
         Loja loja = buscarLoja(subdominio);
         return new LojaVitrineResponse(loja.getId(), loja.getNome(), loja.getSubdominio(), loja.getEmailContato(), loja.getTelefone(),
                 loja.getCorPrimaria(), loja.getLogoChave());
+    }
+
+    @Transactional(readOnly = true)
+    public List<br.com.cactusdigital.erp.loja.dto.PromocaoVitrineResponse> promocoes(String subdominio) {
+        return cupomService.promocoesAtivas(buscarLoja(subdominio).getId());
     }
 
     @Transactional(readOnly = true)

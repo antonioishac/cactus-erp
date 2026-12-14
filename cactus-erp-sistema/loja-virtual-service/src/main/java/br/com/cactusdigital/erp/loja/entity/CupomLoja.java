@@ -56,6 +56,18 @@ public class CupomLoja extends BaseEntity {
     @lombok.Builder.Default
     private Situacao situacao = Situacao.ATIVO;
 
+    /** Aplicado no checkout sem o comprador informar o código. */
+    @Column(name = "automatico", nullable = false)
+    private boolean automatico;
+
+    /** Ativo, dentro da validade, com usos disponíveis e subtotal acima do mínimo. */
+    public boolean valePara(BigDecimal subtotal, LocalDate hoje) {
+        return situacao == Situacao.ATIVO
+                && (validoAte == null || !validoAte.isBefore(hoje))
+                && (usosMaximos == null || usosRealizados < usosMaximos)
+                && (valorMinimo == null || subtotal.compareTo(valorMinimo) >= 0);
+    }
+
     /** Desconto sobre o subtotal, nunca maior que ele e arredondado a centavos. */
     public BigDecimal calcularDesconto(BigDecimal subtotal) {
         BigDecimal bruto = tipo == TipoCupom.PERCENTUAL

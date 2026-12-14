@@ -350,6 +350,7 @@ export interface CupomRequest {
   /** yyyy-MM-dd */
   validoAte?: string
   usosMaximos?: number
+  automatico?: boolean
 }
 
 export interface CupomResponse {
@@ -363,6 +364,7 @@ export interface CupomResponse {
   usosMaximos?: number
   usosRealizados: number
   situacao: Situacao
+  automatico: boolean
 }
 
 export interface AnalyticsLojaResponse {

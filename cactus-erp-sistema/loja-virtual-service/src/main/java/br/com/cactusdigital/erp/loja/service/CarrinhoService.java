@@ -182,8 +182,9 @@ public class CarrinhoService {
             pedido.setPrazoFreteDias(opcao.prazoDias());
         }
         BigDecimal desconto = BigDecimal.ZERO;
-        if (request.cupom() != null && !request.cupom().isBlank()) {
-            var resgate = cupomService.resgatar(carrinho.getLojaId(), request.cupom(), subtotal);
+        var aplicado = cupomService.aplicar(carrinho.getLojaId(), request.cupom(), subtotal);
+        if (aplicado.isPresent()) {
+            var resgate = aplicado.get();
             desconto = resgate.desconto();
             pedido.setValorDesconto(desconto);
             pedido.setCupomCodigo(resgate.codigo());

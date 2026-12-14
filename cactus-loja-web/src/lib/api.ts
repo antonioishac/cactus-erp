@@ -109,9 +109,17 @@ export interface OpcoesProdutos {
   ordem?: string;
 }
 
+export interface Promocao {
+  tipo: "PERCENTUAL" | "VALOR_FIXO";
+  valor: number;
+  valorMinimo?: number;
+  validoAte?: string;
+}
+
 export const vitrine = {
   loja: () => get<Loja>(""),
   categorias: () => get<Categoria[]>("/categorias"),
+  promocoes: () => get<Promocao[]>("/promocoes"),
   produtos: (opcoes: OpcoesProdutos = {}) => {
     const params = new URLSearchParams({ size: String(opcoes.tamanho ?? 12), page: String(opcoes.pagina ?? 0) });
     if (opcoes.categoriaId) params.set("categoriaId", String(opcoes.categoriaId));

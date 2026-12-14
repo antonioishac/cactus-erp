@@ -17,5 +17,6 @@ public record CupomRequest(
         @NotNull @DecimalMin(value = "0.01") BigDecimal valor,
         @DecimalMin("0") BigDecimal valorMinimo,
         LocalDate validoAte,
-        @Min(1) Integer usosMaximos) {
+        @Min(1) Integer usosMaximos,
+        Boolean automatico) {
 }

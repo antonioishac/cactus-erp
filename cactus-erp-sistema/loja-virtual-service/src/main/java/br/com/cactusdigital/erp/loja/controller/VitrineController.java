@@ -39,6 +39,12 @@ public class VitrineController {
         return service.loja(subdominio);
     }
 
+    @Operation(summary = "Promoções automáticas em vigor")
+    @GetMapping("/promocoes")
+    public List<br.com.cactusdigital.erp.loja.dto.PromocaoVitrineResponse> promocoes(@PathVariable String subdominio) {
+        return service.promocoes(subdominio);
+    }
+
     @Operation(summary = "Categorias ativas da loja")
     @GetMapping("/categorias")
     public List<CategoriaVitrineResponse> categorias(@PathVariable String subdominio) {

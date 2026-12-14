@@ -28,6 +28,8 @@ function link(params: Record<string, string | string[] | undefined>) {
   return s ? `/?${s}` : "/";
 }
 
+const dinheiro = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
 export default async function Home({ searchParams }: Props) {
   const { categoria, busca, pagina, min, max, disponiveis, atributo, ordem } = await searchParams;
   const paginaAtual = Math.max(0, Number(pagina ?? 0) || 0);
@@ -36,6 +38,8 @@ export default async function Home({ searchParams }: Props) {
   const filtros = { min, max, disponiveis, atributo: marcados, ordem };
   const filtrando = Boolean(min || max || disponiveis || marcados.length);
 
+  // Anúncio é acessório: se falhar, a vitrine continua.
+  const promocoes = await vitrine.promocoes().catch(() => []);
   let categorias, produtos, facetas;
   try {
     [categorias, produtos, facetas] = await Promise.all([
@@ -55,6 +59,17 @@ export default async function Home({ searchParams }: Props) {
 
   return (
     <>
+      {promocoes.map((p, i) => (
+        <p key={i} className="promocao">
+          {p.tipo === "PERCENTUAL"
+            ? `${p.valor.toLocaleString("pt-BR")}% de desconto`
+            : `${dinheiro(p.valor)} de desconto`}
+          {p.valorMinimo ? ` em compras a partir de ${dinheiro(p.valorMinimo)}` : ""}
+          {p.validoAte ? `, até ${p.validoAte.split("-").reverse().join("/")}` : ""}
+          . Aplicado automaticamente no checkout.
+        </p>
+      ))}
+
       <nav className="categorias" aria-label="Categorias">
         <Link href={link({ busca })} className={!categoria ? "ativa" : ""}>Todas</Link>
         {categorias.map((c) => (

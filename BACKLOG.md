@@ -335,7 +335,7 @@ outros itens deste backlog.
       - [ ] E5 Painel do lojista self-service (login por loja).
       - [ ] E6 Modo canal: sync ERP↔loja (catálogo/preço/estoque; pedido → Venda via saga; financeiro/fiscal/contábil).
       - [x] 2026-12-14 E7 devolução do pedido inteiro + estorno (ver linhas abaixo; troca e parcial pendentes).
-      - [ ] E7 restante: devolução parcial, troca, NF-e de devolução (decisão fiscal), ver a tela de Devoluções em navegador. E8: cupons, avaliações, carrinho abandonado e SEO básico prontos; busca com facetas pronta (2026-12-14); analytics da loja pronto (2026-12-14, Loja Virtual > Desempenho); faltam promoções automáticas.
+      - [ ] E7 restante: devolução parcial, troca, NF-e de devolução (decisão fiscal), ver a tela de Devoluções em navegador. E8: cupons, avaliações, carrinho abandonado e SEO básico prontos; busca com facetas pronta (2026-12-14); analytics da loja pronto (2026-12-14, Loja Virtual > Desempenho); promoções automáticas prontas (2026-12-14, chave no cadastro do cupom). E8 concluído.
       - [ ] E9 Plataforma SaaS (planos, cobrança, onboarding, LGPD). E10 Marketplaces + app mobile do lojista.
       Decisões confirmadas (2026-12-13): Mercado Pago, Melhor Envio, Next.js, e-mail antes de WhatsApp; pendente: NF-e×NFC-e (contador). Backlog — não iniciar antes de esvaziar a fila corrente.
 

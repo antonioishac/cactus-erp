@@ -15,5 +15,6 @@ public record CupomResponse(
         LocalDate validoAte,
         Integer usosMaximos,
         int usosRealizados,
-        Situacao situacao) {
+        Situacao situacao,
+        boolean automatico) {
 }

@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { App, DatePicker, Form, Input, InputNumber, Modal, Select } from 'antd'
+import { App, DatePicker, Form, Input, InputNumber, Modal, Select, Switch } from 'antd'
 import type { Dayjs } from 'dayjs'
 import { useCriarCupom } from '../queries'
 import { TIPO_CUPOM_LABEL } from '../types'
@@ -70,6 +70,14 @@ export default function CupomModal({ open, lojaId, onClose }: Props) {
           ]}
         >
           <Input style={{ textTransform: 'uppercase' }} />
+        </Form.Item>
+        <Form.Item
+          name="automatico"
+          label="Promoção automática"
+          valuePropName="checked"
+          tooltip="Aplicada no checkout sem o cliente digitar o código. Não soma com outro cupom: vale o maior desconto."
+        >
+          <Switch />
         </Form.Item>
         <Form.Item name="tipo" label="Tipo de desconto" rules={[{ required: true, message: 'Informe o tipo' }]}>
           <Select options={Object.entries(TIPO_CUPOM_LABEL).map(([value, label]) => ({ value, label }))} />

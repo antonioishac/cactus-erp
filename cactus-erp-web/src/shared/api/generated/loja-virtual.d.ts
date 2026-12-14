@@ -535,6 +535,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lojas/{lojaId}/erp/vincular-em-lote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Vincular de uma vez as variantes soltas, pelo GTIN ou SKU (plataforma) */
+        post: operations["vincularEmLote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lojas/{lojaId}/erp/sincronizar": {
         parameters: {
             query?: never;
@@ -866,6 +883,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vitrine/{subdominio}/promocoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Promoções automáticas em vigor */
+        get: operations["promocoes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vitrine/{subdominio}/produtos": {
         parameters: {
             query?: never;
@@ -875,7 +909,7 @@ export interface paths {
         };
         /**
          * Produtos ativos da loja
-         * @description Filtros opcionais: categoriaId e busca (parte do nome). Paginado
+         * @description Filtros opcionais: categoriaId, busca, precoMinimo, precoMaximo, disponiveis, atributo=Nome:Valor (repetível) e ordem (NOME, MENOR_PRECO, MAIOR_PRECO). Paginado
          */
         get: operations["produtos"];
         put?: never;
@@ -963,6 +997,23 @@ export interface paths {
         };
         /** Arquivo de uma imagem de produto ativo */
         get: operations["imagem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/facetas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Atributos e faixa de preço disponíveis para filtrar */
+        get: operations["facetas"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1088,6 +1139,23 @@ export interface paths {
         };
         /** Buscar pedido por id */
         get: operations["buscarPorId_5"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Faturamento, ticket médio, conversão e mais vendidos (padrão: últimos 30 dias) */
+        get: operations["calcular"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1570,8 +1638,8 @@ export interface components {
             filename?: string;
             charset?: string;
             formData?: boolean;
-            attachment?: boolean;
             inline?: boolean;
+            attachment?: boolean;
         };
         HttpHeaders: {
             empty?: boolean;
@@ -1611,45 +1679,45 @@ export interface components {
             /** Format: int64 */
             contentLength?: number;
             contentType?: components["schemas"]["MediaType"];
+            /** Format: int64 */
+            ifModifiedSince?: number;
             origin?: string;
             range?: components["schemas"]["HttpRange"][];
+            contentLanguage?: string;
+            contentDisposition?: components["schemas"]["ContentDisposition"];
+            acceptCharset?: string[];
+            /** Format: int64 */
+            accessControlMaxAge?: number;
             cacheControl?: string;
+            connection?: string[];
+            /** Format: int64 */
+            ifUnmodifiedSince?: number;
+            ifNoneMatch?: string[];
+            accessControlRequestHeaders?: string[];
+            accessControlAllowHeaders?: string[];
+            accessControlAllowOrigin?: string;
+            accessControlExposeHeaders?: string[];
+            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
+            accessControlAllowCredentials?: boolean;
+            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
+            etag?: string;
+            acceptLanguageAsLocales?: string[];
+            acceptPatch?: components["schemas"]["MediaType"][];
             acceptLanguage?: {
                 range?: string;
                 /** Format: double */
                 weight?: number;
             }[];
-            accessControlAllowHeaders?: string[];
-            accessControlAllowCredentials?: boolean;
-            contentDisposition?: components["schemas"]["ContentDisposition"];
-            connection?: string[];
-            acceptCharset?: string[];
-            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
-            accessControlAllowOrigin?: string;
             basicAuth?: string;
             bearerAuth?: string;
-            etag?: string;
-            pragma?: string;
-            /** Format: int64 */
-            expires?: number;
-            upgrade?: string;
-            vary?: string[];
-            ifMatch?: string[];
             accept?: components["schemas"]["MediaType"][];
             allow?: components["schemas"]["HttpMethod"][];
-            accessControlExposeHeaders?: string[];
-            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
-            accessControlRequestHeaders?: string[];
-            contentLanguage?: string;
-            ifNoneMatch?: string[];
-            acceptPatch?: components["schemas"]["MediaType"][];
-            acceptLanguageAsLocales?: string[];
             /** Format: int64 */
-            accessControlMaxAge?: number;
-            /** Format: int64 */
-            ifUnmodifiedSince?: number;
-            /** Format: int64 */
-            ifModifiedSince?: number;
+            expires?: number;
+            ifMatch?: string[];
+            pragma?: string;
+            upgrade?: string;
+            vary?: string[];
         };
         HttpMethod: unknown;
         HttpRange: unknown;
@@ -1666,6 +1734,15 @@ export interface components {
             wildcardSubtype?: boolean;
             subtypeSuffix?: string;
             wildcardType?: boolean;
+        };
+        SemVinculo: {
+            sku?: string;
+            motivo?: string;
+        };
+        VinculoEmLoteResponse: {
+            /** Format: int32 */
+            vinculadas?: number;
+            semVinculo?: components["schemas"]["SemVinculo"][];
         };
         Pendencia: {
             /** Format: int64 */
@@ -1724,6 +1801,7 @@ export interface components {
             validoAte?: string;
             /** Format: int32 */
             usosMaximos?: number;
+            automatico?: boolean;
         };
         CupomResponse: {
             /** Format: int64 */
@@ -1743,6 +1821,7 @@ export interface components {
             usosRealizados?: number;
             /** @enum {string} */
             situacao?: "ATIVO" | "INATIVO";
+            automatico?: boolean;
         };
         CriarCarrinhoRequest: {
             /** Format: int64 */
@@ -1805,6 +1884,14 @@ export interface components {
             telefone?: string;
             corPrimaria?: string;
             logo?: string;
+        };
+        PromocaoVitrineResponse: {
+            /** @enum {string} */
+            tipo?: "PERCENTUAL" | "VALOR_FIXO";
+            valor?: number;
+            valorMinimo?: number;
+            /** Format: date */
+            validoAte?: string;
         };
         Pageable: {
             /** Format: int32 */
@@ -1913,6 +2000,20 @@ export interface components {
             primeiraPagina?: boolean;
             ultimaPagina?: boolean;
         };
+        Atributo: {
+            nome?: string;
+            valores?: components["schemas"]["Valor"][];
+        };
+        FacetasVitrineResponse: {
+            precoMinimo?: number;
+            precoMaximo?: number;
+            atributos?: components["schemas"]["Atributo"][];
+        };
+        Valor: {
+            valor?: string;
+            /** Format: int64 */
+            total?: number;
+        };
         CategoriaVitrineResponse: {
             /** Format: int64 */
             id?: number;
@@ -1960,6 +2061,40 @@ export interface components {
             totalPaginas?: number;
             primeiraPagina?: boolean;
             ultimaPagina?: boolean;
+        };
+        AnalyticsLojaResponse: {
+            /** Format: date */
+            de?: string;
+            /** Format: date */
+            ate?: string;
+            faturamento?: number;
+            /** Format: int64 */
+            pedidosPagos?: number;
+            ticketMedio?: number;
+            /** Format: int64 */
+            pedidosCancelados?: number;
+            /** Format: int64 */
+            pedidosDevolvidos?: number;
+            /** Format: int64 */
+            carrinhos?: number;
+            /** Format: int64 */
+            carrinhosFinalizados?: number;
+            conversao?: number;
+            porDia?: components["schemas"]["Dia"][];
+            maisVendidos?: components["schemas"]["Produto"][];
+        };
+        Dia: {
+            /** Format: date */
+            dia?: string;
+            faturamento?: number;
+            /** Format: int64 */
+            pedidos?: number;
+        };
+        Produto: {
+            sku?: string;
+            nome?: string;
+            quantidade?: number;
+            valor?: number;
         };
         PageResponseDevolucaoResponse: {
             conteudo?: components["schemas"]["DevolucaoResponse"][];
@@ -3417,6 +3552,28 @@ export interface operations {
             };
         };
     };
+    vincularEmLote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VinculoEmLoteResponse"];
+                };
+            };
+        };
+    };
     sincronizar: {
         parameters: {
             query?: never;
@@ -4009,11 +4166,37 @@ export interface operations {
             };
         };
     };
+    promocoes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PromocaoVitrineResponse"][];
+                };
+            };
+        };
+    };
     produtos: {
         parameters: {
             query: {
                 categoriaId?: number;
                 busca?: string;
+                precoMinimo?: number;
+                precoMaximo?: number;
+                disponiveis?: boolean;
+                ordem?: "NOME" | "MENOR_PRECO" | "MAIOR_PRECO";
                 pageable: components["schemas"]["Pageable"];
             };
             header?: never;
@@ -4150,6 +4333,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": string;
+                };
+            };
+        };
+    };
+    facetas: {
+        parameters: {
+            query?: {
+                categoriaId?: number;
+                busca?: string;
+            };
+            header?: never;
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FacetasVitrineResponse"];
                 };
             };
         };
@@ -4324,6 +4532,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    calcular: {
+        parameters: {
+            query?: {
+                de?: string;
+                ate?: string;
+            };
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AnalyticsLojaResponse"];
                 };
             };
         };

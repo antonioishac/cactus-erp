@@ -67,3 +67,5 @@ input, select, textarea { padding: 8px 10px; border: 1px solid var(--borda); bor
 .logo { display: block; max-height: 44px; max-width: 200px; object-fit: contain; }
 .filtros { margin-bottom: 24px; }
 .filtros summary { cursor: pointer; margin-bottom: 12px; }
+
+.promocao { border: 1px dashed currentColor; border-radius: 8px; padding: 10px 14px; text-align: center; }
