@@ -117,6 +117,8 @@ export default function OsAberturaDetailPage() {
   }
 
   const encerrada = !!os.dataFim
+  // OS encerrada não muda mais itens nem equipamentos (o serviço responde 409).
+  const podeAlterar = podeAbrir && !encerrada
   const possuiItemServico = os.itens.some((item) => item.tipo === 'SERVICO')
   const podeGerarNotaServico = os.orcamentoAprovado && possuiItemServico && podeEmitirFiscal
 
@@ -213,7 +215,7 @@ export default function OsAberturaDetailPage() {
       <Card
         title="Equipamentos"
         extra={
-          podeAbrir && (
+          podeAlterar && (
             <Button icon={<PlusOutlined />} onClick={() => setModalEquipamentoAberto(true)}>
               Adicionar Equipamento
             </Button>
@@ -229,7 +231,7 @@ export default function OsAberturaDetailPage() {
             { title: 'Tipo', dataIndex: 'osEquipamentoNome' },
             { title: 'Número de série', dataIndex: 'numeroSerie', render: (v) => v || '—' },
             { title: 'Tipo de cobertura', dataIndex: 'tipoCobertura', render: (v) => v || '—' },
-            ...(podeAbrir
+            ...(podeAlterar
               ? [
                   {
                     title: 'Ações',
@@ -252,7 +254,7 @@ export default function OsAberturaDetailPage() {
       <Card
         title="Itens (peças e mão de obra)"
         extra={
-          podeAbrir && (
+          podeAlterar && (
             <Button icon={<PlusOutlined />} onClick={() => setModalItemAberto(true)}>
               Adicionar Item
             </Button>
@@ -275,7 +277,7 @@ export default function OsAberturaDetailPage() {
             { title: 'Valor unitário', dataIndex: 'valorUnitario', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
             { title: 'Desconto', dataIndex: 'valorDesconto', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
             { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => `R$ ${v.toFixed(2)}` },
-            ...(podeAbrir
+            ...(podeAlterar
               ? [
                   {
                     title: 'Ações',

@@ -12,7 +12,8 @@ import org.springframework.http.HttpStatus;
 public enum OsErrorCode implements ErrorCode {
 
     ITEM_PRODUTO_SEM_PRODUTO_ID("produtoId é obrigatório para item do tipo PRODUTO", HttpStatus.UNPROCESSABLE_ENTITY),
-    ORCAMENTO_JA_APROVADO("O orçamento desta OS já está aprovado", HttpStatus.CONFLICT);
+    ORCAMENTO_JA_APROVADO("O orçamento desta OS já está aprovado", HttpStatus.CONFLICT),
+    ENCERRADA("Esta OS já foi encerrada", HttpStatus.CONFLICT);
 
     private final String mensagemPadrao;
     private final HttpStatus httpStatusPadrao;

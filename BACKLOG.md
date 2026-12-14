@@ -1071,6 +1071,11 @@ outros itens deste backlog.
       foi testada (exigiria mockar `VendaClient`/`CadastroClient`). CT-e e NFS-e (`de-os`) já tinham UNIQUE no banco e
       ganharam o mesmo retry no controller (compila; sem teste HTTP).
 
+## OS — ações simultâneas (feito em 2026-12-14)
+- [x] Itens lançados ao mesmo tempo se perdiam no total da OS e o encerramento podia repetir; a OS agora é travada em toda alteração.
+- [x] Padrão adotado: OS encerrada não aceita incluir/remover item ou equipamento (409 `OS_ENCERRADA`); status e evolução seguem livres.
+- [ ] Não há reabertura de OS encerrada; criar se o uso pedir.
+
 ## Operacional / ambiente
 
 - [x] **(RESOLVIDO: cada serviço lê `CACTUS_<SERVICO>_DB_PASSWORD`, default `_local`; ver memória do projeto)** Variável de ambiente GLOBAL `DB_PASSWORD` derruba todo serviço do

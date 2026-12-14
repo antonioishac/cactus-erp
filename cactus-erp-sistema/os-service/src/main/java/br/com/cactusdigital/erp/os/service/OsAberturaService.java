@@ -111,15 +111,14 @@ public class OsAberturaService {
 
     @Transactional
     public OsAberturaResponse trocarStatus(Long id, Long osStatusId) {
-        OsAbertura osAbertura = buscarEntidade(id);
+        OsAbertura osAbertura = bloquear(id);
         osAbertura.setOsStatus(osStatusService.buscarEntidade(osStatusId));
         return mapper.toResponse(osAbertura);
     }
 
     @Transactional
     public OsAberturaResponse aprovarOrcamento(Long id) {
-        OsAbertura osAbertura = repository.buscarParaAtualizar(id)
-                .orElseThrow(() -> NotFoundException.of("Ordem de serviço", id));
+        OsAbertura osAbertura = bloquear(id);
         if (osAbertura.isOrcamentoAprovado()) {
             throw new ConflictException(OsErrorCode.ORCAMENTO_JA_APROVADO);
         }
@@ -130,14 +129,14 @@ public class OsAberturaService {
 
     @Transactional
     public OsAberturaResponse encerrar(Long id) {
-        OsAbertura osAbertura = buscarEntidade(id);
+        OsAbertura osAbertura = bloquearAberta(id);
         osAbertura.setDataFim(LocalDate.now());
         return mapper.toResponse(osAbertura);
     }
 
     @Transactional
     public OsAberturaEquipamentoResponse adicionarEquipamento(Long osAberturaId, OsAberturaEquipamentoRequest request) {
-        OsAbertura osAbertura = buscarEntidade(osAberturaId);
+        OsAbertura osAbertura = bloquearAberta(osAberturaId);
         OsEquipamento equipamento = osEquipamentoService.buscarEntidade(request.osEquipamentoId());
         OsAberturaEquipamento vinculo = equipamentoVinculoRepository.save(OsAberturaEquipamento.builder()
                 .osAbertura(osAbertura)
@@ -151,6 +150,7 @@ public class OsAberturaService {
 
     @Transactional
     public void removerEquipamento(Long osAberturaId, Long vinculoId) {
+        bloquearAberta(osAberturaId);
         OsAberturaEquipamento vinculo = equipamentoVinculoRepository.findById(vinculoId)
                 .filter(candidato -> candidato.getOsAbertura().getId().equals(osAberturaId))
                 .orElseThrow(() -> NotFoundException.of("Equipamento da OS", vinculoId));
@@ -159,7 +159,7 @@ public class OsAberturaService {
 
     @Transactional
     public OsProdutoServicoResponse adicionarItem(Long osAberturaId, OsProdutoServicoRequest request) {
-        OsAbertura osAbertura = buscarEntidade(osAberturaId);
+        OsAbertura osAbertura = bloquearAberta(osAberturaId);
         if (request.tipo() == TipoItemOs.PRODUTO && request.produtoId() == null) {
             throw new BusinessException(OsErrorCode.ITEM_PRODUTO_SEM_PRODUTO_ID);
         }
@@ -186,7 +186,7 @@ public class OsAberturaService {
 
     @Transactional
     public void removerItem(Long osAberturaId, Long itemId) {
-        OsAbertura osAbertura = buscarEntidade(osAberturaId);
+        OsAbertura osAbertura = bloquearAberta(osAberturaId);
         OsProdutoServico item = itemRepository.findById(itemId)
                 .filter(candidato -> candidato.getOsAbertura().getId().equals(osAberturaId))
                 .orElseThrow(() -> NotFoundException.of("Item da OS", itemId));
@@ -222,6 +222,20 @@ public class OsAberturaService {
             return BigDecimal.ZERO;
         }
         return valorSubtotal.multiply(taxaDesconto).divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP);
+    }
+
+    /** Trava a OS até o fim da transação: o total e a situação não são sobrescritos por outra requisição. */
+    private OsAbertura bloquear(Long id) {
+        return repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Ordem de serviço", id));
+    }
+
+    /** OS encerrada não muda mais itens nem equipamentos, nem é encerrada de novo. */
+    private OsAbertura bloquearAberta(Long id) {
+        OsAbertura osAbertura = bloquear(id);
+        if (osAbertura.getDataFim() != null) {
+            throw new ConflictException(OsErrorCode.ENCERRADA);
+        }
+        return osAbertura;
     }
 
     OsAbertura buscarEntidade(Long id) {

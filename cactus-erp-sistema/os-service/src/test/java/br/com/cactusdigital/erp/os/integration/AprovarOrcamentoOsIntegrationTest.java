@@ -6,12 +6,14 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.function.IntFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,6 +26,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
@@ -31,7 +34,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mysql.MySQLContainer;
 
-/** Aprovar o orçamento da OS em paralelo: só uma aprovação é aceita (lock na OS). */
+/** Ações simultâneas na OS: aprovação e encerramento únicos, e total que não perde item (lock na OS). */
 @Testcontainers
 @SpringBootTest
 class AprovarOrcamentoOsIntegrationTest {
@@ -61,37 +64,70 @@ class AprovarOrcamentoOsIntegrationTest {
 
     @Test
     void aprovacoesSimultaneasDoOrcamentoAceitamApenasUma() throws Exception {
-        jdbc.update("INSERT INTO os_status (codigo, nome, situacao, data_criacao, data_atualizacao) VALUES ('AB','Aberta','A',NOW(6),NOW(6))");
+        long osId = criarOs();
+        List<Integer> codigos = emParalelo(6, i -> post("/api/v1/os-aberturas/" + osId + "/aprovar-orcamento"));
+        assertThat(codigos).filteredOn(c -> c == 200).as("aprovações aceitas").hasSize(1);
+        assertThat(codigos).filteredOn(c -> c != 200).containsOnly(409);
+    }
+
+    @Test
+    void itensLancadosAoMesmoTempoEntramTodosNoTotalDaOs() throws Exception {
+        long osId = criarOs();
+        List<Integer> codigos = emParalelo(6, i -> item(osId));
+        assertThat(codigos).containsOnly(201);
+        assertThat(total(osId)).isEqualByComparingTo("60");
+    }
+
+    @Test
+    void osEncerradaNaoAceitaItemNemNovoEncerramento() throws Exception {
+        long osId = criarOs();
+        List<Integer> codigos = emParalelo(6, i -> post("/api/v1/os-aberturas/" + osId + "/encerrar"));
+        assertThat(codigos).filteredOn(c -> c == 200).as("encerramentos aceitos").hasSize(1);
+        assertThat(codigos).filteredOn(c -> c != 200).containsOnly(409);
+
+        mvc.perform(item(osId).with(operador())).andExpect(status().isConflict());
+        assertThat(total(osId)).isEqualByComparingTo("0");
+    }
+
+    private long criarOs() throws Exception {
+        String codigo = "S" + System.nanoTime() % 1_000_000;
+        jdbc.update("INSERT INTO os_status (codigo, nome, situacao, data_criacao, data_atualizacao) VALUES (?,'Aberta','A',NOW(6),NOW(6))",
+                codigo.substring(0, 2));
         long statusId = jdbc.queryForObject("SELECT MAX(id) FROM os_status", Long.class);
         String criada = mvc.perform(post("/api/v1/os-aberturas").with(operador()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"osStatusId\":%d,\"empresaId\":1,\"clienteId\":1}".formatted(statusId)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         Matcher m = Pattern.compile("\"id\":(\\d+)").matcher(criada);
         assertThat(m.find()).isTrue();
-        long osId = Long.parseLong(m.group(1));
+        return Long.parseLong(m.group(1));
+    }
 
-        int threads = 6;
+    private static MockHttpServletRequestBuilder item(long osId) {
+        return post("/api/v1/os-aberturas/" + osId + "/itens").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"tipo\":\"SERVICO\",\"quantidade\":1,\"valorUnitario\":10}");
+    }
+
+    private BigDecimal total(long osId) {
+        return jdbc.queryForObject("SELECT valor_total FROM os_abertura WHERE id = ?", BigDecimal.class, osId);
+    }
+
+    private List<Integer> emParalelo(int threads, IntFunction<MockHttpServletRequestBuilder> requisicao) throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(threads);
         CountDownLatch largada = new CountDownLatch(1);
         List<Future<Integer>> respostas = new ArrayList<>();
         for (int i = 0; i < threads; i++) {
+            int indice = i;
             respostas.add(pool.submit(() -> {
                 largada.await();
-                return mvc.perform(post("/api/v1/os-aberturas/" + osId + "/aprovar-orcamento").with(operador()))
-                        .andReturn().getResponse().getStatus();
+                return mvc.perform(requisicao.apply(indice).with(operador())).andReturn().getResponse().getStatus();
             }));
         }
         largada.countDown();
-        int aceitas = 0;
+        List<Integer> codigos = new ArrayList<>();
         for (Future<Integer> r : respostas) {
-            int codigo = r.get();
-            if (codigo == 200) {
-                aceitas++;
-            } else {
-                assertThat(codigo).as("aprovação rejeitada").isEqualTo(409);
-            }
+            codigos.add(r.get());
         }
         pool.shutdown();
-        assertThat(aceitas).as("aprovações aceitas").isEqualTo(1);
+        return codigos;
     }
 }
