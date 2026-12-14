@@ -1,6 +1,7 @@
 package br.com.cactusdigital.erp.vendas.controller;
 
 import br.com.cactusdigital.erp.common.rest.PageResponse;
+import br.com.cactusdigital.erp.vendas.dto.AnomaliaOperadorResponse;
 import br.com.cactusdigital.erp.vendas.dto.VendaPdvResponse;
 import br.com.cactusdigital.erp.vendas.service.VendaPdvService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -53,6 +54,15 @@ public class VendaPdvController {
     @PreAuthorize("hasAuthority('VENDAS_CONSULTAR')")
     public List<TerminalPdvResponse> listarTerminais(@RequestParam Long empresaId) {
         return service.listarTerminais(empresaId);
+    }
+
+    @Operation(summary = "Operadores do PDV fora do padrão",
+            description = "Cancelamentos ou descontos ao menos o dobro dos demais operadores no período (padrão 30 dias, máx. 180)")
+    @ApiResponse(responseCode = "200", description = "Lista vazia quando nada foge do padrão")
+    @GetMapping("/anomalias")
+    @PreAuthorize("hasAuthority('VENDAS_GERENCIAR')")
+    public List<AnomaliaOperadorResponse> anomalias(@RequestParam Long empresaId, @RequestParam(defaultValue = "30") int dias) {
+        return service.anomalias(empresaId, dias);
     }
 
     @Operation(summary = "Buscar venda do PDV por id")

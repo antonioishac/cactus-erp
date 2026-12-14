@@ -8,10 +8,10 @@ import { useEstoqueParado, useSugestaoReposicao } from '@features/estoque/insigh
 import { useTitulosEmAberto } from '@features/financeiro/queries'
 import type { NotaFiscalEletronicaResponse } from '@features/fiscal/types'
 import type { RegistroSincronizacaoResponse, StatusRegistroSincronizacao } from '@features/sincronizacao/types'
-import { fiscalApi, sincronizacaoApi } from '@shared/api/httpClients'
+import { fiscalApi, sincronizacaoApi, vendasApi } from '@shared/api/httpClients'
 import type { PageResponse } from '@shared/api/pageResponse'
 import Linha from './Linha'
-import { montarAlertas } from './alertas'
+import { montarAlertas, type AnomaliaOperador } from './alertas'
 import { gravarLimiares, lerLimiares, validarLimiares, type Limiares } from './limiares'
 
 const { Text } = Typography
@@ -62,7 +62,15 @@ export default function AlertasTab() {
   const syncErro = useQuery(registros('ERRO', 'dataCriacao,desc'))
   const syncPendentes = useQuery(registros('RECEBIDO', 'dataCriacao,asc'))
 
-  const consultas = [reposicao, parados, pagar, receber, rejeitadas, syncErro, syncPendentes]
+  const veAnomalias = hasAuthority(authorities, 'VENDAS_GERENCIAR')
+  const anomalias = useQuery({
+    queryKey: ['alertas-operadores', empresaAtivaId],
+    queryFn: async () =>
+      (await vendasApi.get<AnomaliaOperador[]>('/api/v1/vendas-pdv/anomalias', { params: { empresaId: empresaAtivaId } })).data,
+    enabled: veAnomalias && empresaAtivaId != null,
+  })
+
+  const consultas = [reposicao, parados, pagar, receber, rejeitadas, syncErro, syncPendentes, anomalias]
   if (consultas.some((c) => c.isLoading)) return <Skeleton active paragraph={{ rows: 6 }} />
 
   const alertas = montarAlertas({
@@ -76,6 +84,7 @@ export default function AlertasTab() {
     rejeitadas: rejeitadas.data,
     syncErro: syncErro.data,
     syncPendentes: syncPendentes.data,
+    anomalias: anomalias.data,
   })
   return (
     <Flex vertical gap={12}>

@@ -8,6 +8,7 @@ import br.com.cactusdigital.erp.vendas.client.EstornoRecebiveisVendaPdvClientReq
 import br.com.cactusdigital.erp.vendas.client.RecebiveisVendaPdvClientRequest;
 import br.com.cactusdigital.erp.vendas.client.RecebivelPdvPagamentoClientRequest;
 import br.com.cactusdigital.erp.vendas.client.VendaPdvDinheiroClientRequest;
+import br.com.cactusdigital.erp.vendas.dto.AnomaliaOperadorResponse;
 import br.com.cactusdigital.erp.vendas.dto.TerminalPdvResponse;
 import br.com.cactusdigital.erp.vendas.dto.VendaPdvResponse;
 import br.com.cactusdigital.erp.vendas.entity.OrigemVendaPdv;
@@ -22,6 +23,7 @@ import br.com.cactusdigital.erp.vendas.repository.VendaPdvDevolucaoRepository;
 import br.com.cactusdigital.erp.vendas.repository.VendaPdvRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -76,6 +78,12 @@ public class VendaPdvService {
     /** Fuso da loja: o PDV manda data/hora local, o ERP guarda {@link Instant}. */
     @Value("${cactus.vendas.pdv.fuso-horario:America/Sao_Paulo}")
     private String fusoHorario;
+
+    @Transactional(readOnly = true)
+    public List<AnomaliaOperadorResponse> anomalias(Long empresaId, int dias) {
+        Instant inicio = Instant.now().minus(Math.clamp(dias, 1, 180), ChronoUnit.DAYS);
+        return DetectorAnomaliasPdv.detectar(repository.resumirPorOperador(empresaId, inicio));
+    }
 
     @Transactional(readOnly = true)
     public Page<VendaPdvResponse> listar(Long empresaId, LocalDate dataInicio, LocalDate dataFim, Long pdvCaixaId,

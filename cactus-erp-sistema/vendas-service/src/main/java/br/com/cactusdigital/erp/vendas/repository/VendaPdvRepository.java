@@ -52,6 +52,18 @@ public interface VendaPdvRepository extends JpaRepository<VendaPdv, Long> {
             """)
     List<Long> buscarIdsFechadasNoPeriodo(@Param("inicio") Instant inicio, @Param("fim") Instant fim);
 
+    @Query("""
+            SELECT new br.com.cactusdigital.erp.vendas.dto.OperadorPdvResumo(v.pdvDispositivoId, v.pdvOperadorId, COUNT(v),
+                SUM(CASE WHEN v.situacao = br.com.cactusdigital.erp.vendas.entity.SituacaoVendaPdv.CANCELADA THEN 1L ELSE 0L END),
+                SUM(CASE WHEN v.situacao = br.com.cactusdigital.erp.vendas.entity.SituacaoVendaPdv.FECHADA THEN v.valorDesconto ELSE 0.0BD END),
+                SUM(CASE WHEN v.situacao = br.com.cactusdigital.erp.vendas.entity.SituacaoVendaPdv.FECHADA THEN v.valorTotalProdutos ELSE 0.0BD END))
+            FROM VendaPdv v
+            WHERE v.empresaId = :empresaId AND v.dataHoraVenda >= :inicio AND v.pdvOperadorId IS NOT NULL
+            GROUP BY v.pdvDispositivoId, v.pdvOperadorId
+            """)
+    List<br.com.cactusdigital.erp.vendas.dto.OperadorPdvResumo> resumirPorOperador(
+            @Param("empresaId") Long empresaId, @Param("inicio") java.time.Instant inicio);
+
     @Query("SELECT DISTINCT v FROM VendaPdv v LEFT JOIN FETCH v.itens WHERE v.id IN :ids")
     List<VendaPdv> hidratarItens(@Param("ids") List<Long> ids);
 

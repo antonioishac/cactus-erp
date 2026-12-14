@@ -3,6 +3,7 @@ import type { EstoqueParado, SugestaoReposicao } from '@features/estoque/insight
 import type { TituloEmAbertoResponse } from '@features/financeiro/types'
 import type { NotaFiscalEletronicaResponse } from '@features/fiscal/types'
 import { TIPO_REGISTRO_LABEL, type RegistroSincronizacaoResponse } from '@features/sincronizacao/types'
+import { duasCasas } from '@shared/format/moeda'
 import { reais } from './resumo'
 
 export interface AlertaItem {
@@ -19,7 +20,18 @@ export interface Alerta {
   itens: AlertaItem[]
 }
 
+export interface AnomaliaOperador {
+  pdvDispositivoId: string | null
+  pdvOperadorId: number
+  tipo: 'CANCELAMENTO' | 'DESCONTO'
+  percentualOperador: number
+  percentualDemais: number
+  vendas: number
+  canceladas: number
+}
+
 interface Fontes {
+  anomalias?: AnomaliaOperador[]
   hoje: string
   pagar?: TituloEmAbertoResponse[]
   receber?: TituloEmAbertoResponse[]
@@ -51,7 +63,7 @@ const itemSync = (r: RegistroSincronizacaoResponse): AlertaItem => ({
 
 /** Regras fixas e explicáveis; o mais grave primeiro e cada uma só aparece se tiver itens. */
 export function montarAlertas({ hoje, pagar = [], receber = [], reposicao = [], parados = [],
-  rejeitadas = [], syncErro = [], syncPendentes = [], agora, diasParado = 60 }: Fontes): Alerta[] {
+  rejeitadas = [], syncErro = [], syncPendentes = [], anomalias = [], agora, diasParado = 60 }: Fontes): Alerta[] {
   // Rejeição antiga normalmente já foi resolvida com outra nota; só a última semana pede ação.
   const rejeitadasRecentes = rejeitadas.filter((n) => !n.dataEmissao || dayjs(hoje).diff(n.dataEmissao, 'day') <= 7)
   const filaParada = syncPendentes.filter((r) => agora && dayjs(agora).diff(r.dataCriacao, 'minute') >= 60)
@@ -99,6 +111,19 @@ export function montarAlertas({ hoje, pagar = [], receber = [], reposicao = [], 
           (r.emPedido ? ` · já pedido ${r.emPedido.toLocaleString('pt-BR')}` : '') +
           (r.previsao ? ` para ${dayjs(r.previsao).format('DD/MM')}` : ''),
         valor: r.quantidadeSugerida > 0 ? `comprar ${r.quantidadeSugerida.toLocaleString('pt-BR')}` : 'aguardar entrega',
+      })),
+    },
+    {
+      chave: 'operadores',
+      titulo: `Operadores fora do padrão (30 dias): ${anomalias.length}`,
+      grave: false,
+      itens: anomalias.map((o, indice) => ({
+        chave: indice,
+        titulo: `Operador #${o.pdvOperadorId}${o.pdvDispositivoId ? ` · ${o.pdvDispositivoId}` : ''}`,
+        detalhe:
+          (o.tipo === 'CANCELAMENTO' ? `${o.canceladas} cancelamentos em ${o.vendas} vendas` : `Desconto em ${o.vendas} vendas`) +
+          ` · demais: ${duasCasas(o.percentualDemais)}%`,
+        valor: `${duasCasas(o.percentualOperador)}%`,
       })),
     },
     { chave: 'receber-vencidos', titulo: `A receber vencido: ${soma(receberVencidos)}`, grave: false, itens: receberVencidos.map(itemTitulo) },

@@ -6,6 +6,7 @@ import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -100,6 +101,32 @@ class ConfirmarVendaIntegrationTest {
                 """.formatted(condicao, vendedor)));
         enviar("/api/v1/vendas/" + venda + "/itens", "{\"produtoId\":1,\"depositoId\":1,\"quantidade\":3,\"valorUnitario\":10.00}");
         return venda;
+    }
+
+    @Test
+    void apontaOperadorDoPdvQueCancelaMuitoMaisQueOsDemais() throws Exception {
+        for (int i = 0; i < 20; i++) {
+            vendaPdv(1000 + i, 1, i < 5 ? "CANCELADA" : "FECHADA");
+            vendaPdv(2000 + i, 2, "FECHADA");
+        }
+        String url = "/api/v1/vendas-pdv/anomalias?empresaId=77";
+
+        String resposta = mvc.perform(get(url).with(vendedor())).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(resposta).contains("\"pdvOperadorId\":1", "\"tipo\":\"CANCELAMENTO\"", "\"percentualOperador\":25.00")
+                .doesNotContain("\"pdvOperadorId\":2", "DESCONTO");
+        mvc.perform(get(url).with(jwt().authorities(new SimpleGrantedAuthority("VENDAS_CONSULTAR"))))
+                .andExpect(status().isForbidden());
+    }
+
+    private void vendaPdv(long registro, long operador, String situacao) {
+        jdbc.update("""
+                INSERT INTO venda_pdv (empresa_id, registro_sincronizacao_id, id_origem, pdv_caixa_id, pdv_dispositivo_id,
+                    pdv_operador_id, data_hora_venda, origem_venda, situacao, valor_total_produtos, valor_final,
+                    valor_recebido, data_criacao, data_atualizacao)
+                VALUES (77, ?, ?, 1, 'D1', ?, NOW(6), 'BALCAO', ?, 10, 10, 10, NOW(6), NOW(6))
+                """, registro, "V" + registro, operador, situacao);
     }
 
     @Test
