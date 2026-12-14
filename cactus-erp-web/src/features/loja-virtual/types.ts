@@ -32,7 +32,7 @@ export const FORMA_PAGAMENTO_LOJA_LABEL: Record<FormaPagamentoLoja, string> = {
 }
 
 /** AGUARDANDO_PAGAMENTO→PAGO→EM_SEPARACAO→ENVIADO→ENTREGUE; CANCELADO só antes de ENVIADO. */
-export type SituacaoPedido = 'AGUARDANDO_PAGAMENTO' | 'PAGO' | 'EM_SEPARACAO' | 'ENVIADO' | 'ENTREGUE' | 'CANCELADO'
+export type SituacaoPedido = 'AGUARDANDO_PAGAMENTO' | 'PAGO' | 'EM_SEPARACAO' | 'ENVIADO' | 'ENTREGUE' | 'CANCELADO' | 'DEVOLVIDO'
 export const SITUACAO_PEDIDO_LABEL: Record<SituacaoPedido, string> = {
   AGUARDANDO_PAGAMENTO: 'Aguardando pagamento',
   PAGO: 'Pago',
@@ -40,6 +40,36 @@ export const SITUACAO_PEDIDO_LABEL: Record<SituacaoPedido, string> = {
   ENVIADO: 'Enviado',
   ENTREGUE: 'Entregue',
   CANCELADO: 'Cancelado',
+  DEVOLVIDO: 'Devolvido',
+}
+
+export type SituacaoDevolucao = 'SOLICITADA' | 'APROVADA' | 'RECUSADA' | 'CONCLUIDA'
+export const SITUACAO_DEVOLUCAO_LABEL: Record<SituacaoDevolucao, string> = {
+  SOLICITADA: 'Solicitada',
+  APROVADA: 'Aprovada',
+  RECUSADA: 'Recusada',
+  CONCLUIDA: 'Concluída',
+}
+
+export interface DevolucaoResponse {
+  id: number
+  pedidoId: number
+  lojaId: number
+  clienteNome: string
+  valorPedido: number
+  situacao: SituacaoDevolucao
+  motivo: string
+  resposta?: string
+  valorReembolsado?: number
+  dataCriacao: string
+}
+
+export interface RespostaDevolucaoRequest {
+  resposta?: string
+}
+
+export interface ConcluirDevolucaoRequest {
+  reporEstoque: boolean
 }
 
 // --- Loja ---

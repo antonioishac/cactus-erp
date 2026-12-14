@@ -7,6 +7,7 @@ import br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport;
 import br.com.cactusdigital.erp.loja.dto.MeuPedidoResponse;
 import br.com.cactusdigital.erp.loja.entity.AcessoCliente;
 import br.com.cactusdigital.erp.loja.entity.ClienteLoja;
+import br.com.cactusdigital.erp.loja.entity.Devolucao;
 import br.com.cactusdigital.erp.loja.entity.EventoNotificacao;
 import br.com.cactusdigital.erp.loja.entity.Loja;
 import br.com.cactusdigital.erp.loja.entity.NotificacaoLoja;
@@ -16,6 +17,7 @@ import br.com.cactusdigital.erp.loja.entity.TipoAcesso;
 import br.com.cactusdigital.erp.loja.exception.LojaVirtualErrorCode;
 import br.com.cactusdigital.erp.loja.repository.AcessoClienteRepository;
 import br.com.cactusdigital.erp.loja.repository.ClienteLojaRepository;
+import br.com.cactusdigital.erp.loja.repository.DevolucaoRepository;
 import br.com.cactusdigital.erp.loja.repository.LojaRepository;
 import br.com.cactusdigital.erp.loja.repository.NotificacaoLojaRepository;
 import br.com.cactusdigital.erp.loja.repository.PedidoRepository;
@@ -28,6 +30,9 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -54,6 +59,8 @@ public class ContaClienteService {
     private final AcessoClienteRepository repository;
     private final NotificacaoLojaRepository notificacaoRepository;
     private final PedidoRepository pedidoRepository;
+    private final DevolucaoRepository devolucaoRepository;
+    private final DevolucaoService devolucaoService;
 
     @Value("${cactus.loja.vitrine.url}")
     private String urlVitrine;
@@ -82,8 +89,20 @@ public class ContaClienteService {
     public Page<MeuPedidoResponse> pedidos(String subdominio, String sessao, Pageable pageable) {
         ClienteLoja cliente = clienteDaLoja(sessaoVigente(sessao), buscarLoja(subdominio));
         Page<Pedido> pagina = pedidoRepository.findByClienteLojaId(cliente.getId(), pageable);
+        Map<Long, Devolucao> devolucoes = devolucaoRepository
+                .findByPedidoIdIn(pagina.getContent().stream().map(Pedido::getId).toList()).stream()
+                .collect(Collectors.toMap(Devolucao::getPedidoId, Function.identity()));
         return PaginatedFetchSupport.comColecoesCarregadas(
-                pagina, Pedido::getId, pedidoRepository::buscarComItens, this::paraResposta);
+                pagina, Pedido::getId, pedidoRepository::buscarComItens, p -> paraResposta(p, devolucoes.get(p.getId())));
+    }
+
+    @Transactional
+    public void pedirDevolucao(String subdominio, String sessao, Long pedidoId, String motivo) {
+        ClienteLoja cliente = clienteDaLoja(sessaoVigente(sessao), buscarLoja(subdominio));
+        // pedido de outra pessoa responde igual a inexistente
+        pedidoRepository.findByIdAndClienteLojaId(pedidoId, cliente.getId())
+                .orElseThrow(() -> NotFoundException.of("Pedido", pedidoId));
+        devolucaoService.solicitar(pedidoId, motivo);
     }
 
     @Transactional
@@ -152,12 +171,15 @@ public class ContaClienteService {
                 .orElseThrow(() -> NotFoundException.of("Loja", subdominio));
     }
 
-    private MeuPedidoResponse paraResposta(Pedido p) {
+    private MeuPedidoResponse paraResposta(Pedido p, Devolucao d) {
         return new MeuPedidoResponse(p.getId(), p.getDataCriacao(), p.getSituacao(), p.getValorTotal(),
                 p.getTransportadora(), p.getCodigoRastreio(),
                 p.getItens().stream()
                         .map(i -> new MeuPedidoResponse.Item(i.getNomeSnapshot(), i.getQuantidade(), i.getValorTotal()))
-                        .toList());
+                        .toList(),
+                d == null && devolucaoService.podeDevolver(p),
+                d == null ? null : d.getSituacao(),
+                d == null ? null : d.getResposta());
     }
 
     private static BusinessException invalido() {

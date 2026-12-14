@@ -38,6 +38,12 @@ public class NotificacaoPedidoService {
     /** Idempotente por (pedido, evento): chamar duas vezes não duplica o aviso. */
     @Transactional
     public void registrar(Pedido pedido, EventoNotificacao evento) {
+        registrar(pedido, evento, null);
+    }
+
+    /** @param mensagem texto da loja incluído no corpo (devoluções) */
+    @Transactional
+    public void registrar(Pedido pedido, EventoNotificacao evento, String mensagem) {
         if (pedido.getClienteLoja() == null || repository.existsByPedidoIdAndEvento(pedido.getId(), evento)) {
             return;
         }
@@ -48,6 +54,10 @@ public class NotificacaoPedidoService {
             case PEDIDO_ENVIADO -> "Seu pedido " + numero + " foi enviado";
             case PEDIDO_ENTREGUE -> "Seu pedido " + numero + " foi entregue";
             case PEDIDO_CANCELADO -> "Pedido " + numero + " cancelado";
+            case DEVOLUCAO_SOLICITADA -> "Recebemos o pedido de devolução " + numero;
+            case DEVOLUCAO_APROVADA -> "Devolução aprovada — pedido " + numero;
+            case DEVOLUCAO_RECUSADA -> "Devolução não aprovada — pedido " + numero;
+            case DEVOLUCAO_CONCLUIDA -> "Devolução concluída — pedido " + numero;
             case CARRINHO_ABANDONADO, ACESSO_CONTA ->
                     throw new IllegalArgumentException("Evento sem pedido: " + evento);
         };
@@ -58,6 +68,7 @@ public class NotificacaoPedidoService {
                                 + ": " + pedido.getCodigoRastreio() : "")
                 + (evento == EventoNotificacao.PEDIDO_CANCELADO && pedido.getMotivoCancelamento() != null
                         ? "\nMotivo: " + pedido.getMotivoCancelamento() : "")
+                + (mensagem == null || mensagem.isBlank() ? "" : "\n\n" + mensagem)
                 + "\n\n" + lojaNomeFallback;
         repository.save(NotificacaoLoja.builder()
                 .pedidoId(pedido.getId())

@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.loja.dto;
 
+import br.com.cactusdigital.erp.loja.entity.SituacaoDevolucao;
 import br.com.cactusdigital.erp.loja.entity.SituacaoPedido;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -13,7 +14,10 @@ public record MeuPedidoResponse(
         BigDecimal valorTotal,
         String transportadora,
         String codigoRastreio,
-        List<Item> itens) {
+        List<Item> itens,
+        boolean podeDevolver,
+        SituacaoDevolucao devolucao,
+        String devolucaoResposta) {
 
     public record Item(String nome, BigDecimal quantidade, BigDecimal valorTotal) {
     }

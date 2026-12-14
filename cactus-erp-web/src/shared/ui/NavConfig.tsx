@@ -692,6 +692,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         path: '/loja-virtual/pedidos',
         requiredAuthorities: ['LOJA_CONSULTAR'],
       },
+      {
+        key: 'loja-virtual-devolucoes',
+        label: 'Devoluções',
+        path: '/loja-virtual/devolucoes',
+        requiredAuthorities: ['LOJA_CONSULTAR'],
+      },
     ],
   },
   {

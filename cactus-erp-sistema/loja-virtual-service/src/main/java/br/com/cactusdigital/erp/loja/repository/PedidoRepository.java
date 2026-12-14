@@ -16,6 +16,10 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     Page<Pedido> findByClienteLojaId(Long clienteLojaId, Pageable pageable);
 
+    /** Só existência/posse: não carregar o pedido antes do {@code FOR UPDATE} da devolução. */
+    @Query("SELECT p.id FROM Pedido p WHERE p.id = :id AND p.clienteLoja.id = :clienteId")
+    java.util.Optional<Long> findByIdAndClienteLojaId(@Param("id") Long id, @Param("clienteId") Long clienteId);
+
     java.util.Optional<Pedido> findByCarrinhoId(Long carrinhoId);
 
     /** Ids de pedidos ainda sem pagamento criados antes do limite — candidatos a expirar. */

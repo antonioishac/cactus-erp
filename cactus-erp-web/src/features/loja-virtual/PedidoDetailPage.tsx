@@ -24,6 +24,7 @@ const COR_SITUACAO: Record<string, string> = {
   ENVIADO: 'cyan',
   ENTREGUE: 'success',
   CANCELADO: 'default',
+  DEVOLVIDO: 'purple',
 }
 
 export default function PedidoDetailPage() {
@@ -54,7 +55,7 @@ export default function PedidoDetailPage() {
     }
   }
 
-  const podeCancelar = podeGerenciar && pedido.situacao !== 'ENVIADO' && pedido.situacao !== 'ENTREGUE' && pedido.situacao !== 'CANCELADO'
+  const podeCancelar = podeGerenciar && pedido.situacao !== 'ENVIADO' && pedido.situacao !== 'ENTREGUE' && pedido.situacao !== 'CANCELADO' && pedido.situacao !== 'DEVOLVIDO'
 
   return (
     <Flex vertical gap={16}>

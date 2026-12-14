@@ -184,6 +184,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vitrine/{subdominio}/sair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Encerrar a sessão */
+        post: operations["sair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/meus-pedidos/{pedidoId}/devolucao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pedir a devolução de um pedido próprio */
+        post: operations["devolver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/acesso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pedir o link de acesso por e-mail
+         * @description Responde 202 exista ou não o cliente
+         */
+        post: operations["pedirAcesso"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/acesso/confirmar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trocar o link por uma sessão */
+        post: operations["confirmar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/produtos-loja": {
         parameters: {
             query?: never;
@@ -406,6 +477,63 @@ export interface paths {
         put?: never;
         /** Cancelar assinatura da loja */
         post: operations["cancelarAssinatura"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devolucoes/{id}/recusar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recusar a devolução
+         * @description A justificativa é obrigatória e vai para o comprador
+         */
+        post: operations["recusar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devolucoes/{id}/concluir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Concluir: mercadoria recebida
+         * @description Reembolsa e, se pedido, repõe o estoque
+         */
+        post: operations["concluir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devolucoes/{id}/aprovar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aprovar a devolução solicitada */
+        post: operations["aprovar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -672,6 +800,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vitrine/{subdominio}/meus-pedidos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pedidos do comprador da sessão, mais recentes primeiro */
+        get: operations["pedidos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vitrine/{subdominio}/logo": {
         parameters: {
             query?: never;
@@ -823,6 +968,26 @@ export interface paths {
         };
         /** Buscar pedido por id */
         get: operations["buscarPorId_5"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devolucoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar devoluções
+         * @description Filtros opcionais: lojaId e situacao
+         */
+        get: operations["listar_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1136,6 +1301,19 @@ export interface components {
             ordem?: number;
             opcoes?: components["schemas"]["AtributoCategoriaOpcaoResponse"][];
         };
+        SolicitarDevolucaoRequest: {
+            motivo: string;
+        };
+        PedirAcessoRequest: {
+            /** Format: email */
+            email: string;
+        };
+        ConfirmarAcessoRequest: {
+            token: string;
+        };
+        SessaoClienteResponse: {
+            sessao?: string;
+        };
         ImagemProdutoResponse: {
             /** Format: int64 */
             id?: number;
@@ -1188,7 +1366,7 @@ export interface components {
             prazoFreteDias?: number;
             valorTotal?: number;
             /** @enum {string} */
-            situacao?: "AGUARDANDO_PAGAMENTO" | "PAGO" | "EM_SEPARACAO" | "ENVIADO" | "ENTREGUE" | "CANCELADO";
+            situacao?: "AGUARDANDO_PAGAMENTO" | "PAGO" | "EM_SEPARACAO" | "ENVIADO" | "ENTREGUE" | "CANCELADO" | "DEVOLVIDO";
             /** Format: date-time */
             dataPagamento?: string;
             transportadora?: string;
@@ -1207,8 +1385,8 @@ export interface components {
             filename?: string;
             charset?: string;
             inline?: boolean;
-            attachment?: boolean;
             formData?: boolean;
+            attachment?: boolean;
         };
         HttpHeaders: {
             empty?: boolean;
@@ -1250,43 +1428,43 @@ export interface components {
             contentType?: components["schemas"]["MediaType"];
             /** Format: int64 */
             ifModifiedSince?: number;
-            accessControlRequestHeaders?: string[];
-            accessControlExposeHeaders?: string[];
-            accessControlAllowCredentials?: boolean;
-            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
-            accessControlAllowOrigin?: string;
-            accessControlAllowHeaders?: string[];
-            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
-            range?: components["schemas"]["HttpRange"][];
             origin?: string;
-            allow?: components["schemas"]["HttpMethod"][];
-            etag?: string;
-            /** Format: int64 */
-            expires?: number;
-            ifMatch?: string[];
-            accept?: components["schemas"]["MediaType"][];
-            pragma?: string;
-            upgrade?: string;
-            vary?: string[];
-            contentDisposition?: components["schemas"]["ContentDisposition"];
+            range?: components["schemas"]["HttpRange"][];
             acceptCharset?: string[];
             cacheControl?: string;
+            contentDisposition?: components["schemas"]["ContentDisposition"];
             connection?: string[];
+            /** Format: int64 */
+            expires?: number;
+            accept?: components["schemas"]["MediaType"][];
+            allow?: components["schemas"]["HttpMethod"][];
+            ifMatch?: string[];
+            etag?: string;
+            upgrade?: string;
+            vary?: string[];
+            pragma?: string;
+            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
+            accessControlAllowOrigin?: string;
+            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
+            accessControlExposeHeaders?: string[];
+            accessControlRequestHeaders?: string[];
+            accessControlAllowCredentials?: boolean;
+            accessControlAllowHeaders?: string[];
+            contentLanguage?: string;
             acceptLanguage?: {
                 range?: string;
                 /** Format: double */
                 weight?: number;
             }[];
-            basicAuth?: string;
             acceptLanguageAsLocales?: string[];
             acceptPatch?: components["schemas"]["MediaType"][];
             /** Format: int64 */
             accessControlMaxAge?: number;
-            bearerAuth?: string;
+            basicAuth?: string;
+            ifNoneMatch?: string[];
             /** Format: int64 */
             ifUnmodifiedSince?: number;
-            ifNoneMatch?: string[];
-            contentLanguage?: string;
+            bearerAuth?: string;
         };
         HttpMethod: unknown;
         HttpRange: unknown;
@@ -1298,11 +1476,34 @@ export interface components {
             };
             /** Format: double */
             qualityValue?: number;
-            concrete?: boolean;
             charset?: string;
-            wildcardType?: boolean;
-            subtypeSuffix?: string;
+            concrete?: boolean;
             wildcardSubtype?: boolean;
+            subtypeSuffix?: string;
+            wildcardType?: boolean;
+        };
+        RespostaDevolucaoRequest: {
+            resposta?: string;
+        };
+        DevolucaoResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            pedidoId?: number;
+            /** Format: int64 */
+            lojaId?: number;
+            clienteNome?: string;
+            valorPedido?: number;
+            /** @enum {string} */
+            situacao?: "SOLICITADA" | "APROVADA" | "RECUSADA" | "CONCLUIDA";
+            motivo?: string;
+            resposta?: string;
+            valorReembolsado?: number;
+            /** Format: date-time */
+            dataCriacao?: string;
+        };
+        ConcluirDevolucaoRequest: {
+            reporEstoque?: boolean;
         };
         CupomRequest: {
             /** Format: int64 */
@@ -1442,6 +1643,40 @@ export interface components {
             disponivel?: boolean;
             atributos?: components["schemas"]["ValorAtributoResponse"][];
         };
+        Item: {
+            nome?: string;
+            quantidade?: number;
+            valorTotal?: number;
+        };
+        MeuPedidoResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: date-time */
+            dataCriacao?: string;
+            /** @enum {string} */
+            situacao?: "AGUARDANDO_PAGAMENTO" | "PAGO" | "EM_SEPARACAO" | "ENVIADO" | "ENTREGUE" | "CANCELADO" | "DEVOLVIDO";
+            valorTotal?: number;
+            transportadora?: string;
+            codigoRastreio?: string;
+            itens?: components["schemas"]["Item"][];
+            podeDevolver?: boolean;
+            /** @enum {string} */
+            devolucao?: "SOLICITADA" | "APROVADA" | "RECUSADA" | "CONCLUIDA";
+            devolucaoResposta?: string;
+        };
+        PageResponseMeuPedidoResponse: {
+            conteudo?: components["schemas"]["MeuPedidoResponse"][];
+            /** Format: int32 */
+            paginaAtual?: number;
+            /** Format: int32 */
+            tamanhoPagina?: number;
+            /** Format: int64 */
+            totalRegistros?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+            primeiraPagina?: boolean;
+            ultimaPagina?: boolean;
+        };
         CategoriaVitrineResponse: {
             /** Format: int64 */
             id?: number;
@@ -1490,6 +1725,19 @@ export interface components {
             primeiraPagina?: boolean;
             ultimaPagina?: boolean;
         };
+        PageResponseDevolucaoResponse: {
+            conteudo?: components["schemas"]["DevolucaoResponse"][];
+            /** Format: int32 */
+            paginaAtual?: number;
+            /** Format: int32 */
+            tamanhoPagina?: number;
+            /** Format: int64 */
+            totalRegistros?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+            primeiraPagina?: boolean;
+            ultimaPagina?: boolean;
+        };
         PageResponseCupomResponse: {
             conteudo?: components["schemas"]["CupomResponse"][];
             /** Format: int32 */
@@ -1527,7 +1775,7 @@ export interface components {
             /** Format: int64 */
             pedidoId?: number;
             /** @enum {string} */
-            situacao?: "AGUARDANDO_PAGAMENTO" | "PAGO" | "EM_SEPARACAO" | "ENVIADO" | "ENTREGUE" | "CANCELADO";
+            situacao?: "AGUARDANDO_PAGAMENTO" | "PAGO" | "EM_SEPARACAO" | "ENVIADO" | "ENTREGUE" | "CANCELADO" | "DEVOLVIDO";
             valorTotal?: number;
             servicoFrete?: string;
             /** Format: int32 */
@@ -2221,6 +2469,105 @@ export interface operations {
             };
         };
     };
+    sair: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Sessao-Cliente"?: string;
+            };
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    devolver: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Sessao-Cliente"?: string;
+            };
+            path: {
+                subdominio: string;
+                pedidoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolicitarDevolucaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pedirAcesso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedirAcessoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    confirmar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmarAcessoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessaoClienteResponse"];
+                };
+            };
+        };
+    };
     listar: {
         parameters: {
             query: {
@@ -2736,6 +3083,84 @@ export interface operations {
             };
         };
     };
+    recusar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RespostaDevolucaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DevolucaoResponse"];
+                };
+            };
+        };
+    };
+    concluir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConcluirDevolucaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DevolucaoResponse"];
+                };
+            };
+        };
+    };
+    aprovar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RespostaDevolucaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DevolucaoResponse"];
+                };
+            };
+        };
+    };
     listar_3: {
         parameters: {
             query: {
@@ -3215,6 +3640,32 @@ export interface operations {
             };
         };
     };
+    pedidos: {
+        parameters: {
+            query: {
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: {
+                "X-Sessao-Cliente"?: string;
+            };
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseMeuPedidoResponse"];
+                };
+            };
+        };
+    };
     logo: {
         parameters: {
             query?: never;
@@ -3288,7 +3739,7 @@ export interface operations {
                 dataInicio: string;
                 dataFim: string;
                 lojaId?: number;
-                situacao?: "AGUARDANDO_PAGAMENTO" | "PAGO" | "EM_SEPARACAO" | "ENVIADO" | "ENTREGUE" | "CANCELADO";
+                situacao?: "AGUARDANDO_PAGAMENTO" | "PAGO" | "EM_SEPARACAO" | "ENVIADO" | "ENTREGUE" | "CANCELADO" | "DEVOLVIDO";
             };
             header?: never;
             path?: never;
@@ -3313,7 +3764,7 @@ export interface operations {
                 dataInicio: string;
                 dataFim: string;
                 lojaId?: number;
-                situacao?: "AGUARDANDO_PAGAMENTO" | "PAGO" | "EM_SEPARACAO" | "ENVIADO" | "ENTREGUE" | "CANCELADO";
+                situacao?: "AGUARDANDO_PAGAMENTO" | "PAGO" | "EM_SEPARACAO" | "ENVIADO" | "ENTREGUE" | "CANCELADO" | "DEVOLVIDO";
             };
             header?: never;
             path?: never;
@@ -3338,7 +3789,7 @@ export interface operations {
                 dataInicio: string;
                 dataFim: string;
                 lojaId?: number;
-                situacao?: "AGUARDANDO_PAGAMENTO" | "PAGO" | "EM_SEPARACAO" | "ENVIADO" | "ENTREGUE" | "CANCELADO";
+                situacao?: "AGUARDANDO_PAGAMENTO" | "PAGO" | "EM_SEPARACAO" | "ENVIADO" | "ENTREGUE" | "CANCELADO" | "DEVOLVIDO";
             };
             header?: never;
             path?: never;
@@ -3430,6 +3881,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    listar_7: {
+        parameters: {
+            query: {
+                lojaId?: number;
+                situacao?: "SOLICITADA" | "APROVADA" | "RECUSADA" | "CONCLUIDA";
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseDevolucaoResponse"];
                 };
             };
         };

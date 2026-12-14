@@ -5,4 +5,5 @@ export const SITUACAO: Record<string, string> = {
   ENVIADO: "Enviado",
   ENTREGUE: "Entregue",
   CANCELADO: "Cancelado",
+  DEVOLVIDO: "Devolvido",
 };

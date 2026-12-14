@@ -53,6 +53,16 @@ public class ContaClienteController {
         return PageResponse.of(service.pedidos(subdominio, sessao, pageable));
     }
 
+    @Operation(summary = "Pedir a devolução de um pedido próprio")
+    @PostMapping("/meus-pedidos/{pedidoId}/devolucao")
+    public ResponseEntity<Void> devolver(
+            @PathVariable String subdominio, @PathVariable Long pedidoId,
+            @RequestHeader(value = SESSAO, required = false) String sessao,
+            @Valid @RequestBody br.com.cactusdigital.erp.loja.dto.SolicitarDevolucaoRequest request) {
+        service.pedirDevolucao(subdominio, sessao, pedidoId, request.motivo());
+        return ResponseEntity.accepted().build();
+    }
+
     @Operation(summary = "Encerrar a sessão")
     @PostMapping("/sair")
     public ResponseEntity<Void> sair(@PathVariable String subdominio, @RequestHeader(value = SESSAO, required = false) String sessao) {

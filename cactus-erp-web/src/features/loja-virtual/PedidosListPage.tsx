@@ -19,6 +19,7 @@ const COR_SITUACAO: Record<string, string> = {
   ENVIADO: 'cyan',
   ENTREGUE: 'success',
   CANCELADO: 'default',
+  DEVOLVIDO: 'purple',
 }
 
 export default function PedidosListPage() {

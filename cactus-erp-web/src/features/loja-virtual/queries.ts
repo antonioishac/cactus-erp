@@ -2,6 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Situacao } from '@shared/domain/situacao'
 import {
   alterarSituacaoCupom,
+  aprovarDevolucao,
+  concluirDevolucao,
+  listarDevolucoes,
+  recusarDevolucao,
   criarCupom,
   listarCupons,
   adicionarOpcaoAtributo,
@@ -54,6 +58,7 @@ import type {
   CategoriaLojaRequest,
   CupomRequest,
   EnvioPedidoRequest,
+  SituacaoDevolucao,
   LojaRequest,
   PedidosFiltro,
   ProdutoLojaRequest,
@@ -68,6 +73,7 @@ const QUERY_KEY_PRODUTOS = ['produtos-loja'] as const
 const queryKeyProduto = (id: number) => ['produtos-loja', id] as const
 const QUERY_KEY_CUPONS = ['cupons-loja'] as const
 const QUERY_KEY_PEDIDOS = ['pedidos-loja'] as const
+const QUERY_KEY_DEVOLUCOES = ['devolucoes-loja'] as const
 const queryKeyPedido = (id: number) => ['pedidos-loja', id] as const
 
 // --- Loja ---
@@ -433,6 +439,36 @@ export function useCancelarPedido(id: number) {
     mutationFn: (request: CancelarPedidoRequest) => cancelarPedido(id, request),
     onSuccess: (atualizado) => {
       queryClient.setQueryData(queryKeyPedido(id), atualizado)
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY_PEDIDOS })
+    },
+  })
+}
+
+// --- Devolução ---
+
+export function useDevolucoes(lojaId: number | undefined, situacao: SituacaoDevolucao | undefined, pagina: number, tamanho = 10) {
+  return useQuery({
+    queryKey: [...QUERY_KEY_DEVOLUCOES, lojaId, situacao, pagina, tamanho],
+    queryFn: () => listarDevolucoes(lojaId, situacao, pagina, tamanho),
+    placeholderData: (dadosAnteriores) => dadosAnteriores,
+  })
+}
+
+export type DecisaoDevolucao =
+  | { id: number; acao: 'aprovar' | 'recusar'; resposta?: string }
+  | { id: number; acao: 'concluir'; reporEstoque: boolean }
+
+export function useDecidirDevolucao() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (d: DecisaoDevolucao) => {
+      if (d.acao === 'concluir') return concluirDevolucao(d.id, { reporEstoque: d.reporEstoque })
+      const decidir = d.acao === 'aprovar' ? aprovarDevolucao : recusarDevolucao
+      return decidir(d.id, { resposta: d.resposta })
+    },
+    // concluir muda também a situação do pedido
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY_DEVOLUCOES })
       queryClient.invalidateQueries({ queryKey: QUERY_KEY_PEDIDOS })
     },
   })

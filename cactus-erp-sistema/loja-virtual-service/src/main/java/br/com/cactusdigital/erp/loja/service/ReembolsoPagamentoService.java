@@ -33,10 +33,13 @@ public class ReembolsoPagamentoService {
 
     /** Reembolsa todo pagamento APROVADO do pedido. Idempotente: pagamentos já reembolsados são ignorados. */
     @Transactional
-    public void reembolsarPedido(Long pedidoId) {
+    public java.math.BigDecimal reembolsarPedido(Long pedidoId) {
+        java.math.BigDecimal total = java.math.BigDecimal.ZERO;
         for (PagamentoPedido pagamento : repository.findByPedidoIdAndSituacao(pedidoId, SituacaoPagamento.APROVADO)) {
             reembolsar(pagamento);
+            total = total.add(pagamento.getValor());
         }
+        return total;
     }
 
     /** Reembolsa um pagamento específico (já travado por quem chama, quando preciso). */

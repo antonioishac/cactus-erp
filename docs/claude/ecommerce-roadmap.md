@@ -161,3 +161,10 @@ Princípios:
 - **E4 storefront — compra completa (2026-12-14)**: carrinho, checkout (frete, cupom, forma de pagamento), código de
   pagamento e acompanhamento em `cactus-loja-web`, via Server Actions e token em cookie httpOnly. Falta: imagens, conta do
   comprador, tema por loja, domínio por loja, SEO.
+
+## E7 — devolução do pedido (2026-12-14)
+
+- `devolucao` (V17, uma por pedido): SOLICITADA → APROVADA → CONCLUIDA, ou RECUSADA. Pedido inteiro; `pedido.data_entrega` marca o início do prazo (7 dias).
+- Comprador: `POST /vitrine/{sub}/meus-pedidos/{id}/devolucao` com `X-Sessao-Cliente`. Loja: `/api/v1/devolucoes` (aprovar, recusar com justificativa, concluir com `reporEstoque`).
+- Reembolso só na conclusão; falha do gateway desfaz a operação. `valorReembolsado = 0` significa pagamento fora do gateway (acertar manualmente).
+- Pendente: parcial/troca, NF-e de devolução (junto da decisão E0 NF-e × NFC-e).

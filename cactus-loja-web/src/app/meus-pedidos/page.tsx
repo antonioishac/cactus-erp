@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { sair } from "@/lib/acoes";
+import { pedirDevolucao, sair } from "@/lib/acoes";
 import { moeda } from "@/lib/api";
 import { COOKIE_CONTA, ErroApi, chamar, lerCookie } from "@/lib/carrinho";
 import { subdominio } from "@/lib/loja-do-host";
@@ -14,7 +14,17 @@ interface MeuPedido {
   transportadora: string | null;
   codigoRastreio: string | null;
   itens: { nome: string; quantidade: number; valorTotal: number }[];
+  podeDevolver: boolean;
+  devolucao: string | null;
+  devolucaoResposta: string | null;
 }
+
+const DEVOLUCAO: Record<string, string> = {
+  SOLICITADA: "Devolução em análise",
+  APROVADA: "Devolução aprovada: envie os produtos de volta",
+  RECUSADA: "Devolução não aprovada",
+  CONCLUIDA: "Devolução concluída",
+};
 
 interface Props {
   searchParams: Promise<{ pagina?: string }>;
@@ -60,9 +70,29 @@ export default async function MeusPedidosPage({ searchParams }: Props) {
                   <span className="suave">Rastreio{p.transportadora ? ` (${p.transportadora})` : ""}: {p.codigoRastreio}</span>
                 </>
               )}
+              {p.devolucao && (
+                <>
+                  <br />
+                  <strong>{DEVOLUCAO[p.devolucao] ?? p.devolucao}</strong>
+                  {p.devolucaoResposta && <span className="suave"> — {p.devolucaoResposta}</span>}
+                </>
+              )}
             </span>
             <span>{SITUACAO[p.situacao] ?? p.situacao}</span>
             <span className="preco">{moeda(p.valorTotal)}</span>
+            {p.podeDevolver && (
+              <details className="devolver">
+                <summary>Devolver pedido</summary>
+                <form action={pedirDevolucao} className="formulario">
+                  <input type="hidden" name="pedidoId" value={p.id} />
+                  <label>
+                    Motivo
+                    <textarea name="motivo" required maxLength={250} rows={3} />
+                  </label>
+                  <button type="submit">Pedir devolução</button>
+                </form>
+              </details>
+            )}
           </div>
         ))}
       </div>

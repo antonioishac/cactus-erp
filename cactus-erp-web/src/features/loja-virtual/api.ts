@@ -10,6 +10,10 @@ import type {
   CancelarPedidoRequest,
   CategoriaLojaRequest,
   CategoriaLojaResponse,
+  ConcluirDevolucaoRequest,
+  DevolucaoResponse,
+  RespostaDevolucaoRequest,
+  SituacaoDevolucao,
   CupomRequest,
   CupomResponse,
   EnvioPedidoRequest,
@@ -289,6 +293,35 @@ export async function exportarPedidosLojaPeriodo(
     lojaId,
     situacao,
   })
+}
+
+// --- Devolução ---
+
+export async function listarDevolucoes(
+  lojaId: number | undefined,
+  situacao: SituacaoDevolucao | undefined,
+  pagina: number,
+  tamanho = 10,
+): Promise<PageResponse<DevolucaoResponse>> {
+  const { data } = await lojaApi.get<PageResponse<DevolucaoResponse>>(`${BASE}/devolucoes`, {
+    params: { lojaId, situacao, page: pagina, size: tamanho },
+  })
+  return data
+}
+
+export async function aprovarDevolucao(id: number, request: RespostaDevolucaoRequest): Promise<DevolucaoResponse> {
+  const { data } = await lojaApi.post<DevolucaoResponse>(`${BASE}/devolucoes/${id}/aprovar`, request)
+  return data
+}
+
+export async function recusarDevolucao(id: number, request: RespostaDevolucaoRequest): Promise<DevolucaoResponse> {
+  const { data } = await lojaApi.post<DevolucaoResponse>(`${BASE}/devolucoes/${id}/recusar`, request)
+  return data
+}
+
+export async function concluirDevolucao(id: number, request: ConcluirDevolucaoRequest): Promise<DevolucaoResponse> {
+  const { data } = await lojaApi.post<DevolucaoResponse>(`${BASE}/devolucoes/${id}/concluir`, request)
+  return data
 }
 
 // --- Cupom ---

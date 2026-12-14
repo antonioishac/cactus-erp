@@ -334,7 +334,8 @@ outros itens deste backlog.
       - [ ] E4 Storefront Next.js (`cactus-loja-web`): home, categoria+facetas, produto, carrinho, checkout, conta, rastreio, tema white label, domínio.
       - [ ] E5 Painel do lojista self-service (login por loja).
       - [ ] E6 Modo canal: sync ERP↔loja (catálogo/preço/estoque; pedido → Venda via saga; financeiro/fiscal/contábil).
-      - [ ] E7 Devolução/troca/estorno. E8 Cupons, avaliações, carrinho abandonado, busca, SEO/analytics.
+      - [x] 2026-12-14 E7 devolução do pedido inteiro + estorno (ver linhas abaixo; troca e parcial pendentes).
+      - [ ] E7 restante: devolução parcial, troca, NF-e de devolução (decisão fiscal), ver a tela de Devoluções em navegador. E8 Cupons, avaliações, carrinho abandonado, busca, SEO/analytics.
       - [ ] E9 Plataforma SaaS (planos, cobrança, onboarding, LGPD). E10 Marketplaces + app mobile do lojista.
       Decisões confirmadas (2026-12-13): Mercado Pago, Melhor Envio, Next.js, e-mail antes de WhatsApp; pendente: NF-e×NFC-e (contador). Backlog — não iniciar antes de esvaziar a fila corrente.
 
@@ -1165,4 +1166,5 @@ outros itens deste backlog.
 - [x] 2026-12-14 **Multi-loja por subdomínio e SEO** na vitrine (`LOJA_DOMINIO_BASE`, título/canonical/Open Graph, sitemap, robots), validado ao vivo por header Host. Pendente: DNS curinga + TLS no deploy; domínio próprio por lojista.
 - [x] 2026-12-14 **Cor da marca por loja** (white label: `loja.cor_primaria`, campo no ERP web, texto claro/escuro automático). Pendente: logo, banner.
 - [x] 2026-12-14 **Imagens reduzidas a 1600px, rotação EXIF aplicada e metadados/GPS removidos** (WebP passa sem tratamento) e **logo da loja** (painel + cabeçalho da vitrine).
-- [x] 2026-12-14 **Conta do comprador** por link de e-mail (`/entrar`, `/meus-pedidos`). Depende de SMTP real; definir `CACTUS_LOJA_VITRINE_URL` no deploy. Pendente: limite de requisições por IP nos endpoints públicos (hoje só limite de 3 links ativos por comprador).
+- [x] 2026-12-14 **Conta do comprador** por link de e-mail (`/entrar`, `/meus-pedidos`). Depende de SMTP real; definir `CACTUS_LOJA_VITRINE_URL` no deploy. Limite por IP fica no proxy reverso do deploy (a API só enxerga o servidor do site); na aplicação há o limite de 3 links ativos por comprador.
+- [x] 2026-12-14 E7: comprador pede a devolução em "Meus pedidos" (enviado, ou entregue há até `cactus.loja.devolucao.prazo-dias`=7); loja aprova/recusa/conclui em Loja Virtual > Devoluções; concluir reembolsa pelo gateway e repõe estoque (opcional); pedido vira DEVOLVIDO. Migration V17. Testes de integração e fluxo do comprador ao vivo OK; tela do lojista **não vista em navegador**. Cupom usado não é devolvido; devolução recusada não pode ser reaberta.

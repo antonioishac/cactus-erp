@@ -13,5 +13,7 @@ public enum SituacaoPedido {
     EM_SEPARACAO,
     ENVIADO,
     ENTREGUE,
-    CANCELADO
+    CANCELADO,
+    /** Devolução concluída pela loja. */
+    DEVOLVIDO
 }

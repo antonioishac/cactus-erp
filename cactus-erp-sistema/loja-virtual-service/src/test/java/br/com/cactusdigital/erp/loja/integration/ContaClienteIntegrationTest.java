@@ -145,6 +145,67 @@ class ContaClienteIntegrationTest {
         assertThat(mensagens()).isEqualTo(3);
     }
 
+    private org.springframework.test.web.servlet.ResultActions devolver(String sessao, long pedido) throws Exception {
+        return mvc.perform(post("/api/v1/vitrine/{s}/meus-pedidos/{p}/devolucao", sub, pedido)
+                .header("X-Sessao-Cliente", sessao).contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"Não serviu\"}"));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions loja(String acao, long devolucao, String corpo, long lojaDoToken)
+            throws Exception {
+        var lojista = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt()
+                .jwt(j -> j.claim("lojaId", lojaDoToken))
+                .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("LOJA_GERENCIAR"));
+        return mvc.perform(post("/api/v1/devolucoes/{d}/{a}", devolucao, acao).with(lojista)
+                .contentType(MediaType.APPLICATION_JSON).content(corpo));
+    }
+
+    @Test
+    void devolucaoDoPedidoAteOEstoqueVoltar() throws Exception {
+        long pedido = jdbc.queryForObject("SELECT MAX(id) FROM pedido", Long.class);
+        long lojaId = jdbc.queryForObject("SELECT loja_id FROM pedido WHERE id = ?", Long.class, pedido);
+        jdbc.update("INSERT INTO categoria_loja (loja_id, nome, data_criacao, data_atualizacao) VALUES (?, 'C', NOW(6), NOW(6))", lojaId);
+        jdbc.update("INSERT INTO produto_loja (loja_id, categoria_loja_id, nome, data_criacao, data_atualizacao) VALUES (?, ?, 'P', NOW(6), NOW(6))",
+                lojaId, jdbc.queryForObject("SELECT MAX(id) FROM categoria_loja", Long.class));
+        jdbc.update("""
+                INSERT INTO variante_produto_loja (produto_loja_id, sku, preco_venda, estoque_quantidade, ncm, data_criacao, data_atualizacao)
+                VALUES (?, ?, 10, 4, '61091000', NOW(6), NOW(6))
+                """, jdbc.queryForObject("SELECT MAX(id) FROM produto_loja", Long.class), sub);
+        long variante = jdbc.queryForObject("SELECT MAX(id) FROM variante_produto_loja", Long.class);
+        jdbc.update("""
+                INSERT INTO item_pedido (pedido_id, variante_produto_loja_id, sku_snapshot, nome_snapshot, quantidade, preco_unitario,
+                                         valor_total, data_criacao, data_atualizacao)
+                VALUES (?, ?, 'S', 'Camiseta', 1, 10, 10, NOW(6), NOW(6))
+                """, pedido, variante);
+        String sessao = entrar();
+
+        devolver(sessao, pedido + 1000).andExpect(status().isNotFound());
+        devolver(sessao, pedido).andExpect(status().isAccepted());
+        devolver(sessao, pedido).andExpect(status().isUnprocessableContent());
+        long devolucao = jdbc.queryForObject("SELECT MAX(id) FROM devolucao", Long.class);
+
+        loja("concluir", devolucao, "{\"reporEstoque\":true}", lojaId).andExpect(status().isConflict());
+        loja("aprovar", devolucao, "{}", lojaId + 1000).andExpect(status().isForbidden());
+        loja("recusar", devolucao, "{}", lojaId).andExpect(status().isUnprocessableContent());
+        loja("aprovar", devolucao, "{\"resposta\":\"Envie de volta\"}", lojaId).andExpect(status().isOk());
+        loja("concluir", devolucao, "{\"reporEstoque\":true}", lojaId)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.situacao", is("CONCLUIDA")));
+        loja("concluir", devolucao, "{\"reporEstoque\":true}", lojaId).andExpect(status().isConflict());
+
+        assertThat(jdbc.queryForObject("SELECT estoque_quantidade FROM variante_produto_loja WHERE id = ?",
+                java.math.BigDecimal.class, variante)).isEqualByComparingTo("5");
+        assertThat(jdbc.queryForObject("SELECT situacao FROM pedido WHERE id = ?", String.class, pedido)).isEqualTo("DEVOLVIDO");
+        mvc.perform(get("/api/v1/vitrine/{s}/meus-pedidos", sub).header("X-Sessao-Cliente", sessao))
+                .andExpect(jsonPath("$.conteudo[0].devolucao", is("CONCLUIDA")))
+                .andExpect(jsonPath("$.conteudo[0].podeDevolver", is(false)));
+    }
+
+    @Test
+    void foraDoPrazoDeEntregaNaoDevolve() throws Exception {
+        long pedido = jdbc.queryForObject("SELECT MAX(id) FROM pedido", Long.class);
+        jdbc.update("UPDATE pedido SET situacao = 'ENTREGUE', data_entrega = NOW(6) - INTERVAL 8 DAY WHERE id = ?", pedido);
+        devolver(entrar(), pedido).andExpect(status().isUnprocessableContent());
+    }
+
     @Test
     void linkSomeDaOutboxDepoisDeEnviado() throws Exception {
         pedir(sub, email);

@@ -110,6 +110,7 @@ public class PedidoService {
         Pedido pedido = buscarEntidadeParaAtualizar(id);
         exigirSituacao(pedido, SituacaoPedido.ENVIADO);
         pedido.setSituacao(SituacaoPedido.ENTREGUE);
+        pedido.setDataEntrega(Instant.now());
         notificacaoService.registrar(pedido, br.com.cactusdigital.erp.loja.entity.EventoNotificacao.PEDIDO_ENTREGUE);
         return mapper.toResponse(pedido);
     }
@@ -128,7 +129,7 @@ public class PedidoService {
         Pedido pedido = buscarEntidadeParaAtualizar(id);
         SituacaoPedido situacaoAnterior = pedido.getSituacao();
         if (situacaoAnterior == SituacaoPedido.ENVIADO || situacaoAnterior == SituacaoPedido.ENTREGUE
-                || situacaoAnterior == SituacaoPedido.CANCELADO) {
+                || situacaoAnterior == SituacaoPedido.CANCELADO || situacaoAnterior == SituacaoPedido.DEVOLVIDO) {
             throw new ConflictException(LojaVirtualErrorCode.PEDIDO_SITUACAO_INVALIDA);
         }
 
