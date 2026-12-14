@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.loja.service;
 
+import br.com.cactusdigital.erp.common.agendamento.TarefaUnica;
 import br.com.cactusdigital.erp.loja.entity.Carrinho;
 import br.com.cactusdigital.erp.loja.entity.ItemCarrinho;
 import br.com.cactusdigital.erp.loja.entity.SituacaoCarrinho;
@@ -38,6 +39,7 @@ public class CarrinhoExpiracaoService {
     @Value("${cactus.loja.carrinho.ttl-minutos:30}")
     private long ttlMinutos;
 
+    @TarefaUnica("carrinho-expiracao")
     @Scheduled(cron = "${cactus.loja.carrinho.expiracao-cron:0 */5 * * * *}")
     @Transactional
     public void expirarCarrinhosInativos() {

@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.loja.service;
 
+import br.com.cactusdigital.erp.common.agendamento.TarefaUnica;
 import br.com.cactusdigital.erp.loja.entity.EventoNotificacao;
 import br.com.cactusdigital.erp.loja.entity.NotificacaoLoja;
 import br.com.cactusdigital.erp.loja.entity.Pedido;
@@ -79,7 +80,9 @@ public class NotificacaoPedidoService {
                 .build());
     }
 
+    @TarefaUnica("notificacao-envio")
     @Scheduled(fixedDelayString = "${cactus.loja.notificacao.dispatch-delay-ms:30000}")
+    @Transactional
     public void despacharAgendado() {
         despachar();
     }

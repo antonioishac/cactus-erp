@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.bi.service;
 
+import br.com.cactusdigital.erp.common.agendamento.TarefaUnica;
 import br.com.cactusdigital.erp.bi.client.CurvaAbcItemClientResponse;
 import br.com.cactusdigital.erp.bi.client.EstoqueClient;
 import br.com.cactusdigital.erp.bi.entity.ComprasFornecedorResumo;
@@ -71,7 +72,9 @@ public class EtlService {
     @Value("${cactus.bi.faturamento.fuso-horario:America/Sao_Paulo}")
     private String fusoHorario;
 
+    @TarefaUnica("bi-etl")
     @Scheduled(cron = "${cactus.bi.etl.cron:0 0 2 * * *}")
+    @Transactional
     public void executarAgendado() {
         log.info("Iniciando ETL agendado do BI");
         executar(LocalDate.now());

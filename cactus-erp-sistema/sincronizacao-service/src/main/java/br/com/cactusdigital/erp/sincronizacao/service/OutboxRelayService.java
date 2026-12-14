@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.sincronizacao.service;
 
+import br.com.cactusdigital.erp.common.agendamento.TarefaUnica;
 import br.com.cactusdigital.erp.sincronizacao.config.RabbitConfig;
 import br.com.cactusdigital.erp.sincronizacao.entity.RegistroSincronizacao;
 import br.com.cactusdigital.erp.sincronizacao.entity.StatusRegistroSincronizacao;
@@ -34,6 +35,7 @@ public class OutboxRelayService {
     private final RabbitTemplate rabbitTemplate;
     private final ObjectMapper objectMapper;
 
+    @TarefaUnica("outbox-relay")
     @Scheduled(fixedDelayString = "${cactus.sincronizacao.outbox-relay-fixed-delay-ms:5000}")
     public void relay() {
         List<RegistroSincronizacao> pendentes = repository.findByStatus(StatusRegistroSincronizacao.RECEBIDO);

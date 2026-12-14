@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.loja.service;
 
+import br.com.cactusdigital.erp.common.agendamento.TarefaUnica;
 import br.com.cactusdigital.erp.loja.dto.CancelarPedidoRequest;
 import br.com.cactusdigital.erp.loja.entity.SituacaoPedido;
 import br.com.cactusdigital.erp.loja.repository.PedidoRepository;
@@ -30,6 +31,7 @@ public class PedidoExpiracaoService {
     @Value("${cactus.loja.pedido.ttl-pagamento-minutos:120}")
     private long ttlMinutos;
 
+    @TarefaUnica("pedido-expiracao")
     @Scheduled(cron = "${cactus.loja.pedido.expiracao-cron:0 */10 * * * *}")
     public void expirarAgendado() {
         expirarCriadosAntesDe(Instant.now().minus(ttlMinutos, ChronoUnit.MINUTES));

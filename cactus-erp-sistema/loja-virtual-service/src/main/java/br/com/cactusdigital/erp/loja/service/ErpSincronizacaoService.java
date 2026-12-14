@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.loja.service;
 
+import br.com.cactusdigital.erp.common.agendamento.TarefaUnica;
 import br.com.cactusdigital.erp.loja.client.ErpClient;
 import br.com.cactusdigital.erp.loja.entity.IntegracaoEstoque;
 import br.com.cactusdigital.erp.loja.entity.IntegracaoFinanceira;
@@ -39,6 +40,7 @@ public class ErpSincronizacaoService {
     private final TransactionTemplate transacao;
     private final ReentrantLock trava = new ReentrantLock();
 
+    @TarefaUnica("erp-sincronizacao")
     @Scheduled(cron = "${cactus.loja.erp.sincronizacao-cron:0 */5 * * * *}")
     public void sincronizarTudo() {
         trava.lock();

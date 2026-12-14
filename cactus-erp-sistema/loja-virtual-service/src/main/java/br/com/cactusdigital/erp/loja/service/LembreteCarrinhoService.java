@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.loja.service;
 
+import br.com.cactusdigital.erp.common.agendamento.TarefaUnica;
 import br.com.cactusdigital.erp.loja.entity.Carrinho;
 import br.com.cactusdigital.erp.loja.entity.EventoNotificacao;
 import br.com.cactusdigital.erp.loja.entity.ItemCarrinho;
@@ -30,6 +31,7 @@ public class LembreteCarrinhoService {
     @Value("${cactus.loja.carrinho.lembrete-janela-horas:48}")
     private long janelaHoras;
 
+    @TarefaUnica("carrinho-lembrete")
     @Scheduled(cron = "${cactus.loja.carrinho.lembrete-cron:0 */10 * * * *}")
     @Transactional
     public int registrarLembretes() {
