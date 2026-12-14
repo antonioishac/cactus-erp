@@ -26,6 +26,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/produtos-loja/{produtoId}/imagens/{imagemId}/principal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Tornar a imagem principal */
+        put: operations["tornarPrincipal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/produtos-loja/{id}": {
         parameters: {
             query?: never;
@@ -163,6 +180,27 @@ export interface paths {
          * @description Nasce sem variantes — adicione via POST /produtos-loja/{id}/variantes
          */
         post: operations["criar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/produtos-loja/{produtoId}/imagens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Imagens do produto, a principal primeiro */
+        get: operations["listar_1"];
+        put?: never;
+        /**
+         * Enviar imagem
+         * @description JPEG, PNG ou WebP, até 5 MB, no máximo 8 por produto
+         */
+        post: operations["adicionar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -308,7 +346,7 @@ export interface paths {
             cookie?: never;
         };
         /** Listar lojas */
-        get: operations["listar_1"];
+        get: operations["listar_2"];
         put?: never;
         /** Criar loja (provisionar novo tenant) */
         post: operations["criar_1"];
@@ -363,7 +401,7 @@ export interface paths {
          * Listar cupons
          * @description Filtra por lojaId (opcional)
          */
-        get: operations["listar_2"];
+        get: operations["listar_3"];
         put?: never;
         /**
          * Criar cupom
@@ -387,7 +425,7 @@ export interface paths {
          * Listar categorias
          * @description Filtra por lojaId (opcional)
          */
-        get: operations["listar_3"];
+        get: operations["listar_4"];
         put?: never;
         /**
          * Criar categoria
@@ -511,7 +549,7 @@ export interface paths {
          * Listar atributos
          * @description Filtra por categoriaLojaId (opcional). Inclui as opções (quando tipo=LISTA)
          */
-        get: operations["listar_4"];
+        get: operations["listar_5"];
         put?: never;
         /**
          * Criar atributo
@@ -612,6 +650,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vitrine/{subdominio}/imagens/{imagemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Arquivo de uma imagem de produto ativo */
+        get: operations["imagem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vitrine/{subdominio}/categorias": {
         parameters: {
             query?: never;
@@ -683,6 +738,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/produtos-loja/{produtoId}/imagens/{imagemId}/conteudo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Conteúdo da imagem (painel) */
+        get: operations["conteudo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pedidos": {
         parameters: {
             query?: never;
@@ -694,7 +766,7 @@ export interface paths {
          * Listar pedidos
          * @description Filtra por lojaId (opcional)
          */
-        get: operations["listar_5"];
+        get: operations["listar_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -772,6 +844,23 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/produtos-loja/{produtoId}/imagens/{imagemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Excluir imagem */
+        delete: operations["remover"];
         options?: never;
         head?: never;
         patch?: never;
@@ -905,6 +994,7 @@ export interface components {
             /** @enum {string} */
             planoAssinatura?: "BASICO" | "INTERMEDIARIO" | "PREMIUM";
             freteGratisAcima?: number;
+            corPrimaria?: string;
         };
         LojaResponse: {
             /** Format: int64 */
@@ -926,6 +1016,7 @@ export interface components {
             freteGratisAcima?: number;
             /** @enum {string} */
             situacao?: "ATIVO" | "INATIVO";
+            corPrimaria?: string;
         };
         CategoriaLojaRequest: {
             /** Format: int64 */
@@ -1005,6 +1096,11 @@ export interface components {
             ordem?: number;
             opcoes?: components["schemas"]["AtributoCategoriaOpcaoResponse"][];
         };
+        ImagemProdutoResponse: {
+            /** Format: int64 */
+            id?: number;
+            contentType?: string;
+        };
         EnvioPedidoRequest: {
             transportadora?: string;
             codigoRastreio?: string;
@@ -1070,9 +1166,9 @@ export interface components {
             name?: string;
             filename?: string;
             charset?: string;
+            formData?: boolean;
             inline?: boolean;
             attachment?: boolean;
-            formData?: boolean;
         };
         HttpHeaders: {
             empty?: boolean;
@@ -1114,43 +1210,43 @@ export interface components {
             contentType?: components["schemas"]["MediaType"];
             /** Format: int64 */
             ifModifiedSince?: number;
-            connection?: string[];
-            contentDisposition?: components["schemas"]["ContentDisposition"];
-            acceptCharset?: string[];
-            range?: components["schemas"]["HttpRange"][];
             origin?: string;
-            allow?: components["schemas"]["HttpMethod"][];
-            /** Format: int64 */
-            expires?: number;
-            pragma?: string;
-            etag?: string;
-            upgrade?: string;
-            ifMatch?: string[];
-            vary?: string[];
-            accept?: components["schemas"]["MediaType"][];
-            cacheControl?: string;
-            accessControlAllowOrigin?: string;
-            accessControlAllowCredentials?: boolean;
-            accessControlAllowHeaders?: string[];
-            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
-            accessControlExposeHeaders?: string[];
-            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
-            accessControlRequestHeaders?: string[];
             acceptLanguage?: {
                 range?: string;
                 /** Format: double */
                 weight?: number;
             }[];
             basicAuth?: string;
-            acceptLanguageAsLocales?: string[];
             acceptPatch?: components["schemas"]["MediaType"][];
-            /** Format: int64 */
-            ifUnmodifiedSince?: number;
-            contentLanguage?: string;
+            acceptCharset?: string[];
+            ifNoneMatch?: string[];
+            acceptLanguageAsLocales?: string[];
             /** Format: int64 */
             accessControlMaxAge?: number;
-            ifNoneMatch?: string[];
             bearerAuth?: string;
+            contentLanguage?: string;
+            /** Format: int64 */
+            ifUnmodifiedSince?: number;
+            contentDisposition?: components["schemas"]["ContentDisposition"];
+            connection?: string[];
+            range?: components["schemas"]["HttpRange"][];
+            cacheControl?: string;
+            accessControlRequestHeaders?: string[];
+            accessControlExposeHeaders?: string[];
+            accessControlAllowHeaders?: string[];
+            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
+            accessControlAllowOrigin?: string;
+            accessControlAllowCredentials?: boolean;
+            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
+            etag?: string;
+            /** Format: int64 */
+            expires?: number;
+            accept?: components["schemas"]["MediaType"][];
+            allow?: components["schemas"]["HttpMethod"][];
+            ifMatch?: string[];
+            vary?: string[];
+            upgrade?: string;
+            pragma?: string;
         };
         HttpMethod: unknown;
         HttpRange: unknown;
@@ -1162,11 +1258,11 @@ export interface components {
             };
             /** Format: double */
             qualityValue?: number;
+            concrete?: boolean;
+            charset?: string;
             wildcardType?: boolean;
             subtypeSuffix?: string;
             wildcardSubtype?: boolean;
-            charset?: string;
-            concrete?: boolean;
         };
         CupomRequest: {
             /** Format: int64 */
@@ -1259,6 +1355,7 @@ export interface components {
             subdominio?: string;
             emailContato?: string;
             telefone?: string;
+            corPrimaria?: string;
         };
         Pageable: {
             /** Format: int32 */
@@ -1292,6 +1389,7 @@ export interface components {
             precoAPartirDe?: number;
             disponivel?: boolean;
             variantes?: components["schemas"]["VarianteVitrineResponse"][];
+            imagens?: number[];
         };
         VarianteVitrineResponse: {
             /** Format: int64 */
@@ -1521,6 +1619,27 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ProblemDetail"];
                 };
+            };
+        };
+    };
+    tornarPrincipal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                produtoId: number;
+                imagemId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -2048,6 +2167,57 @@ export interface operations {
             };
         };
     };
+    listar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                produtoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImagemProdutoResponse"][];
+                };
+            };
+        };
+    };
+    adicionar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                produtoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    arquivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImagemProdutoResponse"];
+                };
+            };
+        };
+    };
     criarVariante: {
         parameters: {
             query?: never;
@@ -2339,7 +2509,7 @@ export interface operations {
             };
         };
     };
-    listar_1: {
+    listar_2: {
         parameters: {
             query: {
                 pageable: components["schemas"]["Pageable"];
@@ -2456,7 +2626,7 @@ export interface operations {
             };
         };
     };
-    listar_2: {
+    listar_3: {
         parameters: {
             query: {
                 lojaId?: number;
@@ -2503,7 +2673,7 @@ export interface operations {
             };
         };
     };
-    listar_3: {
+    listar_4: {
         parameters: {
             query: {
                 lojaId?: number;
@@ -2749,7 +2919,7 @@ export interface operations {
             };
         };
     };
-    listar_4: {
+    listar_5: {
         parameters: {
             query: {
                 categoriaLojaId?: number;
@@ -2935,6 +3105,29 @@ export interface operations {
             };
         };
     };
+    imagem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subdominio: string;
+                imagemId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
     categorias: {
         parameters: {
             query?: never;
@@ -3032,7 +3225,30 @@ export interface operations {
             };
         };
     };
-    listar_5: {
+    conteudo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                produtoId: number;
+                imagemId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    listar_6: {
         parameters: {
             query: {
                 lojaId?: number;
@@ -3160,6 +3376,27 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["AcompanhamentoPedidoResponse"];
                 };
+            };
+        };
+    };
+    remover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                produtoId: number;
+                imagemId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

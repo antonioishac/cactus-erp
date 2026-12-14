@@ -54,6 +54,7 @@ export interface LojaRequest {
   telefone?: string
   planoAssinatura?: PlanoAssinatura
   freteGratisAcima?: number
+  corPrimaria?: string
 }
 
 export interface LojaResponse {
@@ -69,6 +70,7 @@ export interface LojaResponse {
   situacaoAssinatura: SituacaoAssinatura
   dataInicioAssinatura?: string
   freteGratisAcima?: number
+  corPrimaria?: string
   situacao: Situacao
 }
 

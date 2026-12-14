@@ -90,6 +90,15 @@ export default function LojaModal({ open, valorInicial, onClose }: Props) {
           <Select disabled={ehLojista} options={Object.entries(PLANO_ASSINATURA_LABEL).map(([value, label]) => ({ value, label }))} />
         </Form.Item>
         <Form.Item
+          name="corPrimaria"
+          label="Cor da marca na vitrine"
+          tooltip="Formato #rrggbb, por exemplo #1f7a4d. Vazio usa a cor padrão."
+          normalize={(v: string) => v.trim() || undefined}
+          rules={[{ pattern: /^#[0-9a-fA-F]{6}$/, message: 'Use o formato #rrggbb' }]}
+        >
+          <Input maxLength={7} placeholder="#1f7a4d" />
+        </Form.Item>
+        <Form.Item
           name="freteGratisAcima"
           label="Frete grátis acima de (R$)"
           tooltip="Subtotal a partir do qual o frete é grátis. Deixe vazio para não oferecer frete grátis."

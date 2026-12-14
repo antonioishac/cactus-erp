@@ -47,7 +47,8 @@ public class VitrineService {
     @Transactional(readOnly = true)
     public LojaVitrineResponse loja(String subdominio) {
         Loja loja = buscarLoja(subdominio);
-        return new LojaVitrineResponse(loja.getId(), loja.getNome(), loja.getSubdominio(), loja.getEmailContato(), loja.getTelefone());
+        return new LojaVitrineResponse(loja.getId(), loja.getNome(), loja.getSubdominio(), loja.getEmailContato(), loja.getTelefone(),
+                loja.getCorPrimaria());
     }
 
     @Transactional(readOnly = true)

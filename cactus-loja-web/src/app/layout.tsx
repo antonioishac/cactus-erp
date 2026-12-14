@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { COOKIE_AVISO, lerCookie } from "@/lib/carrinho";
 import { vitrine } from "@/lib/api";
 import { origem } from "@/lib/loja-do-host";
+import { tema } from "@/lib/tema";
 import "./globals.css";
 
 // Preço e estoque vêm da API a cada requisição: nada é pré-renderizado (o build não depende da API no ar).
@@ -26,15 +27,16 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   let nome = "Loja";
+  let cor: string | null = null;
   try {
-    nome = (await vitrine.loja()).nome;
+    ({ nome, corPrimaria: cor } = await vitrine.loja());
   } catch {
     // API fora do ar ou loja inexistente: o cabeçalho usa o nome genérico; a página trata o erro.
   }
   const aviso = await lerCookie(COOKIE_AVISO);
   return (
     <html lang="pt-BR">
-      <body>
+      <body style={tema(cor)}>
         <header className="topo">
           <Link href="/" className="marca">
             {nome}

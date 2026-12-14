@@ -118,6 +118,13 @@ class VitrineIntegrationTest {
     }
 
     @Test
+    void corDaMarcaApareceNaVitrine() throws Exception {
+        jdbc.update("UPDATE loja SET cor_primaria = '#aa3366' WHERE subdominio = 'azul'");
+        mvc.perform(get("/api/v1/vitrine/azul"))
+                .andExpect(jsonPath("$.corPrimaria", is("#aa3366")));
+    }
+
+    @Test
     void subdominioEhCaseInsensitive() throws Exception {
         mvc.perform(get("/api/v1/vitrine/AZUL")).andExpect(status().isOk());
     }

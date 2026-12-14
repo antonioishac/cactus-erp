@@ -89,6 +89,9 @@ public class Loja extends BaseEntity {
     @Column(name = "frete_gratis_acima", precision = 18, scale = 2)
     private java.math.BigDecimal freteGratisAcima;
 
+    @Column(name = "cor_primaria", length = 7)
+    private String corPrimaria;
+
     @Builder.Default
     @Column(name = "situacao", nullable = false, length = 1)
     private Situacao situacao = Situacao.ATIVO;

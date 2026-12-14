@@ -10,6 +10,7 @@ export interface Loja {
   subdominio: string;
   emailContato: string | null;
   telefone: string | null;
+  corPrimaria: string | null;
 }
 
 export interface Categoria {

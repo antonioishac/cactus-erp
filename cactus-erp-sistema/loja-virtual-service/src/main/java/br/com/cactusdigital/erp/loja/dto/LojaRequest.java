@@ -17,5 +17,6 @@ public record LojaRequest(
         @Size(max = 20) String telefone,
         PlanoAssinatura planoAssinatura,
         /** Subtotal a partir do qual os serviços de frete do provedor saem grátis (opcional). */
-        @jakarta.validation.constraints.DecimalMin("0") java.math.BigDecimal freteGratisAcima) {
+        @jakarta.validation.constraints.DecimalMin("0") java.math.BigDecimal freteGratisAcima,
+        @Pattern(regexp = "^#[0-9a-fA-F]{6}$", message = "use o formato #rrggbb") String corPrimaria) {
 }

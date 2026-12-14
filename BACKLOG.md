@@ -1163,3 +1163,4 @@ outros itens deste backlog.
 - [x] 2026-12-14 Contratos web de `seguranca` e `loja-virtual` regenerados a partir dos serviços reais (cupons, rastreio, acompanhamento, contato); timeout do `gen:api` de 2s para 15s. `tsc`, lint e 37 testes ok.
 - [x] 2026-12-14 **Imagens de produto** (upload no ERP web, API pública, vitrine) e rastreio informado no envio pelo painel. Pendente: ver as telas do ERP web em navegador; em produção apontar `CACTUS_LOJA_IMAGENS_PATH` para volume persistente com backup; redimensionar imagens (hoje vai o original).
 - [x] 2026-12-14 **Multi-loja por subdomínio e SEO** na vitrine (`LOJA_DOMINIO_BASE`, título/canonical/Open Graph, sitemap, robots), validado ao vivo por header Host. Pendente: DNS curinga + TLS no deploy; domínio próprio por lojista.
+- [x] 2026-12-14 **Cor da marca por loja** (white label: `loja.cor_primaria`, campo no ERP web, texto claro/escuro automático). Pendente: logo, banner.
