@@ -119,6 +119,7 @@ public class PedidoCompraService {
      * RASCUNHO) — a cotação vira FINALIZADA e a requisição de origem vira PEDIDO_GERADO. */
     @Transactional
     public PedidoCompraResponse gerarAPartirDeCotacao(Long cotacaoId, Long fornecedorCotacaoId, GerarPedidoDeCotacaoRequest request) {
+        cotacaoCompraService.bloquearAberta(cotacaoId);
         FornecedorCotacao fornecedorCotacao = cotacaoCompraService.buscarFornecedorCotacao(cotacaoId, fornecedorCotacaoId);
         if (fornecedorCotacao.getItens().isEmpty()) {
             throw new BusinessException(ComprasErrorCode.COTACAO_SEM_ITENS);

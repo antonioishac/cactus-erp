@@ -1,5 +1,8 @@
 package br.com.cactusdigital.erp.compras.repository;
 
+import org.springframework.data.jpa.repository.Lock;
+import java.util.Optional;
+import jakarta.persistence.LockModeType;
 import br.com.cactusdigital.erp.compras.entity.CotacaoCompra;
 import java.util.List;
 import org.springframework.data.domain.Page;
@@ -21,4 +24,9 @@ public interface CotacaoCompraRepository extends JpaRepository<CotacaoCompra, Lo
      * {@link br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport}. */
     @Query("SELECT DISTINCT c FROM CotacaoCompra c LEFT JOIN FETCH c.fornecedores WHERE c.id IN :ids")
     List<CotacaoCompra> buscarComFornecedores(@Param("ids") List<Long> ids);
+
+    /** Trava o registro: a situação conferida é a mesma que será gravada. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT e FROM CotacaoCompra e WHERE e.id = :id")
+    Optional<CotacaoCompra> buscarParaAtualizar(@Param("id") Long id);
 }

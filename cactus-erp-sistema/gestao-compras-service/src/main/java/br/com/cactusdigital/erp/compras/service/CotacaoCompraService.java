@@ -83,7 +83,7 @@ public class CotacaoCompraService {
 
     @Transactional
     public CotacaoCompraResponse cancelar(Long id) {
-        CotacaoCompra cotacao = buscarEntidade(id);
+        CotacaoCompra cotacao = bloquear(id);
         exigirSituacao(cotacao, SituacaoCotacaoCompra.ABERTA);
         cotacao.setSituacao(SituacaoCotacaoCompra.CANCELADA);
         return mapper.toResponse(cotacao);
@@ -98,7 +98,7 @@ public class CotacaoCompraService {
 
     @Transactional
     public FornecedorCotacaoResponse adicionarFornecedor(Long cotacaoId, FornecedorCotacaoRequest request) {
-        CotacaoCompra cotacao = buscarEntidade(cotacaoId);
+        CotacaoCompra cotacao = bloquear(cotacaoId);
         exigirSituacao(cotacao, SituacaoCotacaoCompra.ABERTA);
 
         FornecedorCotacao fornecedorCotacao = FornecedorCotacao.builder()
@@ -113,7 +113,7 @@ public class CotacaoCompraService {
 
     @Transactional
     public FornecedorCotacaoResponse adicionarItem(Long cotacaoId, Long fornecedorCotacaoId, FornecedorCotacaoItemRequest request) {
-        CotacaoCompra cotacao = buscarEntidade(cotacaoId);
+        CotacaoCompra cotacao = bloquear(cotacaoId);
         exigirSituacao(cotacao, SituacaoCotacaoCompra.ABERTA);
         FornecedorCotacao fornecedorCotacao = buscarFornecedorCotacao(cotacaoId, fornecedorCotacaoId);
 
@@ -172,6 +172,17 @@ public class CotacaoCompraService {
         return fornecedorCotacaoRepository.findById(fornecedorCotacaoId)
                 .filter(candidato -> candidato.getCotacao().getId().equals(cotacaoId))
                 .orElseThrow(() -> NotFoundException.of("Fornecedor da cotação", fornecedorCotacaoId));
+    }
+
+    private CotacaoCompra bloquear(Long id) {
+        return repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Cotação de compra", id));
+    }
+
+    /** Trava a cotação e exige que ainda esteja aberta: cada cotação gera um pedido só. */
+    CotacaoCompra bloquearAberta(Long id) {
+        CotacaoCompra cotacao = bloquear(id);
+        exigirSituacao(cotacao, SituacaoCotacaoCompra.ABERTA);
+        return cotacao;
     }
 
     CotacaoCompra buscarEntidade(Long id) {

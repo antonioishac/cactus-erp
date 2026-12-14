@@ -1,5 +1,8 @@
 package br.com.cactusdigital.erp.compras.repository;
 
+import org.springframework.data.jpa.repository.Lock;
+import java.util.Optional;
+import jakarta.persistence.LockModeType;
 import br.com.cactusdigital.erp.compras.entity.RequisicaoCompra;
 import java.util.List;
 import org.springframework.data.domain.Page;
@@ -16,4 +19,9 @@ public interface RequisicaoCompraRepository extends JpaRepository<RequisicaoComp
      * carregados — ver {@link br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport}. */
     @Query("SELECT DISTINCT r FROM RequisicaoCompra r LEFT JOIN FETCH r.itens WHERE r.id IN :ids")
     List<RequisicaoCompra> buscarComItens(@Param("ids") List<Long> ids);
+
+    /** Trava o registro: a situação conferida é a mesma que será gravada. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT e FROM RequisicaoCompra e WHERE e.id = :id")
+    Optional<RequisicaoCompra> buscarParaAtualizar(@Param("id") Long id);
 }

@@ -60,7 +60,7 @@ public class RequisicaoCompraService {
 
     @Transactional
     public RequisicaoCompraResponse cancelar(Long id) {
-        RequisicaoCompra requisicao = buscarEntidade(id);
+        RequisicaoCompra requisicao = bloquear(id);
         if (requisicao.getSituacao() == SituacaoRequisicaoCompra.PEDIDO_GERADO) {
             throw new ConflictException(ComprasErrorCode.REQUISICAO_SITUACAO_INVALIDA);
         }
@@ -72,7 +72,15 @@ public class RequisicaoCompraService {
      * requisição ou de uma cotação vinculada a ela. */
     @Transactional
     public void marcarPedidoGerado(Long id) {
-        buscarEntidade(id).setSituacao(SituacaoRequisicaoCompra.PEDIDO_GERADO);
+        RequisicaoCompra requisicao = bloquear(id);
+        if (requisicao.getSituacao() == SituacaoRequisicaoCompra.CANCELADA) {
+            throw new ConflictException(ComprasErrorCode.REQUISICAO_SITUACAO_INVALIDA);
+        }
+        requisicao.setSituacao(SituacaoRequisicaoCompra.PEDIDO_GERADO);
+    }
+
+    private RequisicaoCompra bloquear(Long id) {
+        return repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Requisição de compra", id));
     }
 
     RequisicaoCompra buscarEntidade(Long id) {
