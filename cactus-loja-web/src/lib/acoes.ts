@@ -1,0 +1,117 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { vitrine } from "@/lib/api";
+import {
+  COOKIE_AVISO,
+  COOKIE_CARRINHO,
+  COOKIE_PEDIDO,
+  Carrinho,
+  ErroApi,
+  apagarCookie,
+  carrinhoAtual,
+  chamar,
+  gravarCookie,
+  lerCookie,
+} from "@/lib/carrinho";
+
+const DIAS = 86_400;
+
+const texto = (form: FormData, nome: string) => String(form.get(nome) ?? "").trim();
+const opcional = (form: FormData, nome: string) => texto(form, nome) || null;
+const digitos = (form: FormData, nome: string) => texto(form, nome).replace(/\D/g, "") || null;
+
+/** Guarda a mensagem num cookie curto (não na URL, para ninguém forjar aviso por link) e volta à página. */
+async function avisar(mensagem: string, destino: string): Promise<never> {
+  await gravarCookie(COOKIE_AVISO, mensagem, 15);
+  redirect(destino);
+}
+
+async function tentar(destino: string, acao: () => Promise<void>) {
+  // Uma nova ação descarta o aviso anterior, para ele não aparecer na tela de sucesso.
+  await apagarCookie(COOKIE_AVISO);
+  try {
+    await acao();
+  } catch (e) {
+    if (e instanceof ErroApi) await avisar(e.message, destino);
+    throw e;
+  }
+}
+
+export async function adicionar(form: FormData) {
+  const varianteId = Number(texto(form, "varianteId"));
+  const produtoId = Number(texto(form, "produtoId"));
+  const quantidade = Math.max(1, Math.trunc(Number(texto(form, "quantidade")) || 1));
+  await tentar(`/produtos/${produtoId}`, async () => {
+    let carrinho = await carrinhoAtual();
+    if (!carrinho) {
+      const loja = await vitrine.loja();
+      carrinho = await chamar<Carrinho>("POST", "/carrinhos", { lojaId: loja.id });
+      await gravarCookie(COOKIE_CARRINHO, carrinho.token, 7 * DIAS);
+    }
+    const base = `/carrinhos/${carrinho.token}/itens`;
+    const existente = carrinho.itens?.find((i) => i.varianteProdutoLojaId === varianteId);
+    if (existente) {
+      await chamar("PUT", `${base}/${existente.id}`, { quantidade: existente.quantidade + quantidade });
+    } else {
+      await chamar("POST", base, { varianteProdutoLojaId: varianteId, quantidade });
+    }
+  });
+  redirect("/carrinho");
+}
+
+export async function alterarItem(form: FormData) {
+  const itemId = Number(texto(form, "itemId"));
+  const quantidade = Math.trunc(Number(texto(form, "quantidade")) || 0);
+  await tentar("/carrinho", async () => {
+    const carrinho = await carrinhoAtual();
+    if (!carrinho) return;
+    const caminho = `/carrinhos/${carrinho.token}/itens/${itemId}`;
+    if (quantidade > 0) await chamar("PUT", caminho, { quantidade });
+    else await chamar("DELETE", caminho);
+  });
+  redirect("/carrinho");
+}
+
+export async function salvarContato(form: FormData) {
+  await tentar("/carrinho", async () => {
+    const carrinho = await carrinhoAtual();
+    if (carrinho) await chamar("PUT", `/carrinhos/${carrinho.token}/contato`, { email: texto(form, "email") });
+  });
+  await avisar("Pronto! Vamos lembrar você deste carrinho.", "/carrinho");
+}
+
+export async function finalizar(form: FormData) {
+  const cep = digitos(form, "cep");
+  const volta = cep ? `/checkout?cep=${cep}` : "/checkout";
+  const servicoFrete = texto(form, "servicoFrete");
+  if (!servicoFrete) await avisar("Escolha a forma de entrega.", volta);
+  if (servicoFrete !== "RETIRADA_NA_LOJA") {
+    const falta = ["logradouro", "numero", "municipio", "uf"].some((campo) => !texto(form, campo));
+    if (falta || !cep) await avisar("Preencha o endereço de entrega.", volta);
+  }
+
+  await tentar(volta, async () => {
+    const token = await lerCookie(COOKIE_CARRINHO);
+    if (!token) redirect("/carrinho");
+    await chamar("POST", `/carrinhos/${token}/finalizar-compra`, {
+      nome: texto(form, "nome"),
+      email: texto(form, "email"),
+      telefone: opcional(form, "telefone"),
+      cpf: digitos(form, "cpf"),
+      logradouroEntrega: opcional(form, "logradouro"),
+      numeroEntrega: opcional(form, "numero"),
+      complementoEntrega: opcional(form, "complemento"),
+      bairroEntrega: opcional(form, "bairro"),
+      cepEntrega: cep,
+      municipioEntrega: opcional(form, "municipio"),
+      ufEntrega: opcional(form, "uf")?.toUpperCase() ?? null,
+      formaPagamento: texto(form, "formaPagamento"),
+      servicoFrete,
+      cupom: opcional(form, "cupom"),
+    });
+    await gravarCookie(COOKIE_PEDIDO, token!, 30 * DIAS);
+    await apagarCookie(COOKIE_CARRINHO);
+  });
+  redirect("/pedido");
+}

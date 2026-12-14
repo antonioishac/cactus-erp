@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { adicionar } from "@/lib/acoes";
 import { ApiError, moeda, vitrine } from "@/lib/api";
 
 interface Props {
@@ -40,11 +41,19 @@ export default async function ProdutoPage({ params }: Props) {
               {v.precoPromocional !== null && <span className="riscado">{moeda(v.precoVenda)}</span>}
               {moeda(v.precoPromocional ?? v.precoVenda)}
             </span>
-            {v.disponivel ? <span className="suave">Em estoque</span> : <span className="esgotado">Indisponível</span>}
+            {v.disponivel ? (
+              <form action={adicionar} className="linha">
+                <input type="hidden" name="produtoId" value={produto.id} />
+                <input type="hidden" name="varianteId" value={v.id} />
+                <input type="number" name="quantidade" min={1} defaultValue={1} className="qtd" aria-label={`Quantidade de ${v.sku}`} />
+                <button type="submit">Adicionar ao carrinho</button>
+              </form>
+            ) : (
+              <span className="esgotado">Indisponível</span>
+            )}
           </div>
         ))}
       </div>
-      <p className="suave">Carrinho e checkout: próxima entrega.</p>
     </article>
   );
 }

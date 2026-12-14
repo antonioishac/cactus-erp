@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { COOKIE_AVISO, lerCookie } from "@/lib/carrinho";
 import { vitrine } from "@/lib/api";
 import "./globals.css";
 
@@ -23,6 +24,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   } catch {
     // API fora do ar ou loja inexistente: o cabeçalho usa o nome genérico; a página trata o erro.
   }
+  const aviso = await lerCookie(COOKIE_AVISO);
   return (
     <html lang="pt-BR">
       <body>
@@ -34,8 +36,15 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <input name="busca" placeholder="Buscar produtos" aria-label="Buscar produtos" />
             <button type="submit">Buscar</button>
           </form>
+          <nav className="linha">
+            <Link href="/pedido">Meu pedido</Link>
+            <Link href="/carrinho">Carrinho</Link>
+          </nav>
         </header>
-        <main className="conteudo">{children}</main>
+        <main className="conteudo">
+          {aviso && <p className="aviso" role="status">{aviso}</p>}
+          {children}
+        </main>
         <footer className="rodape">© {new Date().getFullYear()} {nome}</footer>
       </body>
     </html>

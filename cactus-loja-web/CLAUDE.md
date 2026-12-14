@@ -10,7 +10,17 @@ Next.js dentro do monorepo (ver `docs/claude/ecommerce-roadmap.md`, fase E4).
   preço promocional, indisponível, 404 e API fora (tela de erro). Capturas em desktop no Edge headless; largura de
   celular real (< 500px) não foi vista.
 - Todas as rotas são dinâmicas (`force-dynamic`): o build não precisa da API no ar.
-- Telas: home e produto. Sem carrinho/checkout ainda (o backend já tem `/api/v1/carrinhos/**` público).
+- Telas: home, produto, `/carrinho`, `/checkout` e `/pedido` (acompanhamento). Fluxo de compra validado ao vivo
+  (19 verificações: somar item, limite de estoque, cupom inválido, retirada e entrega com endereço, reserva de
+  estoque, cobrança não duplicada, rastreio). Gateway e frete usados são os locais (simulados).
+
+## Carrinho e checkout (como funciona)
+- Tudo no servidor (Server Actions em `src/lib/acoes.ts`, cliente em `src/lib/carrinho.ts`); funciona sem JavaScript.
+- Token do carrinho em cookie `httpOnly`/`SameSite=Lax`; depois de finalizar, passa para o cookie `pedido` (30 dias).
+  Em produção o cookie é `Secure` (exige https; `LOJA_COOKIE_INSEGURO=1` só para testar o build em http local).
+- Avisos de erro vêm do `detail` da API por um cookie curto (não pela URL).
+- Limitações: erro no checkout limpa o formulário; "Meu pedido" guarda só o último pedido deste navegador (não há
+  conta do comprador).
 
 ## Rodar
 ```
@@ -19,6 +29,6 @@ npm install && npm run typecheck && npm run dev   # http://localhost:3000
 ```
 
 ## Próximos passos
-1. Carrinho (token anônimo em cookie) e checkout (`finalizar-compra`).
+1. Imagens de produto (o catálogo ainda não tem).
 2. Multi-loja por domínio/subdomínio (hoje fixo por `LOJA_SUBDOMINIO`), tema white label, SEO.
-3. Depende de E1-E3 (pagamento, frete, notificações) para vender de verdade.
+3. Para vender de verdade: gateway (Mercado Pago, adaptador pronto e desligado), frete (Melhor Envio, idem) e SMTP.

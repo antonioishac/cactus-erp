@@ -47,3 +47,16 @@ button, .botao { padding: 8px 16px; border: 0; border-radius: 8px; background: v
 .variantes { display: grid; gap: 8px; }
 .variante { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1px solid var(--borda); border-radius: 8px; background: var(--cartao); flex-wrap: wrap; }
 .vazio { padding: 48px 0; text-align: center; color: var(--suave); }
+
+input, select { padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; background: var(--cartao); color: var(--texto); font: inherit; }
+.linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.qtd { width: 76px; }
+.discreto { background: transparent; color: var(--suave); border: 1px solid var(--borda); }
+.total { text-align: right; }
+.aviso { padding: 10px 14px; border: 1px solid var(--marca); border-radius: 8px; background: var(--cartao); }
+.formulario { display: grid; gap: 16px; max-width: 560px; }
+.formulario fieldset { border: 1px solid var(--borda); border-radius: 12px; display: grid; gap: 10px; min-width: 0; }
+.formulario label { display: grid; gap: 4px; }
+.formulario label.opcao { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.formulario label.opcao input + span { flex: 1; }
+.codigo { display: block; padding: 12px; border: 1px dashed var(--borda); border-radius: 8px; word-break: break-all; }

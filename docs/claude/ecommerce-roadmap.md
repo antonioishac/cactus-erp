@@ -158,4 +158,6 @@ Princípios:
 - **Frete grátis acima de X** (E2, regra própria): `loja.frete_gratis_acima` (V10; campo em `LojaRequest`/`LojaResponse`).
   Subtotal >= limite zera os serviços do provedor (retirada já é grátis); calculado sempre no servidor, antes de cupom.
   Teste em `FreteIntegrationTest`.
-
+- **E4 storefront — compra completa (2026-12-14)**: carrinho, checkout (frete, cupom, forma de pagamento), código de
+  pagamento e acompanhamento em `cactus-loja-web`, via Server Actions e token em cookie httpOnly. Falta: imagens, conta do
+  comprador, tema por loja, domínio por loja, SEO.
