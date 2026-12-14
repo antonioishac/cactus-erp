@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ApiError, vitrine } from "@/lib/api";
+import { vitrine } from "@/lib/api";
 import "./globals.css";
+
+// Preço e estoque vêm da API a cada requisição: nada é pré-renderizado (o build não depende da API no ar).
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   try {
@@ -17,8 +20,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   let nome = "Loja";
   try {
     nome = (await vitrine.loja()).nome;
-  } catch (e) {
-    if (!(e instanceof ApiError)) throw e;
+  } catch {
+    // API fora do ar ou loja inexistente: o cabeçalho usa o nome genérico; a página trata o erro.
   }
   return (
     <html lang="pt-BR">

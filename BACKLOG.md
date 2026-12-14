@@ -1133,7 +1133,7 @@ outros itens deste backlog.
 - [ ] SPED (EFD) com IBS/CBS.
 - [ ] Emissão contra ACBr/SEFAZ reais (mesmo bloqueio de certificado de toda a emissão).
 
-- [ ] **`cactus-loja-web` (storefront Next.js, E4) escrito mas NUNCA instalado/compilado (2026-12-13).** Arquivos criados à
+- [x] **`cactus-loja-web` instalado, compilado e validado ao vivo (2026-12-14, Next 16.5.1, 0 vulnerabilidades).** Falta carrinho/checkout/acompanhamento, imagens de produto, tema por loja e multi-loja por domínio. Histórico: escrito mas NUNCA instalado/compilado (2026-12-13). Arquivos criados à
       mão em `cactus-loja-web/` (home, detalhe de produto, cliente da API pública da vitrine). `create-next-app` e
       `npm install` foram negados pelo classificador do harness; depois de liberar a regra de Bash (ou rodar na mão):
       `npm install && npm run typecheck && npm run build`, corrigir o que quebrar e validar ao vivo. Depois: carrinho,
