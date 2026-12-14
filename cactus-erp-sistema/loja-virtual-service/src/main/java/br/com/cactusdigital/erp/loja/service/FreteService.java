@@ -8,6 +8,7 @@ import br.com.cactusdigital.erp.loja.exception.LojaVirtualErrorCode;
 import br.com.cactusdigital.erp.loja.frete.ProvedorFrete;
 import br.com.cactusdigital.erp.loja.frete.ProvedorFrete.OpcaoFrete;
 import br.com.cactusdigital.erp.loja.repository.CarrinhoRepository;
+import br.com.cactusdigital.erp.loja.repository.LojaRepository;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,12 +31,14 @@ public class FreteService {
     static final BigDecimal PESO_PADRAO_KG = new BigDecimal("0.300");
 
     private final CarrinhoRepository carrinhoRepository;
+    private final LojaRepository lojaRepository;
     private final Map<String, ProvedorFrete> provedores;
     private final String provedorAtivo;
 
-    public FreteService(CarrinhoRepository carrinhoRepository, List<ProvedorFrete> provedores,
+    public FreteService(CarrinhoRepository carrinhoRepository, LojaRepository lojaRepository, List<ProvedorFrete> provedores,
             @Value("${cactus.loja.frete.provedor:SIMULADOR}") String provedorAtivo) {
         this.carrinhoRepository = carrinhoRepository;
+        this.lojaRepository = lojaRepository;
         this.provedores = provedores.stream().collect(Collectors.toMap(ProvedorFrete::nome, Function.identity()));
         this.provedorAtivo = provedorAtivo;
     }
@@ -64,7 +67,12 @@ public class FreteService {
         }
         List<OpcaoFrete> opcoes = new ArrayList<>();
         opcoes.add(new OpcaoFrete(RETIRADA_NA_LOJA, "Retirada na loja", BigDecimal.ZERO.setScale(2), 0));
-        opcoes.addAll(provedor.cotar(cep, peso, valor));
+        BigDecimal limiteGratis = lojaRepository.findById(carrinho.getLojaId())
+                .map(l -> l.getFreteGratisAcima()).orElse(null);
+        boolean gratis = limiteGratis != null && valor.compareTo(limiteGratis) >= 0;
+        for (OpcaoFrete o : provedor.cotar(cep, peso, valor)) {
+            opcoes.add(gratis ? new OpcaoFrete(o.servico(), o.nome() + " (frete grátis)", BigDecimal.ZERO.setScale(2), o.prazoDias()) : o);
+        }
         return opcoes;
     }
 

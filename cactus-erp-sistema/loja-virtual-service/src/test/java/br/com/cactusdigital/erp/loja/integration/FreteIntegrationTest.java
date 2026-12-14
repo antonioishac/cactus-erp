@@ -155,4 +155,28 @@ class FreteIntegrationTest {
         finalizar(token, null, null).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.valorTotal", is(100.0)));
     }
+
+    @Test
+    void freteGratisAcimaDoLimiteZeraOsServicosDoProvedorMasNaoAbaixo() throws Exception {
+        jdbc.update("UPDATE loja SET frete_gratis_acima = 100.00 WHERE id = ?", lojaId);
+
+        String token = carrinhoComDuasUnidades(); // subtotal 100,00 — atinge o limite
+        mvc.perform(get("/api/v1/carrinhos/" + token + "/frete").param("cep", "01310100"))
+                .andExpect(jsonPath("$[1].valor", is(0.0)))
+                .andExpect(jsonPath("$[1].nome", is("Econômico (frete grátis)")))
+                .andExpect(jsonPath("$[2].valor", is(0.0)));
+        finalizar(token, "01310100", "EXPRESSO").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.valorFrete", is(0.0)))
+                .andExpect(jsonPath("$.valorTotal", is(100.0)));
+
+        // 1 unidade = 50,00, abaixo do limite: frete normal (15 + 4 × 0,3 = 16,20).
+        String curto = mvc.perform(post("/api/v1/carrinhos").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"lojaId\":" + lojaId + "}")).andReturn().getResponse().getContentAsString();
+        Matcher m = Pattern.compile("\"token\":\"([^\"]+)\"").matcher(curto);
+        assertThat(m.find()).isTrue();
+        mvc.perform(post("/api/v1/carrinhos/" + m.group(1) + "/itens").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"varianteProdutoLojaId\":" + varianteId + ",\"quantidade\":1}")).andExpect(status().isCreated());
+        mvc.perform(get("/api/v1/carrinhos/" + m.group(1) + "/frete").param("cep", "01310100"))
+                .andExpect(jsonPath("$[1].valor", is(16.2)));
+    }
 }

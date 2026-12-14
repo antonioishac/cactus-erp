@@ -17,5 +17,6 @@ public record LojaResponse(
         PlanoAssinatura planoAssinatura,
         SituacaoAssinatura situacaoAssinatura,
         LocalDate dataInicioAssinatura,
+        java.math.BigDecimal freteGratisAcima,
         Situacao situacao) {
 }

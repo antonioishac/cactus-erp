@@ -155,4 +155,7 @@ Princípios:
   (UNIQUE loja+email) e davam 409; o controller agora repete até 3 vezes. **Falta**: (uso do cupom já volta ao cancelar/expirar) 
   cupom por produto/categoria/primeira compra, frete grátis, promoções automáticas, avaliações,
   carrinho abandonado (e-mail), busca com facetas, SEO.
+- **Frete grátis acima de X** (E2, regra própria): `loja.frete_gratis_acima` (V10; campo em `LojaRequest`/`LojaResponse`).
+  Subtotal >= limite zera os serviços do provedor (retirada já é grátis); calculado sempre no servidor, antes de cupom.
+  Teste em `FreteIntegrationTest`.
 

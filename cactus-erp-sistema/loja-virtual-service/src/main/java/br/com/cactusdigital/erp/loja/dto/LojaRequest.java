@@ -15,5 +15,7 @@ public record LojaRequest(
         @NotBlank @Size(max = 60) @Pattern(regexp = "^[a-z0-9-]+$", message = "deve conter só letras minúsculas, números e hífen") String subdominio,
         @Email @Size(max = 120) String emailContato,
         @Size(max = 20) String telefone,
-        PlanoAssinatura planoAssinatura) {
+        PlanoAssinatura planoAssinatura,
+        /** Subtotal a partir do qual os serviços de frete do provedor saem grátis (opcional). */
+        @jakarta.validation.constraints.DecimalMin("0") java.math.BigDecimal freteGratisAcima) {
 }
