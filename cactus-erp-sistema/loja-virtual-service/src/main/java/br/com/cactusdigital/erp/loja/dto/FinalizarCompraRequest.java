@@ -19,5 +19,7 @@ public record FinalizarCompraRequest(
         @Size(max = 8) String cepEntrega,
         @Size(max = 80) String municipioEntrega,
         @Size(max = 2) String ufEntrega,
-        @NotNull FormaPagamentoLoja formaPagamento) {
+        @NotNull FormaPagamentoLoja formaPagamento,
+        /** Código do serviço de frete escolhido na cotação (opcional; sem ele o pedido fica sem frete). */
+        @Size(max = 30) String servicoFrete) {
 }

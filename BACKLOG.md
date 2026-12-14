@@ -1142,3 +1142,6 @@ outros itens deste backlog.
 - [ ] **E1 (e-commerce) — falta o adaptador real do Mercado Pago, reembolso e expiração de PIX (2026-12-13).** Pagamento com
       gateway simulado e webhook assinado/idempotente já funcionam e estão testados (ver `docs/claude/ecommerce-roadmap.md`,
       seção 6). Pedido cancelado que recebe aprovação tardia só gera log; precisa de reembolso.
+
+- [ ] **E2 (e-commerce) — falta Melhor Envio real, etiqueta/rastreio, dimensões e regras de frete (2026-12-13).** Cotação e
+      cobrança de frete com provedor simulado já funcionam e estão testadas (ver `docs/claude/ecommerce-roadmap.md`, seção 6).

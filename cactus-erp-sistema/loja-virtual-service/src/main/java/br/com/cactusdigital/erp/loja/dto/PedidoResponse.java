@@ -24,6 +24,8 @@ public record PedidoResponse(
         FormaPagamentoLoja formaPagamento,
         BigDecimal valorSubtotal,
         BigDecimal valorFrete,
+        String servicoFrete,
+        Integer prazoFreteDias,
         BigDecimal valorTotal,
         SituacaoPedido situacao,
         Instant dataPagamento,

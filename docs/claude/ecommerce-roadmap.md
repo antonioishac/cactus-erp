@@ -125,3 +125,11 @@ Princípios:
   `PagamentoIntegrationTest` (5 casos, MySQL real); sem o lock, 6 webhooks simultâneos debitavam o estoque 6 vezes
   (provado). **Falta**: adaptador Mercado Pago real (credenciais/sandbox), reembolso, expiração de PIX, pedido
   cancelado com pagamento aprovado depois (hoje só loga "requer reembolso manual"), troca de gateway por loja.
+- **E2 parcial — frete com provedor simulado**: `ProvedorFrete` (porta) + `SimuladorProvedorFrete`;
+  `GET /api/v1/carrinhos/{token}/frete?cep=` (público) devolve Retirada na loja (grátis) + opções do provedor; o
+  checkout (`finalizar-compra`) aceita `servicoFrete` e o servidor RECALCULA o preço (cliente nunca informa valor);
+  `valor_frete`, `servico_frete`, `prazo_frete_dias` no pedido (V7) e `valorTotal = subtotal + frete` (o pagamento
+  cobra o total com frete). Peso assumido 0,300 kg por unidade sem `pesoKg`. `FreteIntegrationTest` (7 casos).
+  **Falta**: Melhor Envio real (token/sandbox), etiqueta e rastreio, dimensões da variante, regras próprias
+  (frete grátis acima de X, tabela por região), seleção de provedor por loja.
+

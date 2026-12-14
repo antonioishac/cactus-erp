@@ -52,6 +52,7 @@ public class CarrinhoService {
     private final PedidoRepository pedidoRepository;
     private final VarianteProdutoLojaService varianteService;
     private final ClienteLojaService clienteLojaService;
+    private final FreteService freteService;
     private final LojaVirtualMapper mapper;
 
     @Transactional
@@ -170,7 +171,15 @@ public class CarrinhoService {
             subtotal = subtotal.add(valorTotalItem);
         }
         pedido.setValorSubtotal(subtotal);
-        pedido.setValorTotal(subtotal);
+        BigDecimal frete = BigDecimal.ZERO;
+        if (request.servicoFrete() != null && !request.servicoFrete().isBlank()) {
+            var opcao = freteService.resolver(carrinho, request.servicoFrete(), request.cepEntrega());
+            frete = opcao.valor();
+            pedido.setValorFrete(frete);
+            pedido.setServicoFrete(opcao.servico());
+            pedido.setPrazoFreteDias(opcao.prazoDias());
+        }
+        pedido.setValorTotal(subtotal.add(frete));
 
         Pedido pedidoSalvo = pedidoRepository.save(pedido);
         carrinho.setSituacao(SituacaoCarrinho.FINALIZADO);

@@ -83,6 +83,12 @@ public class Pedido extends BaseEntity {
     @Column(name = "valor_frete", precision = 18, scale = 6)
     private BigDecimal valorFrete;
 
+    @Column(name = "servico_frete", length = 30)
+    private String servicoFrete;
+
+    @Column(name = "prazo_frete_dias")
+    private Integer prazoFreteDias;
+
     @Builder.Default
     @Column(name = "valor_total", nullable = false, precision = 18, scale = 6)
     private BigDecimal valorTotal = BigDecimal.ZERO;

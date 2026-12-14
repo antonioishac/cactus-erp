@@ -42,12 +42,20 @@ import org.springframework.web.bind.annotation.RestController;
 public class CarrinhoController {
 
     private final CarrinhoService service;
+    private final br.com.cactusdigital.erp.loja.service.FreteService freteService;
 
     @Operation(summary = "Criar carrinho", description = "Devolve um token — guarde-o, é a única forma de operar este carrinho depois")
     @ApiResponse(responseCode = "201", description = "Carrinho criado")
     @PostMapping
     public ResponseEntity<CarrinhoResponse> criar(@Valid @RequestBody CriarCarrinhoRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.criar(request));
+    }
+
+    @Operation(summary = "Cotar frete do carrinho", description = "Retirada na loja (grátis) + opções do provedor para o CEP. O preço é sempre recalculado no checkout")
+    @GetMapping("/{token}/frete")
+    public java.util.List<br.com.cactusdigital.erp.loja.frete.ProvedorFrete.OpcaoFrete> cotarFrete(
+            @PathVariable String token, @org.springframework.web.bind.annotation.RequestParam String cep) {
+        return freteService.cotar(token, cep);
     }
 
     @Operation(summary = "Buscar carrinho pelo token")
