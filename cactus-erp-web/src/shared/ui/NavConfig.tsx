@@ -681,6 +681,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['LOJA_CONSULTAR'],
       },
       {
+        key: 'loja-virtual-cupons',
+        label: 'Cupons',
+        path: '/loja-virtual/cupons',
+        requiredAuthorities: ['LOJA_CONSULTAR'],
+      },
+      {
         key: 'loja-virtual-pedidos',
         label: 'Pedidos',
         path: '/loja-virtual/pedidos',

@@ -1,0 +1,106 @@
+import { useEffect } from 'react'
+import { App, DatePicker, Form, Input, InputNumber, Modal, Select } from 'antd'
+import type { Dayjs } from 'dayjs'
+import { useCriarCupom } from '../queries'
+import { TIPO_CUPOM_LABEL } from '../types'
+import type { CupomRequest, TipoCupom } from '../types'
+
+interface Props {
+  open: boolean
+  lojaId: number
+  onClose: () => void
+}
+
+interface FormValores extends Omit<CupomRequest, 'validoAte' | 'lojaId'> {
+  validoAte?: Dayjs
+}
+
+export default function CupomModal({ open, lojaId, onClose }: Props) {
+  const { message } = App.useApp()
+  const [form] = Form.useForm<FormValores>()
+  const criar = useCriarCupom()
+  const tipo = Form.useWatch('tipo', form) as TipoCupom | undefined
+
+  useEffect(() => {
+    if (open) {
+      form.resetFields()
+      form.setFieldsValue({ tipo: 'PERCENTUAL' })
+    }
+  }, [open, form])
+
+  const handleOk = () => {
+    form.validateFields().then(async (valores) => {
+      try {
+        const request: CupomRequest = {
+          ...valores,
+          codigo: valores.codigo.trim().toUpperCase(),
+          lojaId,
+          validoAte: valores.validoAte?.format('YYYY-MM-DD'),
+        }
+        await criar.mutateAsync(request)
+        message.success('Cupom criado.')
+        onClose()
+      } catch (erro) {
+        message.error(erro instanceof Error ? erro.message : 'Falha ao criar cupom.')
+      }
+    })
+  }
+
+  return (
+    <Modal
+      title="Novo cupom"
+      open={open}
+      onCancel={onClose}
+      onOk={handleOk}
+      okText="Salvar"
+      cancelText="Cancelar"
+      confirmLoading={criar.isPending}
+      destroyOnHidden
+      width={520}
+    >
+      <Form form={form} name="cupomForm" layout="vertical">
+        <Form.Item
+          name="codigo"
+          label="Código"
+          tooltip="Código que o cliente digita no checkout. Será gravado em maiúsculas."
+          rules={[
+            { required: true, whitespace: true, message: 'Informe o código' },
+            { max: 40 },
+            { pattern: /^[A-Za-z0-9_-]+$/, message: 'Só letras, números, hífen e sublinhado' },
+          ]}
+        >
+          <Input style={{ textTransform: 'uppercase' }} />
+        </Form.Item>
+        <Form.Item name="tipo" label="Tipo de desconto" rules={[{ required: true, message: 'Informe o tipo' }]}>
+          <Select options={Object.entries(TIPO_CUPOM_LABEL).map(([value, label]) => ({ value, label }))} />
+        </Form.Item>
+        <Form.Item
+          name="valor"
+          label={tipo === 'VALOR_FIXO' ? 'Valor do desconto (R$)' : 'Percentual de desconto (%)'}
+          rules={[
+            { required: true, message: 'Informe o valor' },
+            {
+              validator: (_, v: number | undefined) =>
+                v !== undefined && v !== null && v <= 0
+                  ? Promise.reject(new Error('O valor deve ser maior que zero'))
+                  : tipo === 'PERCENTUAL' && v !== undefined && v !== null && v > 100
+                    ? Promise.reject(new Error('O percentual não pode passar de 100'))
+                    : Promise.resolve(),
+            },
+          ]}
+        >
+          <InputNumber style={{ width: '100%' }} min={0} precision={2} />
+        </Form.Item>
+        <Form.Item name="valorMinimo" label="Subtotal mínimo do pedido (R$)" tooltip="Opcional. Vazio = sem mínimo.">
+          <InputNumber style={{ width: '100%' }} min={0} precision={2} />
+        </Form.Item>
+        <Form.Item name="validoAte" label="Válido até" tooltip="Opcional. Vazio = sem data de expiração.">
+          <DatePicker style={{ width: '100%' }} format="DD/MM/YYYY" />
+        </Form.Item>
+        <Form.Item name="usosMaximos" label="Limite de usos" tooltip="Opcional. Vazio = ilimitado.">
+          <InputNumber style={{ width: '100%' }} min={1} precision={0} />
+        </Form.Item>
+      </Form>
+    </Modal>
+  )
+}

@@ -692,6 +692,7 @@ export interface components {
             telefone?: string;
             /** @enum {string} */
             planoAssinatura?: "BASICO" | "INTERMEDIARIO" | "PREMIUM";
+            freteGratisAcima?: number;
         };
         LojaResponse: {
             /** Format: int64 */
@@ -710,6 +711,7 @@ export interface components {
             situacaoAssinatura?: "ATIVA" | "INADIMPLENTE" | "CANCELADA";
             /** Format: date */
             dataInicioAssinatura?: string;
+            freteGratisAcima?: number;
             /** @enum {string} */
             situacao?: "ATIVO" | "INATIVO";
         };
@@ -823,6 +825,11 @@ export interface components {
             formaPagamento?: "PIX" | "CARTAO_CREDITO" | "BOLETO";
             valorSubtotal?: number;
             valorFrete?: number;
+            valorDesconto?: number;
+            cupomCodigo?: string;
+            servicoFrete?: string;
+            /** Format: int32 */
+            prazoFreteDias?: number;
             valorTotal?: number;
             /** @enum {string} */
             situacao?: "AGUARDANDO_PAGAMENTO" | "PAGO" | "EM_SEPARACAO" | "ENVIADO" | "ENTREGUE" | "CANCELADO";
@@ -832,6 +839,51 @@ export interface components {
             itens?: components["schemas"]["ItemPedidoResponse"][];
             /** Format: date-time */
             dataCriacao?: string;
+        };
+        CupomRequest: {
+            /** Format: int64 */
+            lojaId: number;
+            codigo: string;
+            /** @enum {string} */
+            tipo: "PERCENTUAL" | "VALOR_FIXO";
+            valor: number;
+            valorMinimo?: number;
+            /** Format: date */
+            validoAte?: string;
+            /** Format: int32 */
+            usosMaximos?: number;
+        };
+        CupomResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            lojaId?: number;
+            codigo?: string;
+            /** @enum {string} */
+            tipo?: "PERCENTUAL" | "VALOR_FIXO";
+            valor?: number;
+            valorMinimo?: number;
+            /** Format: date */
+            validoAte?: string;
+            /** Format: int32 */
+            usosMaximos?: number;
+            /** Format: int32 */
+            usosRealizados?: number;
+            /** @enum {string} */
+            situacao?: "ATIVO" | "INATIVO";
+        };
+        PageResponseCupomResponse: {
+            conteudo?: components["schemas"]["CupomResponse"][];
+            /** Format: int32 */
+            paginaAtual?: number;
+            /** Format: int32 */
+            tamanhoPagina?: number;
+            /** Format: int64 */
+            totalRegistros?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+            primeiraPagina?: boolean;
+            ultimaPagina?: boolean;
         };
         CancelarPedidoRequest: {
             motivo: string;

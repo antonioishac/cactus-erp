@@ -111,6 +111,15 @@ export default function PedidoDetailPage() {
           </Descriptions.Item>
           <Descriptions.Item label="Subtotal">R$ {pedido.valorSubtotal.toFixed(2)}</Descriptions.Item>
           <Descriptions.Item label="Frete">R$ {pedido.valorFrete.toFixed(2)}</Descriptions.Item>
+          <Descriptions.Item label="Serviço de frete">
+            {pedido.servicoFrete
+              ? `${pedido.servicoFrete}${pedido.prazoFreteDias != null ? ` — ${pedido.prazoFreteDias} dia(s)` : ''}`
+              : '—'}
+          </Descriptions.Item>
+          <Descriptions.Item label="Cupom">{pedido.cupomCodigo ?? '—'}</Descriptions.Item>
+          <Descriptions.Item label="Desconto">
+            {pedido.valorDesconto ? `- R$ ${pedido.valorDesconto.toFixed(2)}` : '—'}
+          </Descriptions.Item>
           <Descriptions.Item label="Total" span={2}>
             <strong>R$ {pedido.valorTotal.toFixed(2)}</strong>
           </Descriptions.Item>

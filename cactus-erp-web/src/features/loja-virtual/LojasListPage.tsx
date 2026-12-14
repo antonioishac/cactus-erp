@@ -92,6 +92,12 @@ export default function LojasListPage() {
                 <Tag color={COR_ASSINATURA[v]}>{SITUACAO_ASSINATURA_LABEL[v]}</Tag>
               ),
             },
+            {
+              title: 'Frete grátis acima de',
+              dataIndex: 'freteGratisAcima',
+              align: 'right' as const,
+              render: (v?: number) => (v == null ? '—' : `R$ ${v.toFixed(2)}`),
+            },
             { title: 'Situação', dataIndex: 'situacao', render: (v) => <SituacaoTag situacao={v} /> },
             ...(podeGerenciar
               ? [

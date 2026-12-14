@@ -1,6 +1,7 @@
 import { lojaApi } from '@shared/api/httpClients'
 import { baixarArquivo, type FormatoRelatorio } from '@shared/api/download'
 import type { PageResponse } from '@shared/api/pageResponse'
+import type { Situacao } from '@shared/domain/situacao'
 import type {
   AtributoCategoriaOpcaoRequest,
   AtributoCategoriaOpcaoResponse,
@@ -9,6 +10,8 @@ import type {
   CancelarPedidoRequest,
   CategoriaLojaRequest,
   CategoriaLojaResponse,
+  CupomRequest,
+  CupomResponse,
   LojaRequest,
   LojaResponse,
   PedidoResponse,
@@ -240,4 +243,21 @@ export async function exportarPedidosLojaPeriodo(
     lojaId,
     situacao,
   })
+}
+
+// --- Cupom ---
+
+export async function listarCupons(lojaId: number | undefined, pagina: number, tamanho = 10): Promise<PageResponse<CupomResponse>> {
+  const { data } = await lojaApi.get<PageResponse<CupomResponse>>(`${BASE}/cupons`, { params: { lojaId, page: pagina, size: tamanho } })
+  return data
+}
+
+export async function criarCupom(request: CupomRequest): Promise<CupomResponse> {
+  const { data } = await lojaApi.post<CupomResponse>(`${BASE}/cupons`, request)
+  return data
+}
+
+export async function alterarSituacaoCupom(id: number, situacao: Situacao): Promise<CupomResponse> {
+  const { data } = await lojaApi.patch<CupomResponse>(`${BASE}/cupons/${id}/situacao`, null, { params: { situacao } })
+  return data
 }

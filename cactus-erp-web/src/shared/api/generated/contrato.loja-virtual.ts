@@ -16,6 +16,8 @@ export const loja_virtual_AtributoCategoriaResponse: CamposExistem<loja_virtual.
 export const loja_virtual_CancelarPedidoRequest: Aceito<loja_virtual.CancelarPedidoRequest, S['CancelarPedidoRequest']> = true
 export const loja_virtual_CategoriaLojaRequest: Aceito<loja_virtual.CategoriaLojaRequest, S['CategoriaLojaRequest']> = true
 export const loja_virtual_CategoriaLojaResponse: CamposExistem<loja_virtual.CategoriaLojaResponse, S['CategoriaLojaResponse']> = true
+export const loja_virtual_CupomRequest: Aceito<loja_virtual.CupomRequest, S['CupomRequest']> = true
+export const loja_virtual_CupomResponse: CamposExistem<loja_virtual.CupomResponse, S['CupomResponse']> = true
 export const loja_virtual_ItemPedidoResponse: CamposExistem<loja_virtual.ItemPedidoResponse, S['ItemPedidoResponse']> = true
 export const loja_virtual_LojaRequest: Aceito<loja_virtual.LojaRequest, S['LojaRequest']> = true
 export const loja_virtual_LojaResponse: CamposExistem<loja_virtual.LojaResponse, S['LojaResponse']> = true

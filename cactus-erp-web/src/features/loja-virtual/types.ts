@@ -53,6 +53,7 @@ export interface LojaRequest {
   emailContato?: string
   telefone?: string
   planoAssinatura?: PlanoAssinatura
+  freteGratisAcima?: number
 }
 
 export interface LojaResponse {
@@ -67,6 +68,7 @@ export interface LojaResponse {
   planoAssinatura: PlanoAssinatura
   situacaoAssinatura: SituacaoAssinatura
   dataInicioAssinatura?: string
+  freteGratisAcima?: number
   situacao: Situacao
 }
 
@@ -218,6 +220,10 @@ export interface PedidoResponse {
   formaPagamento: FormaPagamentoLoja
   valorSubtotal: number
   valorFrete: number
+  valorDesconto?: number
+  cupomCodigo?: string
+  servicoFrete?: string
+  prazoFreteDias?: number
   valorTotal: number
   situacao: SituacaoPedido
   dataPagamento?: string
@@ -232,4 +238,36 @@ export interface CancelarPedidoRequest {
 
 export interface PedidosFiltro {
   lojaId?: number
+}
+
+// --- Cupom ---
+
+export type TipoCupom = 'PERCENTUAL' | 'VALOR_FIXO'
+export const TIPO_CUPOM_LABEL: Record<TipoCupom, string> = {
+  PERCENTUAL: 'Percentual (%)',
+  VALOR_FIXO: 'Valor fixo (R$)',
+}
+
+export interface CupomRequest {
+  lojaId: number
+  codigo: string
+  tipo: TipoCupom
+  valor: number
+  valorMinimo?: number
+  /** yyyy-MM-dd */
+  validoAte?: string
+  usosMaximos?: number
+}
+
+export interface CupomResponse {
+  id: number
+  lojaId: number
+  codigo: string
+  tipo: TipoCupom
+  valor: number
+  valorMinimo?: number
+  validoAte?: string
+  usosMaximos?: number
+  usosRealizados: number
+  situacao: Situacao
 }

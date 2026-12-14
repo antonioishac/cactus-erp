@@ -87,6 +87,13 @@ export default function LojaModal({ open, valorInicial, onClose }: Props) {
         <Form.Item name="planoAssinatura" label="Plano de assinatura">
           <Select options={Object.entries(PLANO_ASSINATURA_LABEL).map(([value, label]) => ({ value, label }))} />
         </Form.Item>
+        <Form.Item
+          name="freteGratisAcima"
+          label="Frete grátis acima de (R$)"
+          tooltip="Subtotal a partir do qual o frete é grátis. Deixe vazio para não oferecer frete grátis."
+        >
+          <InputNumber style={{ width: '100%' }} min={0} step={10} precision={2} />
+        </Form.Item>
       </Form>
     </Modal>
   )

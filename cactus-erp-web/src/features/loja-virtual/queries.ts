@@ -1,5 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { Situacao } from '@shared/domain/situacao'
 import {
+  alterarSituacaoCupom,
+  criarCupom,
+  listarCupons,
   adicionarOpcaoAtributo,
   atualizarAtributo,
   atualizarCategoria,
@@ -40,6 +44,7 @@ import type {
   AtributoCategoriaRequest,
   CancelarPedidoRequest,
   CategoriaLojaRequest,
+  CupomRequest,
   LojaRequest,
   PedidosFiltro,
   ProdutoLojaRequest,
@@ -52,6 +57,7 @@ const QUERY_KEY_CATEGORIAS = ['categorias-loja'] as const
 const QUERY_KEY_ATRIBUTOS = ['atributos-categoria'] as const
 const QUERY_KEY_PRODUTOS = ['produtos-loja'] as const
 const queryKeyProduto = (id: number) => ['produtos-loja', id] as const
+const QUERY_KEY_CUPONS = ['cupons-loja'] as const
 const QUERY_KEY_PEDIDOS = ['pedidos-loja'] as const
 const queryKeyPedido = (id: number) => ['pedidos-loja', id] as const
 
@@ -363,5 +369,31 @@ export function useCancelarPedido(id: number) {
       queryClient.setQueryData(queryKeyPedido(id), atualizado)
       queryClient.invalidateQueries({ queryKey: QUERY_KEY_PEDIDOS })
     },
+  })
+}
+
+// --- Cupom ---
+
+export function useCupons(lojaId: number | undefined, pagina: number, tamanho = 10) {
+  return useQuery({
+    queryKey: [...QUERY_KEY_CUPONS, lojaId, pagina, tamanho],
+    queryFn: () => listarCupons(lojaId, pagina, tamanho),
+    placeholderData: (dadosAnteriores) => dadosAnteriores,
+  })
+}
+
+export function useCriarCupom() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (request: CupomRequest) => criarCupom(request),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY_CUPONS }),
+  })
+}
+
+export function useAlterarSituacaoCupom() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, situacao }: { id: number; situacao: Situacao }) => alterarSituacaoCupom(id, situacao),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY_CUPONS }),
   })
 }
