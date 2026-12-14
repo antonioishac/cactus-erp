@@ -77,15 +77,10 @@ class ClienteServiceImpl implements ClienteService {
     public ClienteResponse criar(ClienteRequest request) {
         validarDocumento(request);
 
-        Pessoa pessoa = Pessoa.builder()
-                .nome(request.nome())
-                .tipoPessoa(request.tipoPessoa())
-                .email(request.email())
-                .situacao(Situacao.ATIVO)
-                .build();
-        pessoaAssembler.aplicarEspecializacao(pessoa, request.tipoPessoa(), request.cpf(), request.rg(), request.dataNascimento(),
-                request.cnpj(), request.nomeFantasia(), request.inscricaoEstadual(), request.inscricaoMunicipal());
-        pessoaAssembler.substituirListas(pessoa, request.enderecos(), request.contatos(), request.telefones());
+        Pessoa pessoa = pessoaAssembler.paraNovoPapel(request.nome(), request.tipoPessoa(), request.email(),
+                request.cpf(), request.rg(), request.dataNascimento(), request.cnpj(), request.nomeFantasia(),
+                request.inscricaoEstadual(), request.inscricaoMunicipal(), request.enderecos(), request.contatos(),
+                request.telefones());
 
         Cliente cliente = Cliente.builder()
                 .pessoa(pessoa)

@@ -108,6 +108,10 @@ export interface EmpresaConfiguracaoFiscalRequest {
   proximoNumeroNfce?: number
   serieNfse?: string
   proximoNumeroNfse?: number
+  serieCte?: string
+  proximoNumeroCte?: number
+  serieMdfe?: string
+  proximoNumeroMdfe?: number
   csc?: string
   cscIdToken?: string
 }

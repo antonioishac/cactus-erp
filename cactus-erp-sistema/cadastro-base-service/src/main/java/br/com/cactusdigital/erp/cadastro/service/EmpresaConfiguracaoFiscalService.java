@@ -42,14 +42,42 @@ public class EmpresaConfiguracaoFiscalService {
 
     @Transactional
     public EmpresaConfiguracaoFiscalResponse salvar(Long empresaId, EmpresaConfiguracaoFiscalRequest request) {
-        EmpresaConfiguracaoFiscal entidade = repository.findByEmpresaId(empresaId).orElseGet(() -> {
+        // com trava: uma reserva de número em paralelo não é desfeita por este salvamento
+        EmpresaConfiguracaoFiscal entidade = repository.buscarParaReservarNumero(empresaId).orElseGet(() -> {
             Empresa empresa = empresaRepository.findById(empresaId)
                     .orElseThrow(() -> NotFoundException.of("Empresa", empresaId));
             return EmpresaConfiguracaoFiscal.builder().empresa(empresa).build();
         });
 
-        mapper.atualizar(request, entidade);
+        atualizarMantendoNumeracao(request, entidade);
         return mapper.toResponse(repository.save(entidade));
+    }
+
+    /** Série ou próximo número não informados continuam como estão: salvar a tela não zera nem volta a numeração. */
+    private void atualizarMantendoNumeracao(EmpresaConfiguracaoFiscalRequest request, EmpresaConfiguracaoFiscal entidade) {
+        String serieNfe = entidade.getSerieNfe();
+        String serieNfce = entidade.getSerieNfce();
+        String serieNfse = entidade.getSerieNfse();
+        String serieCte = entidade.getSerieCte();
+        String serieMdfe = entidade.getSerieMdfe();
+        Long numeroNfe = entidade.getProximoNumeroNfe();
+        Long numeroNfce = entidade.getProximoNumeroNfce();
+        Long numeroNfse = entidade.getProximoNumeroNfse();
+        Long numeroCte = entidade.getProximoNumeroCte();
+        Long numeroMdfe = entidade.getProximoNumeroMdfe();
+
+        mapper.atualizar(request, entidade);
+
+        if (request.serieNfe() == null) entidade.setSerieNfe(serieNfe);
+        if (request.serieNfce() == null) entidade.setSerieNfce(serieNfce);
+        if (request.serieNfse() == null) entidade.setSerieNfse(serieNfse);
+        if (request.serieCte() == null) entidade.setSerieCte(serieCte);
+        if (request.serieMdfe() == null) entidade.setSerieMdfe(serieMdfe);
+        if (request.proximoNumeroNfe() == null) entidade.setProximoNumeroNfe(numeroNfe);
+        if (request.proximoNumeroNfce() == null) entidade.setProximoNumeroNfce(numeroNfce);
+        if (request.proximoNumeroNfse() == null) entidade.setProximoNumeroNfse(numeroNfse);
+        if (request.proximoNumeroCte() == null) entidade.setProximoNumeroCte(numeroCte);
+        if (request.proximoNumeroMdfe() == null) entidade.setProximoNumeroMdfe(numeroMdfe);
     }
 
     /**
@@ -60,7 +88,7 @@ public class EmpresaConfiguracaoFiscalService {
      */
     @Transactional
     public EmpresaConfiguracaoFiscalResponse reservarProximoNumeroNfe(Long empresaId) {
-        EmpresaConfiguracaoFiscal entidade = repository.findByEmpresaId(empresaId)
+        EmpresaConfiguracaoFiscal entidade = repository.buscarParaReservarNumero(empresaId)
                 .orElseThrow(() -> NotFoundException.of("Configuração fiscal da empresa", empresaId));
         if (entidade.getSerieNfe() == null || entidade.getProximoNumeroNfe() == null) {
             throw new BusinessException(CadastroErrorCode.CONFIGURACAO_FISCAL_INCOMPLETA);
@@ -85,7 +113,7 @@ public class EmpresaConfiguracaoFiscalService {
      */
     @Transactional
     public EmpresaConfiguracaoFiscalResponse reservarProximoNumeroCte(Long empresaId) {
-        EmpresaConfiguracaoFiscal entidade = repository.findByEmpresaId(empresaId)
+        EmpresaConfiguracaoFiscal entidade = repository.buscarParaReservarNumero(empresaId)
                 .orElseThrow(() -> NotFoundException.of("Configuração fiscal da empresa", empresaId));
         if (entidade.getSerieCte() == null || entidade.getProximoNumeroCte() == null) {
             throw new BusinessException(CadastroErrorCode.CONFIGURACAO_FISCAL_INCOMPLETA);
@@ -109,7 +137,7 @@ public class EmpresaConfiguracaoFiscalService {
      */
     @Transactional
     public EmpresaConfiguracaoFiscalResponse reservarProximoNumeroNfce(Long empresaId) {
-        EmpresaConfiguracaoFiscal entidade = repository.findByEmpresaId(empresaId)
+        EmpresaConfiguracaoFiscal entidade = repository.buscarParaReservarNumero(empresaId)
                 .orElseThrow(() -> NotFoundException.of("Configuração fiscal da empresa", empresaId));
         if (entidade.getSerieNfce() == null || entidade.getProximoNumeroNfce() == null) {
             throw new BusinessException(CadastroErrorCode.CONFIGURACAO_FISCAL_INCOMPLETA);
@@ -133,7 +161,7 @@ public class EmpresaConfiguracaoFiscalService {
      */
     @Transactional
     public EmpresaConfiguracaoFiscalResponse reservarProximoNumeroMdfe(Long empresaId) {
-        EmpresaConfiguracaoFiscal entidade = repository.findByEmpresaId(empresaId)
+        EmpresaConfiguracaoFiscal entidade = repository.buscarParaReservarNumero(empresaId)
                 .orElseThrow(() -> NotFoundException.of("Configuração fiscal da empresa", empresaId));
         if (entidade.getSerieMdfe() == null || entidade.getProximoNumeroMdfe() == null) {
             throw new BusinessException(CadastroErrorCode.CONFIGURACAO_FISCAL_INCOMPLETA);

@@ -1102,6 +1102,13 @@ outros itens deste backlog.
 - Regra: valor exibido usa `moeda()`, nunca `toFixed(2)`.
 - [x] Mensagens de erro do backend com valores (fiado, pagamentos do PDV) no formato brasileiro (`common.text.Moeda`).
 
+## Cadastro base: numeração fiscal e pessoa com vários papéis (feito em 2026-12-14)
+
+- [x] Reservas simultâneas repetiam o número de NF-e/NFC-e/CT-e/MDF-e (contador agora travado).
+- [x] Salvar a Configuração Fiscal apagava série/número de CT-e e MDF-e e podia voltar o contador (ausente = mantém; a tela só envia o número alterado e ganhou os campos de CT-e/MDF-e).
+- [x] Quem já era cliente não podia ser fornecedor/colaborador/transportadora (CPF/CNPJ repetido): a pessoa é reaproveitada.
+- [ ] NFS-e não tem reserva atômica de RPS (o número é digitado na geração); avaliar.
+
 ## Operacional / ambiente
 
 - [x] **(RESOLVIDO: cada serviço lê `CACTUS_<SERVICO>_DB_PASSWORD`, default `_local`; ver memória do projeto)** Variável de ambiente GLOBAL `DB_PASSWORD` derruba todo serviço do

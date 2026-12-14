@@ -1,5 +1,9 @@
 package br.com.cactusdigital.erp.cadastro.service;
 
+import java.util.Locale;
+import br.com.cactusdigital.erp.common.domain.Situacao;
+import br.com.cactusdigital.erp.cadastro.repository.PessoaRepository;
+import lombok.RequiredArgsConstructor;
 import br.com.cactusdigital.erp.cadastro.dto.ContatoDTO;
 import br.com.cactusdigital.erp.cadastro.dto.EnderecoDTO;
 import br.com.cactusdigital.erp.cadastro.dto.TelefoneDTO;
@@ -21,7 +25,92 @@ import org.springframework.stereotype.Component;
  * e futuramente {@code FornecedorService}), em vez de duplicar essa lógica em cada um.
  */
 @Component
+@RequiredArgsConstructor
 public class PessoaAssembler {
+
+    private final PessoaRepository repository;
+
+    /**
+     * Pessoa para um papel novo (cliente, fornecedor, colaborador ou transportadora). Se o CPF/CNPJ já existe, é a
+     * mesma pessoa: o nome passa a ser o informado, campos em branco não apagam nada e só entram os endereços,
+     * contatos e telefones que ainda não havia. Papel repetido continua barrado pela chave única.
+     */
+    public Pessoa paraNovoPapel(
+            String nome, TipoPessoa tipoPessoa, String email,
+            String cpf, String rg, LocalDate dataNascimento,
+            String cnpj, String nomeFantasia, String inscricaoEstadual, String inscricaoMunicipal,
+            List<EnderecoDTO> enderecos, List<ContatoDTO> contatos, List<TelefoneDTO> telefones) {
+        String documento = tipoPessoa == TipoPessoa.FISICA ? cpf : cnpj;
+        Pessoa existente = documento == null || documento.isBlank() ? null
+                : (tipoPessoa == TipoPessoa.FISICA ? repository.buscarPorCpf(documento) : repository.buscarPorCnpj(documento))
+                        .orElse(null);
+        Pessoa pessoa = existente != null ? existente
+                : Pessoa.builder().tipoPessoa(tipoPessoa).situacao(Situacao.ATIVO).build();
+        pessoa.setNome(nome);
+        pessoa.setEmail(preferir(email, pessoa.getEmail()));
+
+        PessoaFisica fisica = pessoa.getPessoaFisica();
+        PessoaJuridica juridica = pessoa.getPessoaJuridica();
+        aplicarEspecializacao(pessoa, tipoPessoa, cpf,
+                fisica == null ? rg : preferir(rg, fisica.getRg()),
+                fisica == null || dataNascimento != null ? dataNascimento : fisica.getDataNascimento(),
+                cnpj,
+                juridica == null ? nomeFantasia : preferir(nomeFantasia, juridica.getNomeFantasia()),
+                juridica == null ? inscricaoEstadual : preferir(inscricaoEstadual, juridica.getInscricaoEstadual()),
+                juridica == null ? inscricaoMunicipal : preferir(inscricaoMunicipal, juridica.getInscricaoMunicipal()));
+
+        if (existente == null) {
+            substituirListas(pessoa, enderecos, contatos, telefones);
+        } else {
+            acrescentarListas(pessoa, enderecos, contatos, telefones);
+        }
+        return pessoa;
+    }
+
+    private void acrescentarListas(Pessoa pessoa, List<EnderecoDTO> enderecos, List<ContatoDTO> contatos,
+            List<TelefoneDTO> telefones) {
+        Pessoa informado = Pessoa.builder().build();
+        substituirListas(informado, enderecos, contatos, telefones);
+
+        boolean temEndereco = pessoa.getEnderecos().stream().anyMatch(Endereco::isPrincipal);
+        for (Endereco novo : informado.getEnderecos()) {
+            if (pessoa.getEnderecos().stream().noneMatch(e -> chave(e).equals(chave(novo)))) {
+                novo.setPessoa(pessoa);
+                novo.setPrincipal(novo.isPrincipal() && !temEndereco);
+                pessoa.getEnderecos().add(novo);
+            }
+        }
+        boolean temContato = pessoa.getContatos().stream().anyMatch(Contato::isPrincipal);
+        for (Contato novo : informado.getContatos()) {
+            if (pessoa.getContatos().stream()
+                    .noneMatch(c -> c.getTipoContato() == novo.getTipoContato() && texto(c.getValor()).equals(texto(novo.getValor())))) {
+                novo.setPessoa(pessoa);
+                novo.setPrincipal(novo.isPrincipal() && !temContato);
+                pessoa.getContatos().add(novo);
+            }
+        }
+        boolean temTelefone = pessoa.getTelefones().stream().anyMatch(Telefone::isPrincipal);
+        for (Telefone novo : informado.getTelefones()) {
+            if (pessoa.getTelefones().stream()
+                    .noneMatch(t -> t.getTipoTelefone() == novo.getTipoTelefone() && texto(t.getNumero()).equals(texto(novo.getNumero())))) {
+                novo.setPessoa(pessoa);
+                novo.setPrincipal(novo.isPrincipal() && !temTelefone);
+                pessoa.getTelefones().add(novo);
+            }
+        }
+    }
+
+    private static String chave(Endereco e) {
+        return String.join("|", texto(e.getCep()), texto(e.getLogradouro()), texto(e.getNumero()), texto(e.getComplemento()));
+    }
+
+    private static String texto(String valor) {
+        return valor == null ? "" : valor.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static String preferir(String novo, String atual) {
+        return novo == null || novo.isBlank() ? atual : novo;
+    }
 
     public void aplicarEspecializacao(
             Pessoa pessoa, TipoPessoa tipoPessoa,

@@ -53,6 +53,11 @@ export default function ConfiguracaoFiscalTab({ empresaId }: ConfiguracaoFiscalT
 
   async function handleSalvar() {
     const valores = await form.validateFields()
+    // O próximo número anda sozinho a cada emissão: só vai se o usuário o alterou, senão o valor da tela o voltaria.
+    const numeracao = ['proximoNumeroNfe', 'proximoNumeroNfce', 'proximoNumeroNfse', 'proximoNumeroCte', 'proximoNumeroMdfe'] as const
+    for (const campo of numeracao) {
+      if (!form.isFieldTouched(campo)) delete valores[campo]
+    }
     const request: EmpresaConfiguracaoFiscalRequest = {
       ...valores,
       certificadoValidade: valores.certificadoValidade
@@ -62,6 +67,7 @@ export default function ConfiguracaoFiscalTab({ empresaId }: ConfiguracaoFiscalT
     }
     try {
       await salvar.mutateAsync(request)
+      form.resetFields()
       message.success('Configuração fiscal salva.')
     } catch (erro) {
       const mensagem = erro instanceof Error ? erro.message : 'Falha ao salvar configuração fiscal.'
@@ -145,6 +151,29 @@ export default function ConfiguracaoFiscalTab({ empresaId }: ConfiguracaoFiscalT
         </Col>
         <Col span={4}>
           <Form.Item name="proximoNumeroNfse" label="Próximo número NFSe">
+            <InputNumber<number> style={{ width: '100%' }} min={1} />
+          </Form.Item>
+        </Col>
+      </Row>
+
+      <Row gutter={12}>
+        <Col span={4}>
+          <Form.Item name="serieCte" label="Série CTe">
+            <Input maxLength={3} />
+          </Form.Item>
+        </Col>
+        <Col span={4}>
+          <Form.Item name="proximoNumeroCte" label="Próximo número CTe">
+            <InputNumber<number> style={{ width: '100%' }} min={1} />
+          </Form.Item>
+        </Col>
+        <Col span={4}>
+          <Form.Item name="serieMdfe" label="Série MDFe">
+            <Input maxLength={3} />
+          </Form.Item>
+        </Col>
+        <Col span={4}>
+          <Form.Item name="proximoNumeroMdfe" label="Próximo número MDFe">
             <InputNumber<number> style={{ width: '100%' }} min={1} />
           </Form.Item>
         </Col>
