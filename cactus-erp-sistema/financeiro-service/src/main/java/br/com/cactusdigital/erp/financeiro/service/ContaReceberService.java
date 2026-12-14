@@ -175,6 +175,28 @@ public class ContaReceberService {
                 .toList();
     }
 
+    /** Título de um pedido pago na loja virtual. Idempotente: a loja reenvia quando não recebe a resposta. */
+    @Transactional
+    public ContaReceberResponse gerarDePedidoLoja(br.com.cactusdigital.erp.financeiro.dto.GerarContaReceberPedidoLojaRequest request) {
+        List<ContaReceber> existentes = repository.findByOrigemTipoAndOrigemId(OrigemContaReceber.PEDIDO_LOJA, request.pedidoId());
+        if (!existentes.isEmpty()) {
+            return mapComJurosMulta(existentes.getFirst());
+        }
+        ContaReceber conta = ContaReceber.builder()
+                .empresaId(request.empresaId())
+                .clienteId(request.clienteId())
+                .origemTipo(OrigemContaReceber.PEDIDO_LOJA)
+                .origemId(request.pedidoId())
+                .numeroDocumento("Pedido loja #" + request.pedidoId())
+                .descricao("Pedido #" + request.pedidoId() + " da loja virtual")
+                .dataEmissao(request.dataEmissao())
+                .dataVencimento(request.dataVencimento())
+                .valorOriginal(request.valor())
+                .valorSaldo(request.valor())
+                .build();
+        return mapComJurosMulta(repository.save(conta));
+    }
+
     /** Fecha a lacuna de títulos nascidos de integração (VENDA), que não tem como informar
      * natureza/tipo de documento no momento da geração automática. Nunca mexe em
      * valor/vencimento/situação. */
@@ -319,7 +341,17 @@ public class ContaReceberService {
      */
     @Transactional
     public int cancelarPorVenda(Long vendaId) {
-        List<ContaReceber> contas = repository.findByOrigemTipoAndOrigemId(OrigemContaReceber.VENDA, vendaId);
+        return cancelarEstrito(OrigemContaReceber.VENDA, vendaId, "Venda #" + vendaId + " cancelada no vendas-service");
+    }
+
+    /** Mesma regra estrita para o pedido da loja virtual cancelado ou devolvido. */
+    @Transactional
+    public int cancelarPorPedidoLoja(Long pedidoId) {
+        return cancelarEstrito(OrigemContaReceber.PEDIDO_LOJA, pedidoId, "Pedido #" + pedidoId + " cancelado ou devolvido na loja virtual");
+    }
+
+    private int cancelarEstrito(OrigemContaReceber origem, Long origemId, String motivo) {
+        List<ContaReceber> contas = repository.findByOrigemTipoAndOrigemId(origem, origemId);
         for (ContaReceber conta : contas) {
             if (conta.getSituacao() == SituacaoTitulo.RENEGOCIADA
                     || conta.getBaixas().stream().anyMatch(b -> !b.isEstornado())) {
@@ -330,7 +362,7 @@ public class ContaReceberService {
         for (ContaReceber conta : contas) {
             if (conta.getSituacao() != SituacaoTitulo.CANCELADA) {
                 conta.setSituacao(SituacaoTitulo.CANCELADA);
-                conta.setMotivoEncerramento("Venda #" + vendaId + " cancelada no vendas-service");
+                conta.setMotivoEncerramento(motivo);
                 canceladas++;
             }
         }

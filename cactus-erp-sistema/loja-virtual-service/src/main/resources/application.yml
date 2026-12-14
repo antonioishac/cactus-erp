@@ -60,7 +60,9 @@ cactus:
     cadastro-base-service:
       base-url: ${CACTUS_CADASTRO_BASE_URL:http://localhost:8081}
     controle-estoque-service:
-      base-url: ${CACTUS_ESTOQUE_URL:http://localhost:8083}
+      base-url: ${CACTUS_ESTOQUE_BASE_URL:http://localhost:8083}
+    financeiro-service:
+      base-url: ${CACTUS_FINANCEIRO_BASE_URL:http://localhost:8093}
   loja:
     erp:
       sincronizacao-cron: ${CACTUS_LOJA_ERP_CRON:0 */5 * * * *}

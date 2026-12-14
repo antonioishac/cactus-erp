@@ -57,6 +57,7 @@ class ModoCanalIntegrationTest {
     @BeforeEach
     void cenario() {
         jdbc.update("DELETE FROM integracao_estoque");
+        jdbc.update("DELETE FROM integracao_financeira");
         jdbc.update("UPDATE loja SET deposito_erp_id = NULL");
         String sub = "c" + System.nanoTime();
         jdbc.update("INSERT INTO loja (nome, subdominio, empresa_id, data_criacao, data_atualizacao) VALUES ('L', ?, 1, NOW(6), NOW(6))", sub);
@@ -159,6 +160,24 @@ class ModoCanalIntegrationTest {
 
         assertThat(integracao("SAIDA")).isNull();
         assertThat(integracao("ENTRADA")).isNull();
+    }
+
+    @Test
+    void vendaPagaGeraTituloECancelamentoODesfaz() {
+        when(erp.cliente(55L)).thenReturn(Optional.of(new ErpClient.Cliente(55L)));
+        canal.vincularCliente(loja, 55L);
+        pedidoService.confirmarPagamento(pedido);
+        assertThat(canal.sincronizar(loja).lancamentosPendentes()).isZero();
+        verify(erp).lancarTitulo(org.mockito.ArgumentMatchers.eq(pedido), org.mockito.ArgumentMatchers.eq(1L),
+                org.mockito.ArgumentMatchers.eq(55L), any(), any(), any());
+
+        pedidoService.cancelar(pedido, new CancelarPedidoRequest("desistiu"));
+        doThrow(HttpClientErrorException.create(HttpStatus.CONFLICT, "título com baixa", null, null, null))
+                .when(erp).cancelarTitulo(pedido);
+        var situacao = canal.sincronizar(loja);
+
+        assertThat(situacao.pendencias()).singleElement()
+                .satisfies(p -> assertThat(p.tipo()).isEqualTo("CANCELAMENTO_TITULO"));
     }
 
     @Test

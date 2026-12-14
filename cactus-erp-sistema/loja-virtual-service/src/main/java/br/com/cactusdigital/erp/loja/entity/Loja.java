@@ -93,6 +93,10 @@ public class Loja extends BaseEntity {
     @Column(name = "deposito_erp_id")
     private Long depositoErpId;
 
+    /** Modo canal: cliente do ERP que recebe os títulos das vendas online; nulo = não gera título. */
+    @Column(name = "cliente_erp_id")
+    private Long clienteErpId;
+
     @Column(name = "cor_primaria", length = 7)
     private String corPrimaria;
 

@@ -1,10 +1,19 @@
+import { useState } from 'react'
 import { Alert, App, Button, Flex, Modal, Select, Table, Typography } from 'antd'
 import { useAuth } from '@features/auth/useAuth'
 import { useDepositosAtivos } from '@features/estoque/queries'
-import { useSincronizarErp, useSituacaoErp, useVincularDepositoErp } from '../queries'
+import { useBuscaClientesParaSelecao, useClienteResumo } from '@features/financeiro/queries'
+import { useSincronizarErp, useSituacaoErp, useVincularClienteErp, useVincularDepositoErp } from '../queries'
 import type { LojaResponse, SituacaoErpResponse } from '../types'
 
 const { Paragraph, Text } = Typography
+
+const LANCAMENTO: Record<string, string> = {
+  SAIDA: 'Saída de estoque',
+  ENTRADA: 'Estorno de estoque',
+  TITULO: 'Conta a receber',
+  CANCELAMENTO_TITULO: 'Cancelar título',
+}
 
 interface Props {
   loja: LojaResponse
@@ -19,6 +28,15 @@ export default function ModoCanalModal({ loja, onClose }: Props) {
   const { data: depositos } = useDepositosAtivos(ehStaff ? loja.empresaId : undefined)
   const vincular = useVincularDepositoErp(loja.id)
   const sincronizar = useSincronizarErp(loja.id)
+  const vincularCliente = useVincularClienteErp(loja.id)
+  const [termoCliente, setTermoCliente] = useState<string | undefined>(undefined)
+  const { data: clientes } = useBuscaClientesParaSelecao(termoCliente)
+  const { data: clienteAtual } = useClienteResumo(ehStaff ? situacao?.clienteErpId : undefined)
+
+  const opcoesCliente = clientes?.map((c) => ({ value: c.id, label: c.nome })) ?? []
+  if (clienteAtual && !opcoesCliente.some((o) => o.value === clienteAtual.id)) {
+    opcoesCliente.unshift({ value: clienteAtual.id, label: clienteAtual.nome })
+  }
 
   async function executar(acao: () => Promise<unknown>, sucesso: string) {
     try {
@@ -32,7 +50,8 @@ export default function ModoCanalModal({ loja, onClose }: Props) {
   return (
     <Modal title={`Integração com o ERP — ${loja.nome}`} open onCancel={onClose} footer={null} width={720}>
       <Paragraph type="secondary">
-        Com um depósito definido, preço e estoque das variantes vinculadas vêm do ERP e cada venda paga dá baixa nele.
+        Com um depósito definido, preço e estoque das variantes vinculadas vêm do ERP e cada venda paga dá baixa nele. Com um
+        cliente definido, cada venda paga gera uma conta a receber em nome dele.
       </Paragraph>
 
       {ehStaff &&
@@ -50,6 +69,21 @@ export default function ModoCanalModal({ loja, onClose }: Props) {
           <Alert type="info" showIcon style={{ marginBottom: 16 }} title="Defina a empresa da loja antes de escolher o depósito." />
         ))}
 
+      {ehStaff && loja.empresaId && (
+        <Select
+          allowClear
+          showSearch
+          filterOption={false}
+          style={{ width: '100%', marginBottom: 16 }}
+          placeholder="Cliente das vendas online (ex.: Consumidor da loja virtual) — sem título se vazio"
+          value={situacao?.clienteErpId}
+          loading={vincularCliente.isPending}
+          onSearch={setTermoCliente}
+          onChange={(v) => executar(() => vincularCliente.mutateAsync(v), 'Integração atualizada.')}
+          options={opcoesCliente}
+        />
+      )}
+
       <Flex justify="space-between" align="center" style={{ marginBottom: 8 }}>
         <Text>
           {situacao?.variantesVinculadas ?? 0} variante(s) vinculada(s) · {situacao?.lancamentosPendentes ?? 0} lançamento(s)
@@ -57,7 +91,7 @@ export default function ModoCanalModal({ loja, onClose }: Props) {
         </Text>
         <Button
           type="primary"
-          disabled={!situacao?.depositoErpId}
+          disabled={!situacao?.depositoErpId && !situacao?.clienteErpId}
           loading={sincronizar.isPending}
           onClick={() => executar(() => sincronizar.mutateAsync(), 'Sincronização concluída.')}
         >
@@ -73,8 +107,8 @@ export default function ModoCanalModal({ loja, onClose }: Props) {
         locale={{ emptyText: 'Nada pendente no ERP' }}
         columns={[
           { title: 'Pedido', dataIndex: 'pedidoId', render: (v: number) => `#${v}` },
-          { title: 'Lançamento', dataIndex: 'tipo', render: (v) => (v === 'SAIDA' ? 'Saída' : 'Estorno') },
-          { title: 'Qtde', dataIndex: 'quantidade', align: 'right' },
+          { title: 'Lançamento', dataIndex: 'tipo', render: (v: string) => LANCAMENTO[v] ?? v },
+          { title: 'Qtde / valor', dataIndex: 'quantidade', align: 'right' },
           { title: 'Situação', dataIndex: 'situacao', render: (v) => (v === 'REJEITADO' ? 'Recusado pelo ERP' : 'Aguardando') },
           { title: 'Último erro', dataIndex: 'ultimoErro', ellipsis: true },
         ]}

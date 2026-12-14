@@ -21,5 +21,6 @@ public record LojaResponse(
         Situacao situacao,
         String corPrimaria,
         Long depositoErpId,
+        Long clienteErpId,
         String logoChave) {
 }

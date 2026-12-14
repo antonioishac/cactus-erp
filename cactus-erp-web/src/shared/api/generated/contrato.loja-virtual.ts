@@ -34,5 +34,6 @@ export const loja_virtual_ValorAtributoRequest: Aceito<loja_virtual.ValorAtribut
 export const loja_virtual_ValorAtributoResponse: CamposExistem<loja_virtual.ValorAtributoResponse, S['ValorAtributoResponse']> = true
 export const loja_virtual_VarianteProdutoLojaRequest: Aceito<loja_virtual.VarianteProdutoLojaRequest, S['VarianteProdutoLojaRequest']> = true
 export const loja_virtual_VarianteProdutoLojaResponse: CamposExistem<loja_virtual.VarianteProdutoLojaResponse, S['VarianteProdutoLojaResponse']> = true
+export const loja_virtual_VinculoClienteRequest: Aceito<loja_virtual.VinculoClienteRequest, S['VinculoClienteRequest']> = true
 export const loja_virtual_VinculoDepositoRequest: Aceito<loja_virtual.VinculoDepositoRequest, S['VinculoDepositoRequest']> = true
 export const loja_virtual_VinculoProdutoRequest: Aceito<loja_virtual.VinculoProdutoRequest, S['VinculoProdutoRequest']> = true

@@ -4,6 +4,7 @@ import {
   alterarSituacaoCupom,
   buscarSituacaoErp,
   sincronizarErp,
+  vincularClienteErp,
   vincularDepositoErp,
   vincularProdutoErp,
   aprovarDevolucao,
@@ -474,6 +475,14 @@ export function useVincularDepositoErp(lojaId: number) {
       queryClient.invalidateQueries({ queryKey: ['erp-loja', lojaId] })
       queryClient.invalidateQueries({ queryKey: QUERY_KEY_LOJAS })
     },
+  })
+}
+
+export function useVincularClienteErp(lojaId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (clienteErpId: number | undefined) => vincularClienteErp(lojaId, { clienteErpId }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['erp-loja', lojaId] }),
   })
 }
 

@@ -39,6 +39,7 @@ public class DevolucaoService {
     private final ReembolsoPagamentoService reembolsoService;
     private final NotificacaoPedidoService notificacaoService;
     private final IntegracaoEstoqueService integracaoEstoque;
+    private final IntegracaoFinanceiraService integracaoFinanceira;
 
     @Value("${cactus.loja.devolucao.prazo-dias:7}")
     private int prazoDias;
@@ -99,6 +100,7 @@ public class DevolucaoService {
             }
             integracaoEstoque.registrarEstorno(pedido);
         }
+        integracaoFinanceira.registrarCancelamento(pedido);
         pedido.setSituacao(SituacaoPedido.DEVOLVIDO);
         d.setSituacao(SituacaoDevolucao.CONCLUIDA);
         notificacaoService.registrar(pedido, EventoNotificacao.DEVOLUCAO_CONCLUIDA);

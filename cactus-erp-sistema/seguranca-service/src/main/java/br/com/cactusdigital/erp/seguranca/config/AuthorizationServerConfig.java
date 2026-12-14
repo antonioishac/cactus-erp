@@ -63,8 +63,9 @@ public class AuthorizationServerConfig {
             "gestao-compras-service", List.of("ESTOQUE_MOVIMENTAR", "ESTOQUE_CONSULTAR", "FINANCEIRO_LANCAR", "CONTABIL_LANCAR",
                     "CADASTRO_FORNECEDOR_CONSULTAR"),
             "controle-estoque-service", List.of("CADASTRO_PRODUTO_CONSULTAR"),
-            // modo canal: a loja virtual lê preço/saldo e lança a saída da venda online
-            "loja-virtual-service", List.of("CADASTRO_PRODUTO_CONSULTAR", "ESTOQUE_CONSULTAR", "ESTOQUE_MOVIMENTAR"),
+            // modo canal: a loja virtual lê preço/saldo, baixa o estoque e lança o título da venda online
+            "loja-virtual-service", List.of("CADASTRO_PRODUTO_CONSULTAR", "ESTOQUE_CONSULTAR", "ESTOQUE_MOVIMENTAR",
+                    "CADASTRO_CLIENTE_CONSULTAR", "FINANCEIRO_LANCAR"),
             "business-intelligence-service", List.of("ESTOQUE_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR"),
             "sincronizacao-service", List.of(
                     "CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_CLIENTE_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR",

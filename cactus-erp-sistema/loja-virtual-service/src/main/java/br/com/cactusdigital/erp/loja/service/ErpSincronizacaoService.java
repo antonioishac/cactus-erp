@@ -2,8 +2,10 @@ package br.com.cactusdigital.erp.loja.service;
 
 import br.com.cactusdigital.erp.loja.client.ErpClient;
 import br.com.cactusdigital.erp.loja.entity.IntegracaoEstoque;
+import br.com.cactusdigital.erp.loja.entity.IntegracaoFinanceira;
 import br.com.cactusdigital.erp.loja.entity.Loja;
 import br.com.cactusdigital.erp.loja.entity.SituacaoIntegracao;
+import br.com.cactusdigital.erp.loja.entity.TipoIntegracaoFinanceira;
 import br.com.cactusdigital.erp.loja.entity.TipoIntegracaoEstoque;
 import br.com.cactusdigital.erp.loja.entity.VarianteProdutoLoja;
 import br.com.cactusdigital.erp.loja.repository.IntegracaoEstoqueRepository;
@@ -31,6 +33,7 @@ public class ErpSincronizacaoService {
 
     private final ErpClient erp;
     private final IntegracaoEstoqueRepository integracaoRepository;
+    private final br.com.cactusdigital.erp.loja.repository.IntegracaoFinanceiraRepository financeiraRepository;
     private final LojaRepository lojaRepository;
     private final VarianteProdutoLojaRepository varianteRepository;
     private final TransactionTemplate transacao;
@@ -41,6 +44,7 @@ public class ErpSincronizacaoService {
         trava.lock();
         try {
             enviarPendentes();
+            enviarTitulos();
             for (Loja loja : lojaRepository.findByDepositoErpIdNotNull()) {
                 atualizarCatalogo(loja.getId(), loja.getDepositoErpId());
             }
@@ -54,7 +58,8 @@ public class ErpSincronizacaoService {
         trava.lock();
         try {
             enviarPendentes();
-            return atualizarCatalogo(lojaId, depositoId);
+            enviarTitulos();
+            return depositoId == null ? 0 : atualizarCatalogo(lojaId, depositoId);
         } finally {
             trava.unlock();
         }
@@ -73,22 +78,54 @@ public class ErpSincronizacaoService {
             item.setTentativas(item.getTentativas() + 1);
             item.setSituacao(SituacaoIntegracao.PENDENTE);
             IntegracaoEstoque atual = integracaoRepository.save(item);
-            try {
-                erp.lancarMovimento(saida, atual.getProdutoErpId(), atual.getDepositoErpId(), atual.getQuantidade(),
-                        atual.getItemPedidoId());
-                atual.setSituacao(SituacaoIntegracao.ENVIADO);
-                atual.setUltimoErro(null);
-            } catch (HttpClientErrorException e) {
-                // 401/403/429 são problema de acesso, não recusa do lançamento
-                int status = e.getStatusCode().value();
-                atual.setSituacao(status == 401 || status == 403 || status == 429
-                        ? SituacaoIntegracao.PENDENTE : SituacaoIntegracao.REJEITADO);
-                atual.setUltimoErro(resumir(e.getMessage()));
-            } catch (RuntimeException e) {
-                atual.setUltimoErro(resumir(e.getMessage()));
-                log.warn("ERP indisponível ao lançar estoque do pedido {}: {}", atual.getPedidoId(), e.getMessage());
-            }
+            Resultado r = tentar(atual.getPedidoId(), () -> erp.lancarMovimento(saida, atual.getProdutoErpId(),
+                    atual.getDepositoErpId(), atual.getQuantidade(), atual.getItemPedidoId()));
+            atual.setSituacao(r.situacao());
+            atual.setUltimoErro(r.erro());
             integracaoRepository.save(atual);
+        }
+    }
+
+    private void enviarTitulos() {
+        for (IntegracaoFinanceira item : financeiraRepository
+                .findTop200BySituacaoNotOrderByTentativasAscIdAsc(SituacaoIntegracao.ENVIADO)) {
+            boolean lancar = item.getTipo() == TipoIntegracaoFinanceira.LANCAR;
+            if (!lancar && financeiraRepository.findByPedidoIdAndTipo(item.getPedidoId(), TipoIntegracaoFinanceira.LANCAR)
+                    .map(l -> l.getSituacao() != SituacaoIntegracao.ENVIADO).orElse(false)) {
+                continue;
+            }
+            item.setTentativas(item.getTentativas() + 1);
+            item.setSituacao(SituacaoIntegracao.PENDENTE);
+            IntegracaoFinanceira atual = financeiraRepository.save(item);
+            Resultado r = tentar(atual.getPedidoId(), () -> {
+                if (lancar) {
+                    erp.lancarTitulo(atual.getPedidoId(), atual.getEmpresaId(), atual.getClienteErpId(), atual.getValor(),
+                            atual.getDataEmissao(), atual.getDataVencimento());
+                } else {
+                    erp.cancelarTitulo(atual.getPedidoId());
+                }
+            });
+            atual.setSituacao(r.situacao());
+            atual.setUltimoErro(r.erro());
+            financeiraRepository.save(atual);
+        }
+    }
+
+    private record Resultado(SituacaoIntegracao situacao, String erro) {
+    }
+
+    private Resultado tentar(Long pedidoId, Runnable lancamento) {
+        try {
+            lancamento.run();
+            return new Resultado(SituacaoIntegracao.ENVIADO, null);
+        } catch (HttpClientErrorException e) {
+            // 401/403/429 são problema de acesso, não recusa do lançamento
+            int status = e.getStatusCode().value();
+            boolean acesso = status == 401 || status == 403 || status == 429;
+            return new Resultado(acesso ? SituacaoIntegracao.PENDENTE : SituacaoIntegracao.REJEITADO, resumir(e.getMessage()));
+        } catch (RuntimeException e) {
+            log.warn("ERP indisponível ao integrar o pedido {}: {}", pedidoId, e.getMessage());
+            return new Resultado(SituacaoIntegracao.PENDENTE, resumir(e.getMessage()));
         }
     }
 

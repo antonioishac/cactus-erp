@@ -89,11 +89,12 @@ export interface LojaRequest {
 
 export interface SituacaoErpResponse {
   depositoErpId?: number
+  clienteErpId?: number
   variantesVinculadas: number
   lancamentosPendentes: number
   pendencias: {
     pedidoId: number
-    tipo: 'SAIDA' | 'ENTRADA'
+    tipo: 'SAIDA' | 'ENTRADA' | 'TITULO' | 'CANCELAMENTO_TITULO'
     quantidade: number
     situacao: 'PENDENTE' | 'REJEITADO'
     tentativas: number
@@ -103,6 +104,10 @@ export interface SituacaoErpResponse {
 
 export interface VinculoDepositoRequest {
   depositoErpId?: number
+}
+
+export interface VinculoClienteRequest {
+  clienteErpId?: number
 }
 
 export interface VinculoProdutoRequest {

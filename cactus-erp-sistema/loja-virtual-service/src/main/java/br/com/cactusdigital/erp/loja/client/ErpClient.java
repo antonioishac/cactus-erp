@@ -1,6 +1,7 @@
 package br.com.cactusdigital.erp.loja.client;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
@@ -17,15 +18,20 @@ public class ErpClient {
     public record Deposito(Long id, Long empresaId, String nome) {
     }
 
+    public record Cliente(Long id) {
+    }
+
     private record Saldo(BigDecimal quantidadeDisponivel) {
     }
 
     private final RestClient cadastro;
     private final RestClient estoque;
+    private final RestClient financeiro;
 
-    public ErpClient(RestClient erpCadastroRestClient, RestClient erpEstoqueRestClient) {
+    public ErpClient(RestClient erpCadastroRestClient, RestClient erpEstoqueRestClient, RestClient erpFinanceiroRestClient) {
         this.cadastro = erpCadastroRestClient;
         this.estoque = erpEstoqueRestClient;
+        this.financeiro = erpFinanceiroRestClient;
     }
 
     public Optional<Produto> produto(Long id) {
@@ -54,6 +60,26 @@ public class ErpClient {
         } catch (HttpClientErrorException.NotFound e) {
             return BigDecimal.ZERO;
         }
+    }
+
+    public Optional<Cliente> cliente(Long id) {
+        try {
+            return Optional.ofNullable(cadastro.get().uri("/api/v1/clientes/{id}", id).retrieve().body(Cliente.class));
+        } catch (HttpClientErrorException.NotFound e) {
+            return Optional.empty();
+        }
+    }
+
+    /** O financeiro ignora repetição do mesmo pedido. */
+    public void lancarTitulo(Long pedidoId, Long empresaId, Long clienteId, BigDecimal valor, LocalDate emissao, LocalDate vencimento) {
+        financeiro.post().uri("/api/v1/contas-receber/de-pedido-loja")
+                .body(Map.of("pedidoId", pedidoId, "empresaId", empresaId, "clienteId", clienteId, "valor", valor,
+                        "dataEmissao", emissao.toString(), "dataVencimento", vencimento.toString()))
+                .retrieve().toBodilessEntity();
+    }
+
+    public void cancelarTitulo(Long pedidoId) {
+        financeiro.post().uri("/api/v1/contas-receber/de-pedido-loja/{p}/cancelar", pedidoId).retrieve().toBodilessEntity();
     }
 
     /** @param origemId item do pedido; o ERP ignora repetições do mesmo tipo e origem */

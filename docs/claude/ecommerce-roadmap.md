@@ -176,3 +176,9 @@ Princípios:
 - Venda paga grava a saída na mesma transação (ERP fora do ar não impede vender). Recusa 4xx fica `REJEITADO` e é retentada; aparece em Lojas > ERP.
 - Cliente OAuth2 `loja-virtual-service` (CADASTRO_PRODUTO_CONSULTAR, ESTOQUE_CONSULTAR, ESTOQUE_MOVIMENTAR). Envio e leitura são serializados em memória: **uma instância** do serviço.
 - No caminho: entrada de estoque sem custo consumia camadas FIFO (afetava estorno de venda); corrigido no `controle-estoque-service`.
+
+### E6 fatia 2 — conta a receber (2026-12-14)
+
+- `loja.cliente_erp_id` (V19) liga o título; outbox `integracao_financeira` (LANCAR/CANCELAR). Financeiro: `POST /contas-receber/de-pedido-loja` (idempotente) e `/{pedidoId}/cancelar` (409 com baixa).
+- O `loja-virtual-service` ganhou `CADASTRO_CLIENTE_CONSULTAR` e `FINANCEIRO_LANCAR`; porta do financeiro em `CACTUS_FINANCEIRO_BASE_URL`.
+- Devolução concluída cancela o título mesmo sem repor estoque.

@@ -29,6 +29,7 @@ public class ModoCanalService {
     private final LojaRepository lojaRepository;
     private final VarianteProdutoLojaRepository varianteRepository;
     private final IntegracaoEstoqueRepository integracaoRepository;
+    private final br.com.cactusdigital.erp.loja.repository.IntegracaoFinanceiraRepository financeiraRepository;
     private final ErpSincronizacaoService sincronizacao;
     private final ErpClient erp;
     private final EscopoLoja escopo;
@@ -45,6 +46,18 @@ public class ModoCanalService {
             }
         }
         loja.setDepositoErpId(depositoId);
+        lojaRepository.save(loja);
+    }
+
+    public void vincularCliente(Long lojaId, Long clienteId) {
+        escopo.exigirStaff();
+        Loja loja = buscarLoja(lojaId);
+        if (clienteId != null) {
+            if (loja.getEmpresaId() == null || chamarErp(() -> erp.cliente(clienteId)).isEmpty()) {
+                throw new BusinessException(LojaVirtualErrorCode.CLIENTE_ERP_INVALIDO);
+            }
+        }
+        loja.setClienteErpId(clienteId);
         lojaRepository.save(loja);
     }
 
@@ -68,19 +81,25 @@ public class ModoCanalService {
 
     public SituacaoErpResponse situacao(Long lojaId) {
         Loja loja = buscarLoja(lojaId);
+        var estoque = integracaoRepository.findTop50ByLojaIdAndSituacaoNotOrderByIdAsc(lojaId, SituacaoIntegracao.ENVIADO).stream()
+                .map(i -> new SituacaoErpResponse.Pendencia(i.getPedidoId(), i.getTipo().name(), i.getQuantidade(),
+                        i.getSituacao(), i.getTentativas(), i.getUltimoErro()));
+        var titulos = financeiraRepository.findTop50ByLojaIdAndSituacaoNotOrderByIdAsc(lojaId, SituacaoIntegracao.ENVIADO).stream()
+                .map(i -> new SituacaoErpResponse.Pendencia(i.getPedidoId(),
+                        i.getTipo() == br.com.cactusdigital.erp.loja.entity.TipoIntegracaoFinanceira.LANCAR ? "TITULO" : "CANCELAMENTO_TITULO",
+                        i.getValor(), i.getSituacao(), i.getTentativas(), i.getUltimoErro()));
         return new SituacaoErpResponse(
                 loja.getDepositoErpId(),
+                loja.getClienteErpId(),
                 varianteRepository.idsVinculadosAoErp(lojaId).size(),
-                integracaoRepository.countByLojaIdAndSituacaoNot(lojaId, SituacaoIntegracao.ENVIADO),
-                integracaoRepository.findTop50ByLojaIdAndSituacaoNotOrderByIdAsc(lojaId, SituacaoIntegracao.ENVIADO).stream()
-                        .map(i -> new SituacaoErpResponse.Pendencia(i.getPedidoId(), i.getTipo(), i.getQuantidade(),
-                                i.getSituacao(), i.getTentativas(), i.getUltimoErro()))
-                        .toList());
+                integracaoRepository.countByLojaIdAndSituacaoNot(lojaId, SituacaoIntegracao.ENVIADO)
+                        + financeiraRepository.countByLojaIdAndSituacaoNot(lojaId, SituacaoIntegracao.ENVIADO),
+                java.util.stream.Stream.concat(estoque, titulos).toList());
     }
 
     public SituacaoErpResponse sincronizar(Long lojaId) {
         Loja loja = buscarLoja(lojaId);
-        if (loja.getDepositoErpId() == null) {
+        if (loja.getDepositoErpId() == null && loja.getClienteErpId() == null) {
             throw new BusinessException(LojaVirtualErrorCode.LOJA_SEM_MODO_CANAL);
         }
         sincronizacao.sincronizarLoja(lojaId, loja.getDepositoErpId());

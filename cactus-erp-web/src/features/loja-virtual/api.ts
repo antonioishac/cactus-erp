@@ -14,6 +14,7 @@ import type {
   DevolucaoResponse,
   RespostaDevolucaoRequest,
   SituacaoErpResponse,
+  VinculoClienteRequest,
   VinculoDepositoRequest,
   VinculoProdutoRequest,
   SituacaoDevolucao,
@@ -312,6 +313,10 @@ export async function sincronizarErp(lojaId: number): Promise<SituacaoErpRespons
 
 export async function vincularDepositoErp(lojaId: number, request: VinculoDepositoRequest): Promise<void> {
   await lojaApi.put(`${BASE}/lojas/${lojaId}/erp`, request)
+}
+
+export async function vincularClienteErp(lojaId: number, request: VinculoClienteRequest): Promise<void> {
+  await lojaApi.put(`${BASE}/lojas/${lojaId}/erp/cliente`, request)
 }
 
 export async function vincularProdutoErp(varianteId: number, request: VinculoProdutoRequest): Promise<void> {

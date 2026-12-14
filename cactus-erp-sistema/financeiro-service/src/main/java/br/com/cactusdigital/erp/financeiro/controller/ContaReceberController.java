@@ -102,6 +102,21 @@ public class ContaReceberController {
         return new EstornoCompensacaoResponse(service.cancelarPorVenda(vendaId));
     }
 
+    @Operation(summary = "Gerar o título de um pedido da loja virtual", description = "Idempotente por pedido")
+    @PostMapping("/de-pedido-loja")
+    @PreAuthorize("hasAuthority('FINANCEIRO_LANCAR')")
+    public ResponseEntity<ContaReceberResponse> gerarDePedidoLoja(
+            @Valid @RequestBody br.com.cactusdigital.erp.financeiro.dto.GerarContaReceberPedidoLojaRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.gerarDePedidoLoja(request));
+    }
+
+    @Operation(summary = "Cancelar o título de um pedido da loja virtual", description = "409 se já houve baixa. Idempotente")
+    @PostMapping("/de-pedido-loja/{pedidoId}/cancelar")
+    @PreAuthorize("hasAuthority('FINANCEIRO_LANCAR')")
+    public EstornoCompensacaoResponse cancelarDePedidoLoja(@PathVariable Long pedidoId) {
+        return new EstornoCompensacaoResponse(service.cancelarPorPedidoLoja(pedidoId));
+    }
+
     @Operation(summary = "Gerar contas a receber parceladas (lançamento manual)", description = "Parcelamento nativo — valor dividido igualmente, última parcela absorve o resto da divisão. Fecha o gap contra FIN_LANCAMENTO_RECEBER do fenix.sql")
     @ApiResponse(responseCode = "201", description = "Parcelas geradas")
     @PostMapping("/gerar-parcelado")

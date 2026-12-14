@@ -122,6 +122,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lojas/{lojaId}/erp/cliente": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Definir o cliente do ERP que recebe os títulos (plataforma); nulo não gera título */
+        put: operations["vincularCliente"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lojas/{id}": {
         parameters: {
             query?: never;
@@ -1247,6 +1264,10 @@ export interface components {
             /** Format: int64 */
             depositoErpId?: number;
         };
+        VinculoClienteRequest: {
+            /** Format: int64 */
+            clienteErpId?: number;
+        };
         LojaRequest: {
             nome: string;
             razaoSocial?: string;
@@ -1285,6 +1306,8 @@ export interface components {
             corPrimaria?: string;
             /** Format: int64 */
             depositoErpId?: number;
+            /** Format: int64 */
+            clienteErpId?: number;
             logoChave?: string;
         };
         CategoriaLojaRequest: {
@@ -1448,9 +1471,9 @@ export interface components {
             name?: string;
             filename?: string;
             charset?: string;
-            attachment?: boolean;
-            formData?: boolean;
             inline?: boolean;
+            formData?: boolean;
+            attachment?: boolean;
         };
         HttpHeaders: {
             empty?: boolean;
@@ -1489,26 +1512,13 @@ export interface components {
             date?: number;
             /** Format: int64 */
             contentLength?: number;
-            contentType?: components["schemas"]["MediaType"];
-            /** Format: int64 */
-            ifModifiedSince?: number;
+            connection?: string[];
             range?: components["schemas"]["HttpRange"][];
-            acceptCharset?: string[];
+            contentType?: components["schemas"]["MediaType"];
             origin?: string;
+            acceptCharset?: string[];
             cacheControl?: string;
             contentDisposition?: components["schemas"]["ContentDisposition"];
-            connection?: string[];
-            accessControlAllowCredentials?: boolean;
-            accept?: components["schemas"]["MediaType"][];
-            allow?: components["schemas"]["HttpMethod"][];
-            etag?: string;
-            /** Format: int64 */
-            expires?: number;
-            vary?: string[];
-            pragma?: string;
-            ifMatch?: string[];
-            upgrade?: string;
-            basicAuth?: string;
             bearerAuth?: string;
             acceptLanguage?: {
                 range?: string;
@@ -1516,19 +1526,32 @@ export interface components {
                 weight?: number;
             }[];
             /** Format: int64 */
-            accessControlMaxAge?: number;
-            contentLanguage?: string;
-            /** Format: int64 */
             ifUnmodifiedSince?: number;
-            ifNoneMatch?: string[];
             acceptPatch?: components["schemas"]["MediaType"][];
+            /** Format: int64 */
+            accessControlMaxAge?: number;
             acceptLanguageAsLocales?: string[];
-            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
+            ifNoneMatch?: string[];
+            contentLanguage?: string;
             accessControlRequestHeaders?: string[];
-            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
-            accessControlAllowHeaders?: string[];
+            accessControlAllowCredentials?: boolean;
             accessControlAllowOrigin?: string;
+            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
+            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
             accessControlExposeHeaders?: string[];
+            accessControlAllowHeaders?: string[];
+            basicAuth?: string;
+            etag?: string;
+            accept?: components["schemas"]["MediaType"][];
+            vary?: string[];
+            ifMatch?: string[];
+            /** Format: int64 */
+            expires?: number;
+            pragma?: string;
+            upgrade?: string;
+            allow?: components["schemas"]["HttpMethod"][];
+            /** Format: int64 */
+            ifModifiedSince?: number;
         };
         HttpMethod: unknown;
         HttpRange: unknown;
@@ -1540,17 +1563,16 @@ export interface components {
             };
             /** Format: double */
             qualityValue?: number;
+            concrete?: boolean;
             charset?: string;
             subtypeSuffix?: string;
-            wildcardType?: boolean;
             wildcardSubtype?: boolean;
-            concrete?: boolean;
+            wildcardType?: boolean;
         };
         Pendencia: {
             /** Format: int64 */
             pedidoId?: number;
-            /** @enum {string} */
-            tipo?: "SAIDA" | "ENTRADA";
+            tipo?: string;
             quantidade?: number;
             /** @enum {string} */
             situacao?: "PENDENTE" | "REJEITADO" | "ENVIADO";
@@ -1561,6 +1583,8 @@ export interface components {
         SituacaoErpResponse: {
             /** Format: int64 */
             depositoErpId?: number;
+            /** Format: int64 */
+            clienteErpId?: number;
             /** Format: int32 */
             variantesVinculadas?: number;
             /** Format: int64 */
@@ -2239,6 +2263,30 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["VinculoDepositoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    vincularCliente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VinculoClienteRequest"];
             };
         };
         responses: {

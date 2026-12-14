@@ -33,6 +33,15 @@ public class ModoCanalController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Definir o cliente do ERP que recebe os títulos (plataforma); nulo não gera título")
+    @PutMapping("/lojas/{lojaId}/erp/cliente")
+    @PreAuthorize("hasAuthority('LOJA_GERENCIAR')")
+    public ResponseEntity<Void> vincularCliente(
+            @PathVariable Long lojaId, @RequestBody br.com.cactusdigital.erp.loja.dto.VinculoClienteRequest request) {
+        service.vincularCliente(lojaId, request.clienteErpId());
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "Vincular a variante a um produto do ERP (plataforma)")
     @PutMapping("/variantes/{varianteId}/erp")
     @PreAuthorize("hasAuthority('LOJA_GERENCIAR')")

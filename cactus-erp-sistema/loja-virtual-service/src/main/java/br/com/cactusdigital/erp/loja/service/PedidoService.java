@@ -36,6 +36,7 @@ public class PedidoService {
     private final ReembolsoPagamentoService reembolsoService;
     private final CupomService cupomService;
     private final IntegracaoEstoqueService integracaoEstoque;
+    private final IntegracaoFinanceiraService integracaoFinanceira;
     private final LojaVirtualMapper mapper;
 
     @Transactional(readOnly = true)
@@ -70,6 +71,7 @@ public class PedidoService {
         }
 
         integracaoEstoque.registrarVenda(pedido);
+        integracaoFinanceira.registrarVenda(pedido);
         pedido.setSituacao(SituacaoPedido.PAGO);
         notificacaoService.registrar(pedido, br.com.cactusdigital.erp.loja.entity.EventoNotificacao.PEDIDO_PAGO);
         pedido.setDataPagamento(Instant.now());
@@ -150,6 +152,7 @@ public class PedidoService {
             cupomService.devolverUso(pedido.getLojaId(), pedido.getCupomCodigo());
         }
         integracaoEstoque.registrarEstorno(pedido);
+        integracaoFinanceira.registrarCancelamento(pedido);
         pedido.setSituacao(SituacaoPedido.CANCELADO);
         pedido.setMotivoCancelamento(request.motivo());
         notificacaoService.registrar(pedido, br.com.cactusdigital.erp.loja.entity.EventoNotificacao.PEDIDO_CANCELADO);
