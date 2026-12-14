@@ -96,7 +96,7 @@ public class OportunidadeService {
 
     @Transactional
     public OportunidadeResponse atualizar(Long id, OportunidadeRequest request) {
-        Oportunidade oportunidade = buscarEntidade(id);
+        Oportunidade oportunidade = bloquear(id);
         oportunidade.setClienteId(request.clienteId());
         oportunidade.setVendedorId(request.vendedorId());
         oportunidade.setNome(request.nome());
@@ -122,7 +122,7 @@ public class OportunidadeService {
      */
     @Transactional
     public OportunidadeResponse moverEstagio(Long id, MoverEstagioRequest request) {
-        Oportunidade oportunidade = buscarEntidade(id);
+        Oportunidade oportunidade = bloquear(id);
         if (oportunidade.getSituacao() != SituacaoOportunidade.ABERTA) {
             throw new ConflictException(CrmErrorCode.OPORTUNIDADE_JA_FECHADA);
         }
@@ -143,6 +143,11 @@ public class OportunidadeService {
         }
 
         return mapper.toResponse(oportunidade);
+    }
+
+    /** Trava o registro: a situação conferida é a mesma que será gravada. */
+    private Oportunidade bloquear(Long id) {
+        return repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Oportunidade", id));
     }
 
     Oportunidade buscarEntidade(Long id) {

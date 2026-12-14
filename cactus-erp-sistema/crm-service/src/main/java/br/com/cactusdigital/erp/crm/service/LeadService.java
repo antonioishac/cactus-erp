@@ -48,7 +48,7 @@ public class LeadService {
 
     @Transactional
     public LeadResponse atualizar(Long id, LeadRequest request) {
-        Lead lead = buscarEntidade(id);
+        Lead lead = bloquear(id);
         mapper.atualizar(request, lead);
         return mapper.toResponse(lead);
     }
@@ -60,7 +60,7 @@ public class LeadService {
 
     @Transactional
     public LeadResponse qualificar(Long id) {
-        Lead lead = buscarEntidade(id);
+        Lead lead = bloquear(id);
         if (lead.getSituacao() != SituacaoLead.NOVO && lead.getSituacao() != SituacaoLead.EM_QUALIFICACAO) {
             throw new ConflictException(CrmErrorCode.LEAD_SITUACAO_INVALIDA_PARA_QUALIFICAR);
         }
@@ -70,7 +70,7 @@ public class LeadService {
 
     @Transactional
     public LeadResponse desqualificar(Long id, DesqualificarLeadRequest request) {
-        Lead lead = buscarEntidade(id);
+        Lead lead = bloquear(id);
         if (lead.getSituacao() == SituacaoLead.DESQUALIFICADO || lead.getSituacao() == SituacaoLead.CONVERTIDO) {
             throw new ConflictException(CrmErrorCode.LEAD_SITUACAO_INVALIDA_PARA_DESQUALIFICAR);
         }
@@ -82,7 +82,7 @@ public class LeadService {
     /** Só vincula {@code clienteId} — não cria o Cliente no cadastro-base-service, ver Javadoc de {@link Lead}. */
     @Transactional
     public LeadResponse converter(Long id, ConverterLeadRequest request) {
-        Lead lead = buscarEntidade(id);
+        Lead lead = bloquear(id);
         if (lead.getSituacao() == SituacaoLead.CONVERTIDO) {
             throw new ConflictException(CrmErrorCode.LEAD_JA_CONVERTIDO);
         }
@@ -92,6 +92,11 @@ public class LeadService {
         lead.setSituacao(SituacaoLead.CONVERTIDO);
         lead.setClienteId(request.clienteId());
         return mapper.toResponse(lead);
+    }
+
+    /** Trava o registro: a situação conferida é a mesma que será gravada. */
+    private Lead bloquear(Long id) {
+        return repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Lead", id));
     }
 
     Lead buscarEntidade(Long id) {

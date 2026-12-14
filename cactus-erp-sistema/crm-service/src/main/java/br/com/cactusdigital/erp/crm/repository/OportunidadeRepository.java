@@ -1,5 +1,8 @@
 package br.com.cactusdigital.erp.crm.repository;
 
+import org.springframework.data.jpa.repository.Lock;
+import java.util.Optional;
+import jakarta.persistence.LockModeType;
 import br.com.cactusdigital.erp.crm.entity.Oportunidade;
 import br.com.cactusdigital.erp.crm.entity.SituacaoOportunidade;
 import java.util.List;
@@ -21,4 +24,8 @@ public interface OportunidadeRepository extends JpaRepository<Oportunidade, Long
      */
     @Query("SELECT o FROM Oportunidade o LEFT JOIN FETCH o.estagioFunil WHERE (:situacao IS NULL OR o.situacao = :situacao) ORDER BY o.estagioFunil.ordem ASC")
     List<Oportunidade> buscarParaRelatorio(@Param("situacao") SituacaoOportunidade situacao);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT e FROM Oportunidade e WHERE e.id = :id")
+    Optional<Oportunidade> buscarParaAtualizar(@Param("id") Long id);
 }

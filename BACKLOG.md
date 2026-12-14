@@ -1076,7 +1076,8 @@ outros itens deste backlog.
 - [x] Padrão adotado: OS encerrada não aceita incluir/remover item ou equipamento (409 `OS_ENCERRADA`); status e evolução seguem livres.
 - [ ] Não há reabertura de OS encerrada; criar se o uso pedir.
 
-## GED — versões simultâneas (feito em 2026-12-14)
+## CRM e GED — ações simultâneas (feito em 2026-12-14)
+- [x] CRM: lead podia ser convertido duas vezes (cliente sobrescrito) e oportunidade fechada como ganha e perdida; registros agora travados.
 - [x] Duas versões enviadas ao mesmo tempo disputavam o mesmo número (uma falhava e deixava arquivo órfão); o documento agora é travado.
 - [x] Documento excluído não aceita nova versão (409).
 
