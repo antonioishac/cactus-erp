@@ -497,8 +497,6 @@ export interface components {
         };
         UsuarioResponse: {
             /** Format: int64 */
-            lojaId?: number;
-            /** Format: int64 */
             id?: number;
             login?: string;
             nome?: string;
@@ -509,6 +507,8 @@ export interface components {
             bloqueado?: boolean;
             /** Format: date-time */
             dataUltimoLogin?: string;
+            /** Format: int64 */
+            lojaId?: number;
         };
         PapelRequest: {
             nome: string;

@@ -16,7 +16,7 @@ if (alvo && !SERVICOS[alvo]) { console.error(`Serviço desconhecido: ${alvo}`); 
 for (const [nome, porta] of Object.entries(lista)) {
   const url = `http://localhost:${porta}/v3/api-docs`
   try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(2000) })
+    const r = await fetch(url, { signal: AbortSignal.timeout(15000) })
     if (!r.ok) throw new Error(String(r.status))
   } catch {
     console.warn(`- ${nome}: fora do ar (${url}), ignorado`)
