@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.vendas.service;
 
+import br.com.cactusdigital.erp.common.text.Moeda;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport;
@@ -330,14 +331,14 @@ public class VendaPdvService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         if (somaPagamentos.subtract(venda.getValorRecebido()).abs().compareTo(TOLERANCIA) > 0) {
             throw new BusinessException(VendasErrorCode.VENDA_PDV_PAGAMENTOS_DIVERGEM_DO_RECEBIDO,
-                    "Pagamentos somam R$ " + somaPagamentos.toPlainString() + ", recebido R$ "
-                            + venda.getValorRecebido().toPlainString() + " (venda do PDV '" + venda.getIdOrigem() + "')");
+                    "Pagamentos somam " + Moeda.reais(somaPagamentos) + ", recebido "
+                            + Moeda.reais(venda.getValorRecebido()) + " (venda do PDV '" + venda.getIdOrigem() + "')");
         }
         BigDecimal liquido = venda.getValorRecebido().subtract(venda.getValorTroco());
         if (liquido.subtract(venda.getValorFinal()).abs().compareTo(TOLERANCIA) > 0) {
             throw new BusinessException(VendasErrorCode.VENDA_PDV_RECEBIDO_MENOS_TROCO_DIVERGE_DO_FINAL,
-                    "Recebido − troco = R$ " + liquido.toPlainString() + ", valor final R$ "
-                            + venda.getValorFinal().toPlainString() + " (venda do PDV '" + venda.getIdOrigem() + "')");
+                    "Recebido − troco = " + Moeda.reais(liquido) + ", valor final "
+                            + Moeda.reais(venda.getValorFinal()) + " (venda do PDV '" + venda.getIdOrigem() + "')");
         }
     }
 

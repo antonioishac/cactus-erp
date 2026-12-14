@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.financeiro.service;
 
+import br.com.cactusdigital.erp.common.text.Moeda;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.financeiro.dto.BaixaRequest;
 import br.com.cactusdigital.erp.financeiro.dto.VendaPdvDinheiroRequest;
@@ -145,8 +146,8 @@ public class FinanceiroPdvService {
         }
         if (restante.signum() > 0) {
             throw new BusinessException(FinanceiroErrorCode.PAGAMENTO_FIADO_MAIOR_QUE_DIVIDA,
-                    "Pagamento de fiado de R$ " + valor.toPlainString() + " do cliente #" + clienteId
-                            + " excede a dívida de fiado em aberto no ERP em R$ " + restante.toPlainString());
+                    "Pagamento de fiado de " + Moeda.reais(valor) + " do cliente #" + clienteId
+                            + " excede a dívida de fiado em aberto no ERP em " + Moeda.reais(restante));
         }
     }
 

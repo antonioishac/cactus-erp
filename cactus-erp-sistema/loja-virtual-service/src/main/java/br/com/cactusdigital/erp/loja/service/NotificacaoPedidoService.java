@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.loja.service;
 
+import br.com.cactusdigital.erp.common.text.Moeda;
 import br.com.cactusdigital.erp.common.agendamento.TarefaUnica;
 import br.com.cactusdigital.erp.loja.entity.EventoNotificacao;
 import br.com.cactusdigital.erp.loja.entity.NotificacaoLoja;
@@ -62,8 +63,8 @@ public class NotificacaoPedidoService {
             case CARRINHO_ABANDONADO, ACESSO_CONTA ->
                     throw new IllegalArgumentException("Evento sem pedido: " + evento);
         };
-        String corpo = "Olá, " + pedido.getClienteLoja().getNome() + "!\n\n" + assunto + ".\nTotal: R$ "
-                + String.format(java.util.Locale.of("pt", "BR"), "%,.2f", pedido.getValorTotal())
+        String corpo = "Olá, " + pedido.getClienteLoja().getNome() + "!\n\n" + assunto + ".\nTotal: "
+                + Moeda.reais(pedido.getValorTotal())
                 + (evento == EventoNotificacao.PEDIDO_ENVIADO && pedido.getCodigoRastreio() != null
                         ? "\nRastreio" + (pedido.getTransportadora() != null ? " (" + pedido.getTransportadora() + ")" : "")
                                 + ": " + pedido.getCodigoRastreio() : "")

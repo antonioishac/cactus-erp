@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.financeiro.service;
 
+import br.com.cactusdigital.erp.common.text.Moeda;
 import br.com.cactusdigital.erp.financeiro.entity.ModalidadeRecebivel;
 import br.com.cactusdigital.erp.financeiro.exception.FinanceiroErrorCode;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
@@ -36,7 +37,7 @@ public class CalculadoraRecebivelCartao {
         int n = modalidade == ModalidadeRecebivel.CREDITO && parcelasInformadas != null ? parcelasInformadas : 1;
         if (n < 1 || n > MAX_PARCELAS || total.signum() <= 0 || total.compareTo(new BigDecimal("0.01").multiply(BigDecimal.valueOf(n))) < 0) {
             throw new BusinessException(FinanceiroErrorCode.RECEBIVEL_PARCELAMENTO_INVALIDO,
-                    "Parcelamento inválido: " + n + " parcela(s) para R$ " + total.toPlainString());
+                    "Parcelamento inválido: " + n + " parcela(s) para " + Moeda.reais(total));
         }
         BigDecimal pct = percentualTaxa == null ? BigDecimal.ZERO : percentualTaxa;
         BigDecimal taxaTotal = total.multiply(pct).divide(CEM, 2, RoundingMode.HALF_UP);

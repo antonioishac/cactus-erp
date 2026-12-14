@@ -1100,7 +1100,7 @@ outros itens deste backlog.
 
 - Web: `shared/format/moeda.ts` (`moeda`, `duasCasas`) usado nas telas que mostravam `R$ 40.00`; relatórios PDF/Excel com `REPORT_LOCALE` pt-BR; total no e-mail do pedido com vírgula.
 - Regra: valor exibido usa `moeda()`, nunca `toFixed(2)`.
-- [ ] Mensagens de erro do backend com valores (fiado/pagamentos do PDV) ainda usam ponto.
+- [x] Mensagens de erro do backend com valores (fiado, pagamentos do PDV) no formato brasileiro (`common.text.Moeda`).
 
 ## Operacional / ambiente
 
