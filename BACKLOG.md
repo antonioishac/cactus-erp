@@ -1132,3 +1132,9 @@ outros itens deste backlog.
 - [ ] Atualização da tabela oficial de cClassTrib: rodar `cadastro-base-service/ferramentas/gerar_catalogo_ibs_cbs.py` e gerar migration de delta.
 - [ ] SPED (EFD) com IBS/CBS.
 - [ ] Emissão contra ACBr/SEFAZ reais (mesmo bloqueio de certificado de toda a emissão).
+
+- [ ] **`cactus-loja-web` (storefront Next.js, E4) escrito mas NUNCA instalado/compilado (2026-12-13).** Arquivos criados à
+      mão em `cactus-loja-web/` (home, detalhe de produto, cliente da API pública da vitrine). `create-next-app` e
+      `npm install` foram negados pelo classificador do harness; depois de liberar a regra de Bash (ou rodar na mão):
+      `npm install && npm run typecheck && npm run build`, corrigir o que quebrar e validar ao vivo. Depois: carrinho,
+      checkout, multi-loja por domínio.
