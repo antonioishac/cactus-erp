@@ -26,10 +26,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class RelatorioPedidoService {
 
     private final PedidoRepository repository;
+    private final br.com.cactusdigital.erp.loja.config.EscopoLoja escopo;
     private final LojaVirtualMapper mapper;
 
     @Transactional(readOnly = true)
     public List<PedidoResponse> pedidosPorPeriodo(LocalDate dataInicio, LocalDate dataFim, Long lojaId, SituacaoPedido situacao) {
+        lojaId = escopo.resolver(lojaId);
         return repository.buscarParaRelatorio(inicioDoDia(dataInicio), fimExclusivo(dataFim), lojaId, situacao).stream()
                 .map(mapper::toResponse)
                 .toList();

@@ -18,10 +18,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class CategoriaLojaService {
 
     private final CategoriaLojaRepository repository;
+    private final br.com.cactusdigital.erp.loja.config.EscopoLoja escopo;
     private final LojaVirtualMapper mapper;
 
     @Transactional(readOnly = true)
     public Page<CategoriaLojaResponse> listar(Long lojaId, Pageable pageable) {
+        lojaId = escopo.resolver(lojaId);
         Page<CategoriaLoja> pagina = lojaId != null ? repository.findByLojaId(lojaId, pageable) : repository.findAll(pageable);
         return pagina.map(mapper::toResponse);
     }
@@ -33,6 +35,7 @@ public class CategoriaLojaService {
 
     @Transactional
     public CategoriaLojaResponse criar(CategoriaLojaRequest request) {
+        escopo.exigir(request.lojaId());
         CategoriaLoja categoria = mapper.toEntity(request);
         if (request.categoriaPaiId() != null) {
             categoria.setCategoriaPai(buscarEntidade(request.categoriaPaiId()));
@@ -57,6 +60,8 @@ public class CategoriaLojaService {
     }
 
     CategoriaLoja buscarEntidade(Long id) {
-        return repository.findById(id).orElseThrow(() -> NotFoundException.of("Categoria da loja", id));
+        CategoriaLoja categoria = repository.findById(id).orElseThrow(() -> NotFoundException.of("Categoria da loja", id));
+        escopo.exigir(categoria.getLojaId());
+        return categoria;
     }
 }

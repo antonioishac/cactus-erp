@@ -29,12 +29,18 @@ import org.springframework.transaction.annotation.Transactional;
 public class AtributoCategoriaService {
 
     private final AtributoCategoriaRepository repository;
+    private final br.com.cactusdigital.erp.loja.config.EscopoLoja escopo;
     private final AtributoCategoriaOpcaoRepository opcaoRepository;
     private final CategoriaLojaService categoriaLojaService;
     private final LojaVirtualMapper mapper;
 
     @Transactional(readOnly = true)
     public Page<AtributoCategoriaResponse> listar(Long categoriaLojaId, Pageable pageable) {
+        if (categoriaLojaId == null) {
+            escopo.exigirStaff(); // sem categoria, a listagem cruzaria lojas
+        } else {
+            categoriaLojaService.buscarEntidade(categoriaLojaId); // valida que a categoria é da loja do token
+        }
         Page<AtributoCategoria> pagina = categoriaLojaId != null
                 ? repository.findByCategoriaLoja_Id(categoriaLojaId, pageable)
                 : repository.findAll(pageable);
@@ -112,6 +118,8 @@ public class AtributoCategoriaService {
     }
 
     AtributoCategoria buscarEntidade(Long id) {
-        return repository.findById(id).orElseThrow(() -> NotFoundException.of("Atributo da categoria", id));
+        AtributoCategoria atributo = repository.findById(id).orElseThrow(() -> NotFoundException.of("Atributo da categoria", id));
+        escopo.exigir(atributo.getCategoriaLoja().getLojaId());
+        return atributo;
     }
 }

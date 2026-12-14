@@ -22,10 +22,16 @@ import org.springframework.transaction.annotation.Transactional;
 public class LojaService {
 
     private final LojaRepository repository;
+    private final br.com.cactusdigital.erp.loja.config.EscopoLoja escopo;
     private final LojaVirtualMapper mapper;
 
     @Transactional(readOnly = true)
     public Page<LojaResponse> listar(Pageable pageable) {
+        Long minha = escopo.lojaDoToken();
+        if (minha != null) {
+            return new org.springframework.data.domain.PageImpl<>(
+                    repository.findById(minha).map(mapper::toResponse).stream().toList(), pageable, 1);
+        }
         return repository.findAll(pageable).map(mapper::toResponse);
     }
 
@@ -36,6 +42,7 @@ public class LojaService {
 
     @Transactional
     public LojaResponse criar(LojaRequest request) {
+        escopo.exigirStaff();
         if (repository.existsBySubdominio(request.subdominio())) {
             throw new ConflictException(LojaVirtualErrorCode.SUBDOMINIO_JA_UTILIZADO);
         }
@@ -46,6 +53,7 @@ public class LojaService {
 
     @Transactional
     public LojaResponse atualizar(Long id, LojaRequest request) {
+        escopo.exigir(id);
         if (repository.existsBySubdominioAndIdNot(request.subdominio(), id)) {
             throw new ConflictException(LojaVirtualErrorCode.SUBDOMINIO_JA_UTILIZADO);
         }
@@ -56,6 +64,7 @@ public class LojaService {
 
     @Transactional
     public LojaResponse cancelarAssinatura(Long id) {
+        escopo.exigirStaff();
         Loja loja = buscarEntidade(id);
         loja.setSituacaoAssinatura(SituacaoAssinatura.CANCELADA);
         return mapper.toResponse(loja);
@@ -63,12 +72,14 @@ public class LojaService {
 
     @Transactional
     public LojaResponse reativarAssinatura(Long id) {
+        escopo.exigirStaff();
         Loja loja = buscarEntidade(id);
         loja.setSituacaoAssinatura(SituacaoAssinatura.ATIVA);
         return mapper.toResponse(loja);
     }
 
     Loja buscarEntidade(Long id) {
+        escopo.exigir(id);
         return repository.findById(id).orElseThrow(() -> NotFoundException.of("Loja", id));
     }
 }

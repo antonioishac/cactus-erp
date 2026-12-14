@@ -38,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class VarianteProdutoLojaService {
 
     private final VarianteProdutoLojaRepository repository;
+    private final br.com.cactusdigital.erp.loja.config.EscopoLoja escopo;
     private final ProdutoLojaService produtoLojaService;
     private final AtributoCategoriaService atributoCategoriaService;
     private final LojaVirtualMapper mapper;
@@ -220,6 +221,8 @@ public class VarianteProdutoLojaService {
     }
 
     VarianteProdutoLoja buscarEntidade(Long id) {
-        return repository.findById(id).orElseThrow(() -> NotFoundException.of("Variante do produto", id));
+        VarianteProdutoLoja variante = repository.findById(id).orElseThrow(() -> NotFoundException.of("Variante do produto", id));
+        escopo.exigir(variante.getProdutoLoja().getLojaId());
+        return variante;
     }
 }

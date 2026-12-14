@@ -19,11 +19,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProdutoLojaService {
 
     private final ProdutoLojaRepository repository;
+    private final br.com.cactusdigital.erp.loja.config.EscopoLoja escopo;
     private final CategoriaLojaService categoriaLojaService;
     private final LojaVirtualMapper mapper;
 
     @Transactional(readOnly = true)
     public Page<ProdutoLojaResponse> listar(Long lojaId, Pageable pageable) {
+        lojaId = escopo.resolver(lojaId);
         Page<ProdutoLoja> pagina = lojaId != null ? repository.findByLojaId(lojaId, pageable) : repository.findAll(pageable);
         return PaginatedFetchSupport.comColecoesCarregadas(
                 pagina, ProdutoLoja::getId, repository::buscarComVariantes, mapper::toResponse);
@@ -36,6 +38,7 @@ public class ProdutoLojaService {
 
     @Transactional
     public ProdutoLojaResponse criar(ProdutoLojaRequest request) {
+        escopo.exigir(request.lojaId());
         ProdutoLoja produto = mapper.toEntity(request);
         produto.setCategoriaLoja(categoriaLojaService.buscarEntidade(request.categoriaLojaId()));
         return mapper.toResponse(repository.save(produto));
@@ -55,6 +58,8 @@ public class ProdutoLojaService {
     }
 
     ProdutoLoja buscarEntidade(Long id) {
-        return repository.findById(id).orElseThrow(() -> NotFoundException.of("Produto da loja", id));
+        ProdutoLoja produto = repository.findById(id).orElseThrow(() -> NotFoundException.of("Produto da loja", id));
+        escopo.exigir(produto.getLojaId());
+        return produto;
     }
 }

@@ -25,15 +25,18 @@ import org.springframework.transaction.annotation.Transactional;
 public class CupomService {
 
     private final CupomLojaRepository repository;
+    private final br.com.cactusdigital.erp.loja.config.EscopoLoja escopo;
 
     @Transactional(readOnly = true)
     public Page<CupomResponse> listar(Long lojaId, Pageable pageable) {
+        lojaId = escopo.resolver(lojaId);
         Page<CupomLoja> pagina = lojaId != null ? repository.findByLojaId(lojaId, pageable) : repository.findAll(pageable);
         return pagina.map(this::paraResposta);
     }
 
     @Transactional
     public CupomResponse criar(CupomRequest request) {
+        escopo.exigir(request.lojaId());
         String codigo = request.codigo().toUpperCase(Locale.ROOT);
         if (repository.existsByLojaIdAndCodigo(request.lojaId(), codigo)) {
             throw new ConflictException(LojaVirtualErrorCode.CUPOM_CODIGO_JA_UTILIZADO);
@@ -50,6 +53,7 @@ public class CupomService {
     @Transactional
     public CupomResponse alterarSituacao(Long id, Situacao situacao) {
         CupomLoja cupom = repository.findById(id).orElseThrow(() -> NotFoundException.of("Cupom", id));
+        escopo.exigir(cupom.getLojaId());
         cupom.setSituacao(situacao);
         return paraResposta(cupom);
     }

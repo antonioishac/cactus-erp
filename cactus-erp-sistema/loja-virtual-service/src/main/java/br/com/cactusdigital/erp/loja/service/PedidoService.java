@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class PedidoService {
 
     private final PedidoRepository repository;
+    private final br.com.cactusdigital.erp.loja.config.EscopoLoja escopo;
     private final br.com.cactusdigital.erp.loja.repository.CarrinhoRepository carrinhoRepository;
     private final VarianteProdutoLojaService varianteService;
     private final NotificacaoPedidoService notificacaoService;
@@ -38,6 +39,7 @@ public class PedidoService {
 
     @Transactional(readOnly = true)
     public Page<PedidoResponse> listar(Long lojaId, Pageable pageable) {
+        lojaId = escopo.resolver(lojaId);
         Page<Pedido> pagina = lojaId != null ? repository.findByLojaId(lojaId, pageable) : repository.findAll(pageable);
         return PaginatedFetchSupport.comColecoesCarregadas(
                 pagina, Pedido::getId, repository::buscarComItens, mapper::toResponse);
@@ -157,10 +159,14 @@ public class PedidoService {
     }
 
     Pedido buscarEntidadeParaAtualizar(Long id) {
-        return repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Pedido", id));
+        Pedido pedido = repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Pedido", id));
+        escopo.exigir(pedido.getLojaId());
+        return pedido;
     }
 
     Pedido buscarEntidade(Long id) {
-        return repository.findById(id).orElseThrow(() -> NotFoundException.of("Pedido", id));
+        Pedido pedido = repository.findById(id).orElseThrow(() -> NotFoundException.of("Pedido", id));
+        escopo.exigir(pedido.getLojaId());
+        return pedido;
     }
 }
