@@ -4,11 +4,13 @@ import { Empty, Flex, Segmented, Typography, theme } from 'antd'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import CompanySwitcher from '@app/layout/CompanySwitcher'
+import AlertasTab from './AlertasTab'
 import EstoqueTab from './EstoqueTab'
 import FinanceiroTab from './FinanceiroTab'
 import HojeTab from './HojeTab'
 
 const ABAS = [
+  { value: 'alertas', label: 'Alertas', authorities: ['FINANCEIRO_CONSULTAR', 'ESTOQUE_CONSULTAR'], Conteudo: AlertasTab },
   { value: 'hoje', label: 'Hoje', authorities: ['BI_CONSULTAR'], Conteudo: HojeTab },
   { value: 'financeiro', label: 'Financeiro', authorities: ['FINANCEIRO_CONSULTAR', 'CAIXA_CONSULTAR'], Conteudo: FinanceiroTab },
   { value: 'estoque', label: 'Estoque', authorities: ['ESTOQUE_CONSULTAR'], Conteudo: EstoqueTab },
@@ -20,7 +22,7 @@ export default function MobilePage() {
   const { token } = theme.useToken()
   const abas = ABAS.filter((a) => a.authorities.some((x) => hasAuthority(authorities, x)))
   const [aba, setAba] = useState<string | undefined>(undefined)
-  const ativa = abas.find((a) => a.value === aba) ?? abas[0]
+  const ativa = abas.find((a) => a.value === aba) ?? abas.find((a) => a.value === 'hoje') ?? abas[0]
 
   return (
     <Flex vertical gap={12} style={{ maxWidth: 560, margin: '0 auto', padding: 12, minHeight: '100vh' }}>
@@ -33,7 +35,7 @@ export default function MobilePage() {
       {ativa ? (
         <>
           <div style={{ position: 'sticky', top: 0, zIndex: 1, background: token.colorBgLayout, paddingBlock: 4 }}>
-            <Segmented block size="large" value={ativa.value} onChange={setAba} options={abas.map((a) => ({ value: a.value, label: a.label }))} />
+            <Segmented block value={ativa.value} onChange={setAba} options={abas.map((a) => ({ value: a.value, label: a.label }))} />
           </div>
           <ativa.Conteudo />
         </>

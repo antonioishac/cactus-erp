@@ -340,7 +340,10 @@ outros itens deste backlog.
       Decisões confirmadas (2026-12-13): Mercado Pago, Melhor Envio, Next.js, e-mail antes de WhatsApp; pendente: NF-e×NFC-e (contador). Backlog — não iniciar antes de esvaziar a fila corrente.
 
 - [x] **M1 — painel do administrador no celular** (2026-12-14): PWA em `/m` (Hoje, Financeiro, Estoque), só leitura,
-      sem BFF. Falta testar em aparelho físico (depende de HTTPS no deploy). Próximo: M2 (alertas).
+      sem BFF. Falta testar em aparelho físico (depende de HTTPS no deploy).
+- [ ] **M2/M3** — feito (2026-12-14): sugestão de reposição, estoque parado e aba Alertas calculada na hora. Falta:
+      push/central persistida, limiares configuráveis, alertas de NF-e rejeitada e sync parada, anomalias, e na reposição
+      descontar pedido de compra em aberto e usar o prazo do fornecedor.
 - [ ] **Mobile do administrador, módulo inteligente e PDV de autoatendimento** (2026-12-13) —
       análise e roadmap em `docs/claude/mobile-e-autoatendimento.md`; nada implementado. Aguarda 5
       decisões do usuário (PWA×nativo, quiosque×Scan & Go, IA generativa, hardware, provedor TEF/PIX).

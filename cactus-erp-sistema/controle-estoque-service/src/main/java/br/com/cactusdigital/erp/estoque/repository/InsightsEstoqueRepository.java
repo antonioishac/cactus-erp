@@ -1,0 +1,53 @@
+package br.com.cactusdigital.erp.estoque.repository;
+
+import br.com.cactusdigital.erp.estoque.entity.EstoqueMovimento;
+import br.com.cactusdigital.erp.estoque.entity.OrigemMovimentoEstoque;
+import br.com.cactusdigital.erp.estoque.entity.TipoMovimentoEstoque;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.Repository;
+import org.springframework.data.repository.query.Param;
+
+import java.time.Instant;
+import java.util.List;
+
+/** Agregações por produto, somando todos os depósitos de uma empresa (tudo resolvido no banco). */
+public interface InsightsEstoqueRepository extends Repository<EstoqueMovimento, Long> {
+
+    /**
+     * Consumo líquido desde {@code inicio}: saídas (menos as que só desfazem uma compra), descontando
+     * devoluções e estornos de venda. Cada linha: {@code [produtoId, quantidade]}.
+     */
+    @Query("""
+            SELECT m.produtoId, SUM(CASE WHEN m.tipoMovimento = :saida THEN m.quantidade ELSE -m.quantidade END)
+            FROM EstoqueMovimento m
+            WHERE m.deposito.empresaId = :empresaId AND m.dataMovimento >= :inicio
+              AND ((m.tipoMovimento = :saida AND m.origemTipo <> :estornoCompra)
+                   OR m.tipoMovimento = :devolucao OR m.origemTipo IN :estornosVenda)
+            GROUP BY m.produtoId
+            """)
+    List<Object[]> consumo(@Param("empresaId") Long empresaId, @Param("inicio") Instant inicio,
+            @Param("saida") TipoMovimentoEstoque saida, @Param("devolucao") TipoMovimentoEstoque devolucao,
+            @Param("estornoCompra") OrigemMovimentoEstoque estornoCompra,
+            @Param("estornosVenda") List<OrigemMovimentoEstoque> estornosVenda);
+
+    /** Cada linha: {@code [produtoId, primeiroMovimento, ultimaSaida]}. */
+    @Query("""
+            SELECT m.produtoId, MIN(m.dataMovimento),
+                   MAX(CASE WHEN m.tipoMovimento = :saida AND m.origemTipo <> :estornoCompra THEN m.dataMovimento ELSE NULL END)
+            FROM EstoqueMovimento m
+            WHERE m.deposito.empresaId = :empresaId
+            GROUP BY m.produtoId
+            """)
+    List<Object[]> historico(@Param("empresaId") Long empresaId, @Param("saida") TipoMovimentoEstoque saida,
+            @Param("estornoCompra") OrigemMovimentoEstoque estornoCompra);
+
+    /** Cada linha: {@code [produtoId, disponivel, quantidade, valorAoCustoMedio]}. */
+    @Query("""
+            SELECT s.produtoId, SUM(s.quantidade - s.quantidadeReservada), SUM(s.quantidade),
+                   SUM(s.quantidade * s.custoMedioPonderado)
+            FROM SaldoEstoque s
+            WHERE s.deposito.empresaId = :empresaId
+            GROUP BY s.produtoId
+            """)
+    List<Object[]> saldos(@Param("empresaId") Long empresaId);
+}

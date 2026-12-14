@@ -185,6 +185,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['ESTOQUE_CONSULTAR'],
       },
       {
+        key: 'estoque-reposicao',
+        label: 'Reposição e parados',
+        path: '/estoque/reposicao',
+        requiredAuthorities: ['ESTOQUE_CONSULTAR'],
+      },
+      {
         key: 'estoque-curva-abc',
         label: 'Curva ABC',
         path: '/estoque/curva-abc',

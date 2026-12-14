@@ -136,6 +136,17 @@ se paga ainda (rever se entrar agregação pesada ou push). Validado em Edge hea
 Ficou de fora: fluxo projetado, valor do estoque e ruptura/mínimo, leitura de código de barras, push (M2), teste em
 aparelho físico (exige HTTPS para instalar).
 
+## M2/M3, primeira fatia — entregue (2026-12-14)
+
+- `controle-estoque-service`: `GET /api/v1/insights/reposicao` (consumo líquido dos últimos 60 dias ÷ 60; entra quem
+  dura até prazo + 7 dias; sugere comprar para prazo + cobertura) e `/insights/estoque-parado` (com saldo, já movimentado
+  antes do período e sem saída nele). Por empresa, somando depósitos, sob demanda, sem tabela nova.
+- ERP web: Estoque > "Reposição e parados". Celular: aba **Alertas** (a pagar vencido/hoje, produtos acabando, a
+  receber vencido, estoque parado), regras fixas calculadas na hora.
+- Limites: não considera sazonalidade, pedido de compra em aberto nem prazo por fornecedor; histórico curto subestima
+  o consumo de produto novo. Falta do M2: notificação persistida/push, limiares configuráveis, NF-e rejeitada e
+  sincronização parada nos alertas. Falta do M3: anomalias.
+
 ## 6. Decisões pendentes (do usuário)
 1. **Mobile**: PWA primeiro (recomendado) ou app nativo desde já?
 2. **Autoatendimento**: começar pelo **quiosque** (recomendado, reaproveita PDV/TEF) ou pelo **Scan & Go** (menos hardware, mais risco de perda)?

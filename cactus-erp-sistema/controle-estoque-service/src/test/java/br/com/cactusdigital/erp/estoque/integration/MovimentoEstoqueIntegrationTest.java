@@ -81,6 +81,29 @@ class MovimentoEstoqueIntegrationTest {
     }
 
     @Test
+    void insightsSugeremReposicaoDeQuemVaiAcabarEApontamEstoqueParado() throws Exception {
+        // giro: 70 recebidas, 60 vendidas (1/dia no histórico de 60), sobram 10 -> cobre 10 dias
+        assertThat(enviar(movimento(8101, "ENTRADA", "70", "2.00"))).isEqualTo(201);
+        assertThat(enviar(movimento(8101, "SAIDA", "60", "0"))).isEqualTo(201);
+        // parado: entrou há 100 dias e nunca saiu
+        assertThat(enviar(movimento(8102, "ENTRADA", "5", "4.00"))).isEqualTo(201);
+        jdbc.update("UPDATE estoque_movimento SET data_movimento = DATE_SUB(NOW(6), INTERVAL 100 DAY) WHERE produto_id = 8102");
+
+        RequestPostProcessor consulta = jwt().authorities(new SimpleGrantedAuthority("ESTOQUE_CONSULTAR"));
+        String reposicao = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/insights/reposicao?empresaId=1&limite=500").with(consulta))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(reposicao).contains("\"produtoId\":8101", "\"quantidadeSugerida\":27", "\"urgencia\":\"ATENCAO\"")
+                .doesNotContain("\"produtoId\":8102");
+
+        String parados = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/insights/estoque-parado?empresaId=1&limite=500").with(consulta))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(parados).contains("\"produtoId\":8102", "\"valorImobilizado\":20.00")
+                .doesNotContain("\"produtoId\":8101");
+    }
+
+    @Test
     void entradasRecalculamOCustoMedioPonderado() throws Exception {
         assertThat(enviar(movimento(8001, "ENTRADA", "10", "5.00"))).isEqualTo(201);
         assertThat(enviar(movimento(8001, "ENTRADA", "10", "7.00"))).isEqualTo(201);

@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.estoque.service;
 
+import br.com.cactusdigital.erp.estoque.dto.EstoqueParadoResponse;
+import br.com.cactusdigital.erp.estoque.dto.SugestaoReposicaoResponse;
 import br.com.cactusdigital.erp.common.report.NomeLookup;
 import br.com.cactusdigital.erp.common.report.NomeLookupRestClient;
 import br.com.cactusdigital.erp.common.report.NomeResolver;
@@ -44,6 +46,18 @@ public class RelatorioEstoqueNomesService {
         Map<Long, String> nomes = NomeResolver.resolver(produtos, dados.stream().map(CurvaAbcItemResponse::produtoId).toList());
         return ReportRows.comColunas(dados, Map.of(
                 "produtoNome", (Function<CurvaAbcItemResponse, Object>) d -> NomeResolver.nomeOuId(nomes, d.produtoId())));
+    }
+
+    public List<SugestaoReposicaoResponse> reposicao(List<SugestaoReposicaoResponse> dados) {
+        Map<Long, String> nomes = NomeResolver.resolver(produtos, dados.stream().map(SugestaoReposicaoResponse::produtoId).toList());
+        return dados.stream().map(d -> new SugestaoReposicaoResponse(d.produtoId(), NomeResolver.nomeOuId(nomes, d.produtoId()),
+                d.quantidadeDisponivel(), d.consumoDiario(), d.diasCobertura(), d.quantidadeSugerida(), d.urgencia())).toList();
+    }
+
+    public List<EstoqueParadoResponse> parados(List<EstoqueParadoResponse> dados) {
+        Map<Long, String> nomes = NomeResolver.resolver(produtos, dados.stream().map(EstoqueParadoResponse::produtoId).toList());
+        return dados.stream().map(d -> new EstoqueParadoResponse(d.produtoId(), NomeResolver.nomeOuId(nomes, d.produtoId()),
+                d.quantidade(), d.valorImobilizado(), d.ultimaSaida())).toList();
     }
 
     /** Nome de um único produto (cabeçalho da ficha de movimentação); "#id" se não resolver. */

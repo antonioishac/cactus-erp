@@ -1,0 +1,51 @@
+package br.com.cactusdigital.erp.estoque.controller;
+
+import br.com.cactusdigital.erp.estoque.dto.EstoqueParadoResponse;
+import br.com.cactusdigital.erp.estoque.dto.SugestaoReposicaoResponse;
+import br.com.cactusdigital.erp.estoque.service.InsightsEstoqueService;
+import br.com.cactusdigital.erp.estoque.service.RelatorioEstoqueNomesService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@Tag(name = "Insights de estoque", description = "Sugestão de reposição e estoque parado, calculados sob demanda do ledger")
+@RestController
+@RequestMapping("/api/v1/insights")
+@RequiredArgsConstructor
+public class InsightsEstoqueController {
+
+    private final InsightsEstoqueService service;
+    private final RelatorioEstoqueNomesService nomesService;
+
+    @Operation(summary = "Sugerir reposição", description = "Produtos que acabam antes do prazo de reposição, o mais urgente primeiro")
+    @GetMapping("/reposicao")
+    @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
+    public List<SugestaoReposicaoResponse> reposicao(
+            @RequestParam Long empresaId,
+            @RequestParam(defaultValue = "60") @Min(7) @Max(365) int diasHistorico,
+            @RequestParam(defaultValue = "7") @Min(0) @Max(180) int prazoDias,
+            @RequestParam(defaultValue = "30") @Min(1) @Max(180) int coberturaDias,
+            @RequestParam(defaultValue = "100") @Min(1) @Max(500) int limite) {
+        return nomesService.reposicao(service.reposicao(empresaId, diasHistorico, prazoDias, coberturaDias).stream()
+                .limit(limite).toList());
+    }
+
+    @Operation(summary = "Estoque parado", description = "Produtos com saldo e sem saída no período, o maior valor imobilizado primeiro")
+    @GetMapping("/estoque-parado")
+    @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
+    public List<EstoqueParadoResponse> parados(
+            @RequestParam Long empresaId,
+            @RequestParam(defaultValue = "60") @Min(7) @Max(730) int dias,
+            @RequestParam(defaultValue = "100") @Min(1) @Max(500) int limite) {
+        return nomesService.parados(service.parados(empresaId, dias).stream().limit(limite).toList());
+    }
+}
