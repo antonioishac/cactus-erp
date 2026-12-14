@@ -2,14 +2,21 @@ package br.com.cactusdigital.erp.ged.repository;
 
 import br.com.cactusdigital.erp.common.domain.Situacao;
 import br.com.cactusdigital.erp.ged.entity.Documento;
+import jakarta.persistence.LockModeType;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface DocumentoRepository extends JpaRepository<Documento, Long> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT d FROM Documento d WHERE d.id = :id")
+    Optional<Documento> buscarParaAtualizar(@Param("id") Long id);
 
     Page<Documento> findByEntidadeTipoAndEntidadeId(String entidadeTipo, Long entidadeId, Pageable pageable);
 

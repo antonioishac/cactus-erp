@@ -98,7 +98,10 @@ public class DocumentoService {
 
     @Transactional
     public DocumentoVersaoResponse adicionarVersao(Long documentoId, MultipartFile arquivo, String observacao, Long usuarioId) {
-        Documento documento = buscarEntidade(documentoId);
+        Documento documento = bloquear(documentoId);
+        if (documento.getSituacao() == Situacao.INATIVO) {
+            throw new ConflictException(GedErrorCode.DOCUMENTO_SITUACAO_INVALIDA);
+        }
         if (!documento.isPermiteAlteracao()) {
             throw new BusinessException(GedErrorCode.DOCUMENTO_ALTERACAO_NAO_PERMITIDA);
         }
@@ -113,7 +116,7 @@ public class DocumentoService {
 
     @Transactional
     public void excluir(Long documentoId, Long usuarioId) {
-        Documento documento = buscarEntidade(documentoId);
+        Documento documento = bloquear(documentoId);
         if (!documento.isPermiteExclusao()) {
             throw new BusinessException(GedErrorCode.DOCUMENTO_EXCLUSAO_NAO_PERMITIDA);
         }
@@ -199,6 +202,11 @@ public class DocumentoService {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 não disponível na JVM", e);
         }
+    }
+
+    /** Trava o documento para que o número da próxima versão não seja calculado duas vezes. */
+    private Documento bloquear(Long id) {
+        return repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Documento", id));
     }
 
     Documento buscarEntidade(Long id) {
