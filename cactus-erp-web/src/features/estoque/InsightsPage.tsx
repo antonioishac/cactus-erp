@@ -46,7 +46,9 @@ export default function InsightsPage() {
                     <Dias rotulo="Comprar para" valor={cobertura} minimo={1} onChange={setCobertura} />
                   </Flex>
                   <Text type="secondary">
-                    Média das saídas dos últimos 60 dias, somando os depósitos. Não considera sazonalidade nem pedidos de compra em aberto.
+                    Média das saídas dos últimos 60 dias, somando os depósitos, menos o que já está em pedido de compra. Não considera
+                    sazonalidade.
+                    {reposicao.semPedidos && ' Não foi possível consultar os pedidos de compra: nada foi descontado.'}
                   </Text>
                   <Table<SugestaoReposicao>
                     rowKey="produtoId"
@@ -65,6 +67,13 @@ export default function InsightsPage() {
                       { title: 'Disponível', dataIndex: 'quantidadeDisponivel', align: 'right', render: numero },
                       { title: 'Saída por dia', dataIndex: 'consumoDiario', align: 'right', render: numero },
                       { title: 'Dura (dias)', dataIndex: 'diasCobertura', align: 'right', render: numero },
+                      {
+                        title: 'Já pedido',
+                        dataIndex: 'emPedido',
+                        align: 'right',
+                        render: (v: number | undefined, s: SugestaoReposicao) =>
+                          v ? `${numero(v)}${s.previsao ? ` (${dayjs(s.previsao).format('DD/MM')})` : ''}` : '—',
+                      },
                       { title: 'Comprar', dataIndex: 'quantidadeSugerida', align: 'right', render: (v: number) => <Text strong>{numero(v)}</Text> },
                     ]}
                   />

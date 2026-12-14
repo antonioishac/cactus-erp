@@ -46,6 +46,13 @@ public class PedidoCompraController {
         return PageResponse.of(service.listar(fornecedorId, pageable));
     }
 
+    @Operation(summary = "Quantidades a receber por produto", description = "Pedidos aguardando aprovação, enviados ou parcialmente recebidos")
+    @GetMapping("/pendentes")
+    @PreAuthorize("hasAuthority('COMPRAS_CONSULTAR')")
+    public java.util.List<br.com.cactusdigital.erp.compras.dto.ProdutoEmPedidoResponse> pendentes(@RequestParam Long empresaId) {
+        return service.pendentesPorProduto(empresaId);
+    }
+
     @Operation(summary = "Buscar pedido por id", description = "Inclui os itens")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Pedido encontrado"),

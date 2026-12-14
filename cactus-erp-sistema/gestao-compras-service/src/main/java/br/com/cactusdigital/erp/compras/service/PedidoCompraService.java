@@ -74,6 +74,14 @@ public class PedidoCompraService {
         return mapper.toResponse(buscarEntidade(id));
     }
 
+    /** O que já foi pedido e não chegou; rascunho não conta. */
+    @Transactional(readOnly = true)
+    public java.util.List<br.com.cactusdigital.erp.compras.dto.ProdutoEmPedidoResponse> pendentesPorProduto(Long empresaId) {
+        return itemRepository.pendentesPorProduto(empresaId, java.util.List.of(
+                SituacaoPedidoCompra.AGUARDANDO_APROVACAO, SituacaoPedidoCompra.ENVIADO,
+                SituacaoPedidoCompra.PARCIALMENTE_RECEBIDO));
+    }
+
     @Transactional
     public PedidoCompraResponse criar(PedidoCompraRequest request) {
         PedidoCompra pedido = PedidoCompra.builder()

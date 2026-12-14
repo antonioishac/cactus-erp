@@ -52,8 +52,11 @@ export function montarAlertas({ hoje, pagar = [], receber = [], reposicao = [], 
       itens: acabando.map((r) => ({
         chave: r.produtoId,
         titulo: r.produtoNome,
-        detalhe: `Dura ${r.diasCobertura.toLocaleString('pt-BR')} dia(s)`,
-        valor: `comprar ${r.quantidadeSugerida.toLocaleString('pt-BR')}`,
+        detalhe:
+          `Dura ${r.diasCobertura.toLocaleString('pt-BR')} dia(s)` +
+          (r.emPedido ? ` · já pedido ${r.emPedido.toLocaleString('pt-BR')}` : '') +
+          (r.previsao ? ` para ${dayjs(r.previsao).format('DD/MM')}` : ''),
+        valor: r.quantidadeSugerida > 0 ? `comprar ${r.quantidadeSugerida.toLocaleString('pt-BR')}` : 'aguardar entrega',
       })),
     },
     { chave: 'receber-vencidos', titulo: `A receber vencido: ${soma(receberVencidos)}`, grave: false, itens: receberVencidos.map(itemTitulo) },

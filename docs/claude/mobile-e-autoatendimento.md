@@ -172,3 +172,9 @@ nota, tempo de inatividade, parcelamento, aviso ao atendente e a estação de su
 - Push exige HTTPS e, no iOS, o PWA instalado na tela inicial.
 - Mensageria: o `financeiro-service` tenta conectar a um RabbitMQ em `localhost:5672` que não existe neste ambiente
   (loga erro a cada 5 s, mas o serviço sobe). Se alertas/eventos usarem broker, definir a infra antes — ou remover a dependência ociosa.
+
+## Reposição desconta pedidos em aberto (2026-12-14)
+
+`GET /api/v1/pedidos/pendentes?empresaId` (gestão de compras) devolve o que falta receber por produto, em unidade de
+estoque, de pedidos aguardando aprovação, enviados ou parciais. A tela e o painel do celular descontam isso da
+sugestão no navegador (`pedidosPendentes.ts`); sem o serviço ou sem `COMPRAS_CONSULTAR`, nada é descontado.

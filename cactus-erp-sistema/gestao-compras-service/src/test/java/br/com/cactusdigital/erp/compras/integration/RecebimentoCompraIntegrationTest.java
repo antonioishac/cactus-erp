@@ -136,6 +136,25 @@ class RecebimentoCompraIntegrationTest {
     }
 
     @Test
+    void pendentesDescontamORecebidoEIgnoramRascunho() throws Exception {
+        String pedido = enviar("/api/v1/pedidos", """
+                {"empresaId":7,"tipo":"NORMAL","fornecedorId":1,"colaboradorId":1,"origemTipo":"AVULSO"}
+                """);
+        long pedidoId = primeiroId(pedido, "\"id\":(\\d+)");
+        enviar("/api/v1/pedidos/" + pedidoId + "/itens", "{\"produtoId\":42,\"quantidade\":10,\"valorUnitario\":5.00}");
+        var consulta = org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .get("/api/v1/pedidos/pendentes").param("empresaId", "7").with(operador());
+        assertThat(mvc.perform(consulta).andReturn().getResponse().getContentAsString()).isEqualTo("[]");
+
+        enviar("/api/v1/pedidos/" + pedidoId + "/enviar", "{}");
+        long itemId = jdbc.queryForObject("SELECT id FROM pedido_compra_item WHERE pedido_id = ?", Long.class, pedidoId);
+        enviar("/api/v1/recebimentos", recebimento(pedidoId, itemId, "4"));
+
+        String depois = mvc.perform(consulta).andReturn().getResponse().getContentAsString();
+        assertThat(depois).contains("\"produtoId\":42").containsPattern("\"quantidade\":6(\\.0+)?,");
+    }
+
+    @Test
     void cancelamentosSimultaneosAceitamApenasUm() throws Exception {
         long[] ids = pedidoEnviado();
         int threads = 5;
