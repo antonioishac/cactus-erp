@@ -48,6 +48,7 @@ public class NotificacaoPedidoService {
             case PEDIDO_ENVIADO -> "Seu pedido " + numero + " foi enviado";
             case PEDIDO_ENTREGUE -> "Seu pedido " + numero + " foi entregue";
             case PEDIDO_CANCELADO -> "Pedido " + numero + " cancelado";
+            case CARRINHO_ABANDONADO -> throw new IllegalArgumentException("Carrinho abandonado usa LembreteCarrinhoService");
         };
         String corpo = "Olá, " + pedido.getClienteLoja().getNome() + "!\n\n" + assunto + ".\nTotal: R$ "
                 + pedido.getValorTotal().setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()

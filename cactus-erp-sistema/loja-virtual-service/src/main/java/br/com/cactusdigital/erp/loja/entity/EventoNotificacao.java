@@ -5,5 +5,6 @@ public enum EventoNotificacao {
     PEDIDO_PAGO,
     PEDIDO_ENVIADO,
     PEDIDO_ENTREGUE,
-    PEDIDO_CANCELADO
+    PEDIDO_CANCELADO,
+    CARRINHO_ABANDONADO
 }

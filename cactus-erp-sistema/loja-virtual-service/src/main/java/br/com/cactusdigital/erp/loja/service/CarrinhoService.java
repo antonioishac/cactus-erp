@@ -209,6 +209,17 @@ public class CarrinhoService {
                 .orElseThrow(() -> NotFoundException.of("Item do carrinho", itemId));
     }
 
+    /** Registra o e-mail de contato (usado só no lembrete de carrinho abandonado). */
+    @Transactional
+    public void informarContato(String token, String email) {
+        Carrinho carrinho = buscarEntidade(token);
+        if (carrinho.getSituacao() != SituacaoCarrinho.ABERTO) {
+            throw new br.com.cactusdigital.erp.common.exception.ConflictException(
+                    br.com.cactusdigital.erp.loja.exception.LojaVirtualErrorCode.CARRINHO_JA_FINALIZADO);
+        }
+        carrinho.setEmail(email.trim().toLowerCase());
+    }
+
     private Carrinho buscarEntidade(String token) {
         return repository.findByToken(token).orElseThrow(() -> NotFoundException.of("Carrinho", token));
     }

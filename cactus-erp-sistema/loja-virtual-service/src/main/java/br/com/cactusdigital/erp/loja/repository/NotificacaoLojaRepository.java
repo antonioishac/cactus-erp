@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface NotificacaoLojaRepository extends JpaRepository<NotificacaoLoja, Long> {
 
+    boolean existsByCarrinhoIdAndEvento(Long carrinhoId, EventoNotificacao evento);
+
     boolean existsByPedidoIdAndEvento(Long pedidoId, EventoNotificacao evento);
 
     List<NotificacaoLoja> findBySituacaoOrderByIdAsc(SituacaoNotificacao situacao, Pageable pageable);

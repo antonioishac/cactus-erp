@@ -103,6 +103,14 @@ public class CarrinhoController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Informar e-mail de contato", description = "Opcional: habilita um único lembrete por e-mail se o carrinho for abandonado")
+    @PutMapping("/{token}/contato")
+    public ResponseEntity<Void> informarContato(@PathVariable String token,
+            @Valid @RequestBody br.com.cactusdigital.erp.loja.dto.ContatoCarrinhoRequest request) {
+        service.informarContato(token, request.email());
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "Abandonar carrinho", description = "Libera a reserva de estoque de todos os itens e marca o carrinho ABANDONADO — use quando o comprador desiste antes do checkout")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Carrinho abandonado"),

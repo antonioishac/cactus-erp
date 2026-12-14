@@ -23,8 +23,11 @@ import lombok.experimental.SuperBuilder;
 @Table(name = "notificacao_loja")
 public class NotificacaoLoja extends BaseEntity {
 
-    @Column(name = "pedido_id", nullable = false)
+    @Column(name = "pedido_id")
     private Long pedidoId;
+
+    @Column(name = "carrinho_id")
+    private Long carrinhoId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "evento", nullable = false, length = 25)

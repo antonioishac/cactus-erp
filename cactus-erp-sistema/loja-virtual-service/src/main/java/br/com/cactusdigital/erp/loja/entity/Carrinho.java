@@ -45,6 +45,9 @@ public class Carrinho extends BaseEntity {
     @Column(name = "situacao", nullable = false, length = 15)
     private SituacaoCarrinho situacao = SituacaoCarrinho.ABERTO;
 
+    @Column(name = "email", length = 120)
+    private String email;
+
     @Builder.Default
     @OneToMany(mappedBy = "carrinho", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<ItemCarrinho> itens = new ArrayList<>();
