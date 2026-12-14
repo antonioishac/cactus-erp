@@ -106,8 +106,10 @@ public class AuthController {
                 .claim("authorities", List.copyOf(claims.authorities()))
                 .claim("usuarioId", claims.usuarioId())
                 .claim("login", claims.login())
-                .claim("empresaId", claims.empresaId())
                 .claims(m -> {
+                    if (claims.empresaId() != null) {
+                        m.put("empresaId", claims.empresaId());
+                    }
                     if (claims.lojaId() != null) {
                         m.put("lojaId", claims.lojaId());
                     }

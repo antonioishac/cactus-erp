@@ -125,4 +125,17 @@ class UsuarioIntegrationTest {
 
         assertThat(tokenClaimsService.resolverEmpresaPadrao("it.interno").lojaId()).isNull();
     }
+
+    /** Regressão: lojista não tem empresa e o dev-login respondia 500 ao gravar o claim nulo. */
+    @Test
+    void lojistaSemEmpresaConsegueEntrar() throws Exception {
+        mvc.perform(post(URL).with(gerente()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"login\":\"it.entra\",\"senha\":\"Senha@12345\",\"nome\":\"Lojista\",\"ativo\":true,\"lojaId\":3}"))
+                .andExpect(status().isCreated());
+
+        mvc.perform(post("/api/v1/auth/dev-login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"login\":\"it.entra\",\"senha\":\"Senha@12345\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty());
+    }
 }
