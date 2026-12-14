@@ -105,6 +105,21 @@ public class FinanceiroClient {
         }
     }
 
+    /** Cancelamento ESTRITO das contas de uma venda cancelada pelo usuário: 409 do financeiro (título com baixa) vira {@code ConflictException}. */
+    public void cancelarContasDeVenda(Long vendaId) {
+        try {
+            financeiroRestClient.post()
+                    .uri("/api/v1/contas-receber/de-venda/{vendaId}/cancelar", vendaId)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (org.springframework.web.client.HttpClientErrorException.Conflict ex) {
+            throw new br.com.cactusdigital.erp.common.exception.ConflictException(VendasErrorCode.VENDA_CANCELAMENTO_TITULO_COM_BAIXA);
+        } catch (RestClientException ex) {
+            throw new BusinessException(VendasErrorCode.FALHA_INTEGRACAO_FINANCEIRO,
+                    "Falha ao cancelar contas a receber no financeiro-service: " + ex.getMessage());
+        }
+    }
+
     /** Compensação de {@link #gerarContasReceber} — cancela todas as {@code ContaReceber} geradas pra esta venda (best-effort, chamado só pela saga quando um passo POSTERIOR falhar depois deste ter tido sucesso). */
     public void estornarContasDeVenda(Long vendaId) {
         try {

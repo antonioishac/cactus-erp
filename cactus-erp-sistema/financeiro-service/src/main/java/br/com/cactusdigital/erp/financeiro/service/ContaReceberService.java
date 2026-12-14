@@ -312,6 +312,32 @@ public class ContaReceberService {
     }
 
     /**
+     * Cancela os títulos de uma venda que está sendo CANCELADA pelo comprador/lojista (não é compensação de saga):
+     * diferente de {@link #estornarPorVenda}, é estrito — se algum título tem baixa ativa ou foi renegociado, nada é
+     * cancelado e a operação falha (409), porque cancelar a venda deixando dinheiro recebido seria inconsistente.
+     * Idempotente: títulos já cancelados são ignorados.
+     */
+    @Transactional
+    public int cancelarPorVenda(Long vendaId) {
+        List<ContaReceber> contas = repository.findByOrigemTipoAndOrigemId(OrigemContaReceber.VENDA, vendaId);
+        for (ContaReceber conta : contas) {
+            if (conta.getSituacao() == SituacaoTitulo.RENEGOCIADA
+                    || conta.getBaixas().stream().anyMatch(b -> !b.isEstornado())) {
+                throw new ConflictException(FinanceiroErrorCode.TITULO_JA_TEM_BAIXA_PARA_CANCELAR);
+            }
+        }
+        int canceladas = 0;
+        for (ContaReceber conta : contas) {
+            if (conta.getSituacao() != SituacaoTitulo.CANCELADA) {
+                conta.setSituacao(SituacaoTitulo.CANCELADA);
+                conta.setMotivoEncerramento("Venda #" + vendaId + " cancelada no vendas-service");
+                canceladas++;
+            }
+        }
+        return canceladas;
+    }
+
+    /**
      * Substitui o saldo em aberto do título original por N título(s) novo(s)
      * ({@code origemTipo=RENEGOCIACAO}) — fecha o gap contra {@code FIN_STATUS_PARCELA}
      * do fenix.sql ("05 = Renegociado"). Só permitido com saldo em aberto

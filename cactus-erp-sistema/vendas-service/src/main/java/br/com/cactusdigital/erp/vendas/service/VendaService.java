@@ -45,6 +45,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import br.com.cactusdigital.erp.vendas.entity.SituacaoComissao;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -380,16 +381,70 @@ public class VendaService {
     @Transactional
     public VendaResponse cancelar(Long id) {
         VendaCabecalho venda = buscarEntidadeParaAtualizar(id);
-        exigirSituacao(venda, SituacaoVenda.RASCUNHO, VendasErrorCode.VENDA_CANCELAMENTO_APENAS_EM_RASCUNHO);
         boolean estavaConfirmada = venda.getSituacao() == SituacaoVenda.CONFIRMADA;
+        if (venda.getSituacao() != SituacaoVenda.RASCUNHO && !estavaConfirmada) {
+            throw new ConflictException(VendasErrorCode.VENDA_SITUACAO_INVALIDA);
+        }
+        if (estavaConfirmada) {
+            // Desfaz o que a confirmação fez, em saga: devolve o estoque item a item e, por último, cancela os títulos
+            // (estrito: se algum já tem baixa, falha e a saga repõe o estoque). Comissão é local (mesma transação).
+            sagaOrchestrator.executar("CANCELAR_VENDA", venda, construirPassosCancelamento(venda),
+                    new VendaSagaAuditor(sagaAuditoriaService));
+            comissaoRepository.findByVendaId(venda.getId()).forEach(c -> c.setSituacao(SituacaoComissao.CANCELADO));
+        }
         venda.setSituacao(SituacaoVenda.CANCELADA);
         if (estavaConfirmada) {
-            // Estorno contábil: entregue só após o commit, nunca derruba o cancelamento. (Hoje o guard acima
-            // só admite RASCUNHO; o gancho vale quando o cancelamento de venda confirmada for liberado.)
+            // Estorno contábil: entregue só após o commit, nunca derruba o cancelamento.
             eventPublisher.publishEvent(new EstornoContabilSolicitadoEvent(venda.getEmpresaId(), "VENDA_FATURADA",
                     venda.getId(), "Venda #" + venda.getId() + " cancelada"));
         }
         return mapper.toResponse(venda);
+    }
+
+    private List<SagaStep<VendaCabecalho>> construirPassosCancelamento(VendaCabecalho venda) {
+        List<SagaStep<VendaCabecalho>> passos = new ArrayList<>();
+        for (VendaItem item : venda.getItens()) {
+            passos.add(new SagaStep<VendaCabecalho>() {
+                @Override
+                public String nome() {
+                    return "devolver-estoque-item-" + item.getId();
+                }
+
+                @Override
+                public void executar(VendaCabecalho v) {
+                    estoqueClient.registrarEntrada(new EstoqueMovimentoClientRequest(
+                            item.getProdutoId(), item.getDepositoId(), null, null,
+                            "ENTRADA", null, item.getQuantidade(), item.getValorUnitario(),
+                            "ESTORNO_VENDA", v.getId(), null, "Cancelamento da venda #" + v.getId()));
+                }
+
+                @Override
+                public void compensar(VendaCabecalho v) {
+                    estoqueClient.registrarSaida(new EstoqueMovimentoClientRequest(
+                            item.getProdutoId(), item.getDepositoId(), null, null,
+                            "SAIDA", null, item.getQuantidade(), item.getValorUnitario(),
+                            "VENDA", v.getId(), null,
+                            "Reversão do cancelamento da venda #" + v.getId() + " (compensação de saga)"));
+                }
+            });
+        }
+        passos.add(new SagaStep<VendaCabecalho>() {
+            @Override
+            public String nome() {
+                return "cancelar-contas-a-receber";
+            }
+
+            @Override
+            public void executar(VendaCabecalho v) {
+                financeiroClient.cancelarContasDeVenda(v.getId());
+            }
+
+            @Override
+            public void compensar(VendaCabecalho v) {
+                // Último passo: se ele falha, nada foi cancelado; se tem sucesso, não há passo posterior que falhe.
+            }
+        });
+        return passos;
     }
 
     private void gerarComissao(VendaCabecalho venda) {

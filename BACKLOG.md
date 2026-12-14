@@ -1150,3 +1150,5 @@ outros itens deste backlog.
       despachante prontos e testados com enviador simulado (ver `docs/claude/ecommerce-roadmap.md`, seção 6). Ruído conhecido
       de teste: o despachante agendado de contextos Spring em cache loga `Unexpected error occurred in scheduled task` quando o
       MySQL do Testcontainers já foi derrubado — não afeta os resultados.
+
+- [x] 2026-12-14: cancelar venda CONFIRMADA (vendas-service): saga CANCELAR_VENDA devolve estoque, cancela contas (estrito: 409 se título com baixa/renegociado), comissões CANCELADO, estorno contábil. Estorno de recebível já recebido segue pendente (decisão do usuário).

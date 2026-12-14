@@ -72,7 +72,8 @@ class ConfirmarVendaIntegrationTest {
     private static RequestPostProcessor vendedor() {
         return jwt().jwt(j -> j.claim("usuarioId", 1L)).authorities(
                 new SimpleGrantedAuthority("VENDAS_VENDER"), new SimpleGrantedAuthority("VENDAS_GERENCIAR"),
-                new SimpleGrantedAuthority("VENDAS_CONSULTAR"), new SimpleGrantedAuthority("VENDAS_ORCAR"));
+                new SimpleGrantedAuthority("VENDAS_CONSULTAR"), new SimpleGrantedAuthority("VENDAS_ORCAR"),
+                new SimpleGrantedAuthority("VENDAS_CANCELAR"));
     }
 
     private String enviar(String url, String json) throws Exception {
@@ -172,5 +173,37 @@ class ConfirmarVendaIntegrationTest {
         Mockito.verify(estoqueClient, Mockito.times(1)).registrarSaida(any(EstoqueMovimentoClientRequest.class));
         assertThat(jdbc.queryForObject("SELECT situacao FROM venda_cabecalho WHERE id = ?", String.class, venda))
                 .isEqualTo("CONFIRMADA");
+    }
+
+    @Test
+    void cancelarVendaConfirmadaDevolveEstoqueCancelaContasECancelaComissoes() throws Exception {
+        long venda = vendaComItem();
+        mvc.perform(post("/api/v1/vendas/" + venda + "/confirmar").with(vendedor())).andExpect(status().isOk());
+
+        mvc.perform(post("/api/v1/vendas/" + venda + "/cancelar").with(vendedor())).andExpect(status().isOk());
+
+        Mockito.verify(estoqueClient, Mockito.times(1)).registrarEntrada(any(EstoqueMovimentoClientRequest.class));
+        Mockito.verify(financeiroClient, Mockito.times(1)).cancelarContasDeVenda(venda);
+        assertThat(jdbc.queryForObject("SELECT situacao FROM venda_cabecalho WHERE id = ?", String.class, venda))
+                .isEqualTo("CANCELADA");
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM venda_comissao WHERE venda_id = ? AND situacao <> 'CANCELADO'", Integer.class, venda))
+                .isZero();
+    }
+
+    @Test
+    void cancelarVendaComTituloBaixadoFicaConfirmadaERepoeAsaida() throws Exception {
+        long venda = vendaComItem();
+        mvc.perform(post("/api/v1/vendas/" + venda + "/confirmar").with(vendedor())).andExpect(status().isOk());
+        Mockito.doThrow(new br.com.cactusdigital.erp.common.exception.ConflictException(
+                        br.com.cactusdigital.erp.vendas.exception.VendasErrorCode.VENDA_CANCELAMENTO_TITULO_COM_BAIXA))
+                .when(financeiroClient).cancelarContasDeVenda(venda);
+
+        mvc.perform(post("/api/v1/vendas/" + venda + "/cancelar").with(vendedor())).andExpect(status().isConflict());
+
+        assertThat(jdbc.queryForObject("SELECT situacao FROM venda_cabecalho WHERE id = ?", String.class, venda))
+                .isEqualTo("CONFIRMADA");
+        // 1 saída da confirmação + 1 saída de compensação (repõe a baixa desfeita pela entrada do cancelamento).
+        Mockito.verify(estoqueClient, Mockito.times(2)).registrarSaida(any(EstoqueMovimentoClientRequest.class));
     }
 }

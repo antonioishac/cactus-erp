@@ -74,7 +74,7 @@ public class VendaController {
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Item adicionado"),
             @ApiResponse(responseCode = "404", description = "Venda não encontrada", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
-            @ApiResponse(responseCode = "409", description = "Venda não está em RASCUNHO", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+            @ApiResponse(responseCode = "409", description = "Venda não está em RASCUNHO/CONFIRMADA, ou título com baixa", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
     @PostMapping("/{id}/itens")
     @PreAuthorize("hasAuthority('VENDAS_VENDER')")
@@ -86,7 +86,7 @@ public class VendaController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Item atualizado"),
             @ApiResponse(responseCode = "404", description = "Venda ou item não encontrado", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
-            @ApiResponse(responseCode = "409", description = "Venda não está em RASCUNHO", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+            @ApiResponse(responseCode = "409", description = "Venda não está em RASCUNHO/CONFIRMADA, ou título com baixa", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
     @PutMapping("/{id}/itens/{itemId}")
     @PreAuthorize("hasAuthority('VENDAS_VENDER')")
@@ -98,7 +98,7 @@ public class VendaController {
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Item removido"),
             @ApiResponse(responseCode = "404", description = "Venda ou item não encontrado", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
-            @ApiResponse(responseCode = "409", description = "Venda não está em RASCUNHO", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+            @ApiResponse(responseCode = "409", description = "Venda não está em RASCUNHO/CONFIRMADA, ou título com baixa", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
     @DeleteMapping("/{id}/itens/{itemId}")
     @PreAuthorize("hasAuthority('VENDAS_VENDER')")
@@ -111,7 +111,7 @@ public class VendaController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Frete definido"),
             @ApiResponse(responseCode = "404", description = "Venda não encontrada", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
-            @ApiResponse(responseCode = "409", description = "Venda não está em RASCUNHO", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+            @ApiResponse(responseCode = "409", description = "Venda não está em RASCUNHO/CONFIRMADA, ou título com baixa", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
     @PutMapping("/{id}/frete")
     @PreAuthorize("hasAuthority('VENDAS_VENDER')")
@@ -134,7 +134,7 @@ public class VendaController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Venda confirmada"),
             @ApiResponse(responseCode = "404", description = "Venda não encontrada", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
-            @ApiResponse(responseCode = "409", description = "Venda não está em RASCUNHO", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "409", description = "Venda não está em RASCUNHO/CONFIRMADA, ou título com baixa", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "422", description = "Venda sem itens ou item sem depósito definido", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "502", description = "Falha ao integrar com o controle-estoque-service", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
@@ -148,7 +148,7 @@ public class VendaController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Venda cancelada"),
             @ApiResponse(responseCode = "404", description = "Venda não encontrada", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
-            @ApiResponse(responseCode = "409", description = "Venda não está em RASCUNHO", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+            @ApiResponse(responseCode = "409", description = "Venda não está em RASCUNHO/CONFIRMADA, ou título com baixa", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
     @PostMapping("/{id}/cancelar")
     @PreAuthorize("hasAuthority('VENDAS_CANCELAR')")

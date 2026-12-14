@@ -11,6 +11,8 @@ public interface VendaComissaoRepository extends JpaRepository<VendaComissao, Lo
 
     Page<VendaComissao> findByVendedorId(Long vendedorId, Pageable pageable);
 
+    List<VendaComissao> findByVendaId(Long vendaId);
+
     /** Usado pelo relatório de comissões por vendedor (Fase 17). */
     List<VendaComissao> findByDataLancamentoBetween(LocalDate dataInicio, LocalDate dataFim);
 }

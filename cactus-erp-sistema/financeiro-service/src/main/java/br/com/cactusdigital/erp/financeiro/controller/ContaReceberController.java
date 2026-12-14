@@ -93,6 +93,15 @@ public class ContaReceberController {
         return new EstornoCompensacaoResponse(service.estornarPorVenda(vendaId));
     }
 
+    @Operation(summary = "Cancelar as contas a receber de uma venda cancelada",
+            description = "Chamado pelo vendas-service ao cancelar uma venda CONFIRMADA. Estrito: 409 se algum título tem baixa ativa ou foi renegociado (nada é cancelado). Idempotente")
+    @ApiResponse(responseCode = "200", description = "Quantidade de contas efetivamente canceladas (pode ser 0)")
+    @PostMapping("/de-venda/{vendaId}/cancelar")
+    @PreAuthorize("hasAuthority('FINANCEIRO_LANCAR')")
+    public EstornoCompensacaoResponse cancelarDeVenda(@PathVariable Long vendaId) {
+        return new EstornoCompensacaoResponse(service.cancelarPorVenda(vendaId));
+    }
+
     @Operation(summary = "Gerar contas a receber parceladas (lançamento manual)", description = "Parcelamento nativo — valor dividido igualmente, última parcela absorve o resto da divisão. Fecha o gap contra FIN_LANCAMENTO_RECEBER do fenix.sql")
     @ApiResponse(responseCode = "201", description = "Parcelas geradas")
     @PostMapping("/gerar-parcelado")

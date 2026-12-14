@@ -21,6 +21,7 @@ public enum VendasErrorCode implements ErrorCode {
     VENDA_CANCELAMENTO_APENAS_EM_RASCUNHO(
             "Só é possível cancelar venda em RASCUNHO — após confirmada, o estoque e a comissão já foram gerados; "
                     + "use o fluxo de devolução (fora de escopo desta fase)", HttpStatus.CONFLICT),
+    VENDA_CANCELAMENTO_TITULO_COM_BAIXA("Há título desta venda com baixa registrada ou renegociado — estorne as baixas no financeiro antes de cancelar a venda", HttpStatus.CONFLICT),
     VENDEDOR_JA_CADASTRADO_PARA_COLABORADOR("Já existe um vendedor cadastrado para este colaborador", HttpStatus.CONFLICT),
     FALHA_INTEGRACAO_ESTOQUE("Falha ao registrar a saída de estoque no controle-estoque-service", HttpStatus.BAD_GATEWAY),
     FALHA_INTEGRACAO_FINANCEIRO("Falha ao gerar contas a receber no financeiro-service", HttpStatus.BAD_GATEWAY),
