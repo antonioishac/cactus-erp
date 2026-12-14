@@ -971,6 +971,7 @@ CREATE TABLE `SINCRONIZACAO_ENVIO` (
 
 
 -- ======================================================================
+-- Scripts de sql/ pendentes derrubam a subida (config/VerificadorSchema); nova migração = nova exigência lá.
 -- TEF (2026-12-13) — fonte: sql/2026-12-13_tef_transacao.sql (ver TEF.md)
 -- ======================================================================
 -- PDV_TEF_TRANSACAO (nova): maquina de estados da transacao TEF (I/A/N/U/C/D/X), REFERENCIA unica (idempotencia),
