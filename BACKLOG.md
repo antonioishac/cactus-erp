@@ -983,7 +983,7 @@ outros itens deste backlog.
       botão de exportar na tela. Validado sem navegador (indisponível nesta
       sessão) via contrato de API real contra o backend local — ver
       `cactus-erp-web/CLAUDE.md`, Entrega 22.
-- [ ] **PDF/Excel dos relatórios mostram `#id` em vez de nome** (vendedor,
+- [x] **PDF/Excel dos relatórios mostram `#id` em vez de nome** (fiscal fechado em 2026-12-14) (vendedor,
       cliente, produto, fornecedor). A tela resolve os nomes via lookup
       cross-serviço; o arquivo exportado não, porque cada serviço só guarda a
       referência solta. Pra um relatório impresso/arquivado isso é uma

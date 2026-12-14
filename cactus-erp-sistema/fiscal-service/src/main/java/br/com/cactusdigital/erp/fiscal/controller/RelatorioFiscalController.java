@@ -39,6 +39,7 @@ public class RelatorioFiscalController {
 
     private final RelatorioFiscalService service;
     private final ReportEngine reportEngine;
+    private final br.com.cactusdigital.erp.fiscal.client.CadastroClient cadastroClient;
 
     @Operation(summary = "Notas emitidas por período", description = "Unifica NF-e/NFC-e/NFS-e/CT-e por dataEmissao, opcionalmente filtrado por empresa")
     @ApiResponse(responseCode = "200", description = "Documentos fiscais do período, ordenados por data de emissão")
@@ -71,10 +72,21 @@ public class RelatorioFiscalController {
         List<NotaFiscalPeriodoItemResponse> dados = service.notasPorPeriodo(dataInicio, dataFim, empresaId);
         Map<String, Object> parametros = new HashMap<>();
         parametros.put("P_PERIODO", periodo(dataInicio, dataFim));
-        parametros.put("P_FILTRO", "Empresa: " + (empresaId != null ? "#" + empresaId : "Todas"));
+        parametros.put("P_FILTRO", "Empresa: " + (empresaId != null ? nomeEmpresa(empresaId) : "Todas"));
         parametros.put("P_DATA_GERACAO", dataGeracao());
         byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/notas-periodo.jrxml", dados, parametros, formato);
         return ReportHttpSupport.download(conteudo, formato, "notas-periodo");
+    }
+
+    /** O nome é acessório no cabeçalho: se o cadastro falhar, o relatório sai com o identificador. */
+    private String nomeEmpresa(Long empresaId) {
+        try {
+            var empresa = cadastroClient.buscarEmpresa(empresaId);
+            return empresa.nomeFantasia() != null && !empresa.nomeFantasia().isBlank()
+                    ? empresa.nomeFantasia() : empresa.razaoSocial();
+        } catch (RuntimeException e) {
+            return "#" + empresaId;
+        }
     }
 
     private String periodo(LocalDate dataInicio, LocalDate dataFim) {
