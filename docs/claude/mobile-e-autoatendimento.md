@@ -193,3 +193,9 @@ parada é cancelada sem gerente, com aviso 30 s antes e registro no histórico. 
 
 Prazo do fornecedor e dias de estoque parado são ajustáveis na aba Alertas e guardados no aparelho (`limiares.ts`),
 não no usuário. Conferido no celular simulado.
+
+## Prazo de entrega observado (2026-12-14)
+
+`GET /api/v1/pedidos/prazos?empresaId`: média, por produto, dos dias entre a data do pedido e o primeiro recebimento
+(último ano, só pedidos de entrega única). A tela consulta a reposição com o maior prazo e refaz o cálculo por produto
+no navegador (`aplicarPrazos`); sem histórico vale o prazo informado.

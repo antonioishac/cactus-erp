@@ -42,11 +42,12 @@ export default function InsightsPage() {
               children: (
                 <Flex vertical gap={12}>
                   <Flex gap={16} wrap="wrap">
-                    <Dias rotulo="Fornecedor entrega em" valor={prazo} minimo={0} onChange={setPrazo} />
+                    <Dias rotulo="Sem histórico, o fornecedor entrega em" valor={prazo} minimo={0} onChange={setPrazo} />
                     <Dias rotulo="Comprar para" valor={cobertura} minimo={1} onChange={setCobertura} />
                   </Flex>
                   <Text type="secondary">
-                    Média das saídas dos últimos 60 dias, somando os depósitos, menos o que já está em pedido de compra. Não considera
+                    Média das saídas dos últimos 60 dias, somando os depósitos, menos o que já está em pedido de compra. O prazo de
+                    entrega é a média do último ano de cada produto (em cinza, o informado acima). Não considera
                     sazonalidade.
                     {reposicao.semPedidos && ' Não foi possível consultar os pedidos de compra: nada foi descontado.'}
                   </Text>
@@ -67,6 +68,13 @@ export default function InsightsPage() {
                       { title: 'Disponível', dataIndex: 'quantidadeDisponivel', align: 'right', render: numero },
                       { title: 'Saída por dia', dataIndex: 'consumoDiario', align: 'right', render: numero },
                       { title: 'Dura (dias)', dataIndex: 'diasCobertura', align: 'right', render: numero },
+                      {
+                        title: 'Entrega (dias)',
+                        dataIndex: 'prazoHistorico',
+                        align: 'right',
+                        render: (v: number | undefined) =>
+                          v === undefined ? <Text type="secondary">{prazo}</Text> : numero(v),
+                      },
                       {
                         title: 'Já pedido',
                         dataIndex: 'emPedido',

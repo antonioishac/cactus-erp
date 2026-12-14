@@ -102,7 +102,7 @@ export default function AlertasTab() {
               children: (
                 <Flex vertical gap={8}>
                   <Flex justify="space-between" align="center">
-                    <Text>Fornecedor entrega em (dias)</Text>
+                    <Text>Entrega, sem histórico (dias)</Text>
                     <InputNumber
                       min={0}
                       max={180}

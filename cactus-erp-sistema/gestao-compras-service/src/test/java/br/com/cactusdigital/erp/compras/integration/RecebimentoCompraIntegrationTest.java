@@ -155,6 +155,27 @@ class RecebimentoCompraIntegrationTest {
     }
 
     @Test
+    void prazoDeEntregaEAMediaDoPrimeiroRecebimentoDeCadaPedido() throws Exception {
+        for (String[] caso : new String[][] {{"2026-12-01", "2026-12-05"}, {"2026-12-01", "2026-12-10"}}) {
+            long pedidoId = primeiroId(enviar("/api/v1/pedidos", """
+                    {"empresaId":8,"tipo":"NORMAL","fornecedorId":1,"colaboradorId":1,"origemTipo":"AVULSO","dataPedido":"%s"}
+                    """.formatted(caso[0])), "\"id\":(\\d+)");
+            enviar("/api/v1/pedidos/" + pedidoId + "/itens", "{\"produtoId\":77,\"quantidade\":10,\"valorUnitario\":5.00}");
+            long itemId = jdbc.queryForObject("SELECT id FROM pedido_compra_item WHERE pedido_id = ?", Long.class, pedidoId);
+            enviar("/api/v1/pedidos/" + pedidoId + "/enviar", "{}");
+            enviar("/api/v1/recebimentos", recebimento(pedidoId, itemId, "4").replace("2026-12-10", caso[1]));
+            // o segundo recebimento parcial não conta
+            enviar("/api/v1/recebimentos", recebimento(pedidoId, itemId, "1").replace("2026-12-10", "2026-12-20"));
+        }
+
+        String resposta = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .get("/api/v1/pedidos/prazos").param("empresaId", "8").with(operador())).andReturn().getResponse().getContentAsString();
+
+        // (4 + 9) / 2 = 6,5, arredondado para cima
+        assertThat(resposta).isEqualTo("[{\"produtoId\":77,\"dias\":7,\"pedidos\":2}]");
+    }
+
+    @Test
     void cancelamentosSimultaneosAceitamApenasUm() throws Exception {
         long[] ids = pedidoEnviado();
         int threads = 5;

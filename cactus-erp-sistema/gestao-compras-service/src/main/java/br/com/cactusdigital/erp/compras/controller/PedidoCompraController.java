@@ -37,6 +37,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class PedidoCompraController {
 
     private final PedidoCompraService service;
+    private final br.com.cactusdigital.erp.compras.service.PrazoEntregaService prazoEntregaService;
 
     @Operation(summary = "Listar pedidos de compra", description = "Opcionalmente filtrado por fornecedor")
     @ApiResponse(responseCode = "200", description = "Página de pedidos")
@@ -51,6 +52,13 @@ public class PedidoCompraController {
     @PreAuthorize("hasAuthority('COMPRAS_CONSULTAR')")
     public java.util.List<br.com.cactusdigital.erp.compras.dto.ProdutoEmPedidoResponse> pendentes(@RequestParam Long empresaId) {
         return service.pendentesPorProduto(empresaId);
+    }
+
+    @Operation(summary = "Prazo de entrega observado por produto", description = "Média do último ano, pedidos de entrega única")
+    @GetMapping("/prazos")
+    @PreAuthorize("hasAuthority('COMPRAS_CONSULTAR')")
+    public java.util.List<br.com.cactusdigital.erp.compras.dto.PrazoEntregaResponse> prazos(@RequestParam Long empresaId) {
+        return prazoEntregaService.porProduto(empresaId);
     }
 
     @Operation(summary = "Buscar pedido por id", description = "Inclui os itens")
