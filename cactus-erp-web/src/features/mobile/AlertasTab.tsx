@@ -1,4 +1,5 @@
-import { Alert, Card, Flex, Skeleton, Typography } from 'antd'
+import { useState } from 'react'
+import { Alert, Card, Collapse, Flex, InputNumber, Skeleton, Typography } from 'antd'
 import dayjs from 'dayjs'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@features/auth/useAuth'
@@ -11,6 +12,7 @@ import { fiscalApi, sincronizacaoApi } from '@shared/api/httpClients'
 import type { PageResponse } from '@shared/api/pageResponse'
 import Linha from './Linha'
 import { montarAlertas } from './alertas'
+import { gravarLimiares, lerLimiares, validarLimiares, type Limiares } from './limiares'
 
 const { Text } = Typography
 
@@ -20,8 +22,15 @@ export default function AlertasTab() {
   const veEstoque = hasAuthority(authorities, 'ESTOQUE_CONSULTAR')
   const veTitulos = hasAuthority(authorities, 'FINANCEIRO_CONSULTAR')
   const empresaEstoque = veEstoque ? (empresaAtivaId ?? undefined) : undefined
-  const reposicao = useSugestaoReposicao(empresaEstoque)
-  const parados = useEstoqueParado(empresaEstoque)
+  const [limiares, setLimiares] = useState(lerLimiares)
+  const reposicao = useSugestaoReposicao(empresaEstoque, limiares.prazoFornecedor)
+  const parados = useEstoqueParado(empresaEstoque, limiares.diasParado)
+
+  function ajustar(mudanca: Partial<Limiares>) {
+    const novos = validarLimiares({ ...limiares, ...mudanca })
+    setLimiares(novos)
+    gravarLimiares(novos)
+  }
   const hoje = dayjs().format('YYYY-MM-DD')
   const filtro = (tipo: 'PAGAR' | 'RECEBER') =>
     veTitulos && empresaAtivaId ? { tipo, empresaId: empresaAtivaId, dataFim: hoje } : undefined
@@ -63,6 +72,7 @@ export default function AlertasTab() {
     receber: receber.data,
     reposicao: reposicao.data,
     parados: parados.data,
+    diasParado: limiares.diasParado,
     rejeitadas: rejeitadas.data,
     syncErro: syncErro.data,
     syncPendentes: syncPendentes.data,
@@ -82,6 +92,43 @@ export default function AlertasTab() {
           {a.itens.length > 5 && <Text type="secondary">e mais {a.itens.length - 5}, no ERP completo</Text>}
         </Card>
       ))}
+      {veEstoque && (
+        <Collapse
+          size="small"
+          items={[
+            {
+              key: 'limiares',
+              label: 'Ajustar alertas de estoque',
+              children: (
+                <Flex vertical gap={8}>
+                  <Flex justify="space-between" align="center">
+                    <Text>Fornecedor entrega em (dias)</Text>
+                    <InputNumber
+                      min={0}
+                      max={180}
+                      precision={0}
+                      value={limiares.prazoFornecedor}
+                      onChange={(v) => v !== null && ajustar({ prazoFornecedor: v })}
+                    />
+                  </Flex>
+                  <Flex justify="space-between" align="center">
+                    <Text>Parado após (dias sem saída)</Text>
+                    <InputNumber
+                      min={7}
+                      max={730}
+                      precision={0}
+                      value={limiares.diasParado}
+                      changeOnBlur
+                      onBlur={(e) => ajustar({ diasParado: Number(e.target.value) })}
+                      onStep={(v) => ajustar({ diasParado: v })}
+                    />
+                  </Flex>
+                </Flex>
+              ),
+            },
+          ]}
+        />
+      )}
     </Flex>
   )
 }

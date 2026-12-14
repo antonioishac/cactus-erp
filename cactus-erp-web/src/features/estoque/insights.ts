@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { comprasApi, estoqueApi } from '@shared/api/httpClients'
 import { descontarPedidos, type ProdutoEmPedido, type SugestaoReposicao } from './pedidosPendentes'
 
@@ -24,6 +24,7 @@ export function useSugestaoReposicao(empresaId: number | undefined, prazoDias = 
     queryKey: ['estoque-insights-reposicao', empresaId, prazoDias, coberturaDias],
     queryFn: async () =>
       (await estoqueApi.get<SugestaoReposicao[]>('/api/v1/insights/reposicao', { params: { empresaId, prazoDias, coberturaDias } })).data,
+    placeholderData: keepPreviousData,
     enabled: empresaId !== undefined,
   })
   return {
@@ -37,6 +38,7 @@ export function useEstoqueParado(empresaId: number | undefined, dias = 60) {
   return useQuery({
     queryKey: ['estoque-insights-parado', empresaId, dias],
     queryFn: async () => (await estoqueApi.get<EstoqueParado[]>('/api/v1/insights/estoque-parado', { params: { empresaId, dias } })).data,
+    placeholderData: keepPreviousData,
     enabled: empresaId !== undefined,
   })
 }

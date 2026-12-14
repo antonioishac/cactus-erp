@@ -188,3 +188,8 @@ e registros `RECEBIDO` há mais de 1 hora (fila parada). Os de sincronização n
 
 CPF validado pelos dígitos, gravado em `CPF_CNPJ_CLIENTE` do cupom (vai na NFC-e e no cupom impresso). Compra
 parada é cancelada sem gerente, com aviso 30 s antes e registro no histórico. Não exercitado em terminal físico.
+
+## Limiares dos alertas (2026-12-14)
+
+Prazo do fornecedor e dias de estoque parado são ajustáveis na aba Alertas e guardados no aparelho (`limiares.ts`),
+não no usuário. Conferido no celular simulado.

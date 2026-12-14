@@ -30,6 +30,7 @@ interface Fontes {
   syncPendentes?: RegistroSincronizacaoResponse[]
   /** Instante atual, para saber há quanto tempo um registro espera. */
   agora?: string
+  diasParado?: number
 }
 
 const soma = (titulos: TituloEmAbertoResponse[]) => reais(titulos.reduce((s, t) => s + t.valorSaldo, 0))
@@ -50,7 +51,7 @@ const itemSync = (r: RegistroSincronizacaoResponse): AlertaItem => ({
 
 /** Regras fixas e explicáveis; o mais grave primeiro e cada uma só aparece se tiver itens. */
 export function montarAlertas({ hoje, pagar = [], receber = [], reposicao = [], parados = [],
-  rejeitadas = [], syncErro = [], syncPendentes = [], agora }: Fontes): Alerta[] {
+  rejeitadas = [], syncErro = [], syncPendentes = [], agora, diasParado = 60 }: Fontes): Alerta[] {
   // Rejeição antiga normalmente já foi resolvida com outra nota; só a última semana pede ação.
   const rejeitadasRecentes = rejeitadas.filter((n) => !n.dataEmissao || dayjs(hoje).diff(n.dataEmissao, 'day') <= 7)
   const filaParada = syncPendentes.filter((r) => agora && dayjs(agora).diff(r.dataCriacao, 'minute') >= 60)
@@ -103,7 +104,7 @@ export function montarAlertas({ hoje, pagar = [], receber = [], reposicao = [], 
     { chave: 'receber-vencidos', titulo: `A receber vencido: ${soma(receberVencidos)}`, grave: false, itens: receberVencidos.map(itemTitulo) },
     {
       chave: 'parados',
-      titulo: `Estoque parado há 60 dias: ${reais(valorParado)}`,
+      titulo: `Estoque parado há ${diasParado} dias: ${reais(valorParado)}`,
       grave: false,
       itens: parados.map((p) => ({ chave: p.produtoId, titulo: p.produtoNome, valor: reais(p.valorImobilizado) })),
     },

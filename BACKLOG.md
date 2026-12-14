@@ -346,7 +346,7 @@ outros itens deste backlog.
       leitor/balança/impressora/TEF, flag de idade no ERP, supervisão (A2). CPF na nota e cancelamento por
       inatividade prontos (2026-12-14).
 - [ ] **M2/M3** — feito (2026-12-14): sugestão de reposição, estoque parado e aba Alertas calculada na hora. Falta:
-      push/central persistida, limiares configuráveis, anomalias e usar o prazo do
+      push/central persistida, anomalias e usar o prazo do
       fornecedor na reposição (pedido em aberto já é descontado desde 2026-12-14).
 - [ ] **Mobile do administrador, módulo inteligente e PDV de autoatendimento** (2026-12-13) —
       análise e roadmap em `docs/claude/mobile-e-autoatendimento.md`; nada implementado. Aguarda 5
