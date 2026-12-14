@@ -1,0 +1,7 @@
+.quiosque { -fx-background-color: #ffffff; -fx-font-size: 20px; }
+.quiosque-titulo { -fx-font-size: 34px; -fx-font-weight: bold; -fx-text-fill: #262626; }
+.quiosque-mensagem { -fx-font-size: 24px; -fx-text-fill: #404040; }
+.quiosque-total { -fx-font-size: 48px; -fx-font-weight: bold; -fx-text-fill: #262626; }
+.quiosque .button { -fx-padding: 14 24; }
+.quiosque .quiosque-pagar { -fx-background-color: #8cc63f; -fx-text-fill: #1a1a1a; -fx-font-size: 26px; -fx-font-weight: bold; -fx-padding: 22 48; }
+.quiosque .list-cell { -fx-padding: 14 12; }

@@ -147,6 +147,17 @@ aparelho físico (exige HTTPS para instalar).
   o consumo de produto novo. Falta do M2: notificação persistida/push, limiares configuráveis, NF-e rejeitada e
   sincronização parada nos alertas. Falta do M3: anomalias.
 
+## A1 (quiosque), primeira fatia — entregue (2026-12-14)
+
+`cactus-pdv` com `CACTUS_PDV_QUIOSQUE=true`: depois do login com caixa aberto, a venda vira a tela de autoatendimento
+(tela cheia). Cliente passa os produtos (inclusive etiqueta de balança e item pesado na balança do terminal) e paga o
+total com crédito à vista, débito ou PIX via TEF; emite NFC-e e imprime. Remover item, cancelar compra, sair e vender
+subgrupo restrito (`CACTUS_PDV_QUIOSQUE_SUBGRUPOS_RESTRITOS`, ids) pedem gerente/supervisor. Sem mudança de schema.
+
+Verificado: testes das regras, contexto Spring no schema de teste e render do FXML. **Não exercitado** em terminal real,
+com leitor, balança, impressora ou TEF. Falta: flag de idade no cadastro do ERP (hoje é lista de subgrupos), CPF na
+nota, tempo de inatividade, parcelamento, aviso ao atendente e a estação de supervisão (A2).
+
 ## 6. Decisões pendentes (do usuário)
 1. **Mobile**: PWA primeiro (recomendado) ou app nativo desde já?
 2. **Autoatendimento**: começar pelo **quiosque** (recomendado, reaproveita PDV/TEF) ou pelo **Scan & Go** (menos hardware, mais risco de perda)?

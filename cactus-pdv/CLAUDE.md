@@ -294,3 +294,10 @@ acima) — `spring-boot-starter-test` está no `pom.xml` desde 2026-08-23.
 - **Segurança**: nunca commitar credenciais reais em `application.properties`;
   se precisar alterar, usar variável de ambiente ou perfil local não
   versionado.
+
+## Autoatendimento (quiosque)
+
+`cactus.pdv.quiosque.habilitado` (`CACTUS_PDV_QUIOSQUE`): `StageManager.showPdv4Scene` abre `Quiosque.fxml` quando há
+movimento aberto. Regras em `QuiosqueService`, tela em `QuiosqueController`; reaproveita `VendaService`,
+`VendaTefOrquestrador` e a emissão fiscal. Exige TEF habilitado. Detalhes e pendências em
+`docs/claude/mobile-e-autoatendimento.md` (raiz).

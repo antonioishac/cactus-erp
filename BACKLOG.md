@@ -341,6 +341,8 @@ outros itens deste backlog.
 
 - [x] **M1 — painel do administrador no celular** (2026-12-14): PWA em `/m` (Hoje, Financeiro, Estoque), só leitura,
       sem BFF. Falta testar em aparelho físico (depende de HTTPS no deploy).
+- [ ] **A1 quiosque** — primeira fatia feita (2026-12-14, `CACTUS_PDV_QUIOSQUE=true`). Falta: testar em terminal com
+      leitor/balança/impressora/TEF, flag de idade no ERP, CPF na nota, inatividade, supervisão (A2).
 - [ ] **M2/M3** — feito (2026-12-14): sugestão de reposição, estoque parado e aba Alertas calculada na hora. Falta:
       push/central persistida, limiares configuráveis, alertas de NF-e rejeitada e sync parada, anomalias, e na reposição
       descontar pedido de compra em aberto e usar o prazo do fornecedor.

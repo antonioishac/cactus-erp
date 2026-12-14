@@ -12,6 +12,7 @@ import javafx.collections.ObservableList;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.control.Alert;
 import javafx.scene.control.TextField;
 import javafx.stage.Modality;
@@ -41,6 +42,7 @@ public class StageManager {
 
     public static ApplicationContext springContext;
     private final SessaoPdv sessaoPdv;
+    private final QuiosqueModo quiosqueModo;
     private Parent cenaAnteriorConsultaProduto;
     private Scene cenaQueAbriuConsulta;
     private Parent cenaAnteriorConsultaCupom;
@@ -73,7 +75,8 @@ public class StageManager {
     /** Callback executado ao fechar o lançamento (recarrega salão). */
     private Runnable callbackAposLancamento;
 
-    public StageManager(ApplicationContext springContext, SessaoPdv sessaoPdv) {
+    public StageManager(ApplicationContext springContext, SessaoPdv sessaoPdv, QuiosqueModo quiosqueModo) {
+        this.quiosqueModo = quiosqueModo;
         this.springContext = springContext;
         this.sessaoPdv = sessaoPdv;
     }
@@ -83,6 +86,8 @@ public class StageManager {
     }
 
     public void showLoginScene() {
+        quiosqueModo.retomar();
+        primaryStage.setFullScreen(false);
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Login.fxml"));
             loader.setControllerFactory(springContext::getBean);
@@ -121,7 +126,38 @@ public class StageManager {
      *       só o root, preservando o estado maximizado da janela.</li>
      * </ul>
      */
+    /** Tela cheia e sem fechar pela janela: quem sai é o atendente, pelo botão. */
+    private void showQuiosqueScene() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Quiosque.fxml"));
+            loader.setControllerFactory(springContext::getBean);
+            Scene scene = new Scene(loader.load(), 1280, 800);
+            scene.getStylesheets().add(getClass().getResource("/fxml/styles/Quiosque.css").toExternalForm());
+            primaryStage.setTitle("Cactus PDV - Autoatendimento");
+            primaryStage.setResizable(true);
+            primaryStage.setScene(scene);
+            primaryStage.setFullScreenExitHint("");
+            primaryStage.setFullScreenExitKeyCombination(KeyCombination.NO_MATCH);
+            primaryStage.setFullScreen(true);
+            primaryStage.setOnCloseRequest(e -> {
+                if (quiosqueModo.ativo()) {
+                    e.consume();
+                }
+            });
+            // o PDV completo, se aberto depois, precisa montar a própria Scene de novo
+            jaMostrouPdv = false;
+        } catch (IOException e) {
+            LOGGER.error("Falha ao abrir a tela de autoatendimento", e);
+        }
+    }
+
     public void showPdv4Scene() {
+        // sem movimento aberto não há venda: cai no PDV completo para abrir o caixa
+        if (quiosqueModo.ativo() && sessaoPdv.movimentoEstaAberto()) {
+            showQuiosqueScene();
+            return;
+        }
+        primaryStage.setFullScreen(false);
         try {
             if (telaPdvCache == null) {
                 FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Pdv4.fxml"));
