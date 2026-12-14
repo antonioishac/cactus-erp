@@ -25,6 +25,15 @@ export default async function ProdutoPage({ params }: Props) {
       <Link href="/" className="suave">← Voltar</Link>
       <h1>{produto.nome}</h1>
       <span className="suave">{[produto.marca, produto.categoriaNome].filter(Boolean).join(" · ")}</span>
+      {produto.imagens.length > 0 && (
+        <div className="galeria">
+          {produto.imagens.map((imagem, i) => (
+            <a key={imagem} href={`/imagens/${imagem}`} target="_blank" rel="noreferrer">
+              <img src={`/imagens/${imagem}`} alt={`${produto.nome} — foto ${i + 1}`} className="foto" />
+            </a>
+          ))}
+        </div>
+      )}
       {produto.descricao && <p>{produto.descricao}</p>}
 
       <h2>Opções</h2>

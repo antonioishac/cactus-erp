@@ -8,17 +8,21 @@ import br.com.cactusdigital.erp.loja.dto.LojaVitrineResponse;
 import br.com.cactusdigital.erp.loja.dto.ProdutoVitrineResponse;
 import br.com.cactusdigital.erp.loja.dto.ValorAtributoResponse;
 import br.com.cactusdigital.erp.loja.dto.VarianteVitrineResponse;
+import br.com.cactusdigital.erp.loja.entity.ImagemProdutoLoja;
 import br.com.cactusdigital.erp.loja.entity.Loja;
 import br.com.cactusdigital.erp.loja.entity.ProdutoLoja;
 import br.com.cactusdigital.erp.loja.entity.SituacaoAssinatura;
 import br.com.cactusdigital.erp.loja.entity.VarianteProdutoLoja;
 import br.com.cactusdigital.erp.loja.repository.CategoriaLojaRepository;
+import br.com.cactusdigital.erp.loja.repository.ImagemProdutoLojaRepository;
 import br.com.cactusdigital.erp.loja.repository.LojaRepository;
 import br.com.cactusdigital.erp.loja.repository.ProdutoLojaRepository;
 import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -37,6 +41,8 @@ public class VitrineService {
     private final LojaRepository lojaRepository;
     private final CategoriaLojaRepository categoriaRepository;
     private final ProdutoLojaRepository produtoRepository;
+    private final ImagemProdutoLojaRepository imagemRepository;
+    private final ImagemProdutoService imagemService;
 
     @Transactional(readOnly = true)
     public LojaVitrineResponse loja(String subdominio) {
@@ -58,16 +64,40 @@ public class VitrineService {
         Loja loja = buscarLoja(subdominio);
         String nomeLike = busca == null || busca.isBlank() ? null : "%" + busca.trim().toLowerCase(Locale.ROOT) + "%";
         Page<ProdutoLoja> pagina = produtoRepository.buscarParaVitrine(loja.getId(), Situacao.ATIVO, categoriaId, nomeLike, pageable);
+        // Uma consulta só para as imagens da página inteira.
+        Map<Long, List<Long>> imagens = imagensDe(pagina.getContent().stream().map(ProdutoLoja::getId).toList());
         return PaginatedFetchSupport.comColecoesCarregadas(
-                pagina, ProdutoLoja::getId, produtoRepository::buscarComVariantes, this::paraVitrine);
+                pagina, ProdutoLoja::getId, produtoRepository::buscarComVariantes,
+                p -> paraVitrine(p, imagens.getOrDefault(p.getId(), List.of())));
     }
 
     @Transactional(readOnly = true)
     public ProdutoVitrineResponse produto(String subdominio, Long produtoId) {
         Loja loja = buscarLoja(subdominio);
         return produtoRepository.findByIdAndLojaIdAndSituacao(produtoId, loja.getId(), Situacao.ATIVO)
-                .map(this::paraVitrine)
+                .map(p -> paraVitrine(p, imagensDe(List.of(p.getId())).getOrDefault(p.getId(), List.of())))
                 .orElseThrow(() -> NotFoundException.of("Produto da loja", produtoId));
+    }
+
+    /** Arquivo de uma imagem, só se for de produto ativo da loja do subdomínio. */
+    @Transactional(readOnly = true)
+    public ImagemProdutoService.Conteudo imagem(String subdominio, Long imagemId) {
+        Loja loja = buscarLoja(subdominio);
+        return imagemRepository.findById(imagemId)
+                .filter(i -> produtoRepository
+                        .findByIdAndLojaIdAndSituacao(i.getProdutoLojaId(), loja.getId(), Situacao.ATIVO)
+                        .isPresent())
+                .map(imagemService::conteudoDe)
+                .orElseThrow(() -> NotFoundException.of("Imagem", imagemId));
+    }
+
+    private Map<Long, List<Long>> imagensDe(List<Long> produtoIds) {
+        if (produtoIds.isEmpty()) {
+            return Map.of();
+        }
+        return imagemRepository.findByProdutoLojaIdInOrderByOrdemAscIdAsc(produtoIds).stream()
+                .collect(Collectors.groupingBy(ImagemProdutoLoja::getProdutoLojaId,
+                        Collectors.mapping(ImagemProdutoLoja::getId, Collectors.toList())));
     }
 
     private Loja buscarLoja(String subdominio) {
@@ -77,7 +107,7 @@ public class VitrineService {
                 .orElseThrow(() -> NotFoundException.of("Loja", subdominio));
     }
 
-    private ProdutoVitrineResponse paraVitrine(ProdutoLoja produto) {
+    private ProdutoVitrineResponse paraVitrine(ProdutoLoja produto, List<Long> imagens) {
         List<VarianteVitrineResponse> variantes = produto.getVariantes().stream()
                 .filter(v -> v.getSituacao() == Situacao.ATIVO)
                 .map(this::paraVitrine)
@@ -89,7 +119,7 @@ public class VitrineService {
                 produto.getId(),
                 produto.getCategoriaLoja().getId(), produto.getCategoriaLoja().getNome(),
                 produto.getNome(), produto.getDescricao(), produto.getMarca(),
-                aPartirDe, variantes.stream().anyMatch(VarianteVitrineResponse::disponivel), variantes);
+                aPartirDe, variantes.stream().anyMatch(VarianteVitrineResponse::disponivel), variantes, imagens);
     }
 
     private VarianteVitrineResponse paraVitrine(VarianteProdutoLoja v) {

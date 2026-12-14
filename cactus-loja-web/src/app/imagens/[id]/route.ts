@@ -1,0 +1,20 @@
+import { SUBDOMINIO } from "@/lib/api";
+
+const API = process.env.LOJA_API_URL ?? "http://localhost:8092";
+
+/** Repassa a imagem da API: o navegador só conversa com o site. */
+export async function GET(_requisicao: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^\d+$/.test(id)) return new Response(null, { status: 404 });
+
+  const resposta = await fetch(`${API}/api/v1/vitrine/${SUBDOMINIO}/imagens/${id}`, { cache: "no-store" });
+  if (!resposta.ok) return new Response(null, { status: resposta.status === 404 ? 404 : 502 });
+
+  return new Response(resposta.body, {
+    headers: {
+      "Content-Type": resposta.headers.get("Content-Type") ?? "application/octet-stream",
+      "Cache-Control": "public, max-age=86400",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}

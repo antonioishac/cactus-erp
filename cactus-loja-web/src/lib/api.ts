@@ -44,6 +44,8 @@ export interface Produto {
   precoAPartirDe: number | null;
   disponivel: boolean;
   variantes: Variante[];
+  /** ids das imagens, a principal primeiro */
+  imagens: number[];
 }
 
 export interface Pagina<T> {

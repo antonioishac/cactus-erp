@@ -9,6 +9,12 @@ spring:
     virtual:
       enabled: true
 
+  servlet:
+    multipart:
+      # O limite de negócio (5 MB) é conferido no serviço; aqui é só o teto do servidor, com folga.
+      max-file-size: 6MB
+      max-request-size: 7MB
+
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/cactus_loja?useUnicode=true&characterEncoding=utf8&preserveInstants=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
     username: ${DB_USER:cactus_loja_app}
@@ -39,6 +45,9 @@ spring:
 
 cactus:
   loja:
+    imagens:
+      # Em produção aponte para um volume persistente e com backup.
+      base-path: ${CACTUS_LOJA_IMAGENS_PATH:./data/loja-imagens}
     carrinho:
       # Fase 13, sub-fase 4 — TTL de inatividade antes de CarrinhoExpiracaoService liberar
       # a reserva de estoque de um carrinho ABERTO nunca finalizado (aba fechada sem aviso).

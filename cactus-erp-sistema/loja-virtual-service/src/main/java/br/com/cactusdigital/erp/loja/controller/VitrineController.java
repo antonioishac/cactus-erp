@@ -45,6 +45,18 @@ public class VitrineController {
         return PageResponse.of(service.produtos(subdominio, categoriaId, busca, pageable));
     }
 
+    @Operation(summary = "Arquivo de uma imagem de produto ativo")
+    @GetMapping("/imagens/{imagemId}")
+    public org.springframework.http.ResponseEntity<org.springframework.core.io.Resource> imagem(
+            @PathVariable String subdominio, @PathVariable Long imagemId) {
+        var c = service.imagem(subdominio, imagemId);
+        // Uma imagem nunca muda de conteúdo (trocar = novo id), então pode ficar em cache.
+        return org.springframework.http.ResponseEntity.ok()
+                .cacheControl(org.springframework.http.CacheControl.maxAge(java.time.Duration.ofDays(1)).cachePublic())
+                .contentType(org.springframework.http.MediaType.parseMediaType(c.contentType()))
+                .body(c.arquivo());
+    }
+
     @Operation(summary = "Detalhe de um produto ativo da loja")
     @GetMapping("/produtos/{produtoId}")
     public ProdutoVitrineResponse produto(@PathVariable String subdominio, @PathVariable Long produtoId) {

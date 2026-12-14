@@ -22,6 +22,8 @@ public class ProdutoLojaService {
     private final br.com.cactusdigital.erp.loja.config.EscopoLoja escopo;
     private final CategoriaLojaService categoriaLojaService;
     private final LojaVirtualMapper mapper;
+    private final br.com.cactusdigital.erp.loja.repository.ImagemProdutoLojaRepository imagemRepository;
+    private final ImagemStorageService imagemStorage;
 
     @Transactional(readOnly = true)
     public Page<ProdutoLojaResponse> listar(Long lojaId, Pageable pageable) {
@@ -54,7 +56,18 @@ public class ProdutoLojaService {
 
     @Transactional
     public void excluir(Long id) {
-        repository.delete(buscarEntidade(id));
+        ProdutoLoja produto = buscarEntidade(id);
+        var chaves = imagemRepository.findByProdutoLojaIdOrderByOrdemAscIdAsc(id).stream()
+                .map(i -> i.getChave())
+                .toList();
+        repository.delete(produto);
+        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                new org.springframework.transaction.support.TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        chaves.forEach(imagemStorage::remover);
+                    }
+                });
     }
 
     ProdutoLoja buscarEntidade(Long id) {

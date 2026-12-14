@@ -36,3 +36,6 @@ Thumbs.db
 # migração.
 cactus-pdv/.git-standalone-backup/
 cactus-pdv-backup-pre-filter-repo/
+
+# imagens de produto gravadas localmente pelo loja-virtual-service
+**/data/loja-imagens/

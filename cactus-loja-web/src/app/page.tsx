@@ -46,6 +46,11 @@ export default async function Home({ searchParams }: Props) {
         <section className="grade">
           {produtos.conteudo.map((p) => (
             <Link key={p.id} href={`/produtos/${p.id}`} className="cartao">
+              {p.imagens.length > 0 ? (
+                <img src={`/imagens/${p.imagens[0]}`} alt={p.nome} className="foto" loading="lazy" />
+              ) : (
+                <div className="foto" aria-hidden="true" />
+              )}
               <h3>{p.nome}</h3>
               <span className="suave">{p.marca ?? p.categoriaNome}</span>
               {p.precoAPartirDe !== null && <span className="preco">a partir de {moeda(p.precoAPartirDe)}</span>}
