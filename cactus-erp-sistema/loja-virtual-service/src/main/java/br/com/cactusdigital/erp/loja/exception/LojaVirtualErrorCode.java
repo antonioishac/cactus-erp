@@ -24,6 +24,7 @@ public enum LojaVirtualErrorCode implements ErrorCode {
     PEDIDO_SITUACAO_INVALIDA("O pedido não está numa situação válida para essa ação", HttpStatus.CONFLICT),
     FRETE_CEP_INVALIDO("CEP de destino inválido — informe 8 dígitos", HttpStatus.UNPROCESSABLE_ENTITY),
     FRETE_SERVICO_INVALIDO("Serviço de frete inexistente para este carrinho/CEP", HttpStatus.UNPROCESSABLE_ENTITY),
+    PAGAMENTO_REEMBOLSO_FALHOU("O gateway de pagamento não conseguiu processar o reembolso — tente novamente", HttpStatus.BAD_GATEWAY),
     PAGAMENTO_ASSINATURA_INVALIDA("Assinatura do webhook de pagamento inválida", HttpStatus.UNAUTHORIZED),
     PAGAMENTO_EVENTO_INVALIDO("Evento de pagamento ilegível ou de tipo não tratado", HttpStatus.BAD_REQUEST);
 

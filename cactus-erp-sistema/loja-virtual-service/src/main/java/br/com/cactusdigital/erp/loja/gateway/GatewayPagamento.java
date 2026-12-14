@@ -14,6 +14,9 @@ public interface GatewayPagamento {
 
     Cobranca criarCobranca(Long pedidoId, FormaPagamentoLoja forma, BigDecimal valor);
 
+    /** Devolve o valor ao comprador; lança exceção se o gateway recusar ou estiver indisponível. */
+    void reembolsar(String referenciaExterna, BigDecimal valor);
+
     /** Confere a assinatura do webhook sobre o corpo bruto recebido. */
     boolean assinaturaValida(String corpo, String assinatura);
 

@@ -37,16 +37,19 @@ public class PagamentoService {
     private final PedidoRepository pedidoRepository;
     private final PagamentoPedidoRepository pagamentoRepository;
     private final PedidoService pedidoService;
+    private final ReembolsoPagamentoService reembolsoService;
     private final Map<String, GatewayPagamento> gateways;
     private final String gatewayAtivo;
 
     public PagamentoService(CarrinhoRepository carrinhoRepository, PedidoRepository pedidoRepository,
-            PagamentoPedidoRepository pagamentoRepository, PedidoService pedidoService, List<GatewayPagamento> gateways,
+            PagamentoPedidoRepository pagamentoRepository, PedidoService pedidoService,
+            ReembolsoPagamentoService reembolsoService, List<GatewayPagamento> gateways,
             @Value("${cactus.loja.pagamento.gateway:SIMULADOR}") String gatewayAtivo) {
         this.carrinhoRepository = carrinhoRepository;
         this.pedidoRepository = pedidoRepository;
         this.pagamentoRepository = pagamentoRepository;
         this.pedidoService = pedidoService;
+        this.reembolsoService = reembolsoService;
         this.gateways = gateways.stream().collect(Collectors.toMap(GatewayPagamento::nome, Function.identity()));
         this.gatewayAtivo = gatewayAtivo;
     }
@@ -109,8 +112,9 @@ public class PagamentoService {
         if (pedido.getSituacao() == SituacaoPedido.AGUARDANDO_PAGAMENTO) {
             pedidoService.confirmarPagamento(pedido.getId());
         } else {
-            log.warn("Pagamento {} aprovado no gateway, mas o pedido {} está {} — requer reembolso manual",
-                    pagamento.getId(), pedido.getId(), pedido.getSituacao());
+            // Aprovação tardia (pedido cancelado/enviado entretanto): o dinheiro entrou e a mercadoria não vai — devolve.
+            log.warn("Pagamento {} aprovado com o pedido {} já {} — reembolsando", pagamento.getId(), pedido.getId(), pedido.getSituacao());
+            reembolsoService.reembolsar(pagamento);
         }
     }
 

@@ -31,6 +31,7 @@ public class PedidoService {
     private final PedidoRepository repository;
     private final VarianteProdutoLojaService varianteService;
     private final NotificacaoPedidoService notificacaoService;
+    private final ReembolsoPagamentoService reembolsoService;
     private final LojaVirtualMapper mapper;
 
     @Transactional(readOnly = true)
@@ -121,6 +122,9 @@ public class PedidoService {
             }
         }
 
+        if (situacaoAnterior != SituacaoPedido.AGUARDANDO_PAGAMENTO) {
+            reembolsoService.reembolsarPedido(pedido.getId());
+        }
         pedido.setSituacao(SituacaoPedido.CANCELADO);
         pedido.setMotivoCancelamento(request.motivo());
         notificacaoService.registrar(pedido, br.com.cactusdigital.erp.loja.entity.EventoNotificacao.PEDIDO_CANCELADO);

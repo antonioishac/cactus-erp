@@ -192,4 +192,60 @@ class PagamentoIntegrationTest {
         assertThat(situacaoPedido(p[1])).isEqualTo("PAGO");
         assertThat(estoque()).as("debitado uma vez só").isEqualByComparingTo("8");
     }
+
+    private int cancelar(String pedidoId) throws Exception {
+        return mvc.perform(post("/api/v1/pedidos/" + pedidoId + "/cancelar")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt()
+                                .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("LOJA_GERENCIAR")))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"teste\"}"))
+                .andReturn().getResponse().getStatus();
+    }
+
+    private String situacaoPagamento(String pedidoId) {
+        return jdbc.queryForObject("SELECT situacao FROM pagamento_pedido WHERE pedido_id = ? ORDER BY id DESC LIMIT 1",
+                String.class, Long.parseLong(pedidoId));
+    }
+
+    @Test
+    void cancelarPedidoJaPagoReembolsaODinheiroEDevolveOEstoque() throws Exception {
+        String[] p = pedidoAguardando();
+        String r = mvc.perform(post("/api/v1/carrinhos/" + p[0] + "/pagamento")).andReturn().getResponse().getContentAsString();
+        String corpo = evento(texto(r, "referenciaExterna"), "APROVADO");
+        assertThat(webhook(corpo, simulador.assinar(corpo))).isEqualTo(200);
+        assertThat(estoque()).isEqualByComparingTo("8");
+
+        assertThat(cancelar(p[1])).isEqualTo(200);
+        assertThat(situacaoPedido(p[1])).isEqualTo("CANCELADO");
+        assertThat(situacaoPagamento(p[1])).isEqualTo("REEMBOLSADO");
+        assertThat(estoque()).as("estoque devolvido").isEqualByComparingTo("10");
+    }
+
+    @Test
+    void aprovacaoQueChegaDepoisDoCancelamentoEhReembolsadaEOPedidoContinuaCancelado() throws Exception {
+        String[] p = pedidoAguardando();
+        String r = mvc.perform(post("/api/v1/carrinhos/" + p[0] + "/pagamento")).andReturn().getResponse().getContentAsString();
+        String referencia = texto(r, "referenciaExterna");
+        assertThat(cancelar(p[1])).isEqualTo(200);
+        assertThat(situacaoPagamento(p[1])).as("cancelar antes de pagar não reembolsa nada").isEqualTo("PENDENTE");
+
+        String corpo = evento(referencia, "APROVADO");
+        assertThat(webhook(corpo, simulador.assinar(corpo))).isEqualTo(200);
+        assertThat(situacaoPedido(p[1])).isEqualTo("CANCELADO");
+        assertThat(situacaoPagamento(p[1])).isEqualTo("REEMBOLSADO");
+        assertThat(estoque()).as("sem baixa de estoque").isEqualByComparingTo("10");
+    }
+
+    @Test
+    void falhaNoReembolsoImpedeOCancelamentoEMantemOPedidoPago() throws Exception {
+        String[] p = pedidoAguardando();
+        mvc.perform(post("/api/v1/carrinhos/" + p[0] + "/pagamento")).andExpect(status().isCreated());
+        jdbc.update("UPDATE pagamento_pedido SET referencia_externa = ? WHERE pedido_id = ?", "SIM-FALHA-" + p[1], Long.parseLong(p[1]));
+        String corpo = evento("SIM-FALHA-" + p[1], "APROVADO");
+        assertThat(webhook(corpo, simulador.assinar(corpo))).isEqualTo(200);
+
+        assertThat(cancelar(p[1])).isEqualTo(502);
+        assertThat(situacaoPedido(p[1])).as("não cancela sem reembolsar").isEqualTo("PAGO");
+        assertThat(situacaoPagamento(p[1])).isEqualTo("APROVADO");
+        assertThat(estoque()).isEqualByComparingTo("8");
+    }
 }

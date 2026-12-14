@@ -139,4 +139,9 @@ Princípios:
   e o webhook agora travam o pedido (`FOR UPDATE`); o teste pagar×cancelar em paralelo (3 rodadas) passa, mas NÃO foi
   provado contra o código sem lock (corrida probabilística). **Falta**: SMTP/SES real, templates por loja, WhatsApp,
   aviso de PIX expirando e de carrinho abandonado, e-mail ao lojista, descadastro.
+- **E7 parcial — reembolso**: `GatewayPagamento.reembolsar` + `ReembolsoPagamentoService`. Cancelar pedido já pago reembolsa o
+  pagamento aprovado (`REEMBOLSADO`) e devolve o estoque; aprovação que chega DEPOIS do cancelamento é reembolsada
+  automaticamente (substitui o antigo "só loga"); se o gateway falhar, o cancelamento inteiro é desfeito (502) — o pedido
+  nunca fica cancelado sem reembolso. 3 testes novos em `PagamentoIntegrationTest`. **Falta**: reembolso parcial,
+  devolução/troca de pedido já enviado, reembolso real no Mercado Pago, estorno financeiro/fiscal no ERP.
 

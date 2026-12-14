@@ -16,5 +16,7 @@ public interface PagamentoPedidoRepository extends JpaRepository<PagamentoPedido
     @Query("SELECT p FROM PagamentoPedido p WHERE p.gateway = :gateway AND p.referenciaExterna = :referencia")
     Optional<PagamentoPedido> buscarParaAtualizar(@Param("gateway") String gateway, @Param("referencia") String referencia);
 
+    java.util.List<PagamentoPedido> findByPedidoIdAndSituacao(Long pedidoId, SituacaoPagamento situacao);
+
     Optional<PagamentoPedido> findFirstByPedidoIdAndSituacao(Long pedidoId, SituacaoPagamento situacao);
 }

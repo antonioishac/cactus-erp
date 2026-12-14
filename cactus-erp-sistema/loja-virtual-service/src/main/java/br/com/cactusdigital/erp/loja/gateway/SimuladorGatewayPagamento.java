@@ -43,6 +43,14 @@ public class SimuladorGatewayPagamento implements GatewayPagamento {
         return new Cobranca(referencia, "SIMULADO|" + forma + "|" + valor.toPlainString() + "|" + referencia);
     }
 
+    /** Referências começando por {@code SIM-FALHA} simulam um gateway que recusa o reembolso (para testes). */
+    @Override
+    public void reembolsar(String referenciaExterna, BigDecimal valor) {
+        if (referenciaExterna.startsWith("SIM-FALHA")) {
+            throw new IllegalStateException("Gateway simulado recusou o reembolso");
+        }
+    }
+
     @Override
     public boolean assinaturaValida(String corpo, String assinatura) {
         if (assinatura == null) {

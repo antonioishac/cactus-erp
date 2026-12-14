@@ -1,0 +1,60 @@
+package br.com.cactusdigital.erp.loja.service;
+
+import br.com.cactusdigital.erp.common.exception.BusinessException;
+import br.com.cactusdigital.erp.loja.entity.PagamentoPedido;
+import br.com.cactusdigital.erp.loja.entity.SituacaoPagamento;
+import br.com.cactusdigital.erp.loja.exception.LojaVirtualErrorCode;
+import br.com.cactusdigital.erp.loja.gateway.GatewayPagamento;
+import br.com.cactusdigital.erp.loja.repository.PagamentoPedidoRepository;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Devolve ao comprador o dinheiro de pagamentos aprovados de um pedido que não vai ser entregue (cancelamento depois
+ * de pago, ou aprovação que chega depois do cancelamento). Se o gateway falhar, a exceção desfaz a transação de quem
+ * chamou — o pedido NÃO fica cancelado sem reembolso; basta repetir a operação.
+ */
+@Slf4j
+@Service
+public class ReembolsoPagamentoService {
+
+    private final PagamentoPedidoRepository repository;
+    private final Map<String, GatewayPagamento> gateways;
+
+    public ReembolsoPagamentoService(PagamentoPedidoRepository repository, List<GatewayPagamento> gateways) {
+        this.repository = repository;
+        this.gateways = gateways.stream().collect(Collectors.toMap(GatewayPagamento::nome, Function.identity()));
+    }
+
+    /** Reembolsa todo pagamento APROVADO do pedido. Idempotente: pagamentos já reembolsados são ignorados. */
+    @Transactional
+    public void reembolsarPedido(Long pedidoId) {
+        for (PagamentoPedido pagamento : repository.findByPedidoIdAndSituacao(pedidoId, SituacaoPagamento.APROVADO)) {
+            reembolsar(pagamento);
+        }
+    }
+
+    /** Reembolsa um pagamento específico (já travado por quem chama, quando preciso). */
+    @Transactional
+    public void reembolsar(PagamentoPedido pagamento) {
+        if (pagamento.getSituacao() != SituacaoPagamento.APROVADO) {
+            return;
+        }
+        GatewayPagamento gateway = gateways.get(pagamento.getGateway());
+        if (gateway == null) {
+            throw new BusinessException(LojaVirtualErrorCode.PAGAMENTO_REEMBOLSO_FALHOU);
+        }
+        try {
+            gateway.reembolsar(pagamento.getReferenciaExterna(), pagamento.getValor());
+        } catch (RuntimeException e) {
+            log.error("Reembolso do pagamento {} falhou no gateway {}", pagamento.getId(), pagamento.getGateway(), e);
+            throw new BusinessException(LojaVirtualErrorCode.PAGAMENTO_REEMBOLSO_FALHOU);
+        }
+        pagamento.setSituacao(SituacaoPagamento.REEMBOLSADO);
+    }
+}
