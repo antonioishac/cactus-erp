@@ -34,12 +34,16 @@ public class NotaFiscalEletronicaController {
 
     private final NotaFiscalEletronicaService service;
 
-    @Operation(summary = "Listar notas fiscais eletrônicas")
+    @Operation(summary = "Listar notas fiscais eletrônicas", description = "Opcionalmente por situação e empresa")
     @ApiResponse(responseCode = "200", description = "Página de notas fiscais")
     @GetMapping
     @PreAuthorize("hasAuthority('FISCAL_CONSULTAR')")
-    public PageResponse<NotaFiscalEletronicaResponse> listar(Pageable pageable) {
-        return PageResponse.of(service.listar(pageable));
+    public PageResponse<NotaFiscalEletronicaResponse> listar(
+            @org.springframework.web.bind.annotation.RequestParam(required = false)
+            br.com.cactusdigital.erp.fiscal.entity.SituacaoNotaFiscal situacao,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) Long empresaId,
+            Pageable pageable) {
+        return PageResponse.of(service.listar(situacao, empresaId, pageable));
     }
 
     @Operation(summary = "Buscar nota fiscal por id", description = "Inclui os itens")

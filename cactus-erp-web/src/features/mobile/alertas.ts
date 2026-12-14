@@ -1,6 +1,8 @@
 import dayjs from 'dayjs'
 import type { EstoqueParado, SugestaoReposicao } from '@features/estoque/insights'
 import type { TituloEmAbertoResponse } from '@features/financeiro/types'
+import type { NotaFiscalEletronicaResponse } from '@features/fiscal/types'
+import { TIPO_REGISTRO_LABEL, type RegistroSincronizacaoResponse } from '@features/sincronizacao/types'
 import { reais } from './resumo'
 
 export interface AlertaItem {
@@ -23,6 +25,11 @@ interface Fontes {
   receber?: TituloEmAbertoResponse[]
   reposicao?: SugestaoReposicao[]
   parados?: EstoqueParado[]
+  rejeitadas?: NotaFiscalEletronicaResponse[]
+  syncErro?: RegistroSincronizacaoResponse[]
+  syncPendentes?: RegistroSincronizacaoResponse[]
+  /** Instante atual, para saber há quanto tempo um registro espera. */
+  agora?: string
 }
 
 const soma = (titulos: TituloEmAbertoResponse[]) => reais(titulos.reduce((s, t) => s + t.valorSaldo, 0))
@@ -34,8 +41,19 @@ const itemTitulo = (t: TituloEmAbertoResponse): AlertaItem => ({
   valor: reais(t.valorSaldo),
 })
 
+const itemSync = (r: RegistroSincronizacaoResponse): AlertaItem => ({
+  chave: r.id,
+  titulo: `${TIPO_REGISTRO_LABEL[r.tipoRegistro]} · loja ${r.lojaId}`,
+  detalhe: r.motivoErro ?? `Recebido ${dayjs(r.dataCriacao).format('DD/MM HH:mm')}`,
+  valor: r.dispositivoId,
+})
+
 /** Regras fixas e explicáveis; o mais grave primeiro e cada uma só aparece se tiver itens. */
-export function montarAlertas({ hoje, pagar = [], receber = [], reposicao = [], parados = [] }: Fontes): Alerta[] {
+export function montarAlertas({ hoje, pagar = [], receber = [], reposicao = [], parados = [],
+  rejeitadas = [], syncErro = [], syncPendentes = [], agora }: Fontes): Alerta[] {
+  // Rejeição antiga normalmente já foi resolvida com outra nota; só a última semana pede ação.
+  const rejeitadasRecentes = rejeitadas.filter((n) => !n.dataEmissao || dayjs(hoje).diff(n.dataEmissao, 'day') <= 7)
+  const filaParada = syncPendentes.filter((r) => agora && dayjs(agora).diff(r.dataCriacao, 'minute') >= 60)
   const pagarHoje = pagar.filter((t) => t.dataVencimento === hoje)
   const pagarVencidos = pagar.filter((t) => t.dataVencimento < hoje)
   const receberVencidos = receber.filter((t) => t.dataVencimento < hoje)
@@ -43,6 +61,29 @@ export function montarAlertas({ hoje, pagar = [], receber = [], reposicao = [], 
   const valorParado = parados.reduce((s, p) => s + p.valorImobilizado, 0)
 
   return [
+    {
+      chave: 'nfe-rejeitada',
+      titulo: `NF-e rejeitadas: ${rejeitadasRecentes.length}`,
+      grave: true,
+      itens: rejeitadasRecentes.map((n) => ({
+        chave: n.id,
+        titulo: n.numero ? `NF-e nº ${n.numero}` : `Venda #${n.vendaId}`,
+        detalhe: n.mensagemSefaz,
+        valor: reais(n.valorTotal),
+      })),
+    },
+    {
+      chave: 'sync-erro',
+      titulo: `Registros do PDV com erro: ${syncErro.length}`,
+      grave: true,
+      itens: syncErro.map(itemSync),
+    },
+    {
+      chave: 'sync-parada',
+      titulo: `PDV: fila parada há mais de 1 hora (${filaParada.length})`,
+      grave: true,
+      itens: filaParada.map(itemSync),
+    },
     { chave: 'pagar-vencidos', titulo: `Contas a pagar vencidas: ${soma(pagarVencidos)}`, grave: true, itens: pagarVencidos.map(itemTitulo) },
     { chave: 'pagar-hoje', titulo: `A pagar hoje: ${soma(pagarHoje)}`, grave: true, itens: pagarHoje.map(itemTitulo) },
     {

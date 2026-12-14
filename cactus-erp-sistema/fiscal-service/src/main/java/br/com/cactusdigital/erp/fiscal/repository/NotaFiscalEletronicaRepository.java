@@ -18,6 +18,13 @@ public interface NotaFiscalEletronicaRepository extends JpaRepository<NotaFiscal
     /** Alguma NF-e do ERP (em qualquer situação) usa um número da faixa? Usa o índice empresa/série/número. */
     boolean existsByEmpresaIdAndSerieAndNumeroBetween(Long empresaId, String serie, Long numeroInicial, Long numeroFinal);
 
+    @Query("""
+            SELECT n FROM NotaFiscalEletronica n
+            WHERE (:situacao IS NULL OR n.situacao = :situacao) AND (:empresaId IS NULL OR n.empresaId = :empresaId)
+            """)
+    org.springframework.data.domain.Page<NotaFiscalEletronica> filtrar(@Param("situacao") SituacaoNotaFiscal situacao,
+            @Param("empresaId") Long empresaId, org.springframework.data.domain.Pageable pageable);
+
     /** {@code LEFT JOIN FETCH} pra evitar N+1 na coleção {@code itens} — ver
      * {@link br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport}. */
     @Query("SELECT DISTINCT n FROM NotaFiscalEletronica n LEFT JOIN FETCH n.itens WHERE n.id IN :ids")

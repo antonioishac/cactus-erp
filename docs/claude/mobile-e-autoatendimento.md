@@ -178,3 +178,8 @@ nota, tempo de inatividade, parcelamento, aviso ao atendente e a estação de su
 `GET /api/v1/pedidos/pendentes?empresaId` (gestão de compras) devolve o que falta receber por produto, em unidade de
 estoque, de pedidos aguardando aprovação, enviados ou parciais. A tela e o painel do celular descontam isso da
 sugestão no navegador (`pedidosPendentes.ts`); sem o serviço ou sem `COMPRAS_CONSULTAR`, nada é descontado.
+
+## Alertas de NF-e e sincronização (2026-12-14)
+
+Aba Alertas: NF-e `REJEITADA` dos últimos 7 dias (`GET /notas-fiscais?situacao&empresaId`), registros do PDV em `ERRO`
+e registros `RECEBIDO` há mais de 1 hora (fila parada). Os de sincronização não são filtrados por empresa.

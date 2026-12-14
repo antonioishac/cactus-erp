@@ -30,6 +30,7 @@ class NotaFiscalUnicaPorVendaIntegrationTest {
     }
 
     @Autowired JdbcTemplate jdbc;
+    @Autowired br.com.cactusdigital.erp.fiscal.service.NotaFiscalEletronicaService service;
 
     private long inserir(long vendaId, String situacao) {
         jdbc.update("""
@@ -56,6 +57,18 @@ class NotaFiscalUnicaPorVendaIntegrationTest {
         Integer total = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM nota_fiscal_eletronica WHERE venda_id = 200", Integer.class);
         assertThat(total).isEqualTo(4);
+    }
+
+    @Test
+    void listagemFiltraPorSituacaoEEmpresa() {
+        long rejeitada = inserir(400, "REJEITADA");
+        inserir(401, "RASCUNHO");
+        var pagina = org.springframework.data.domain.PageRequest.of(0, 50);
+        var situacao = br.com.cactusdigital.erp.fiscal.entity.SituacaoNotaFiscal.REJEITADA;
+
+        assertThat(service.listar(situacao, 1L, pagina).getContent()).extracting(n -> n.id()).contains(rejeitada)
+                .hasSizeLessThan((int) service.listar(null, null, pagina).getTotalElements());
+        assertThat(service.listar(situacao, 99L, pagina).getTotalElements()).isZero();
     }
 
     @Test

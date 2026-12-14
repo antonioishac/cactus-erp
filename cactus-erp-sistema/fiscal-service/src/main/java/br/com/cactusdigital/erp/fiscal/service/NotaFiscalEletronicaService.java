@@ -108,8 +108,8 @@ public class NotaFiscalEletronicaService {
     private static final ZoneId FUSO_BRASILIA = ZoneId.of("America/Sao_Paulo");
 
     @Transactional(readOnly = true)
-    public Page<NotaFiscalEletronicaResponse> listar(Pageable pageable) {
-        Page<NotaFiscalEletronica> pagina = repository.findAll(pageable);
+    public Page<NotaFiscalEletronicaResponse> listar(SituacaoNotaFiscal situacao, Long empresaId, Pageable pageable) {
+        Page<NotaFiscalEletronica> pagina = repository.filtrar(situacao, empresaId, pageable);
         return PaginatedFetchSupport.comColecoesCarregadas(
                 pagina, NotaFiscalEletronica::getId, repository::buscarComItens, mapper::toResponse);
     }
