@@ -1152,3 +1152,4 @@ outros itens deste backlog.
       MySQL do Testcontainers já foi derrubado — não afeta os resultados.
 
 - [x] 2026-12-14: cancelar venda CONFIRMADA (vendas-service): saga CANCELAR_VENDA devolve estoque, cancela contas (estrito: 409 se título com baixa/renegociado), comissões CANCELADO, estorno contábil. Estorno de recebível já recebido segue pendente (decisão do usuário).
+- [ ] 2026-12-14 Mercado Pago (`MercadoPagoGatewayPagamento`) e Melhor Envio (`MelhorEnvioProvedorFrete`) implementados e mesclados, desligados por padrão (`cactus.loja.pagamento.mercado-pago.enabled`, `cactus.loja.frete.melhor-envio.enabled`), testados só com mock. Pendente: validar no sandbox com credenciais; MP: cartão (token do SDK JS), boleto (CPF/endereço), janela de tolerância do `ts` do webhook; ME: dimensões por variante, cálculo por itens, retry. Web: rodar `npm run gen:api loja-virtual` (paths de /cupons faltam no .d.ts editado à mão) e validar telas de cupons no navegador.
