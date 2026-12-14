@@ -5,6 +5,7 @@ import br.com.cactusdigital.erp.os.dto.OsAberturaEquipamentoRequest;
 import br.com.cactusdigital.erp.os.dto.OsAberturaEquipamentoResponse;
 import br.com.cactusdigital.erp.os.dto.OsAberturaRequest;
 import br.com.cactusdigital.erp.os.dto.OsAberturaResponse;
+import br.com.cactusdigital.erp.os.dto.ReabrirOsRequest;
 import br.com.cactusdigital.erp.os.dto.OsEvolucaoRequest;
 import br.com.cactusdigital.erp.os.dto.OsEvolucaoResponse;
 import br.com.cactusdigital.erp.os.dto.OsProdutoServicoRequest;
@@ -102,6 +103,17 @@ public class OsAberturaController {
     @PreAuthorize("hasAuthority('OS_ABRIR')")
     public OsAberturaResponse encerrar(@PathVariable Long id) {
         return service.encerrar(id);
+    }
+
+    @Operation(summary = "Reabrir OS encerrada", description = "Limpa a data de encerramento e registra o motivo na evolução")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Ordem de serviço reaberta"),
+            @ApiResponse(responseCode = "409", description = "A OS não está encerrada", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    @PostMapping("/{id}/reabrir")
+    @PreAuthorize("hasAuthority('OS_GERENCIAR')")
+    public OsAberturaResponse reabrir(@PathVariable Long id, @Valid @RequestBody ReabrirOsRequest request) {
+        return service.reabrir(id, request.motivo());
     }
 
     @Operation(summary = "Adicionar equipamento à OS")

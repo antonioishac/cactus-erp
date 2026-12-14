@@ -18,6 +18,7 @@ import {
   criarOsEquipamento,
   criarOsStatus,
   encerrarOsAbertura,
+  reabrirOsAbertura,
   excluirOsEquipamento,
   excluirOsStatus,
   listarOsAberturas,
@@ -177,6 +178,17 @@ export function useEncerrarOsAbertura(id: number) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: () => encerrarOsAbertura(id),
+    onSuccess: (atualizada) => {
+      queryClient.setQueryData(queryKeyOsAbertura(id), atualizada)
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY_OS_ABERTURAS })
+    },
+  })
+}
+
+export function useReabrirOsAbertura(id: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (motivo: string) => reabrirOsAbertura(id, motivo),
     onSuccess: (atualizada) => {
       queryClient.setQueryData(queryKeyOsAbertura(id), atualizada)
       queryClient.invalidateQueries({ queryKey: QUERY_KEY_OS_ABERTURAS })

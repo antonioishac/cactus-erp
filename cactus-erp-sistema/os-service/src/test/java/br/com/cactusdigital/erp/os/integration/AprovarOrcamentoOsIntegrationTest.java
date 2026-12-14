@@ -89,6 +89,23 @@ class AprovarOrcamentoOsIntegrationTest {
         assertThat(total(osId)).isEqualByComparingTo("0");
     }
 
+    @Test
+    void reaberturaExigeGerenciaVoltaAAceitarItemERegistraOMotivo() throws Exception {
+        long osId = criarOs();
+        MockHttpServletRequestBuilder reabrir = post("/api/v1/os-aberturas/" + osId + "/reabrir")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"faltou uma peça\"}");
+        RequestPostProcessor gerente = jwt().authorities(new SimpleGrantedAuthority("OS_GERENCIAR"));
+
+        mvc.perform(reabrir.with(gerente)).andExpect(status().isConflict());
+        mvc.perform(post("/api/v1/os-aberturas/" + osId + "/encerrar").with(operador())).andExpect(status().isOk());
+        mvc.perform(reabrir.with(operador())).andExpect(status().isForbidden());
+        mvc.perform(reabrir.with(gerente)).andExpect(status().isOk());
+
+        mvc.perform(item(osId).with(operador())).andExpect(status().isCreated());
+        assertThat(jdbc.queryForList("SELECT observacao FROM os_evolucao WHERE os_abertura_id = ?", String.class, osId))
+                .containsExactly("OS reaberta: faltou uma peça");
+    }
+
     private long criarOs() throws Exception {
         String codigo = "S" + System.nanoTime() % 1_000_000;
         jdbc.update("INSERT INTO os_status (codigo, nome, situacao, data_criacao, data_atualizacao) VALUES (?,'Aberta','A',NOW(6),NOW(6))",

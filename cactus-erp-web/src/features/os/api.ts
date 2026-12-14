@@ -113,6 +113,11 @@ export async function encerrarOsAbertura(id: number): Promise<OsAberturaResponse
   return data
 }
 
+export async function reabrirOsAbertura(id: number, motivo: string): Promise<OsAberturaResponse> {
+  const { data } = await osApi.post<OsAberturaResponse>(`/api/v1/os-aberturas/${id}/reabrir`, { motivo })
+  return data
+}
+
 export async function adicionarEquipamentoOs(
   osAberturaId: number,
   request: OsAberturaEquipamentoRequest,

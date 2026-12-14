@@ -31,12 +31,14 @@ import AdicionarItemOsModal from './modals/AdicionarItemOsModal'
 import {
   useAprovarOrcamentoOsAbertura,
   useEncerrarOsAbertura,
+  useReabrirOsAbertura,
   useOsAbertura,
   useRemoverEquipamentoOs,
   useRemoverItemOs,
   useTodosOsStatus,
   useTrocarStatusOsAbertura,
 } from './queries'
+import ReabrirOsModal from './modals/ReabrirOsModal'
 import { TIPO_ITEM_OS_LABEL } from './types'
 import type { OsAberturaEquipamentoResponse, OsProdutoServicoResponse } from './types'
 
@@ -54,6 +56,7 @@ export default function OsAberturaDetailPage() {
   const [modalEquipamentoAberto, setModalEquipamentoAberto] = useState(false)
   const [modalItemAberto, setModalItemAberto] = useState(false)
   const [modalEvolucaoAberto, setModalEvolucaoAberto] = useState(false)
+  const [modalReabrirAberto, setModalReabrirAberto] = useState(false)
   const [modalNotaServicoAberto, setModalNotaServicoAberto] = useState(false)
 
   const { data: os, isLoading } = useOsAbertura(osId)
@@ -61,6 +64,7 @@ export default function OsAberturaDetailPage() {
   const trocarStatus = useTrocarStatusOsAbertura(osId)
   const aprovarOrcamento = useAprovarOrcamentoOsAbertura(osId)
   const encerrar = useEncerrarOsAbertura(osId)
+  const reabrir = useReabrirOsAbertura(osId)
   const removerEquipamento = useRemoverEquipamentoOs(osId)
   const removerItem = useRemoverItemOs(osId)
 
@@ -88,6 +92,16 @@ export default function OsAberturaDetailPage() {
       message.success('Ordem de serviço encerrada.')
     } catch (erro) {
       message.error(erro instanceof Error ? erro.message : 'Falha ao encerrar ordem de serviço.')
+    }
+  }
+
+  async function handleReabrir(motivo: string) {
+    try {
+      await reabrir.mutateAsync(motivo)
+      setModalReabrirAberto(false)
+      message.success('Ordem de serviço reaberta.')
+    } catch (erro) {
+      message.error(erro instanceof Error ? erro.message : 'Falha ao reabrir ordem de serviço.')
     }
   }
 
@@ -162,6 +176,9 @@ export default function OsAberturaDetailPage() {
                 Aprovar Orçamento
               </Button>
             </Tooltip>
+            {encerrada && hasAuthority(authorities, 'OS_GERENCIAR') && (
+              <Button onClick={() => setModalReabrirAberto(true)}>Reabrir</Button>
+            )}
             <Tooltip title={!podeAbrir ? 'Sem permissão' : encerrada ? 'Já encerrada' : undefined}>
               <Popconfirm title="Encerrar esta ordem de serviço?" onConfirm={handleEncerrar} disabled={!podeAbrir || encerrada}>
                 <Button icon={<FlagOutlined />} disabled={!podeAbrir || encerrada} loading={encerrar.isPending}>
@@ -334,6 +351,12 @@ export default function OsAberturaDetailPage() {
       <AdicionarItemOsModal open={modalItemAberto} osAberturaId={osId} onClose={() => setModalItemAberto(false)} />
       <AdicionarEvolucaoModal open={modalEvolucaoAberto} osAberturaId={osId} onClose={() => setModalEvolucaoAberto(false)} />
       <GerarNotaServicoModal open={modalNotaServicoAberto} osAberturaId={osId} onClose={() => setModalNotaServicoAberto(false)} />
+      <ReabrirOsModal
+        aberto={modalReabrirAberto}
+        salvando={reabrir.isPending}
+        onConfirmar={handleReabrir}
+        onFechar={() => setModalReabrirAberto(false)}
+      />
     </Flex>
   )
 }

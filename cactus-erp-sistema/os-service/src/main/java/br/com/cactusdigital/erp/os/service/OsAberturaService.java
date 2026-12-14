@@ -134,6 +134,18 @@ public class OsAberturaService {
         return mapper.toResponse(osAbertura);
     }
 
+    /** Volta a permitir alterações; o motivo fica registrado na evolução da OS. */
+    @Transactional
+    public OsAberturaResponse reabrir(Long id, String motivo) {
+        OsAbertura osAbertura = bloquear(id);
+        if (osAbertura.getDataFim() == null) {
+            throw new ConflictException(OsErrorCode.NAO_ENCERRADA);
+        }
+        osAbertura.setDataFim(null);
+        adicionarEvolucao(id, new OsEvolucaoRequest("OS reaberta: " + motivo.trim(), false));
+        return mapper.toResponse(osAbertura);
+    }
+
     @Transactional
     public OsAberturaEquipamentoResponse adicionarEquipamento(Long osAberturaId, OsAberturaEquipamentoRequest request) {
         OsAbertura osAbertura = bloquearAberta(osAberturaId);

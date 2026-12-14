@@ -1074,7 +1074,7 @@ outros itens deste backlog.
 ## OS — ações simultâneas (feito em 2026-12-14)
 - [x] Itens lançados ao mesmo tempo se perdiam no total da OS e o encerramento podia repetir; a OS agora é travada em toda alteração.
 - [x] Padrão adotado: OS encerrada não aceita incluir/remover item ou equipamento (409 `OS_ENCERRADA`); status e evolução seguem livres.
-- [ ] Não há reabertura de OS encerrada; criar se o uso pedir.
+- [x] Reabertura de OS encerrada: botão "Reabrir" (`OS_GERENCIAR`), motivo obrigatório registrado na evolução. NFS-e já emitida não muda.
 
 ## Ações simultâneas em CRM, GED e financeiro (feito em 2026-12-14)
 - [x] Financeiro: resgate de aplicação, compensação/desconto de cheque e baixa de cartão podiam lançar o dinheiro em dobro; registros agora travados.
