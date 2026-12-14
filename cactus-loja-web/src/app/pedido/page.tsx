@@ -1,15 +1,7 @@
 import Link from "next/link";
 import { moeda } from "@/lib/api";
 import { Acompanhamento, COOKIE_PEDIDO, ErroApi, Pagamento, chamar, lerCookie } from "@/lib/carrinho";
-
-const SITUACAO: Record<string, string> = {
-  AGUARDANDO_PAGAMENTO: "Aguardando pagamento",
-  PAGO: "Pagamento confirmado",
-  EM_SEPARACAO: "Em separação",
-  ENVIADO: "Enviado",
-  ENTREGUE: "Entregue",
-  CANCELADO: "Cancelado",
-};
+import { SITUACAO } from "@/lib/situacao";
 
 export const metadata = { title: "Meu pedido", robots: { index: false } };
 

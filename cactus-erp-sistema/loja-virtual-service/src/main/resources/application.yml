@@ -45,6 +45,9 @@ spring:
 
 cactus:
   loja:
+    vitrine:
+      # Endereço público do site, usado em links de e-mail. {subdominio} é substituído pelo da loja.
+      url: ${CACTUS_LOJA_VITRINE_URL:http://localhost:3000}
     imagens:
       # Em produção aponte para um volume persistente e com backup.
       base-path: ${CACTUS_LOJA_IMAGENS_PATH:./data/loja-imagens}

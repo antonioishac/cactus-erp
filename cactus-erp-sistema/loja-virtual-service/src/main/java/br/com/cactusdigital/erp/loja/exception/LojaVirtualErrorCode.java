@@ -30,6 +30,7 @@ public enum LojaVirtualErrorCode implements ErrorCode {
     FRETE_PROVEDOR_INDISPONIVEL("O provedor de frete está indisponível no momento — tente novamente", HttpStatus.BAD_GATEWAY),
     IMAGEM_FORMATO_INVALIDO("Envie uma imagem JPEG, PNG ou WebP", HttpStatus.UNPROCESSABLE_ENTITY),
     IMAGEM_GRANDE("A imagem passa do limite de 5 MB", HttpStatus.UNPROCESSABLE_ENTITY),
+    ACESSO_INVALIDO("Link ou sessão inválidos ou expirados. Peça um novo acesso.", HttpStatus.UNPROCESSABLE_ENTITY),
     LOGO_GRANDE("O logo passa do limite de 1 MB", HttpStatus.UNPROCESSABLE_ENTITY),
     IMAGEM_LIMITE("O produto já tem o máximo de 8 imagens", HttpStatus.UNPROCESSABLE_ENTITY),
     IMAGEM_ARMAZENAMENTO("Não foi possível armazenar a imagem", HttpStatus.INTERNAL_SERVER_ERROR),

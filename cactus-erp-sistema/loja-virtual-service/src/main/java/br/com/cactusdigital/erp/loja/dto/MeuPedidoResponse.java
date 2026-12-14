@@ -1,0 +1,20 @@
+package br.com.cactusdigital.erp.loja.dto;
+
+import br.com.cactusdigital.erp.loja.entity.SituacaoPedido;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+
+/** Pedido visto pelo próprio comprador. */
+public record MeuPedidoResponse(
+        Long id,
+        Instant dataCriacao,
+        SituacaoPedido situacao,
+        BigDecimal valorTotal,
+        String transportadora,
+        String codigoRastreio,
+        List<Item> itens) {
+
+    public record Item(String nome, BigDecimal quantidade, BigDecimal valorTotal) {
+    }
+}

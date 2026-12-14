@@ -8,6 +8,7 @@ export const COOKIE_CARRINHO = "carrinho";
 export const COOKIE_PEDIDO = "pedido";
 export const COOKIE_AVISO = "aviso";
 export const COOKIE_RASCUNHO = "rascunho";
+export const COOKIE_CONTA = "conta";
 
 export interface ItemCarrinho {
   id: number;
@@ -60,10 +61,15 @@ export class ErroApi extends Error {
   }
 }
 
-export async function chamar<T = void>(metodo: string, caminho: string, corpo?: unknown): Promise<T> {
+export async function chamar<T = void>(
+  metodo: string,
+  caminho: string,
+  corpo?: unknown,
+  cabecalhos: Record<string, string> = {},
+): Promise<T> {
   const resposta = await fetch(`${API}/api/v1${caminho}`, {
     method: metodo,
-    headers: corpo === undefined ? undefined : { "Content-Type": "application/json" },
+    headers: corpo === undefined ? cabecalhos : { "Content-Type": "application/json", ...cabecalhos },
     body: corpo === undefined ? undefined : JSON.stringify(corpo),
     cache: "no-store",
   });

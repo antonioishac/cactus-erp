@@ -2,9 +2,11 @@
 
 import { redirect } from "next/navigation";
 import { vitrine } from "@/lib/api";
+import { subdominio } from "@/lib/loja-do-host";
 import {
   COOKIE_AVISO,
   COOKIE_CARRINHO,
+  COOKIE_CONTA,
   COOKIE_PEDIDO,
   COOKIE_RASCUNHO,
   Carrinho,
@@ -122,4 +124,36 @@ export async function finalizar(form: FormData) {
     await apagarCookie(COOKIE_RASCUNHO);
   });
   redirect("/pedido");
+}
+
+export async function pedirAcesso(form: FormData) {
+  await tentar("/entrar", async () => {
+    await chamar("POST", `/vitrine/${await subdominio()}/acesso`, { email: texto(form, "email") });
+  });
+  await avisar("Se houver pedidos com esse e-mail, enviamos um link de acesso.", "/entrar");
+}
+
+/** O link só é consumido neste POST, para que verificadores de e-mail que abrem URLs não o gastem. */
+export async function entrar(form: FormData) {
+  await tentar("/entrar", async () => {
+    const { sessao } = await chamar<{ sessao: string }>("POST", `/vitrine/${await subdominio()}/acesso/confirmar`, {
+      token: texto(form, "token"),
+    });
+    await gravarCookie(COOKIE_CONTA, sessao, 30 * DIAS);
+  });
+  redirect("/meus-pedidos");
+}
+
+export async function sair() {
+  const sessao = await lerCookie(COOKIE_CONTA);
+  if (sessao) {
+    try {
+      await chamar("POST", `/vitrine/${await subdominio()}/sair`, undefined, { "X-Sessao-Cliente": sessao });
+    } catch (e) {
+      // sessão já inválida: basta apagar o cookie
+      if (!(e instanceof ErroApi)) throw e;
+    }
+    await apagarCookie(COOKIE_CONTA);
+  }
+  redirect("/");
 }

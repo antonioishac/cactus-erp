@@ -1165,3 +1165,4 @@ outros itens deste backlog.
 - [x] 2026-12-14 **Multi-loja por subdomínio e SEO** na vitrine (`LOJA_DOMINIO_BASE`, título/canonical/Open Graph, sitemap, robots), validado ao vivo por header Host. Pendente: DNS curinga + TLS no deploy; domínio próprio por lojista.
 - [x] 2026-12-14 **Cor da marca por loja** (white label: `loja.cor_primaria`, campo no ERP web, texto claro/escuro automático). Pendente: logo, banner.
 - [x] 2026-12-14 **Imagens reduzidas a 1600px, rotação EXIF aplicada e metadados/GPS removidos** (WebP passa sem tratamento) e **logo da loja** (painel + cabeçalho da vitrine).
+- [x] 2026-12-14 **Conta do comprador** por link de e-mail (`/entrar`, `/meus-pedidos`). Depende de SMTP real; definir `CACTUS_LOJA_VITRINE_URL` no deploy. Pendente: limite de requisições por IP nos endpoints públicos (hoje só limite de 3 links ativos por comprador).

@@ -47,7 +47,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <button type="submit">Buscar</button>
           </form>
           <nav className="linha">
-            <Link href="/pedido">Meu pedido</Link>
+            <Link href="/meus-pedidos">Meus pedidos</Link>
             <Link href="/carrinho">Carrinho</Link>
           </nav>
         </header>

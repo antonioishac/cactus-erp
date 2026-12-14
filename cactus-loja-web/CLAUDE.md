@@ -20,8 +20,8 @@ Next.js dentro do monorepo (ver `docs/claude/ecommerce-roadmap.md`, fase E4).
   Em produção o cookie é `Secure` (exige https; `LOJA_COOKIE_INSEGURO=1` só para testar o build em http local).
 - Avisos de erro vêm do `detail` da API por um cookie curto (não pela URL).
 - Um erro na finalização mantém o que foi digitado (cookie `rascunho`, httpOnly, 10 min, apagado ao concluir).
-- Limitação: "Meu pedido" guarda só o último pedido deste navegador (não há
-  conta do comprador).
+- Conta do comprador sem senha: `/entrar` envia link de uso único (30 min); `/meus-pedidos` mostra o histórico
+  (sessão de 30 dias em cookie httpOnly). Em produção definir `CACTUS_LOJA_VITRINE_URL` e SMTP.
 
 ## Rodar
 ```

@@ -48,7 +48,8 @@ public class NotificacaoPedidoService {
             case PEDIDO_ENVIADO -> "Seu pedido " + numero + " foi enviado";
             case PEDIDO_ENTREGUE -> "Seu pedido " + numero + " foi entregue";
             case PEDIDO_CANCELADO -> "Pedido " + numero + " cancelado";
-            case CARRINHO_ABANDONADO -> throw new IllegalArgumentException("Carrinho abandonado usa LembreteCarrinhoService");
+            case CARRINHO_ABANDONADO, ACESSO_CONTA ->
+                    throw new IllegalArgumentException("Evento sem pedido: " + evento);
         };
         String corpo = "Olá, " + pedido.getClienteLoja().getNome() + "!\n\n" + assunto + ".\nTotal: R$ "
                 + pedido.getValorTotal().setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
@@ -83,6 +84,9 @@ public class NotificacaoPedidoService {
                 n.setSituacao(SituacaoNotificacao.ENVIADA);
                 n.setDataEnvio(Instant.now());
                 n.setUltimoErro(null);
+                if (n.getEvento() == EventoNotificacao.ACESSO_CONTA) {
+                    n.setCorpo("(link de acesso removido após o envio)");
+                }
                 enviadas++;
             } catch (RuntimeException e) {
                 n.setTentativas(n.getTentativas() + 1);
