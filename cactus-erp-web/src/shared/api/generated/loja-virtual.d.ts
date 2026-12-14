@@ -569,6 +569,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lojas/{lojaId}/erp/importar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Criar produtos da loja a partir do ERP, inativos e já vinculados (plataforma) */
+        post: operations["importar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lojas/{id}/reativar-assinatura": {
         parameters: {
             query?: never;
@@ -1637,8 +1654,8 @@ export interface components {
             name?: string;
             filename?: string;
             charset?: string;
-            formData?: boolean;
             inline?: boolean;
+            formData?: boolean;
             attachment?: boolean;
         };
         HttpHeaders: {
@@ -1678,46 +1695,46 @@ export interface components {
             date?: number;
             /** Format: int64 */
             contentLength?: number;
-            contentType?: components["schemas"]["MediaType"];
-            /** Format: int64 */
-            ifModifiedSince?: number;
+            basicAuth?: string;
             origin?: string;
             range?: components["schemas"]["HttpRange"][];
-            contentLanguage?: string;
-            contentDisposition?: components["schemas"]["ContentDisposition"];
+            contentType?: components["schemas"]["MediaType"];
             acceptCharset?: string[];
-            /** Format: int64 */
-            accessControlMaxAge?: number;
-            cacheControl?: string;
+            contentDisposition?: components["schemas"]["ContentDisposition"];
             connection?: string[];
-            /** Format: int64 */
-            ifUnmodifiedSince?: number;
-            ifNoneMatch?: string[];
-            accessControlRequestHeaders?: string[];
-            accessControlAllowHeaders?: string[];
-            accessControlAllowOrigin?: string;
-            accessControlExposeHeaders?: string[];
-            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
-            accessControlAllowCredentials?: boolean;
-            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
             etag?: string;
-            acceptLanguageAsLocales?: string[];
-            acceptPatch?: components["schemas"]["MediaType"][];
+            cacheControl?: string;
+            accept?: components["schemas"]["MediaType"][];
+            bearerAuth?: string;
             acceptLanguage?: {
                 range?: string;
                 /** Format: double */
                 weight?: number;
             }[];
-            basicAuth?: string;
-            bearerAuth?: string;
-            accept?: components["schemas"]["MediaType"][];
-            allow?: components["schemas"]["HttpMethod"][];
+            /** Format: int64 */
+            ifUnmodifiedSince?: number;
+            acceptPatch?: components["schemas"]["MediaType"][];
+            /** Format: int64 */
+            accessControlMaxAge?: number;
+            ifNoneMatch?: string[];
+            acceptLanguageAsLocales?: string[];
+            contentLanguage?: string;
             /** Format: int64 */
             expires?: number;
+            vary?: string[];
+            upgrade?: string;
             ifMatch?: string[];
             pragma?: string;
-            upgrade?: string;
-            vary?: string[];
+            allow?: components["schemas"]["HttpMethod"][];
+            accessControlAllowHeaders?: string[];
+            accessControlAllowCredentials?: boolean;
+            accessControlRequestHeaders?: string[];
+            accessControlExposeHeaders?: string[];
+            accessControlAllowOrigin?: string;
+            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
+            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
+            /** Format: int64 */
+            ifModifiedSince?: number;
         };
         HttpMethod: unknown;
         HttpRange: unknown;
@@ -1731,9 +1748,9 @@ export interface components {
             qualityValue?: number;
             charset?: string;
             concrete?: boolean;
+            wildcardType?: boolean;
             wildcardSubtype?: boolean;
             subtypeSuffix?: string;
-            wildcardType?: boolean;
         };
         SemVinculo: {
             sku?: string;
@@ -1765,6 +1782,21 @@ export interface components {
             /** Format: int64 */
             lancamentosPendentes?: number;
             pendencias?: components["schemas"]["Pendencia"][];
+        };
+        ImportarProdutosRequest: {
+            /** Format: int64 */
+            categoriaId: number;
+            produtoIds: number[];
+        };
+        Ignorado: {
+            /** Format: int64 */
+            produtoId?: number;
+            motivo?: string;
+        };
+        ImportarProdutosResponse: {
+            /** Format: int32 */
+            importados?: number;
+            ignorados?: components["schemas"]["Ignorado"][];
         };
         RespostaDevolucaoRequest: {
             resposta?: string;
@@ -3592,6 +3624,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SituacaoErpResponse"];
+                };
+            };
+        };
+    };
+    importar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportarProdutosRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportarProdutosResponse"];
                 };
             };
         };

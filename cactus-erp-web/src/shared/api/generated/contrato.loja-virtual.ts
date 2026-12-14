@@ -9,6 +9,7 @@ type S = components['schemas']
 type Aceito<Enviado, Esperado> = [Enviado] extends [Esperado] ? true : never
 type CamposExistem<Manual, Gerado> = [keyof Manual] extends [keyof Gerado] ? true : never
 
+export const loja_virtual_AnalyticsLojaResponse: CamposExistem<loja_virtual.AnalyticsLojaResponse, S['AnalyticsLojaResponse']> = true
 export const loja_virtual_AtributoCategoriaOpcaoRequest: Aceito<loja_virtual.AtributoCategoriaOpcaoRequest, S['AtributoCategoriaOpcaoRequest']> = true
 export const loja_virtual_AtributoCategoriaOpcaoResponse: CamposExistem<loja_virtual.AtributoCategoriaOpcaoResponse, S['AtributoCategoriaOpcaoResponse']> = true
 export const loja_virtual_AtributoCategoriaRequest: Aceito<loja_virtual.AtributoCategoriaRequest, S['AtributoCategoriaRequest']> = true
@@ -23,6 +24,7 @@ export const loja_virtual_CupomResponse: CamposExistem<loja_virtual.CupomRespons
 export const loja_virtual_DevolucaoResponse: CamposExistem<loja_virtual.DevolucaoResponse, S['DevolucaoResponse']> = true
 export const loja_virtual_EnvioPedidoRequest: Aceito<loja_virtual.EnvioPedidoRequest, S['EnvioPedidoRequest']> = true
 export const loja_virtual_ImagemProdutoResponse: CamposExistem<loja_virtual.ImagemProdutoResponse, S['ImagemProdutoResponse']> = true
+export const loja_virtual_ImportarProdutosResponse: CamposExistem<loja_virtual.ImportarProdutosResponse, S['ImportarProdutosResponse']> = true
 export const loja_virtual_ItemPedidoResponse: CamposExistem<loja_virtual.ItemPedidoResponse, S['ItemPedidoResponse']> = true
 export const loja_virtual_LojaRequest: Aceito<loja_virtual.LojaRequest, S['LojaRequest']> = true
 export const loja_virtual_LojaResponse: CamposExistem<loja_virtual.LojaResponse, S['LojaResponse']> = true
