@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -54,4 +55,13 @@ public interface LancamentoContabilRepository extends JpaRepository<LancamentoCo
             """)
     List<LancamentoContabil> buscarLancadosNoPeriodoComPartidas(
             @Param("empresaId") Long empresaId, @Param("dataInicio") LocalDate dataInicio, @Param("dataFim") LocalDate dataFim);
+
+    /**
+     * Marca como estornado só quem ainda não está. O UPDATE condicional vale mesmo quando o lançamento já foi lido
+     * nesta transação (caminho do estorno por evento), onde um lock releria a instância em memória.
+     */
+    @Modifying
+    @Query("UPDATE LancamentoContabil l SET l.situacao = br.com.cactusdigital.erp.contabilidade.entity.SituacaoLancamentoContabil.ESTORNADO "
+            + "WHERE l.id = :id AND l.situacao <> br.com.cactusdigital.erp.contabilidade.entity.SituacaoLancamentoContabil.ESTORNADO")
+    int marcarEstornado(@Param("id") Long id);
 }

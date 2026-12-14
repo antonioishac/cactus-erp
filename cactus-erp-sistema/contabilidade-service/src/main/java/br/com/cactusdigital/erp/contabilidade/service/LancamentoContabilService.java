@@ -105,6 +105,10 @@ public class LancamentoContabilService {
         if (original.getEstornoDeId() != null) {
             throw new BusinessException(ContabilidadeErrorCode.LANCAMENTO_E_UM_ESTORNO);
         }
+        // Duas requisições passam pelas conferências acima; só uma consegue marcar o original.
+        if (repository.marcarEstornado(id) == 0) {
+            throw new ConflictException(ContabilidadeErrorCode.LANCAMENTO_JA_ESTORNADO);
+        }
 
         LancamentoContabil estorno = LancamentoContabil.builder()
                 .empresaId(original.getEmpresaId())

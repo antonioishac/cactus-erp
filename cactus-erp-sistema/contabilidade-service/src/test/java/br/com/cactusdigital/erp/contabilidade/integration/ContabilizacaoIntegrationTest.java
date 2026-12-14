@@ -111,6 +111,51 @@ class ContabilizacaoIntegrationTest {
     }
 
     @Test
+    void estornosSimultaneosGeramUmLancamentoInversoSo() throws Exception {
+        List<Long> contas = jdbc.queryForList(
+                "SELECT id FROM plano_conta WHERE empresa_id = ? AND conta_analitica = 1 ORDER BY id LIMIT 2", Long.class, EMPRESA);
+        EventoContabil ev = EventoContabil.CONTA_PAGAR_BAIXADA;
+        regraService.criar(new RegraContabilizacaoRequest(EMPRESA, ev, "Estorno IT", contas.get(0), contas.get(1), null,
+                "Pagamento {origemId}", null));
+        String estornoEvento = """
+                {"empresaId":%d,"evento":"%s","origemId":%%d,"motivo":"duplo clique"}
+                """.formatted(EMPRESA, ev.name());
+
+        for (long origem : new long[] {601, 602}) {
+            mvc.perform(post("/api/v1/contabilizacao/eventos").with(lancador())
+                    .contentType(MediaType.APPLICATION_JSON).content(evento(ev.name(), origem, "10.00")))
+                    .andExpect(status().isCreated());
+        }
+        Long manual = jdbc.queryForObject("SELECT id FROM lancamento_contabil WHERE origem_id = 601", Long.class);
+
+        simultaneas(() -> post("/api/v1/lancamentos-contabeis/" + manual + "/estornar")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"duplo clique\"}"));
+        simultaneas(() -> post("/api/v1/contabilizacao/eventos/estorno")
+                .contentType(MediaType.APPLICATION_JSON).content(estornoEvento.formatted(602)));
+
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM lancamento_contabil WHERE origem_id = 601", Integer.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM lancamento_contabil WHERE origem_id = 602", Integer.class)).isEqualTo(2);
+    }
+
+    private void simultaneas(java.util.function.Supplier<org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder> requisicao)
+            throws Exception {
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(6);
+        var largada = new java.util.concurrent.CountDownLatch(1);
+        var respostas = new java.util.ArrayList<java.util.concurrent.Future<Integer>>();
+        for (int i = 0; i < 6; i++) {
+            respostas.add(pool.submit(() -> {
+                largada.await();
+                return mvc.perform(requisicao.get().with(lancador())).andReturn().getResponse().getStatus();
+            }));
+        }
+        largada.countDown();
+        for (var r : respostas) {
+            assertThat(r.get()).isIn(200, 201, 409);
+        }
+        pool.shutdown();
+    }
+
+    @Test
     void semAuthorityRetorna403() throws Exception {
         mvc.perform(post("/api/v1/contabilizacao/eventos").with(jwt())
                         .contentType(MediaType.APPLICATION_JSON).content(evento("VENDA_FATURADA", 1, "1.00")))

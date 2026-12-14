@@ -195,6 +195,7 @@ class ContabilizacaoMultiPartidaTest {
                         .tipoPartida(TipoPartida.CREDITO).valor(new BigDecimal("50.00")).build(),
                 PartidaContabil.builder().conta(conta(4)).tipoPartida(TipoPartida.CREDITO).valor(new BigDecimal("9.99")).build()));
         when(repo.findById(5L)).thenReturn(Optional.of(original));
+        when(repo.marcarEstornado(5L)).thenReturn(1);
         when(repo.save(any(LancamentoContabil.class))).thenAnswer(i -> i.getArgument(0));
 
         service.estornar(5L, new EstornarLancamentoRequest("cancelado"));
