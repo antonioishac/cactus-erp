@@ -14,6 +14,11 @@ public interface VarianteProdutoLojaRepository extends JpaRepository<VariantePro
             "SELECT v.id FROM VarianteProdutoLoja v WHERE v.produtoLoja.lojaId = :lojaId AND v.produtoErpId IS NOT NULL")
     java.util.List<Long> idsVinculadosAoErp(@org.springframework.data.repository.query.Param("lojaId") Long lojaId);
 
+    @org.springframework.data.jpa.repository.Query(
+            "SELECT v FROM VarianteProdutoLoja v WHERE v.produtoLoja.lojaId = :lojaId AND v.produtoErpId IS NULL "
+                    + "AND v.situacao = br.com.cactusdigital.erp.common.domain.Situacao.ATIVO ORDER BY v.id")
+    java.util.List<VarianteProdutoLoja> semVinculoNoErp(@org.springframework.data.repository.query.Param("lojaId") Long lojaId);
+
     /** Pares {variante, produto}. */
     @org.springframework.data.jpa.repository.Query("SELECT v.id, v.produtoLoja.id FROM VarianteProdutoLoja v WHERE v.id IN :ids")
     java.util.List<Object[]> produtosDasVariantes(

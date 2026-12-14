@@ -42,6 +42,18 @@ public class ErpClient {
         }
     }
 
+    private record Pagina(java.util.List<Produto> conteudo) {
+    }
+
+    /** Produtos ativos com o código exato. {@code campo} é {@code gtin} ou {@code codigoInterno}. */
+    public java.util.List<Produto> produtosPorCodigo(String campo, String valor) {
+        Pagina pagina = cadastro.get()
+                .uri(u -> u.path("/api/v1/produtos").queryParam(campo, "{v}").queryParam("situacao", "ATIVO")
+                        .queryParam("size", 2).build(valor))
+                .retrieve().body(Pagina.class);
+        return pagina == null || pagina.conteudo() == null ? java.util.List.of() : pagina.conteudo();
+    }
+
     public Optional<Deposito> deposito(Long id) {
         try {
             return Optional.ofNullable(estoque.get().uri("/api/v1/depositos/{id}", id).retrieve().body(Deposito.class));

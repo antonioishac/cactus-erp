@@ -6,6 +6,7 @@ import {
   moderarAvaliacao,
   buscarSituacaoErp,
   sincronizarErp,
+  vincularEmLoteErp,
   vincularClienteErp,
   vincularDepositoErp,
   vincularProdutoErp,
@@ -464,6 +465,18 @@ export function useSincronizarErp(lojaId: number) {
     mutationFn: () => sincronizarErp(lojaId),
     onSuccess: (situacao) => {
       queryClient.setQueryData(['erp-loja', lojaId], situacao)
+      // preço e estoque das variantes mudam
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY_PRODUTOS })
+    },
+  })
+}
+
+export function useVincularEmLoteErp(lojaId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => vincularEmLoteErp(lojaId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['erp-loja', lojaId] })
       // preço e estoque das variantes mudam
       queryClient.invalidateQueries({ queryKey: QUERY_KEY_PRODUTOS })
     },

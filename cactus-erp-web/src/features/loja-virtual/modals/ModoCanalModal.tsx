@@ -3,7 +3,7 @@ import { Alert, App, Button, Flex, Modal, Select, Table, Typography } from 'antd
 import { useAuth } from '@features/auth/useAuth'
 import { useDepositosAtivos } from '@features/estoque/queries'
 import { useBuscaClientesParaSelecao, useClienteResumo } from '@features/financeiro/queries'
-import { useSincronizarErp, useSituacaoErp, useVincularClienteErp, useVincularDepositoErp } from '../queries'
+import { useSincronizarErp, useSituacaoErp, useVincularClienteErp, useVincularDepositoErp, useVincularEmLoteErp } from '../queries'
 import type { LojaResponse, SituacaoErpResponse } from '../types'
 
 const { Paragraph, Text } = Typography
@@ -29,6 +29,7 @@ export default function ModoCanalModal({ loja, onClose }: Props) {
   const vincular = useVincularDepositoErp(loja.id)
   const sincronizar = useSincronizarErp(loja.id)
   const vincularCliente = useVincularClienteErp(loja.id)
+  const vincularLote = useVincularEmLoteErp(loja.id)
   const [termoCliente, setTermoCliente] = useState<string | undefined>(undefined)
   const { data: clientes } = useBuscaClientesParaSelecao(termoCliente)
   const { data: clienteAtual } = useClienteResumo(ehStaff ? situacao?.clienteErpId : undefined)
@@ -82,6 +83,29 @@ export default function ModoCanalModal({ loja, onClose }: Props) {
           onChange={(v) => executar(() => vincularCliente.mutateAsync(v), 'Integração atualizada.')}
           options={opcoesCliente}
         />
+      )}
+
+      {ehStaff && (
+        <Flex vertical gap={8} style={{ marginBottom: 16 }}>
+          <Button
+            loading={vincularLote.isPending}
+            onClick={() => executar(() => vincularLote.mutateAsync(), 'Vínculo em lote concluído.')}
+          >
+            Vincular variantes soltas pelo GTIN ou SKU
+          </Button>
+          {vincularLote.data && (
+            <Alert
+              type={vincularLote.data.semVinculo.length ? 'warning' : 'success'}
+              showIcon
+              title={`${vincularLote.data.vinculadas} variante(s) vinculada(s), ${vincularLote.data.semVinculo.length} sem vínculo`}
+              description={vincularLote.data.semVinculo.slice(0, 10).map((s) => (
+                <div key={s.sku}>
+                  {s.sku}: {s.motivo}
+                </div>
+              ))}
+            />
+          )}
+        </Flex>
       )}
 
       <Flex justify="space-between" align="center" style={{ marginBottom: 8 }}>

@@ -50,6 +50,13 @@ public class ModoCanalController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Vincular de uma vez as variantes soltas, pelo GTIN ou SKU (plataforma)")
+    @PostMapping("/lojas/{lojaId}/erp/vincular-em-lote")
+    @PreAuthorize("hasAuthority('LOJA_GERENCIAR')")
+    public br.com.cactusdigital.erp.loja.dto.VinculoEmLoteResponse vincularEmLote(@PathVariable Long lojaId) {
+        return service.vincularEmLote(lojaId);
+    }
+
     @Operation(summary = "Situação da integração: vínculos e lançamentos ainda não aceitos pelo ERP")
     @GetMapping("/lojas/{lojaId}/erp")
     @PreAuthorize("hasAuthority('LOJA_CONSULTAR')")

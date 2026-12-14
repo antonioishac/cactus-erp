@@ -187,3 +187,9 @@ Princípios:
 
 - `avaliacao_produto` (V20). Comprador: `POST /vitrine/{sub}/meus-pedidos/{id}/avaliacoes`; público: `GET /vitrine/{sub}/produtos/{id}/avaliacoes`; loja: `GET/PUT /api/v1/avaliacoes`.
 - `notaMedia`/`totalAvaliacoes` no produto da vitrine (a vitrine tem cache de 30 s).
+
+## E6 — vínculo em lote (2026-12-14)
+
+`POST /api/v1/lojas/{id}/erp/vincular-em-lote` (plataforma): liga as variantes ativas soltas ao produto ativo do ERP
+pelo GTIN e, sem resultado, pelo SKU = código interno. Não vincula em caso de ambiguidade ou produto já usado na loja;
+devolve o motivo por SKU. Botão no modal de integração da loja (tela não vista em navegador).

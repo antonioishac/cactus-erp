@@ -108,6 +108,23 @@ class ModoCanalIntegrationTest {
     }
 
     @Test
+    void vinculoEmLoteUsaOSkuERecusaOQueForAmbiguo() {
+        String sku = jdbc.queryForObject("SELECT sku FROM variante_produto_loja WHERE id = ?", String.class, variante);
+        ErpClient.Produto camiseta = new ErpClient.Produto(100L, "Camiseta", BigDecimal.TEN);
+        when(erp.produtosPorCodigo("codigoInterno", sku))
+                .thenReturn(java.util.List.of(camiseta, new ErpClient.Produto(101L, "Outra", BigDecimal.TEN)))
+                .thenReturn(java.util.List.of(camiseta));
+
+        var ambiguo = canal.vincularEmLote(loja);
+        assertThat(ambiguo.vinculadas()).isZero();
+        assertThat(ambiguo.semVinculo()).singleElement().satisfies(s -> assertThat(s.sku()).isEqualTo(sku));
+
+        assertThat(canal.vincularEmLote(loja).vinculadas()).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT produto_erp_id FROM variante_produto_loja WHERE id = ?", Long.class, variante))
+                .isEqualTo(100L);
+    }
+
+    @Test
     void depositoDeOutraEmpresaERecusado() {
         assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> canal.vincularDeposito(loja, 8L)))
                 .isInstanceOf(BusinessException.class);

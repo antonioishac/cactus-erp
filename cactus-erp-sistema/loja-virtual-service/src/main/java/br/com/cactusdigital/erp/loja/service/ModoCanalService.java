@@ -1,5 +1,9 @@
 package br.com.cactusdigital.erp.loja.service;
 
+import br.com.cactusdigital.erp.loja.dto.VinculoEmLoteResponse;
+import org.springframework.util.StringUtils;
+import java.util.ArrayList;
+import java.util.List;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.loja.client.ErpClient;
@@ -77,6 +81,39 @@ public class ModoCanalService {
         }
         variante.setProdutoErpId(produtoId);
         varianteRepository.save(variante);
+    }
+
+    /**
+     * Vincula as variantes ativas ainda soltas pelo GTIN e, sem ele, pelo SKU igual ao código interno. Só vincula
+     * quando há exatamente um produto ativo no ERP e ele não está em outra variante da loja.
+     */
+    public VinculoEmLoteResponse vincularEmLote(Long lojaId) {
+        escopo.exigirStaff();
+        buscarLoja(lojaId);
+        int vinculadas = 0;
+        List<VinculoEmLoteResponse.SemVinculo> semVinculo = new ArrayList<>();
+        for (VarianteProdutoLoja variante : varianteRepository.semVinculoNoErp(lojaId)) {
+            List<ErpClient.Produto> achados = List.of();
+            if (StringUtils.hasText(variante.getGtin())) {
+                achados = chamarErp(() -> erp.produtosPorCodigo("gtin", variante.getGtin()));
+            }
+            if (achados.isEmpty()) {
+                achados = chamarErp(() -> erp.produtosPorCodigo("codigoInterno", variante.getSku()));
+            }
+            String motivo = achados.isEmpty() ? "Nenhum produto ativo com este GTIN ou SKU"
+                    : achados.size() > 1 ? "Mais de um produto no ERP com o mesmo código"
+                    : varianteRepository.existsByProdutoLoja_LojaIdAndProdutoErpIdAndIdNot(
+                            lojaId, achados.getFirst().id(), variante.getId()) ? "Produto do ERP já vinculado a outra variante"
+                    : null;
+            if (motivo != null) {
+                semVinculo.add(new VinculoEmLoteResponse.SemVinculo(variante.getSku(), motivo));
+                continue;
+            }
+            variante.setProdutoErpId(achados.getFirst().id());
+            varianteRepository.save(variante);
+            vinculadas++;
+        }
+        return new VinculoEmLoteResponse(vinculadas, semVinculo);
     }
 
     public SituacaoErpResponse situacao(Long lojaId) {

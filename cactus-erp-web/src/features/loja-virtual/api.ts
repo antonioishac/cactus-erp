@@ -313,6 +313,16 @@ export async function sincronizarErp(lojaId: number): Promise<SituacaoErpRespons
   return data
 }
 
+export interface VinculoEmLoteResponse {
+  vinculadas: number
+  semVinculo: { sku: string; motivo: string }[]
+}
+
+export async function vincularEmLoteErp(lojaId: number): Promise<VinculoEmLoteResponse> {
+  const { data } = await lojaApi.post<VinculoEmLoteResponse>(`${BASE}/lojas/${lojaId}/erp/vincular-em-lote`)
+  return data
+}
+
 export async function vincularDepositoErp(lojaId: number, request: VinculoDepositoRequest): Promise<void> {
   await lojaApi.put(`${BASE}/lojas/${lojaId}/erp`, request)
 }
