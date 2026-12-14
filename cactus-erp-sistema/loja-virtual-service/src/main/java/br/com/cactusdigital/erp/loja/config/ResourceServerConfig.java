@@ -30,6 +30,8 @@ public class ResourceServerConfig {
                 .requestMatchers("/api/v1/carrinhos/**").permitAll()
                 // Vitrine: leitura pública do catálogo (só GET), consumida pelo storefront sem login.
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/vitrine/**").permitAll()
+                // Webhook do gateway de pagamento: autenticado por assinatura HMAC, não por JWT.
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/pagamentos/webhook/**").permitAll()
                 .anyRequest().authenticated());
 
         return http.build();

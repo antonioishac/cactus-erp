@@ -21,7 +21,9 @@ public enum LojaVirtualErrorCode implements ErrorCode {
     CARRINHO_VAZIO("O carrinho não tem itens — não é possível finalizar a compra", HttpStatus.UNPROCESSABLE_ENTITY),
     ESTOQUE_INSUFICIENTE("Quantidade solicitada maior que o estoque disponível desta variante", HttpStatus.UNPROCESSABLE_ENTITY),
     ESTOQUE_MENOR_QUE_RESERVADO("A nova quantidade de estoque é menor que a quantidade já reservada por carrinhos/pedidos em aberto", HttpStatus.UNPROCESSABLE_ENTITY),
-    PEDIDO_SITUACAO_INVALIDA("O pedido não está numa situação válida para essa ação", HttpStatus.CONFLICT);
+    PEDIDO_SITUACAO_INVALIDA("O pedido não está numa situação válida para essa ação", HttpStatus.CONFLICT),
+    PAGAMENTO_ASSINATURA_INVALIDA("Assinatura do webhook de pagamento inválida", HttpStatus.UNAUTHORIZED),
+    PAGAMENTO_EVENTO_INVALIDO("Evento de pagamento ilegível ou de tipo não tratado", HttpStatus.BAD_REQUEST);
 
     private final String mensagemPadrao;
     private final HttpStatus httpStatusPadrao;

@@ -116,3 +116,12 @@ Princípios:
 | **E10** | Marketplaces (Mercado Livre/Amazon/Shopee/Magalu) via hub e app mobile do lojista | depois de E1-E6 |
 
 **MVP vendável = E0 + E1 + E2 + E3 + E4 + E5.** E6 é o que entrega a sincronização com o ERP para o cliente que já usa o Cactus.
+
+## 6. Progresso (2026-12-13)
+- **E1 parcial — pagamento com gateway simulado**: `GatewayPagamento` (porta) + `SimuladorGatewayPagamento`;
+  `POST /api/v1/carrinhos/{token}/pagamento` (público, idempotente: devolve a cobrança pendente) e
+  `POST /api/v1/pagamentos/webhook/{gateway}` (público, assinatura HMAC-SHA256 em `X-Assinatura`, idempotente por
+  `(gateway, referência)`, `FOR UPDATE`). Aprovação paga o pedido pelo mesmo caminho do manual (baixa de estoque).
+  `PagamentoIntegrationTest` (5 casos, MySQL real); sem o lock, 6 webhooks simultâneos debitavam o estoque 6 vezes
+  (provado). **Falta**: adaptador Mercado Pago real (credenciais/sandbox), reembolso, expiração de PIX, pedido
+  cancelado com pagamento aprovado depois (hoje só loga "requer reembolso manual"), troca de gateway por loja.

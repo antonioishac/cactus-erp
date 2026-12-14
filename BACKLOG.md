@@ -1138,3 +1138,7 @@ outros itens deste backlog.
       `npm install` foram negados pelo classificador do harness; depois de liberar a regra de Bash (ou rodar na mão):
       `npm install && npm run typecheck && npm run build`, corrigir o que quebrar e validar ao vivo. Depois: carrinho,
       checkout, multi-loja por domínio.
+
+- [ ] **E1 (e-commerce) — falta o adaptador real do Mercado Pago, reembolso e expiração de PIX (2026-12-13).** Pagamento com
+      gateway simulado e webhook assinado/idempotente já funcionam e estão testados (ver `docs/claude/ecommerce-roadmap.md`,
+      seção 6). Pedido cancelado que recebe aprovação tardia só gera log; precisa de reembolso.

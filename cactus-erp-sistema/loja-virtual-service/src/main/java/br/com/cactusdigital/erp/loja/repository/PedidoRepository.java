@@ -14,6 +14,8 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     Page<Pedido> findByLojaId(Long lojaId, Pageable pageable);
 
+    java.util.Optional<Pedido> findByCarrinhoId(Long carrinhoId);
+
     /** {@code LEFT JOIN FETCH} pra evitar N+1 na coleção {@code itens} — ver {@code PaginatedFetchSupport}. */
     @Query("SELECT DISTINCT p FROM Pedido p LEFT JOIN FETCH p.itens WHERE p.id IN :ids")
     List<Pedido> buscarComItens(@Param("ids") List<Long> ids);
