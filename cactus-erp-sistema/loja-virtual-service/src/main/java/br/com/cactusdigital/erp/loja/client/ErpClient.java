@@ -95,6 +95,12 @@ public class ErpClient {
                 .retrieve().toBodilessEntity();
     }
 
+    /** Devolução parcial: informa o valor que o título passa a ter (repetir não muda nada). */
+    public void ajustarTitulo(Long pedidoId, BigDecimal valor) {
+        financeiro.post().uri("/api/v1/contas-receber/de-pedido-loja/{p}/ajustar-valor", pedidoId)
+                .body(Map.of("valor", valor)).retrieve().toBodilessEntity();
+    }
+
     public void cancelarTitulo(Long pedidoId) {
         financeiro.post().uri("/api/v1/contas-receber/de-pedido-loja/{p}/cancelar", pedidoId).retrieve().toBodilessEntity();
     }

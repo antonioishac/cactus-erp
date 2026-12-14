@@ -1,5 +1,8 @@
 package br.com.cactusdigital.erp.loja.service;
 
+import java.util.stream.Collectors;
+import java.util.Map;
+import java.math.BigDecimal;
 import br.com.cactusdigital.erp.loja.entity.IntegracaoEstoque;
 import br.com.cactusdigital.erp.loja.entity.ItemPedido;
 import br.com.cactusdigital.erp.loja.entity.Pedido;
@@ -35,7 +38,7 @@ public class IntegracaoEstoqueService {
             Long produtoErp = varianteRepository.findById(item.getVarianteProdutoLojaId())
                     .map(v -> v.getProdutoErpId()).orElse(null);
             if (produtoErp != null) {
-                salvar(pedido, item, produtoErp, deposito, TipoIntegracaoEstoque.SAIDA);
+                salvar(pedido, item, produtoErp, deposito, TipoIntegracaoEstoque.SAIDA, item.getQuantidade());
             }
         }
     }
@@ -43,20 +46,35 @@ public class IntegracaoEstoqueService {
     /** A mercadoria voltou ao estoque (cancelamento ou devolução). */
     @Transactional(propagation = Propagation.MANDATORY)
     public void registrarEstorno(Pedido pedido) {
+        registrarEstorno(pedido, pedido.getItens().stream()
+                .collect(Collectors.toMap(ItemPedido::getId, ItemPedido::getQuantidade)));
+    }
+
+    /** Estorna só as quantidades informadas (devolução parcial). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void registrarEstorno(Pedido pedido, Map<Long, BigDecimal> quantidades) {
         for (ItemPedido item : pedido.getItens()) {
+            BigDecimal quantidade = quantidades.get(item.getId());
+            if (quantidade == null) {
+                continue;
+            }
             repository.findByItemPedidoIdAndTipo(item.getId(), TipoIntegracaoEstoque.SAIDA).ifPresent(saida -> {
                 boolean certamenteNaoLancada = saida.getSituacao() == SituacaoIntegracao.REJEITADO
                         || (saida.getSituacao() == SituacaoIntegracao.PENDENTE && saida.getTentativas() == 0);
-                if (certamenteNaoLancada) {
-                    repository.delete(saida);
+                if (!certamenteNaoLancada) {
+                    salvar(pedido, item, saida.getProdutoErpId(), saida.getDepositoErpId(), TipoIntegracaoEstoque.ENTRADA,
+                            quantidade);
+                } else if (saida.getQuantidade().compareTo(quantidade) > 0) {
+                    saida.setQuantidade(saida.getQuantidade().subtract(quantidade));
                 } else {
-                    salvar(pedido, item, saida.getProdutoErpId(), saida.getDepositoErpId(), TipoIntegracaoEstoque.ENTRADA);
+                    repository.delete(saida);
                 }
             });
         }
     }
 
-    private void salvar(Pedido pedido, ItemPedido item, Long produtoErp, Long deposito, TipoIntegracaoEstoque tipo) {
+    private void salvar(Pedido pedido, ItemPedido item, Long produtoErp, Long deposito, TipoIntegracaoEstoque tipo,
+            BigDecimal quantidade) {
         repository.save(IntegracaoEstoque.builder()
                 .lojaId(pedido.getLojaId())
                 .pedidoId(pedido.getId())
@@ -65,7 +83,7 @@ public class IntegracaoEstoqueService {
                 .produtoErpId(produtoErp)
                 .depositoErpId(deposito)
                 .tipo(tipo)
-                .quantidade(item.getQuantidade())
+                .quantidade(quantidade)
                 .situacao(SituacaoIntegracao.PENDENTE)
                 .build());
     }

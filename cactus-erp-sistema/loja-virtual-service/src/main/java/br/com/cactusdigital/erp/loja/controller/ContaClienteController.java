@@ -59,7 +59,7 @@ public class ContaClienteController {
             @PathVariable String subdominio, @PathVariable Long pedidoId,
             @RequestHeader(value = SESSAO, required = false) String sessao,
             @Valid @RequestBody br.com.cactusdigital.erp.loja.dto.SolicitarDevolucaoRequest request) {
-        service.pedirDevolucao(subdominio, sessao, pedidoId, request.motivo());
+        service.pedirDevolucao(subdominio, sessao, pedidoId, request);
         return ResponseEntity.accepted().build();
     }
 

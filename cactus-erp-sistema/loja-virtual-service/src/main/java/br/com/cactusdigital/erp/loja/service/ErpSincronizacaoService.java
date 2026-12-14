@@ -103,6 +103,8 @@ public class ErpSincronizacaoService {
                 if (lancar) {
                     erp.lancarTitulo(atual.getPedidoId(), atual.getEmpresaId(), atual.getClienteErpId(), atual.getValor(),
                             atual.getDataEmissao(), atual.getDataVencimento());
+                } else if (atual.getTipo() == TipoIntegracaoFinanceira.REDUZIR) {
+                    erp.ajustarTitulo(atual.getPedidoId(), atual.getValor());
                 } else {
                     erp.cancelarTitulo(atual.getPedidoId());
                 }

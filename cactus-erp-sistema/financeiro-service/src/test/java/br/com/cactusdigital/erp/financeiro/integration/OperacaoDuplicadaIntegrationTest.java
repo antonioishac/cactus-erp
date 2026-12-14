@@ -110,6 +110,19 @@ class OperacaoDuplicadaIntegrationTest {
         assertThat(entradas(conta)).isEqualByComparingTo("48");
     }
 
+    @Test
+    void devolucaoParcialDaLojaReduzOTituloUmaVezSo() throws Exception {
+        criar(json("/api/v1/contas-receber/de-pedido-loja",
+                "{\"pedidoId\":9001,\"empresaId\":1,\"clienteId\":1,\"valor\":41,\"dataEmissao\":\"2026-12-01\",\"dataVencimento\":\"2026-12-02\"}"));
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(json("/api/v1/contas-receber/de-pedido-loja/9001/ajustar-valor", "{\"valor\":23}").with(tesoureiro()))
+                    .andExpect(status().isOk());
+        }
+
+        assertThat(jdbc.queryForObject("SELECT valor_saldo FROM conta_receber WHERE origem_tipo = 'PEDIDO_LOJA' AND origem_id = 9001",
+                BigDecimal.class)).isEqualByComparingTo("23");
+    }
+
     private long conta() throws Exception {
         return criar(json("/api/v1/contas-bancarias",
                 "{\"empresaId\":1,\"tipo\":\"CAIXA_INTERNO\",\"nome\":\"Conta %d\",\"dataSaldoInicial\":\"2026-01-01\",\"saldoInicial\":1000}"

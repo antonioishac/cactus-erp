@@ -148,11 +148,17 @@ export async function pedirDevolucao(form: FormData) {
   const sessao = await lerCookie(COOKIE_CONTA);
   if (!sessao) redirect("/entrar");
   const pedidoId = Math.trunc(Number(texto(form, "pedidoId")));
+  const itens = [...form.keys()]
+    .filter((campo) => campo.startsWith("item-"))
+    .map((campo) => ({ itemPedidoId: Number(campo.slice(5)), quantidade: Number(texto(form, campo)) }))
+    .filter((item) => item.quantidade > 0);
+  // Lista vazia significaria "o pedido inteiro" para a API: sem nada escolhido, não envia.
+  if (itens.length === 0) await avisar("Escolha ao menos um produto para devolver.", "/meus-pedidos");
   await tentar("/meus-pedidos", async () => {
     await chamar(
       "POST",
       `/vitrine/${await subdominio()}/meus-pedidos/${pedidoId}/devolucao`,
-      { motivo: texto(form, "motivo") },
+      { motivo: texto(form, "motivo"), itens },
       { "X-Sessao-Cliente": sessao },
     );
   });

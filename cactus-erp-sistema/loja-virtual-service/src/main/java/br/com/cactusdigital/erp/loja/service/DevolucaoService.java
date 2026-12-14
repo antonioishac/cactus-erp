@@ -1,5 +1,14 @@
 package br.com.cactusdigital.erp.loja.service;
 
+import java.util.stream.Collectors;
+import java.util.Map;
+import java.util.List;
+import java.util.LinkedHashMap;
+import java.math.RoundingMode;
+import java.math.BigDecimal;
+import br.com.cactusdigital.erp.loja.repository.DevolucaoItemRepository;
+import br.com.cactusdigital.erp.loja.entity.DevolucaoItem;
+import br.com.cactusdigital.erp.loja.dto.ItemDevolucaoRequest;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
@@ -33,6 +42,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class DevolucaoService {
 
     private final DevolucaoRepository repository;
+    private final DevolucaoItemRepository itemRepository;
     private final PedidoRepository pedidoRepository;
     private final EscopoLoja escopo;
     private final VarianteProdutoLojaService varianteService;
@@ -54,17 +64,23 @@ public class DevolucaoService {
 
     /** Chamado pela conta do comprador, que já conferiu que o pedido é dele. */
     @Transactional
-    void solicitar(Long pedidoId, String motivo) {
+    void solicitar(Long pedidoId, String motivo, List<ItemDevolucaoRequest> itens) {
         Pedido pedido = travarPedido(pedidoId);
         if (repository.existsByPedidoId(pedidoId) || !podeDevolver(pedido)) {
             throw new BusinessException(LojaVirtualErrorCode.DEVOLUCAO_NAO_PERMITIDA);
         }
-        repository.save(Devolucao.builder()
+        Map<Long, BigDecimal> parcial = itensDeParcial(pedido, itens);
+        Devolucao devolucao = repository.save(Devolucao.builder()
                 .pedidoId(pedidoId)
                 .lojaId(pedido.getLojaId())
                 .situacao(SituacaoDevolucao.SOLICITADA)
                 .motivo(motivo.trim())
                 .build());
+        parcial.forEach((itemId, quantidade) -> itemRepository.save(DevolucaoItem.builder()
+                .devolucaoId(devolucao.getId())
+                .itemPedidoId(itemId)
+                .quantidade(quantidade)
+                .build()));
         notificacaoService.registrar(pedido, EventoNotificacao.DEVOLUCAO_SOLICITADA);
     }
 
@@ -93,6 +109,18 @@ public class DevolucaoService {
     public DevolucaoResponse concluir(Long id, boolean reporEstoque) {
         Devolucao d = travar(id, SituacaoDevolucao.APROVADA);
         Pedido pedido = travarPedido(d.getPedidoId());
+        Map<Long, BigDecimal> parcial = quantidades(d.getId());
+        if (parcial.isEmpty()) {
+            concluirPedidoInteiro(d, pedido, reporEstoque);
+        } else {
+            concluirParcial(d, pedido, parcial, reporEstoque);
+        }
+        d.setSituacao(SituacaoDevolucao.CONCLUIDA);
+        notificacaoService.registrar(pedido, EventoNotificacao.DEVOLUCAO_CONCLUIDA);
+        return paraResposta(d);
+    }
+
+    private void concluirPedidoInteiro(Devolucao d, Pedido pedido, boolean reporEstoque) {
         d.setValorReembolsado(reembolsoService.reembolsarPedido(pedido.getId()));
         if (reporEstoque) {
             for (ItemPedido item : pedido.getItens()) {
@@ -102,9 +130,61 @@ public class DevolucaoService {
         }
         integracaoFinanceira.registrarCancelamento(pedido);
         pedido.setSituacao(SituacaoPedido.DEVOLVIDO);
-        d.setSituacao(SituacaoDevolucao.CONCLUIDA);
-        notificacaoService.registrar(pedido, EventoNotificacao.DEVOLUCAO_CONCLUIDA);
-        return paraResposta(d);
+    }
+
+    /** Parte do pedido volta: reembolso e título proporcionais; o pedido segue com os demais itens. */
+    private void concluirParcial(Devolucao d, Pedido pedido, Map<Long, BigDecimal> parcial, boolean reporEstoque) {
+        BigDecimal valor = valorDaDevolucao(pedido, parcial);
+        d.setValorReembolsado(reembolsoService.reembolsarValor(pedido.getId(), valor));
+        if (reporEstoque) {
+            for (ItemPedido item : pedido.getItens()) {
+                BigDecimal quantidade = parcial.get(item.getId());
+                if (quantidade != null) {
+                    varianteService.devolverEstoque(item.getVarianteProdutoLojaId(), quantidade);
+                }
+            }
+            integracaoEstoque.registrarEstorno(pedido, parcial);
+        }
+        integracaoFinanceira.registrarReducao(pedido, pedido.getValorTotal().subtract(valor));
+    }
+
+    /** Itens pedidos, já conferidos; mapa vazio quando é o pedido inteiro. */
+    private Map<Long, BigDecimal> itensDeParcial(Pedido pedido, List<ItemDevolucaoRequest> itens) {
+        if (itens == null || itens.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, BigDecimal> comprado = pedido.getItens().stream()
+                .collect(Collectors.toMap(ItemPedido::getId, ItemPedido::getQuantidade));
+        Map<Long, BigDecimal> escolhido = new LinkedHashMap<>();
+        for (ItemDevolucaoRequest item : itens) {
+            BigDecimal maximo = comprado.get(item.itemPedidoId());
+            if (maximo == null || item.quantidade().compareTo(maximo) > 0
+                    || escolhido.put(item.itemPedidoId(), item.quantidade()) != null) {
+                throw new BusinessException(LojaVirtualErrorCode.DEVOLUCAO_ITEM_INVALIDO);
+            }
+        }
+        boolean tudo = escolhido.size() == comprado.size()
+                && escolhido.entrySet().stream().allMatch(e -> e.getValue().compareTo(comprado.get(e.getKey())) == 0);
+        return tudo ? Map.of() : escolhido;
+    }
+
+    private Map<Long, BigDecimal> quantidades(Long devolucaoId) {
+        return itemRepository.findByDevolucaoId(devolucaoId).stream()
+                .collect(Collectors.toMap(DevolucaoItem::getItemPedidoId, DevolucaoItem::getQuantidade));
+    }
+
+    /** Preço dos itens devolvidos com o desconto do cupom rateado. O frete não volta em devolução parcial. */
+    private BigDecimal valorDaDevolucao(Pedido pedido, Map<Long, BigDecimal> parcial) {
+        BigDecimal itens = BigDecimal.ZERO;
+        for (ItemPedido item : pedido.getItens()) {
+            BigDecimal quantidade = parcial.get(item.getId());
+            if (quantidade != null) {
+                itens = itens.add(item.getValorTotal().multiply(quantidade).divide(item.getQuantidade(), 6, RoundingMode.HALF_UP));
+            }
+        }
+        BigDecimal desconto = pedido.getValorDesconto() == null ? BigDecimal.ZERO : pedido.getValorDesconto();
+        BigDecimal subtotal = pedido.getValorSubtotal();
+        return itens.multiply(subtotal.subtract(desconto)).divide(subtotal, 2, RoundingMode.HALF_UP);
     }
 
     private DevolucaoResponse decidir(Devolucao d, SituacaoDevolucao situacao, String resposta, EventoNotificacao evento) {
@@ -129,7 +209,13 @@ public class DevolucaoService {
 
     private DevolucaoResponse paraResposta(Devolucao d) {
         Pedido p = pedidoRepository.findById(d.getPedidoId()).orElseThrow(() -> NotFoundException.of("Pedido", d.getPedidoId()));
+        Map<Long, BigDecimal> parcial = quantidades(d.getId());
+        List<DevolucaoResponse.Item> itens = p.getItens().stream()
+                .filter(i -> parcial.containsKey(i.getId()))
+                .map(i -> new DevolucaoResponse.Item(i.getNomeSnapshot(), parcial.get(i.getId())))
+                .toList();
         return new DevolucaoResponse(d.getId(), p.getId(), d.getLojaId(), p.getClienteLoja().getNome(), p.getValorTotal(),
-                d.getSituacao(), d.getMotivo(), d.getResposta(), d.getValorReembolsado(), d.getDataCriacao());
+                d.getSituacao(), d.getMotivo(), d.getResposta(), d.getValorReembolsado(), d.getDataCriacao(),
+                parcial.isEmpty() ? p.getValorTotal() : valorDaDevolucao(p, parcial), itens);
     }
 }

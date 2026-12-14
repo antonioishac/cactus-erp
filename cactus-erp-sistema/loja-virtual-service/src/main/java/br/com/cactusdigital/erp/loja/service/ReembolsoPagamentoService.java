@@ -43,21 +43,44 @@ public class ReembolsoPagamentoService {
     }
 
     /** Reembolsa um pagamento específico (já travado por quem chama, quando preciso). */
+    /** Reembolso de parte do pedido. Devolve quanto saiu pelo gateway (menos que o pedido se não houve pagamento). */
+    @Transactional
+    public java.math.BigDecimal reembolsarValor(Long pedidoId, java.math.BigDecimal valor) {
+        java.math.BigDecimal restante = valor;
+        for (PagamentoPedido pagamento : repository.findByPedidoIdAndSituacao(pedidoId, SituacaoPagamento.APROVADO)) {
+            java.math.BigDecimal parte = restante.min(pagamento.getValor());
+            if (parte.signum() <= 0) {
+                break;
+            }
+            if (parte.compareTo(pagamento.getValor()) == 0) {
+                reembolsar(pagamento);
+            } else {
+                noGateway(pagamento, parte);
+            }
+            restante = restante.subtract(parte);
+        }
+        return valor.subtract(restante);
+    }
+
     @Transactional
     public void reembolsar(PagamentoPedido pagamento) {
         if (pagamento.getSituacao() != SituacaoPagamento.APROVADO) {
             return;
         }
+        noGateway(pagamento, pagamento.getValor());
+        pagamento.setSituacao(SituacaoPagamento.REEMBOLSADO);
+    }
+
+    private void noGateway(PagamentoPedido pagamento, java.math.BigDecimal valor) {
         GatewayPagamento gateway = gateways.get(pagamento.getGateway());
         if (gateway == null) {
             throw new BusinessException(LojaVirtualErrorCode.PAGAMENTO_REEMBOLSO_FALHOU);
         }
         try {
-            gateway.reembolsar(pagamento.getReferenciaExterna(), pagamento.getValor());
+            gateway.reembolsar(pagamento.getReferenciaExterna(), valor);
         } catch (RuntimeException e) {
             log.error("Reembolso do pagamento {} falhou no gateway {}", pagamento.getId(), pagamento.getGateway(), e);
             throw new BusinessException(LojaVirtualErrorCode.PAGAMENTO_REEMBOLSO_FALHOU);
         }
-        pagamento.setSituacao(SituacaoPagamento.REEMBOLSADO);
     }
 }

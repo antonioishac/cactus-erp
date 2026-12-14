@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.loja.service;
 
+import br.com.cactusdigital.erp.loja.dto.SolicitarDevolucaoRequest;
 import br.com.cactusdigital.erp.common.domain.Situacao;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
@@ -111,12 +112,12 @@ public class ContaClienteService {
     }
 
     @Transactional
-    public void pedirDevolucao(String subdominio, String sessao, Long pedidoId, String motivo) {
+    public void pedirDevolucao(String subdominio, String sessao, Long pedidoId, SolicitarDevolucaoRequest request) {
         ClienteLoja cliente = clienteDaLoja(sessaoVigente(sessao), buscarLoja(subdominio));
         // pedido de outra pessoa responde igual a inexistente
         pedidoRepository.findByIdAndClienteLojaId(pedidoId, cliente.getId())
                 .orElseThrow(() -> NotFoundException.of("Pedido", pedidoId));
-        devolucaoService.solicitar(pedidoId, motivo);
+        devolucaoService.solicitar(pedidoId, request.motivo(), request.itens());
     }
 
     @Transactional
@@ -195,7 +196,7 @@ public class ContaClienteService {
                 p.getItens().stream()
                         .map(i -> {
                             Long produto = produtoDaVariante.get(i.getVarianteProdutoLojaId());
-                            return new MeuPedidoResponse.Item(i.getNomeSnapshot(), i.getQuantidade(), i.getValorTotal(), produto,
+                            return new MeuPedidoResponse.Item(i.getId(), i.getNomeSnapshot(), i.getQuantidade(), i.getValorTotal(), produto,
                                     entregue && produto != null && !avaliados.contains(produto));
                         })
                         .toList(),

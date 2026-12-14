@@ -48,6 +48,16 @@ export default function DevolucaoModal({ devolucao, acao, onClose }: Props) {
       confirmLoading={decidir.isPending}
     >
       <Typography.Paragraph type="secondary">Motivo do comprador: {devolucao.motivo}</Typography.Paragraph>
+      <Typography.Paragraph>
+        {devolucao.itens?.length ? (
+          <>
+            Devolução parcial: {devolucao.itens.map((i) => `${i.quantidade}× ${i.nome}`).join(', ')}.
+          </>
+        ) : (
+          <>Pedido inteiro.</>
+        )}{' '}
+        Valor a devolver: <strong>R$ {devolucao.valorDevolucao?.toFixed(2)}</strong>
+      </Typography.Paragraph>
       <Form form={form} name="devolucaoForm" layout="vertical" initialValues={{ reporEstoque: true }}>
         {acao === 'concluir' ? (
           <>

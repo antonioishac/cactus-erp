@@ -13,7 +13,7 @@ interface MeuPedido {
   valorTotal: number;
   transportadora: string | null;
   codigoRastreio: string | null;
-  itens: { nome: string; quantidade: number; valorTotal: number; produtoId: number | null; podeAvaliar: boolean }[];
+  itens: { id: number; nome: string; quantidade: number; valorTotal: number; produtoId: number | null; podeAvaliar: boolean }[];
   podeDevolver: boolean;
   devolucao: string | null;
   devolucaoResposta: string | null;
@@ -106,9 +106,22 @@ export default async function MeusPedidosPage({ searchParams }: Props) {
               ))}
             {p.podeDevolver && (
               <details className="devolver">
-                <summary>Devolver pedido</summary>
+                <summary>Devolver produtos</summary>
                 <form action={pedirDevolucao} className="formulario">
                   <input type="hidden" name="pedidoId" value={p.id} />
+                  {p.itens.map((i) => (
+                    <label key={i.id}>
+                      {i.nome} — quantidade a devolver (de {Number(i.quantidade)})
+                      <input
+                        type="number"
+                        name={`item-${i.id}`}
+                        min={0}
+                        max={Number(i.quantidade)}
+                        step={Number.isInteger(Number(i.quantidade)) ? 1 : "any"}
+                        defaultValue={Number(i.quantidade)}
+                      />
+                    </label>
+                  ))}
                   <label>
                     Motivo
                     <textarea name="motivo" required maxLength={250} rows={3} />

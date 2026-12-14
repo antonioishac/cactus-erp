@@ -350,6 +350,28 @@ public class ContaReceberService {
         return cancelarEstrito(OrigemContaReceber.PEDIDO_LOJA, pedidoId, "Pedido #" + pedidoId + " cancelado ou devolvido na loja virtual");
     }
 
+    /**
+     * Devolução parcial de pedido da loja: o título aberto passa a valer {@code novoValor} (nunca aumenta). Com baixa
+     * ou renegociação, recusa: o acerto é manual. Devolve quantos títulos mudaram.
+     */
+    @Transactional
+    public int reduzirPorPedidoLoja(Long pedidoId, java.math.BigDecimal novoValor) {
+        int alterados = 0;
+        for (ContaReceber conta : repository.findByOrigemTipoAndOrigemId(OrigemContaReceber.PEDIDO_LOJA, pedidoId)) {
+            if (conta.getSituacao() == SituacaoTitulo.CANCELADA || conta.getValorOriginal().compareTo(novoValor) <= 0) {
+                continue;
+            }
+            if (conta.getSituacao() == SituacaoTitulo.RENEGOCIADA
+                    || conta.getBaixas().stream().anyMatch(b -> !b.isEstornado())) {
+                throw new ConflictException(FinanceiroErrorCode.TITULO_JA_TEM_BAIXA_PARA_CANCELAR);
+            }
+            conta.setValorOriginal(novoValor);
+            conta.setValorSaldo(novoValor);
+            alterados++;
+        }
+        return alterados;
+    }
+
     private int cancelarEstrito(OrigemContaReceber origem, Long origemId, String motivo) {
         List<ContaReceber> contas = repository.findByOrigemTipoAndOrigemId(origem, origemId);
         for (ContaReceber conta : contas) {

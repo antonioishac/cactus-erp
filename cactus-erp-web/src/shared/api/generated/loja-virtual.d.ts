@@ -1815,6 +1815,8 @@ export interface components {
             motivo?: string;
             resposta?: string;
             valorReembolsado?: number;
+            valorDevolucao?: number;
+            itens?: { nome?: string; quantidade?: number }[];
             /** Format: date-time */
             dataCriacao?: string;
         };

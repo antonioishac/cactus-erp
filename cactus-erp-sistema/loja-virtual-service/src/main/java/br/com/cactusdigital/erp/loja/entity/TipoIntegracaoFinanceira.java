@@ -2,5 +2,6 @@ package br.com.cactusdigital.erp.loja.entity;
 
 public enum TipoIntegracaoFinanceira {
     LANCAR,
-    CANCELAR
+    CANCELAR,
+    REDUZIR
 }

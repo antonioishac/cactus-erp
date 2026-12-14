@@ -200,6 +200,71 @@ class ContaClienteIntegrationTest {
     }
 
     @Test
+    void devolucaoParcialReembolsaSoOQueVoltouComOCupomRateado() throws Exception {
+        long pedido = jdbc.queryForObject("SELECT MAX(id) FROM pedido", Long.class);
+        long lojaId = jdbc.queryForObject("SELECT loja_id FROM pedido WHERE id = ?", Long.class, pedido);
+        jdbc.update("UPDATE pedido SET valor_subtotal = 40, valor_desconto = 4, valor_frete = 5, valor_total = 41 WHERE id = ?", pedido);
+        long camisetas = item(pedido, lojaId, "Camiseta", 3, 10, "a" + sub);
+        item(pedido, lojaId, "Meia", 1, 10, "b" + sub);
+        jdbc.update("""
+                INSERT INTO pagamento_pedido (pedido_id, gateway, referencia_externa, forma_pagamento, valor, situacao,
+                                              data_criacao, data_atualizacao)
+                VALUES (?, 'SIMULADOR', ?, 'PIX', 41, 'APROVADO', NOW(6), NOW(6))
+                """, pedido, "SIM-" + sub);
+        jdbc.update("""
+                INSERT INTO integracao_financeira (loja_id, pedido_id, tipo, empresa_id, cliente_erp_id, valor, data_emissao,
+                                                   data_vencimento, situacao, tentativas, data_criacao, data_atualizacao)
+                VALUES (?, ?, 'LANCAR', 1, 1, 41, CURDATE(), CURDATE(), 'ENVIADO', 1, NOW(6), NOW(6))
+                """, lojaId, pedido);
+        String sessao = entrar();
+
+        devolverItens(sessao, pedido, camisetas, "4").andExpect(status().isUnprocessableContent());
+        devolverItens(sessao, pedido, camisetas + 1000, "1").andExpect(status().isUnprocessableContent());
+        devolverItens(sessao, pedido, camisetas, "2").andExpect(status().isAccepted());
+        long devolucao = jdbc.queryForObject("SELECT MAX(id) FROM devolucao", Long.class);
+
+        loja("aprovar", devolucao, "{}", lojaId).andExpect(status().isOk())
+                .andExpect(jsonPath("$.valorDevolucao", is(18.00)))
+                .andExpect(jsonPath("$.itens", hasSize(1)));
+        loja("concluir", devolucao, "{\"reporEstoque\":true}", lojaId).andExpect(status().isOk())
+                .andExpect(jsonPath("$.valorReembolsado", is(18.00)));
+
+        assertThat(jdbc.queryForObject("SELECT estoque_quantidade FROM variante_produto_loja WHERE sku = ?",
+                java.math.BigDecimal.class, "a" + sub)).isEqualByComparingTo("6");
+        assertThat(jdbc.queryForObject("SELECT estoque_quantidade FROM variante_produto_loja WHERE sku = ?",
+                java.math.BigDecimal.class, "b" + sub)).isEqualByComparingTo("4");
+        assertThat(jdbc.queryForObject("SELECT situacao FROM pedido WHERE id = ?", String.class, pedido)).isEqualTo("ENVIADO");
+        assertThat(jdbc.queryForObject("SELECT situacao FROM pagamento_pedido WHERE pedido_id = ?", String.class, pedido))
+                .isEqualTo("APROVADO");
+        assertThat(jdbc.queryForObject("SELECT valor FROM integracao_financeira WHERE pedido_id = ? AND tipo = 'REDUZIR'",
+                java.math.BigDecimal.class, pedido)).isEqualByComparingTo("23");
+    }
+
+    private long item(long pedido, long lojaId, String nome, int quantidade, int preco, String sku) {
+        jdbc.update("INSERT INTO categoria_loja (loja_id, nome, data_criacao, data_atualizacao) VALUES (?, ?, NOW(6), NOW(6))", lojaId, nome);
+        jdbc.update("INSERT INTO produto_loja (loja_id, categoria_loja_id, nome, data_criacao, data_atualizacao) VALUES (?, ?, ?, NOW(6), NOW(6))",
+                lojaId, jdbc.queryForObject("SELECT MAX(id) FROM categoria_loja", Long.class), nome);
+        jdbc.update("""
+                INSERT INTO variante_produto_loja (produto_loja_id, sku, preco_venda, estoque_quantidade, ncm, data_criacao, data_atualizacao)
+                VALUES (?, ?, ?, 4, '61091000', NOW(6), NOW(6))
+                """, jdbc.queryForObject("SELECT MAX(id) FROM produto_loja", Long.class), sku, preco);
+        jdbc.update("""
+                INSERT INTO item_pedido (pedido_id, variante_produto_loja_id, sku_snapshot, nome_snapshot, quantidade, preco_unitario,
+                                         valor_total, data_criacao, data_atualizacao)
+                VALUES (?, ?, ?, ?, ?, ?, ?, NOW(6), NOW(6))
+                """, pedido, jdbc.queryForObject("SELECT MAX(id) FROM variante_produto_loja", Long.class), sku, nome,
+                quantidade, preco, quantidade * preco);
+        return jdbc.queryForObject("SELECT MAX(id) FROM item_pedido", Long.class);
+    }
+
+    private org.springframework.test.web.servlet.ResultActions devolverItens(String sessao, long pedido, long item, String quantidade)
+            throws Exception {
+        return mvc.perform(post("/api/v1/vitrine/{s}/meus-pedidos/{p}/devolucao", sub, pedido)
+                .header("X-Sessao-Cliente", sessao).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"motivo\":\"Não serviu\",\"itens\":[{\"itemPedidoId\":%d,\"quantidade\":%s}]}".formatted(item, quantidade)));
+    }
+
+    @Test
     void soAvaliaQuemRecebeuEUmaVez() throws Exception {
         long pedido = jdbc.queryForObject("SELECT MAX(id) FROM pedido", Long.class);
         long lojaId = jdbc.queryForObject("SELECT loja_id FROM pedido WHERE id = ?", Long.class, pedido);

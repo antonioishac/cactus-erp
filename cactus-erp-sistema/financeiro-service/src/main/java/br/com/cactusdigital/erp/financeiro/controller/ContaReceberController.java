@@ -110,6 +110,14 @@ public class ContaReceberController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.gerarDePedidoLoja(request));
     }
 
+    @Operation(summary = "Reduzir o título de um pedido da loja virtual (devolução parcial)", description = "409 se já houve baixa. Idempotente")
+    @PostMapping("/de-pedido-loja/{pedidoId}/ajustar-valor")
+    @PreAuthorize("hasAuthority('FINANCEIRO_LANCAR')")
+    public EstornoCompensacaoResponse ajustarDePedidoLoja(
+            @PathVariable Long pedidoId, @Valid @RequestBody br.com.cactusdigital.erp.financeiro.dto.AjustarValorPedidoLojaRequest request) {
+        return new EstornoCompensacaoResponse(service.reduzirPorPedidoLoja(pedidoId, request.valor()));
+    }
+
     @Operation(summary = "Cancelar o título de um pedido da loja virtual", description = "409 se já houve baixa. Idempotente")
     @PostMapping("/de-pedido-loja/{pedidoId}/cancelar")
     @PreAuthorize("hasAuthority('FINANCEIRO_LANCAR')")

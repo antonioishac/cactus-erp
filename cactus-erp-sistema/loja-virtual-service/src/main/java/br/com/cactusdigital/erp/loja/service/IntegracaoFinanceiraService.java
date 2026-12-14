@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.loja.service;
 
+import java.math.BigDecimal;
 import br.com.cactusdigital.erp.loja.entity.FormaPagamentoLoja;
 import br.com.cactusdigital.erp.loja.entity.IntegracaoFinanceira;
 import br.com.cactusdigital.erp.loja.entity.Loja;
@@ -43,6 +44,29 @@ public class IntegracaoFinanceiraService {
                 .dataVencimento(hoje.plusDays(diasParaReceber(pedido.getFormaPagamento())))
                 .situacao(SituacaoIntegracao.PENDENTE)
                 .build());
+    }
+
+    /** Devolução parcial: o título passa a valer {@code novoValor}. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void registrarReducao(Pedido pedido, BigDecimal novoValor) {
+        repository.findByPedidoIdAndTipo(pedido.getId(), TipoIntegracaoFinanceira.LANCAR).ifPresent(titulo -> {
+            boolean certamenteNaoLancado = titulo.getSituacao() == SituacaoIntegracao.PENDENTE && titulo.getTentativas() == 0;
+            if (certamenteNaoLancado) {
+                titulo.setValor(novoValor);
+                return;
+            }
+            repository.save(IntegracaoFinanceira.builder()
+                    .lojaId(titulo.getLojaId())
+                    .pedidoId(titulo.getPedidoId())
+                    .tipo(TipoIntegracaoFinanceira.REDUZIR)
+                    .empresaId(titulo.getEmpresaId())
+                    .clienteErpId(titulo.getClienteErpId())
+                    .valor(novoValor)
+                    .dataEmissao(titulo.getDataEmissao())
+                    .dataVencimento(titulo.getDataVencimento())
+                    .situacao(SituacaoIntegracao.PENDENTE)
+                    .build());
+        });
     }
 
     /** Pedido cancelado ou devolvido: o título deixa de existir. */

@@ -52,6 +52,8 @@ export const SITUACAO_DEVOLUCAO_LABEL: Record<SituacaoDevolucao, string> = {
 }
 
 export interface DevolucaoResponse {
+  valorDevolucao: number
+  itens: { nome: string; quantidade: number }[]
   id: number
   pedidoId: number
   lojaId: number

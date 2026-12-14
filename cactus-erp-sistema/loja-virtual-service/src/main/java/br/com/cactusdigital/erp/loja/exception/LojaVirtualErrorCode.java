@@ -34,6 +34,7 @@ public enum LojaVirtualErrorCode implements ErrorCode {
     IMAGEM_GRANDE("A imagem passa do limite de 5 MB", HttpStatus.UNPROCESSABLE_ENTITY),
     ACESSO_INVALIDO("Link ou sessão inválidos ou expirados. Peça um novo acesso.", HttpStatus.UNPROCESSABLE_ENTITY),
     DEVOLUCAO_NAO_PERMITIDA("Este pedido não pode ser devolvido: fora do prazo, ainda não enviado ou já solicitado", HttpStatus.UNPROCESSABLE_ENTITY),
+    DEVOLUCAO_ITEM_INVALIDO("Confira os itens: cada um deve ser do pedido, sem repetir, e até a quantidade comprada", HttpStatus.UNPROCESSABLE_ENTITY),
     DEVOLUCAO_SITUACAO_INVALIDA("A devolução não está numa situação válida para essa ação", HttpStatus.CONFLICT),
     DEVOLUCAO_SEM_JUSTIFICATIVA("Informe a justificativa da recusa", HttpStatus.UNPROCESSABLE_ENTITY),
     DEPOSITO_ERP_INVALIDO("Depósito não encontrado na empresa desta loja", HttpStatus.UNPROCESSABLE_ENTITY),

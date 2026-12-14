@@ -335,7 +335,7 @@ outros itens deste backlog.
       - [ ] E5 Painel do lojista self-service (login por loja).
       - [ ] E6 Modo canal: sync ERP↔loja (catálogo/preço/estoque; pedido → Venda via saga; financeiro/fiscal/contábil).
       - [x] 2026-12-14 E7 devolução do pedido inteiro + estorno (ver linhas abaixo; troca e parcial pendentes).
-      - [ ] E7 restante: devolução parcial, troca, NF-e de devolução (decisão fiscal), ver a tela de Devoluções em navegador. E8: cupons, avaliações, carrinho abandonado e SEO básico prontos; busca com facetas pronta (2026-12-14); analytics da loja pronto (2026-12-14, Loja Virtual > Desempenho); promoções automáticas prontas (2026-12-14, chave no cadastro do cupom). E8 concluído.
+      - [ ] E7 restante: troca, NF-e de devolução (decisão fiscal), ver a tela de Devoluções em navegador. E8: cupons, avaliações, carrinho abandonado e SEO básico prontos; busca com facetas pronta (2026-12-14); analytics da loja pronto (2026-12-14, Loja Virtual > Desempenho); promoções automáticas prontas (2026-12-14, chave no cadastro do cupom). E8 concluído.
       - [ ] E9 Plataforma SaaS (planos, cobrança, onboarding, LGPD). E10 Marketplaces + app mobile do lojista.
       Decisões confirmadas (2026-12-13): Mercado Pago, Melhor Envio, Next.js, e-mail antes de WhatsApp; pendente: NF-e×NFC-e (contador). Backlog — não iniciar antes de esvaziar a fila corrente.
 
@@ -1089,6 +1089,11 @@ outros itens deste backlog.
 ## Tarefas agendadas e réplicas (feito em 2026-12-14)
 - [x] `@TarefaUnica` (common, `GET_LOCK` do MySQL): expiração de carrinho/pedido, lembrete, envio de e-mail, sincronização ERP da loja, relay da outbox e ETL do BI rodam em uma réplica por vez.
 - [x] Corrigido: o envio agendado de e-mails da loja e o ETL agendado do BI rodavam sem transação (chamada interna do bean); os e-mails não ficavam marcados como enviados e seriam reenviados a cada 30 s.
+
+## Loja — devolução parcial (feito em 2026-12-14, migration V22)
+- [x] O comprador escolhe quantidades; reembolso com o cupom rateado, estoque (loja e ERP) só do que voltou e título do financeiro reduzido (`/de-pedido-loja/{id}/ajustar-valor`).
+- Padrões adotados: frete não volta em devolução parcial; o pedido continua na situação em que estava; uma devolução por pedido.
+- [ ] Analytics da loja não desconta o valor devolvido em parciais; telas ainda não vistas em navegador; troca e NF-e de devolução seguem pendentes.
 
 ## Operacional / ambiente
 
