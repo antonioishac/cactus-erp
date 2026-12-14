@@ -12,6 +12,7 @@ import br.com.cactusdigital.erp.loja.gateway.GatewayPagamento;
 import br.com.cactusdigital.erp.loja.gateway.GatewayPagamento.Cobranca;
 import br.com.cactusdigital.erp.loja.gateway.GatewayPagamento.EventoPagamento;
 import br.com.cactusdigital.erp.loja.gateway.GatewayPagamento.Resultado;
+import br.com.cactusdigital.erp.loja.gateway.WebhookRequest;
 import br.com.cactusdigital.erp.loja.repository.CarrinhoRepository;
 import br.com.cactusdigital.erp.loja.repository.PagamentoPedidoRepository;
 import br.com.cactusdigital.erp.loja.repository.PedidoRepository;
@@ -89,12 +90,12 @@ public class PagamentoService {
      * como APROVADO no pagamento e deve ser reembolsada (E1: reembolso ainda não implementado).
      */
     @Transactional
-    public void processarWebhook(String nomeGateway, String corpo, String assinatura) {
+    public void processarWebhook(String nomeGateway, WebhookRequest requisicao) {
         GatewayPagamento gateway = gateway(nomeGateway);
-        if (!gateway.assinaturaValida(corpo, assinatura)) {
+        if (!gateway.assinaturaValida(requisicao)) {
             throw new BusinessException(LojaVirtualErrorCode.PAGAMENTO_ASSINATURA_INVALIDA);
         }
-        EventoPagamento evento = gateway.interpretar(corpo);
+        EventoPagamento evento = gateway.interpretar(requisicao);
         if (evento == null) {
             throw new BusinessException(LojaVirtualErrorCode.PAGAMENTO_EVENTO_INVALIDO);
         }
