@@ -58,6 +58,7 @@ public class UsuarioService {
             throw new BusinessException(SegurancaErrorCode.USUARIO_SENHA_OBRIGATORIA);
         }
         Usuario usuario = Usuario.builder()
+                .lojaId(request.lojaId())
                 .login(request.login())
                 .senhaHash(passwordEncoder.encode(request.senha()))
                 .nome(request.nome())

@@ -107,6 +107,11 @@ public class AuthController {
                 .claim("usuarioId", claims.usuarioId())
                 .claim("login", claims.login())
                 .claim("empresaId", claims.empresaId())
+                .claims(m -> {
+                    if (claims.lojaId() != null) {
+                        m.put("lojaId", claims.lojaId());
+                    }
+                })
                 .build();
 
         Jwt novoJwt = jwtEncoder.encode(JwtEncoderParameters.from(claimsSet));

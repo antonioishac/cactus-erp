@@ -89,6 +89,11 @@ public class DevAuthController {
                 .claim("usuarioId", claims.usuarioId())
                 .claim("login", claims.login())
                 .claim("empresaId", claims.empresaId())
+                .claims(m -> {
+                    if (claims.lojaId() != null) {
+                        m.put("lojaId", claims.lojaId());
+                    }
+                })
                 .build();
 
         Jwt jwt = jwtEncoder.encode(JwtEncoderParameters.from(claimsSet));

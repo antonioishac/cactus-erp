@@ -41,6 +41,10 @@ public class Usuario extends BaseEntity {
     @Column(name = "colaborador_id")
     private Long colaboradorId;
 
+    /** Preenchido = lojista (usuário externo): o token dele só carrega o escopo dessa loja. Definido na criação. */
+    @jakarta.persistence.Column(name = "loja_id", updatable = false)
+    private Long lojaId;
+
     @Column(name = "login", nullable = false, length = 60, unique = true)
     private String login;
 

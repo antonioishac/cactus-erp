@@ -39,8 +39,14 @@ public class TokenClaimsService {
     private final UsuarioRepository usuarioRepository;
     private final UsuarioPapelEmpresaRepository usuarioPapelEmpresaRepository;
 
-    public record ClaimsResolvidas(Long usuarioId, String login, Long empresaId, Set<String> authorities) {
+    public record ClaimsResolvidas(Long usuarioId, String login, Long empresaId, Set<String> authorities, Long lojaId) {
     }
+
+    /**
+     * Autoridades de um lojista: fixas, ignorando qualquer papel atribuído. Ele é usuário de fora da Cactus e o
+     * único isolamento por loja está no loja-virtual-service — dar a ele outra autoridade abriria o ERP inteiro.
+     */
+    static final Set<String> AUTORIDADES_LOJISTA = Set.of("LOJA_CONSULTAR", "LOJA_GERENCIAR");
 
     public record EmpresaDisponivel(Long empresaId, List<String> papeis) {
     }
@@ -81,8 +87,11 @@ public class TokenClaimsService {
     }
 
     private ClaimsResolvidas montar(Usuario usuario, Long empresaId, List<UsuarioPapelEmpresa> todasAssociacoes) {
+        if (usuario.getLojaId() != null) {
+            return new ClaimsResolvidas(usuario.getId(), usuario.getLogin(), null, AUTORIDADES_LOJISTA, usuario.getLojaId());
+        }
         if (empresaId == null) {
-            return new ClaimsResolvidas(usuario.getId(), usuario.getLogin(), null, Set.of());
+            return new ClaimsResolvidas(usuario.getId(), usuario.getLogin(), null, Set.of(), null);
         }
         Set<String> authorities = new HashSet<>();
         for (UsuarioPapelEmpresa associacao : todasAssociacoes) {
@@ -95,7 +104,7 @@ public class TokenClaimsService {
                 }
             }
         }
-        return new ClaimsResolvidas(usuario.getId(), usuario.getLogin(), empresaId, authorities);
+        return new ClaimsResolvidas(usuario.getId(), usuario.getLogin(), empresaId, authorities, null);
     }
 
     private Usuario buscarUsuario(String login) {

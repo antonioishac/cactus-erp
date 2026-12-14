@@ -14,5 +14,7 @@ public record UsuarioRequest(
         @NotBlank @Size(max = 150) String nome,
         @Email @Size(max = 250) String email,
         Long colaboradorId,
-        boolean ativo) {
+        boolean ativo,
+        /** Só na criação: transforma o usuário em lojista dessa loja. */
+        Long lojaId) {
 }

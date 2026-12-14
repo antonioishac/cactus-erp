@@ -58,7 +58,16 @@ public class LojaService {
             throw new ConflictException(LojaVirtualErrorCode.SUBDOMINIO_JA_UTILIZADO);
         }
         Loja loja = buscarEntidade(id);
+        Long empresaId = loja.getEmpresaId();
+        String subdominio = loja.getSubdominio();
+        var plano = loja.getPlanoAssinatura();
         mapper.atualizar(request, loja);
+        if (escopo.lojaDoToken() != null) {
+            // emissor fiscal, endereço da loja e plano são da plataforma: o lojista não os troca
+            loja.setEmpresaId(empresaId);
+            loja.setSubdominio(subdominio);
+            loja.setPlanoAssinatura(plano);
+        }
         return mapper.toResponse(loja);
     }
 

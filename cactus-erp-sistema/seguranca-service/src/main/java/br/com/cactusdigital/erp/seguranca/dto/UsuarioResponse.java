@@ -11,5 +11,6 @@ public record UsuarioResponse(
         Long colaboradorId,
         boolean ativo,
         boolean bloqueado,
-        Instant dataUltimoLogin) {
+        Instant dataUltimoLogin,
+        Long lojaId) {
 }

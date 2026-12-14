@@ -45,6 +45,7 @@ class UsuarioIntegrationTest {
     @Autowired WebApplicationContext contexto;
     @Autowired JdbcTemplate jdbc;
     @Autowired PasswordEncoder passwordEncoder;
+    @Autowired br.com.cactusdigital.erp.seguranca.service.TokenClaimsService tokenClaimsService;
     MockMvc mvc;
 
     @BeforeEach
@@ -96,5 +97,32 @@ class UsuarioIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON).content(usuario("it.proibido", "Senha@12345")))
                 .andExpect(status().isForbidden());
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM usuario WHERE login = 'it.proibido'", Integer.class)).isZero();
+    }
+
+    @Test
+    void lojistaRecebeSomenteOEscopoDaLojaMesmoComPapelAtribuido() throws Exception {
+        mvc.perform(post(URL).with(gerente()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"login\":\"it.lojista\",\"senha\":\"Senha@12345\",\"nome\":\"Lojista\",\"ativo\":true,\"lojaId\":7}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.lojaId").value(7));
+        // Mesmo que alguém atribua um papel amplo, o token do lojista não ganha nada além da loja.
+        jdbc.update("""
+                INSERT INTO usuario_papel_empresa (usuario_id, papel_id, empresa_id, data_criacao, data_atualizacao)
+                SELECT u.id, p.id, 1, NOW(6), NOW(6) FROM usuario u JOIN papel p ON p.nome = 'ADMIN' WHERE u.login = 'it.lojista'
+                """);
+
+        var claims = tokenClaimsService.resolverEmpresaPadrao("it.lojista");
+
+        assertThat(claims.lojaId()).isEqualTo(7L);
+        assertThat(claims.empresaId()).isNull();
+        assertThat(claims.authorities()).containsExactlyInAnyOrder("LOJA_CONSULTAR", "LOJA_GERENCIAR");
+    }
+
+    @Test
+    void usuarioInternoNaoTemLojaNoToken() throws Exception {
+        mvc.perform(post(URL).with(gerente()).contentType(MediaType.APPLICATION_JSON).content(usuario("it.interno", "Senha@12345")))
+                .andExpect(status().isCreated());
+
+        assertThat(tokenClaimsService.resolverEmpresaPadrao("it.interno").lojaId()).isNull();
     }
 }

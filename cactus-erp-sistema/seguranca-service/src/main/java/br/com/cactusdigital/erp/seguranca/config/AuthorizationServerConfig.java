@@ -215,6 +215,9 @@ public class AuthorizationServerConfig {
                 claimsMap.put("authorities", List.copyOf(claims.authorities()));
                 claimsMap.put("usuarioId", claims.usuarioId());
                 claimsMap.put("login", claims.login());
+                if (claims.lojaId() != null) {
+                    claimsMap.put("lojaId", claims.lojaId());
+                }
                 if (claims.empresaId() != null) {
                     claimsMap.put("empresaId", claims.empresaId());
                 }
