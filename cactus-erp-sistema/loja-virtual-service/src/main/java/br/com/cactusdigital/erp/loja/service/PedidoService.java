@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class PedidoService {
 
     private final PedidoRepository repository;
+    private final br.com.cactusdigital.erp.loja.repository.CarrinhoRepository carrinhoRepository;
     private final VarianteProdutoLojaService varianteService;
     private final NotificacaoPedidoService notificacaoService;
     private final ReembolsoPagamentoService reembolsoService;
@@ -80,12 +81,26 @@ public class PedidoService {
     }
 
     @Transactional
-    public PedidoResponse marcarEnviado(Long id) {
+    public PedidoResponse marcarEnviado(Long id, br.com.cactusdigital.erp.loja.dto.EnvioPedidoRequest envio) {
         Pedido pedido = buscarEntidadeParaAtualizar(id);
         exigirSituacao(pedido, SituacaoPedido.EM_SEPARACAO);
         pedido.setSituacao(SituacaoPedido.ENVIADO);
+        if (envio != null) {
+            pedido.setTransportadora(envio.transportadora());
+            pedido.setCodigoRastreio(envio.codigoRastreio());
+        }
         notificacaoService.registrar(pedido, br.com.cactusdigital.erp.loja.entity.EventoNotificacao.PEDIDO_ENVIADO);
         return mapper.toResponse(pedido);
+    }
+
+    @Transactional(readOnly = true)
+    public br.com.cactusdigital.erp.loja.dto.AcompanhamentoPedidoResponse acompanhar(String tokenCarrinho) {
+        var carrinho = carrinhoRepository.findByToken(tokenCarrinho)
+                .orElseThrow(() -> br.com.cactusdigital.erp.common.exception.NotFoundException.of("Carrinho", tokenCarrinho));
+        Pedido p = repository.findByCarrinhoId(carrinho.getId())
+                .orElseThrow(() -> br.com.cactusdigital.erp.common.exception.NotFoundException.of("Pedido do carrinho", tokenCarrinho));
+        return new br.com.cactusdigital.erp.loja.dto.AcompanhamentoPedidoResponse(p.getId(), p.getSituacao(), p.getValorTotal(),
+                p.getServicoFrete(), p.getPrazoFreteDias(), p.getTransportadora(), p.getCodigoRastreio(), p.getDataCriacao());
     }
 
     @Transactional

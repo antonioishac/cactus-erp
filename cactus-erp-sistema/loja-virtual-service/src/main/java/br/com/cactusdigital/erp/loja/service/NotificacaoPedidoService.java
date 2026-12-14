@@ -52,6 +52,9 @@ public class NotificacaoPedidoService {
         };
         String corpo = "Olá, " + pedido.getClienteLoja().getNome() + "!\n\n" + assunto + ".\nTotal: R$ "
                 + pedido.getValorTotal().setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
+                + (evento == EventoNotificacao.PEDIDO_ENVIADO && pedido.getCodigoRastreio() != null
+                        ? "\nRastreio" + (pedido.getTransportadora() != null ? " (" + pedido.getTransportadora() + ")" : "")
+                                + ": " + pedido.getCodigoRastreio() : "")
                 + (evento == EventoNotificacao.PEDIDO_CANCELADO && pedido.getMotivoCancelamento() != null
                         ? "\nMotivo: " + pedido.getMotivoCancelamento() : "")
                 + "\n\n" + lojaNomeFallback;

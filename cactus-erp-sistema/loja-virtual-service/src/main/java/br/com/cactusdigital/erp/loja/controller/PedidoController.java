@@ -83,8 +83,9 @@ public class PedidoController {
     })
     @PostMapping("/{id}/marcar-enviado")
     @PreAuthorize("hasAuthority('LOJA_GERENCIAR')")
-    public PedidoResponse marcarEnviado(@PathVariable Long id) {
-        return service.marcarEnviado(id);
+    public PedidoResponse marcarEnviado(@PathVariable Long id,
+            @org.springframework.web.bind.annotation.RequestBody(required = false) @jakarta.validation.Valid br.com.cactusdigital.erp.loja.dto.EnvioPedidoRequest envio) {
+        return service.marcarEnviado(id, envio);
     }
 
     @Operation(summary = "Marcar pedido entregue")

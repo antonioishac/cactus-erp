@@ -107,6 +107,12 @@ public class Pedido extends BaseEntity {
     @Column(name = "data_pagamento")
     private Instant dataPagamento;
 
+    @Column(name = "transportadora", length = 60)
+    private String transportadora;
+
+    @Column(name = "codigo_rastreio", length = 40)
+    private String codigoRastreio;
+
     @Column(name = "motivo_cancelamento", length = 250)
     private String motivoCancelamento;
 

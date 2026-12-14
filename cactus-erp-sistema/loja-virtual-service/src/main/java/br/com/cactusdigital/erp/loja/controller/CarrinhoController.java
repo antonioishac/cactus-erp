@@ -42,6 +42,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class CarrinhoController {
 
     private final CarrinhoService service;
+    private final br.com.cactusdigital.erp.loja.service.PedidoService pedidoService;
     private final br.com.cactusdigital.erp.loja.service.FreteService freteService;
 
     @Operation(summary = "Criar carrinho", description = "Devolve um token — guarde-o, é a única forma de operar este carrinho depois")
@@ -109,6 +110,12 @@ public class CarrinhoController {
             @Valid @RequestBody br.com.cactusdigital.erp.loja.dto.ContatoCarrinhoRequest request) {
         service.informarContato(token, request.email());
         return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Acompanhar pedido", description = "Visão pública mínima do pedido gerado por este carrinho (situação, prazo, rastreio); sem dados pessoais")
+    @GetMapping("/{token}/acompanhamento")
+    public br.com.cactusdigital.erp.loja.dto.AcompanhamentoPedidoResponse acompanhar(@PathVariable String token) {
+        return pedidoService.acompanhar(token);
     }
 
     @Operation(summary = "Abandonar carrinho", description = "Libera a reserva de estoque de todos os itens e marca o carrinho ABANDONADO — use quando o comprador desiste antes do checkout")

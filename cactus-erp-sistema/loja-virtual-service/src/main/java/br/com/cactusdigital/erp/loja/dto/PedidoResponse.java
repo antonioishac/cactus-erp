@@ -31,6 +31,8 @@ public record PedidoResponse(
         BigDecimal valorTotal,
         SituacaoPedido situacao,
         Instant dataPagamento,
+        String transportadora,
+        String codigoRastreio,
         String motivoCancelamento,
         List<ItemPedidoResponse> itens,
         Instant dataCriacao) {
