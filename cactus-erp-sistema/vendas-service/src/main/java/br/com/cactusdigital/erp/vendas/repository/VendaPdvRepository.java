@@ -64,6 +64,26 @@ public interface VendaPdvRepository extends JpaRepository<VendaPdv, Long> {
     List<br.com.cactusdigital.erp.vendas.dto.OperadorPdvResumo> resumirPorOperador(
             @Param("empresaId") Long empresaId, @Param("inicio") java.time.Instant inicio);
 
+    /**
+     * Itens a 70% ou menos do preço médio do produto no período (produtos com 10 ou mais itens vendidos).
+     * Cada linha: {@code [itemId, vendaId, produtoId, operadorId, preco, media]}.
+     */
+    @Query(value = """
+            SELECT i.id, v.id, i.produto_id, v.pdv_operador_id, i.valor_total / i.quantidade, m.media
+            FROM venda_pdv v
+            JOIN venda_pdv_item i ON i.venda_pdv_id = v.id
+            JOIN (SELECT i2.produto_id, SUM(i2.valor_total) / SUM(i2.quantidade) AS media
+                  FROM venda_pdv v2 JOIN venda_pdv_item i2 ON i2.venda_pdv_id = v2.id
+                  WHERE v2.empresa_id = :empresaId AND v2.situacao = 'FECHADA' AND v2.data_hora_venda >= :inicio
+                    AND i2.cancelado = 0 AND i2.quantidade > 0
+                  GROUP BY i2.produto_id HAVING COUNT(*) >= 10) m ON m.produto_id = i.produto_id
+            WHERE v.empresa_id = :empresaId AND v.situacao = 'FECHADA' AND v.data_hora_venda >= :inicio
+              AND i.cancelado = 0 AND i.quantidade > 0 AND i.valor_total / i.quantidade <= m.media * 0.7
+            ORDER BY i.valor_total / i.quantidade / m.media, i.id
+            LIMIT 20
+            """, nativeQuery = true)
+    List<Object[]> precosForaDoPadrao(@Param("empresaId") Long empresaId, @Param("inicio") java.time.Instant inicio);
+
     @Query("SELECT DISTINCT v FROM VendaPdv v LEFT JOIN FETCH v.itens WHERE v.id IN :ids")
     List<VendaPdv> hidratarItens(@Param("ids") List<Long> ids);
 

@@ -44,7 +44,16 @@ export interface EstoqueNegativo {
   quantidade: number
 }
 
+export interface PrecoForaDoPadrao {
+  itemId: number
+  produtoNome: string
+  pdvOperadorId: number | null
+  precoPraticado: number
+  precoMedio: number
+}
+
 interface Fontes {
+  precos?: PrecoForaDoPadrao[]
   faltas?: FaltaCaixa[]
   negativos?: EstoqueNegativo[]
   anomalias?: AnomaliaOperador[]
@@ -79,7 +88,7 @@ const itemSync = (r: RegistroSincronizacaoResponse): AlertaItem => ({
 
 /** Regras fixas e explicáveis; o mais grave primeiro e cada uma só aparece se tiver itens. */
 export function montarAlertas({ hoje, pagar = [], receber = [], reposicao = [], parados = [],
-  rejeitadas = [], syncErro = [], syncPendentes = [], anomalias = [], faltas = [], negativos = [], agora, diasParado = 60 }: Fontes): Alerta[] {
+  rejeitadas = [], syncErro = [], syncPendentes = [], anomalias = [], faltas = [], negativos = [], precos = [], agora, diasParado = 60 }: Fontes): Alerta[] {
   // Rejeição antiga normalmente já foi resolvida com outra nota; só a última semana pede ação.
   const rejeitadasRecentes = rejeitadas.filter((n) => !n.dataEmissao || dayjs(hoje).diff(n.dataEmissao, 'day') <= 7)
   const filaParada = syncPendentes.filter((r) => agora && dayjs(agora).diff(r.dataCriacao, 'minute') >= 60)
@@ -162,6 +171,17 @@ export function montarAlertas({ hoje, pagar = [], receber = [], reposicao = [], 
           (o.tipo === 'CANCELAMENTO' ? `${o.canceladas} cancelamentos em ${o.vendas} vendas` : `Desconto em ${o.vendas} vendas`) +
           ` · demais: ${duasCasas(o.percentualDemais)}%`,
         valor: `${duasCasas(o.percentualOperador)}%`,
+      })),
+    },
+    {
+      chave: 'precos',
+      titulo: `Vendas bem abaixo do preço médio (30 dias): ${precos.length}`,
+      grave: false,
+      itens: precos.map((p) => ({
+        chave: p.itemId,
+        titulo: p.produtoNome,
+        detalhe: `Média ${reais(p.precoMedio)}${p.pdvOperadorId ? ` · operador #${p.pdvOperadorId}` : ''}`,
+        valor: reais(p.precoPraticado),
       })),
     },
     { chave: 'receber-vencidos', titulo: `A receber vencido: ${soma(receberVencidos)}`, grave: false, itens: receberVencidos.map(itemTitulo) },

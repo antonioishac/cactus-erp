@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.vendas.controller;
 
+import br.com.cactusdigital.erp.vendas.service.RelatorioVendasNomesService;
+import br.com.cactusdigital.erp.vendas.dto.PrecoForaDoPadraoResponse;
 import br.com.cactusdigital.erp.common.rest.PageResponse;
 import br.com.cactusdigital.erp.vendas.dto.AnomaliaOperadorResponse;
 import br.com.cactusdigital.erp.vendas.dto.VendaPdvResponse;
@@ -33,6 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class VendaPdvController {
 
     private final VendaPdvService service;
+    private final RelatorioVendasNomesService nomesService;
 
     @Operation(summary = "Listar vendas do PDV por período", description = "Inclui itens, pagamentos (fracionados) e devoluções. Filtro opcional por terminal")
     @ApiResponse(responseCode = "200", description = "Página de vendas do PDV")
@@ -63,6 +66,16 @@ public class VendaPdvController {
     @PreAuthorize("hasAuthority('VENDAS_GERENCIAR')")
     public List<AnomaliaOperadorResponse> anomalias(@RequestParam Long empresaId, @RequestParam(defaultValue = "30") int dias) {
         return service.anomalias(empresaId, dias);
+    }
+
+    @Operation(summary = "Itens vendidos bem abaixo do preço médio",
+            description = "Até 20 itens a 70% ou menos do preço médio do produto no período (padrão 30 dias, máx. 180)")
+    @ApiResponse(responseCode = "200", description = "Itens, o mais distante da média primeiro")
+    @GetMapping("/anomalias/precos")
+    @PreAuthorize("hasAuthority('VENDAS_GERENCIAR')")
+    public List<PrecoForaDoPadraoResponse> precosForaDoPadrao(@RequestParam Long empresaId,
+            @RequestParam(defaultValue = "30") int dias) {
+        return nomesService.precos(service.precosForaDoPadrao(empresaId, dias));
     }
 
     @Operation(summary = "Buscar venda do PDV por id")

@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.vendas.service;
 
+import br.com.cactusdigital.erp.vendas.dto.PrecoForaDoPadraoResponse;
 import br.com.cactusdigital.erp.common.report.NomeLookup;
 import br.com.cactusdigital.erp.common.report.NomeLookupRestClient;
 import br.com.cactusdigital.erp.common.report.NomeResolver;
@@ -50,6 +51,12 @@ public class RelatorioVendasNomesService {
     /** Filtro de cabeçalho: nome do cliente ("#id" se não resolver; "Todos" se sem filtro). */
     public String nomeCliente(Long clienteId) {
         return clienteId != null ? NomeResolver.nomeUnico(clientes, clienteId) : "Todos";
+    }
+
+    public List<PrecoForaDoPadraoResponse> precos(List<PrecoForaDoPadraoResponse> dados) {
+        Map<Long, String> nomes = NomeResolver.resolver(produtos, dados.stream().map(PrecoForaDoPadraoResponse::produtoId).toList());
+        return dados.stream().map(d -> new PrecoForaDoPadraoResponse(d.itemId(), d.vendaId(), d.produtoId(),
+                NomeResolver.nomeOuId(nomes, d.produtoId()), d.pdvOperadorId(), d.precoPraticado(), d.precoMedio())).toList();
     }
 
     public List<Map<String, Object>> vendasPeriodo(List<VendaPeriodoItemResponse> dados) {

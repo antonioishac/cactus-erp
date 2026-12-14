@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.vendas.service;
 
+import java.math.RoundingMode;
+import br.com.cactusdigital.erp.vendas.dto.PrecoForaDoPadraoResponse;
 import br.com.cactusdigital.erp.common.text.Moeda;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
@@ -84,6 +86,20 @@ public class VendaPdvService {
     public List<AnomaliaOperadorResponse> anomalias(Long empresaId, int dias) {
         Instant inicio = Instant.now().minus(Math.clamp(dias, 1, 180), ChronoUnit.DAYS);
         return DetectorAnomaliasPdv.detectar(repository.resumirPorOperador(empresaId, inicio));
+    }
+
+    @Transactional(readOnly = true)
+    public List<PrecoForaDoPadraoResponse> precosForaDoPadrao(Long empresaId, int dias) {
+        Instant inicio = Instant.now().minus(Math.clamp(dias, 1, 180), ChronoUnit.DAYS);
+        return repository.precosForaDoPadrao(empresaId, inicio).stream()
+                .map(l -> new PrecoForaDoPadraoResponse(numero(l[0]), numero(l[1]), numero(l[2]), null, numero(l[3]),
+                        ((BigDecimal) l[4]).setScale(2, RoundingMode.HALF_UP),
+                        ((BigDecimal) l[5]).setScale(2, RoundingMode.HALF_UP)))
+                .toList();
+    }
+
+    private static Long numero(Object valor) {
+        return valor == null ? null : ((Number) valor).longValue();
     }
 
     @Transactional(readOnly = true)

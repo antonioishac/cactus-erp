@@ -120,6 +120,24 @@ class ConfirmarVendaIntegrationTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void apontaItemVendidoBemAbaixoDoPrecoMedio() throws Exception {
+        for (int i = 0; i < 10; i++) {
+            vendaPdv(3000 + i, 3, "FECHADA");
+            jdbc.update("""
+                    INSERT INTO venda_pdv_item (venda_pdv_id, numero_item, produto_id, quantidade, valor_unitario, valor_total,
+                        data_criacao, data_atualizacao)
+                    SELECT id, 1, 555, 1, 10, ?, NOW(6), NOW(6) FROM venda_pdv WHERE registro_sincronizacao_id = ?
+                    """, i == 0 ? 2 : 10, 3000 + i);
+        }
+
+        String resposta = mvc.perform(get("/api/v1/vendas-pdv/anomalias/precos?empresaId=77").with(vendedor()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+        assertThat(resposta).containsOnlyOnce("\"itemId\"")
+                .contains("\"produtoId\":555", "\"precoPraticado\":2.00", "\"precoMedio\":9.20");
+    }
+
     private void vendaPdv(long registro, long operador, String situacao) {
         jdbc.update("""
                 INSERT INTO venda_pdv (empresa_id, registro_sincronizacao_id, id_origem, pdv_caixa_id, pdv_dispositivo_id,

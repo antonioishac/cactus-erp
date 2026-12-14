@@ -11,7 +11,7 @@ import type { RegistroSincronizacaoResponse, StatusRegistroSincronizacao } from 
 import { estoqueApi, financeiroApi, fiscalApi, sincronizacaoApi, vendasApi } from '@shared/api/httpClients'
 import type { PageResponse } from '@shared/api/pageResponse'
 import Linha from './Linha'
-import { montarAlertas, type AnomaliaOperador, type EstoqueNegativo, type FaltaCaixa } from './alertas'
+import { montarAlertas, type AnomaliaOperador, type EstoqueNegativo, type FaltaCaixa, type PrecoForaDoPadrao } from './alertas'
 import { gravarLimiares, lerLimiares, validarLimiares, type Limiares } from './limiares'
 
 const { Text } = Typography
@@ -70,6 +70,13 @@ export default function AlertasTab() {
     enabled: veAnomalias && empresaAtivaId != null,
   })
 
+  const precos = useQuery({
+    queryKey: ['alertas-precos', empresaAtivaId],
+    queryFn: async () =>
+      (await vendasApi.get<PrecoForaDoPadrao[]>('/api/v1/vendas-pdv/anomalias/precos', { params: { empresaId: empresaAtivaId } }))
+        .data,
+    enabled: veAnomalias && empresaAtivaId != null,
+  })
   const veCaixa = hasAuthority(authorities, 'CAIXA_CONSULTAR')
   const faltas = useQuery({
     queryKey: ['alertas-faltas-caixa', empresaAtivaId],
@@ -85,7 +92,7 @@ export default function AlertasTab() {
     enabled: veEstoque && empresaAtivaId != null,
   })
 
-  const consultas = [faltas, negativos, reposicao, parados, pagar, receber, rejeitadas, syncErro, syncPendentes, anomalias]
+  const consultas = [precos, faltas, negativos, reposicao, parados, pagar, receber, rejeitadas, syncErro, syncPendentes, anomalias]
   if (consultas.some((c) => c.isLoading)) return <Skeleton active paragraph={{ rows: 6 }} />
 
   const alertas = montarAlertas({
@@ -102,6 +109,7 @@ export default function AlertasTab() {
     anomalias: anomalias.data,
     faltas: faltas.data,
     negativos: negativos.data,
+    precos: precos.data,
   })
   return (
     <Flex vertical gap={12}>
