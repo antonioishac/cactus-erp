@@ -189,6 +189,18 @@ public class VendaService {
         return gerenciado;
     }
 
+    /** CPF digitado pelo cliente, sem cadastro; {@code null} ou vazio tira o CPF. Fora do hash, como o cliente. */
+    @Transactional
+    public PdvVendaCabecalho informarCpfNaNota(PdvVendaCabecalho cupom, String cpf) {
+        PdvVendaCabecalho gerenciado = cabecalhoRepository.findById(cupom.getId())
+                .orElseThrow(() -> new IllegalStateException("Cupom #" + cupom.getId() + " não encontrado."));
+        if (!gerenciado.estaAberto()) {
+            throw new IllegalStateException("Só é possível informar o CPF em um cupom aberto.");
+        }
+        gerenciado.setCpfCnpjCliente(cpf == null || cpf.isBlank() ? null : cpf);
+        return cabecalhoRepository.save(gerenciado);
+    }
+
     // ====================================================================
     //  ESCRITA — adicionar item (COM AGRUPAMENTO + FAIXA + HISTÓRICO)
     // ====================================================================

@@ -119,6 +119,10 @@ public class ImpressaoService {
             b.linha("Data: " + cupom.getDataVenda() + "  Hora: "
                     + (cupom.getHoraVenda() != null ? cupom.getHoraVenda() : ""));
         }
+        if ((cupom.getNomeCliente() == null || cupom.getNomeCliente().isBlank())
+                && cupom.getCpfCnpjCliente() != null && !cupom.getCpfCnpjCliente().isBlank()) {
+            b.linha("CPF/CNPJ: " + br.com.cactuserp.pdv.config.util.Formatadores.cpfCnpj(cupom.getCpfCnpjCliente()));
+        }
         if (cupom.getNomeCliente() != null && !cupom.getNomeCliente().isBlank()) {
             b.linha("Cliente: " + cupom.getNomeCliente());
         }

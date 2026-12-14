@@ -299,5 +299,7 @@ acima) — `spring-boot-starter-test` está no `pom.xml` desde 2026-08-23.
 
 `cactus.pdv.quiosque.habilitado` (`CACTUS_PDV_QUIOSQUE`): `StageManager.showPdv4Scene` abre `Quiosque.fxml` quando há
 movimento aberto. Regras em `QuiosqueService`, tela em `QuiosqueController`; reaproveita `VendaService`,
-`VendaTefOrquestrador` e a emissão fiscal. Exige TEF habilitado. Detalhes e pendências em
+`VendaTefOrquestrador` e a emissão fiscal. Exige TEF habilitado. O cliente informa CPF na nota por teclado na tela;
+compra parada avisa e é cancelada 30 s depois (`cactus.pdv.quiosque.inatividade-segundos`, padrão 120, 0 desliga),
+sem contar durante pagamento ou diálogo. Detalhes e pendências em
 `docs/claude/mobile-e-autoatendimento.md` (raiz).

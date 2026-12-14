@@ -343,7 +343,8 @@ outros itens deste backlog.
       sem BFF. Falta testar em aparelho físico (depende de HTTPS no deploy).
 - [x] **E6 vínculo em lote** variante × produto do ERP por GTIN/SKU (2026-12-14). Falta no E6: cliente da loja no CRM.
 - [ ] **A1 quiosque** — primeira fatia feita (2026-12-14, `CACTUS_PDV_QUIOSQUE=true`). Falta: testar em terminal com
-      leitor/balança/impressora/TEF, flag de idade no ERP, CPF na nota, inatividade, supervisão (A2).
+      leitor/balança/impressora/TEF, flag de idade no ERP, supervisão (A2). CPF na nota e cancelamento por
+      inatividade prontos (2026-12-14).
 - [ ] **M2/M3** — feito (2026-12-14): sugestão de reposição, estoque parado e aba Alertas calculada na hora. Falta:
       push/central persistida, limiares configuráveis, anomalias e usar o prazo do
       fornecedor na reposição (pedido em aberto já é descontado desde 2026-12-14).

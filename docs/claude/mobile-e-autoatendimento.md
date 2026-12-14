@@ -183,3 +183,8 @@ sugestão no navegador (`pedidosPendentes.ts`); sem o serviço ou sem `COMPRAS_C
 
 Aba Alertas: NF-e `REJEITADA` dos últimos 7 dias (`GET /notas-fiscais?situacao&empresaId`), registros do PDV em `ERRO`
 e registros `RECEBIDO` há mais de 1 hora (fila parada). Os de sincronização não são filtrados por empresa.
+
+## Quiosque: CPF na nota e inatividade (2026-12-14)
+
+CPF validado pelos dígitos, gravado em `CPF_CNPJ_CLIENTE` do cupom (vai na NFC-e e no cupom impresso). Compra
+parada é cancelada sem gerente, com aviso 30 s antes e registro no histórico. Não exercitado em terminal físico.

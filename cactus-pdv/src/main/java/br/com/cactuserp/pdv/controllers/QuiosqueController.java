@@ -4,6 +4,7 @@ import br.com.cactuserp.pdv.config.QuiosqueModo;
 import br.com.cactuserp.pdv.config.SessaoPdv;
 import br.com.cactuserp.pdv.config.StageManager;
 import br.com.cactuserp.pdv.config.util.AutorizacaoGerencialDialog;
+import br.com.cactuserp.pdv.config.util.CpfNaNotaDialog;
 import br.com.cactuserp.pdv.config.util.FormaterCurrency;
 import br.com.cactuserp.pdv.config.util.TefProgressoDialog;
 import br.com.cactuserp.pdv.entity.PdvVendaCabecalho;
@@ -19,6 +20,7 @@ import br.com.cactuserp.pdv.service.VendaService.PagamentoLancado;
 import br.com.cactuserp.pdv.service.tef.TefComprovanteService;
 import br.com.cactuserp.pdv.service.tef.TefProgressoModel;
 import br.com.cactuserp.pdv.service.tef.VendaTefOrquestrador;
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -26,7 +28,9 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
+import javafx.scene.input.InputEvent;
 import javafx.scene.layout.HBox;
+import javafx.util.Duration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -37,7 +41,8 @@ import java.util.List;
 
 /**
  * Autoatendimento: o cliente passa os produtos no leitor e paga com cartão ou PIX. Remover item,
- * desistir da compra, vender item restrito e sair do quiosque pedem gerente/supervisor.
+ * desistir da compra, vender item restrito e sair do quiosque pedem gerente/supervisor. Compra esquecida é
+ * cancelada sozinha depois do tempo de inatividade, com aviso antes.
  */
 @Component
 public class QuiosqueController {
@@ -51,6 +56,7 @@ public class QuiosqueController {
     @FXML private HBox boxPagamentos;
     @FXML private Button btRemover;
     @FXML private Button btDesistir;
+    @FXML private Button btCpf;
 
     private final SessaoPdv sessaoPdv;
     private final StageManager stageManager;
@@ -63,13 +69,21 @@ public class QuiosqueController {
     private final TefComprovanteService comprovanteService;
     private final LoginService loginService;
     private final int tefTimeoutSegundos;
+    /** Tempo parado até avisar; o cancelamento vem {@code AVISO_SEGUNDOS} depois. 0 desliga. */
+    private final int inatividadeSegundos;
+    private static final int AVISO_SEGUNDOS = 30;
+    private final PauseTransition aviso = new PauseTransition();
+    private final PauseTransition abandono = new PauseTransition(Duration.seconds(AVISO_SEGUNDOS));
+    /** Pagamento ou diálogo na tela: não há abandono. */
+    private boolean ocupado;
 
     public QuiosqueController(SessaoPdv sessaoPdv, StageManager stageManager, QuiosqueModo quiosqueModo,
                               QuiosqueService quiosqueService, VendaService vendaService,
                               VendaTefOrquestrador orquestrador, EmissaoFiscalService emissaoFiscalService,
                               ImpressaoService impressaoService, TefComprovanteService comprovanteService,
                               LoginService loginService,
-                              @Value("${cactus.pdv.tef.hiperlink.timeout-transacao-segundos:120}") int tefTimeoutSegundos) {
+                              @Value("${cactus.pdv.tef.hiperlink.timeout-transacao-segundos:120}") int tefTimeoutSegundos,
+                              @Value("${cactus.pdv.quiosque.inatividade-segundos:120}") int inatividadeSegundos) {
         this.sessaoPdv = sessaoPdv;
         this.stageManager = stageManager;
         this.quiosqueModo = quiosqueModo;
@@ -81,6 +95,7 @@ public class QuiosqueController {
         this.comprovanteService = comprovanteService;
         this.loginService = loginService;
         this.tefTimeoutSegundos = tefTimeoutSegundos;
+        this.inatividadeSegundos = inatividadeSegundos;
     }
 
     @FXML
@@ -102,6 +117,14 @@ public class QuiosqueController {
             }
         });
         montarPagamentos();
+        aviso.setDuration(Duration.seconds(Math.max(1, inatividadeSegundos)));
+        aviso.setOnFinished(e -> {
+            mensagem("Ainda está aí? Toque na tela ou a compra será cancelada em " + AVISO_SEGUNDOS + " segundos.");
+            abandono.playFromStart();
+        });
+        abandono.setOnFinished(e -> cancelarAbandonada());
+        // qualquer toque, tecla ou leitura recomeça a contagem
+        tfLeitura.getParent().addEventFilter(InputEvent.ANY, e -> contarInatividade());
         iniciarCompra();
     }
 
@@ -112,6 +135,62 @@ public class QuiosqueController {
         atualizar();
         mensagem("Passe o primeiro produto no leitor.");
         Platform.runLater(tfLeitura::requestFocus);
+    }
+
+    private void contarInatividade() {
+        pararContagem();
+        if (inatividadeSegundos > 0 && !ocupado && !listaItens.getItems().isEmpty()) {
+            aviso.playFromStart();
+        }
+    }
+
+    private void pararContagem() {
+        aviso.stop();
+        abandono.stop();
+    }
+
+    private void cancelarAbandonada() {
+        PdvVendaCabecalho cupom = sessaoPdv.getCupomAtivoOuNulo();
+        // a tela pode ter sido trocada (voltou ao login): aí não se mexe no cupom
+        if (cupom == null || tfLeitura.getScene() == null) {
+            return;
+        }
+        try {
+            vendaService.cancelarCupom(cupom);
+            LOGGER.info("Cupom #{} cancelado por inatividade no quiosque", cupom.getId());
+            iniciarCompra();
+            mensagem("Compra cancelada por inatividade. Passe o primeiro produto no leitor.");
+        } catch (Exception e) {
+            LOGGER.error("Falha ao cancelar o cupom #{} abandonado", cupom.getId(), e);
+            mensagem("Chame o atendente.");
+        }
+    }
+
+    @FXML
+    private void informarCpf() {
+        PdvVendaCabecalho cupom = sessaoPdv.getCupomAtivoOuNulo();
+        if (cupom == null) {
+            return;
+        }
+        semContagem(() -> CpfNaNotaDialog.pedir(tfLeitura.getScene().getWindow(), cupom.getCpfCnpjCliente())
+                .ifPresent(cpf -> {
+                    sessaoPdv.setCupomAtivo(vendaService.informarCpfNaNota(cupom, cpf));
+                    mensagem(cpf.isEmpty() ? "Nota sem CPF." : "CPF incluído na nota.");
+                }));
+        atualizar();
+        tfLeitura.requestFocus();
+    }
+
+    /** Executa algo que abre janela sem deixar a contagem de abandono correr por trás. */
+    private void semContagem(Runnable acao) {
+        ocupado = true;
+        pararContagem();
+        try {
+            acao.run();
+        } finally {
+            ocupado = false;
+            contarInatividade();
+        }
     }
 
     private void montarPagamentos() {
@@ -184,6 +263,7 @@ public class QuiosqueController {
     @FXML
     private void sair() {
         if (autorizar("Sair do autoatendimento e abrir o PDV completo")) {
+            pararContagem();
             quiosqueModo.suspender();
             stageManager.showPdv4Scene();
         } else {
@@ -192,7 +272,9 @@ public class QuiosqueController {
     }
 
     private boolean autorizar(String motivo) {
-        return AutorizacaoGerencialDialog.pedir(loginService, motivo).isPresent();
+        boolean[] autorizado = {false};
+        semContagem(() -> autorizado[0] = AutorizacaoGerencialDialog.pedir(loginService, motivo).isPresent());
+        return autorizado[0];
     }
 
     private void pagar(TipoPagamento forma) {
@@ -204,10 +286,17 @@ public class QuiosqueController {
         sessaoPdv.setCupomAtivo(cupom);
         TefProgressoModel progresso = new TefProgressoModel(tefTimeoutSegundos);
         List<PagamentoLancado> pagamentos = List.of(new PagamentoLancado(forma, cupom.getValorTotalDocumento()));
+        ocupado = true;
+        pararContagem();
         TefProgressoDialog.executar(tfLeitura.getScene().getWindow(), progresso,
                 () -> orquestrador.finalizar(cupom, pagamentos, progresso),
-                this::concluir,
+                venda -> {
+                    ocupado = false;
+                    concluir(venda);
+                },
                 erro -> {
+                    ocupado = false;
+                    contarInatividade();
                     LOGGER.error("Pagamento não concluído no quiosque", erro);
                     mensagem("Pagamento não concluído: " + erro.getMessage());
                     tfLeitura.requestFocus();
@@ -245,6 +334,9 @@ public class QuiosqueController {
         btRemover.setDisable(itens.isEmpty());
         btDesistir.setDisable(itens.isEmpty());
         boxPagamentos.setDisable(itens.isEmpty());
+        btCpf.setDisable(itens.isEmpty());
+        btCpf.setText(cupom != null && cupom.getCpfCnpjCliente() != null ? "CPF na nota ✓" : "CPF na nota");
+        contarInatividade();
     }
 
     private void mensagem(String texto) {

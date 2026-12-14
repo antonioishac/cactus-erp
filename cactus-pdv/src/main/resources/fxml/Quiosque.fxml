@@ -23,6 +23,7 @@
     <HBox spacing="12" alignment="CENTER_LEFT">
         <Button fx:id="btRemover" text="Remover item" onAction="#removerItem" focusTraversable="false"/>
         <Button fx:id="btDesistir" text="Cancelar compra" onAction="#desistir" focusTraversable="false"/>
+        <Button fx:id="btCpf" text="CPF na nota" onAction="#informarCpf" focusTraversable="false"/>
         <Region HBox.hgrow="ALWAYS"/>
         <Label text="Total" styleClass="quiosque-mensagem"/>
         <Label fx:id="lbTotal" styleClass="quiosque-total"/>
