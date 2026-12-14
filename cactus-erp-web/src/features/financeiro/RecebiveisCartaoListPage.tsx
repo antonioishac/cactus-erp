@@ -208,6 +208,13 @@ export default function RecebiveisCartaoListPage() {
               render: (_, r) => (
                 <Space size={4} wrap>
                   <Tag color={COR_SITUACAO[r.situacao]}>{SITUACAO_RECEBIVEL_LABEL[r.situacao]}</Tag>
+                  {r.situacao === 'CANCELADO' && r.dataRecebimento && (
+                    <Tooltip
+                      title={`A venda foi cancelada depois do repasse de ${formatarReais(r.valorRecebido ?? r.valorLiquido)}. O dinheiro segue na conta até a adquirente debitar: quando o débito aparecer no extrato, lance-o pela Conciliação Bancária (Gerar Ajuste).`}
+                    >
+                      <Tag color="warning">A devolver à adquirente</Tag>
+                    </Tooltip>
+                  )}
                   {r.conciliado && (
                     <Tooltip title={r.referenciaConciliacao ? `Ref.: ${r.referenciaConciliacao}` : undefined}>
                       <Tag color="success">Conciliado</Tag>
