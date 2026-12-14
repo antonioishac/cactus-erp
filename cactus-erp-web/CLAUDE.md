@@ -2809,3 +2809,13 @@ Sem tela nova: os 5 tipos de registro novos (`SANGRIA`/`SUPRIMENTO`/`ABERTURA_CA
 
 O `fiscal-service` passou a transmitir a NF-e direto à SEFAZ (sem ACBr). Reflexos no frontend: situação `DENEGADA` em `SituacaoNotaFiscal` (todos os mapas `Record` de cor/rótulo de NF-e/CT-e/NFS-e/MDF-e), reenvio de nota `REJEITADA` (botão vira "Reenviar"), cStat no alerta de retorno e "Baixar XML" (`nfeProc`) para AUTORIZADA/DENEGADA/CANCELADA. Depois, "Cancelar NF-e" (`CancelarNotaFiscalModal`, só AUTORIZADA, `FISCAL_GERENCIAR`) e a tela `InutilizacoesNfeListPage` (`/fiscal/inutilizacoes-nfe`) com `InutilizarNumeracaoModal` — regras que dependem do servidor (número não reservado, faixa com NF-e, já inutilizada) ficam no backend, que responde com o motivo. Detalhe em `docs/claude/fiscal-tributario.md` (raiz). `tsc`/`oxlint`/13 testes limpos; **não testado no navegador** (sem certificado, nenhum fluxo chega a um retorno real da SEFAZ).
 
+
+## Entrega — Loja virtual: cupons, frete grátis e lojista (2026-12-14)
+
+- **Cupons** (`/loja-virtual/cupons`), campo "Frete grátis acima de" na loja e cupom/desconto/frete no detalhe do pedido.
+- **Lojista** (usuário externo, claim `lojaId` no token): cadastro em Usuários ("Lojista da loja", só na criação, sem
+  empresa/papéis); início redireciona a pedidos, sem seletor de empresa; em Lojas não cria loja nem mexe em assinatura,
+  subdomínio, empresa fiscal ou plano. `useAuth().lojaId != null` identifica o lojista. A trava de verdade é no backend
+  (`EscopoLoja`); a UI só esconde o que daria 403.
+- **Não visto em navegador** (só `tsc`, lint e testes; o backend do lojista foi validado ponta a ponta via `dev-login`).
+- `gen:api` regenerado para `seguranca` e `loja-virtual`; a primeira resposta do springdoc é lenta, por isso 15s de limite.
