@@ -16,6 +16,10 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     java.util.Optional<Pedido> findByCarrinhoId(Long carrinhoId);
 
+    /** Ids de pedidos ainda sem pagamento criados antes do limite — candidatos a expirar. */
+    @Query("SELECT p.id FROM Pedido p WHERE p.situacao = :situacao AND p.dataCriacao < :limite ORDER BY p.id")
+    List<Long> buscarIdsPorSituacaoCriadosAntes(@Param("situacao") SituacaoPedido situacao, @Param("limite") Instant limite);
+
     /** {@code FOR UPDATE}: transições de situação (pagar/cancelar/enviar) do mesmo pedido são serializadas. */
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Pedido p WHERE p.id = :id")

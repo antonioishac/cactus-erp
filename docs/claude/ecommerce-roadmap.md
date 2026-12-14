@@ -144,4 +144,7 @@ Princípios:
   automaticamente (substitui o antigo "só loga"); se o gateway falhar, o cancelamento inteiro é desfeito (502) — o pedido
   nunca fica cancelado sem reembolso. 3 testes novos em `PagamentoIntegrationTest`. **Falta**: reembolso parcial,
   devolução/troca de pedido já enviado, reembolso real no Mercado Pago, estorno financeiro/fiscal no ERP.
+- **Expiração de pedido sem pagamento** (fecha parte do E1): `PedidoExpiracaoService` cancela pedidos `AGUARDANDO_PAGAMENTO`
+  mais velhos que `cactus.loja.pedido.ttl-pagamento-minutos` (default 120; cron a cada 10 min), liberando a reserva de estoque;
+  cada pedido em transação própria com lock; aprovação tardia vira reembolso. Teste em `PagamentoIntegrationTest`.
 

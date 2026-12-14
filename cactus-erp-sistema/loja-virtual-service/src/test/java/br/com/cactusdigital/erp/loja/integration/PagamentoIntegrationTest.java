@@ -48,6 +48,7 @@ class PagamentoIntegrationTest {
     @Autowired WebApplicationContext contexto;
     @Autowired JdbcTemplate jdbc;
     @Autowired SimuladorGatewayPagamento simulador;
+    @Autowired br.com.cactusdigital.erp.loja.service.PedidoExpiracaoService expiracao;
     MockMvc mvc;
     long lojaId;
     long varianteId;
@@ -247,5 +248,26 @@ class PagamentoIntegrationTest {
         assertThat(situacaoPedido(p[1])).as("não cancela sem reembolsar").isEqualTo("PAGO");
         assertThat(situacaoPagamento(p[1])).isEqualTo("APROVADO");
         assertThat(estoque()).isEqualByComparingTo("8");
+    }
+
+    @Test
+    void pedidoSemPagamentoExpiraELiberaAReservaMasPedidoPagoNaoEhTocado() throws Exception {
+        String[] semPagar = pedidoAguardando();
+        BigDecimal reservadoAntes = jdbc.queryForObject(
+                "SELECT estoque_reservado FROM variante_produto_loja WHERE id = ?", BigDecimal.class, varianteId);
+        assertThat(reservadoAntes).as("checkout reservou").isEqualByComparingTo("2");
+
+        String[] pago = pedidoAguardando();
+        String r = mvc.perform(post("/api/v1/carrinhos/" + pago[0] + "/pagamento")).andReturn().getResponse().getContentAsString();
+        String corpo = evento(texto(r, "referenciaExterna"), "APROVADO");
+        assertThat(webhook(corpo, simulador.assinar(corpo))).isEqualTo(200);
+
+        int cancelados = expiracao.expirarCriadosAntesDe(java.time.Instant.now().plusSeconds(60));
+        assertThat(cancelados).as("inclui pedidos pendentes deixados por outros testes da classe").isGreaterThanOrEqualTo(1);
+        assertThat(situacaoPedido(semPagar[1])).isEqualTo("CANCELADO");
+        assertThat(situacaoPedido(pago[1])).isEqualTo("PAGO");
+        assertThat(jdbc.queryForObject("SELECT estoque_reservado FROM variante_produto_loja WHERE id = ?", BigDecimal.class, varianteId))
+                .as("reserva do pedido expirado liberada").isEqualByComparingTo("0");
+        assertThat(expiracao.expirarCriadosAntesDe(java.time.Instant.now().plusSeconds(60))).as("idempotente").isZero();
     }
 }
