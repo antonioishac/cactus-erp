@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 
 /**
  * Porta para um provedor de pagamento (Mercado Pago, Asaas, ...). Cada implementação é um bean com {@link #nome()}
- * único; hoje só existe o {@link SimuladorGatewayPagamento}. O webhook é autenticado por assinatura do provedor.
+ * único; existem o {@link SimuladorGatewayPagamento} e o {@link MercadoPagoGatewayPagamento}. O webhook é autenticado por assinatura do provedor.
  */
 public interface GatewayPagamento {
 
@@ -17,11 +17,11 @@ public interface GatewayPagamento {
     /** Devolve o valor ao comprador; lança exceção se o gateway recusar ou estiver indisponível. */
     void reembolsar(String referenciaExterna, BigDecimal valor);
 
-    /** Confere a assinatura do webhook sobre o corpo bruto recebido. */
-    boolean assinaturaValida(String corpo, String assinatura);
+    /** Confere a autenticidade do webhook (cada provedor assina de um jeito: corpo, cabeçalhos, query). */
+    boolean assinaturaValida(WebhookRequest requisicao);
 
     /** Traduz o corpo do webhook; {@code null} quando o evento não interessa (ex.: tipo desconhecido). */
-    EventoPagamento interpretar(String corpo);
+    EventoPagamento interpretar(WebhookRequest requisicao);
 
     record Cobranca(String referenciaExterna, String codigoPagamento) {
     }

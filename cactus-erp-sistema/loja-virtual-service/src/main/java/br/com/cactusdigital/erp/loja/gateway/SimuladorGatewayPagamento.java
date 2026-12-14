@@ -52,8 +52,10 @@ public class SimuladorGatewayPagamento implements GatewayPagamento {
     }
 
     @Override
-    public boolean assinaturaValida(String corpo, String assinatura) {
-        if (assinatura == null) {
+    public boolean assinaturaValida(WebhookRequest requisicao) {
+        String assinatura = requisicao.cabecalho("X-Assinatura");
+        String corpo = requisicao.corpo();
+        if (assinatura == null || corpo == null) {
             return false;
         }
         byte[] esperado = hmac(corpo).getBytes(StandardCharsets.UTF_8);
@@ -61,9 +63,9 @@ public class SimuladorGatewayPagamento implements GatewayPagamento {
     }
 
     @Override
-    public EventoPagamento interpretar(String corpo) {
+    public EventoPagamento interpretar(WebhookRequest requisicao) {
         try {
-            JsonNode json = objectMapper.readTree(corpo);
+            JsonNode json = objectMapper.readTree(requisicao.corpo());
             String referencia = json.path("referencia").asText(null);
             String status = json.path("status").asText("");
             if (referencia == null || referencia.isBlank()) {
