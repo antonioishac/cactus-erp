@@ -74,6 +74,12 @@ public class CupomService {
         return new Resgate(cupom.getCodigo(), cupom.calcularDesconto(subtotal));
     }
 
+    /** Devolve o uso consumido por um pedido que não vai se concretizar (cancelado/expirado). Nunca fica negativo. */
+    @Transactional
+    public void devolverUso(Long lojaId, String codigo) {
+        repository.buscarParaAtualizar(lojaId, codigo).ifPresent(c -> c.setUsosRealizados(Math.max(0, c.getUsosRealizados() - 1)));
+    }
+
     public record Resgate(String codigo, BigDecimal desconto) {
     }
 

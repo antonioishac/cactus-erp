@@ -152,7 +152,7 @@ Princípios:
   sobre o subtotal (nunca o frete), limitado ao subtotal; cupom travado `FOR UPDATE` no resgate (5 checkouts simultâneos de
   cupom de uso único → 1 pedido). `valor_desconto`/`cupom_codigo` no pedido. `CupomIntegrationTest` (5 casos).
   **Bug real achado e corrigido junto**: checkouts simultâneos do MESMO e-mail disputavam a criação do `ClienteLoja`
-  (UNIQUE loja+email) e davam 409; o controller agora repete até 3 vezes. **Falta**: devolver o uso do cupom quando o pedido
-  é cancelado/expira, cupom por produto/categoria/primeira compra, frete grátis, promoções automáticas, avaliações,
+  (UNIQUE loja+email) e davam 409; o controller agora repete até 3 vezes. **Falta**: (uso do cupom já volta ao cancelar/expirar) 
+  cupom por produto/categoria/primeira compra, frete grátis, promoções automáticas, avaliações,
   carrinho abandonado (e-mail), busca com facetas, SEO.
 

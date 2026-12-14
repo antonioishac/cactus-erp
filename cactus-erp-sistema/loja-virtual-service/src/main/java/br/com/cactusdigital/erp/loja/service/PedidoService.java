@@ -32,6 +32,7 @@ public class PedidoService {
     private final VarianteProdutoLojaService varianteService;
     private final NotificacaoPedidoService notificacaoService;
     private final ReembolsoPagamentoService reembolsoService;
+    private final CupomService cupomService;
     private final LojaVirtualMapper mapper;
 
     @Transactional(readOnly = true)
@@ -124,6 +125,9 @@ public class PedidoService {
 
         if (situacaoAnterior != SituacaoPedido.AGUARDANDO_PAGAMENTO) {
             reembolsoService.reembolsarPedido(pedido.getId());
+        }
+        if (pedido.getCupomCodigo() != null) {
+            cupomService.devolverUso(pedido.getLojaId(), pedido.getCupomCodigo());
         }
         pedido.setSituacao(SituacaoPedido.CANCELADO);
         pedido.setMotivoCancelamento(request.motivo());

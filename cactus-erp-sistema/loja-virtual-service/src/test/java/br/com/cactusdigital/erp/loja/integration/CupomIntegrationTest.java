@@ -183,4 +183,18 @@ class CupomIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM pedido WHERE loja_id = ? AND cupom_codigo = 'UMA'", Integer.class, lojaId))
                 .isEqualTo(1);
     }
+
+    @Test
+    void cancelarPedidoComCupomDevolveOUsoEPermiteUsarDeNovo() throws Exception {
+        criarCupom("VOLTA", "VALOR_FIXO", "10", ",\"usosMaximos\":1").andExpect(status().isCreated());
+        String corpo = finalizar(carrinho(1), "VOLTA", null).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        Matcher m = Pattern.compile("\"id\":(\\d+)").matcher(corpo);
+        assertThat(m.find()).isTrue();
+        finalizar(carrinho(1), "VOLTA", null).andExpect(status().isUnprocessableEntity());
+
+        mvc.perform(post("/api/v1/pedidos/" + m.group(1) + "/cancelar").with(lojista())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"desistiu\"}")).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT usos_realizados FROM cupom_loja WHERE loja_id = ? AND codigo = 'VOLTA'", Integer.class, lojaId)).isZero();
+        finalizar(carrinho(1), "VOLTA", null).andExpect(status().isCreated()).andExpect(jsonPath("$.valorDesconto", is(10.0)));
+    }
 }
