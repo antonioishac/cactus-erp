@@ -48,6 +48,7 @@ class OAuth2ClientSeeder implements ApplicationRunner {
         registrarSeNaoExistir(clientServico("financeiro-service"));
         registrarSeNaoExistir(clientServico("os-service"));
         registrarSeNaoExistir(clientServico("crm-service"));
+        registrarSeNaoExistir(clientServico("loja-virtual-service"));
     }
 
     private void registrarSeNaoExistir(RegisteredClient client) {

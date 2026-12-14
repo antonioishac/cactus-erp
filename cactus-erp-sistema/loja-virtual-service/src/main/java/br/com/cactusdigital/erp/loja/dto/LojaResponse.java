@@ -20,5 +20,6 @@ public record LojaResponse(
         java.math.BigDecimal freteGratisAcima,
         Situacao situacao,
         String corPrimaria,
+        Long depositoErpId,
         String logoChave) {
 }

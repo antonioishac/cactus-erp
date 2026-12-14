@@ -25,4 +25,7 @@ public interface EstoqueMovimentoRepository extends JpaRepository<EstoqueMovimen
      * evita incluir o instante exato da meia-noite do dia seguinte). */
     List<EstoqueMovimento> findByProdutoIdAndDataMovimentoGreaterThanEqualAndDataMovimentoLessThanOrderByDataMovimentoAsc(
             Long produtoId, Instant inicio, Instant fimExclusivo);
+
+    java.util.Optional<br.com.cactusdigital.erp.estoque.entity.EstoqueMovimento> findFirstByOrigemTipoAndOrigemId(
+            br.com.cactusdigital.erp.estoque.entity.OrigemMovimentoEstoque origemTipo, Long origemId);
 }

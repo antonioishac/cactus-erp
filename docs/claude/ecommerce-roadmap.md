@@ -168,3 +168,11 @@ Princípios:
 - Comprador: `POST /vitrine/{sub}/meus-pedidos/{id}/devolucao` com `X-Sessao-Cliente`. Loja: `/api/v1/devolucoes` (aprovar, recusar com justificativa, concluir com `reporEstoque`).
 - Reembolso só na conclusão; falha do gateway desfaz a operação. `valorReembolsado = 0` significa pagamento fora do gateway (acertar manualmente).
 - Pendente: parcial/troca, NF-e de devolução (junto da decisão E0 NF-e × NFC-e).
+
+## E6 — modo canal, fatia 1 (2026-12-14)
+
+- Liga por loja: `loja.deposito_erp_id` (depósito da própria `empresaId`). Variante: `produto_erp_id` (único por loja). Só a plataforma vincula.
+- Disponível publicado = saldo disponível do depósito − saídas online ainda não aceitas pelo ERP, nunca abaixo do reservado. Preço = `valorVenda` do cadastro (promoção continua local). Edição manual em variante vinculada é sobrescrita.
+- Venda paga grava a saída na mesma transação (ERP fora do ar não impede vender). Recusa 4xx fica `REJEITADO` e é retentada; aparece em Lojas > ERP.
+- Cliente OAuth2 `loja-virtual-service` (CADASTRO_PRODUTO_CONSULTAR, ESTOQUE_CONSULTAR, ESTOQUE_MOVIMENTAR). Envio e leitura são serializados em memória: **uma instância** do serviço.
+- No caminho: entrada de estoque sem custo consumia camadas FIFO (afetava estorno de venda); corrigido no `controle-estoque-service`.

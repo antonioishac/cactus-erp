@@ -1,0 +1,71 @@
+package br.com.cactusdigital.erp.loja.client;
+
+import java.math.BigDecimal;
+import java.util.Map;
+import java.util.Optional;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClient;
+
+/** As quatro chamadas do modo canal ao ERP. Erros do {@link RestClient} sobem para quem chama decidir. */
+@Component
+public class ErpClient {
+
+    public record Produto(Long id, String nome, BigDecimal valorVenda) {
+    }
+
+    public record Deposito(Long id, Long empresaId, String nome) {
+    }
+
+    private record Saldo(BigDecimal quantidadeDisponivel) {
+    }
+
+    private final RestClient cadastro;
+    private final RestClient estoque;
+
+    public ErpClient(RestClient erpCadastroRestClient, RestClient erpEstoqueRestClient) {
+        this.cadastro = erpCadastroRestClient;
+        this.estoque = erpEstoqueRestClient;
+    }
+
+    public Optional<Produto> produto(Long id) {
+        try {
+            return Optional.ofNullable(cadastro.get().uri("/api/v1/produtos/{id}", id).retrieve().body(Produto.class));
+        } catch (HttpClientErrorException.NotFound e) {
+            return Optional.empty();
+        }
+    }
+
+    public Optional<Deposito> deposito(Long id) {
+        try {
+            return Optional.ofNullable(estoque.get().uri("/api/v1/depositos/{id}", id).retrieve().body(Deposito.class));
+        } catch (HttpClientErrorException.NotFound e) {
+            return Optional.empty();
+        }
+    }
+
+    /** Saldo disponível no depósito; produto sem lançamento nenhum (404) vale zero. */
+    public BigDecimal saldoDisponivel(Long produtoId, Long depositoId) {
+        try {
+            Saldo saldo = estoque.get()
+                    .uri("/api/v1/saldos/produto/{p}/deposito/{d}", produtoId, depositoId)
+                    .retrieve().body(Saldo.class);
+            return saldo == null ? BigDecimal.ZERO : saldo.quantidadeDisponivel();
+        } catch (HttpClientErrorException.NotFound e) {
+            return BigDecimal.ZERO;
+        }
+    }
+
+    /** @param origemId item do pedido; o ERP ignora repetições do mesmo tipo e origem */
+    public void lancarMovimento(boolean saida, Long produtoId, Long depositoId, BigDecimal quantidade, Long origemId) {
+        estoque.post().uri("/api/v1/movimentos")
+                .body(Map.of(
+                        "produtoId", produtoId,
+                        "depositoId", depositoId,
+                        "tipoMovimento", saida ? "SAIDA" : "ENTRADA",
+                        "quantidade", quantidade,
+                        "origemTipo", saida ? "VENDA_ONLINE" : "ESTORNO_VENDA_ONLINE",
+                        "origemId", origemId))
+                .retrieve().toBodilessEntity();
+    }
+}

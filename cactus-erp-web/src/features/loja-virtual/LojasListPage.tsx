@@ -5,6 +5,7 @@ import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import SituacaoTag from '@shared/ui/SituacaoTag'
 import LojaModal from './modals/LojaModal'
+import ModoCanalModal from './modals/ModoCanalModal'
 import { useCancelarAssinaturaLoja, useLojas, useReativarAssinaturaLoja } from './queries'
 import { PLANO_ASSINATURA_LABEL, SITUACAO_ASSINATURA_LABEL } from './types'
 import type { LojaResponse } from './types'
@@ -21,6 +22,7 @@ export default function LojasListPage() {
   const podeGerenciar = hasAuthority(authorities, 'LOJA_GERENCIAR')
   const [pagina, setPagina] = useState(0)
   const [modalAberto, setModalAberto] = useState(false)
+  const [lojaErp, setLojaErp] = useState<LojaResponse | undefined>(undefined)
   const [lojaEmEdicao, setLojaEmEdicao] = useState<LojaResponse | undefined>(undefined)
 
   const { data, isLoading, isPlaceholderData } = useLojas(pagina, TAMANHO_PAGINA)
@@ -107,7 +109,7 @@ export default function LojasListPage() {
                   {
                     title: 'Ações',
                     key: 'acoes',
-                    width: 280,
+                    width: 340,
                     render: (_: unknown, loja: LojaResponse) => (
                       <Space>
                         <Button
@@ -118,6 +120,9 @@ export default function LojasListPage() {
                           }}
                         >
                           Editar
+                        </Button>
+                        <Button size="small" onClick={() => setLojaErp(loja)}>
+                          ERP
                         </Button>
                         {ehLojista ? null : loja.situacaoAssinatura === 'CANCELADA' ? (
                           <Popconfirm title="Reativar esta assinatura?" onConfirm={() => handleReativarAssinatura(loja.id)}>
@@ -139,6 +144,7 @@ export default function LojasListPage() {
         />
       </Card>
 
+      {lojaErp && <ModoCanalModal loja={lojaErp} onClose={() => setLojaErp(undefined)} />}
       <LojaModal open={modalAberto} valorInicial={lojaEmEdicao} onClose={() => setModalAberto(false)} />
     </Flex>
   )

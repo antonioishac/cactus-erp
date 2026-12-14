@@ -42,9 +42,28 @@ spring:
           # seguranca-service. jwk-set-uri (não issuer-uri) de propósito: não acopla
           # ordem de subida dos serviços.
           jwk-set-uri: ${CACTUS_SEGURANCA_JWK_SET_URI:http://localhost:8082/oauth2/jwks}
+      client:
+        # Modo canal: a loja lê preço/saldo no ERP e lança a saída da venda online.
+        registration:
+          erp:
+            provider: seguranca-service
+            client-id: loja-virtual-service
+            client-secret: ${CACTUS_SERVICE_CLIENT_SECRET:cactus-service-secret-local-dev}
+            authorization-grant-type: client_credentials
+            scope: internal
+        provider:
+          seguranca-service:
+            token-uri: ${CACTUS_SEGURANCA_TOKEN_URI:http://localhost:8082/oauth2/token}
 
 cactus:
+  clients:
+    cadastro-base-service:
+      base-url: ${CACTUS_CADASTRO_BASE_URL:http://localhost:8081}
+    controle-estoque-service:
+      base-url: ${CACTUS_ESTOQUE_URL:http://localhost:8083}
   loja:
+    erp:
+      sincronizacao-cron: ${CACTUS_LOJA_ERP_CRON:0 */5 * * * *}
     vitrine:
       # Endereço público do site, usado em links de e-mail. {subdominio} é substituído pelo da loja.
       url: ${CACTUS_LOJA_VITRINE_URL:http://localhost:3000}

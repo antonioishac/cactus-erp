@@ -14,6 +14,7 @@ public record VarianteProdutoLojaResponse(
         BigDecimal estoqueQuantidade,
         BigDecimal estoqueReservado,
         BigDecimal estoqueDisponivel,
+        Long produtoErpId,
         BigDecimal pesoKg,
         String ncm,
         String csosn,

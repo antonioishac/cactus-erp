@@ -8,6 +8,7 @@ import SituacaoTag from '@shared/ui/SituacaoTag'
 import SeletorLoja from './SeletorLoja'
 import ImagensProduto from './ImagensProduto'
 import VarianteModal from './modals/VarianteModal'
+import VinculoErpModal from './modals/VinculoErpModal'
 import { useAtualizarProduto, useCriarProduto, useExcluirVariante, useProduto, useTodasCategorias, useTodosAtributos } from './queries'
 import type { ProdutoLojaRequest, VarianteProdutoLojaResponse } from './types'
 
@@ -23,6 +24,8 @@ export default function ProdutoLojaFormPage() {
   const [lojaId, setLojaId] = useState<number | undefined>(undefined)
   const [modalVarianteAberto, setModalVarianteAberto] = useState(false)
   const [varianteEmEdicao, setVarianteEmEdicao] = useState<VarianteProdutoLojaResponse | undefined>(undefined)
+  const [varianteErp, setVarianteErp] = useState<VarianteProdutoLojaResponse | undefined>(undefined)
+  const ehStaff = useAuth().lojaId == null
 
   const produtoId = id ? Number(id) : undefined
   const modoEdicao = produtoId !== undefined
@@ -194,13 +197,14 @@ export default function ProdutoLojaFormPage() {
                   ),
               },
               { title: 'Estoque disponível', dataIndex: 'estoqueDisponivel', align: 'right' },
+              { title: 'ERP', dataIndex: 'produtoErpId', render: (v?: number) => (v ? `#${v}` : '—') },
               { title: 'Situação', dataIndex: 'situacao', render: (v) => <SituacaoTag situacao={v} /> },
               ...(podeGerenciar
                 ? [
                     {
                       title: 'Ações',
                       key: 'acoes',
-                      width: 160,
+                      width: 250,
                       render: (_: unknown, variante: VarianteProdutoLojaResponse) => (
                         <Space>
                           <Button
@@ -212,6 +216,11 @@ export default function ProdutoLojaFormPage() {
                           >
                             Editar
                           </Button>
+                          {ehStaff && (
+                            <Button size="small" onClick={() => setVarianteErp(variante)}>
+                              ERP
+                            </Button>
+                          )}
                           <Popconfirm title="Excluir esta variante?" onConfirm={() => handleExcluirVariante(variante.id)}>
                             <Button size="small" danger>
                               Excluir
@@ -226,6 +235,8 @@ export default function ProdutoLojaFormPage() {
           />
         </Card>
       )}
+
+      {varianteErp && <VinculoErpModal variante={varianteErp} onClose={() => setVarianteErp(undefined)} />}
 
       {produtoId && (
         <VarianteModal

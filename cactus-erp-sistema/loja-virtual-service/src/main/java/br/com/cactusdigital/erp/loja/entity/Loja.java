@@ -89,6 +89,10 @@ public class Loja extends BaseEntity {
     @Column(name = "frete_gratis_acima", precision = 18, scale = 2)
     private java.math.BigDecimal freteGratisAcima;
 
+    /** Modo canal: depósito do ERP de onde saem as vendas online; nulo = loja independente. Definido pela plataforma. */
+    @Column(name = "deposito_erp_id")
+    private Long depositoErpId;
+
     @Column(name = "cor_primaria", length = 7)
     private String corPrimaria;
 

@@ -13,6 +13,9 @@ import type {
   ConcluirDevolucaoRequest,
   DevolucaoResponse,
   RespostaDevolucaoRequest,
+  SituacaoErpResponse,
+  VinculoDepositoRequest,
+  VinculoProdutoRequest,
   SituacaoDevolucao,
   CupomRequest,
   CupomResponse,
@@ -293,6 +296,26 @@ export async function exportarPedidosLojaPeriodo(
     lojaId,
     situacao,
   })
+}
+
+// --- Modo canal (ERP) ---
+
+export async function buscarSituacaoErp(lojaId: number): Promise<SituacaoErpResponse> {
+  const { data } = await lojaApi.get<SituacaoErpResponse>(`${BASE}/lojas/${lojaId}/erp`)
+  return data
+}
+
+export async function sincronizarErp(lojaId: number): Promise<SituacaoErpResponse> {
+  const { data } = await lojaApi.post<SituacaoErpResponse>(`${BASE}/lojas/${lojaId}/erp/sincronizar`)
+  return data
+}
+
+export async function vincularDepositoErp(lojaId: number, request: VinculoDepositoRequest): Promise<void> {
+  await lojaApi.put(`${BASE}/lojas/${lojaId}/erp`, request)
+}
+
+export async function vincularProdutoErp(varianteId: number, request: VinculoProdutoRequest): Promise<void> {
+  await lojaApi.put(`${BASE}/variantes/${varianteId}/erp`, request)
 }
 
 // --- Devolução ---

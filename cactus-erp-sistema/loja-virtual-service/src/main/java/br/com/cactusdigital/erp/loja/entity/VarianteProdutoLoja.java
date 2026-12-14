@@ -78,6 +78,10 @@ public class VarianteProdutoLoja extends BaseEntity {
     @Column(name = "estoque_reservado", nullable = false, precision = 18, scale = 6)
     private BigDecimal estoqueReservado = BigDecimal.ZERO;
 
+    /** Modo canal: produto do cadastro do ERP que dá preço e estoque a esta variante. */
+    @Column(name = "produto_erp_id")
+    private Long produtoErpId;
+
     @Column(name = "peso_kg", precision = 10, scale = 3)
     private BigDecimal pesoKg;
 

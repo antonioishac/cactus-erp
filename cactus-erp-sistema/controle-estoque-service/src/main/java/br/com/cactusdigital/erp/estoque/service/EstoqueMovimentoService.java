@@ -6,6 +6,7 @@ import br.com.cactusdigital.erp.estoque.dto.EstoqueMovimentoRequest;
 import br.com.cactusdigital.erp.estoque.dto.EstoqueMovimentoResponse;
 import br.com.cactusdigital.erp.estoque.entity.CamadaCustoFifo;
 import br.com.cactusdigital.erp.estoque.entity.ConfiguracaoEstoqueEmpresa;
+import br.com.cactusdigital.erp.estoque.entity.OrigemMovimentoEstoque;
 import br.com.cactusdigital.erp.estoque.entity.Deposito;
 import br.com.cactusdigital.erp.estoque.entity.DirecaoAjuste;
 import br.com.cactusdigital.erp.estoque.entity.EstoqueMovimento;
@@ -81,6 +82,15 @@ public class EstoqueMovimentoService {
             throw new BusinessException(EstoqueErrorCode.AJUSTE_DIRECAO_OBRIGATORIA);
         }
 
+        // A loja virtual reenvia o mesmo lançamento quando não recebe a resposta: não pode baixar duas vezes.
+        if (request.origemTipo() == OrigemMovimentoEstoque.VENDA_ONLINE
+                || request.origemTipo() == OrigemMovimentoEstoque.ESTORNO_VENDA_ONLINE) {
+            var jaLancado = movimentoRepository.findFirstByOrigemTipoAndOrigemId(request.origemTipo(), request.origemId());
+            if (jaLancado.isPresent()) {
+                return mapper.toResponse(jaLancado.get());
+            }
+        }
+
         Deposito deposito = depositoService.buscarEntidade(request.depositoId());
         Lote lote = buscarLoteOpcional(request.loteId());
         NumeroSerie numeroSerie = buscarNumeroSerieOpcional(request.numeroSerieId());
@@ -113,6 +123,9 @@ public class EstoqueMovimentoService {
         BigDecimal custoUnitarioEfetivo = request.custoUnitario();
         if (isEntrada && request.custoUnitario() != null) {
             saldo.setCustoMedioPonderado(recalcularCustoMedioPonderado(saldo, quantidadeAnterior, request.quantidade(), request.custoUnitario(), quantidadeNova));
+        } else if (isEntrada) {
+            // estorno sem custo informado: volta pelo custo médio, sem consumir camadas FIFO
+            custoUnitarioEfetivo = saldo.getCustoMedioPonderado();
         } else if (custoUnitarioEfetivo == null) {
             custoUnitarioEfetivo = metodoCusteio == MetodoCusteio.FIFO
                     ? consumirCamadasFifo(request.produtoId(), deposito, request.quantidade(), saldo.getCustoMedioPonderado())
@@ -146,8 +159,8 @@ public class EstoqueMovimentoService {
                 .build();
         movimento = movimentoRepository.save(movimento);
 
-        if (isEntrada && metodoCusteio == MetodoCusteio.FIFO && request.custoUnitario() != null) {
-            criarCamadaFifo(request.produtoId(), deposito, lote, request.quantidade(), request.custoUnitario(), movimento);
+        if (isEntrada && metodoCusteio == MetodoCusteio.FIFO && custoUnitarioEfetivo != null) {
+            criarCamadaFifo(request.produtoId(), deposito, lote, request.quantidade(), custoUnitarioEfetivo, movimento);
         }
 
         return mapper.toResponse(movimento);

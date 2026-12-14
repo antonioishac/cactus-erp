@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/variantes/{varianteId}/erp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Vincular a variante a um produto do ERP (plataforma) */
+        put: operations["vincularProduto"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/variantes-produto-loja/{id}": {
         parameters: {
             query?: never;
@@ -82,6 +99,24 @@ export interface paths {
         post?: never;
         /** Remover o logo */
         delete: operations["remover"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/erp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Situação da integração: vínculos e lançamentos ainda não aceitos pelo ERP */
+        get: operations["situacao"];
+        /** Definir o depósito do ERP da loja (plataforma); nulo desliga o modo canal */
+        put: operations["vincularDeposito"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -443,6 +478,23 @@ export interface paths {
         put?: never;
         /** Criar loja (provisionar novo tenant) */
         post: operations["criar_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/erp/sincronizar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enviar pendências e trazer preço/estoque agora */
+        post: operations["sincronizar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1107,6 +1159,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        VinculoProdutoRequest: {
+            /** Format: int64 */
+            produtoErpId?: number;
+        };
         ValorAtributoRequest: {
             /** Format: int64 */
             atributoCategoriaId: number;
@@ -1154,6 +1210,8 @@ export interface components {
             estoqueQuantidade?: number;
             estoqueReservado?: number;
             estoqueDisponivel?: number;
+            /** Format: int64 */
+            produtoErpId?: number;
             pesoKg?: number;
             ncm?: string;
             csosn?: string;
@@ -1184,6 +1242,10 @@ export interface components {
             /** @enum {string} */
             situacao?: "ATIVO" | "INATIVO";
             variantes?: components["schemas"]["VarianteProdutoLojaResponse"][];
+        };
+        VinculoDepositoRequest: {
+            /** Format: int64 */
+            depositoErpId?: number;
         };
         LojaRequest: {
             nome: string;
@@ -1221,6 +1283,8 @@ export interface components {
             /** @enum {string} */
             situacao?: "ATIVO" | "INATIVO";
             corPrimaria?: string;
+            /** Format: int64 */
+            depositoErpId?: number;
             logoChave?: string;
         };
         CategoriaLojaRequest: {
@@ -1384,9 +1448,9 @@ export interface components {
             name?: string;
             filename?: string;
             charset?: string;
-            inline?: boolean;
-            formData?: boolean;
             attachment?: boolean;
+            formData?: boolean;
+            inline?: boolean;
         };
         HttpHeaders: {
             empty?: boolean;
@@ -1428,43 +1492,43 @@ export interface components {
             contentType?: components["schemas"]["MediaType"];
             /** Format: int64 */
             ifModifiedSince?: number;
-            origin?: string;
             range?: components["schemas"]["HttpRange"][];
             acceptCharset?: string[];
+            origin?: string;
             cacheControl?: string;
             contentDisposition?: components["schemas"]["ContentDisposition"];
             connection?: string[];
-            /** Format: int64 */
-            expires?: number;
+            accessControlAllowCredentials?: boolean;
             accept?: components["schemas"]["MediaType"][];
             allow?: components["schemas"]["HttpMethod"][];
-            ifMatch?: string[];
             etag?: string;
-            upgrade?: string;
+            /** Format: int64 */
+            expires?: number;
             vary?: string[];
             pragma?: string;
-            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
-            accessControlAllowOrigin?: string;
-            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
-            accessControlExposeHeaders?: string[];
-            accessControlRequestHeaders?: string[];
-            accessControlAllowCredentials?: boolean;
-            accessControlAllowHeaders?: string[];
-            contentLanguage?: string;
+            ifMatch?: string[];
+            upgrade?: string;
+            basicAuth?: string;
+            bearerAuth?: string;
             acceptLanguage?: {
                 range?: string;
                 /** Format: double */
                 weight?: number;
             }[];
-            acceptLanguageAsLocales?: string[];
-            acceptPatch?: components["schemas"]["MediaType"][];
             /** Format: int64 */
             accessControlMaxAge?: number;
-            basicAuth?: string;
-            ifNoneMatch?: string[];
+            contentLanguage?: string;
             /** Format: int64 */
             ifUnmodifiedSince?: number;
-            bearerAuth?: string;
+            ifNoneMatch?: string[];
+            acceptPatch?: components["schemas"]["MediaType"][];
+            acceptLanguageAsLocales?: string[];
+            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
+            accessControlRequestHeaders?: string[];
+            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
+            accessControlAllowHeaders?: string[];
+            accessControlAllowOrigin?: string;
+            accessControlExposeHeaders?: string[];
         };
         HttpMethod: unknown;
         HttpRange: unknown;
@@ -1477,10 +1541,31 @@ export interface components {
             /** Format: double */
             qualityValue?: number;
             charset?: string;
-            concrete?: boolean;
-            wildcardSubtype?: boolean;
             subtypeSuffix?: string;
             wildcardType?: boolean;
+            wildcardSubtype?: boolean;
+            concrete?: boolean;
+        };
+        Pendencia: {
+            /** Format: int64 */
+            pedidoId?: number;
+            /** @enum {string} */
+            tipo?: "SAIDA" | "ENTRADA";
+            quantidade?: number;
+            /** @enum {string} */
+            situacao?: "PENDENTE" | "REJEITADO" | "ENVIADO";
+            /** Format: int32 */
+            tentativas?: number;
+            ultimoErro?: string;
+        };
+        SituacaoErpResponse: {
+            /** Format: int64 */
+            depositoErpId?: number;
+            /** Format: int32 */
+            variantesVinculadas?: number;
+            /** Format: int64 */
+            lancamentosPendentes?: number;
+            pendencias?: components["schemas"]["Pendencia"][];
         };
         RespostaDevolucaoRequest: {
             resposta?: string;
@@ -1807,6 +1892,30 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    vincularProduto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                varianteId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VinculoProdutoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     buscarPorId: {
         parameters: {
             query?: never;
@@ -2086,6 +2195,52 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    situacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SituacaoErpResponse"];
+                };
+            };
+        };
+    };
+    vincularDeposito: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VinculoDepositoRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -3017,6 +3172,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    sincronizar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SituacaoErpResponse"];
                 };
             };
         };

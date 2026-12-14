@@ -2,6 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Situacao } from '@shared/domain/situacao'
 import {
   alterarSituacaoCupom,
+  buscarSituacaoErp,
+  sincronizarErp,
+  vincularDepositoErp,
+  vincularProdutoErp,
   aprovarDevolucao,
   concluirDevolucao,
   listarDevolucoes,
@@ -441,6 +445,44 @@ export function useCancelarPedido(id: number) {
       queryClient.setQueryData(queryKeyPedido(id), atualizado)
       queryClient.invalidateQueries({ queryKey: QUERY_KEY_PEDIDOS })
     },
+  })
+}
+
+// --- Modo canal (ERP) ---
+
+export function useSituacaoErp(lojaId: number) {
+  return useQuery({ queryKey: ['erp-loja', lojaId], queryFn: () => buscarSituacaoErp(lojaId) })
+}
+
+export function useSincronizarErp(lojaId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => sincronizarErp(lojaId),
+    onSuccess: (situacao) => {
+      queryClient.setQueryData(['erp-loja', lojaId], situacao)
+      // preço e estoque das variantes mudam
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY_PRODUTOS })
+    },
+  })
+}
+
+export function useVincularDepositoErp(lojaId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (depositoErpId: number | undefined) => vincularDepositoErp(lojaId, { depositoErpId }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['erp-loja', lojaId] })
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY_LOJAS })
+    },
+  })
+}
+
+export function useVincularProdutoErp() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { varianteId: number; produtoErpId?: number }) =>
+      vincularProdutoErp(v.varianteId, { produtoErpId: v.produtoErpId }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY_PRODUTOS }),
   })
 }
 

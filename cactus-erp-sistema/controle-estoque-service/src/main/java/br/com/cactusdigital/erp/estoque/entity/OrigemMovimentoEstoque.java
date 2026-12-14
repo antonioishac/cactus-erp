@@ -30,5 +30,9 @@ public enum OrigemMovimentoEstoque {
     DEVOLUCAO_PDV,
     KIT,
     ESTORNO_VENDA,
-    ESTORNO_COMPRA
+    ESTORNO_COMPRA,
+    /** Venda da loja virtual (modo canal); {@code origemId} = item do pedido. Idempotente. */
+    VENDA_ONLINE,
+    /** Cancelamento/devolução de venda online; {@code origemId} = item do pedido. Idempotente. */
+    ESTORNO_VENDA_ONLINE
 }

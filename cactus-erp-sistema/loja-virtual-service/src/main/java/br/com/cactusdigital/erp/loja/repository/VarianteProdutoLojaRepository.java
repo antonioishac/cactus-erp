@@ -10,6 +10,17 @@ import org.springframework.data.repository.query.Param;
 
 public interface VarianteProdutoLojaRepository extends JpaRepository<VarianteProdutoLoja, Long> {
 
+    @org.springframework.data.jpa.repository.Query(
+            "SELECT v.id FROM VarianteProdutoLoja v WHERE v.produtoLoja.lojaId = :lojaId AND v.produtoErpId IS NOT NULL")
+    java.util.List<Long> idsVinculadosAoErp(@org.springframework.data.repository.query.Param("lojaId") Long lojaId);
+
+    /** Evita carregar o produto (lazy) só para saber a loja. */
+    @org.springframework.data.jpa.repository.Query("SELECT v.produtoLoja.lojaId FROM VarianteProdutoLoja v WHERE v.id = :id")
+    Long lojaDaVariante(@org.springframework.data.repository.query.Param("id") Long id);
+
+    boolean existsByProdutoLoja_LojaIdAndProdutoErpIdAndIdNot(Long lojaId, Long produtoErpId, Long id);
+
+
     boolean existsByProdutoLoja_LojaIdAndSku(Long lojaId, String sku);
 
     boolean existsByProdutoLoja_LojaIdAndSkuAndIdNot(Long lojaId, String sku, Long id);

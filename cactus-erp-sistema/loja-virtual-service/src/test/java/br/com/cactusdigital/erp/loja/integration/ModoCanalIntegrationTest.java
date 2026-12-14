@@ -1,0 +1,171 @@
+package br.com.cactusdigital.erp.loja.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import br.com.cactusdigital.erp.common.exception.BusinessException;
+import br.com.cactusdigital.erp.loja.client.ErpClient;
+import br.com.cactusdigital.erp.loja.dto.CancelarPedidoRequest;
+import br.com.cactusdigital.erp.loja.service.ModoCanalService;
+import br.com.cactusdigital.erp.loja.service.PedidoService;
+import java.math.BigDecimal;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.ResourceAccessException;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.mysql.MySQLContainer;
+
+/** Modo canal com o ERP simulado: sincronização, baixa/estorno de estoque e falhas. */
+@SpringBootTest
+@Testcontainers
+class ModoCanalIntegrationTest {
+
+    @Container
+    @ServiceConnection
+    static MySQLContainer mysql = new MySQLContainer("mysql:8.0.22");
+
+    @Autowired
+    ModoCanalService canal;
+    @Autowired
+    PedidoService pedidoService;
+    @Autowired
+    JdbcTemplate jdbc;
+    @MockitoBean
+    ErpClient erp;
+
+    long loja;
+    long variante;
+    long pedido;
+
+    @BeforeEach
+    void cenario() {
+        jdbc.update("DELETE FROM integracao_estoque");
+        jdbc.update("UPDATE loja SET deposito_erp_id = NULL");
+        String sub = "c" + System.nanoTime();
+        jdbc.update("INSERT INTO loja (nome, subdominio, empresa_id, data_criacao, data_atualizacao) VALUES ('L', ?, 1, NOW(6), NOW(6))", sub);
+        loja = ultimo("loja");
+        jdbc.update("INSERT INTO categoria_loja (loja_id, nome, data_criacao, data_atualizacao) VALUES (?, 'C', NOW(6), NOW(6))", loja);
+        jdbc.update("INSERT INTO produto_loja (loja_id, categoria_loja_id, nome, data_criacao, data_atualizacao) VALUES (?, ?, 'P', NOW(6), NOW(6))",
+                loja, ultimo("categoria_loja"));
+        jdbc.update("""
+                INSERT INTO variante_produto_loja (produto_loja_id, sku, preco_venda, estoque_quantidade, estoque_reservado,
+                                                   ncm, data_criacao, data_atualizacao)
+                VALUES (?, ?, 10, 5, 2, '61091000', NOW(6), NOW(6))
+                """, ultimo("produto_loja"), sub);
+        variante = ultimo("variante_produto_loja");
+        jdbc.update("INSERT INTO cliente_loja (loja_id, nome, email, data_criacao, data_atualizacao) VALUES (?, 'A', 'a@x.com', NOW(6), NOW(6))", loja);
+        jdbc.update("""
+                INSERT INTO pedido (loja_id, cliente_loja_id, situacao, forma_pagamento, valor_total, data_criacao, data_atualizacao)
+                VALUES (?, ?, 'AGUARDANDO_PAGAMENTO', 'PIX', 20, NOW(6), NOW(6))
+                """, loja, ultimo("cliente_loja"));
+        pedido = ultimo("pedido");
+        jdbc.update("""
+                INSERT INTO item_pedido (pedido_id, variante_produto_loja_id, sku_snapshot, nome_snapshot, quantidade, preco_unitario,
+                                         valor_total, data_criacao, data_atualizacao)
+                VALUES (?, ?, 'S', 'P', 2, 10, 20, NOW(6), NOW(6))
+                """, pedido, variante);
+
+        when(erp.deposito(7L)).thenReturn(Optional.of(new ErpClient.Deposito(7L, 1L, "Central")));
+        when(erp.deposito(8L)).thenReturn(Optional.of(new ErpClient.Deposito(8L, 2L, "De outra empresa")));
+        when(erp.produto(100L)).thenReturn(Optional.of(new ErpClient.Produto(100L, "Camiseta", new BigDecimal("33.50"))));
+        when(erp.saldoDisponivel(100L, 7L)).thenReturn(new BigDecimal("40"));
+    }
+
+    private long ultimo(String tabela) {
+        return jdbc.queryForObject("SELECT MAX(id) FROM " + tabela, Long.class);
+    }
+
+    private BigDecimal campo(String coluna) {
+        return jdbc.queryForObject("SELECT " + coluna + " FROM variante_produto_loja WHERE id = ?", BigDecimal.class, variante);
+    }
+
+    private String integracao(String tipo) {
+        return jdbc.query("SELECT situacao FROM integracao_estoque WHERE pedido_id = ? AND tipo = ?",
+                rs -> rs.next() ? rs.getString(1) : null, pedido, tipo);
+    }
+
+    private void ligar() {
+        canal.vincularDeposito(loja, 7L);
+        canal.vincularProduto(variante, 100L);
+    }
+
+    @Test
+    void depositoDeOutraEmpresaERecusado() {
+        assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> canal.vincularDeposito(loja, 8L)))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void vendaPagaBaixaNoErpESincronizaPrecoEEstoque() {
+        ligar();
+        pedidoService.confirmarPagamento(pedido);
+        assertThat(integracao("SAIDA")).isEqualTo("PENDENTE");
+
+        canal.sincronizar(loja);
+
+        verify(erp).lancarMovimento(true, 100L, 7L, new BigDecimal("2.000000"), ultimo("item_pedido"));
+        assertThat(integracao("SAIDA")).isEqualTo("ENVIADO");
+        assertThat(campo("estoque_quantidade")).isEqualByComparingTo("40");
+        assertThat(campo("preco_venda")).isEqualByComparingTo("33.50");
+    }
+
+    @Test
+    void erpForaDoArNaoRevendeOQueJaFoiVendido() {
+        ligar();
+        pedidoService.confirmarPagamento(pedido);
+        doThrow(new ResourceAccessException("fora do ar")).when(erp).lancarMovimento(anyBoolean(), anyLong(), anyLong(), any(), anyLong());
+
+        canal.sincronizar(loja);
+
+        assertThat(integracao("SAIDA")).isEqualTo("PENDENTE");
+        assertThat(campo("estoque_quantidade")).isEqualByComparingTo("38");
+
+        // cancelado sem sabermos se o ERP recebeu: estorna depois de confirmar a saída
+        pedidoService.cancelar(pedido, new CancelarPedidoRequest("desistiu"));
+        doNothing().when(erp).lancarMovimento(anyBoolean(), anyLong(), anyLong(), any(), anyLong());
+        canal.sincronizar(loja);
+        canal.sincronizar(loja);
+        assertThat(integracao("SAIDA")).isEqualTo("ENVIADO");
+        assertThat(integracao("ENTRADA")).isEqualTo("ENVIADO");
+    }
+
+    @Test
+    void vendaRecusadaPeloErpECanceladaNaoGeraEstorno() {
+        ligar();
+        pedidoService.confirmarPagamento(pedido);
+        doThrow(HttpClientErrorException.create(HttpStatus.UNPROCESSABLE_ENTITY, "sem saldo", null, null, null))
+                .when(erp).lancarMovimento(anyBoolean(), anyLong(), anyLong(), any(), anyLong());
+        assertThat(canal.sincronizar(loja).lancamentosPendentes()).isEqualTo(1);
+        assertThat(integracao("SAIDA")).isEqualTo("REJEITADO");
+
+        pedidoService.cancelar(pedido, new CancelarPedidoRequest("sem estoque"));
+
+        assertThat(integracao("SAIDA")).isNull();
+        assertThat(integracao("ENTRADA")).isNull();
+    }
+
+    @Test
+    void lojaIndependenteNaoFalaComOErp() {
+        pedidoService.confirmarPagamento(pedido);
+        assertThat(integracao("SAIDA")).isNull();
+        verify(erp, never()).lancarMovimento(anyBoolean(), anyLong(), anyLong(), any(), anyLong());
+        verify(erp, times(0)).saldoDisponivel(anyLong(), anyLong());
+    }
+}

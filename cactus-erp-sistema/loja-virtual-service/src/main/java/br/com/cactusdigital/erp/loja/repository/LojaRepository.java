@@ -8,6 +8,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface LojaRepository extends JpaRepository<Loja, Long> {
 
+    java.util.List<br.com.cactusdigital.erp.loja.entity.Loja> findByDepositoErpIdNotNull();
+
+
     Optional<Loja> findBySubdominioAndSituacaoAndSituacaoAssinatura(
             String subdominio, Situacao situacao, SituacaoAssinatura situacaoAssinatura);
 

@@ -29,7 +29,10 @@ export const loja_virtual_PedidoResponse: CamposExistem<loja_virtual.PedidoRespo
 export const loja_virtual_ProdutoLojaRequest: Aceito<loja_virtual.ProdutoLojaRequest, S['ProdutoLojaRequest']> = true
 export const loja_virtual_ProdutoLojaResponse: CamposExistem<loja_virtual.ProdutoLojaResponse, S['ProdutoLojaResponse']> = true
 export const loja_virtual_RespostaDevolucaoRequest: Aceito<loja_virtual.RespostaDevolucaoRequest, S['RespostaDevolucaoRequest']> = true
+export const loja_virtual_SituacaoErpResponse: CamposExistem<loja_virtual.SituacaoErpResponse, S['SituacaoErpResponse']> = true
 export const loja_virtual_ValorAtributoRequest: Aceito<loja_virtual.ValorAtributoRequest, S['ValorAtributoRequest']> = true
 export const loja_virtual_ValorAtributoResponse: CamposExistem<loja_virtual.ValorAtributoResponse, S['ValorAtributoResponse']> = true
 export const loja_virtual_VarianteProdutoLojaRequest: Aceito<loja_virtual.VarianteProdutoLojaRequest, S['VarianteProdutoLojaRequest']> = true
 export const loja_virtual_VarianteProdutoLojaResponse: CamposExistem<loja_virtual.VarianteProdutoLojaResponse, S['VarianteProdutoLojaResponse']> = true
+export const loja_virtual_VinculoDepositoRequest: Aceito<loja_virtual.VinculoDepositoRequest, S['VinculoDepositoRequest']> = true
+export const loja_virtual_VinculoProdutoRequest: Aceito<loja_virtual.VinculoProdutoRequest, S['VinculoProdutoRequest']> = true

@@ -87,7 +87,30 @@ export interface LojaRequest {
   corPrimaria?: string
 }
 
+export interface SituacaoErpResponse {
+  depositoErpId?: number
+  variantesVinculadas: number
+  lancamentosPendentes: number
+  pendencias: {
+    pedidoId: number
+    tipo: 'SAIDA' | 'ENTRADA'
+    quantidade: number
+    situacao: 'PENDENTE' | 'REJEITADO'
+    tentativas: number
+    ultimoErro?: string
+  }[]
+}
+
+export interface VinculoDepositoRequest {
+  depositoErpId?: number
+}
+
+export interface VinculoProdutoRequest {
+  produtoErpId?: number
+}
+
 export interface LojaResponse {
+  depositoErpId?: number
   logoChave?: string | null
   id: number
   nome: string
@@ -205,6 +228,7 @@ export interface VarianteProdutoLojaRequest {
 }
 
 export interface VarianteProdutoLojaResponse {
+  produtoErpId?: number
   id: number
   produtoLojaId: number
   sku: string
