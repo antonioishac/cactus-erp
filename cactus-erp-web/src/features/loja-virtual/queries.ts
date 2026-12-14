@@ -11,6 +11,9 @@ import {
   atualizarProduto,
   atualizarVariante,
   baixarImagem,
+  baixarLogo,
+  enviarLogo,
+  excluirLogo,
   enviarImagem,
   excluirImagem,
   listarImagens,
@@ -323,6 +326,30 @@ export function useExcluirVariante(produtoId: number) {
   return useMutation({
     mutationFn: (id: number) => excluirVariante(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeyProduto(produtoId) }),
+  })
+}
+
+// --- Logo da loja ---
+
+/** A chave muda a cada troca, então serve de chave de cache. */
+export function useLogoLoja(lojaId: number, chave: string | null | undefined) {
+  return useQuery({
+    queryKey: ['logo-loja', lojaId, chave],
+    queryFn: () => baixarLogo(lojaId),
+    enabled: !!chave,
+    staleTime: Infinity,
+  })
+}
+
+export function useAlterarLogo(lojaId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (arquivo: File | null) => (arquivo ? enviarLogo(lojaId, arquivo) : excluirLogo(lojaId)),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeyLoja(lojaId) })
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY_LOJAS })
+      queryClient.invalidateQueries({ queryKey: ['lojas-todas'] })
+    },
   })
 }
 

@@ -58,6 +58,7 @@ export interface LojaRequest {
 }
 
 export interface LojaResponse {
+  logoChave?: string | null
   id: number
   nome: string
   razaoSocial?: string

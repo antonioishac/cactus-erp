@@ -28,8 +28,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   let nome = "Loja";
   let cor: string | null = null;
+  let logo: string | null = null;
   try {
-    ({ nome, corPrimaria: cor } = await vitrine.loja());
+    ({ nome, corPrimaria: cor, logo } = await vitrine.loja());
   } catch {
     // API fora do ar ou loja inexistente: o cabeçalho usa o nome genérico; a página trata o erro.
   }
@@ -39,7 +40,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body style={tema(cor)}>
         <header className="topo">
           <Link href="/" className="marca">
-            {nome}
+            {logo ? <img src={`/logo?v=${encodeURIComponent(logo)}`} alt={nome} className="logo" /> : nome}
           </Link>
           <form action="/" className="busca">
             <input name="busca" placeholder="Buscar produtos" aria-label="Buscar produtos" />

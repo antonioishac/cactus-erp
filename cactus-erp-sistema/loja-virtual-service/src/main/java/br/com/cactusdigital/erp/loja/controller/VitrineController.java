@@ -57,6 +57,16 @@ public class VitrineController {
                 .body(c.arquivo());
     }
 
+    @Operation(summary = "Logo da loja")
+    @GetMapping("/logo")
+    public org.springframework.http.ResponseEntity<org.springframework.core.io.Resource> logo(@PathVariable String subdominio) {
+        var c = service.logo(subdominio);
+        return org.springframework.http.ResponseEntity.ok()
+                .cacheControl(org.springframework.http.CacheControl.maxAge(java.time.Duration.ofDays(1)).cachePublic())
+                .contentType(org.springframework.http.MediaType.parseMediaType(c.contentType()))
+                .body(c.arquivo());
+    }
+
     @Operation(summary = "Detalhe de um produto ativo da loja")
     @GetMapping("/produtos/{produtoId}")
     public ProdutoVitrineResponse produto(@PathVariable String subdominio, @PathVariable Long produtoId) {

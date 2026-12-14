@@ -191,6 +191,23 @@ export async function excluirVariante(id: number): Promise<void> {
   await lojaApi.delete(`${BASE}/variantes-produto-loja/${id}`)
 }
 
+// --- Logo da loja ---
+
+export async function baixarLogo(lojaId: number): Promise<Blob> {
+  const { data } = await lojaApi.get<Blob>(`${BASE}/lojas/${lojaId}/logo`, { responseType: 'blob' })
+  return data
+}
+
+export async function enviarLogo(lojaId: number, arquivo: File): Promise<void> {
+  const formulario = new FormData()
+  formulario.append('arquivo', arquivo)
+  await lojaApi.put(`${BASE}/lojas/${lojaId}/logo`, formulario)
+}
+
+export async function excluirLogo(lojaId: number): Promise<void> {
+  await lojaApi.delete(`${BASE}/lojas/${lojaId}/logo`)
+}
+
 // --- Imagens do produto ---
 
 export async function listarImagens(produtoId: number): Promise<ImagemProdutoResponse[]> {

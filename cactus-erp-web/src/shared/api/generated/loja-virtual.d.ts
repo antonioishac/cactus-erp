@@ -65,6 +65,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lojas/{lojaId}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Logo atual (painel) */
+        get: operations["conteudo"];
+        /**
+         * Enviar ou trocar o logo
+         * @description JPEG, PNG ou WebP, até 1 MB
+         */
+        put: operations["definir"];
+        post?: never;
+        /** Remover o logo */
+        delete: operations["remover"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lojas/{id}": {
         parameters: {
             query?: never;
@@ -650,6 +672,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vitrine/{subdominio}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Logo da loja */
+        get: operations["logo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vitrine/{subdominio}/imagens/{imagemId}": {
         parameters: {
             query?: never;
@@ -746,7 +785,7 @@ export interface paths {
             cookie?: never;
         };
         /** Conteúdo da imagem (painel) */
-        get: operations["conteudo"];
+        get: operations["conteudo_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -860,7 +899,7 @@ export interface paths {
         put?: never;
         post?: never;
         /** Excluir imagem */
-        delete: operations["remover"];
+        delete: operations["remover_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1017,6 +1056,7 @@ export interface components {
             /** @enum {string} */
             situacao?: "ATIVO" | "INATIVO";
             corPrimaria?: string;
+            logoChave?: string;
         };
         CategoriaLojaRequest: {
             /** Format: int64 */
@@ -1166,9 +1206,9 @@ export interface components {
             name?: string;
             filename?: string;
             charset?: string;
-            formData?: boolean;
             inline?: boolean;
             attachment?: boolean;
+            formData?: boolean;
         };
         HttpHeaders: {
             empty?: boolean;
@@ -1210,43 +1250,43 @@ export interface components {
             contentType?: components["schemas"]["MediaType"];
             /** Format: int64 */
             ifModifiedSince?: number;
+            accessControlRequestHeaders?: string[];
+            accessControlExposeHeaders?: string[];
+            accessControlAllowCredentials?: boolean;
+            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
+            accessControlAllowOrigin?: string;
+            accessControlAllowHeaders?: string[];
+            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
+            range?: components["schemas"]["HttpRange"][];
             origin?: string;
+            allow?: components["schemas"]["HttpMethod"][];
+            etag?: string;
+            /** Format: int64 */
+            expires?: number;
+            ifMatch?: string[];
+            accept?: components["schemas"]["MediaType"][];
+            pragma?: string;
+            upgrade?: string;
+            vary?: string[];
+            contentDisposition?: components["schemas"]["ContentDisposition"];
+            acceptCharset?: string[];
+            cacheControl?: string;
+            connection?: string[];
             acceptLanguage?: {
                 range?: string;
                 /** Format: double */
                 weight?: number;
             }[];
             basicAuth?: string;
-            acceptPatch?: components["schemas"]["MediaType"][];
-            acceptCharset?: string[];
-            ifNoneMatch?: string[];
             acceptLanguageAsLocales?: string[];
+            acceptPatch?: components["schemas"]["MediaType"][];
             /** Format: int64 */
             accessControlMaxAge?: number;
             bearerAuth?: string;
-            contentLanguage?: string;
             /** Format: int64 */
             ifUnmodifiedSince?: number;
-            contentDisposition?: components["schemas"]["ContentDisposition"];
-            connection?: string[];
-            range?: components["schemas"]["HttpRange"][];
-            cacheControl?: string;
-            accessControlRequestHeaders?: string[];
-            accessControlExposeHeaders?: string[];
-            accessControlAllowHeaders?: string[];
-            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
-            accessControlAllowOrigin?: string;
-            accessControlAllowCredentials?: boolean;
-            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
-            etag?: string;
-            /** Format: int64 */
-            expires?: number;
-            accept?: components["schemas"]["MediaType"][];
-            allow?: components["schemas"]["HttpMethod"][];
-            ifMatch?: string[];
-            vary?: string[];
-            upgrade?: string;
-            pragma?: string;
+            ifNoneMatch?: string[];
+            contentLanguage?: string;
         };
         HttpMethod: unknown;
         HttpRange: unknown;
@@ -1356,6 +1396,7 @@ export interface components {
             emailContato?: string;
             telefone?: string;
             corPrimaria?: string;
+            logo?: string;
         };
         Pageable: {
             /** Format: int32 */
@@ -1735,6 +1776,75 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ProblemDetail"];
                 };
+            };
+        };
+    };
+    conteudo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    definir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    arquivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -3105,6 +3215,28 @@ export interface operations {
             };
         };
     };
+    logo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
     imagem: {
         parameters: {
             query?: never;
@@ -3225,7 +3357,7 @@ export interface operations {
             };
         };
     };
-    conteudo: {
+    conteudo_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3379,7 +3511,7 @@ export interface operations {
             };
         };
     };
-    remover: {
+    remover_1: {
         parameters: {
             query?: never;
             header?: never;

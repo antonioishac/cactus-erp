@@ -31,6 +31,6 @@ npm install && npm run typecheck && npm run dev   # http://localhost:3000
 
 ## Próximos passos
 1. Imagens de produto (o catálogo ainda não tem).
-2. Logo da loja (a cor da marca já é configurável: `loja.cor_primaria`). Domínio próprio de cada lojista (hoje só subdomínio de `LOJA_DOMINIO_BASE`).
+2. Domínio próprio de cada lojista (hoje só subdomínio de `LOJA_DOMINIO_BASE`).
    Já feito: multi-loja por host (`src/lib/loja-do-host.ts`), metadados por produto, `sitemap.xml`, `robots.txt`.
 3. Para vender de verdade: gateway (Mercado Pago, adaptador pronto e desligado), frete (Melhor Envio, idem) e SMTP.

@@ -13,8 +13,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 /** Imagens do produto. O tipo vem do conteúdo do arquivo (assinatura), nunca do que o cliente declarou. */
@@ -26,9 +24,6 @@ public class ImagemProdutoService {
     static final int MAXIMO_POR_PRODUTO = 8;
 
     public record Conteudo(Resource arquivo, String contentType) {
-    }
-
-    private record Formato(String contentType, String extensao) {
     }
 
     private final ImagemProdutoLojaRepository repository;
@@ -53,7 +48,7 @@ public class ImagemProdutoService {
         } catch (IOException e) {
             throw new BusinessException(LojaVirtualErrorCode.IMAGEM_ARMAZENAMENTO);
         }
-        Formato formato = detectar(bytes);
+        FormatoImagem formato = FormatoImagem.detectar(bytes);
         bytes = ProcessadorImagem.processar(bytes, formato.contentType());
         List<ImagemProdutoLoja> atuais = repository.findByProdutoLojaIdOrderByOrdemAscIdAsc(produtoId);
         if (atuais.size() >= MAXIMO_POR_PRODUTO) {
@@ -61,7 +56,7 @@ public class ImagemProdutoService {
         }
         String chave = UUID.randomUUID() + formato.extensao();
         storage.gravar(chave, bytes);
-        aposTransacao(false, chave);
+        storage.apagarSeDesfizer(chave);
         return paraResposta(repository.save(ImagemProdutoLoja.builder()
                 .produtoLojaId(produtoId)
                 .chave(chave)
@@ -85,7 +80,7 @@ public class ImagemProdutoService {
         produtoService.buscarEntidade(produtoId);
         ImagemProdutoLoja imagem = buscar(produtoId, imagemId);
         repository.delete(imagem);
-        aposTransacao(true, imagem.getChave());
+        storage.apagarAoConfirmar(imagem.getChave());
     }
 
     @Transactional(readOnly = true)
@@ -105,43 +100,6 @@ public class ImagemProdutoService {
     private ImagemProdutoLoja buscar(Long produtoId, Long imagemId) {
         return repository.findByIdAndProdutoLojaId(imagemId, produtoId)
                 .orElseThrow(() -> NotFoundException.of("Imagem do produto", imagemId));
-    }
-
-    /** Só mexe no disco quando o banco confirma: apaga após commit, ou desfaz a gravação após rollback. */
-    private void aposTransacao(boolean apagarNoCommit, String chave) {
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCompletion(int status) {
-                if ((status == STATUS_COMMITTED) == apagarNoCommit) {
-                    storage.remover(chave);
-                }
-            }
-        });
-    }
-
-    private static Formato detectar(byte[] b) {
-        if (comeca(b, 0, 0xFF, 0xD8, 0xFF)) {
-            return new Formato("image/jpeg", ".jpg");
-        }
-        if (comeca(b, 0, 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A)) {
-            return new Formato("image/png", ".png");
-        }
-        if (comeca(b, 0, 'R', 'I', 'F', 'F') && comeca(b, 8, 'W', 'E', 'B', 'P')) {
-            return new Formato("image/webp", ".webp");
-        }
-        throw new BusinessException(LojaVirtualErrorCode.IMAGEM_FORMATO_INVALIDO);
-    }
-
-    private static boolean comeca(byte[] b, int inicio, int... assinatura) {
-        if (b.length < inicio + assinatura.length) {
-            return false;
-        }
-        for (int i = 0; i < assinatura.length; i++) {
-            if ((b[inicio + i] & 0xFF) != assinatura[i]) {
-                return false;
-            }
-        }
-        return true;
     }
 
     private ImagemProdutoResponse paraResposta(ImagemProdutoLoja imagem) {

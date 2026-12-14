@@ -19,5 +19,6 @@ public record LojaResponse(
         LocalDate dataInicioAssinatura,
         java.math.BigDecimal freteGratisAcima,
         Situacao situacao,
-        String corPrimaria) {
+        String corPrimaria,
+        String logoChave) {
 }

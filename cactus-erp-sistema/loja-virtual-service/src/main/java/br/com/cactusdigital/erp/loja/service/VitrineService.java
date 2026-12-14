@@ -43,12 +43,13 @@ public class VitrineService {
     private final ProdutoLojaRepository produtoRepository;
     private final ImagemProdutoLojaRepository imagemRepository;
     private final ImagemProdutoService imagemService;
+    private final LogoLojaService logoService;
 
     @Transactional(readOnly = true)
     public LojaVitrineResponse loja(String subdominio) {
         Loja loja = buscarLoja(subdominio);
         return new LojaVitrineResponse(loja.getId(), loja.getNome(), loja.getSubdominio(), loja.getEmailContato(), loja.getTelefone(),
-                loja.getCorPrimaria());
+                loja.getCorPrimaria(), loja.getLogoChave());
     }
 
     @Transactional(readOnly = true)
@@ -90,6 +91,11 @@ public class VitrineService {
                         .isPresent())
                 .map(imagemService::conteudoDe)
                 .orElseThrow(() -> NotFoundException.of("Imagem", imagemId));
+    }
+
+    @Transactional(readOnly = true)
+    public ImagemProdutoService.Conteudo logo(String subdominio) {
+        return logoService.conteudoDe(buscarLoja(subdominio));
     }
 
     private Map<Long, List<Long>> imagensDe(List<Long> produtoIds) {

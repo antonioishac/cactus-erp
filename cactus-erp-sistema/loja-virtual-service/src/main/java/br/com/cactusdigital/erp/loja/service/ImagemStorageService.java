@@ -10,6 +10,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /** Arquivos de imagem em disco local. As chaves são geradas pelo servidor (UUID), nunca vêm do cliente. */
 @Slf4j
@@ -30,6 +32,27 @@ public class ImagemStorageService {
             log.error("Falha ao gravar imagem {} em {}", chave, base, e);
             throw new BusinessException(LojaVirtualErrorCode.IMAGEM_ARMAZENAMENTO);
         }
+    }
+
+    /** Para arquivo recém-gravado: some se a transação não confirmar. */
+    public void apagarSeDesfizer(String chave) {
+        aposTransacao(false, chave);
+    }
+
+    /** Para arquivo substituído ou excluído: só sai do disco depois do commit. */
+    public void apagarAoConfirmar(String chave) {
+        aposTransacao(true, chave);
+    }
+
+    private void aposTransacao(boolean apagarNoCommit, String chave) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if ((status == STATUS_COMMITTED) == apagarNoCommit) {
+                    remover(chave);
+                }
+            }
+        });
     }
 
     public Resource ler(String chave) {

@@ -92,6 +92,9 @@ public class Loja extends BaseEntity {
     @Column(name = "cor_primaria", length = 7)
     private String corPrimaria;
 
+    @Column(name = "logo_chave", length = 100)
+    private String logoChave;
+
     @Builder.Default
     @Column(name = "situacao", nullable = false, length = 1)
     private Situacao situacao = Situacao.ATIVO;

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { App, Form, Input, InputNumber, Modal, Select } from 'antd'
 import { useAuth } from '@features/auth/useAuth'
+import LogoLoja from '../LogoLoja'
 import { useAtualizarLoja, useCriarLoja } from '../queries'
 import { PLANO_ASSINATURA_LABEL } from '../types'
 import type { LojaRequest, LojaResponse } from '../types'
@@ -98,6 +99,11 @@ export default function LojaModal({ open, valorInicial, onClose }: Props) {
         >
           <Input maxLength={7} placeholder="#1f7a4d" />
         </Form.Item>
+        {valorInicial && (
+          <Form.Item label="Logo" extra="Enviado na hora, sem precisar salvar o formulário.">
+            <LogoLoja lojaId={valorInicial.id} />
+          </Form.Item>
+        )}
         <Form.Item
           name="freteGratisAcima"
           label="Frete grátis acima de (R$)"

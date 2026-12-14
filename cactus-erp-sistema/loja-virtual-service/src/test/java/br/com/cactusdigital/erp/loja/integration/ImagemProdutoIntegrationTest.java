@@ -125,6 +125,23 @@ class ImagemProdutoIntegrationTest {
     }
 
     @Test
+    void logoApareceNaVitrineETrocaApagaOAnterior() throws Exception {
+        long antes = arquivos();
+        for (byte[] bytes : new byte[][] {PNG, JPG}) {
+            mvc.perform(multipart(org.springframework.http.HttpMethod.PUT, "/api/v1/lojas/{l}/logo", loja)
+                            .file(new MockMultipartFile("arquivo", bytes)).with(lojista(loja)))
+                    .andExpect(status().isNoContent());
+        }
+        assertThat(arquivos()).isEqualTo(antes + 1);
+        mvc.perform(get("/api/v1/vitrine/{s}/logo", sub)).andExpect(content().contentType("image/jpeg"));
+        mvc.perform(get("/api/v1/vitrine/{s}", sub)).andExpect(jsonPath("$.logo", containsString("logo-")));
+        mvc.perform(delete("/api/v1/lojas/{l}/logo", loja).with(lojista(loja + 1000))).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/v1/lojas/{l}/logo", loja).with(lojista(loja))).andExpect(status().isNoContent());
+        assertThat(arquivos()).isEqualTo(antes);
+        mvc.perform(get("/api/v1/vitrine/{s}/logo", sub)).andExpect(status().isNotFound());
+    }
+
+    @Test
     void recusaArquivoQueNaoEhImagem() throws Exception {
         long antes = arquivos();
         mvc.perform(multipart("/api/v1/produtos-loja/{p}/imagens", produto)

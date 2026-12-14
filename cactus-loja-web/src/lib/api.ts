@@ -11,6 +11,8 @@ export interface Loja {
   emailContato: string | null;
   telefone: string | null;
   corPrimaria: string | null;
+  /** muda a cada troca de logo; null sem logo */
+  logo: string | null;
 }
 
 export interface Categoria {
