@@ -1,0 +1,48 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Empty, Flex, Segmented, Typography, theme } from 'antd'
+import { useAuth } from '@features/auth/useAuth'
+import { hasAuthority } from '@features/auth/authority'
+import CompanySwitcher from '@app/layout/CompanySwitcher'
+import EstoqueTab from './EstoqueTab'
+import FinanceiroTab from './FinanceiroTab'
+import HojeTab from './HojeTab'
+
+const ABAS = [
+  { value: 'hoje', label: 'Hoje', authorities: ['BI_CONSULTAR'], Conteudo: HojeTab },
+  { value: 'financeiro', label: 'Financeiro', authorities: ['FINANCEIRO_CONSULTAR', 'CAIXA_CONSULTAR'], Conteudo: FinanceiroTab },
+  { value: 'estoque', label: 'Estoque', authorities: ['ESTOQUE_CONSULTAR'], Conteudo: EstoqueTab },
+]
+
+/** Acompanhamento pelo celular (só leitura). Fora do layout do ERP: sem menu lateral. */
+export default function MobilePage() {
+  const { authorities } = useAuth()
+  const { token } = theme.useToken()
+  const abas = ABAS.filter((a) => a.authorities.some((x) => hasAuthority(authorities, x)))
+  const [aba, setAba] = useState<string | undefined>(undefined)
+  const ativa = abas.find((a) => a.value === aba) ?? abas[0]
+
+  return (
+    <Flex vertical gap={12} style={{ maxWidth: 560, margin: '0 auto', padding: 12, minHeight: '100vh' }}>
+      <Flex justify="space-between" align="center" gap={8}>
+        <Typography.Title level={4} style={{ margin: 0 }}>
+          Cactus ERP
+        </Typography.Title>
+        <CompanySwitcher />
+      </Flex>
+      {ativa ? (
+        <>
+          <div style={{ position: 'sticky', top: 0, zIndex: 1, background: token.colorBgLayout, paddingBlock: 4 }}>
+            <Segmented block size="large" value={ativa.value} onChange={setAba} options={abas.map((a) => ({ value: a.value, label: a.label }))} />
+          </div>
+          <ativa.Conteudo />
+        </>
+      ) : (
+        <Empty description="Seu usuário não tem acesso a nenhum painel do celular." />
+      )}
+      <Link to="/" style={{ textAlign: 'center', paddingBlock: 8 }}>
+        Abrir o ERP completo
+      </Link>
+    </Flex>
+  )
+}

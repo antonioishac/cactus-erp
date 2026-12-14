@@ -30,7 +30,9 @@ export default function CallbackPage() {
       .signinRedirectCallback()
       .then((user) => {
         setOidcUserFromLogin(user)
-        navigate('/', { replace: true })
+        const destino = sessionStorage.getItem('cactus.posLogin') ?? '/'
+        sessionStorage.removeItem('cactus.posLogin')
+        navigate(destino, { replace: true })
       })
       .catch((err: unknown) => {
         console.error('[auth] Falha ao concluir login', err)

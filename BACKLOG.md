@@ -339,6 +339,8 @@ outros itens deste backlog.
       - [ ] E9 Plataforma SaaS (planos, cobrança, onboarding, LGPD). E10 Marketplaces + app mobile do lojista.
       Decisões confirmadas (2026-12-13): Mercado Pago, Melhor Envio, Next.js, e-mail antes de WhatsApp; pendente: NF-e×NFC-e (contador). Backlog — não iniciar antes de esvaziar a fila corrente.
 
+- [x] **M1 — painel do administrador no celular** (2026-12-14): PWA em `/m` (Hoje, Financeiro, Estoque), só leitura,
+      sem BFF. Falta testar em aparelho físico (depende de HTTPS no deploy). Próximo: M2 (alertas).
 - [ ] **Mobile do administrador, módulo inteligente e PDV de autoatendimento** (2026-12-13) —
       análise e roadmap em `docs/claude/mobile-e-autoatendimento.md`; nada implementado. Aguarda 5
       decisões do usuário (PWA×nativo, quiosque×Scan & Go, IA generativa, hardware, provedor TEF/PIX).

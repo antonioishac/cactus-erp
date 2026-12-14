@@ -26,10 +26,11 @@ export function useComprasFornecedor(filtro: ComprasFornecedorFiltro, pagina: nu
   })
 }
 
-export function useFaturamento(filtro: FaturamentoFiltro) {
+export function useFaturamento(filtro: FaturamentoFiltro | undefined) {
   return useQuery({
     queryKey: ['bi-faturamento', filtro],
-    queryFn: () => buscarFaturamento(filtro),
+    queryFn: () => buscarFaturamento(filtro as FaturamentoFiltro),
+    enabled: filtro !== undefined,
     placeholderData: (dadosAnteriores) => dadosAnteriores,
   })
 }

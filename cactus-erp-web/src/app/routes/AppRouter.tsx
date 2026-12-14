@@ -1,4 +1,5 @@
-import { lazy } from 'react'
+import { lazy, Suspense } from 'react'
+import { Spin } from 'antd'
 import { createBrowserRouter, Navigate, Outlet, RouterProvider } from 'react-router-dom'
 import LoginPage from '@features/auth/LoginPage'
 import CallbackPage from '@features/auth/CallbackPage'
@@ -144,6 +145,7 @@ const AtributosCategoriaListPage = lazy(() => import('@features/loja-virtual/Atr
 const ProdutosListPage2 = lazy(() => import('@features/loja-virtual/ProdutosListPage'))
 const ProdutoLojaFormPage = lazy(() => import('@features/loja-virtual/ProdutoLojaFormPage'))
 const CuponsListPage = lazy(() => import('@features/loja-virtual/CuponsListPage'))
+const MobilePage = lazy(() => import('@features/mobile/MobilePage'))
 const DevolucoesListPage = lazy(() => import('@features/loja-virtual/DevolucoesListPage'))
 const AvaliacoesListPage = lazy(() => import('@features/loja-virtual/AvaliacoesListPage'))
 const PedidosListPage2 = lazy(() => import('@features/loja-virtual/PedidosListPage'))
@@ -229,6 +231,16 @@ const router = createBrowserRouter([
   { path: '/callback', element: <CallbackPage /> },
   { path: '/logout', element: <LogoutPage /> },
   { path: '/silent-renew', element: <SilentRenewPage /> },
+  {
+    path: '/m',
+    element: (
+      <RequireAuth>
+        <Suspense fallback={<Spin style={{ display: 'block', marginTop: 48 }} />}>
+          <MobilePage />
+        </Suspense>
+      </RequireAuth>
+    ),
+  },
   {
     path: '/',
     element: (

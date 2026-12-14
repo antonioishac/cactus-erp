@@ -125,6 +125,17 @@ Duas modalidades que o mercado de varejo usa, e que se complementam:
 
 M1 e A1 podem andar **em paralelo** (frentes e repositórios diferentes).
 
+## M1 — entregue (2026-12-14)
+
+PWA em `cactus-erp-web`, rota `/m` (fora do layout do ERP), só leitura: **Hoje** (faturamento do BI × ontem × semana
+passada, vendas, ticket), **Financeiro** (saldo, vencidos/hoje/7 dias a receber e a pagar) e **Estoque** (saldo por
+depósito pela busca do nome). Cada aba aparece conforme a authority; o login volta para `/m`; atalho no manifest e no
+menu do usuário. **Sem `mobile-bff-service`**: cada aba faz 1–2 chamadas aos serviços existentes, um serviço novo não
+se paga ainda (rever se entrar agregação pesada ou push). Validado em Edge headless a 390px com os serviços reais.
+
+Ficou de fora: fluxo projetado, valor do estoque e ruptura/mínimo, leitura de código de barras, push (M2), teste em
+aparelho físico (exige HTTPS para instalar).
+
 ## 6. Decisões pendentes (do usuário)
 1. **Mobile**: PWA primeiro (recomendado) ou app nativo desde já?
 2. **Autoatendimento**: começar pelo **quiosque** (recomendado, reaproveita PDV/TEF) ou pelo **Scan & Go** (menos hardware, mais risco de perda)?

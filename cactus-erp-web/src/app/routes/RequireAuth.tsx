@@ -25,6 +25,8 @@ export default function RequireAuth({ children }: RequireAuthProps) {
   }
 
   if (!isAuthenticated) {
+    // o login passa pelo servidor de autorização: guarda o destino para voltar ao painel do celular
+    if (location.pathname === '/m') sessionStorage.setItem('cactus.posLogin', '/m')
     return <Navigate to="/login" replace state={{ from: location }} />
   }
 

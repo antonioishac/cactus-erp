@@ -1,11 +1,13 @@
 import { Avatar, Dropdown, Flex, Typography } from 'antd'
-import { LogoutOutlined, UserOutlined } from '@ant-design/icons'
+import { LogoutOutlined, MobileOutlined, UserOutlined } from '@ant-design/icons'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@features/auth/useAuth'
 
 const { Text } = Typography
 
 export default function UserMenu() {
   const { login, empresaAtivaId, signOut } = useAuth()
+  const navigate = useNavigate()
 
   return (
     <Dropdown
@@ -25,6 +27,7 @@ export default function UserMenu() {
             ),
           },
           { type: 'divider' },
+          { key: 'celular', label: 'Painel no celular', icon: <MobileOutlined />, onClick: () => navigate('/m') },
           {
             key: 'sair',
             label: 'Sair',

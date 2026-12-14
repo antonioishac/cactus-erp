@@ -2825,3 +2825,10 @@ O `fiscal-service` passou a transmitir a NF-e direto à SEFAZ (sem ACBr). Reflex
 `ProdutoLojaFormPage` ganhou o card "Imagens" (`ImagensProduto.tsx`: envio, tornar principal, excluir; prévia via blob
 autenticado). "Marcar Enviado" abre `EnvioPedidoModal` (transportadora e código de rastreio, opcionais) e o detalhe do
 pedido mostra o rastreio. `tsc`, lint e 37 testes ok; telas ainda não conferidas em navegador.
+
+## Painel no celular (M1, 2026-12-14)
+
+`features/mobile/`, rota `/m` sob `RequireAuth` e fora do `AppLayout` (sem menu lateral): abas Hoje, Financeiro e
+Estoque, cada uma visível pela authority. Só leitura, reaproveitando os hooks de BI, financeiro e estoque (sem BFF).
+O login volta para `/m` via `sessionStorage` (`cactus.posLogin`), porque o redirect OIDC perde o destino. `List` do
+antd está depreciada na 6.6: as linhas usam `Linha.tsx`. Conferido em Edge headless a 390px contra os serviços reais.
