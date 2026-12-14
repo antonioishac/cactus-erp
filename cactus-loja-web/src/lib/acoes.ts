@@ -6,6 +6,7 @@ import {
   COOKIE_AVISO,
   COOKIE_CARRINHO,
   COOKIE_PEDIDO,
+  COOKIE_RASCUNHO,
   Carrinho,
   ErroApi,
   apagarCookie,
@@ -81,7 +82,13 @@ export async function salvarContato(form: FormData) {
   await avisar("Pronto! Vamos lembrar você deste carrinho.", "/carrinho");
 }
 
+const CAMPOS_CHECKOUT = ["nome", "email", "cpf", "telefone", "logradouro", "numero", "complemento", "bairro",
+  "municipio", "uf", "formaPagamento", "servicoFrete", "cupom"];
+
 export async function finalizar(form: FormData) {
+  // Cookie httpOnly e curto: os dados são do próprio comprador e somem ao concluir o pedido.
+  const digitado = Object.fromEntries(CAMPOS_CHECKOUT.map((campo) => [campo, texto(form, campo).slice(0, 150)]));
+  await gravarCookie(COOKIE_RASCUNHO, JSON.stringify(digitado), 600);
   const cep = digitos(form, "cep");
   const volta = cep ? `/checkout?cep=${cep}` : "/checkout";
   const servicoFrete = texto(form, "servicoFrete");
@@ -112,6 +119,7 @@ export async function finalizar(form: FormData) {
     });
     await gravarCookie(COOKIE_PEDIDO, token!, 30 * DIAS);
     await apagarCookie(COOKIE_CARRINHO);
+    await apagarCookie(COOKIE_RASCUNHO);
   });
   redirect("/pedido");
 }

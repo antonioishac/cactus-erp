@@ -19,7 +19,8 @@ Next.js dentro do monorepo (ver `docs/claude/ecommerce-roadmap.md`, fase E4).
 - Token do carrinho em cookie `httpOnly`/`SameSite=Lax`; depois de finalizar, passa para o cookie `pedido` (30 dias).
   Em produção o cookie é `Secure` (exige https; `LOJA_COOKIE_INSEGURO=1` só para testar o build em http local).
 - Avisos de erro vêm do `detail` da API por um cookie curto (não pela URL).
-- Limitações: erro no checkout limpa o formulário; "Meu pedido" guarda só o último pedido deste navegador (não há
+- Um erro na finalização mantém o que foi digitado (cookie `rascunho`, httpOnly, 10 min, apagado ao concluir).
+- Limitação: "Meu pedido" guarda só o último pedido deste navegador (não há
   conta do comprador).
 
 ## Rodar

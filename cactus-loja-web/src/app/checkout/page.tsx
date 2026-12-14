@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { finalizar } from "@/lib/acoes";
 import { moeda } from "@/lib/api";
-import { ErroApi, OpcaoFrete, carrinhoAtual, chamar } from "@/lib/carrinho";
+import { ErroApi, OpcaoFrete, carrinhoAtual, chamar, rascunho } from "@/lib/carrinho";
 
 interface Props {
   searchParams: Promise<{ cep?: string }>;
@@ -22,6 +22,8 @@ export default async function CheckoutPage({ searchParams }: Props) {
       erroFrete = e.message;
     }
   }
+  const digitado = await rascunho();
+  const forma = digitado.formaPagamento || "PIX";
   const subtotal = carrinho.itens.reduce((s, i) => s + i.valorTotal, 0);
 
   return (
@@ -46,7 +48,7 @@ export default async function CheckoutPage({ searchParams }: Props) {
             <legend>Entrega</legend>
             {opcoes.map((o) => (
               <label key={o.servico} className="opcao">
-                <input type="radio" name="servicoFrete" value={o.servico} required />
+                <input type="radio" name="servicoFrete" value={o.servico} defaultChecked={digitado.servicoFrete === o.servico} required />
                 <span>
                   {o.nome}
                   {o.prazoDias > 0 && <span className="suave"> · {o.prazoDias} dia(s)</span>}
@@ -58,28 +60,28 @@ export default async function CheckoutPage({ searchParams }: Props) {
 
           <fieldset>
             <legend>Seus dados</legend>
-            <label>Nome<input name="nome" required maxLength={120} autoComplete="name" /></label>
-            <label>E-mail<input name="email" type="email" required maxLength={120} autoComplete="email" /></label>
-            <label>CPF<input name="cpf" inputMode="numeric" maxLength={14} /></label>
-            <label>Telefone<input name="telefone" maxLength={20} autoComplete="tel" /></label>
+            <label>Nome<input name="nome" defaultValue={digitado.nome} required maxLength={120} autoComplete="name" /></label>
+            <label>E-mail<input name="email" defaultValue={digitado.email} type="email" required maxLength={120} autoComplete="email" /></label>
+            <label>CPF<input name="cpf" defaultValue={digitado.cpf} inputMode="numeric" maxLength={14} /></label>
+            <label>Telefone<input name="telefone" defaultValue={digitado.telefone} maxLength={20} autoComplete="tel" /></label>
           </fieldset>
 
           <fieldset>
             <legend>Endereço (dispensado na retirada)</legend>
-            <label>Rua<input name="logradouro" maxLength={150} autoComplete="address-line1" /></label>
-            <label>Número<input name="numero" maxLength={20} /></label>
-            <label>Complemento<input name="complemento" maxLength={60} autoComplete="address-line2" /></label>
-            <label>Bairro<input name="bairro" maxLength={80} /></label>
-            <label>Cidade<input name="municipio" maxLength={80} autoComplete="address-level2" /></label>
-            <label>UF<input name="uf" maxLength={2} autoComplete="address-level1" /></label>
+            <label>Rua<input name="logradouro" defaultValue={digitado.logradouro} maxLength={150} autoComplete="address-line1" /></label>
+            <label>Número<input name="numero" defaultValue={digitado.numero} maxLength={20} /></label>
+            <label>Complemento<input name="complemento" defaultValue={digitado.complemento} maxLength={60} autoComplete="address-line2" /></label>
+            <label>Bairro<input name="bairro" defaultValue={digitado.bairro} maxLength={80} /></label>
+            <label>Cidade<input name="municipio" defaultValue={digitado.municipio} maxLength={80} autoComplete="address-level2" /></label>
+            <label>UF<input name="uf" defaultValue={digitado.uf} maxLength={2} autoComplete="address-level1" /></label>
           </fieldset>
 
           <fieldset>
             <legend>Pagamento</legend>
-            <label className="opcao"><input type="radio" name="formaPagamento" value="PIX" defaultChecked /> PIX</label>
-            <label className="opcao"><input type="radio" name="formaPagamento" value="BOLETO" /> Boleto</label>
-            <label className="opcao"><input type="radio" name="formaPagamento" value="CARTAO_CREDITO" /> Cartão de crédito</label>
-            <label>Cupom de desconto<input name="cupom" maxLength={30} /></label>
+            <label className="opcao"><input type="radio" name="formaPagamento" value="PIX" defaultChecked={forma === "PIX"} /> PIX</label>
+            <label className="opcao"><input type="radio" name="formaPagamento" value="BOLETO" defaultChecked={forma === "BOLETO"} /> Boleto</label>
+            <label className="opcao"><input type="radio" name="formaPagamento" value="CARTAO_CREDITO" defaultChecked={forma === "CARTAO_CREDITO"} /> Cartão de crédito</label>
+            <label>Cupom de desconto<input name="cupom" defaultValue={digitado.cupom} maxLength={30} /></label>
           </fieldset>
 
           <button type="submit">Confirmar pedido</button>

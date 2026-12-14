@@ -7,6 +7,7 @@ const API = process.env.LOJA_API_URL ?? "http://localhost:8092";
 export const COOKIE_CARRINHO = "carrinho";
 export const COOKIE_PEDIDO = "pedido";
 export const COOKIE_AVISO = "aviso";
+export const COOKIE_RASCUNHO = "rascunho";
 
 export interface ItemCarrinho {
   id: number;
@@ -99,6 +100,15 @@ export async function lerCookie(nome: string): Promise<string | undefined> {
 
 export async function apagarCookie(nome: string) {
   (await cookies()).delete(nome);
+}
+
+/** O que o comprador já tinha digitado no checkout, para não perder num erro. */
+export async function rascunho(): Promise<Record<string, string>> {
+  try {
+    return JSON.parse((await lerCookie(COOKIE_RASCUNHO)) ?? "{}");
+  } catch {
+    return {};
+  }
 }
 
 /** Carrinho aberto do visitante, ou null (sem cookie, inexistente, expirado ou já finalizado). */
