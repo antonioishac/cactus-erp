@@ -5,11 +5,11 @@ import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import CancelarPedidoModal from './modals/CancelarPedidoModal'
+import EnvioPedidoModal from './modals/EnvioPedidoModal'
 import {
   useConfirmarPagamentoPedido,
   useMarcarPedidoEmSeparacao,
   useMarcarPedidoEntregue,
-  useMarcarPedidoEnviado,
   usePedido,
 } from './queries'
 import { FORMA_PAGAMENTO_LOJA_LABEL, SITUACAO_PEDIDO_LABEL } from './types'
@@ -33,12 +33,12 @@ export default function PedidoDetailPage() {
   const { authorities } = useAuth()
   const podeGerenciar = hasAuthority(authorities, 'LOJA_GERENCIAR')
   const [modalCancelarAberto, setModalCancelarAberto] = useState(false)
+  const [modalEnvioAberto, setModalEnvioAberto] = useState(false)
 
   const pedidoId = id ? Number(id) : undefined
   const { data: pedido, isLoading } = usePedido(pedidoId)
   const confirmarPagamento = useConfirmarPagamentoPedido(pedidoId ?? -1)
   const marcarEmSeparacao = useMarcarPedidoEmSeparacao(pedidoId ?? -1)
-  const marcarEnviado = useMarcarPedidoEnviado(pedidoId ?? -1)
   const marcarEntregue = useMarcarPedidoEntregue(pedidoId ?? -1)
 
   if (isLoading || !pedido) {
@@ -82,7 +82,7 @@ export default function PedidoDetailPage() {
               </Button>
             )}
             {podeGerenciar && pedido.situacao === 'EM_SEPARACAO' && (
-              <Button onClick={() => transicionar(() => marcarEnviado.mutateAsync(), 'Pedido enviado.')}>Marcar Enviado</Button>
+              <Button onClick={() => setModalEnvioAberto(true)}>Marcar Enviado</Button>
             )}
             {podeGerenciar && pedido.situacao === 'ENVIADO' && (
               <Button onClick={() => transicionar(() => marcarEntregue.mutateAsync(), 'Pedido entregue.')}>Marcar Entregue</Button>
@@ -116,6 +116,9 @@ export default function PedidoDetailPage() {
               ? `${pedido.servicoFrete}${pedido.prazoFreteDias != null ? ` — ${pedido.prazoFreteDias} dia(s)` : ''}`
               : '—'}
           </Descriptions.Item>
+          <Descriptions.Item label="Rastreio">
+            {pedido.codigoRastreio ? `${pedido.codigoRastreio}${pedido.transportadora ? ` (${pedido.transportadora})` : ''}` : '—'}
+          </Descriptions.Item>
           <Descriptions.Item label="Cupom">{pedido.cupomCodigo ?? '—'}</Descriptions.Item>
           <Descriptions.Item label="Desconto">
             {pedido.valorDesconto ? `- R$ ${pedido.valorDesconto.toFixed(2)}` : '—'}
@@ -141,6 +144,7 @@ export default function PedidoDetailPage() {
         />
       </Card>
 
+      {pedidoId && <EnvioPedidoModal open={modalEnvioAberto} pedidoId={pedidoId} onClose={() => setModalEnvioAberto(false)} />}
       {pedidoId && <CancelarPedidoModal open={modalCancelarAberto} pedidoId={pedidoId} onClose={() => setModalCancelarAberto(false)} />}
     </Flex>
   )

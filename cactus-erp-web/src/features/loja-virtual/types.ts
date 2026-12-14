@@ -190,6 +190,16 @@ export interface VarianteProdutoLojaResponse {
 
 // --- Pedido ---
 
+export interface ImagemProdutoResponse {
+  id: number
+  contentType: string
+}
+
+export interface EnvioPedidoRequest {
+  transportadora?: string
+  codigoRastreio?: string
+}
+
 export interface ItemPedidoResponse {
   id: number
   varianteProdutoLojaId: number
@@ -203,6 +213,8 @@ export interface ItemPedidoResponse {
 }
 
 export interface PedidoResponse {
+  transportadora?: string
+  codigoRastreio?: string
   id: number
   lojaId: number
   clienteLojaId: number

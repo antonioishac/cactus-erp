@@ -6,6 +6,7 @@ import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import SituacaoTag from '@shared/ui/SituacaoTag'
 import SeletorLoja from './SeletorLoja'
+import ImagensProduto from './ImagensProduto'
 import VarianteModal from './modals/VarianteModal'
 import { useAtualizarProduto, useCriarProduto, useExcluirVariante, useProduto, useTodasCategorias, useTodosAtributos } from './queries'
 import type { ProdutoLojaRequest, VarianteProdutoLojaResponse } from './types'
@@ -147,6 +148,8 @@ export default function ProdutoLojaFormPage() {
           </Row>
         </Form>
       </Card>
+
+      {modoEdicao && produto && <ImagensProduto produtoId={produto.id} podeGerenciar={podeGerenciar} />}
 
       {modoEdicao && produto && (
         <Card

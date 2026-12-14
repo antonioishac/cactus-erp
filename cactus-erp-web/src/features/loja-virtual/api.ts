@@ -12,6 +12,8 @@ import type {
   CategoriaLojaResponse,
   CupomRequest,
   CupomResponse,
+  EnvioPedidoRequest,
+  ImagemProdutoResponse,
   LojaRequest,
   LojaResponse,
   PedidoResponse,
@@ -189,6 +191,33 @@ export async function excluirVariante(id: number): Promise<void> {
   await lojaApi.delete(`${BASE}/variantes-produto-loja/${id}`)
 }
 
+// --- Imagens do produto ---
+
+export async function listarImagens(produtoId: number): Promise<ImagemProdutoResponse[]> {
+  const { data } = await lojaApi.get<ImagemProdutoResponse[]>(`${BASE}/produtos-loja/${produtoId}/imagens`)
+  return data
+}
+
+export async function baixarImagem(produtoId: number, imagemId: number): Promise<Blob> {
+  const { data } = await lojaApi.get<Blob>(`${BASE}/produtos-loja/${produtoId}/imagens/${imagemId}/conteudo`, { responseType: 'blob' })
+  return data
+}
+
+export async function enviarImagem(produtoId: number, arquivo: File): Promise<ImagemProdutoResponse> {
+  const formulario = new FormData()
+  formulario.append('arquivo', arquivo)
+  const { data } = await lojaApi.post<ImagemProdutoResponse>(`${BASE}/produtos-loja/${produtoId}/imagens`, formulario)
+  return data
+}
+
+export async function tornarImagemPrincipal(produtoId: number, imagemId: number): Promise<void> {
+  await lojaApi.put(`${BASE}/produtos-loja/${produtoId}/imagens/${imagemId}/principal`)
+}
+
+export async function excluirImagem(produtoId: number, imagemId: number): Promise<void> {
+  await lojaApi.delete(`${BASE}/produtos-loja/${produtoId}/imagens/${imagemId}`)
+}
+
 // --- Pedido ---
 
 export async function listarPedidos(filtro: PedidosFiltro, pagina: number, tamanho = 10): Promise<PageResponse<PedidoResponse>> {
@@ -213,8 +242,8 @@ export async function marcarPedidoEmSeparacao(id: number): Promise<PedidoRespons
   return data
 }
 
-export async function marcarPedidoEnviado(id: number): Promise<PedidoResponse> {
-  const { data } = await lojaApi.post<PedidoResponse>(`${BASE}/pedidos/${id}/marcar-enviado`)
+export async function marcarPedidoEnviado(id: number, request: EnvioPedidoRequest): Promise<PedidoResponse> {
+  const { data } = await lojaApi.post<PedidoResponse>(`${BASE}/pedidos/${id}/marcar-enviado`, request)
   return data
 }
 

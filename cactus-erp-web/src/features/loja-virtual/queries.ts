@@ -10,6 +10,11 @@ import {
   atualizarLoja,
   atualizarProduto,
   atualizarVariante,
+  baixarImagem,
+  enviarImagem,
+  excluirImagem,
+  listarImagens,
+  tornarImagemPrincipal,
   buscarLoja,
   buscarPedido,
   buscarProduto,
@@ -45,6 +50,7 @@ import type {
   CancelarPedidoRequest,
   CategoriaLojaRequest,
   CupomRequest,
+  EnvioPedidoRequest,
   LojaRequest,
   PedidosFiltro,
   ProdutoLojaRequest,
@@ -320,6 +326,39 @@ export function useExcluirVariante(produtoId: number) {
   })
 }
 
+// --- Imagens do produto ---
+
+const queryKeyImagens = (produtoId: number) => ['imagens-produto', produtoId] as const
+
+export function useImagens(produtoId: number) {
+  return useQuery({ queryKey: queryKeyImagens(produtoId), queryFn: () => listarImagens(produtoId) })
+}
+
+/** O conteúdo de um id nunca muda, então não precisa buscar de novo. */
+export function useConteudoImagem(produtoId: number, imagemId: number) {
+  return useQuery({ queryKey: ['imagem-conteudo', imagemId], queryFn: () => baixarImagem(produtoId, imagemId), staleTime: Infinity })
+}
+
+function useMutacaoImagem<V>(produtoId: number, mutationFn: (variaveis: V) => Promise<unknown>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeyImagens(produtoId) }),
+  })
+}
+
+export function useEnviarImagem(produtoId: number) {
+  return useMutacaoImagem(produtoId, (arquivo: File) => enviarImagem(produtoId, arquivo))
+}
+
+export function useTornarImagemPrincipal(produtoId: number) {
+  return useMutacaoImagem(produtoId, (imagemId: number) => tornarImagemPrincipal(produtoId, imagemId))
+}
+
+export function useExcluirImagem(produtoId: number) {
+  return useMutacaoImagem(produtoId, (imagemId: number) => excluirImagem(produtoId, imagemId))
+}
+
 // --- Pedido ---
 
 export function usePedidos(filtro: PedidosFiltro, pagina: number, tamanho = 10) {
@@ -334,10 +373,10 @@ export function usePedido(id: number | undefined) {
   return useQuery({ queryKey: queryKeyPedido(id ?? -1), queryFn: () => buscarPedido(id as number), enabled: id !== undefined })
 }
 
-function useTransicaoPedido(id: number, mutationFn: (id: number) => Promise<unknown>) {
+function useTransicaoPedido<V = void>(id: number, mutationFn: (id: number, variaveis: V) => Promise<unknown>) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => mutationFn(id),
+    mutationFn: (variaveis: V) => mutationFn(id, variaveis),
     onSuccess: (atualizado) => {
       queryClient.setQueryData(queryKeyPedido(id), atualizado)
       queryClient.invalidateQueries({ queryKey: QUERY_KEY_PEDIDOS })
@@ -354,7 +393,7 @@ export function useMarcarPedidoEmSeparacao(id: number) {
 }
 
 export function useMarcarPedidoEnviado(id: number) {
-  return useTransicaoPedido(id, marcarPedidoEnviado)
+  return useTransicaoPedido<EnvioPedidoRequest>(id, marcarPedidoEnviado)
 }
 
 export function useMarcarPedidoEntregue(id: number) {

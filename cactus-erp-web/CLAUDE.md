@@ -2819,3 +2819,9 @@ O `fiscal-service` passou a transmitir a NF-e direto à SEFAZ (sem ACBr). Reflex
   (`EscopoLoja`); a UI só esconde o que daria 403.
 - **Não visto em navegador** (só `tsc`, lint e testes; o backend do lojista foi validado ponta a ponta via `dev-login`).
 - `gen:api` regenerado para `seguranca` e `loja-virtual`; a primeira resposta do springdoc é lenta, por isso 15s de limite.
+
+## Loja Virtual — imagens de produto e rastreio no envio (2026-12-14)
+
+`ProdutoLojaFormPage` ganhou o card "Imagens" (`ImagensProduto.tsx`: envio, tornar principal, excluir; prévia via blob
+autenticado). "Marcar Enviado" abre `EnvioPedidoModal` (transportadora e código de rastreio, opcionais) e o detalhe do
+pedido mostra o rastreio. `tsc`, lint e 37 testes ok; telas ainda não conferidas em navegador.
