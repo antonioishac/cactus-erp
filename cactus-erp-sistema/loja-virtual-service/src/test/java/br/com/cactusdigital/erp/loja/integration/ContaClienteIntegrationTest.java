@@ -203,7 +203,7 @@ class ContaClienteIntegrationTest {
     void devolucaoParcialReembolsaSoOQueVoltouComOCupomRateado() throws Exception {
         long pedido = jdbc.queryForObject("SELECT MAX(id) FROM pedido", Long.class);
         long lojaId = jdbc.queryForObject("SELECT loja_id FROM pedido WHERE id = ?", Long.class, pedido);
-        jdbc.update("UPDATE pedido SET valor_subtotal = 40, valor_desconto = 4, valor_frete = 5, valor_total = 41 WHERE id = ?", pedido);
+        jdbc.update("UPDATE pedido SET valor_subtotal = 40, valor_desconto = 4, valor_frete = 5, valor_total = 41, data_pagamento = NOW(6) WHERE id = ?", pedido);
         long camisetas = item(pedido, lojaId, "Camiseta", 3, 10, "a" + sub);
         item(pedido, lojaId, "Meia", 1, 10, "b" + sub);
         jdbc.update("""
@@ -238,6 +238,12 @@ class ContaClienteIntegrationTest {
                 .isEqualTo("APROVADO");
         assertThat(jdbc.queryForObject("SELECT valor FROM integracao_financeira WHERE pedido_id = ? AND tipo = 'REDUZIR'",
                 java.math.BigDecimal.class, pedido)).isEqualByComparingTo("23");
+        var lojista = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt()
+                .jwt(j -> j.claim("lojaId", lojaId))
+                .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("LOJA_CONSULTAR"));
+        mvc.perform(get("/api/v1/lojas/{id}/analytics", lojaId).with(lojista))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.faturamento", is(23.00)));
     }
 
     private long item(long pedido, long lojaId, String nome, int quantidade, int preco, String sku) {

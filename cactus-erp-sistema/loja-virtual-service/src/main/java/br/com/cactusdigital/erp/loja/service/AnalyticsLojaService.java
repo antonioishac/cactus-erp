@@ -63,6 +63,27 @@ public class AnalyticsLojaService {
                     (a, b) -> new AnalyticsLojaResponse.Dia(dia, a.faturamento().add(b.faturamento()), a.pedidos() + 1));
         }
 
+        // Devolução parcial mantém o pedido vendido: o que voltou sai do faturamento do dia do pagamento.
+        List<Object[]> devolvidos = em.createQuery("""
+                select p.dataPagamento,
+                       i.valorTotal * di.quantidade / i.quantidade
+                           * (p.valorSubtotal - coalesce(p.valorDesconto, 0)) / p.valorSubtotal
+                from DevolucaoItem di, Devolucao d, ItemPedido i join i.pedido p
+                where d.id = di.devolucaoId and i.id = di.itemPedidoId and d.situacao = :concluida
+                  and p.lojaId = :loja and p.situacao in :vendidos
+                  and p.dataPagamento >= :desde and p.dataPagamento < :antes
+                """, Object[].class)
+                .setParameter("concluida", br.com.cactusdigital.erp.loja.entity.SituacaoDevolucao.CONCLUIDA)
+                .setParameter("loja", lojaId).setParameter("vendidos", VENDIDOS)
+                .setParameter("desde", desde).setParameter("antes", antesDe)
+                .getResultList();
+        for (Object[] devolvido : devolvidos) {
+            LocalDate dia = LocalDate.ofInstant((Instant) devolvido[0], FUSO);
+            BigDecimal valor = new BigDecimal(devolvido[1].toString()).setScale(2, RoundingMode.HALF_UP);
+            faturamento = faturamento.subtract(valor);
+            dias.computeIfPresent(dia, (k, d) -> new AnalyticsLojaResponse.Dia(dia, d.faturamento().subtract(valor), d.pedidos()));
+        }
+
         long carrinhos = em.createQuery("""
                 select count(c) from Carrinho c
                 where c.lojaId = :loja and c.dataCriacao >= :desde and c.dataCriacao < :antes
