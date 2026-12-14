@@ -54,6 +54,7 @@ public class ImagemProdutoService {
             throw new BusinessException(LojaVirtualErrorCode.IMAGEM_ARMAZENAMENTO);
         }
         Formato formato = detectar(bytes);
+        bytes = ProcessadorImagem.processar(bytes, formato.contentType());
         List<ImagemProdutoLoja> atuais = repository.findByProdutoLojaIdOrderByOrdemAscIdAsc(produtoId);
         if (atuais.size() >= MAXIMO_POR_PRODUTO) {
             throw new BusinessException(LojaVirtualErrorCode.IMAGEM_LIMITE);

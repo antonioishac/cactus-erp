@@ -68,6 +68,11 @@ Para manter este arquivo leve (ele é carregado em TODA conversa), as análises,
 
 Outros arquivos de contexto na raiz: `BACKLOG.md` (pendências), `BANCO_PDV.md` (DDL do cactus-pdv), `FASE6_SINCRONIZACAO_PDV.md` (detalhe da sincronização), `fenix.sql` (banco legado de referência).
 
+## Ritmo de trabalho (pedido do usuário, reforçado em 2026-12-14)
+- Terminou um item: verificar, commitar, `git push origin main` e **começar o próximo do `BACKLOG.md` sem perguntar** e sem encerrar a resposta para esperar confirmação.
+- Escolhas sem resposta do usuário: adotar o padrão mais sensato e registrar no BACKLOG/docs.
+- Só o que depende de terceiros (credenciais, decisão fiscal) fica parado; anotar e seguir com os demais. Ações irreversíveis ou externas continuam exigindo autorização.
+
 ## Como manter este arquivo
 - O `CLAUDE.md` guarda só o essencial: objetivo, convenções, estado atual e este índice.
 - Registro de fase concluída, bug encontrado, análise nova ou decisão detalhada vai no arquivo de `docs/claude/` do assunto (ou num arquivo novo, adicionado a este índice), nunca aqui.

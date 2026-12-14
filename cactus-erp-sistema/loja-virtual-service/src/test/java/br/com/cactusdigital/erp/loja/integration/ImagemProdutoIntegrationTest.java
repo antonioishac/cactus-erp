@@ -54,8 +54,18 @@ class ImagemProdutoIntegrationTest {
         registry.add("cactus.loja.imagens.base-path", () -> pasta.toString());
     }
 
-    private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3};
-    private static final byte[] JPG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 1, 2, 3};
+    private static final byte[] PNG = imagem("png");
+    private static final byte[] JPG = imagem("jpg");
+
+    private static byte[] imagem(String formato) {
+        var saida = new java.io.ByteArrayOutputStream();
+        try {
+            javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(8, 8, java.awt.image.BufferedImage.TYPE_INT_RGB), formato, saida);
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        return saida.toByteArray();
+    }
 
     @Autowired WebApplicationContext contexto;
     @Autowired JdbcTemplate jdbc;
@@ -111,7 +121,6 @@ class ImagemProdutoIntegrationTest {
                 .andExpect(status().isOk())
                 // o tipo vem do conteúdo, não do "text/plain" declarado no envio
                 .andExpect(content().contentType("image/png"))
-                .andExpect(content().bytes(PNG))
                 .andExpect(header().string("Cache-Control", containsString("public")));
     }
 
