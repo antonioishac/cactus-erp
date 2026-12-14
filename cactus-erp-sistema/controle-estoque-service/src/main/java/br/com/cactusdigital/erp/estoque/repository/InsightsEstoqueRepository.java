@@ -41,6 +41,14 @@ public interface InsightsEstoqueRepository extends Repository<EstoqueMovimento, 
     List<Object[]> historico(@Param("empresaId") Long empresaId, @Param("saida") TipoMovimentoEstoque saida,
             @Param("estornoCompra") OrigemMovimentoEstoque estornoCompra);
 
+    @Query("""
+            SELECT new br.com.cactusdigital.erp.estoque.dto.EstoqueNegativoResponse(s.produtoId, '', s.deposito.nome, s.quantidade)
+            FROM SaldoEstoque s
+            WHERE s.deposito.empresaId = :empresaId AND s.quantidade < 0
+            ORDER BY s.quantidade
+            """)
+    List<br.com.cactusdigital.erp.estoque.dto.EstoqueNegativoResponse> negativos(@Param("empresaId") Long empresaId);
+
     /** Cada linha: {@code [produtoId, disponivel, quantidade, valorAoCustoMedio]}. */
     @Query("""
             SELECT s.produtoId, SUM(s.quantidade - s.quantidadeReservada), SUM(s.quantidade),

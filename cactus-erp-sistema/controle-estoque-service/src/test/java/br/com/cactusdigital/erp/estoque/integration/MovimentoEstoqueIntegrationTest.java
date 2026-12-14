@@ -104,6 +104,19 @@ class MovimentoEstoqueIntegrationTest {
     }
 
     @Test
+    void insightsApontamSaldoNegativoPorDeposito() throws Exception {
+        assertThat(enviar(movimento(8103, "ENTRADA", "1", "2.00"))).isEqualTo(201);
+        jdbc.update("UPDATE saldo_estoque SET quantidade = -3 WHERE produto_id = 8103");
+
+        String negativos = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/insights/estoque-negativo?empresaId=1")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ESTOQUE_CONSULTAR"))))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(negativos).contains("\"produtoId\":8103", "\"quantidade\":-3");
+    }
+
+    @Test
     void entradasRecalculamOCustoMedioPonderado() throws Exception {
         assertThat(enviar(movimento(8001, "ENTRADA", "10", "5.00"))).isEqualTo(201);
         assertThat(enviar(movimento(8001, "ENTRADA", "10", "7.00"))).isEqualTo(201);

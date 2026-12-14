@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.estoque.service;
 
+import br.com.cactusdigital.erp.estoque.dto.EstoqueNegativoResponse;
 import br.com.cactusdigital.erp.estoque.dto.EstoqueParadoResponse;
 import br.com.cactusdigital.erp.estoque.dto.SugestaoReposicaoResponse;
 import br.com.cactusdigital.erp.common.report.NomeLookup;
@@ -58,6 +59,12 @@ public class RelatorioEstoqueNomesService {
         Map<Long, String> nomes = NomeResolver.resolver(produtos, dados.stream().map(EstoqueParadoResponse::produtoId).toList());
         return dados.stream().map(d -> new EstoqueParadoResponse(d.produtoId(), NomeResolver.nomeOuId(nomes, d.produtoId()),
                 d.quantidade(), d.valorImobilizado(), d.ultimaSaida())).toList();
+    }
+
+    public List<EstoqueNegativoResponse> negativos(List<EstoqueNegativoResponse> dados) {
+        Map<Long, String> nomes = NomeResolver.resolver(produtos, dados.stream().map(EstoqueNegativoResponse::produtoId).toList());
+        return dados.stream().map(d -> new EstoqueNegativoResponse(d.produtoId(), NomeResolver.nomeOuId(nomes, d.produtoId()),
+                d.depositoNome(), d.quantidade())).toList();
     }
 
     /** Nome de um único produto (cabeçalho da ficha de movimentação); "#id" se não resolver. */

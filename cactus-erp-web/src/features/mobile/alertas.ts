@@ -30,7 +30,23 @@ export interface AnomaliaOperador {
   canceladas: number
 }
 
+export interface FaltaCaixa {
+  id: number
+  contaNome: string
+  dataMovimento: string
+  valor: number
+}
+
+export interface EstoqueNegativo {
+  produtoId: number
+  produtoNome: string
+  depositoNome: string
+  quantidade: number
+}
+
 interface Fontes {
+  faltas?: FaltaCaixa[]
+  negativos?: EstoqueNegativo[]
   anomalias?: AnomaliaOperador[]
   hoje: string
   pagar?: TituloEmAbertoResponse[]
@@ -63,7 +79,7 @@ const itemSync = (r: RegistroSincronizacaoResponse): AlertaItem => ({
 
 /** Regras fixas e explicáveis; o mais grave primeiro e cada uma só aparece se tiver itens. */
 export function montarAlertas({ hoje, pagar = [], receber = [], reposicao = [], parados = [],
-  rejeitadas = [], syncErro = [], syncPendentes = [], anomalias = [], agora, diasParado = 60 }: Fontes): Alerta[] {
+  rejeitadas = [], syncErro = [], syncPendentes = [], anomalias = [], faltas = [], negativos = [], agora, diasParado = 60 }: Fontes): Alerta[] {
   // Rejeição antiga normalmente já foi resolvida com outra nota; só a última semana pede ação.
   const rejeitadasRecentes = rejeitadas.filter((n) => !n.dataEmissao || dayjs(hoje).diff(n.dataEmissao, 'day') <= 7)
   const filaParada = syncPendentes.filter((r) => agora && dayjs(agora).diff(r.dataCriacao, 'minute') >= 60)
@@ -111,6 +127,28 @@ export function montarAlertas({ hoje, pagar = [], receber = [], reposicao = [], 
           (r.emPedido ? ` · já pedido ${r.emPedido.toLocaleString('pt-BR')}` : '') +
           (r.previsao ? ` para ${dayjs(r.previsao).format('DD/MM')}` : ''),
         valor: r.quantidadeSugerida > 0 ? `comprar ${r.quantidadeSugerida.toLocaleString('pt-BR')}` : 'aguardar entrega',
+      })),
+    },
+    {
+      chave: 'faltas-caixa',
+      titulo: `Faltas de caixa (30 dias): ${reais(faltas.reduce((s, f) => s + f.valor, 0))}`,
+      grave: false,
+      itens: faltas.map((f) => ({
+        chave: f.id,
+        titulo: f.contaNome,
+        detalhe: dayjs(f.dataMovimento).format('DD/MM/YYYY'),
+        valor: reais(f.valor),
+      })),
+    },
+    {
+      chave: 'estoque-negativo',
+      titulo: `Saldos negativos: ${negativos.length}`,
+      grave: false,
+      itens: negativos.map((n, indice) => ({
+        chave: indice,
+        titulo: n.produtoNome,
+        detalhe: n.depositoNome,
+        valor: n.quantidade.toLocaleString('pt-BR'),
       })),
     },
     {

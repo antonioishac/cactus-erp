@@ -109,4 +109,9 @@ public class MovimentoCaixaBancoService {
     public boolean isCredito(TipoMovimentoCaixa tipo) {
         return CREDITO.contains(tipo);
     }
+
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public java.util.List<br.com.cactusdigital.erp.financeiro.dto.FaltaCaixaResponse> faltasDeCaixa(Long empresaId, int dias) {
+        return repository.faltasDeCaixa(empresaId, java.time.LocalDate.now().minusDays(Math.clamp(dias, 1, 180)));
+    }
 }

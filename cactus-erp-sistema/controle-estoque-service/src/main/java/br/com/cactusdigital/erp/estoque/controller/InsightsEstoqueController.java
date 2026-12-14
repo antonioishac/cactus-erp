@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.estoque.controller;
 
+import br.com.cactusdigital.erp.estoque.dto.EstoqueNegativoResponse;
 import br.com.cactusdigital.erp.estoque.dto.EstoqueParadoResponse;
 import br.com.cactusdigital.erp.estoque.dto.SugestaoReposicaoResponse;
 import br.com.cactusdigital.erp.estoque.service.InsightsEstoqueService;
@@ -47,5 +48,12 @@ public class InsightsEstoqueController {
             @RequestParam(defaultValue = "60") @Min(7) @Max(730) int dias,
             @RequestParam(defaultValue = "100") @Min(1) @Max(500) int limite) {
         return nomesService.parados(service.parados(empresaId, dias).stream().limit(limite).toList());
+    }
+
+    @Operation(summary = "Estoque negativo", description = "Saldos abaixo de zero por depósito, o mais negativo primeiro")
+    @GetMapping("/estoque-negativo")
+    @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
+    public List<EstoqueNegativoResponse> negativos(@RequestParam Long empresaId) {
+        return nomesService.negativos(service.negativos(empresaId));
     }
 }

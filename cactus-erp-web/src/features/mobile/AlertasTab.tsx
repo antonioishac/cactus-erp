@@ -8,10 +8,10 @@ import { useEstoqueParado, useSugestaoReposicao } from '@features/estoque/insigh
 import { useTitulosEmAberto } from '@features/financeiro/queries'
 import type { NotaFiscalEletronicaResponse } from '@features/fiscal/types'
 import type { RegistroSincronizacaoResponse, StatusRegistroSincronizacao } from '@features/sincronizacao/types'
-import { fiscalApi, sincronizacaoApi, vendasApi } from '@shared/api/httpClients'
+import { estoqueApi, financeiroApi, fiscalApi, sincronizacaoApi, vendasApi } from '@shared/api/httpClients'
 import type { PageResponse } from '@shared/api/pageResponse'
 import Linha from './Linha'
-import { montarAlertas, type AnomaliaOperador } from './alertas'
+import { montarAlertas, type AnomaliaOperador, type EstoqueNegativo, type FaltaCaixa } from './alertas'
 import { gravarLimiares, lerLimiares, validarLimiares, type Limiares } from './limiares'
 
 const { Text } = Typography
@@ -70,7 +70,22 @@ export default function AlertasTab() {
     enabled: veAnomalias && empresaAtivaId != null,
   })
 
-  const consultas = [reposicao, parados, pagar, receber, rejeitadas, syncErro, syncPendentes, anomalias]
+  const veCaixa = hasAuthority(authorities, 'CAIXA_CONSULTAR')
+  const faltas = useQuery({
+    queryKey: ['alertas-faltas-caixa', empresaAtivaId],
+    queryFn: async () =>
+      (await financeiroApi.get<FaltaCaixa[]>('/api/v1/movimentos-caixa-banco/faltas-caixa', { params: { empresaId: empresaAtivaId } }))
+        .data,
+    enabled: veCaixa && empresaAtivaId != null,
+  })
+  const negativos = useQuery({
+    queryKey: ['alertas-estoque-negativo', empresaAtivaId],
+    queryFn: async () =>
+      (await estoqueApi.get<EstoqueNegativo[]>('/api/v1/insights/estoque-negativo', { params: { empresaId: empresaAtivaId } })).data,
+    enabled: veEstoque && empresaAtivaId != null,
+  })
+
+  const consultas = [faltas, negativos, reposicao, parados, pagar, receber, rejeitadas, syncErro, syncPendentes, anomalias]
   if (consultas.some((c) => c.isLoading)) return <Skeleton active paragraph={{ rows: 6 }} />
 
   const alertas = montarAlertas({
@@ -85,6 +100,8 @@ export default function AlertasTab() {
     syncErro: syncErro.data,
     syncPendentes: syncPendentes.data,
     anomalias: anomalias.data,
+    faltas: faltas.data,
+    negativos: negativos.data,
   })
   return (
     <Flex vertical gap={12}>

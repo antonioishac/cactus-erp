@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.estoque.service;
 
+import br.com.cactusdigital.erp.estoque.dto.EstoqueNegativoResponse;
 import br.com.cactusdigital.erp.estoque.dto.EstoqueParadoResponse;
 import br.com.cactusdigital.erp.estoque.dto.SugestaoReposicaoResponse;
 import br.com.cactusdigital.erp.estoque.entity.OrigemMovimentoEstoque;
@@ -64,6 +65,11 @@ public class InsightsEstoqueService {
         resultado.sort(Comparator.comparing(SugestaoReposicaoResponse::diasCobertura)
                 .thenComparing(SugestaoReposicaoResponse::consumoDiario, Comparator.reverseOrder()));
         return resultado;
+    }
+
+    @Transactional(readOnly = true)
+    public List<EstoqueNegativoResponse> negativos(Long empresaId) {
+        return repository.negativos(empresaId);
     }
 
     /** Só entra quem já tinha movimento antes do período: mercadoria recém-chegada não é estoque parado. */

@@ -40,6 +40,15 @@ public class MovimentoCaixaBancoController {
         return PageResponse.of(service.listar(contaBancariaId, pageable));
     }
 
+    @Operation(summary = "Faltas de caixa do PDV", description = "Conferências com dinheiro a menos no período (padrão 30 dias, máx. 180)")
+    @ApiResponse(responseCode = "200", description = "Faltas, a mais recente primeiro")
+    @GetMapping("/faltas-caixa")
+    @PreAuthorize("hasAuthority('CAIXA_CONSULTAR')")
+    public java.util.List<br.com.cactusdigital.erp.financeiro.dto.FaltaCaixaResponse> faltasDeCaixa(
+            @RequestParam Long empresaId, @RequestParam(defaultValue = "30") int dias) {
+        return service.faltasDeCaixa(empresaId, dias);
+    }
+
     @Operation(summary = "Lançamento manual de ajuste", description = "Tarifa bancária, IOF, correção de saldo — só ENTRADA/SAIDA (transferência tem endpoint próprio em Contas Bancárias/Tesouraria)")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Movimento registrado"),

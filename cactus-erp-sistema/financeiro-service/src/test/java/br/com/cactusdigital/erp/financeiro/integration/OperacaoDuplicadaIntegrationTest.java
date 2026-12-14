@@ -123,6 +123,24 @@ class OperacaoDuplicadaIntegrationTest {
                 BigDecimal.class)).isEqualByComparingTo("23");
     }
 
+    @Test
+    void faltaDeCaixaListaSoSaidaDeConferenciaDaEmpresa() throws Exception {
+        long conta = conta();
+        for (String[] m : new String[][] {{"SAIDA", "CONFERENCIA_CAIXA_PDV", "12"}, {"ENTRADA", "CONFERENCIA_CAIXA_PDV", "5"},
+                {"SAIDA", "SANGRIA_PDV", "7"}}) {
+            jdbc.update("INSERT INTO movimento_caixa_banco (conta_bancaria_id, tipo_movimento, origem_tipo, data_movimento, valor, "
+                    + "saldo_anterior, saldo_posterior, conciliado, data_criacao, data_atualizacao) "
+                    + "VALUES (?,?,?,CURRENT_DATE,?,0,0,0,NOW(6),NOW(6))", conta, m[0], m[1], m[2]);
+        }
+
+        String faltas = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/movimentos-caixa-banco/faltas-caixa?empresaId=1")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("CAIXA_CONSULTAR"))))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+        assertThat(faltas).contains("\"valor\":12").doesNotContain("\"valor\":5", "\"valor\":7");
+    }
+
     private long conta() throws Exception {
         return criar(json("/api/v1/contas-bancarias",
                 "{\"empresaId\":1,\"tipo\":\"CAIXA_INTERNO\",\"nome\":\"Conta %d\",\"dataSaldoInicial\":\"2026-01-01\",\"saldoInicial\":1000}"
