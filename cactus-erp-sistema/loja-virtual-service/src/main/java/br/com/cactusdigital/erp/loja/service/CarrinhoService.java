@@ -53,6 +53,7 @@ public class CarrinhoService {
     private final VarianteProdutoLojaService varianteService;
     private final ClienteLojaService clienteLojaService;
     private final FreteService freteService;
+    private final CupomService cupomService;
     private final NotificacaoPedidoService notificacaoService;
     private final LojaVirtualMapper mapper;
 
@@ -180,7 +181,14 @@ public class CarrinhoService {
             pedido.setServicoFrete(opcao.servico());
             pedido.setPrazoFreteDias(opcao.prazoDias());
         }
-        pedido.setValorTotal(subtotal.add(frete));
+        BigDecimal desconto = BigDecimal.ZERO;
+        if (request.cupom() != null && !request.cupom().isBlank()) {
+            var resgate = cupomService.resgatar(carrinho.getLojaId(), request.cupom(), subtotal);
+            desconto = resgate.desconto();
+            pedido.setValorDesconto(desconto);
+            pedido.setCupomCodigo(resgate.codigo());
+        }
+        pedido.setValorTotal(subtotal.subtract(desconto).add(frete));
 
         Pedido pedidoSalvo = pedidoRepository.save(pedido);
         notificacaoService.registrar(pedidoSalvo, br.com.cactusdigital.erp.loja.entity.EventoNotificacao.PEDIDO_CRIADO);

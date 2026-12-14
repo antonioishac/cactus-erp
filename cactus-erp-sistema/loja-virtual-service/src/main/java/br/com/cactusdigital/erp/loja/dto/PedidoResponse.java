@@ -23,6 +23,8 @@ public record PedidoResponse(
         String ufEntrega,
         FormaPagamentoLoja formaPagamento,
         BigDecimal valorSubtotal,
+        BigDecimal valorDesconto,
+        String cupomCodigo,
         BigDecimal valorFrete,
         String servicoFrete,
         Integer prazoFreteDias,

@@ -21,5 +21,7 @@ public record FinalizarCompraRequest(
         @Size(max = 2) String ufEntrega,
         @NotNull FormaPagamentoLoja formaPagamento,
         /** Código do serviço de frete escolhido na cotação (opcional; sem ele o pedido fica sem frete). */
-        @Size(max = 30) String servicoFrete) {
+        @Size(max = 30) String servicoFrete,
+        /** Código de cupom de desconto (opcional). */
+        @Size(max = 30) String cupom) {
 }

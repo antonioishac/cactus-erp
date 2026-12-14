@@ -147,4 +147,12 @@ Princípios:
 - **Expiração de pedido sem pagamento** (fecha parte do E1): `PedidoExpiracaoService` cancela pedidos `AGUARDANDO_PAGAMENTO`
   mais velhos que `cactus.loja.pedido.ttl-pagamento-minutos` (default 120; cron a cada 10 min), liberando a reserva de estoque;
   cada pedido em transação própria com lock; aprovação tardia vira reembolso. Teste em `PagamentoIntegrationTest`.
+- **E8 parcial — cupons de desconto**: `cupom_loja` (V9: tipo PERCENTUAL/VALOR_FIXO, valor mínimo, validade, usos máximos),
+  CRUD de staff em `/api/v1/cupons` (`LOJA_CONSULTAR`/`LOJA_GERENCIAR`) e `cupom` opcional no `finalizar-compra`. Desconto só
+  sobre o subtotal (nunca o frete), limitado ao subtotal; cupom travado `FOR UPDATE` no resgate (5 checkouts simultâneos de
+  cupom de uso único → 1 pedido). `valor_desconto`/`cupom_codigo` no pedido. `CupomIntegrationTest` (5 casos).
+  **Bug real achado e corrigido junto**: checkouts simultâneos do MESMO e-mail disputavam a criação do `ClienteLoja`
+  (UNIQUE loja+email) e davam 409; o controller agora repete até 3 vezes. **Falta**: devolver o uso do cupom quando o pedido
+  é cancelado/expira, cupom por produto/categoria/primeira compra, frete grátis, promoções automáticas, avaliações,
+  carrinho abandonado (e-mail), busca com facetas, SEO.
 

@@ -124,6 +124,18 @@ public class CarrinhoController {
     })
     @PostMapping("/{token}/finalizar-compra")
     public ResponseEntity<PedidoResponse> finalizarCompra(@PathVariable String token, @Valid @RequestBody FinalizarCompraRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.finalizarCompra(token, request));
+        // Dois checkouts do mesmo e-mail em paralelo (duas abas, duplo clique) disputam a criação do cliente da loja
+        // (UNIQUE loja+email / deadlock de gap lock). A transação perdedora foi desfeita por inteiro; repetir vê o
+        // cliente já criado e segue normalmente.
+        for (int tentativa = 1; ; tentativa++) {
+            try {
+                return ResponseEntity.status(HttpStatus.CREATED).body(service.finalizarCompra(token, request));
+            } catch (org.springframework.dao.DataIntegrityViolationException
+                    | org.springframework.dao.ConcurrencyFailureException e) {
+                if (tentativa >= 3) {
+                    throw e;
+                }
+            }
+        }
     }
 }
