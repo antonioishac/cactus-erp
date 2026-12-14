@@ -18,15 +18,5 @@ public interface ProdutoLojaRepository extends JpaRepository<ProdutoLoja, Long> 
     @Query("SELECT DISTINCT p FROM ProdutoLoja p LEFT JOIN FETCH p.variantes WHERE p.id IN :ids")
     List<ProdutoLoja> buscarComVariantes(@Param("ids") List<Long> ids);
 
-    /** Vitrine pública: só produtos ativos da loja, com filtro opcional de categoria e de nome ({@code nomeLike} já em minúsculas com %). */
-    @Query("""
-            SELECT p FROM ProdutoLoja p
-            WHERE p.lojaId = :lojaId AND p.situacao = :situacao
-              AND (:categoriaId IS NULL OR p.categoriaLoja.id = :categoriaId)
-              AND (:nomeLike IS NULL OR LOWER(p.nome) LIKE :nomeLike)
-            """)
-    Page<ProdutoLoja> buscarParaVitrine(@Param("lojaId") Long lojaId, @Param("situacao") Situacao situacao,
-            @Param("categoriaId") Long categoriaId, @Param("nomeLike") String nomeLike, Pageable pageable);
-
     Optional<ProdutoLoja> findByIdAndLojaIdAndSituacao(Long id, Long lojaId, Situacao situacao);
 }

@@ -90,14 +90,44 @@ async function get<T>(caminho: string): Promise<T> {
   return (await resposta.json()) as T;
 }
 
+export interface Facetas {
+  precoMinimo: number | null;
+  precoMaximo: number | null;
+  atributos: { nome: string; valores: { valor: string; total: number }[] }[];
+}
+
+export interface OpcoesProdutos {
+  categoriaId?: number;
+  busca?: string;
+  pagina?: number;
+  tamanho?: number;
+  precoMinimo?: string;
+  precoMaximo?: string;
+  disponiveis?: boolean;
+  /** pares "Nome:Valor" */
+  atributos?: string[];
+  ordem?: string;
+}
+
 export const vitrine = {
   loja: () => get<Loja>(""),
   categorias: () => get<Categoria[]>("/categorias"),
-  produtos: (opcoes: { categoriaId?: number; busca?: string; pagina?: number; tamanho?: number } = {}) => {
-    const params = new URLSearchParams({ size: String(opcoes.tamanho ?? 12), page: String(opcoes.pagina ?? 0), sort: "nome,asc" });
+  produtos: (opcoes: OpcoesProdutos = {}) => {
+    const params = new URLSearchParams({ size: String(opcoes.tamanho ?? 12), page: String(opcoes.pagina ?? 0) });
     if (opcoes.categoriaId) params.set("categoriaId", String(opcoes.categoriaId));
     if (opcoes.busca) params.set("busca", opcoes.busca);
+    if (opcoes.precoMinimo) params.set("precoMinimo", opcoes.precoMinimo);
+    if (opcoes.precoMaximo) params.set("precoMaximo", opcoes.precoMaximo);
+    if (opcoes.disponiveis) params.set("disponiveis", "true");
+    for (const a of opcoes.atributos ?? []) params.append("atributo", a);
+    if (opcoes.ordem) params.set("ordem", opcoes.ordem);
     return get<Pagina<Produto>>(`/produtos?${params}`);
+  },
+  facetas: (opcoes: { categoriaId?: number; busca?: string } = {}) => {
+    const params = new URLSearchParams();
+    if (opcoes.categoriaId) params.set("categoriaId", String(opcoes.categoriaId));
+    if (opcoes.busca) params.set("busca", opcoes.busca);
+    return get<Facetas>(`/facetas?${params}`);
   },
   produto: (id: number) => get<Produto>(`/produtos/${id}`),
   avaliacoes: (id: number) => get<Pagina<Avaliacao>>(`/produtos/${id}/avaliacoes?size=10`),

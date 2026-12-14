@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.loja.service;
 
+import br.com.cactusdigital.erp.loja.dto.FacetasVitrineResponse;
+import br.com.cactusdigital.erp.loja.dto.FiltroVitrine;
 import br.com.cactusdigital.erp.common.domain.Situacao;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport;
@@ -39,6 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class VitrineService {
 
     private final LojaRepository lojaRepository;
+    private final br.com.cactusdigital.erp.loja.repository.VitrineBusca busca;
     private final CategoriaLojaRepository categoriaRepository;
     private final ProdutoLojaRepository produtoRepository;
     private final ImagemProdutoLojaRepository imagemRepository;
@@ -63,16 +66,20 @@ public class VitrineService {
     }
 
     @Transactional(readOnly = true)
-    public Page<ProdutoVitrineResponse> produtos(String subdominio, Long categoriaId, String busca, Pageable pageable) {
+    public Page<ProdutoVitrineResponse> produtos(String subdominio, FiltroVitrine filtro, Pageable pageable) {
         Loja loja = buscarLoja(subdominio);
-        String nomeLike = busca == null || busca.isBlank() ? null : "%" + busca.trim().toLowerCase(Locale.ROOT) + "%";
-        Page<ProdutoLoja> pagina = produtoRepository.buscarParaVitrine(loja.getId(), Situacao.ATIVO, categoriaId, nomeLike, pageable);
+        Page<ProdutoLoja> pagina = busca.buscar(loja.getId(), filtro, pageable);
         // Uma consulta só para as imagens da página inteira.
         Map<Long, List<Long>> imagens = imagensDe(pagina.getContent().stream().map(ProdutoLoja::getId).toList());
         var notas = notasDe(pagina.getContent().stream().map(ProdutoLoja::getId).toList());
         return PaginatedFetchSupport.comColecoesCarregadas(
                 pagina, ProdutoLoja::getId, produtoRepository::buscarComVariantes,
                 p -> paraVitrine(p, imagens.getOrDefault(p.getId(), List.of()), notas.get(p.getId())));
+    }
+
+    @Transactional(readOnly = true)
+    public FacetasVitrineResponse facetas(String subdominio, FiltroVitrine filtro) {
+        return busca.facetas(buscarLoja(subdominio).getId(), filtro);
     }
 
     @Transactional(readOnly = true)

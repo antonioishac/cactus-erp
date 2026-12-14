@@ -111,6 +111,41 @@ class VitrineIntegrationTest {
     }
 
     @Test
+    void facetasEFiltrosValemParaAMesmaVariante() throws Exception {
+        long loja = jdbc.queryForObject("SELECT id FROM loja WHERE subdominio = 'azul'", Long.class);
+        long camisas = jdbc.queryForObject("SELECT id FROM categoria_loja WHERE loja_id = ? AND nome = 'Camisas'", Long.class, loja);
+        jdbc.update("INSERT INTO atributo_categoria (categoria_loja_id, nome, tipo, data_criacao, data_atualizacao) "
+                + "VALUES (?, 'Tamanho', 'TEXTO', NOW(6), NOW(6))", camisas);
+        long tamanho = jdbc.queryForObject("SELECT MAX(id) FROM atributo_categoria", Long.class);
+        for (String[] par : new String[][] {{"CAM-P", "P"}, {"CAM-M", "M"}, {"VES-U", "M"}, {"CAM-OLD", "GG"}}) {
+            jdbc.update("INSERT INTO variante_atributo_valor (variante_produto_loja_id, atributo_categoria_id, valor, data_criacao, data_atualizacao) "
+                    + "SELECT id, ?, ?, NOW(6), NOW(6) FROM variante_produto_loja WHERE sku = ?", tamanho, par[1], par[0]);
+        }
+        String base = "/api/v1/vitrine/azul";
+
+        mvc.perform(get(base + "/facetas"))
+                .andExpect(jsonPath("$.precoMinimo", is(40.0)))
+                .andExpect(jsonPath("$.precoMaximo", is(120.0)))
+                .andExpect(jsonPath("$.atributos[0].nome", is("Tamanho")))
+                .andExpect(jsonPath("$.atributos[0].valores", hasSize(2)))
+                .andExpect(jsonPath("$.atributos[0].valores[0].valor", is("M")))
+                .andExpect(jsonPath("$.atributos[0].valores[0].total", is(2)));
+
+        mvc.perform(get(base + "/produtos?atributo=Tamanho:M&ordem=MAIOR_PRECO"))
+                .andExpect(jsonPath("$.totalRegistros", is(2)))
+                .andExpect(jsonPath("$.conteudo[0].nome", is("Vestido Longo")));
+        mvc.perform(get(base + "/produtos?ordem=MENOR_PRECO"))
+                .andExpect(jsonPath("$.conteudo[0].nome", is("Camiseta Básica")));
+        // M existe e há estoque na camiseta, mas não na mesma variante
+        mvc.perform(get(base + "/produtos?atributo=Tamanho:M&disponiveis=true"))
+                .andExpect(jsonPath("$.totalRegistros", is(0)));
+        mvc.perform(get(base + "/produtos?atributo=Tamanho:P&precoMaximo=45"))
+                .andExpect(jsonPath("$.totalRegistros", is(1)));
+        mvc.perform(get(base + "/produtos?precoMinimo=100"))
+                .andExpect(jsonPath("$.totalRegistros", is(1)));
+    }
+
+    @Test
     void lojaAtivaEPublicaSemToken() throws Exception {
         mvc.perform(get("/api/v1/vitrine/azul"))
                 .andExpect(status().isOk())

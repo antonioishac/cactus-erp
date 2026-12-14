@@ -193,3 +193,10 @@ Princípios:
 `POST /api/v1/lojas/{id}/erp/vincular-em-lote` (plataforma): liga as variantes ativas soltas ao produto ativo do ERP
 pelo GTIN e, sem resultado, pelo SKU = código interno. Não vincula em caso de ambiguidade ou produto já usado na loja;
 devolve o motivo por SKU. Botão no modal de integração da loja (tela não vista em navegador).
+
+## E8 — busca com filtros na vitrine (2026-12-14)
+
+`GET /vitrine/{sub}/produtos` aceita `precoMinimo`, `precoMaximo`, `disponiveis`, `atributo=Nome:Valor` (repetível) e
+`ordem` (NOME, MENOR_PRECO, MAIOR_PRECO); preço, estoque e atributos valem para a mesma variante. `/facetas` devolve
+atributos com contagem de produtos e a faixa de preço da categoria/busca. Na loja, formulário GET que funciona sem
+JavaScript. O `sort` do Spring deixou de ser usado nessa rota.
