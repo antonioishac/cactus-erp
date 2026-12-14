@@ -105,7 +105,7 @@ public class PagamentoService {
             return;
         }
         pagamento.setSituacao(SituacaoPagamento.APROVADO);
-        Pedido pedido = pedidoRepository.findById(pagamento.getPedidoId()).orElseThrow();
+        Pedido pedido = pedidoRepository.buscarParaAtualizar(pagamento.getPedidoId()).orElseThrow();
         if (pedido.getSituacao() == SituacaoPedido.AGUARDANDO_PAGAMENTO) {
             pedidoService.confirmarPagamento(pedido.getId());
         } else {

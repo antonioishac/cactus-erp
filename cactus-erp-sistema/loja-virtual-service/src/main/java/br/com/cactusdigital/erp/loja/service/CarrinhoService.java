@@ -53,6 +53,7 @@ public class CarrinhoService {
     private final VarianteProdutoLojaService varianteService;
     private final ClienteLojaService clienteLojaService;
     private final FreteService freteService;
+    private final NotificacaoPedidoService notificacaoService;
     private final LojaVirtualMapper mapper;
 
     @Transactional
@@ -182,6 +183,7 @@ public class CarrinhoService {
         pedido.setValorTotal(subtotal.add(frete));
 
         Pedido pedidoSalvo = pedidoRepository.save(pedido);
+        notificacaoService.registrar(pedidoSalvo, br.com.cactusdigital.erp.loja.entity.EventoNotificacao.PEDIDO_CRIADO);
         carrinho.setSituacao(SituacaoCarrinho.FINALIZADO);
         return mapper.toResponse(pedidoSalvo);
     }

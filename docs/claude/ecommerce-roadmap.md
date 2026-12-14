@@ -132,4 +132,11 @@ Princípios:
   cobra o total com frete). Peso assumido 0,300 kg por unidade sem `pesoKg`. `FreteIntegrationTest` (7 casos).
   **Falta**: Melhor Envio real (token/sandbox), etiqueta e rastreio, dimensões da variante, regras próprias
   (frete grátis acima de X, tabela por região), seleção de provedor por loja.
+- **E3 parcial — notificações por e-mail (outbox)**: `notificacao_loja` (V8, única por pedido+evento), gravada na mesma
+  transação do marco do pedido (criado, pago, enviado, entregue, cancelado); `NotificacaoPedidoService.despachar` envia em
+  lote via porta `EnviadorEmail` (hoje `LogEnviadorEmail`, só log), com até 5 tentativas e depois `FALHA`; agendado a
+  cada 30 s. `NotificacaoIntegrationTest` (3 casos). Junto: transições do pedido (`pagar/separar/enviar/entregar/cancelar`)
+  e o webhook agora travam o pedido (`FOR UPDATE`); o teste pagar×cancelar em paralelo (3 rodadas) passa, mas NÃO foi
+  provado contra o código sem lock (corrida probabilística). **Falta**: SMTP/SES real, templates por loja, WhatsApp,
+  aviso de PIX expirando e de carrinho abandonado, e-mail ao lojista, descadastro.
 

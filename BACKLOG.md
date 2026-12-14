@@ -1145,3 +1145,8 @@ outros itens deste backlog.
 
 - [ ] **E2 (e-commerce) — falta Melhor Envio real, etiqueta/rastreio, dimensões e regras de frete (2026-12-13).** Cotação e
       cobrança de frete com provedor simulado já funcionam e estão testadas (ver `docs/claude/ecommerce-roadmap.md`, seção 6).
+
+- [ ] **E3 (e-commerce) — falta enviador de e-mail real (SMTP/SES), templates por loja e WhatsApp (2026-12-13).** Outbox e
+      despachante prontos e testados com enviador simulado (ver `docs/claude/ecommerce-roadmap.md`, seção 6). Ruído conhecido
+      de teste: o despachante agendado de contextos Spring em cache loga `Unexpected error occurred in scheduled task` quando o
+      MySQL do Testcontainers já foi derrubado — não afeta os resultados.

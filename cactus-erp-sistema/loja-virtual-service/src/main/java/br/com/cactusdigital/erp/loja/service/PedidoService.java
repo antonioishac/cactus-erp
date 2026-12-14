@@ -30,6 +30,7 @@ public class PedidoService {
 
     private final PedidoRepository repository;
     private final VarianteProdutoLojaService varianteService;
+    private final NotificacaoPedidoService notificacaoService;
     private final LojaVirtualMapper mapper;
 
     @Transactional(readOnly = true)
@@ -55,7 +56,7 @@ public class PedidoService {
      */
     @Transactional
     public PedidoResponse confirmarPagamento(Long id) {
-        Pedido pedido = buscarEntidade(id);
+        Pedido pedido = buscarEntidadeParaAtualizar(id);
         exigirSituacao(pedido, SituacaoPedido.AGUARDANDO_PAGAMENTO);
 
         for (ItemPedido item : pedido.getItens()) {
@@ -63,13 +64,14 @@ public class PedidoService {
         }
 
         pedido.setSituacao(SituacaoPedido.PAGO);
+        notificacaoService.registrar(pedido, br.com.cactusdigital.erp.loja.entity.EventoNotificacao.PEDIDO_PAGO);
         pedido.setDataPagamento(Instant.now());
         return mapper.toResponse(pedido);
     }
 
     @Transactional
     public PedidoResponse marcarEmSeparacao(Long id) {
-        Pedido pedido = buscarEntidade(id);
+        Pedido pedido = buscarEntidadeParaAtualizar(id);
         exigirSituacao(pedido, SituacaoPedido.PAGO);
         pedido.setSituacao(SituacaoPedido.EM_SEPARACAO);
         return mapper.toResponse(pedido);
@@ -77,17 +79,19 @@ public class PedidoService {
 
     @Transactional
     public PedidoResponse marcarEnviado(Long id) {
-        Pedido pedido = buscarEntidade(id);
+        Pedido pedido = buscarEntidadeParaAtualizar(id);
         exigirSituacao(pedido, SituacaoPedido.EM_SEPARACAO);
         pedido.setSituacao(SituacaoPedido.ENVIADO);
+        notificacaoService.registrar(pedido, br.com.cactusdigital.erp.loja.entity.EventoNotificacao.PEDIDO_ENVIADO);
         return mapper.toResponse(pedido);
     }
 
     @Transactional
     public PedidoResponse marcarEntregue(Long id) {
-        Pedido pedido = buscarEntidade(id);
+        Pedido pedido = buscarEntidadeParaAtualizar(id);
         exigirSituacao(pedido, SituacaoPedido.ENVIADO);
         pedido.setSituacao(SituacaoPedido.ENTREGUE);
+        notificacaoService.registrar(pedido, br.com.cactusdigital.erp.loja.entity.EventoNotificacao.PEDIDO_ENTREGUE);
         return mapper.toResponse(pedido);
     }
 
@@ -102,7 +106,7 @@ public class PedidoService {
      */
     @Transactional
     public PedidoResponse cancelar(Long id, CancelarPedidoRequest request) {
-        Pedido pedido = buscarEntidade(id);
+        Pedido pedido = buscarEntidadeParaAtualizar(id);
         SituacaoPedido situacaoAnterior = pedido.getSituacao();
         if (situacaoAnterior == SituacaoPedido.ENVIADO || situacaoAnterior == SituacaoPedido.ENTREGUE
                 || situacaoAnterior == SituacaoPedido.CANCELADO) {
@@ -119,6 +123,7 @@ public class PedidoService {
 
         pedido.setSituacao(SituacaoPedido.CANCELADO);
         pedido.setMotivoCancelamento(request.motivo());
+        notificacaoService.registrar(pedido, br.com.cactusdigital.erp.loja.entity.EventoNotificacao.PEDIDO_CANCELADO);
         return mapper.toResponse(pedido);
     }
 
@@ -126,6 +131,10 @@ public class PedidoService {
         if (pedido.getSituacao() != esperada) {
             throw new ConflictException(LojaVirtualErrorCode.PEDIDO_SITUACAO_INVALIDA);
         }
+    }
+
+    Pedido buscarEntidadeParaAtualizar(Long id) {
+        return repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Pedido", id));
     }
 
     Pedido buscarEntidade(Long id) {

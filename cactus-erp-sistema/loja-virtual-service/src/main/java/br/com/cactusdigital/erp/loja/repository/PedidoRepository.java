@@ -16,6 +16,11 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     java.util.Optional<Pedido> findByCarrinhoId(Long carrinhoId);
 
+    /** {@code FOR UPDATE}: transições de situação (pagar/cancelar/enviar) do mesmo pedido são serializadas. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Pedido p WHERE p.id = :id")
+    java.util.Optional<Pedido> buscarParaAtualizar(@Param("id") Long id);
+
     /** {@code LEFT JOIN FETCH} pra evitar N+1 na coleção {@code itens} — ver {@code PaginatedFetchSupport}. */
     @Query("SELECT DISTINCT p FROM Pedido p LEFT JOIN FETCH p.itens WHERE p.id IN :ids")
     List<Pedido> buscarComItens(@Param("ids") List<Long> ids);
