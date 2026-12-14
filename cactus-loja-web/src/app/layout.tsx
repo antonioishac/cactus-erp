@@ -3,17 +3,24 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { COOKIE_AVISO, lerCookie } from "@/lib/carrinho";
 import { vitrine } from "@/lib/api";
+import { origem } from "@/lib/loja-do-host";
 import "./globals.css";
 
 // Preço e estoque vêm da API a cada requisição: nada é pré-renderizado (o build não depende da API no ar).
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
+  const metadataBase = new URL(await origem());
   try {
-    const loja = await vitrine.loja();
-    return { title: loja.nome, description: `Loja online ${loja.nome}` };
+    const { nome } = await vitrine.loja();
+    return {
+      metadataBase,
+      title: { default: nome, template: `%s — ${nome}` },
+      description: `Loja online ${nome}`,
+      openGraph: { siteName: nome, locale: "pt_BR", type: "website" },
+    };
   } catch {
-    return { title: "Loja" };
+    return { metadataBase, title: "Loja" };
   }
 }
 

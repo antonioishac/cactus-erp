@@ -1,7 +1,8 @@
 // Cliente da API pública da vitrine (loja-virtual-service). Roda só no servidor (Server Components).
 
+import { subdominio } from "@/lib/loja-do-host";
+
 const API = process.env.LOJA_API_URL ?? "http://localhost:8092";
-export const SUBDOMINIO = process.env.LOJA_SUBDOMINIO ?? "demo";
 
 export interface Loja {
   id: number;
@@ -69,7 +70,7 @@ export class ApiError extends Error {
 }
 
 async function get<T>(caminho: string): Promise<T> {
-  const resposta = await fetch(`${API}/api/v1/vitrine/${SUBDOMINIO}${caminho}`, { next: { revalidate: 30 } });
+  const resposta = await fetch(`${API}/api/v1/vitrine/${await subdominio()}${caminho}`, { next: { revalidate: 30 } });
   if (!resposta.ok) {
     throw new ApiError(resposta.status, `Vitrine respondeu ${resposta.status} em ${caminho}`);
   }
@@ -79,8 +80,8 @@ async function get<T>(caminho: string): Promise<T> {
 export const vitrine = {
   loja: () => get<Loja>(""),
   categorias: () => get<Categoria[]>("/categorias"),
-  produtos: (opcoes: { categoriaId?: number; busca?: string; pagina?: number } = {}) => {
-    const params = new URLSearchParams({ size: "12", page: String(opcoes.pagina ?? 0), sort: "nome,asc" });
+  produtos: (opcoes: { categoriaId?: number; busca?: string; pagina?: number; tamanho?: number } = {}) => {
+    const params = new URLSearchParams({ size: String(opcoes.tamanho ?? 12), page: String(opcoes.pagina ?? 0), sort: "nome,asc" });
     if (opcoes.categoriaId) params.set("categoriaId", String(opcoes.categoriaId));
     if (opcoes.busca) params.set("busca", opcoes.busca);
     return get<Pagina<Produto>>(`/produtos?${params}`);

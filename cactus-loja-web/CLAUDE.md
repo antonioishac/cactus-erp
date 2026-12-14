@@ -31,5 +31,6 @@ npm install && npm run typecheck && npm run dev   # http://localhost:3000
 
 ## Próximos passos
 1. Imagens de produto (o catálogo ainda não tem).
-2. Multi-loja por domínio/subdomínio (hoje fixo por `LOJA_SUBDOMINIO`), tema white label, SEO.
+2. Tema white label por loja. Domínio próprio de cada lojista (hoje só subdomínio de `LOJA_DOMINIO_BASE`).
+   Já feito: multi-loja por host (`src/lib/loja-do-host.ts`), metadados por produto, `sitemap.xml`, `robots.txt`.
 3. Para vender de verdade: gateway (Mercado Pago, adaptador pronto e desligado), frete (Melhor Envio, idem) e SMTP.

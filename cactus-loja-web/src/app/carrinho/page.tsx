@@ -3,6 +3,8 @@ import { alterarItem, salvarContato } from "@/lib/acoes";
 import { moeda } from "@/lib/api";
 import { carrinhoAtual } from "@/lib/carrinho";
 
+export const metadata = { title: "Carrinho", robots: { index: false } };
+
 export default async function CarrinhoPage() {
   const carrinho = await carrinhoAtual();
 

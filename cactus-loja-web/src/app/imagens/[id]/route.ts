@@ -1,4 +1,4 @@
-import { SUBDOMINIO } from "@/lib/api";
+import { subdominio } from "@/lib/loja-do-host";
 
 const API = process.env.LOJA_API_URL ?? "http://localhost:8092";
 
@@ -7,7 +7,7 @@ export async function GET(_requisicao: Request, { params }: { params: Promise<{ 
   const { id } = await params;
   if (!/^\d+$/.test(id)) return new Response(null, { status: 404 });
 
-  const resposta = await fetch(`${API}/api/v1/vitrine/${SUBDOMINIO}/imagens/${id}`, { cache: "no-store" });
+  const resposta = await fetch(`${API}/api/v1/vitrine/${await subdominio()}/imagens/${id}`, { cache: "no-store" });
   if (!resposta.ok) return new Response(null, { status: resposta.status === 404 ? 404 : 502 });
 
   return new Response(resposta.body, {

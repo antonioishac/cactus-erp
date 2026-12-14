@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { adicionar } from "@/lib/acoes";
@@ -5,6 +6,24 @@ import { ApiError, moeda, vitrine } from "@/lib/api";
 
 interface Props {
   params: Promise<{ id: string }>;
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const produtoId = Number((await params).id);
+  if (!Number.isInteger(produtoId)) return {};
+  try {
+    const produto = await vitrine.produto(produtoId);
+    const description = produto.descricao?.slice(0, 160) ?? `${produto.nome} — ${produto.categoriaNome}`;
+    const images = produto.imagens.length > 0 ? [`/imagens/${produto.imagens[0]}`] : undefined;
+    return {
+      title: produto.nome,
+      description,
+      alternates: { canonical: `/produtos/${produto.id}` },
+      openGraph: { title: produto.nome, description, images },
+    };
+  } catch {
+    return {};
+  }
 }
 
 export default async function ProdutoPage({ params }: Props) {

@@ -7,6 +7,8 @@ interface Props {
   searchParams: Promise<{ cep?: string }>;
 }
 
+export const metadata = { title: "Finalizar compra", robots: { index: false } };
+
 export default async function CheckoutPage({ searchParams }: Props) {
   const carrinho = await carrinhoAtual();
   if (!carrinho || carrinho.itens.length === 0) redirect("/carrinho");

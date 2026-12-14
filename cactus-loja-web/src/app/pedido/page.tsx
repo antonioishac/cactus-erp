@@ -11,6 +11,8 @@ const SITUACAO: Record<string, string> = {
   CANCELADO: "Cancelado",
 };
 
+export const metadata = { title: "Meu pedido", robots: { index: false } };
+
 export default async function PedidoPage() {
   const token = await lerCookie(COOKIE_PEDIDO);
   let pedido: Acompanhamento | null = null;
