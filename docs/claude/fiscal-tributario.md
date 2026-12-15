@@ -302,3 +302,11 @@ fiscal-service `V11__nfe_cancelamento_inutilizacao.sql` (+ índice `empresa_id, 
 - fiscal-service 25/25; frontend `tsc`/`oxlint`/13 testes.
 - **Não validado**: nenhum evento foi enviado à SEFAZ (mesmo bloqueio de certificado A1 de homologação). Casos 573 e 155, e a trava de nova NF-e para venda com nota cancelada: ver BACKLOG.
 
+
+## Carta de Correção da NF-e (CC-e) — 2026-12-15
+
+- `POST /api/v1/notas-fiscais/{id}/cartas-correcao` (texto 15–1000 caracteres, `FISCAL_GERENCIAR`), `GET` da lista e `GET /{cartaId}/xml`. Tabela `carta_correcao_nfe` (V14), `CartaCorrecaoNfeService`, evento 110110 via `EventosNfe.corrigir` (`corrigeNota` da wmixvideo).
+- Só NF-e `AUTORIZADA`. `nSeqEvento` = cartas homologadas + 1 (rejeitada repete o número); máximo 20 (422 `CARTA_CORRECAO_LIMITE`). Homologada = cStat 135. Toda tentativa processada fica registrada; falha de rede (502) não grava.
+- A CC-e não altera a nota. O ERP não confere o que pode ser corrigido (valor, destinatário, data, quantidade não podem): quem decide é a SEFAZ.
+- Falta: tela no ERP web e anexar o evento ao DANF-E (que ainda não é gerado em PDF).
+- Nunca rodou contra a SEFAZ real (mesmo bloqueio de certificado de toda a emissão).

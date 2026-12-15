@@ -2,6 +2,7 @@ package br.com.cactusdigital.erp.fiscal.mapper;
 
 import br.com.cactusdigital.erp.fiscal.dto.CteCabecalhoResponse;
 import br.com.cactusdigital.erp.fiscal.dto.CteComponenteResponse;
+import br.com.cactusdigital.erp.fiscal.dto.CartaCorrecaoResponse;
 import br.com.cactusdigital.erp.fiscal.dto.InutilizacaoNumeracaoNfeResponse;
 import br.com.cactusdigital.erp.fiscal.dto.ListaServicoMunicipalRequest;
 import br.com.cactusdigital.erp.fiscal.dto.ListaServicoMunicipalResponse;
@@ -15,6 +16,7 @@ import br.com.cactusdigital.erp.fiscal.dto.SagaExecucaoPassoResponse;
 import br.com.cactusdigital.erp.fiscal.dto.SagaExecucaoResponse;
 import br.com.cactusdigital.erp.fiscal.entity.CteCabecalho;
 import br.com.cactusdigital.erp.fiscal.entity.CteComponente;
+import br.com.cactusdigital.erp.fiscal.entity.CartaCorrecaoNfe;
 import br.com.cactusdigital.erp.fiscal.entity.InutilizacaoNumeracaoNfe;
 import br.com.cactusdigital.erp.fiscal.entity.ListaServicoMunicipal;
 import br.com.cactusdigital.erp.fiscal.entity.NotaFiscalConsumidor;
@@ -35,6 +37,8 @@ public interface FiscalMapper {
     NotaFiscalEletronicaResponse toResponse(NotaFiscalEletronica notaFiscal);
 
     InutilizacaoNumeracaoNfeResponse toResponse(InutilizacaoNumeracaoNfe inutilizacao);
+
+    CartaCorrecaoResponse toResponse(CartaCorrecaoNfe carta);
 
     NotaFiscalEletronicaItemResponse toResponse(NotaFiscalEletronicaItem item);
 

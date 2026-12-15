@@ -28,7 +28,7 @@ exceto a obrigação legal marcada com 🔴.
 5. Loja Virtual: próximas sub-fases da Fase 13 e roadmap E0–E10 (`docs/claude/ecommerce-roadmap.md`).
 6. Mobile: M2/M3 restantes e push de alerta com o sistema fechado (precisa do agregador `mobile-bff-service` + VAPID).
 7. Contabilização automática (motor de regras por evento de negócio).
-8. NF-e: próximas fatias da emissão direta (cancelamento, CC-e, inutilização etc.).
+8. NF-e: próximas fatias da emissão direta — carta de correção feita (2026-12-15, API; falta tela no ERP web); faltam DANF-E em PDF, interestadual/DIFAL, CST com ST/redução de base, CSOSN com crédito.
 9. Fase 17 Relatórios: rollout para os demais serviços.
 10. Telas ainda não vistas em navegador; troca e NF-e de devolução da loja.
 
@@ -785,7 +785,7 @@ outros itens deste backlog.
       **Feito em 2026-12-12**: `tPag` vem de `forma_pagamento.codigo_pagamento_nfce` (99 quando ausente/desconhecido). NFC-e da Loja Virtual ainda sem `pag001`.
       vai um `detPag` único com `tPag=99` no valor da nota.
 - [ ] **NF-e: próximas fatias da emissão direta** (2026-10-31; cancelamento e
-      inutilização feitos em 2026-11-01) — carta de correção, DANF-E em PDF,
+      inutilização feitos em 2026-11-01; carta de correção feita em 2026-12-15: `POST/GET /api/v1/notas-fiscais/{id}/cartas-correcao`, V14, só API) — DANF-E em PDF,
       operação interestadual (CFOP 6xxx/DIFAL), CST com ST/redução de base e CSOSN
       com crédito; depois NFC-e, CT-e e MDF-e pela mesma biblioteca.
 - [x] **NF-e cancelada trava a venda** (2026-11-01) — `uk_nota_fiscal_venda`

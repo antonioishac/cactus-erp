@@ -20,6 +20,10 @@ public interface EventosNfe {
     RetornoEventoSefaz cancelar(NotaFiscalEletronica nota, EmpresaFiscalDTO emitente, EmpresaConfiguracaoFiscalDTO configuracao,
                                 String justificativa);
 
+    /** Evento 110110 (carta de correção). {@code sequencia} é o nSeqEvento (1 a 20). */
+    RetornoEventoSefaz corrigir(NotaFiscalEletronica nota, EmpresaFiscalDTO emitente, EmpresaConfiguracaoFiscalDTO configuracao,
+                                String texto, int sequencia);
+
     /**
      * Consulta a situação da NF-e pela chave de acesso. {@code homologado=true} quando a SEFAZ já tem o cancelamento
      * registrado (protocolo/data do evento no retorno); {@code false} caso contrário (código/motivo da consulta).

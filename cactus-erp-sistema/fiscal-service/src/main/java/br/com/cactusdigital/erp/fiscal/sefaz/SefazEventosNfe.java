@@ -41,6 +41,7 @@ class SefazEventosNfe implements EventosNfe {
     private static final int LOTE_EVENTO_PROCESSADO = 128;
     /** 135 = evento registrado e vinculado; 155 = cancelamento homologado fora de prazo. */
     private static final Set<Integer> CANCELAMENTO_HOMOLOGADO = Set.of(135, 155);
+    private static final int EVENTO_REGISTRADO_E_VINCULADO = 135;
     private static final String TIPO_EVENTO_CANCELAMENTO = "110111";
     private static final String INUTILIZACAO_HOMOLOGADA = "102";
 
@@ -70,6 +71,24 @@ class SefazEventosNfe implements EventosNfe {
         return new RetornoEventoSefaz(homologado, String.valueOf(evento.getCodigoStatus()), evento.getMotivo(),
                 evento.getNumeroProtocolo(), instante(evento.getDataHoraRegistro()),
                 homologado ? dados.getProtocolo().toString() : null);
+    }
+
+    @Override
+    public RetornoEventoSefaz corrigir(NotaFiscalEletronica nota, EmpresaFiscalDTO emitente, EmpresaConfiguracaoFiscalDTO configuracao,
+                                       String texto, int sequencia) {
+        NFeConfig config = configFactory.criar(nota.getAmbiente(), emitente, configuracao);
+        NFEnviaEventoRetorno lote = executar(config, nota.getChaveAcesso(), facade -> facade.corrigeNota(nota.getChaveAcesso(), texto, sequencia));
+        if (lote.getCodigoStatusReposta() == null || lote.getCodigoStatusReposta() != LOTE_EVENTO_PROCESSADO) {
+            return new RetornoEventoSefaz(false, String.valueOf(lote.getCodigoStatusReposta()), lote.getMotivo(), null, null, lote.toString());
+        }
+        List<NFEventoRetorno> eventos = lote.getEventoRetorno();
+        NFInfoEventoRetorno evento = eventos == null || eventos.isEmpty() ? null : eventos.get(0).getInfoEventoRetorno();
+        if (evento == null) {
+            return new RetornoEventoSefaz(false, String.valueOf(lote.getCodigoStatusReposta()), "Lote processado sem retorno do evento", null, null, lote.toString());
+        }
+        boolean homologado = evento.getCodigoStatus() != null && evento.getCodigoStatus() == EVENTO_REGISTRADO_E_VINCULADO;
+        return new RetornoEventoSefaz(homologado, String.valueOf(evento.getCodigoStatus()), evento.getMotivo(),
+                evento.getNumeroProtocolo(), instante(evento.getDataHoraRegistro()), lote.toString());
     }
 
     @Override
