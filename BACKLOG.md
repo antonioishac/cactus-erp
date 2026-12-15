@@ -1,15 +1,46 @@
 # Backlog — Cactus ERP
 
-Lista de itens pendentes, não bloqueantes, levantados durante o desenvolvimento.
-Nenhum item aqui impede o uso normal do sistema — são melhorias, débitos técnicos
-pequenos ou lembretes operacionais. Detalhamento completo de cada achado (quando
-existe) está registrado no `CLAUDE.md` correspondente; este arquivo é só o índice
-acionável, pra não precisar vasculhar o histórico de entregas pra saber "o que
-falta fazer".
+Índice acionável do que falta. **Este painel (topo) é o que se mantém atualizado**:
+ao terminar um item, tire-o daqui (o rastro detalhado fica no histórico abaixo);
+ao achar um item novo, entre aqui primeiro e só depois detalhe embaixo.
+Última reorganização: 2026-12-15. Nada aqui impede o uso normal do sistema,
+exceto a obrigação legal marcada com 🔴.
 
-Convenção: `[ ]` aberto, `[x]` feito (mantido riscado por um tempo pra rastro,
-removido quando não agregar mais valor manter). Datas são de quando o item foi
-identificado, não de quando foi resolvido.
+## Painel
+
+### 🔴 Obrigação legal (depende de certificado/NT, não de código só)
+- Reforma Tributária IBS/CBS na NF-e/NFC-e: fase 1 feita; faltam NFC-e (Loja e PDV), CST com grupos
+  próprios (diferimento, suspensão, monofásica, crédito presumido…), Imposto Seletivo, alíquotas 2027+,
+  Simples/MEI (NT ainda não publicada), SPED com IBS/CBS, atualização do catálogo cClassTrib.
+  → seção "Reforma Tributária — IBS/CBS" no histórico.
+
+### ⏸ Bloqueado por terceiros (parado de propósito)
+- Credenciais: Mercado Pago real, Melhor Envio real, SMTP/SES (e-mail transacional, onboarding por e-mail, E1/E2/E3).
+- Fiscal: certificado A1 + homologação SEFAZ (NF-e, CT-e, MDF-e, NFC-e reais), decisão do contador NFC-e × NF-e na venda online, layout `CTe.INI`.
+- TEF (provedor de cartão) e testes em terminal de quiosque real (A1).
+- Servidor Linux real com domínio público (certificado automático) + agendar o backup (`deploy/agendar-backup.sh`).
+
+### ▶ Pode ser feito agora (ordem sugerida)
+1. Conferir o resultado do `mvn verify` completo e o primeiro run do CI no GitHub (`.github/workflows/ci.yml` nunca rodou lá).
+2. Marca nova: conferir no navegador o layout interno (sidebar, dashboard, modo escuro, `/m` mobile) e o PDV com as imagens novas.
+3. E6 restante: pedido online virar Venda no ERP (fiscal, contábil, CRM); vínculo em massa por GTIN/SKU.
+4. E9: cobrança recorrente do plano da loja.
+5. Loja Virtual: próximas sub-fases da Fase 13 e roadmap E0–E10 (`docs/claude/ecommerce-roadmap.md`).
+6. Mobile: M2/M3 restantes e push de alerta com o sistema fechado (precisa do agregador `mobile-bff-service` + VAPID).
+7. Contabilização automática (motor de regras por evento de negócio).
+8. NF-e: próximas fatias da emissão direta (cancelamento, CC-e, inutilização etc.).
+9. Fase 17 Relatórios: rollout para os demais serviços.
+10. Telas ainda não vistas em navegador; troca e NF-e de devolução da loja.
+
+### 🛠 Operacional
+- Processos Java em background não sobrevivem a reinício de sessão (usar scripts/`deploy`).
+- Alterações no schema do PDV só por script SQL rodado pelo usuário.
+
+---
+
+# Histórico detalhado (referência; não é a lista de pendências)
+
+Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identificado.
 
 ## 🔴 CRÍTICO — Reforma Tributária (IBS/CBS/Imposto Seletivo)
 

@@ -232,38 +232,31 @@ validação: ver `CLAUDE.md` raiz, seção "ESTADO ATUAL DO REPOSITÓRIO", entra
 "CORS habilitado pra cactus-erp-web (2026-08-31)"** — não duplicado aqui, o
 backend é dono do próprio estado.
 
-### Ativos visuais (logo/favicon)
+### Ativos visuais (logo/favicon) — marca nova (2026-12-15)
 
-Estado final desta entrega, depois de ~12 rodadas de ajuste (histórico completo,
-passada a passada, no `CLAUDE.md` raiz — não repetido aqui, só o resultado):
+O logo antigo (foto `cactus-logo.jpg`, `CactusMark.tsx`, favicon desenhado à mão)
+foi **substituído** pelo pacote oficial "Cactus Digital" (símbolo de setas em
+ciclo + wordmark "cactus DIGITAL"). Histórico das ~12 passadas anteriores
+continua no `CLAUDE.md` raiz.
 
-- **`AppSider.tsx` (ícone da sidebar do dashboard)**: `CactusMark.tsx`
-  (`src/shared/ui/CactusMark.tsx`) — usa a **foto real** (`cactus-logo.jpg`),
-  recortada **ao vivo via CSS** (`background-image`/`background-size`/
-  `background-position` calculados a partir do tamanho de exibição, não um
-  arquivo pré-recortado — recorte pré-processado em arquivo, tentado 2x antes
-  disso, sempre ficava com borda áspera ao ampliar). `border-radius: 50%`
-  recorta em círculo, `boxShadow` desenha um contorno branco fino. Coordenadas
-  do recorte (`left:71, top:11, width:156, height:156` de uma fonte 274×278px)
-  medidas numa passada só direto na imagem original — a raiz do problema nas
-  tentativas anteriores era medir em cima de recorte-sobre-recorte.
-- **`LoginPage.tsx`/`LoginPageController` (painel de marca da tela de login)**:
-  sem ícone nenhum — só tipografia (título "Cactus ERP" em duas cores + um
-  traço decorativo verde). O usuário pediu explicitamente pra tirar o "C"
-  genérico que existia ali antes.
-- **`public/favicon.svg` (aba do navegador)**: **ainda é a marca desenhada à
-  mão** (círculo + 3 "braços" brancos arredondados, abstração geométrica, não
-  a foto) — versão de uma passada anterior à mudança pra foto real na sidebar.
-  **Inconsistência conhecida, registrada, não corrigida**: o usuário só pediu
-  a mudança pra foto real no ícone da sidebar ("logo da página da home"), não
-  mencionou o favicon — fica como pendência de consistência visual pra próxima
-  vez que a tela de login for revisitada (aplicar a mesma técnica CSS do
-  `CactusMark` lá, ou gerar um PNG a partir dela via `sharp` como já foi feito
-  antes).
-- `public/cactus-logo.jpg`/`cactus-erp-sistema/seguranca-service/.../branding/
-  cactus-logo.jpg`: a foto original, usada inteira (com o texto) só onde há
-  espaço de sobra pra ficar legível — painel de formulário das duas telas de
-  login.
+- **Paleta** (`src/app/theme/antdTheme.ts`, constantes exportadas):
+  `CACTUS_FOREST #0E3B2B`, `CACTUS_DARK #0B2219` (fundo escuro da marca),
+  `CACTUS_GREEN #1A8754` (primária), `CACTUS_GREEN_VIVO #2FA36B` (primária no
+  modo escuro), `CACTUS_GREEN_CLARO #74C68A` (detalhes/links no escuro),
+  `CACTUS_PAPEL #F5F7F2` (fundo claro). Não usar cores soltas: importar daqui.
+- **`src/shared/ui/Logo.tsx`**: `variante` (`horizontal`|`simbolo`) e `fundo`
+  (`escuro` usa o SVG negativo, `claro` o positivo). Usado na sidebar
+  (`AppSider`, recolhida = símbolo) e na `LoginPage`.
+- **`public/`**: `logo-{horizontal,simbolo}-{positivo,negativo}.svg`,
+  `favicon.svg`, `favicon-16/32/48.png`, `apple-touch-icon.png`,
+  `icon-192/512.png` (PWA). PNGs gerados a partir dos SVG oficiais (render
+  headless; o SVG precisa ser carregado de um arquivo local, não de
+  `set_content`).
+- **Login do servidor** (`seguranca-service/.../LoginPageController`): HTML
+  server-side com os mesmos logos embutidos em base64 a partir de
+  `resources/branding/*.svg`.
+- **PDV**: `cactus-pdv/src/main/resources/fxml/images/cactus_topo.png` e
+  `cactus.png` (gerados do logo novo).
 
 ### Como rodar localmente
 
