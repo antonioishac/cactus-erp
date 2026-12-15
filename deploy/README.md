@@ -32,6 +32,12 @@ As migrations rodam sozinhas na subida de cada serviço.
 `./backup.sh <pasta>` copia os bancos, os documentos do GED e as imagens da loja. Agende no cron e guarde fora do
 servidor, junto com `deploy/.env` e `deploy/segredos/`.
 
+Para voltar a uma cópia (substitui os dados atuais e pede confirmação):
+```bash
+./restaurar.sh /backups/cactus 20261215-001312
+```
+Em servidor novo, traga antes o `deploy/.env` e o `deploy/segredos/` originais. As filas do RabbitMQ não entram na cópia.
+
 ## O que ainda depende de contratação ou decisão
 - Pagamento online, frete e e-mail: a loja sobe com os provedores **simulados** (nenhum dinheiro é cobrado e nenhum
   e-mail sai).

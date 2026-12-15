@@ -1227,4 +1227,4 @@ outros itens deste backlog.
 
 ## Instalação em servidor (2026-12-15)
 - [x] `deploy/`: Docker Compose com os 14 serviços, MySQL, RabbitMQ, vitrine e proxy HTTPS, gerador de senhas/chave, backup e guia. Validado do zero nesta máquina (login por HTTPS, sem erro no navegador, backup gerado).
-- [ ] Instalação: testar num servidor Linux real com domínio público (certificado automático) e **restaurar** um backup (só a geração foi testada). A primeira subida leva uns 4 minutos (migrations em paralelo).
+- [ ] Instalação: testar num servidor Linux real com domínio público (certificado automático) e agendar o backup. A restauração (`restaurar.sh`) foi testada localmente (dados alterados depois da cópia voltam ao que eram). A primeira subida leva uns 4 minutos (migrations em paralelo).
