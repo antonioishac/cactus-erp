@@ -11,6 +11,8 @@ export interface AlertaItem {
   titulo: string
   detalhe?: string
   valor: string
+  /** Só quando `chave` é a posição na lista: o que distingue o item de um dia para o outro. */
+  identidade?: string
 }
 
 export interface Alerta {
@@ -157,6 +159,7 @@ export function montarAlertas({ hoje, pagar = [], receber = [], reposicao = [], 
         chave: indice,
         titulo: n.produtoNome,
         detalhe: n.depositoNome,
+        identidade: n.depositoNome,
         valor: n.quantidade.toLocaleString('pt-BR'),
       })),
     },
@@ -166,6 +169,7 @@ export function montarAlertas({ hoje, pagar = [], receber = [], reposicao = [], 
       grave: false,
       itens: anomalias.map((o, indice) => ({
         chave: indice,
+        identidade: o.tipo,
         titulo: `Operador #${o.pdvOperadorId}${o.pdvDispositivoId ? ` · ${o.pdvDispositivoId}` : ''}`,
         detalhe:
           (o.tipo === 'CANCELAMENTO' ? `${o.canceladas} cancelamentos em ${o.vendas} vendas` : `Desconto em ${o.vendas} vendas`) +
