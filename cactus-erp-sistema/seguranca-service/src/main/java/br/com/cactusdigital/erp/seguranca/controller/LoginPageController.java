@@ -39,14 +39,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class LoginPageController {
 
-    /** Logo completa (`cactus-logo.jpg`, com o texto "CACTUS Digital" por extenso) —
-     *  só usada onde há espaço de sobra pra ela ficar legível (o painel do formulário). */
-    private static final String LOGO_BASE64 = loadImageBase64("/branding/cactus-logo.jpg");
+    /** Logo horizontal para fundo claro (painel do formulário) e para fundo escuro (painel de marca),
+     *  SVG oficial da Cactus Digital em `resources/branding`. */
+    private static final String LOGO_CLARO_BASE64 = loadImageBase64("/branding/logo-horizontal-positivo.svg");
+    private static final String LOGO_ESCURO_BASE64 = loadImageBase64("/branding/logo-horizontal-negativo.svg");
 
-    /** Ícone só-marca — SVG desenhado do zero (não recortado da foto original,
-     *  ver `CactusMark.tsx` no frontend pro porquê: recorte raster de JPEG pequeno
-     *  sempre ficava com borda áspera, "cortado no Paint"). Usado como favicon da
-     *  aba do navegador. */
+    /** Ícone do app (SVG oficial), usado como favicon da aba. */
     private static final String FAVICON_BASE64 = loadImageBase64("/branding/favicon.svg");
 
     @GetMapping(value = "/login", produces = MediaType.TEXT_HTML_VALUE)
@@ -56,7 +54,8 @@ public class LoginPageController {
                 : "";
         return HTML_TEMPLATE
                 .replace("{{ERROR_BLOCK}}", errorBlock)
-                .replace("{{LOGO_BASE64}}", LOGO_BASE64)
+                .replace("{{LOGO_CLARO_BASE64}}", LOGO_CLARO_BASE64)
+                .replace("{{LOGO_ESCURO_BASE64}}", LOGO_ESCURO_BASE64)
                 .replace("{{FAVICON_BASE64}}", FAVICON_BASE64);
     }
 
@@ -80,7 +79,7 @@ public class LoginPageController {
               <meta name="viewport" content="width=device-width, initial-scale=1">
               <title>Cactus ERP — Entrar</title>
               <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,{{FAVICON_BASE64}}">
-              <meta name="theme-color" content="#262825">
+              <meta name="theme-color" content="#0B2219">
               <style>
                 * { box-sizing: border-box; }
                 html, body { margin: 0; height: 100%; }
@@ -94,7 +93,7 @@ public class LoginPageController {
                 .brand-panel {
                   flex: 0 0 42%;
                   max-width: 560px;
-                  background: #262825;
+                  background: #0B2219;
                   position: relative;
                   overflow: hidden;
                   display: flex;
@@ -102,15 +101,15 @@ public class LoginPageController {
                   padding: 0 64px;
                 }
                 .brand-panel::before, .brand-panel::after {
-                  content: ""; position: absolute; border-radius: 50%; background: #8cc63f;
+                  content: ""; position: absolute; border-radius: 50%; background: #1A8754;
                   filter: blur(10px);
                 }
-                .brand-panel::before { width: 360px; height: 360px; top: -120px; right: -120px; opacity: .15; }
-                .brand-panel::after { width: 420px; height: 420px; bottom: -160px; left: -100px; opacity: .10; }
+                .brand-panel::before { width: 360px; height: 360px; top: -120px; right: -120px; opacity: .28; }
+                .brand-panel::after { width: 420px; height: 420px; bottom: -160px; left: -100px; opacity: .20; }
                 .brand-content { position: relative; max-width: 400px; }
-                .brand-accent { width: 40px; height: 4px; border-radius: 2px; background: #8cc63f; margin-bottom: 20px; }
+                .brand-logo { height: 72px; width: auto; display: block; margin: 0 0 20px -12px; }
                 .brand-content h1 { color: #fff; font-size: 28px; margin: 0; font-weight: 700; }
-                .brand-content h1 span { color: #8cc63f; }
+                .brand-content h1 span { color: #74C68A; }
                 .brand-content p.tagline { color: rgba(255,255,255,.85); font-size: 19px; font-weight: 600; margin-top: 12px; line-height: 1.4; }
                 .divider { height: 1px; background: rgba(255,255,255,.12); margin: 28px 0; }
                 .pillars { display: flex; flex-direction: column; gap: 22px; }
@@ -123,7 +122,7 @@ public class LoginPageController {
                 }
                 .form-inner { width: 100%; max-width: 340px; }
                 .form-header { display: flex; flex-direction: column; align-items: center; margin-bottom: 40px; }
-                .form-header img { width: 88px; height: 88px; object-fit: contain; }
+                .form-header img { height: 64px; width: auto; display: block; }
                 .form-header h2 { font-size: 20px; margin: 16px 0 0; color: #1a1a1a; }
                 .form-header p { color: #8c8c8c; margin: 4px 0 0; font-size: 14px; }
 
@@ -132,12 +131,12 @@ public class LoginPageController {
                   width: 100%; padding: 10px 12px; margin-bottom: 16px; border: 1px solid #d9d9d9;
                   border-radius: 6px; font-size: 14px; font-family: inherit;
                 }
-                input:focus { outline: none; border-color: #8cc63f; box-shadow: 0 0 0 2px rgba(140,198,63,.25); }
+                input:focus { outline: none; border-color: #1A8754; box-shadow: 0 0 0 2px rgba(26,135,84,.25); }
                 button {
-                  width: 100%; padding: 11px; background: #8cc63f; color: #1a1a1a; font-weight: 600;
+                  width: 100%; padding: 11px; background: #1A8754; color: #ffffff; font-weight: 600;
                   border: none; border-radius: 6px; font-size: 15px; cursor: pointer; font-family: inherit;
                 }
-                button:hover { background: #7ab332; }
+                button:hover { background: #146B43; }
                 .error {
                   background: #fff1f0; border: 1px solid #ffa39e; color: #cf1322; padding: 10px 12px;
                   border-radius: 6px; font-size: 13px; margin-bottom: 16px;
@@ -152,8 +151,8 @@ public class LoginPageController {
             <body>
               <div class="brand-panel">
                 <div class="brand-content">
-                  <div class="brand-accent"></div>
-                  <h1>Cactus <span>ERP</span></h1>
+                  <img class="brand-logo" src="data:image/svg+xml;base64,{{LOGO_ESCURO_BASE64}}" alt="Cactus Digital">
+                  <h1>Sistema de gestão <span>ERP</span></h1>
                   <p class="tagline">Menos burocracia, mais controle: o ERP que move sua empresa.</p>
                   <div class="divider"></div>
                   <div class="pillars">
@@ -175,7 +174,7 @@ public class LoginPageController {
               <div class="form-panel">
                 <div class="form-inner">
                   <div class="form-header">
-                    <img src="data:image/jpeg;base64,{{LOGO_BASE64}}" alt="Cactus Digital">
+                    <img src="data:image/svg+xml;base64,{{LOGO_CLARO_BASE64}}" alt="Cactus Digital">
                     <h2>Bem-vindo</h2>
                     <p>Entre com suas credenciais para continuar</p>
                   </div>
