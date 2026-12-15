@@ -37,7 +37,7 @@ class MensalidadeServiceTest {
 
     @BeforeEach
     void preparar() {
-        service = new MensalidadeService(repository, lojaRepository, escopo);
+        service = new MensalidadeService(repository, lojaRepository, escopo, mock(MensalidadeAvisoService.class));
         ReflectionTestUtils.setField(service, "valorBasico", new BigDecimal("99.00"));
         ReflectionTestUtils.setField(service, "valorIntermediario", new BigDecimal("199.00"));
         ReflectionTestUtils.setField(service, "valorPremium", new BigDecimal("399.00"));

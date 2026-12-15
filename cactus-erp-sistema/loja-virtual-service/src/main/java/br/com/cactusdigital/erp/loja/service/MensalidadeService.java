@@ -6,6 +6,7 @@ import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.loja.config.EscopoLoja;
 import br.com.cactusdigital.erp.loja.dto.GerarMensalidadesResponse;
 import br.com.cactusdigital.erp.loja.dto.MensalidadeResponse;
+import br.com.cactusdigital.erp.loja.entity.EventoNotificacao;
 import br.com.cactusdigital.erp.loja.entity.Loja;
 import br.com.cactusdigital.erp.loja.entity.MensalidadeLoja;
 import br.com.cactusdigital.erp.loja.entity.PlanoAssinatura;
@@ -39,6 +40,7 @@ public class MensalidadeService {
     private final MensalidadeLojaRepository repository;
     private final LojaRepository lojaRepository;
     private final EscopoLoja escopo;
+    private final MensalidadeAvisoService aviso;
 
     @Value("${cactus.loja.mensalidade.valor.basico:99.00}")
     private BigDecimal valorBasico;
@@ -82,8 +84,9 @@ public class MensalidadeService {
             if (!cobravel || repository.existsByLojaIdAndCompetencia(loja.getId(), chave)) {
                 continue;
             }
-            repository.save(MensalidadeLoja.builder().lojaId(loja.getId()).competencia(chave)
+            MensalidadeLoja nova = repository.save(MensalidadeLoja.builder().lojaId(loja.getId()).competencia(chave)
                     .plano(loja.getPlanoAssinatura()).valor(valor).vencimento(vencimento).build());
+            aviso.registrar(nova, loja, EventoNotificacao.MENSALIDADE_GERADA);
             geradas++;
         }
         log.info("Mensalidades {} geradas: {}", chave, geradas);

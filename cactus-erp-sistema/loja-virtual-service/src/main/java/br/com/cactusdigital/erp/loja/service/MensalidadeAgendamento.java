@@ -13,11 +13,13 @@ import org.springframework.stereotype.Component;
 public class MensalidadeAgendamento {
 
     private final MensalidadeService service;
+    private final MensalidadeAvisoService aviso;
 
     @TarefaUnica("mensalidade-loja")
     @Scheduled(cron = "${cactus.loja.mensalidade.cron:0 30 3 * * *}")
     public void rodar() {
         service.gerar(YearMonth.now());
+        aviso.avisarVencidas(LocalDate.now());
         service.suspenderInadimplentes(LocalDate.now());
     }
 }

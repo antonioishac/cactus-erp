@@ -29,6 +29,9 @@ public class NotificacaoLoja extends BaseEntity {
     @Column(name = "carrinho_id")
     private Long carrinhoId;
 
+    @Column(name = "mensalidade_id")
+    private Long mensalidadeId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "evento", nullable = false, length = 25)
     private EventoNotificacao evento;

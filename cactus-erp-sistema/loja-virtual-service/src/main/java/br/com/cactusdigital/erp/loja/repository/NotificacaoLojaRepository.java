@@ -21,6 +21,8 @@ public interface NotificacaoLojaRepository extends JpaRepository<NotificacaoLoja
 
     boolean existsByCarrinhoIdAndEvento(Long carrinhoId, EventoNotificacao evento);
 
+    boolean existsByMensalidadeIdAndEvento(Long mensalidadeId, EventoNotificacao evento);
+
     boolean existsByPedidoIdAndEvento(Long pedidoId, EventoNotificacao evento);
 
     List<NotificacaoLoja> findBySituacaoOrderByIdAsc(SituacaoNotificacao situacao, Pageable pageable);

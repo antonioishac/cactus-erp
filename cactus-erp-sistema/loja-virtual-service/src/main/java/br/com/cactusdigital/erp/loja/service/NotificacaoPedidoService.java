@@ -60,7 +60,7 @@ public class NotificacaoPedidoService {
             case DEVOLUCAO_APROVADA -> "Devolução aprovada — pedido " + numero;
             case DEVOLUCAO_RECUSADA -> "Devolução não aprovada — pedido " + numero;
             case DEVOLUCAO_CONCLUIDA -> "Devolução concluída — pedido " + numero;
-            case CARRINHO_ABANDONADO, ACESSO_CONTA ->
+            case CARRINHO_ABANDONADO, ACESSO_CONTA, MENSALIDADE_GERADA, MENSALIDADE_VENCIDA ->
                     throw new IllegalArgumentException("Evento sem pedido: " + evento);
         };
         String corpo = "Olá, " + pedido.getClienteLoja().getNome() + "!\n\n" + assunto + ".\nTotal: "
