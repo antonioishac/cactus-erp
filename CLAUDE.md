@@ -66,6 +66,8 @@ Para manter este arquivo leve (ele é carregado em TODA conversa), as análises,
 - `docs/claude/mobile-e-autoatendimento.md`: ANÁLISE: MOBILE (PWA + `mobile-bff-service`), módulo inteligente "Cactus Insights" (alertas, sugestão de compra, anomalias) e PDV de AUTOATENDIMENTO (quiosque e Scan & Go): reaproveitamento, roadmap M1-M4/A1-A4, decisões pendentes e riscos (2026-12-13, só análise).
 - `docs/claude/ecommerce-roadmap.md`: E-COMMERCE completo integrado ao ERP (Fase 13 em diante): estado real verificado, lacunas (vitrine, gateway, frete, notificações, sync ERP), arquitetura, riscos (NFC-e × NF-e na venda online), decisões e roadmap E0-E10 (2026-12-13, análise).
 
+Instalação em servidor (Docker Compose, backup e restauração): `deploy/README.md`. Serviço novo precisa entrar no `deploy/docker-compose.yml`, no `Caddyfile`, no `Dockerfile.proxy` (URL do web) e no `mysql-init.sh`.
+
 Outros arquivos de contexto na raiz: `BACKLOG.md` (pendências), `BANCO_PDV.md` (DDL do cactus-pdv), `FASE6_SINCRONIZACAO_PDV.md` (detalhe da sincronização), `fenix.sql` (banco legado de referência).
 
 ## Ritmo de trabalho (pedido do usuário, reforçado em 2026-12-14)

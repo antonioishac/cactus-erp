@@ -20,7 +20,24 @@ Com certificado próprio (`internal`), cada computador precisa confiar na autori
 ```bash
 docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt ./cactus-raiz.crt
 ```
-Importe `cactus-raiz.crt` como autoridade raiz confiável em cada máquina (inclusive nas que rodam o PDV).
+Importe `cactus-raiz.crt` como autoridade raiz confiável em cada máquina. O PDV é Java e **não** usa a loja de
+certificados do Windows: em cada caixa, importe também no Java dele (senha padrão `changeit`), ou use um domínio
+público, que dispensa tudo isto.
+```bash
+keytool -importcert -cacerts -alias cactus-erp -file cactus-raiz.crt
+```
+
+## Ligar um caixa (PDV)
+Crie a credencial da loja em **Sincronização PDV > Clientes de loja** e configure no computador do caixa:
+```
+CACTUS_SYNC_HABILITADO=true
+CACTUS_SYNC_ERP_URL=https://<endereço>:8087
+CACTUS_SYNC_TOKEN_URL=https://<endereço>:8082/oauth2/token
+CACTUS_SYNC_LOJA_ID=<id da loja>
+CACTUS_SYNC_CLIENT_ID=<da credencial>
+CACTUS_SYNC_CLIENT_SECRET=<da credencial>
+```
+As demais variáveis (`CACTUS_SYNC_DISPOSITIVO_ID`, depósito etc.) estão no `application.properties` do PDV.
 
 ## Atualizar
 ```bash
