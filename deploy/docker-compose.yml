@@ -3,6 +3,9 @@ name: cactus
 x-ambiente: &ambiente
   SPRING_PROFILES_ACTIVE: prod
   TZ: America/Sao_Paulo
+  # a documentação da API é pública por padrão: em produção não entrega o mapa das rotas
+  SPRINGDOC_API_DOCS_ENABLED: "false"
+  SPRINGDOC_SWAGGER_UI_ENABLED: "false"
   JAVA_TOOL_OPTIONS: ${CACTUS_JAVA_OPTS:--Xmx384m}
   DB_HOST: mysql
   # uma senha para os usuários de aplicação; cada serviço continua com usuário e schema próprios
