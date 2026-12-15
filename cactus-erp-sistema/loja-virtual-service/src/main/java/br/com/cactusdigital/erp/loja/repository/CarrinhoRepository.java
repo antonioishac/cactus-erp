@@ -23,4 +23,10 @@ public interface CarrinhoRepository extends JpaRepository<Carrinho, Long> {
 
     /** Usado por {@code CarrinhoExpiracaoService} pra achar carrinho abandonado por inatividade (aba fechada sem aviso, sem chamar {@code /abandonar} explicitamente). */
     List<Carrinho> findBySituacaoAndDataAtualizacaoBefore(SituacaoCarrinho situacao, Instant limite);
+
+    /** Carrinhos abandonados guardam só o e-mail do comprador. */
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query("UPDATE Carrinho c SET c.email = NULL WHERE c.lojaId = :lojaId AND c.email = :email")
+    int esquecerEmail(@org.springframework.data.repository.query.Param("lojaId") Long lojaId,
+            @org.springframework.data.repository.query.Param("email") String email);
 }

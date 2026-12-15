@@ -73,6 +73,22 @@ public class ContaClienteController {
         return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED).build();
     }
 
+    @Operation(summary = "Meus dados (LGPD)", description = "Tudo o que a loja guarda do comprador da sessão")
+    @GetMapping("/meus-dados")
+    public br.com.cactusdigital.erp.loja.dto.MeusDadosResponse meusDados(
+            @PathVariable String subdominio, @RequestHeader(value = SESSAO, required = false) String sessao) {
+        return service.meusDados(subdominio, sessao);
+    }
+
+    @Operation(summary = "Excluir minha conta (LGPD)",
+            description = "Apaga a identidade, avaliações, mensagens e acessos; os pedidos ficam sem identificação. 422 com pedido ou devolução em andamento")
+    @org.springframework.web.bind.annotation.DeleteMapping("/minha-conta")
+    public ResponseEntity<Void> excluirConta(
+            @PathVariable String subdominio, @RequestHeader(value = SESSAO, required = false) String sessao) {
+        service.excluirConta(subdominio, sessao);
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "Encerrar a sessão")
     @PostMapping("/sair")
     public ResponseEntity<Void> sair(@PathVariable String subdominio, @RequestHeader(value = SESSAO, required = false) String sessao) {

@@ -25,4 +25,8 @@ public interface AcessoClienteRepository extends JpaRepository<AcessoCliente, Lo
     @Modifying
     @Query("DELETE FROM AcessoCliente a WHERE a.expiraEm < :limite")
     int apagarExpirados(@Param("limite") Instant limite);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("DELETE FROM AcessoCliente a WHERE a.clienteLojaId = :clienteId")
+    int apagarDoCliente(@org.springframework.data.repository.query.Param("clienteId") Long clienteId);
 }

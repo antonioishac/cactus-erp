@@ -180,6 +180,17 @@ export async function avaliar(form: FormData) {
   await avisar("Obrigado pela avaliação!", "/meus-pedidos");
 }
 
+/** Apaga a identidade do comprador (LGPD); a API recusa enquanto houver pedido ou devolução em andamento. */
+export async function excluirConta() {
+  const sessao = await lerCookie(COOKIE_CONTA);
+  if (!sessao) redirect("/entrar");
+  await tentar("/meus-pedidos", async () => {
+    await chamar("DELETE", `/vitrine/${await subdominio()}/minha-conta`, undefined, { "X-Sessao-Cliente": sessao });
+  });
+  await apagarCookie(COOKIE_CONTA);
+  await avisar("Sua conta foi excluída.", "/");
+}
+
 export async function sair() {
   const sessao = await lerCookie(COOKIE_CONTA);
   if (sessao) {

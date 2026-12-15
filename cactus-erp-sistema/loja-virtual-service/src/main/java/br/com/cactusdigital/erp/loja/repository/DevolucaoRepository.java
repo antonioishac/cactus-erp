@@ -17,6 +17,14 @@ public interface DevolucaoRepository extends JpaRepository<Devolucao, Long> {
 
     boolean existsByPedidoId(Long pedidoId);
 
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT COUNT(d) > 0 FROM Devolucao d
+            WHERE d.situacao IN (br.com.cactusdigital.erp.loja.entity.SituacaoDevolucao.SOLICITADA,
+                                 br.com.cactusdigital.erp.loja.entity.SituacaoDevolucao.APROVADA)
+              AND d.pedidoId IN (SELECT p.id FROM Pedido p WHERE p.clienteLoja.id = :clienteId)
+            """)
+    boolean existeEmAbertoDoComprador(@org.springframework.data.repository.query.Param("clienteId") Long clienteId);
+
     List<Devolucao> findByPedidoIdIn(Collection<Long> pedidoIds);
 
     @Query("""

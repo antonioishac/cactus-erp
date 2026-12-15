@@ -16,6 +16,10 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     Page<Pedido> findByClienteLojaId(Long clienteLojaId, Pageable pageable);
 
+    java.util.List<Pedido> findByClienteLojaId(Long clienteLojaId);
+
+    boolean existsByClienteLojaIdAndSituacaoIn(Long clienteLojaId, java.util.Collection<SituacaoPedido> situacoes);
+
     /** Só existência/posse: não carregar o pedido antes do {@code FOR UPDATE} da devolução. */
     @Query("SELECT p.id FROM Pedido p WHERE p.id = :id AND p.clienteLoja.id = :clienteId")
     java.util.Optional<Long> findByIdAndClienteLojaId(@Param("id") Long id, @Param("clienteId") Long clienteId);

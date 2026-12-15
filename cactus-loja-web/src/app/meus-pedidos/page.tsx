@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { avaliar, pedirDevolucao, sair } from "@/lib/acoes";
+import { avaliar, excluirConta, pedirDevolucao, sair } from "@/lib/acoes";
 import { moeda } from "@/lib/api";
 import { COOKIE_CONTA, ErroApi, chamar, lerCookie } from "@/lib/carrinho";
 import { subdominio } from "@/lib/loja-do-host";
@@ -133,6 +133,17 @@ export default async function MeusPedidosPage({ searchParams }: Props) {
           </div>
         ))}
       </div>
+      <details className="devolver">
+        <summary>Meus dados e privacidade</summary>
+        <p className="suave">
+          Você pode baixar tudo o que guardamos sobre você ou excluir sua conta. Os pedidos concluídos continuam
+          guardados, sem o seu nome, e-mail, telefone e CPF, porque a lei fiscal exige.
+        </p>
+        <a href="/meus-dados" download>Baixar meus dados</a>
+        <form action={excluirConta} className="formulario">
+          <button type="submit" className="discreto">Excluir minha conta</button>
+        </form>
+      </details>
       <nav className="paginacao" aria-label="Paginação">
         {!resultado.primeiraPagina && <Link href={`/meus-pedidos?pagina=${pagina - 1}`}>← Mais recentes</Link>}
         {!resultado.ultimaPagina && <Link href={`/meus-pedidos?pagina=${pagina + 1}`}>Mais antigos →</Link>}

@@ -21,6 +21,11 @@ public interface AvaliacaoProdutoRepository extends JpaRepository<AvaliacaoProdu
 
     Page<AvaliacaoProduto> findByProdutoLojaIdAndOcultaFalse(Long produtoLojaId, Pageable pageable);
 
+    List<AvaliacaoProduto> findByClienteLojaId(Long clienteLojaId);
+
+    @org.springframework.data.jpa.repository.Modifying
+    long deleteByClienteLojaId(Long clienteLojaId);
+
     Page<AvaliacaoProduto> findByLojaId(Long lojaId, Pageable pageable);
 
     @Query("""

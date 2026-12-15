@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -328,5 +329,43 @@ class ContaClienteIntegrationTest {
         pedir(sub, email);
         notificacoes.despachar();
         assertThat(jdbc.queryForObject("SELECT corpo FROM notificacao_loja", String.class)).doesNotContain("token=");
+    }
+
+    @Test
+    void compradorBaixaEApagaOsPropriosDados() throws Exception {
+        long pedido = jdbc.queryForObject("SELECT MAX(id) FROM pedido", Long.class);
+        long cliente = jdbc.queryForObject("SELECT MAX(id) FROM cliente_loja", Long.class);
+        jdbc.update("UPDATE cliente_loja SET telefone = '11999990000', cpf = '12345678909' WHERE id = ?", cliente);
+        jdbc.update("UPDATE pedido SET logradouro_entrega = 'Rua das Flores', municipio_entrega = 'Campinas' WHERE id = ?", pedido);
+        String sessao = entrar();
+
+        mvc.perform(get("/api/v1/vitrine/{s}/meus-dados", sub).header("X-Sessao-Cliente", sessao))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cadastro.nome", is("Ana")))
+                .andExpect(jsonPath("$.cadastro.cpf", is("12345678909")))
+                .andExpect(jsonPath("$.pedidos", hasSize(1)))
+                .andExpect(jsonPath("$.pedidos[0].enderecoEntrega", is("Rua das Flores, Campinas")));
+
+        // pedido ainda a caminho: a conta fica
+        mvc.perform(delete("/api/v1/vitrine/{s}/minha-conta", sub).header("X-Sessao-Cliente", sessao))
+                .andExpect(status().isUnprocessableContent());
+
+        jdbc.update("UPDATE pedido SET situacao = 'ENTREGUE' WHERE id = ?", pedido);
+        mvc.perform(delete("/api/v1/vitrine/{s}/minha-conta", sub).header("X-Sessao-Cliente", sessao))
+                .andExpect(status().isNoContent());
+
+        assertThat(jdbc.queryForObject("SELECT nome FROM cliente_loja WHERE id = ?", String.class, cliente)).isEqualTo("Cliente removido");
+        assertThat(jdbc.queryForObject("SELECT email FROM cliente_loja WHERE id = ?", String.class, cliente)).doesNotContain(email);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM cliente_loja WHERE id = ? AND (cpf IS NOT NULL OR telefone IS NOT NULL)",
+                Integer.class, cliente)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM notificacao_loja WHERE destinatario = ?", Integer.class, email)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM pedido WHERE id = ?", Integer.class, pedido)).isEqualTo(1);
+        // a sessão foi apagada junto
+        mvc.perform(get("/api/v1/vitrine/{s}/meus-dados", sub).header("X-Sessao-Cliente", sessao))
+                .andExpect(status().isUnprocessableContent());
+        // o mesmo e-mail não acha mais cadastro
+        int antes = mensagens();
+        pedir(sub, email);
+        assertThat(mensagens()).isEqualTo(antes);
     }
 }

@@ -5,6 +5,7 @@ import br.com.cactusdigital.erp.common.domain.Situacao;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport;
+import br.com.cactusdigital.erp.loja.dto.MeusDadosResponse;
 import br.com.cactusdigital.erp.loja.dto.MeuPedidoResponse;
 import br.com.cactusdigital.erp.loja.entity.AcessoCliente;
 import br.com.cactusdigital.erp.loja.dto.AvaliarRequest;
@@ -14,6 +15,7 @@ import br.com.cactusdigital.erp.loja.entity.EventoNotificacao;
 import br.com.cactusdigital.erp.loja.entity.Loja;
 import br.com.cactusdigital.erp.loja.entity.NotificacaoLoja;
 import br.com.cactusdigital.erp.loja.entity.Pedido;
+import br.com.cactusdigital.erp.loja.entity.SituacaoPedido;
 import br.com.cactusdigital.erp.loja.entity.SituacaoAssinatura;
 import br.com.cactusdigital.erp.loja.entity.TipoAcesso;
 import br.com.cactusdigital.erp.loja.exception.LojaVirtualErrorCode;
@@ -55,6 +57,8 @@ public class ContaClienteService {
     static final Duration VALIDADE_SESSAO = Duration.ofDays(30);
     static final int LINKS_ATIVOS_MAXIMOS = 3;
     private static final SecureRandom SORTEIO = new SecureRandom();
+    private static final java.util.Set<SituacaoPedido> EM_ANDAMENTO = java.util.EnumSet.of(
+            SituacaoPedido.AGUARDANDO_PAGAMENTO, SituacaoPedido.PAGO, SituacaoPedido.EM_SEPARACAO, SituacaoPedido.ENVIADO);
 
     private final LojaRepository lojaRepository;
     private final ClienteLojaRepository clienteRepository;
@@ -62,6 +66,7 @@ public class ContaClienteService {
     private final NotificacaoLojaRepository notificacaoRepository;
     private final PedidoRepository pedidoRepository;
     private final DevolucaoRepository devolucaoRepository;
+    private final br.com.cactusdigital.erp.loja.repository.CarrinhoRepository carrinhoRepository;
     private final DevolucaoService devolucaoService;
     private final AvaliacaoService avaliacaoService;
     private final br.com.cactusdigital.erp.loja.repository.AvaliacaoProdutoRepository avaliacaoRepository;
@@ -118,6 +123,55 @@ public class ContaClienteService {
         pedidoRepository.findByIdAndClienteLojaId(pedidoId, cliente.getId())
                 .orElseThrow(() -> NotFoundException.of("Pedido", pedidoId));
         devolucaoService.solicitar(pedidoId, request.motivo(), request.itens());
+    }
+
+    /** Direito de acesso (LGPD): tudo o que a loja tem do comprador, em formato legível por máquina. */
+    @Transactional(readOnly = true)
+    public MeusDadosResponse meusDados(String subdominio, String sessao) {
+        ClienteLoja cliente = clienteDaLoja(sessaoVigente(sessao), buscarLoja(subdominio));
+        var pedidos = pedidoRepository.findByClienteLojaId(cliente.getId()).stream()
+                .map(p -> new MeusDadosResponse.Pedido(p.getId(), p.getDataCriacao(), p.getSituacao().name(), p.getValorTotal(),
+                        endereco(p), p.getItens().stream()
+                                .map(i -> new MeusDadosResponse.Item(i.getNomeSnapshot(), i.getQuantidade(), i.getValorTotal()))
+                                .toList()))
+                .toList();
+        var avaliacoes = avaliacaoRepository.findByClienteLojaId(cliente.getId()).stream()
+                .map(a -> new MeusDadosResponse.Avaliacao(a.getPedidoId(), a.getNota(), a.getComentario(), a.getDataCriacao()))
+                .toList();
+        return new MeusDadosResponse(
+                new MeusDadosResponse.Cadastro(cliente.getNome(), cliente.getEmail(), cliente.getTelefone(), cliente.getCpf(),
+                        cliente.getDataCriacao()),
+                pedidos, avaliacoes,
+                "Pedidos concluídos ficam guardados sem identificação do comprador pelo prazo de obrigação fiscal.");
+    }
+
+    /**
+     * Direito de exclusão (LGPD): apaga a identidade do comprador, as avaliações, as mensagens e os acessos. Os pedidos
+     * ficam, sem nome, e-mail, telefone nem CPF, porque a obrigação fiscal exige guardá-los. Com pedido ou devolução em
+     * andamento a conta não sai, para não perder o contato de uma entrega.
+     */
+    @Transactional
+    public void excluirConta(String subdominio, String sessao) {
+        ClienteLoja cliente = clienteDaLoja(sessaoVigente(sessao), buscarLoja(subdominio));
+        if (pedidoRepository.existsByClienteLojaIdAndSituacaoIn(cliente.getId(), EM_ANDAMENTO)
+                || devolucaoRepository.existeEmAbertoDoComprador(cliente.getId())) {
+            throw new BusinessException(LojaVirtualErrorCode.CONTA_COM_PEDIDO_EM_ANDAMENTO);
+        }
+        String email = cliente.getEmail();
+        notificacaoRepository.anonimizarDoComprador(cliente.getId(), email);
+        carrinhoRepository.esquecerEmail(cliente.getLojaId(), email);
+        avaliacaoRepository.deleteByClienteLojaId(cliente.getId());
+        repository.apagarDoCliente(cliente.getId());
+        cliente.setNome("Cliente removido");
+        cliente.setEmail("removido-" + cliente.getId() + "@anonimo.invalid");
+        cliente.setTelefone(null);
+        cliente.setCpf(null);
+    }
+
+    private static String endereco(Pedido p) {
+        return java.util.stream.Stream.of(p.getLogradouroEntrega(), p.getNumeroEntrega(), p.getComplementoEntrega(),
+                        p.getBairroEntrega(), p.getMunicipioEntrega(), p.getUfEntrega(), p.getCepEntrega())
+                .filter(t -> t != null && !t.isBlank()).collect(Collectors.joining(", "));
     }
 
     @Transactional
