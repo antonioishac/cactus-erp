@@ -1223,4 +1223,4 @@ outros itens deste backlog.
 
 ## Telas conferidas no navegador (2026-12-14)
 - [x] Empresa > Configuração Fiscal, Recebíveis de cartão, NFS-e e as telas da Loja Virtual (lojas, pedidos, devoluções, avaliações, desempenho, cupons, produtos) abrem sem erro de API, na maioria com a lista vazia (ações com dados ainda não exercitadas na tela). Corrigido o aviso de formulário preenchido antes de existir nas abas de configuração da empresa.
-- [x] 2026-12-14 Tela Início sem dados de exemplo: faturamento do mês (BI), a receber e a pagar vencidos, produtos acabando e clientes ativos, conforme a permissão; cada cartão abre a tela de origem.
+- [x] 2026-12-14 Tela Início sem dados de exemplo: faturamento do mês (BI), a receber e a pagar vencidos, produtos acabando e clientes ativos, conforme a permissão; cada cartão abre a tela de origem. O seletor de empresa mostra o nome em vez do número.

@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Select, App } from 'antd'
+import { useQueries } from '@tanstack/react-query'
 import { useAuth } from '@features/auth/useAuth'
 import { useEmpresasDisponiveis } from '@features/auth/queries'
+import { buscarEmpresa } from '@features/empresas/api'
 
 /**
  * Header: lista as empresas em que o usuário tem papel atribuído
@@ -18,6 +20,16 @@ export default function CompanySwitcher() {
   const { empresaAtivaId, trocarEmpresaAtiva, lojaId } = useAuth()
   const { data: empresas, isLoading } = useEmpresasDisponiveis()
   const [trocando, setTrocando] = useState(false)
+  // Sem permissão de ver o cadastro (ou com ele fora do ar) a opção continua identificada pelo número.
+  const cadastros = useQueries({
+    queries: (empresas ?? []).map((e) => ({
+      queryKey: ['empresa-nome', e.empresaId],
+      queryFn: () => buscarEmpresa(e.empresaId),
+      staleTime: 10 * 60_000,
+      retry: false,
+      enabled: lojaId == null,
+    })),
+  })
 
   async function handleChange(empresaId: number) {
     setTrocando(true)
@@ -48,12 +60,13 @@ export default function CompanySwitcher() {
       value={empresaAtivaId ?? undefined}
       loading={isLoading || trocando}
       disabled={trocando}
-      style={{ minWidth: 200 }}
+      style={{ width: 260 }}
       placeholder="Selecione a empresa"
-      options={(empresas ?? []).map((e) => ({
-        value: e.empresaId,
-        label: `Empresa #${e.empresaId}`,
-      }))}
+      popupMatchSelectWidth={false}
+      options={(empresas ?? []).map((e, i) => {
+        const cadastro = cadastros[i]?.data
+        return { value: e.empresaId, label: cadastro?.nomeFantasia || cadastro?.razaoSocial || `Empresa #${e.empresaId}` }
+      })}
       onChange={handleChange}
     />
   )
