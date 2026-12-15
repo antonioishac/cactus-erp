@@ -13,4 +13,11 @@ docker compose exec -T mysql sh -c \
 docker compose exec -T gestao-documentos-service tar -C /dados -cz ged > "$destino/ged-$quando.tar.gz"
 docker compose exec -T loja-virtual-service tar -C /dados -cz loja > "$destino/loja-$quando.tar.gz"
 
+# Retenção: apaga cópias com mais de MANTER_DIAS dias (padrão 14; 0 = guarda tudo). Só mexe nos nossos arquivos.
+dias="${MANTER_DIAS:-14}"
+if [ "$dias" -gt 0 ]; then
+  find "$destino" -maxdepth 1 -type f \( -name 'bancos-*.sql.gz' -o -name 'ged-*.tar.gz' -o -name 'loja-*.tar.gz' \) -mtime "+$dias" -print -delete \
+    | sed 's/^/Removida cópia antiga: /'
+fi
+
 echo "Cópia em $destino ($quando). Copie também deploy/.env e deploy/segredos para um lugar seguro."
