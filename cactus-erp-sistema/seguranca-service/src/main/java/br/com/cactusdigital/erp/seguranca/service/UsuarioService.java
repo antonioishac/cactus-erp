@@ -66,6 +66,7 @@ public class UsuarioService {
                 .colaboradorId(request.colaboradorId())
                 .ativo(request.ativo())
                 .bloqueado(false)
+                .senhaProvisoria(true)
                 .build();
         return mapper.toResponse(usuarioRepository.save(usuario));
     }
@@ -80,6 +81,7 @@ public class UsuarioService {
         usuario.setColaboradorId(request.colaboradorId());
         if (StringUtils.hasText(request.senha())) {
             usuario.setSenhaHash(passwordEncoder.encode(request.senha()));
+            usuario.setSenhaProvisoria(true);
         }
         return mapper.toResponse(usuario);
     }
@@ -88,6 +90,7 @@ public class UsuarioService {
     public void alterarSenha(Long id, AlterarSenhaRequest request) {
         Usuario usuario = buscarEntidade(id);
         usuario.setSenhaHash(passwordEncoder.encode(request.novaSenha()));
+        usuario.setSenhaProvisoria(true);
     }
 
     /** Autoatendimento: o usuário troca a própria senha provando a atual (o administrador usa {@link #alterarSenha}). */
@@ -104,6 +107,12 @@ public class UsuarioService {
                     br.com.cactusdigital.erp.seguranca.exception.SegurancaErrorCode.NOVA_SENHA_IGUAL_A_ATUAL);
         }
         usuario.setSenhaHash(passwordEncoder.encode(request.novaSenha()));
+        usuario.setSenhaProvisoria(false);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean senhaProvisoria(String login) {
+        return usuarioRepository.findByLogin(login).map(Usuario::isSenhaProvisoria).orElse(false);
     }
 
     /** Travamento temporário (ex: excesso de tentativas de login) — reversível via {@link #desbloquear}. */

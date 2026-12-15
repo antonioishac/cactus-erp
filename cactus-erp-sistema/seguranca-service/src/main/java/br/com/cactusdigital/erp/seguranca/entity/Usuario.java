@@ -65,6 +65,11 @@ public class Usuario extends BaseEntity {
     @Column(name = "bloqueado", nullable = false)
     private boolean bloqueado = false;
 
+    /** Senha definida por um administrador: o usuário é obrigado a trocá-la ao entrar. */
+    @Builder.Default
+    @Column(name = "senha_provisoria", nullable = false)
+    private boolean senhaProvisoria = false;
+
     @Column(name = "data_ultimo_login")
     private Instant dataUltimoLogin;
 }

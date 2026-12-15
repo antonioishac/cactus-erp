@@ -1,10 +1,12 @@
 import { App, Form, Input, Modal } from 'antd'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { segurancaApi } from '@shared/api/httpClients'
 
 interface Props {
   open: boolean
   onClose: () => void
+  /** Senha provisória: não dá para fechar sem trocar. */
+  obrigatorio?: boolean
 }
 
 interface Valores {
@@ -14,7 +16,8 @@ interface Valores {
 }
 
 /** O próprio usuário troca a senha (`POST /api/v1/auth/minha-senha`), provando a atual. */
-export default function MinhaSenhaModal({ open, onClose }: Props) {
+export default function MinhaSenhaModal({ open, onClose, obrigatorio = false }: Props) {
+  const queryClient = useQueryClient()
   const { message } = App.useApp()
   const [form] = Form.useForm<Valores>()
   const alterar = useMutation({
@@ -27,6 +30,7 @@ export default function MinhaSenhaModal({ open, onClose }: Props) {
       try {
         await alterar.mutateAsync(valores)
         message.success('Senha alterada.')
+        queryClient.invalidateQueries({ queryKey: ['auth', 'me'] })
         form.resetFields()
         onClose()
       } catch (erro) {
@@ -37,7 +41,11 @@ export default function MinhaSenhaModal({ open, onClose }: Props) {
 
   return (
     <Modal
-      title="Alterar minha senha"
+      title={obrigatorio ? 'Troque a senha provisória para continuar' : 'Alterar minha senha'}
+      closable={!obrigatorio}
+      mask={{ closable: !obrigatorio }}
+      keyboard={!obrigatorio}
+      cancelButtonProps={{ style: obrigatorio ? { display: 'none' } : undefined }}
       open={open}
       onCancel={onClose}
       onOk={handleOk}

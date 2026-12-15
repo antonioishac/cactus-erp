@@ -74,7 +74,8 @@ public class AuthController {
                 jwt.getClaim("usuarioId"),
                 jwt.getClaim("login"),
                 jwt.getClaim("empresaId"),
-                jwt.getClaimAsStringList("authorities"));
+                jwt.getClaimAsStringList("authorities"),
+                usuarioService.senhaProvisoria(jwt.getClaim("login")));
     }
 
     @Operation(summary = "Alterar a própria senha", description = "Exige a senha atual; vale para qualquer usuário autenticado")

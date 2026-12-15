@@ -8,6 +8,8 @@ interface MeResponse {
   login: string
   empresaId: number | null
   authorities: string[]
+  /** Senha definida por um administrador: precisa ser trocada pelo próprio usuário. */
+  senhaProvisoria?: boolean
 }
 
 /** `GET /api/v1/auth/me` — primeiro consumidor real do padrão TanStack Query

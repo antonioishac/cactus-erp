@@ -148,9 +148,13 @@ class UsuarioIntegrationTest {
         String errada = "{\"senhaAtual\":\"errada-123\",\"novaSenha\":\"NovaSenha@1\"}";
         String igual = "{\"senhaAtual\":\"Senha@12345\",\"novaSenha\":\"Senha@12345\"}";
         String certa = "{\"senhaAtual\":\"Senha@12345\",\"novaSenha\":\"NovaSenha@1\"}";
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/auth/me").with(eu))
+                .andExpect(jsonPath("$.senhaProvisoria").value(true));
         mvc.perform(post(url).with(eu).contentType(MediaType.APPLICATION_JSON).content(errada)).andExpect(status().isUnprocessableEntity());
         mvc.perform(post(url).with(eu).contentType(MediaType.APPLICATION_JSON).content(igual)).andExpect(status().isUnprocessableEntity());
         mvc.perform(post(url).with(eu).contentType(MediaType.APPLICATION_JSON).content(certa)).andExpect(status().isNoContent());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/auth/me").with(eu))
+                .andExpect(jsonPath("$.senhaProvisoria").value(false));
         String hash = jdbc.queryForObject("SELECT senha_hash FROM usuario WHERE login = 'it.minha'", String.class);
         assertThat(passwordEncoder.matches("NovaSenha@1", hash)).isTrue();
         assertThat(passwordEncoder.matches("Senha@12345", hash)).isFalse();
