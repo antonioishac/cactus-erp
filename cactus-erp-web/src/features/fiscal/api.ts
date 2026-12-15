@@ -48,6 +48,11 @@ export async function baixarXmlNotaFiscal(id: number): Promise<void> {
   await baixarArquivo(fiscalApi, `/api/v1/notas-fiscais/${id}/xml`, `nfe-${id}.xml`)
 }
 
+/** DANFE simplificado (espelho em PDF) — só NF-e AUTORIZADA/CANCELADA. */
+export async function baixarDanfeNotaFiscal(id: number): Promise<void> {
+  await baixarArquivo(fiscalApi, `/api/v1/notas-fiscais/${id}/danfe`, `danfe-nfe-${id}.pdf`)
+}
+
 export async function cancelarNotaFiscal(id: number, request: CancelarNotaFiscalRequest): Promise<NotaFiscalEletronicaResponse> {
   const { data } = await fiscalApi.post<NotaFiscalEletronicaResponse>(`/api/v1/notas-fiscais/${id}/cancelar`, request)
   return data

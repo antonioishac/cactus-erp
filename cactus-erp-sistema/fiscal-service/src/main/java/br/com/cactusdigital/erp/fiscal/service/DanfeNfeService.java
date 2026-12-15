@@ -1,0 +1,92 @@
+package br.com.cactusdigital.erp.fiscal.service;
+
+import br.com.cactusdigital.erp.common.report.ReportEngine;
+import br.com.cactusdigital.erp.common.report.ReportFormat;
+import br.com.cactusdigital.erp.common.exception.ConflictException;
+import br.com.cactusdigital.erp.fiscal.client.CadastroClient;
+import br.com.cactusdigital.erp.fiscal.client.dto.ClienteFiscalDTO;
+import br.com.cactusdigital.erp.fiscal.client.dto.EmpresaFiscalDTO;
+import br.com.cactusdigital.erp.fiscal.dto.NotaFiscalEletronicaResponse;
+import br.com.cactusdigital.erp.fiscal.entity.SituacaoNotaFiscal;
+import br.com.cactusdigital.erp.fiscal.exception.FiscalErrorCode;
+import java.math.BigDecimal;
+import java.text.NumberFormat;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Espelho impresso (PDF) de uma NF-e já autorizada ou cancelada — <b>DANFE simplificado</b>, não o leiaute oficial do
+ * Manual do DANFE (sem código de barras da chave nem canhoto). Existe para consulta e conferência; a nota válida
+ * continua sendo o XML. Emitente e destinatário vêm do cadastro-base-service; se o destinatário não puder ser
+ * resolvido, o PDF sai com o id em vez de falhar.
+ */
+@Service
+@RequiredArgsConstructor
+public class DanfeNfeService {
+
+    private static final Set<SituacaoNotaFiscal> IMPRIMIVEIS = EnumSet.of(SituacaoNotaFiscal.AUTORIZADA, SituacaoNotaFiscal.CANCELADA);
+    private static final DateTimeFormatter DATA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.of("America/Sao_Paulo"));
+    private static final Locale PT_BR = Locale.of("pt", "BR");
+
+    private final NotaFiscalEletronicaService notaService;
+    private final CadastroClient cadastroClient;
+    private final ReportEngine reportEngine;
+
+    @Transactional(readOnly = true)
+    public byte[] gerar(Long notaId) {
+        NotaFiscalEletronicaResponse nota = notaService.buscarPorId(notaId);
+        if (!IMPRIMIVEIS.contains(nota.situacao())) {
+            throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA,
+                    "Só NF-e AUTORIZADA ou CANCELADA tem DANFE (situação atual: " + nota.situacao() + ")");
+        }
+        Map<String, Object> p = new HashMap<>();
+        EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(nota.empresaId());
+        p.put("P_EMITENTE", emitente.razaoSocial());
+        p.put("P_EMITENTE_DOC", emitente.cnpj());
+        p.put("P_EMITENTE_END", endereco(emitente));
+        String destinatario = "Cliente #" + nota.clienteId();
+        String destinatarioDoc = "";
+        if (nota.clienteId() != null) {
+            try {
+                ClienteFiscalDTO cliente = cadastroClient.buscarCliente(nota.clienteId());
+                destinatario = cliente.nome();
+                destinatarioDoc = (cliente.tipoPessoa() != null && cliente.tipoPessoa().startsWith("J") ? "CNPJ " : "CPF ") + cliente.documento();
+            } catch (RuntimeException ex) {
+                // destinatário não resolvido: imprime o id, não derruba o PDF
+            }
+        }
+        p.put("P_DESTINATARIO", destinatario);
+        p.put("P_DESTINATARIO_DOC", destinatarioDoc);
+        p.put("P_NUMERO_SERIE", nota.numero() + " / série " + nota.serie());
+        p.put("P_EMISSAO", nota.dataEmissao() == null ? "—" : DATA_HORA.format(nota.dataEmissao()));
+        p.put("P_CHAVE", nota.chaveAcesso());
+        p.put("P_PROTOCOLO", nota.protocoloAutorizacao() == null ? "—" : nota.protocoloAutorizacao());
+        p.put("P_AMBIENTE", nota.ambiente() == null ? "" : (nota.ambiente().name().equals("PRODUCAO") ? "Produção" : "Homologação — sem valor fiscal"));
+        p.put("P_SITUACAO", nota.situacao() == SituacaoNotaFiscal.CANCELADA ? "CANCELADA" : "AUTORIZADA");
+        p.put("P_TOTAL", moeda(nota.valorTotal()));
+        p.put("P_IBS_CBS", nota.valorIbs() == null && nota.valorCbs() == null ? ""
+                : "IBS " + moeda(nota.valorIbs()) + "   |   CBS " + moeda(nota.valorCbs()) + "   (base " + moeda(nota.valorBaseIbsCbs()) + ")");
+        p.put("P_DATA_GERACAO", DATA_HORA.format(java.time.Instant.now()));
+        return reportEngine.gerar(getClass().getClassLoader(), "reports/danfe-nfe.jrxml", nota.itens(), p, ReportFormat.PDF);
+    }
+
+    private static String endereco(EmpresaFiscalDTO e) {
+        return String.join(", ", partes(e.logradouro(), e.numero(), e.bairro(), e.municipio() == null ? null : e.municipio() + "/" + e.uf(), e.cep()));
+    }
+
+    private static String[] partes(String... valores) {
+        return java.util.Arrays.stream(valores).filter(v -> v != null && !v.isBlank()).toArray(String[]::new);
+    }
+
+    private static String moeda(BigDecimal valor) {
+        return valor == null ? "—" : NumberFormat.getCurrencyInstance(PT_BR).format(valor);
+    }
+}

@@ -33,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class NotaFiscalEletronicaController {
 
     private final NotaFiscalEletronicaService service;
+    private final br.com.cactusdigital.erp.fiscal.service.DanfeNfeService danfeService;
 
     @Operation(summary = "Listar notas fiscais eletrônicas", description = "Opcionalmente por situação e empresa")
     @ApiResponse(responseCode = "200", description = "Página de notas fiscais")
@@ -120,5 +121,13 @@ public class NotaFiscalEletronicaController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"nfe-" + id + ".xml\"")
                 .body(service.buscarXmlProcessado(id));
+    }
+
+    @Operation(summary = "Baixar o DANFE simplificado (PDF)", description = "Espelho impresso para conferência, sem o leiaute oficial do Manual do DANFE (sem código de barras). Só NF-e AUTORIZADA ou CANCELADA")
+    @GetMapping(value = "/{id}/danfe", produces = MediaType.APPLICATION_PDF_VALUE)
+    @PreAuthorize("hasAuthority('FISCAL_CONSULTAR')")
+    public ResponseEntity<byte[]> baixarDanfe(@PathVariable Long id) {
+        return br.com.cactusdigital.erp.common.report.ReportHttpSupport.download(danfeService.gerar(id),
+                br.com.cactusdigital.erp.common.report.ReportFormat.PDF, "danfe-nfe-" + id);
     }
 }

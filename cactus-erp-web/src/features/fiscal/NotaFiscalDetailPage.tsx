@@ -2,13 +2,13 @@ import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { App, Alert, Breadcrumb, Button, Card, Descriptions, Flex, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
-import { CloseCircleOutlined, DownloadOutlined, EditOutlined, SendOutlined } from '@ant-design/icons'
+import { CloseCircleOutlined, DownloadOutlined, EditOutlined, FilePdfOutlined, SendOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
 import { ClienteResumoCell, TransportadoraResumoCell } from './ResumoCells'
-import { baixarXmlCartaCorrecao, baixarXmlNotaFiscal } from './api'
+import { baixarDanfeNotaFiscal, baixarXmlCartaCorrecao, baixarXmlNotaFiscal } from './api'
 import CancelarNotaFiscalModal from './modals/CancelarNotaFiscalModal'
 import CartaCorrecaoModal from './modals/CartaCorrecaoModal'
 import { useCartasCorrecao, useEmitirNotaFiscal, useNotaFiscal } from './queries'
@@ -100,6 +100,13 @@ export default function NotaFiscalDetailPage() {
               <Tooltip title={podeCancelarAgora ? undefined : 'Sem permissão (FISCAL_GERENCIAR)'}>
                 <Button danger icon={<CloseCircleOutlined />} disabled={!podeCancelarAgora} onClick={() => setCancelarAberto(true)}>
                   Cancelar NF-e
+                </Button>
+              </Tooltip>
+            )}
+            {(nota.situacao === 'AUTORIZADA' || nota.situacao === 'CANCELADA') && (
+              <Tooltip title="Espelho em PDF para conferência (não é o DANFE oficial)">
+                <Button icon={<FilePdfOutlined />} onClick={() => baixarDanfeNotaFiscal(nota.id)}>
+                  DANFE (PDF)
                 </Button>
               </Tooltip>
             )}

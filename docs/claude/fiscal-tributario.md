@@ -310,3 +310,9 @@ fiscal-service `V11__nfe_cancelamento_inutilizacao.sql` (+ índice `empresa_id, 
 - A CC-e não altera a nota. O ERP não confere o que pode ser corrigido (valor, destinatário, data, quantidade não podem): quem decide é a SEFAZ.
 - Falta: tela no ERP web e anexar o evento ao DANF-E (que ainda não é gerado em PDF).
 - Nunca rodou contra a SEFAZ real (mesmo bloqueio de certificado de toda a emissão).
+
+## DANFE simplificado da NF-e — 2026-12-15
+
+- `GET /api/v1/notas-fiscais/{id}/danfe` (PDF, `FISCAL_CONSULTAR`; só nota AUTORIZADA ou CANCELADA, senão 409). `DanfeNfeService` + `reports/danfe-nfe.jrxml` pelo `common.report`; botão "DANFE (PDF)" na tela da NF-e.
+- É um **espelho para conferência**, não o leiaute oficial do Manual do DANFE (sem código de barras da chave, sem canhoto, sem bloco de transporte/impostos totais). Diz isso no rodapé. A nota válida é o XML.
+- Destinatário não resolvido no cadastro-base não derruba o PDF (sai o id). Conferido visualmente (PDF rasterizado). Falta o DANFE oficial; a biblioteca `java-danfe` não está no repositório Maven local.
