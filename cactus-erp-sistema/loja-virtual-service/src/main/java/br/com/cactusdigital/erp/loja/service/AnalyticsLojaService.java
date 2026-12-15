@@ -4,6 +4,7 @@ import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.loja.config.EscopoLoja;
 import br.com.cactusdigital.erp.loja.dto.AnalyticsLojaResponse;
 import br.com.cactusdigital.erp.loja.entity.SituacaoCarrinho;
+import br.com.cactusdigital.erp.loja.entity.SituacaoDevolucao;
 import br.com.cactusdigital.erp.loja.entity.SituacaoPedido;
 import br.com.cactusdigital.erp.loja.exception.LojaVirtualErrorCode;
 import jakarta.persistence.EntityManager;
@@ -13,9 +14,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -73,7 +76,7 @@ public class AnalyticsLojaService {
                   and p.lojaId = :loja and p.situacao in :vendidos
                   and p.dataPagamento >= :desde and p.dataPagamento < :antes
                 """, Object[].class)
-                .setParameter("concluida", br.com.cactusdigital.erp.loja.entity.SituacaoDevolucao.CONCLUIDA)
+                .setParameter("concluida", SituacaoDevolucao.CONCLUIDA)
                 .setParameter("loja", lojaId).setParameter("vendidos", VENDIDOS)
                 .setParameter("desde", desde).setParameter("antes", antesDe)
                 .getResultList();
@@ -124,20 +127,46 @@ public class AnalyticsLojaService {
                 .getSingleResult();
     }
 
+    /** Dez maiores por valor, já descontado o que voltou em devolução parcial (quantidade e valor). */
     private List<AnalyticsLojaResponse.Produto> maisVendidos(Long lojaId, Instant desde, Instant antes) {
+        Map<String, Object[]> devolvidos = em.createQuery("""
+                select i.skuSnapshot, sum(di.quantidade), sum(i.valorTotal * di.quantidade / i.quantidade)
+                from DevolucaoItem di, Devolucao d, ItemPedido i join i.pedido p
+                where d.id = di.devolucaoId and i.id = di.itemPedidoId and d.situacao = :concluida
+                  and p.lojaId = :loja and p.situacao in :vendidos
+                  and p.dataPagamento >= :desde and p.dataPagamento < :antes
+                group by i.skuSnapshot
+                """, Object[].class)
+                .setParameter("concluida", SituacaoDevolucao.CONCLUIDA)
+                .setParameter("loja", lojaId).setParameter("vendidos", VENDIDOS)
+                .setParameter("desde", desde).setParameter("antes", antes)
+                .getResultStream()
+                .collect(Collectors.toMap(l -> (String) l[0], l -> l));
+
+        // sem limite na consulta: a devolução pode mudar a ordem
         return em.createQuery("""
                 select i.skuSnapshot, max(i.nomeSnapshot), sum(i.quantidade), sum(i.valorTotal) from ItemPedido i
                 where i.pedido.lojaId = :loja and i.pedido.situacao in :vendidos
                   and i.pedido.dataPagamento >= :desde and i.pedido.dataPagamento < :antes
                 group by i.skuSnapshot
-                order by sum(i.valorTotal) desc, i.skuSnapshot
                 """, Object[].class)
                 .setParameter("loja", lojaId).setParameter("vendidos", VENDIDOS)
                 .setParameter("desde", desde).setParameter("antes", antes)
-                .setMaxResults(10)
                 .getResultStream()
-                .map(l -> new AnalyticsLojaResponse.Produto(
-                        (String) l[0], (String) l[1], (BigDecimal) l[2], (BigDecimal) l[3]))
+                .map(l -> {
+                    BigDecimal quantidade = (BigDecimal) l[2];
+                    BigDecimal valor = (BigDecimal) l[3];
+                    Object[] devolvido = devolvidos.get((String) l[0]);
+                    if (devolvido != null) {
+                        quantidade = quantidade.subtract(new BigDecimal(devolvido[1].toString()));
+                        valor = valor.subtract(new BigDecimal(devolvido[2].toString()).setScale(2, RoundingMode.HALF_UP));
+                    }
+                    return new AnalyticsLojaResponse.Produto((String) l[0], (String) l[1], quantidade, valor);
+                })
+                .filter(p -> p.quantidade().signum() > 0)
+                .sorted(Comparator.comparing(AnalyticsLojaResponse.Produto::valor).reversed()
+                        .thenComparing(AnalyticsLojaResponse.Produto::sku))
+                .limit(10)
                 .toList();
     }
 }

@@ -243,7 +243,11 @@ class ContaClienteIntegrationTest {
                 .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("LOJA_CONSULTAR"));
         mvc.perform(get("/api/v1/lojas/{id}/analytics", lojaId).with(lojista))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.faturamento", is(23.00)));
+                .andExpect(jsonPath("$.faturamento", is(23.00)))
+                // o ranking também desconta as 2 camisetas que voltaram
+                .andExpect(jsonPath("$.maisVendidos", hasSize(2)))
+                .andExpect(jsonPath("$.maisVendidos[*].quantidade", org.hamcrest.Matchers.everyItem(is(1.000000))))
+                .andExpect(jsonPath("$.maisVendidos[*].valor", org.hamcrest.Matchers.everyItem(is(10.00))));
     }
 
     private long item(long pedido, long lojaId, String nome, int quantidade, int preco, String sku) {

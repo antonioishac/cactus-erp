@@ -1093,7 +1093,7 @@ outros itens deste backlog.
 
 ## Loja — devolução parcial (feito em 2026-12-14, migration V22)
 - [x] O comprador escolhe quantidades; reembolso com o cupom rateado, estoque (loja e ERP) só do que voltou e título do financeiro reduzido (`/de-pedido-loja/{id}/ajustar-valor`).
-- Padrões adotados: frete não volta em devolução parcial; o pedido continua na situação em que estava; uma devolução por pedido; o faturamento do painel desconta o que voltou (o ranking de produtos mais vendidos não).
+- Padrões adotados: frete não volta em devolução parcial; o pedido continua na situação em que estava; uma devolução por pedido; o faturamento e o ranking de produtos mais vendidos do painel descontam o que voltou.
 - [ ] telas ainda não vistas em navegador; troca e NF-e de devolução seguem pendentes.
 
 ## Valores em reais no padrão brasileiro — feito (2026-12-14)
