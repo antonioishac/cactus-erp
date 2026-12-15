@@ -1,12 +1,15 @@
 package br.com.cactusdigital.erp.seguranca.config;
 
+import br.com.cactusdigital.erp.common.security.ResourceServerSupport;
 import java.time.Duration;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
@@ -25,16 +28,29 @@ import org.springframework.stereotype.Component;
  * todo restart.
  */
 @Component
-@RequiredArgsConstructor
 class OAuth2ClientSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(OAuth2ClientSeeder.class);
 
-    /** Segredo de DESENVOLVIMENTO LOCAL apenas — trocar por secret gerado/gerenciado antes de qualquer outro ambiente. */
-    private static final String SEGREDO_DEV_SERVICO = "cactus-service-secret-local-dev";
+    /** Vale só para desenvolvimento; o perfil {@code prod} se recusa a subir com ele. */
+    static final String SEGREDO_DEV_SERVICO = "cactus-service-secret-local-dev";
 
     private final RegisteredClientRepository registeredClientRepository;
     private final PasswordEncoder passwordEncoder;
+    private final String segredoServico;
+
+    OAuth2ClientSeeder(RegisteredClientRepository registeredClientRepository, PasswordEncoder passwordEncoder,
+            @Value("${cactus.security.servico-segredo:${CACTUS_SERVICE_CLIENT_SECRET:" + SEGREDO_DEV_SERVICO + "}}")
+            String segredoServico, Environment ambiente) {
+        if (ambiente.acceptsProfiles(Profiles.of("prod"))
+                && (segredoServico.equals(SEGREDO_DEV_SERVICO) || segredoServico.length() < 24)) {
+            throw new IllegalStateException(
+                    "Perfil prod: defina CACTUS_SERVICE_CLIENT_SECRET com um segredo próprio de pelo menos 24 caracteres.");
+        }
+        this.registeredClientRepository = registeredClientRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.segredoServico = segredoServico;
+    }
 
     @Override
     public void run(ApplicationArguments args) {
@@ -52,11 +68,16 @@ class OAuth2ClientSeeder implements ApplicationRunner {
     }
 
     private void registrarSeNaoExistir(RegisteredClient client) {
-        if (registeredClientRepository.findByClientId(client.getClientId()) != null) {
-            return;
+        RegisteredClient existente = registeredClientRepository.findByClientId(client.getClientId());
+        if (existente == null) {
+            registeredClientRepository.save(client);
+            log.info("Client OAuth2 semeado: {}", client.getClientId());
+        } else if (!passwordEncoder.matches(segredoServico, existente.getClientSecret())) {
+            registeredClientRepository.save(RegisteredClient.from(existente)
+                    .clientSecret(client.getClientSecret())
+                    .build());
+            log.info("Client OAuth2 '{}': segredo atualizado.", client.getClientId());
         }
-        registeredClientRepository.save(client);
-        log.info("Client OAuth2 semeado: {}", client.getClientId());
     }
 
     /**
@@ -77,13 +98,18 @@ class OAuth2ClientSeeder implements ApplicationRunner {
             log.info("Client OAuth2 semeado: {}", client.getClientId());
             return;
         }
-        if (existente.getRedirectUris().equals(client.getRedirectUris())) {
+        if (existente.getRedirectUris().equals(client.getRedirectUris())
+                && existente.getPostLogoutRedirectUris().equals(client.getPostLogoutRedirectUris())) {
             return;
         }
         RegisteredClient atualizado = RegisteredClient.from(existente)
                 .redirectUris(uris -> {
                     uris.clear();
                     uris.addAll(client.getRedirectUris());
+                })
+                .postLogoutRedirectUris(uris -> {
+                    uris.clear();
+                    uris.addAll(client.getPostLogoutRedirectUris());
                 })
                 .build();
         registeredClientRepository.save(atualizado);
@@ -97,15 +123,13 @@ class OAuth2ClientSeeder implements ApplicationRunner {
                 .clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
                 .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
                 .authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN)
-                .redirectUri("http://localhost:5173/callback")
-                .redirectUri("http://127.0.0.1:5173/callback")
-                // Alvo do iframe oculto de renovação silenciosa (prompt=none) — ver
-                // SilentRenewPage.tsx/authClient.ts no cactus-erp-web e a pendência 0
-                // do CLAUDE.md daquele projeto (sem isso, o Authorization Server rejeita
-                // o redirect_uri do request feito por dentro do iframe).
-                .redirectUri("http://localhost:5173/silent-renew")
-                .redirectUri("http://127.0.0.1:5173/silent-renew")
-                .postLogoutRedirectUri("http://localhost:5173/logout")
+                // callback do login e iframe oculto de renovação silenciosa (prompt=none), por endereço do site
+                .redirectUris(uris -> ResourceServerSupport.origensWeb().forEach(origem -> {
+                    uris.add(origem + "/callback");
+                    uris.add(origem + "/silent-renew");
+                }))
+                .postLogoutRedirectUris(uris -> ResourceServerSupport.origensWeb()
+                        .forEach(origem -> uris.add(origem + "/logout")))
                 .scope(OidcScopes.OPENID)
                 .scope(OidcScopes.PROFILE)
                 .clientSettings(ClientSettings.builder()
@@ -124,7 +148,7 @@ class OAuth2ClientSeeder implements ApplicationRunner {
     private RegisteredClient clientServico(String clientId) {
         return RegisteredClient.withId(UUID.randomUUID().toString())
                 .clientId(clientId)
-                .clientSecret(passwordEncoder.encode(SEGREDO_DEV_SERVICO))
+                .clientSecret(passwordEncoder.encode(segredoServico))
                 .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
                 .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
                 .scope("internal")

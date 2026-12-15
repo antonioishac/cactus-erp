@@ -69,7 +69,7 @@ public final class ResourceServerSupport {
      */
     public static CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:5173", "http://127.0.0.1:5173"));
+        config.setAllowedOrigins(origensWeb());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         config.setAllowCredentials(true);
@@ -77,5 +77,23 @@ public final class ResourceServerSupport {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
+    }
+
+    private static final String ORIGENS_PADRAO = "http://localhost:5173,http://127.0.0.1:5173";
+
+    /**
+     * Endereços do frontend do ERP, separados por vírgula: {@code CACTUS_WEB_ORIGENS} (ou a propriedade de sistema
+     * {@code cactus.web.origens}). Sem configurar, vale o endereço de desenvolvimento.
+     */
+    public static List<String> origensWeb() {
+        return origens(System.getProperty("cactus.web.origens", System.getenv("CACTUS_WEB_ORIGENS")));
+    }
+
+    public static List<String> origens(String configurado) {
+        String valor = configurado == null || configurado.isBlank() ? ORIGENS_PADRAO : configurado;
+        return java.util.Arrays.stream(valor.split(","))
+                .map(o -> o.trim().replaceAll("/+$", ""))
+                .filter(o -> !o.isEmpty())
+                .toList();
     }
 }

@@ -127,7 +127,7 @@ public class AuthorizationServerConfig {
         http.headers(headers -> headers
                 .frameOptions(frameOptions -> frameOptions.disable())
                 .contentSecurityPolicy(csp -> csp.policyDirectives(
-                        "frame-ancestors 'self' http://localhost:5173 http://127.0.0.1:5173")));
+                        "frame-ancestors 'self' " + String.join(" ", ResourceServerSupport.origensWeb()))));
 
         http.authorizeHttpRequests(authorize -> authorize.anyRequest().authenticated());
         http.oauth2ResourceServer(resourceServer -> resourceServer.jwt(Customizer.withDefaults()));
