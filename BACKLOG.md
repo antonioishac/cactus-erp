@@ -26,10 +26,10 @@ exceto a obrigação legal marcada com 🔴.
 3. E6 restante: pedido online virar Venda no ERP (saga com fiscal/contábil) e comprador no CRM. Decisões que travam: NFC-e × NF-e na venda online (contador) e base legal LGPD para copiar o comprador da loja para o cadastro do ERP (hoje a loja só guarda o título; consentimento de marketing não existe).
 4. E9: cobrança recorrente do plano da loja.
 5. Loja Virtual: próximas sub-fases da Fase 13 e roadmap E0–E10 (`docs/claude/ecommerce-roadmap.md`).
-6. Mobile: M2/M3 restantes e push de alerta com o sistema fechado (precisa do agregador `mobile-bff-service` + VAPID).
+6. Mobile: as 3 anomalias (falta de caixa, estoque negativo, preço abaixo da média) já estão no motor de alertas; falta só histórico no servidor e push com o sistema fechado (precisa do agregador `mobile-bff-service` + VAPID).
 7. Contabilização automática (motor de regras por evento de negócio).
 8. NF-e: próximas fatias da emissão direta — carta de correção feita (2026-12-15, API + botão/lista na NF-e do ERP web; tela vista só por tsc, não em navegador); DANF-E simplificado em PDF feito (2026-12-15; o leiaute oficial com código de barras falta); faltam interestadual/DIFAL, CST com ST/redução de base, CSOSN com crédito.
-9. Fase 17 Relatórios: rollout para os demais serviços.
+9. Fase 17 Relatórios: rollout concluído nos serviços (ver `docs/claude/relatorios.md`); nada pendente além de novos relatórios sob demanda.
 10. Telas ainda não vistas em navegador; troca e NF-e de devolução da loja.
 
 ### 🛠 Operacional
