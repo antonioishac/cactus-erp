@@ -218,3 +218,20 @@ A vitrine anuncia as vigentes (`GET /vitrine/{sub}/promocoes`). Promoção por p
 `POST /lojas/{id}/erp/importar` (só plataforma; até 100 produtos) cria produto e variante já vinculados, **inativos**,
 com nome, descrição, SKU (código interno), GTIN, NCM e preço. Estoque chega na sincronização. Fica de fora: já
 vinculado, sem preço, SKU em uso; categoria com atributo obrigatório de variação é recusada. Fotos não são copiadas.
+
+## E9 — plano, onboarding e LGPD (2026-12-15)
+
+- **Limite de produtos por plano** (`LimitePlanoProdutos`): BASICO 200, INTERMEDIARIO 2000, PREMIUM sem limite
+  (`cactus.loja.plano.limite-produtos.*`, 0 = sem limite; números são suposição, confirmar com o comercial). Vale no
+  cadastro de produto (422 `LOJA_PLANO_LIMITE_PRODUTOS`) e na importação do ERP (excedente vai para "ignorados").
+  `GET /lojas/{id}/uso-plano` alimenta a linha "Plano X: N de M" em Loja Virtual > Produtos.
+- **Onboarding**: Nova Loja aceita login e senha inicial do lojista e cria o usuário preso à loja (`usuario.loja_id`).
+  Usuário criado pela API, ou com senha redefinida por administrador, nasce com `senha_provisoria` (V19 do
+  seguranca); `GET /auth/me` devolve a marca e o ERP abre um modal que não fecha até a troca
+  (`POST /auth/minha-senha`, exige a senha atual). Só a tela é bloqueada, a API não.
+- **LGPD**: comprador baixa e exclui os próprios dados (`/vitrine/{sub}/meus-dados`, `/minha-conta`); no ERP,
+  `POST /clientes/{id}/anonimizar` (422 se a pessoa também é fornecedor, colaborador ou transportadora). Notas fiscais
+  e pedidos ficam (obrigação fiscal), sem identificação do comprador. O aviso do carrinho diz que o e-mail serve só
+  para guardar o carrinho e um lembrete. Falta: consentimento de marketing (não há envio de marketing hoje).
+- **Fica de fora**: cobrança recorrente, e-mail de boas-vindas/redefinição (SMTP), validação do `lojaId` do lojista
+  contra o loja-virtual-service no momento do cadastro (um `lojaId` inexistente só resulta em 404 nas telas).
