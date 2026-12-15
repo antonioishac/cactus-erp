@@ -33,6 +33,8 @@ exceto a obrigação legal marcada com 🔴.
 10. Telas ainda não vistas em navegador; troca e NF-e de devolução da loja.
 
 ### 🛠 Operacional
+- `npm audit` do ERP web: 0 vulnerabilidades, inclusive dev (2026-12-15). Rodar de tempos em tempos.
+- CST de ICMS com ST/redução de base/diferimento e CSOSN com crédito na NF-e: o builder recusa de propósito (o motor tributário não calcula); só entra depois de modelar o cálculo com o contador.
 - Processos Java em background não sobrevivem a reinício de sessão (usar scripts/`deploy`).
 - Alterações no schema do PDV só por script SQL rodado pelo usuário.
 
