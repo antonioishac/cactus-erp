@@ -45,6 +45,7 @@ public enum LojaVirtualErrorCode implements ErrorCode {
     AVALIACAO_NAO_PERMITIDA("Só é possível avaliar uma vez um produto de um pedido entregue", HttpStatus.UNPROCESSABLE_ENTITY),
     CONTA_COM_PEDIDO_EM_ANDAMENTO("Há pedido ou devolução em andamento: a conta só pode ser excluída depois de concluídos", HttpStatus.UNPROCESSABLE_ENTITY),
     LOGO_GRANDE("O logo passa do limite de 1 MB", HttpStatus.UNPROCESSABLE_ENTITY),
+    PLANO_LIMITE_PRODUTOS("O plano da loja atingiu o limite de produtos; mude de plano para cadastrar mais", HttpStatus.UNPROCESSABLE_ENTITY),
     IMAGEM_LIMITE("O produto já tem o máximo de 8 imagens", HttpStatus.UNPROCESSABLE_ENTITY),
     IMAGEM_ARMAZENAMENTO("Não foi possível armazenar a imagem", HttpStatus.INTERNAL_SERVER_ERROR),
     PAGAMENTO_REEMBOLSO_FALHOU("O gateway de pagamento não conseguiu processar o reembolso — tente novamente", HttpStatus.BAD_GATEWAY),

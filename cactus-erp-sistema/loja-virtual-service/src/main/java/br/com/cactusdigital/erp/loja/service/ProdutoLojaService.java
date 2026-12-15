@@ -24,6 +24,28 @@ public class ProdutoLojaService {
     private final LojaVirtualMapper mapper;
     private final br.com.cactusdigital.erp.loja.repository.ImagemProdutoLojaRepository imagemRepository;
     private final ImagemStorageService imagemStorage;
+    private final br.com.cactusdigital.erp.loja.repository.LojaRepository lojaRepository;
+
+    /** Limite de produtos por plano; 0 = sem limite. */
+    @org.springframework.beans.factory.annotation.Value("${cactus.loja.plano.limite-produtos.basico:200}")
+    private long limiteBasico;
+    @org.springframework.beans.factory.annotation.Value("${cactus.loja.plano.limite-produtos.intermediario:2000}")
+    private long limiteIntermediario;
+    @org.springframework.beans.factory.annotation.Value("${cactus.loja.plano.limite-produtos.premium:0}")
+    private long limitePremium;
+
+    private void exigirEspacoNoPlano(Long lojaId) {
+        var loja = lojaRepository.findById(lojaId).orElseThrow(() -> NotFoundException.of("Loja", lojaId));
+        long limite = switch (loja.getPlanoAssinatura()) {
+            case BASICO -> limiteBasico;
+            case INTERMEDIARIO -> limiteIntermediario;
+            case PREMIUM -> limitePremium;
+        };
+        if (limite > 0 && repository.countByLojaId(lojaId) >= limite) {
+            throw new br.com.cactusdigital.erp.common.exception.BusinessException(
+                    br.com.cactusdigital.erp.loja.exception.LojaVirtualErrorCode.PLANO_LIMITE_PRODUTOS);
+        }
+    }
 
     @Transactional(readOnly = true)
     public Page<ProdutoLojaResponse> listar(Long lojaId, Pageable pageable) {
@@ -41,6 +63,7 @@ public class ProdutoLojaService {
     @Transactional
     public ProdutoLojaResponse criar(ProdutoLojaRequest request) {
         escopo.exigir(request.lojaId());
+        exigirEspacoNoPlano(request.lojaId());
         ProdutoLoja produto = mapper.toEntity(request);
         produto.setCategoriaLoja(categoriaLojaService.buscarEntidade(request.categoriaLojaId()));
         return mapper.toResponse(repository.save(produto));

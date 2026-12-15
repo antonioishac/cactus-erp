@@ -177,4 +177,18 @@ class IsolamentoLojaIntegrationTest {
         org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("SELECT subdominio FROM loja WHERE id = ?", String.class, lojaA))
                 .isEqualTo("trocada-a");
     }
+
+    @Test
+    void planoBasicoRecusaProdutoAlemDoLimiteEPremiumNao() throws Exception {
+        for (int i = 0; i < 200; i++) {
+            jdbc.update("INSERT INTO produto_loja (loja_id, categoria_loja_id, nome, data_criacao, data_atualizacao) VALUES (?, ?, 'P', NOW(6), NOW(6))",
+                    lojaA, categoriaA);
+        }
+        String corpo = "{\"lojaId\":" + lojaA + ",\"categoriaLojaId\":" + categoriaA + ",\"nome\":\"Mais um\"}";
+        mvc.perform(post("/api/v1/produtos-loja").with(lojistaDaLojaA()).contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isUnprocessableEntity());
+        jdbc.update("UPDATE loja SET plano_assinatura = 'PREMIUM' WHERE id = ?", lojaA);
+        mvc.perform(post("/api/v1/produtos-loja").with(lojistaDaLojaA()).contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isCreated());
+    }
 }

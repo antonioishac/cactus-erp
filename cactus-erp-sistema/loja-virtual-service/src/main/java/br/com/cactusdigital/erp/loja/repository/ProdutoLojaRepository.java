@@ -12,6 +12,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface ProdutoLojaRepository extends JpaRepository<ProdutoLoja, Long> {
 
+    long countByLojaId(Long lojaId);
+
     Page<ProdutoLoja> findByLojaId(Long lojaId, Pageable pageable);
 
     /** {@code LEFT JOIN FETCH} pra evitar N+1 na coleção {@code variantes} — ver {@code PaginatedFetchSupport}. */
