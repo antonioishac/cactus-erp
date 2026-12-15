@@ -43,6 +43,7 @@ public class ModoCanalService {
     private final br.com.cactusdigital.erp.loja.repository.CategoriaLojaRepository categoriaRepository;
     private final br.com.cactusdigital.erp.loja.repository.AtributoCategoriaRepository atributoRepository;
     private final br.com.cactusdigital.erp.loja.repository.ProdutoLojaRepository produtoRepository;
+    private final LimitePlanoProdutos limitePlano;
     private final EscopoLoja escopo;
 
     public void vincularDeposito(Long lojaId, Long depositoId) {
@@ -129,7 +130,7 @@ public class ModoCanalService {
      */
     public ImportarProdutosResponse importar(Long lojaId, ImportarProdutosRequest request) {
         escopo.exigirStaff();
-        buscarLoja(lojaId);
+        Loja lojaDestino = buscarLoja(lojaId);
         var categoria = categoriaRepository.findById(request.categoriaId())
                 .filter(c -> c.getLojaId().equals(lojaId))
                 .orElseThrow(() -> NotFoundException.of("Categoria", request.categoriaId()));
@@ -138,11 +139,14 @@ public class ModoCanalService {
             throw new BusinessException(LojaVirtualErrorCode.CATEGORIA_EXIGE_ATRIBUTOS);
         }
         int importados = 0;
+        long vagas = limitePlano.vagas(lojaDestino);
         List<ImportarProdutosResponse.Ignorado> ignorados = new ArrayList<>();
         for (Long produtoId : request.produtoIds().stream().distinct().toList()) {
             String motivo = null;
             ErpClient.Produto produto = null;
-            if (varianteRepository.existsByProdutoLoja_LojaIdAndProdutoErpIdAndIdNot(lojaId, produtoId, -1L)) {
+            if (importados >= vagas) {
+                motivo = "Limite de produtos do plano da loja";
+            } else if (varianteRepository.existsByProdutoLoja_LojaIdAndProdutoErpIdAndIdNot(lojaId, produtoId, -1L)) {
                 motivo = "Já está na loja";
             } else {
                 produto = chamarErp(() -> erp.produto(produtoId)).orElse(null);
