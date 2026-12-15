@@ -1210,7 +1210,7 @@ outros itens deste backlog.
 - [ ] Alíquotas de 2027+: inserir em `aliquota_ibs_cbs_vigencia` por migration quando definidas em lei (hoje 2027 → 422 de propósito).
       **Atualização 2026-12-12 (NT v1.61)**: IBS-UF 0,05% e IBS-município 0,05% em 2027/2028 estão na NT (UB18-10/UB37-10); **falta a CBS de 2027** — notícias dizem 10,5% (Senado, 09/12) mas a resolução publicada não foi confirmada. Quando sair no DOU: migration em `aliquota_ibs_cbs_vigencia` com as três alíquotas de 2027 e teste. Sem isso, NF-e de Regime Normal emitida a partir de 01/01/2027 leva 422.
 - [ ] NT 2026.008: `vProdLiq`/`vUnComLiq` (valor líquido) e `vProd` incluindo IBS/CBS/IS a partir de 2027 — implantação em produção ainda "futura" (v1.02); acompanhar a data.
-- [ ] Atualização da tabela oficial de cClassTrib: rodar `cadastro-base-service/ferramentas/gerar_catalogo_ibs_cbs.py` e gerar migration de delta.
+- [ ] Atualização da tabela oficial de cClassTrib: conferida em 2026-12-15 contra a página pública da SVRS (18 CST, 173 cClassTrib, última publicação 2026-10-30): idêntica à V13, nenhuma migration de delta necessária. Repetir quando houver nova publicação (`cadastro-base-service/ferramentas/gerar_catalogo_ibs_cbs.py`).
 - [ ] SPED (EFD) com IBS/CBS.
 - [ ] Emissão contra ACBr/SEFAZ reais (mesmo bloqueio de certificado de toda a emissão).
 
