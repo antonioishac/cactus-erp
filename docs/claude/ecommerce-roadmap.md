@@ -254,4 +254,4 @@ Padrões adotados (suposição a confirmar): R$ 99 / 199 / 399 por plano, vencim
 (`cactus.loja.mensalidade.inadimplencia-dias=0`): ligada, passa a loja a `INADIMPLENTE` — que hoje tira a vitrine do ar — e
 pagar ou cancelar a última vencida reativa. Falta: tela no ERP web, cobrança por gateway (credenciais) e aviso por e-mail.
 Tela no ERP web: Loja Virtual > Mensalidades (filtro por loja/situação, gerar competência, dar baixa, cancelar; "Vencida" em
-vermelho). Typecheck, lint e 55 testes passam; não vista no navegador ainda.
+vermelho). Vista no navegador em 2026-12-15 (gerar dezembro criou 2 mensalidades, vencidas em vermelho); dados de teste apagados.
