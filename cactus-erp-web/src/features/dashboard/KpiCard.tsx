@@ -14,7 +14,7 @@ interface KpiCardProps {
 }
 
 /** Indicador da tela inicial; clicar abre a tela de onde o número vem. Sem dado, mostra "—", nunca um exemplo. */
-export default function KpiCard({ titulo, valor, detalhe, icone, cor = '#8cc63f', rota, carregando, falhou }: KpiCardProps) {
+export default function KpiCard({ titulo, valor, detalhe, icone, cor = '#1A8754', rota, carregando, falhou }: KpiCardProps) {
   const navigate = useNavigate()
   return (
     <Card hoverable loading={carregando} onClick={() => navigate(rota)} style={{ height: '100%' }}>

@@ -3,7 +3,8 @@ import { Alert, App, Button, Flex, Typography, theme } from 'antd'
 import { LoginOutlined } from '@ant-design/icons'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from './useAuth'
-import { CACTUS_DARK, CACTUS_GREEN } from '@app/theme/antdTheme'
+import { CACTUS_DARK, CACTUS_GREEN, CACTUS_GREEN_CLARO } from '@app/theme/antdTheme'
+import Logo from '@shared/ui/Logo'
 
 const { Title, Text, Paragraph } = Typography
 
@@ -104,7 +105,7 @@ export default function LoginPage() {
             height: 360,
             borderRadius: '50%',
             background: CACTUS_GREEN,
-            opacity: 0.15,
+            opacity: 0.28,
             filter: 'blur(10px)',
           }}
         />
@@ -118,17 +119,25 @@ export default function LoginPage() {
             height: 420,
             borderRadius: '50%',
             background: CACTUS_GREEN,
-            opacity: 0.1,
+            opacity: 0.2,
             filter: 'blur(10px)',
           }}
         />
 
         <div style={{ position: 'relative', maxWidth: 400 }}>
-          <div style={{ width: 40, height: 4, borderRadius: 2, background: CACTUS_GREEN, marginBottom: 20 }} />
+          <Logo fundo="escuro" altura={72} style={{ marginBottom: 20, marginLeft: -12 }} />
           <Title level={2} style={{ color: '#fff', margin: 0, fontWeight: 700 }}>
-            Cactus <span style={{ color: CACTUS_GREEN }}>ERP</span>
+            Sistema de gestão <span style={{ color: CACTUS_GREEN_CLARO }}>ERP</span>
           </Title>
-          <Paragraph style={{ color: 'rgba(255,255,255,0.85)', marginTop: 12, fontSize: 19, fontWeight: 600, lineHeight: 1.4 }}>
+          <Paragraph
+            style={{
+              color: 'rgba(255,255,255,0.85)',
+              marginTop: 12,
+              fontSize: 19,
+              fontWeight: 600,
+              lineHeight: 1.4,
+            }}
+          >
             Menos burocracia, mais controle: o ERP que move sua empresa.
           </Paragraph>
 
@@ -153,18 +162,21 @@ export default function LoginPage() {
       <div className="login-form-panel" style={{ background: token.colorBgContainer }}>
         <div style={{ width: '100%', maxWidth: 340 }}>
           <Flex vertical align="center" gap={4} style={{ marginBottom: 40 }}>
-            <img
-              src="/cactus-logo.jpg"
-              alt="Cactus Digital"
-              style={{ width: 88, height: 88, objectFit: 'contain', borderRadius: 12 }}
-            />
+            <Logo fundo="claro" altura={64} />
             <Title level={3} style={{ margin: 0, marginTop: 16 }}>
               Bem-vindo
             </Title>
             <Text type="secondary">Acesse sua conta para continuar</Text>
           </Flex>
 
-          <Button type="primary" size="large" icon={<LoginOutlined />} block loading={entrando} onClick={handleEntrar}>
+          <Button
+            type="primary"
+            size="large"
+            icon={<LoginOutlined />}
+            block
+            loading={entrando}
+            onClick={handleEntrar}
+          >
             Entrar
           </Button>
 

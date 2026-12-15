@@ -22,21 +22,27 @@ export default function MinhaSenhaModal({ open, onClose, obrigatorio = false }: 
   const [form] = Form.useForm<Valores>()
   const alterar = useMutation({
     mutationFn: (v: Valores) =>
-      segurancaApi.post('/api/v1/auth/minha-senha', { senhaAtual: v.senhaAtual, novaSenha: v.novaSenha }),
+      segurancaApi.post('/api/v1/auth/minha-senha', {
+        senhaAtual: v.senhaAtual,
+        novaSenha: v.novaSenha,
+      }),
   })
 
   const handleOk = () => {
-    form.validateFields().then(async (valores) => {
-      try {
-        await alterar.mutateAsync(valores)
-        message.success('Senha alterada.')
-        queryClient.invalidateQueries({ queryKey: ['auth', 'me'] })
-        form.resetFields()
-        onClose()
-      } catch (erro) {
-        message.error(erro instanceof Error ? erro.message : 'Falha ao alterar a senha.')
-      }
-    })
+    form.validateFields().then(
+      async (valores) => {
+        try {
+          await alterar.mutateAsync(valores)
+          message.success('Senha alterada.')
+          queryClient.invalidateQueries({ queryKey: ['auth', 'me'] })
+          form.resetFields()
+          onClose()
+        } catch (erro) {
+          message.error(erro instanceof Error ? erro.message : 'Falha ao alterar a senha.')
+        }
+      },
+      () => undefined,
+    ) // validação do formulário já mostra o erro no campo
   }
 
   return (
@@ -55,7 +61,11 @@ export default function MinhaSenhaModal({ open, onClose, obrigatorio = false }: 
       destroyOnHidden
     >
       <Form form={form} name="minhaSenhaForm" layout="vertical">
-        <Form.Item name="senhaAtual" label="Senha atual" rules={[{ required: true, message: 'Informe a senha atual' }]}>
+        <Form.Item
+          name="senhaAtual"
+          label="Senha atual"
+          rules={[{ required: true, message: 'Informe a senha atual' }]}
+        >
           <Input.Password autoComplete="current-password" />
         </Form.Item>
         <Form.Item

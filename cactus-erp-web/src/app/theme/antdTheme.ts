@@ -1,27 +1,48 @@
 import { theme, type ThemeConfig } from 'antd'
 
 /**
- * Paleta derivada da marca Cactus Digital (verde-limão do ícone + carvão escuro
- * do fundo do logo/mockup original). Claro/escuro/sistema via `buildCactusTheme`
- * (preferência em `themeStore.ts`). O Sider é carvão nos dois modos, e já
- * conversa com a identidade visual da marca.
+ * Paleta da marca Cactus Digital (logo de 2026-12): verdes do símbolo sobre um
+ * verde-floresta profundo. Claro/escuro/sistema via `buildCactusTheme`
+ * (preferência em `themeStore.ts`). O Sider é verde-floresta nos dois modos.
+ *
+ * Contraste (WCAG AA): branco sobre `CACTUS_GREEN` (#1A8754) dá ~4,6:1; no modo
+ * escuro o primário é o verde mais vivo (`CACTUS_GREEN_VIVO`) com texto escuro
+ * no botão (~6:1), e links usam o verde claro.
  */
-export const CACTUS_GREEN = '#8cc63f'
-export const CACTUS_DARK = '#262825'
+export const CACTUS_FOREST = '#0E3B2B' // verde-floresta do logotipo
+export const CACTUS_DARK = '#0B2219' // fundo profundo (Sider, painel de marca)
+export const CACTUS_GREEN = '#1A8754' // verde principal (botões, links no claro)
+export const CACTUS_GREEN_VIVO = '#2FA36B' // destaque no escuro
+export const CACTUS_GREEN_CLARO = '#74C68A' // detalhes/ênfase sobre fundo escuro
+export const CACTUS_PAPEL = '#F5F7F2' // fundo claro da marca
+
+const fonte = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
 
 const baseToken: ThemeConfig['token'] = {
   colorPrimary: CACTUS_GREEN,
   colorLink: CACTUS_GREEN,
+  colorInfo: CACTUS_GREEN,
+  colorSuccess: CACTUS_GREEN_VIVO,
   borderRadius: 6,
-  fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  fontFamily: fonte,
+}
+
+/** Menu escuro do Sider (o mesmo nos dois modos). */
+const menuSider: NonNullable<ThemeConfig['components']>['Menu'] = {
+  darkItemBg: CACTUS_DARK,
+  darkSubMenuItemBg: CACTUS_DARK,
+  darkItemSelectedBg: CACTUS_GREEN,
+  darkItemSelectedColor: '#ffffff',
+  darkItemHoverBg: 'rgba(116,198,138,0.14)',
+  darkItemColor: 'rgba(245,247,242,0.78)',
+  darkItemHoverColor: '#ffffff',
+  // `subMenuItemSelectedColor` é sobrescrito pelo antd no tema escuro; o título do
+  // item pai com filho ativo é ajustado em `src/index.css` (.ant-menu-submenu-selected).
 }
 
 /**
  * Tema do Ant Design por modo resolvido. No escuro usa `darkAlgorithm` + superfícies
- * neutras levemente esverdeadas (derivadas do carvão da marca); a marca (verde-limão,
- * Sider carvão) permanece idêntica nos dois modos. Texto sobre botão primário é
- * carvão (#1a1a1a, ~8:1 sobre o verde), o mesmo usado no item selecionado do menu —
- * o branco padrão dava ~2,3:1 (reprova WCAG AA).
+ * em tons de verde-floresta; a marca permanece reconhecível nos dois modos.
  */
 export function buildCactusTheme(resolved: 'light' | 'dark'): ThemeConfig {
   const dark = resolved === 'dark'
@@ -32,19 +53,23 @@ export function buildCactusTheme(resolved: 'light' | 'dark'): ThemeConfig {
       ...baseToken,
       ...(dark
         ? {
-            colorBgBase: '#141514',
-            colorBgContainer: '#1b1c1b',
-            colorBgElevated: '#232523',
-            colorBgLayout: '#101110',
+            colorPrimary: CACTUS_GREEN_VIVO,
+            colorLink: CACTUS_GREEN_CLARO,
+            colorInfo: CACTUS_GREEN_CLARO,
+            colorBgBase: '#0A1B13',
+            colorBgContainer: '#0F2A1E',
+            colorBgElevated: '#143426',
+            colorBgLayout: '#08150F',
           }
         : {}),
     },
     components: {
       ...cactusTheme.components,
+      Button: { primaryColor: dark ? '#06140D' : '#ffffff' },
       Layout: {
         ...cactusTheme.components?.Layout,
-        headerBg: dark ? '#1b1c1b' : '#ffffff',
-        bodyBg: dark ? '#101110' : '#f5f6f5',
+        headerBg: dark ? '#0F2A1E' : '#ffffff',
+        bodyBg: dark ? '#08150F' : CACTUS_PAPEL,
       },
     },
   }
@@ -53,43 +78,19 @@ export function buildCactusTheme(resolved: 'light' | 'dark'): ThemeConfig {
 export const cactusTheme: ThemeConfig = {
   token: baseToken,
   components: {
-    Button: {
-      primaryColor: '#1a1a1a',
-    },
+    Button: { primaryColor: '#ffffff' },
     Layout: {
       siderBg: CACTUS_DARK,
       headerBg: '#ffffff',
-      bodyBg: '#f5f6f5',
-      // Sem isso o Ant Design usa o default triggerBg='#002140' (azul-marinho) pro
-      // botão de recolher/expandir o menu — destoava completamente do tema
-      // escuro/verde (achado real, reportado pelo usuário: "esse botão azul").
-      // Flush com o siderBg (sem bloco visível, só o ícone "<" em verde) fica mais
-      // discreto/premium do que um botão de cor sólida diferente.
+      bodyBg: CACTUS_PAPEL,
+      // Sem isso o antd usa triggerBg azul-marinho (#002140) no botão de recolher.
       triggerBg: CACTUS_DARK,
-      triggerColor: CACTUS_GREEN,
+      triggerColor: CACTUS_GREEN_CLARO,
     },
-    Menu: {
-      darkItemBg: CACTUS_DARK,
-      darkItemSelectedBg: CACTUS_GREEN,
-      darkItemSelectedColor: '#1a1a1a',
-      darkItemColor: 'rgba(255,255,255,0.75)',
-      darkItemHoverColor: '#ffffff',
-      // NOTA: `subMenuItemSelectedColor` (o token que "deveria" controlar a
-      // cor do texto do item PAI de um submenu aberto contendo a rota ativa)
-      // não tem efeito aqui — o Ant Design remapeia esse token internamente
-      // pra `darkItemSelectedColor` dentro do próprio gerador de estilo do
-      // Menu (`menu/style/index.js`, função de derivação do tema dark),
-      // sobrescrevendo qualquer valor configurado via ThemeConfig. Como
-      // `darkItemSelectedColor` (#1a1a1a) foi escolhido pro texto do item
-      // FOLHA (que tem fundo verde por trás — `darkItemSelectedBg`), o mesmo
-      // valor aplicado ao item PAI (sem fundo verde) fica ilegível sobre o
-      // fundo escuro do Sider — achado real, reportado pelo usuário
-      // ("Business Intelligence" ilegível com o submenu aberto). Sem um
-      // token próprio configurável pra esse caso, a correção é via CSS
-      // direto — ver `src/index.css`, regra `.ant-menu-submenu-selected`.
-    },
+    Menu: menuSider,
     Table: {
       cellPaddingBlock: 8,
+      headerBg: '#EEF2EA',
     },
   },
 }

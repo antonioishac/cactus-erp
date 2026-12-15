@@ -21,7 +21,7 @@
         <!-- TOPO REDUZIDO -->
         <HBox alignment="CENTER_LEFT" prefHeight="50.0" spacing="5.0" styleClass="gradient-pane">
             <ImageView fitHeight="42.0" fitWidth="180.0" pickOnBounds="true" preserveRatio="true">
-                <Image url="@images/cactus_topo.jpg" />
+                <Image url="@images/cactus_topo.png" />
             </ImageView>
 
             <Label text="(11) 97178-8887">
@@ -86,7 +86,7 @@
                     <placeholder>
                         <VBox alignment="CENTER" prefHeight="501.0" prefWidth="841.0" stylesheets="@styles/Dasboard.css">
                             <ImageView fitHeight="278.0" fitWidth="274.0" preserveRatio="true">
-                                <Image url="@images/cactus.jpg" />
+                                <Image url="@images/cactus.png" />
                             </ImageView>
                         </VBox>
                     </placeholder>

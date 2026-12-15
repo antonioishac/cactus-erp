@@ -11,11 +11,11 @@ body,
 
 /* Fundo/cor base antes do React montar (sem flash); o ConfigProvider assume depois. */
 :root {
-  --cactus-bg: #f5f6f5;
+  --cactus-bg: #f5f7f2;
   --cactus-fg: rgba(0, 0, 0, 0.88);
 }
 :root[data-theme='dark'] {
-  --cactus-bg: #101110;
+  --cactus-bg: #08150f;
   --cactus-fg: rgba(255, 255, 255, 0.85);
 }
 
@@ -74,7 +74,7 @@ body {
    fundo escuro do Sider. Não dá pra corrigir só via `ThemeConfig` (o token
    "certo" pra isso, `subMenuItemSelectedColor`, é sobrescrito internamente
    pela própria lib — ver comentário em `app/theme/antdTheme.ts`), por isso o
-   override direto aqui. Valor precisa bater com `CACTUS_GREEN` de lá. */
+   override direto aqui. Usa o verde claro da marca (`CACTUS_GREEN_CLARO` em antdTheme.ts). */
 .ant-layout-sider .ant-menu-dark .ant-menu-submenu-selected > .ant-menu-submenu-title {
-  color: #8cc63f !important;
+  color: #74c68a !important;
 }

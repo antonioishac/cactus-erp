@@ -22,7 +22,7 @@ export function FaturamentoDoMes({ empresaId }: { empresaId: number }) {
       valor={data && moeda(data.valorLiquido)}
       detalhe={data && `${data.quantidadeVendas} venda(s), pela última carga do BI`}
       icone={<BarChartOutlined />}
-      cor="#722ed1"
+      cor="#0E3B2B"
       rota="/bi/faturamento"
       carregando={isLoading}
       falhou={isError}
@@ -55,7 +55,7 @@ export function ProdutosAcabando({ empresaId }: { empresaId: number }) {
       valor={data?.filter((r) => r.urgencia === 'REPOR_AGORA').length}
       detalhe="Precisam de compra agora"
       icone={<DatabaseOutlined />}
-      cor="#1677ff"
+      cor="#2FA36B"
       rota="/estoque/reposicao"
       carregando={isLoading}
       falhou={!!error}

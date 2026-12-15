@@ -15,7 +15,7 @@ export default function PlaceholderPage({ titulo, icone }: PlaceholderPageProps)
   return (
     <Card>
       <Flex vertical align="center" justify="center" gap={12} style={{ padding: '48px 0' }}>
-        <div style={{ fontSize: 40, color: '#8cc63f' }}>{icone ?? <ToolOutlined />}</div>
+        <div style={{ fontSize: 40, color: '#1A8754' }}>{icone ?? <ToolOutlined />}</div>
         <Title level={4} style={{ margin: 0 }}>
           {titulo}
         </Title>

@@ -47,7 +47,7 @@
             <placeholder>
                <VBox alignment="CENTER" prefHeight="501.0" prefWidth="841.0" stylesheets="@styles/Dasboard.css">
                   <ImageView fitHeight="278.0" fitWidth="274.0" preserveRatio="true">
-                     <Image url="@images/cactus.jpg" />
+                     <Image url="@images/cactus.png" />
                   </ImageView>
                </VBox>
             </placeholder>
