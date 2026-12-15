@@ -105,7 +105,7 @@ public class NfceIniBuilder {
         chave(ini, "Finalidade", "1"); // 1 = Normal
         chave(ini, "idDest", "1");     // 1 = Operação interna
         chave(ini, "indFinal", "1");   // 1 = Consumidor final
-        chave(ini, "indPres", "0");    // 0 = Não presencial (venda pela loja virtual, diferente da origem que era balcão físico)
+        chave(ini, "indPres", "4");    // 4 = NFC-e com entrega em domicílio (a NFC-e só aceita 1, 4 ou 5; 0 é rejeitado)
         chave(ini, "tpImp", "4");      // 4 = DANFE NFC-e
         chave(ini, "tpAmb", nota.getAmbiente() == AmbienteFiscal.PRODUCAO ? "1" : "2");
     }

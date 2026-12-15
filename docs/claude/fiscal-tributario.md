@@ -325,3 +325,4 @@ outra (ou ausente) 99 com `xPag=Outros`. Troco e pagamento misto não se aplicam
 testes de unidade do INI; **nunca transmitido** a ACBr/SEFAZ real (mesmo bloqueio de certificado).
 PIS/COFINS da NFC-e da loja passaram de CST 01 (que exige base e alíquota, nunca informadas) para CST 49, sem destaque, que é o
 tratamento do Simples Nacional; confirmar com o contador. Teste de unidade cobre.
+`indPres` da NFC-e da loja passou de 0 para 4 (entrega em domicílio): a NFC-e só aceita 1, 4 ou 5 e rejeitaria 0.

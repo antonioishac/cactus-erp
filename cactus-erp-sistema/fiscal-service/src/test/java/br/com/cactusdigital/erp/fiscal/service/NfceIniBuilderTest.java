@@ -52,4 +52,9 @@ class NfceIniBuilderTest {
     void pisECofinsSemDestaqueNoSimples() {
         assertThat(ini("PIX")).contains("[PIS001]\r\nCST=49\r\n").contains("[COFINS001]\r\nCST=49\r\n");
     }
+
+    @Test
+    void presencaDeEntregaEmDomicilio() {
+        assertThat(ini("PIX")).contains("indPres=4");
+    }
 }
