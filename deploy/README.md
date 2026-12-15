@@ -57,6 +57,18 @@ Para voltar a uma cópia (substitui os dados atuais e pede confirmação):
 ```
 Em servidor novo, traga antes o `deploy/.env` e o `deploy/segredos/` originais. As filas do RabbitMQ não entram na cópia.
 
+## Ajustes opcionais da loja virtual
+
+Variáveis de ambiente do `loja-virtual-service` (nome do `application.yml` em maiúsculas, `.` e `-` viram `_`); acrescente em `environment:` do serviço no `docker-compose.yml` só se quiser mudar o padrão:
+
+| Variável | Padrão | Efeito |
+|---|---|---|
+| `CACTUS_LOJA_PLANO_LIMITE_PRODUTOS_BASICO` / `_INTERMEDIARIO` / `_PREMIUM` | 200 / 2000 / 0 | produtos por plano (0 = sem limite) |
+| `CACTUS_LOJA_MENSALIDADE_VALOR_BASICO` / `_INTERMEDIARIO` / `_PREMIUM` | 99 / 199 / 399 | mensalidade por plano (valores a confirmar com o comercial) |
+| `CACTUS_LOJA_MENSALIDADE_DIA_VENCIMENTO` | 10 | dia do vencimento |
+| `CACTUS_LOJA_MENSALIDADE_INADIMPLENCIA_DIAS` | 0 | dias de atraso até suspender a loja sozinho (0 = nunca; suspensa, a vitrine sai do ar) |
+| `CACTUS_LOJA_DEVOLUCAO_VALE_VALIDADE_DIAS` | 90 | validade do vale-troca |
+
 ## O que ainda depende de contratação ou decisão
 - Pagamento online, frete e e-mail: a loja sobe com os provedores **simulados** (nenhum dinheiro é cobrado e nenhum
   e-mail sai).
