@@ -1,0 +1,178 @@
+name: cactus
+
+x-ambiente: &ambiente
+  SPRING_PROFILES_ACTIVE: prod
+  TZ: America/Sao_Paulo
+  JAVA_TOOL_OPTIONS: ${CACTUS_JAVA_OPTS:--Xmx384m}
+  DB_HOST: mysql
+  # uma senha para os usuários de aplicação; cada serviço continua com usuário e schema próprios
+  CACTUS_SEGURANCA_DB_PASSWORD: ${CACTUS_DB_PASSWORD:?rode gerar-env.sh}
+  CACTUS_CADASTRO_BASE_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
+  CACTUS_CADASTRO_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
+  CACTUS_CONTABILIDADE_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
+  CACTUS_CONTROLE_ESTOQUE_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
+  CACTUS_ESTOQUE_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
+  CACTUS_CRM_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
+  CACTUS_FINANCEIRO_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
+  CACTUS_FISCAL_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
+  CACTUS_GESTAO_COMPRAS_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
+  CACTUS_COMPRAS_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
+  CACTUS_GESTAO_DOCUMENTOS_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
+  CACTUS_BUSINESS_INTELLIGENCE_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
+  CACTUS_LOJA_VIRTUAL_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
+  CACTUS_OS_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
+  CACTUS_SINCRONIZACAO_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
+  CACTUS_VENDAS_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
+  # endereços internos entre os serviços
+  CACTUS_SEGURANCA_JWK_SET_URI: http://seguranca-service:8082/oauth2/jwks
+  CACTUS_SEGURANCA_TOKEN_URI: http://seguranca-service:8082/oauth2/token
+  CACTUS_SEGURANCA_BASE_URL: http://seguranca-service:8082
+  CACTUS_CADASTRO_BASE_URL: http://cadastro-base-service:8081
+  CACTUS_ESTOQUE_BASE_URL: http://controle-estoque-service:8083
+  CACTUS_FINANCEIRO_BASE_URL: http://financeiro-service:8093
+  CACTUS_CONTABILIDADE_BASE_URL: http://contabilidade-service:8094
+  CACTUS_VENDAS_BASE_URL: http://vendas-service:8088
+  CACTUS_OS_BASE_URL: http://os-service:8090
+  CACTUS_LOJA_VIRTUAL_BASE_URL: http://loja-virtual-service:8092
+  CACTUS_SERVICE_CLIENT_SECRET: ${CACTUS_SERVICE_CLIENT_SECRET:?rode gerar-env.sh}
+  CACTUS_RABBITMQ_HOST: rabbitmq
+  CACTUS_RABBITMQ_USER: cactus
+  CACTUS_RABBITMQ_PASSWORD: ${CACTUS_RABBITMQ_PASSWORD:?rode gerar-env.sh}
+  CACTUS_RABBITMQ_VHOST: cactus
+  CACTUS_WEB_ORIGENS: https://${CACTUS_HOST:?defina o endereço do servidor}
+
+x-java: &java
+  restart: unless-stopped
+  environment: *ambiente
+  depends_on:
+    mysql:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      TZ: America/Sao_Paulo
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?rode gerar-env.sh}
+      CACTUS_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
+    volumes:
+      - mysql:/var/lib/mysql
+      - ./mysql-init.sh:/docker-entrypoint-initdb.d/10-cactus.sh:ro
+    healthcheck:
+      # por TCP: durante a criação inicial o servidor só atende pelo socket e ainda não está pronto
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysqladmin ping -h 127.0.0.1 -uroot"]
+      interval: 5s
+      retries: 60
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    restart: unless-stopped
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: cactus
+      RABBITMQ_DEFAULT_PASS: ${CACTUS_RABBITMQ_PASSWORD}
+      RABBITMQ_DEFAULT_VHOST: cactus
+    volumes:
+      - rabbitmq:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      retries: 30
+
+  seguranca-service:
+    <<: *java
+    build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: seguranca-service } }
+    environment:
+      <<: *ambiente
+      CACTUS_SECURITY_ISSUER_URI: https://${CACTUS_HOST}:8082
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      CACTUS_ADMIN_SENHA_INICIAL: ${CACTUS_ADMIN_SENHA_INICIAL:?rode gerar-env.sh}
+      JWT_KEYSTORE_PATH: file:/run/secrets/jwt.p12
+      JWT_KEYSTORE_PASSWORD: ${JWT_KEYSTORE_PASSWORD:?rode gerar-env.sh}
+      JWT_KEYSTORE_ALIAS: cactus-jwt
+    volumes:
+      - ./segredos/jwt.p12:/run/secrets/jwt.p12:ro
+
+  cadastro-base-service:
+    <<: *java
+    build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: cadastro-base-service } }
+  controle-estoque-service:
+    <<: *java
+    build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: controle-estoque-service } }
+  gestao-compras-service:
+    <<: *java
+    build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: gestao-compras-service } }
+  gestao-documentos-service:
+    <<: *java
+    build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: gestao-documentos-service } }
+    environment:
+      <<: *ambiente
+      CACTUS_GED_STORAGE_PATH: /dados/ged
+    volumes:
+      - ged:/dados/ged
+  business-intelligence-service:
+    <<: *java
+    build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: business-intelligence-service } }
+  sincronizacao-service:
+    <<: *java
+    build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: sincronizacao-service } }
+  vendas-service:
+    <<: *java
+    build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: vendas-service } }
+  fiscal-service:
+    <<: *java
+    build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: fiscal-service } }
+  os-service:
+    <<: *java
+    build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: os-service } }
+  crm-service:
+    <<: *java
+    build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: crm-service } }
+  financeiro-service:
+    <<: *java
+    build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: financeiro-service } }
+  contabilidade-service:
+    <<: *java
+    build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: contabilidade-service } }
+  loja-virtual-service:
+    <<: *java
+    build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: loja-virtual-service } }
+    environment:
+      <<: *ambiente
+      CACTUS_LOJA_IMAGENS_PATH: /dados/loja
+      CACTUS_LOJA_VITRINE_URL: https://${CACTUS_HOST}:3000
+      CACTUS_LOJA_PAGAMENTO_WEBHOOK_SECRET: ${CACTUS_LOJA_WEBHOOK_SECRET:?rode gerar-env.sh}
+    volumes:
+      - loja-imagens:/dados/loja
+
+  loja-web:
+    build: { context: ../cactus-loja-web, dockerfile: ../deploy/Dockerfile.loja }
+    restart: unless-stopped
+    environment:
+      LOJA_API_URL: http://loja-virtual-service:8092
+      LOJA_SUBDOMINIO: ${LOJA_SUBDOMINIO:-demo}
+
+  proxy:
+    build: { context: ../cactus-erp-web, dockerfile: ../deploy/Dockerfile.proxy, args: { CACTUS_HOST: "${CACTUS_HOST}" } }
+    restart: unless-stopped
+    environment:
+      CACTUS_HOST: ${CACTUS_HOST}
+      CACTUS_TLS: ${CACTUS_TLS:-internal}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "3000:3000"
+      - "8081-8094:8081-8094"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-dados:/data
+
+volumes:
+  mysql:
+  rabbitmq:
+  ged:
+  loja-imagens:
+  caddy-dados:

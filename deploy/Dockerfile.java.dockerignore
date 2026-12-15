@@ -1,0 +1,6 @@
+**/target
+**/data
+**/*.log
+**/*.p12
+**/.env
+**/application-local.*

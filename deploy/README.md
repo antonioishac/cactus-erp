@@ -1,0 +1,39 @@
+# Instalar o Cactus ERP num servidor
+
+## O que precisa
+- Linux com Docker e o plugin Compose.
+- Cerca de 8 GB de RAM livres (13 serviços Java, MySQL e RabbitMQ; cada serviço limitado a 384 MB em `CACTUS_JAVA_OPTS`).
+- Portas 80, 443, 3000 (vitrine da loja) e 8081 a 8094 (APIs) liberadas para quem vai usar.
+
+## Primeira subida
+```bash
+cd deploy
+./gerar-env.sh erp.suaempresa.com.br voce@suaempresa.com.br   # domínio público: certificado automático
+# ou, em rede local, por IP ou nome interno (certificado próprio):
+./gerar-env.sh 192.168.0.10
+docker compose up -d --build
+```
+Acesse `https://<endereço>`, usuário `admin`, senha em `CACTUS_ADMIN_SENHA_INICIAL` no `.env`.
+
+Com certificado próprio (`internal`), cada computador precisa confiar na autoridade do Caddy, senão o login falha
+(o navegador não deixa o site chamar as APIs com certificado desconhecido):
+```bash
+docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt ./cactus-raiz.crt
+```
+Importe `cactus-raiz.crt` como autoridade raiz confiável em cada máquina (inclusive nas que rodam o PDV).
+
+## Atualizar
+```bash
+./backup.sh /backups/cactus && git pull && docker compose up -d --build
+```
+As migrations rodam sozinhas na subida de cada serviço.
+
+## Backup
+`./backup.sh <pasta>` copia os bancos, os documentos do GED e as imagens da loja. Agende no cron e guarde fora do
+servidor, junto com `deploy/.env` e `deploy/segredos/`.
+
+## O que ainda depende de contratação ou decisão
+- Pagamento online, frete e e-mail: a loja sobe com os provedores **simulados** (nenhum dinheiro é cobrado e nenhum
+  e-mail sai).
+- Documentos fiscais: emissão em **homologação**; produção exige certificado A1 e `CACTUS_FISCAL_PERMITIR_PRODUCAO`.
+- Mudou o endereço do servidor: altere `CACTUS_HOST` no `.env` e rode `docker compose up -d --build`.

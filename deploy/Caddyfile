@@ -1,0 +1,63 @@
+{
+	# acesso por IP não envia SNI; sem isto o certificado interno não é escolhido
+	default_sni {$CACTUS_HOST}
+}
+
+(api) {
+	tls {$CACTUS_TLS}
+	reverse_proxy {args[0]}
+}
+
+{$CACTUS_HOST} {
+	tls {$CACTUS_TLS}
+	root * /srv
+	encode gzip
+	try_files {path} /index.html
+	file_server
+}
+
+{$CACTUS_HOST}:8081 {
+	import api cadastro-base-service:8081
+}
+{$CACTUS_HOST}:8082 {
+	import api seguranca-service:8082
+}
+{$CACTUS_HOST}:8083 {
+	import api controle-estoque-service:8083
+}
+{$CACTUS_HOST}:8084 {
+	import api gestao-compras-service:8084
+}
+{$CACTUS_HOST}:8085 {
+	import api gestao-documentos-service:8085
+}
+{$CACTUS_HOST}:8086 {
+	import api business-intelligence-service:8086
+}
+{$CACTUS_HOST}:8087 {
+	import api sincronizacao-service:8087
+}
+{$CACTUS_HOST}:8088 {
+	import api vendas-service:8088
+}
+{$CACTUS_HOST}:8089 {
+	import api fiscal-service:8089
+}
+{$CACTUS_HOST}:8090 {
+	import api os-service:8090
+}
+{$CACTUS_HOST}:8091 {
+	import api crm-service:8091
+}
+{$CACTUS_HOST}:8092 {
+	import api loja-virtual-service:8092
+}
+{$CACTUS_HOST}:8093 {
+	import api financeiro-service:8093
+}
+{$CACTUS_HOST}:8094 {
+	import api contabilidade-service:8094
+}
+{$CACTUS_HOST}:3000 {
+	import api loja-web:3000
+}

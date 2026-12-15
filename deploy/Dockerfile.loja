@@ -1,0 +1,14 @@
+# Vitrine da loja virtual; o contexto é cactus-loja-web.
+FROM node:24-alpine AS build
+WORKDIR /loja
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build && npm prune --omit=dev
+
+FROM node:24-alpine
+WORKDIR /loja
+ENV NODE_ENV=production
+COPY --from=build --chown=node:node /loja ./
+USER node
+CMD ["npm", "run", "start"]

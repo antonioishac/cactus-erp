@@ -39,3 +39,6 @@ cactus-pdv-backup-pre-filter-repo/
 
 # imagens de produto gravadas localmente pelo loja-virtual-service
 **/data/loja-imagens/
+
+# instalação: chave de assinatura e cópias locais
+deploy/segredos/
