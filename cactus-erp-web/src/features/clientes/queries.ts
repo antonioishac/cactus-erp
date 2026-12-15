@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { atualizarCliente, buscarCliente, criarCliente, listarClientes } from './api'
+import { anonimizarCliente, atualizarCliente, buscarCliente, criarCliente, listarClientes } from './api'
 import type { ClienteRequest, ClientesFiltro } from './types'
 
 const QUERY_KEY_LISTA = ['clientes'] as const
@@ -43,6 +43,16 @@ export function useAtualizarCliente(id: number) {
     onSuccess: (atualizado) => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY_LISTA })
       queryClient.setQueryData(queryKeyDetalhe(id), atualizado)
+    },
+  })
+}
+
+export function useAnonimizarCliente(id: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => anonimizarCliente(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY_LISTA })
     },
   })
 }

@@ -3,6 +3,7 @@ package br.com.cactusdigital.erp.cadastro.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -57,7 +58,8 @@ class CadastroConcorrenteIntegrationTest {
 
     private static RequestPostProcessor admin() {
         return jwt().authorities(new SimpleGrantedAuthority("CADASTRO_EMPRESA_EDITAR"),
-                new SimpleGrantedAuthority("CADASTRO_CLIENTE_CRIAR"), new SimpleGrantedAuthority("CADASTRO_FORNECEDOR_CRIAR"));
+                new SimpleGrantedAuthority("CADASTRO_CLIENTE_CRIAR"), new SimpleGrantedAuthority("CADASTRO_CLIENTE_EXCLUIR"),
+                new SimpleGrantedAuthority("CADASTRO_CLIENTE_CONSULTAR"), new SimpleGrantedAuthority("CADASTRO_FORNECEDOR_CRIAR"));
     }
 
     @Test
@@ -105,6 +107,27 @@ class CadastroConcorrenteIntegrationTest {
                 .content(pessoa("João", "52998224725")));
 
         assertThat(fornecedor).startsWith("201");
+    }
+
+    @Test
+    void anonimizarClienteApagaOsDadosPessoaisEBarraQuemTemOutroPapel() throws Exception {
+        String criado = enviar(cliente("Carla Souza", "39053344705"));
+        assertThat(criado).startsWith("201");
+        long id = campo(criado, "id");
+
+        assertThat(enviar(post("/api/v1/clientes/{id}/anonimizar", id))).startsWith("204");
+
+        String depois = enviar(get("/api/v1/clientes/{id}", id));
+        assertThat(depois).contains("Cliente anonimizado #" + id).doesNotContain("Carla", "39053344705", "Rua A");
+        assertThat(depois).contains("\"situacao\":\"INATIVO\"");
+        // o CPF liberado pode ser cadastrado de novo
+        assertThat(enviar(cliente("Carla Souza", "39053344705"))).startsWith("201");
+
+        String duplo = enviar(cliente("Davi", "11222333396"));
+        assertThat(duplo).startsWith("201");
+        assertThat(enviar(post("/api/v1/fornecedores").contentType(MediaType.APPLICATION_JSON).content(pessoa("Davi", "11222333396"))))
+                .startsWith("201");
+        assertThat(enviar(post("/api/v1/clientes/{id}/anonimizar", campo(duplo, "id")))).startsWith("422");
     }
 
     private static MockHttpServletRequestBuilder cliente(String nome, String cpf) {

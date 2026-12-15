@@ -22,4 +22,7 @@ public interface ClienteService {
     ClienteResponse atualizar(Long id, ClienteRequest request);
 
     void excluir(Long id);
+
+    /** LGPD: tira do cadastro tudo o que identifica a pessoa, mantendo o registro para vendas e notas antigas. */
+    void anonimizar(Long id);
 }

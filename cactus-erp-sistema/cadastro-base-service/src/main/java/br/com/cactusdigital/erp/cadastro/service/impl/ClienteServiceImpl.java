@@ -8,6 +8,9 @@ import br.com.cactusdigital.erp.cadastro.entity.TipoPessoa;
 import br.com.cactusdigital.erp.cadastro.exception.CadastroErrorCode;
 import br.com.cactusdigital.erp.cadastro.mapper.ClienteMapper;
 import br.com.cactusdigital.erp.cadastro.repository.ClienteRepository;
+import br.com.cactusdigital.erp.cadastro.repository.ColaboradorRepository;
+import br.com.cactusdigital.erp.cadastro.repository.FornecedorRepository;
+import br.com.cactusdigital.erp.cadastro.repository.TransportadoraRepository;
 import br.com.cactusdigital.erp.cadastro.service.ClienteService;
 import br.com.cactusdigital.erp.cadastro.service.PessoaAssembler;
 import br.com.cactusdigital.erp.cadastro.specification.ClienteSpecifications;
@@ -34,6 +37,9 @@ class ClienteServiceImpl implements ClienteService {
     private final ClienteRepository clienteRepository;
     private final ClienteMapper clienteMapper;
     private final PessoaAssembler pessoaAssembler;
+    private final FornecedorRepository fornecedorRepository;
+    private final ColaboradorRepository colaboradorRepository;
+    private final TransportadoraRepository transportadoraRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -130,6 +136,34 @@ class ClienteServiceImpl implements ClienteService {
     @Transactional
     public void excluir(Long id) {
         clienteRepository.delete(buscarEntidade(id));
+    }
+
+    @Override
+    @Transactional
+    public void anonimizar(Long id) {
+        Cliente cliente = buscarEntidade(id);
+        Pessoa pessoa = cliente.getPessoa();
+        if (fornecedorRepository.existsByPessoaId(pessoa.getId()) || colaboradorRepository.existsByPessoaId(pessoa.getId())
+                || transportadoraRepository.existsByPessoaId(pessoa.getId())) {
+            throw new BusinessException(CadastroErrorCode.PESSOA_COM_OUTROS_PAPEIS);
+        }
+        pessoa.setNome("Cliente anonimizado #" + cliente.getId());
+        pessoa.setEmail(null);
+        pessoa.setSituacao(Situacao.INATIVO);
+        pessoa.getEnderecos().clear();
+        pessoa.getContatos().clear();
+        pessoa.getTelefones().clear();
+        if (pessoa.getPessoaFisica() != null) {
+            // CPF é único e obrigatório: um valor que não é CPF e não repete
+            pessoa.getPessoaFisica().setCpf("A" + String.format("%010d", pessoa.getId()));
+            pessoa.getPessoaFisica().setRg(null);
+            pessoa.getPessoaFisica().setOrgaoRg(null);
+            pessoa.getPessoaFisica().setDataNascimento(null);
+            pessoa.getPessoaFisica().setDataEmissaoRg(null);
+            pessoa.getPessoaFisica().setSexo(null);
+        }
+        cliente.setUrl(null);
+        cliente.setSituacao(Situacao.INATIVO);
     }
 
     private Cliente buscarEntidade(Long id) {

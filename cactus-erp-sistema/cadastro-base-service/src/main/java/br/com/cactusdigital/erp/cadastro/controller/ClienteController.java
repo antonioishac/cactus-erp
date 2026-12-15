@@ -109,4 +109,14 @@ public class ClienteController {
         clienteService.excluir(id);
         return ResponseEntity.noContent().build();
     }
+
+    @Operation(summary = "Anonimizar cliente (LGPD)",
+            description = "Apaga nome, documento, contatos e endereços e inativa o cliente; o registro fica para vendas e notas antigas. "
+                    + "422 se a mesma pessoa for também fornecedor, colaborador ou transportadora")
+    @PostMapping("/{id}/anonimizar")
+    @PreAuthorize("hasAuthority('CADASTRO_CLIENTE_EXCLUIR')")
+    public ResponseEntity<Void> anonimizar(@PathVariable Long id) {
+        clienteService.anonimizar(id);
+        return ResponseEntity.noContent().build();
+    }
 }

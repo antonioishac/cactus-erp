@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { App, Breadcrumb, Button, Card, Flex, Form, Segmented, Skeleton, Space, Switch, Tabs, Tooltip } from 'antd'
-import { ArrowLeftOutlined, SaveOutlined } from '@ant-design/icons'
+import { App, Breadcrumb, Button, Card, Flex, Form, Popconfirm, Segmented, Skeleton, Space, Switch, Tabs, Tooltip } from 'antd'
+import { ArrowLeftOutlined, SafetyOutlined, SaveOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
@@ -10,7 +10,7 @@ import EnderecosTab from '@shared/ui/pessoa/EnderecosTab'
 import ContatosTab from '@shared/ui/pessoa/ContatosTab'
 import TelefonesTab from '@shared/ui/pessoa/TelefonesTab'
 import ComercialTab from './tabs/ComercialTab'
-import { useAtualizarCliente, useCliente, useCriarCliente } from './queries'
+import { useAnonimizarCliente, useAtualizarCliente, useCliente, useCriarCliente } from './queries'
 import type { ClienteRequest, ContatoDTO, EnderecoDTO, TelefoneDTO, TipoPessoa } from './types'
 
 /** Campos com valor default sensato pra um cliente novo. */
@@ -52,6 +52,8 @@ export default function ClienteFormPage() {
   // no POST, EDITAR no PUT). Usuário só-consulta vê a tela em modo leitura,
   // não um botão habilitado que renderia 403 ao clicar.
   const { authorities } = useAuth()
+  const anonimizar = useAnonimizarCliente(clienteId ?? 0)
+  const podeExcluir = hasAuthority(authorities, 'CADASTRO_CLIENTE_EXCLUIR')
   const podeSalvar = hasAuthority(authorities, modoEdicao ? 'CADASTRO_CLIENTE_EDITAR' : 'CADASTRO_CLIENTE_CRIAR')
 
   const [tipoPessoa, setTipoPessoa] = useState<TipoPessoa>('FISICA')
@@ -149,6 +151,28 @@ export default function ClienteFormPage() {
               >
                 <Switch checkedChildren="Ativo" unCheckedChildren="Inativo" />
               </Form.Item>
+              {modoEdicao && podeExcluir && (
+                <Popconfirm
+                  title="Anonimizar cliente (LGPD)"
+                  description="Apaga nome, documento, contatos e endereços e inativa o cliente. Não dá para desfazer."
+                  okText="Anonimizar"
+                  okButtonProps={{ danger: true }}
+                  cancelText="Voltar"
+                  onConfirm={() =>
+                    anonimizar.mutate(undefined, {
+                      onSuccess: () => {
+                        message.success('Dados do cliente anonimizados')
+                        navigate('/cadastro-base/clientes')
+                      },
+                      onError: () => message.error('Não foi possível anonimizar (a pessoa pode ter outro papel, como fornecedor)'),
+                    })
+                  }
+                >
+                  <Button danger icon={<SafetyOutlined />} loading={anonimizar.isPending}>
+                    Anonimizar
+                  </Button>
+                </Popconfirm>
+              )}
               <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/cadastro-base/clientes')}>
                 Cancelar
               </Button>

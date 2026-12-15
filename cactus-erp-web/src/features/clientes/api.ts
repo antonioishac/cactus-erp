@@ -43,3 +43,8 @@ export async function exportarClientesCadastro(filtro: ClientesFiltro, formato: 
     ...filtro,
   })
 }
+
+/** LGPD: apaga os dados pessoais do cliente e o inativa (o registro fica para vendas e notas antigas). */
+export async function anonimizarCliente(id: number): Promise<void> {
+  await cadastroBaseApi.post(`${BASE_URL}/${id}/anonimizar`)
+}

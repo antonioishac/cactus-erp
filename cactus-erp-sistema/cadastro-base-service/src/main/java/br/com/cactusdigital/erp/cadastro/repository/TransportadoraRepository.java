@@ -9,6 +9,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface TransportadoraRepository extends JpaRepository<Transportadora, Long>, JpaSpecificationExecutor<Transportadora> {
 
+    boolean existsByPessoaId(Long pessoaId);
+
     /** Evita N+1 nas 3 coleções de {@code Pessoa} que {@code TransportadoraResponse} expõe
      * — ver Javadoc de {@code ClienteRepository#hidratarEnderecos}. */
     @Query("SELECT DISTINCT t FROM Transportadora t LEFT JOIN FETCH t.pessoa p LEFT JOIN FETCH p.enderecos WHERE t.id IN :ids")

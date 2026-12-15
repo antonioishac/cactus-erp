@@ -32,6 +32,7 @@ import org.springframework.http.HttpStatus;
 public enum CadastroErrorCode implements ErrorCode {
 
     PESSOA_TIPO_IMUTAVEL("Não é possível alterar o tipo de pessoa (física/jurídica) de um cadastro já existente", HttpStatus.UNPROCESSABLE_ENTITY),
+    PESSOA_COM_OUTROS_PAPEIS("Esta pessoa também é fornecedor, colaborador ou transportadora: anonimize depois de encerrar os outros cadastros", HttpStatus.UNPROCESSABLE_ENTITY),
     PESSOA_CPF_OBRIGATORIO("CPF é obrigatório para pessoa física", HttpStatus.UNPROCESSABLE_ENTITY),
     PESSOA_CNPJ_OBRIGATORIO("CNPJ é obrigatório para pessoa jurídica", HttpStatus.UNPROCESSABLE_ENTITY),
     REGIME_TRIBUTARIO_ANO_DUPLICADO("Já existe regime tributário registrado para este ano-calendário", HttpStatus.CONFLICT),
