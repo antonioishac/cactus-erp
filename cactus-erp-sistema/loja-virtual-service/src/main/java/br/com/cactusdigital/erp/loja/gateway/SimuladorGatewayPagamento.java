@@ -12,8 +12,11 @@ import java.util.HexFormat;
 import java.util.UUID;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Component;
 
 /**
@@ -29,8 +32,21 @@ public class SimuladorGatewayPagamento implements GatewayPagamento {
 
     private final ObjectMapper objectMapper;
 
-    @Value("${cactus.loja.pagamento.webhook-secret:segredo-local-dev}")
+    static final String SEGREDO_DEV = "segredo-local-dev";
+
+    private final Environment ambiente;
+
+    @Value("${cactus.loja.pagamento.webhook-secret:" + SEGREDO_DEV + "}")
     private String segredo;
+
+    /** Com o segredo do repositório, qualquer comprador assinaria o aviso de "pago" do próprio pedido. */
+    @PostConstruct
+    void recusarSegredoDeDesenvolvimentoEmProducao() {
+        if (ambiente.acceptsProfiles(Profiles.of("prod")) && (SEGREDO_DEV.equals(segredo) || segredo.length() < 24)) {
+            throw new IllegalStateException(
+                    "Perfil prod: defina CACTUS_LOJA_PAGAMENTO_WEBHOOK_SECRET com pelo menos 24 caracteres.");
+        }
+    }
 
     @Override
     public String nome() {
