@@ -23,7 +23,7 @@ exceto a obrigação legal marcada com 🔴.
 ### ▶ Pode ser feito agora (ordem sugerida)
 1. Primeiro run do CI no GitHub (`.github/workflows/ci.yml` nunca rodou lá; `mvn verify` local passou em 2026-12-15).
 2. Marca nova: conferido em claro/escuro; falta só ver o PDV rodando com as imagens novas (compila; PNGs conferidos).
-3. E6 restante: pedido online virar Venda no ERP (fiscal, contábil, CRM); vínculo em massa por GTIN/SKU.
+3. E6 restante: pedido online virar Venda no ERP (saga com fiscal/contábil) e comprador no CRM. Decisões que travam: NFC-e × NF-e na venda online (contador) e base legal LGPD para copiar o comprador da loja para o cadastro do ERP (hoje a loja só guarda o título; consentimento de marketing não existe).
 4. E9: cobrança recorrente do plano da loja.
 5. Loja Virtual: próximas sub-fases da Fase 13 e roadmap E0–E10 (`docs/claude/ecommerce-roadmap.md`).
 6. Mobile: M2/M3 restantes e push de alerta com o sistema fechado (precisa do agregador `mobile-bff-service` + VAPID).
