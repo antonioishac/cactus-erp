@@ -326,3 +326,4 @@ testes de unidade do INI; **nunca transmitido** a ACBr/SEFAZ real (mesmo bloquei
 PIS/COFINS da NFC-e da loja passaram de CST 01 (que exige base e alíquota, nunca informadas) para CST 49, sem destaque, que é o
 tratamento do Simples Nacional; confirmar com o contador. Teste de unidade cobre.
 `indPres` da NFC-e da loja passou de 0 para 4 (entrega em domicílio): a NFC-e só aceita 1, 4 ou 5 e rejeitaria 0.
+A validar em homologação real: se a SEFAZ exige o endereço de entrega no destinatário quando `indPres=4` (o INI hoje manda só CPF e nome; o pedido já tem o endereço de entrega no DTO).
