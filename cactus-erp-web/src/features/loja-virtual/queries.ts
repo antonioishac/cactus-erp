@@ -33,6 +33,7 @@ import {
   listarImagens,
   tornarImagemPrincipal,
   buscarLoja,
+  buscarUsoPlano,
   buscarPedido,
   buscarProduto,
   cancelarAssinaturaLoja,
@@ -103,6 +104,10 @@ export function useTodasLojas() {
 
 export function useLoja(id: number | undefined) {
   return useQuery({ queryKey: queryKeyLoja(id ?? -1), queryFn: () => buscarLoja(id as number), enabled: id !== undefined })
+}
+
+export function useUsoPlano(lojaId: number | undefined) {
+  return useQuery({ queryKey: ['lojas', lojaId, 'uso-plano'], queryFn: () => buscarUsoPlano(lojaId as number), enabled: lojaId !== undefined })
 }
 
 export function useCriarLoja() {

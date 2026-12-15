@@ -6,7 +6,7 @@ import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import SituacaoTag from '@shared/ui/SituacaoTag'
 import SeletorLoja from './SeletorLoja'
-import { useProdutos } from './queries'
+import { useProdutos, useUsoPlano } from './queries'
 import type { ProdutoLojaResponse } from './types'
 
 const { Title } = Typography
@@ -20,6 +20,7 @@ export default function ProdutosListPage() {
   const [pagina, setPagina] = useState(0)
 
   const { data, isLoading, isPlaceholderData } = useProdutos(lojaId, pagina, TAMANHO_PAGINA)
+  const { data: uso } = useUsoPlano(lojaId)
 
   return (
     <Flex vertical gap={16}>
@@ -40,7 +41,7 @@ export default function ProdutosListPage() {
       </Flex>
 
       <Card>
-        <Flex style={{ marginBottom: 16 }}>
+        <Flex style={{ marginBottom: 16 }} align="center" gap={16} wrap="wrap">
           <SeletorLoja
             value={lojaId}
             onChange={(v) => {
@@ -48,6 +49,11 @@ export default function ProdutosListPage() {
               setPagina(0)
             }}
           />
+          {uso && (
+            <Typography.Text type="secondary">
+              Plano {uso.plano}: {uso.produtos} {uso.limiteProdutos ? `de ${uso.limiteProdutos} produtos` : 'produtos (sem limite)'}
+            </Typography.Text>
+          )}
         </Flex>
 
         <Table<ProdutoLojaResponse>

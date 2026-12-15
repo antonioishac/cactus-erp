@@ -185,6 +185,11 @@ class IsolamentoLojaIntegrationTest {
                     lojaA, categoriaA);
         }
         String corpo = "{\"lojaId\":" + lojaA + ",\"categoriaLojaId\":" + categoriaA + ",\"nome\":\"Mais um\"}";
+        mvc.perform(get("/api/v1/lojas/" + lojaA + "/uso-plano").with(lojistaDaLojaA()))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.limiteProdutos").value(200))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.produtos").value(200));
+        mvc.perform(get("/api/v1/lojas/" + lojaB + "/uso-plano").with(lojistaDaLojaA())).andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/produtos-loja").with(lojistaDaLojaA()).contentType(MediaType.APPLICATION_JSON).content(corpo))
                 .andExpect(status().isUnprocessableEntity());
         jdbc.update("UPDATE loja SET plano_assinatura = 'PREMIUM' WHERE id = ?", lojaA);

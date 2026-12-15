@@ -24,13 +24,19 @@ public class LimitePlanoProdutos {
         this.premium = premium;
     }
 
-    /** Quantos produtos a loja ainda pode cadastrar; {@link Long#MAX_VALUE} se o plano não tem limite. */
-    public long vagas(Loja loja) {
+    /** Limite de produtos do plano da loja; nulo se não houver. */
+    public Long limite(Loja loja) {
         long limite = switch (loja.getPlanoAssinatura()) {
             case BASICO -> basico;
             case INTERMEDIARIO -> intermediario;
             case PREMIUM -> premium;
         };
-        return limite <= 0 ? Long.MAX_VALUE : Math.max(0, limite - repository.countByLojaId(loja.getId()));
+        return limite <= 0 ? null : limite;
+    }
+
+    /** Quantos produtos a loja ainda pode cadastrar; {@link Long#MAX_VALUE} se o plano não tem limite. */
+    public long vagas(Loja loja) {
+        Long limite = limite(loja);
+        return limite == null ? Long.MAX_VALUE : Math.max(0, limite - repository.countByLojaId(loja.getId()));
     }
 }

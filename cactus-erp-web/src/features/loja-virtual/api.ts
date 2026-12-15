@@ -3,6 +3,7 @@ import { baixarArquivo, type FormatoRelatorio } from '@shared/api/download'
 import type { PageResponse } from '@shared/api/pageResponse'
 import type { Situacao } from '@shared/domain/situacao'
 import type {
+  UsoPlanoResponse,
   AvaliacaoResponse,
   ModerarAvaliacaoRequest,
   AtributoCategoriaOpcaoRequest,
@@ -52,6 +53,11 @@ export async function listarTodasLojas(): Promise<LojaResponse[]> {
 
 export async function buscarLoja(id: number): Promise<LojaResponse> {
   const { data } = await lojaApi.get<LojaResponse>(`${BASE}/lojas/${id}`)
+  return data
+}
+
+export async function buscarUsoPlano(id: number): Promise<UsoPlanoResponse> {
+  const { data } = await lojaApi.get<UsoPlanoResponse>(`${BASE}/lojas/${id}/uso-plano`)
   return data
 }
 

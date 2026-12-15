@@ -52,6 +52,13 @@ public class LojaController {
         return service.buscarPorId(id);
     }
 
+    @Operation(summary = "Uso do plano da loja (produtos cadastrados x limite)")
+    @GetMapping("/{id}/uso-plano")
+    @PreAuthorize("hasAuthority('LOJA_CONSULTAR')")
+    public br.com.cactusdigital.erp.loja.dto.UsoPlanoResponse usoDoPlano(@PathVariable Long id) {
+        return service.usoDoPlano(id);
+    }
+
     @Operation(summary = "Criar loja (provisionar novo tenant)")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Loja criada"),

@@ -388,3 +388,10 @@ export interface ImportarProdutosResponse {
   importados: number
   ignorados: { produtoId: number; motivo: string }[]
 }
+
+/** Quanto do plano a loja já usou; `limiteProdutos` nulo = sem limite. */
+export interface UsoPlanoResponse {
+  plano: string
+  limiteProdutos: number | null
+  produtos: number
+}
