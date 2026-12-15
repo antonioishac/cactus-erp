@@ -52,6 +52,7 @@ class ImplantacaoSeguraTest {
         new AdministradorInicial(usuarios, encoder, "uma-senha-so-minha", prod()).run(null);
 
         assertThat(encoder.matches("uma-senha-so-minha", admin.getSenhaHash())).isTrue();
+        assertThat(admin.isSenhaProvisoria()).isTrue();
         verify(usuarios).save(admin);
     }
 

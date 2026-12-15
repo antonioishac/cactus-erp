@@ -43,6 +43,8 @@ class AdministradorInicial implements ApplicationRunner {
         }
         if (senhaInicial.length() >= 12 && !senhaInicial.equals(SENHA_DO_SEED)) {
             admin.setSenhaHash(passwordEncoder.encode(senhaInicial));
+            // a senha mora num arquivo de instalação (.env): em produção o administrador a troca no primeiro acesso
+            admin.setSenhaProvisoria(producao);
             usuarios.save(admin);
             log.info("Senha inicial do usuário admin definida por CACTUS_ADMIN_SENHA_INICIAL.");
         } else if (producao) {

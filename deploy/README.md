@@ -13,7 +13,7 @@ cd deploy
 ./gerar-env.sh 192.168.0.10
 docker compose up -d --build
 ```
-Acesse `https://<endereço>`, usuário `admin`, senha em `CACTUS_ADMIN_SENHA_INICIAL` no `.env`.
+Acesse `https://<endereço>`, usuário `admin`, senha em `CACTUS_ADMIN_SENHA_INICIAL` no `.env`. O sistema pede para trocar essa senha no primeiro acesso.
 
 Com certificado próprio (`internal`), cada computador precisa confiar na autoridade do Caddy, senão o login falha
 (o navegador não deixa o site chamar as APIs com certificado desconhecido):
