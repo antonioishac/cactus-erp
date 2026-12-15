@@ -6,6 +6,8 @@ import {
   buscarCte,
   buscarNotaFiscal,
   cancelarNotaFiscal,
+  enviarCartaCorrecao,
+  listarCartasCorrecao,
   inutilizarNumeracaoNfe,
   listarInutilizacoesNfe,
   buscarNotaServico,
@@ -34,7 +36,7 @@ import {
 } from './api'
 import type { CancelarMdfeRequest, EncerrarMdfeRequest, GerarMdfeRequest, MdfeCabecalhoResponse } from './types'
 import type { GerarCteDeVendaRequest, GerarNotaServicoRequest, ListaServicoMunicipalRequest } from './types'
-import type { CancelarNotaFiscalRequest, InutilizarNumeracaoNfeRequest } from './types'
+import type { CancelarNotaFiscalRequest, CartaCorrecaoRequest, InutilizarNumeracaoNfeRequest } from './types'
 
 const QUERY_KEY_NOTAS_FISCAIS = ['fiscal-notas-fiscais'] as const
 const queryKeyNotaFiscal = (id: number) => ['fiscal-notas-fiscais', id] as const
@@ -92,6 +94,20 @@ export function useCancelarNotaFiscal(id: number) {
       queryClient.setQueryData(queryKeyNotaFiscal(id), atualizada)
       queryClient.invalidateQueries({ queryKey: QUERY_KEY_NOTAS_FISCAIS })
     },
+  })
+}
+
+const queryKeyCartasCorrecao = (notaId: number) => ['fiscal-cartas-correcao', notaId] as const
+
+export function useCartasCorrecao(notaId: number) {
+  return useQuery({ queryKey: queryKeyCartasCorrecao(notaId), queryFn: () => listarCartasCorrecao(notaId) })
+}
+
+export function useEnviarCartaCorrecao(notaId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (request: CartaCorrecaoRequest) => enviarCartaCorrecao(notaId, request),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeyCartasCorrecao(notaId) }),
   })
 }
 

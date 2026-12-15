@@ -303,6 +303,26 @@ export const COR_SITUACAO_MDFE: Record<SituacaoNotaFiscal, string> = {
 
 // --- Cancelamento e inutilização de NF-e (emissão direta à SEFAZ) ---
 
+export type SituacaoCartaCorrecao = 'HOMOLOGADA' | 'REJEITADA'
+
+/** Texto da carta de correção (evento 110110): 15 a 1000 caracteres. */
+export interface CartaCorrecaoRequest {
+  texto: string
+}
+
+export interface CartaCorrecaoResponse {
+  id: number
+  notaFiscalId: number
+  sequencia: number
+  texto: string
+  situacao: SituacaoCartaCorrecao
+  protocolo?: string
+  codigoStatusSefaz?: string
+  mensagemSefaz?: string
+  dataRegistro?: string
+  dataCriacao: string
+}
+
 /** Justificativa do evento de cancelamento (110111): 15 a 255 caracteres. */
 export interface CancelarNotaFiscalRequest {
   justificativa: string

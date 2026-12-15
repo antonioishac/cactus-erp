@@ -2,17 +2,18 @@ import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { App, Alert, Breadcrumb, Button, Card, Descriptions, Flex, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
-import { CloseCircleOutlined, DownloadOutlined, SendOutlined } from '@ant-design/icons'
+import { CloseCircleOutlined, DownloadOutlined, EditOutlined, SendOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
 import { ClienteResumoCell, TransportadoraResumoCell } from './ResumoCells'
-import { baixarXmlNotaFiscal } from './api'
+import { baixarXmlCartaCorrecao, baixarXmlNotaFiscal } from './api'
 import CancelarNotaFiscalModal from './modals/CancelarNotaFiscalModal'
-import { useEmitirNotaFiscal, useNotaFiscal } from './queries'
+import CartaCorrecaoModal from './modals/CartaCorrecaoModal'
+import { useCartasCorrecao, useEmitirNotaFiscal, useNotaFiscal } from './queries'
 import { AMBIENTE_FISCAL_LABEL, SITUACAO_NOTA_FISCAL_LABEL } from './types'
-import type { NotaFiscalEletronicaItemResponse } from './types'
+import type { CartaCorrecaoResponse, NotaFiscalEletronicaItemResponse } from './types'
 
 const { Title } = Typography
 
@@ -41,9 +42,11 @@ export default function NotaFiscalDetailPage() {
   const podeEmitir = hasAuthority(authorities, 'FISCAL_EMITIR')
   const podeGerenciar = hasAuthority(authorities, 'FISCAL_GERENCIAR')
   const [cancelarAberto, setCancelarAberto] = useState(false)
+  const [cartaAberta, setCartaAberta] = useState(false)
 
   const { data: nota, isLoading } = useNotaFiscal(notaId)
   const emitir = useEmitirNotaFiscal(notaId)
+  const { data: cartas = [] } = useCartasCorrecao(notaId)
 
   async function handleEmitir() {
     try {
@@ -100,6 +103,13 @@ export default function NotaFiscalDetailPage() {
                 </Button>
               </Tooltip>
             )}
+            {nota.situacao === 'AUTORIZADA' && (
+              <Tooltip title={podeGerenciar ? undefined : 'Sem permissão (FISCAL_GERENCIAR)'}>
+                <Button icon={<EditOutlined />} disabled={!podeGerenciar} onClick={() => setCartaAberta(true)}>
+                  Carta de correção
+                </Button>
+              </Tooltip>
+            )}
             <Tooltip title={podeEmitirAgora ? undefined : 'Sem permissão, ou a nota já foi autorizada/denegada'}>
               <Button type="primary" icon={<SendOutlined />} disabled={!podeEmitirAgora} loading={emitir.isPending} onClick={handleEmitir}>
                 {nota.situacao === 'RASCUNHO' ? 'Emitir' : 'Reenviar'}
@@ -152,6 +162,42 @@ export default function NotaFiscalDetailPage() {
       </Card>
 
       <CancelarNotaFiscalModal open={cancelarAberto} notaId={nota.id} onClose={() => setCancelarAberto(false)} />
+
+      <CartaCorrecaoModal open={cartaAberta} notaId={nota.id} onClose={() => setCartaAberta(false)} />
+
+      {cartas.length > 0 && (
+        <Card title="Cartas de correção">
+          <Table<CartaCorrecaoResponse>
+            rowKey="id"
+            dataSource={cartas}
+            pagination={false}
+            columns={[
+              { title: 'Seq.', dataIndex: 'sequencia', width: 60 },
+              { title: 'Correção', dataIndex: 'texto' },
+              {
+                title: 'Situação',
+                dataIndex: 'situacao',
+                width: 120,
+                render: (v: CartaCorrecaoResponse['situacao']) => <Tag color={v === 'HOMOLOGADA' ? 'success' : 'error'}>{v === 'HOMOLOGADA' ? 'Homologada' : 'Rejeitada'}</Tag>,
+              },
+              { title: 'Protocolo', dataIndex: 'protocolo', render: (v?: string) => v || '—' },
+              { title: 'Retorno da SEFAZ', dataIndex: 'mensagemSefaz', render: (v?: string) => v || '—' },
+              {
+                title: 'Registrada em',
+                key: 'data',
+                width: 150,
+                render: (_, c) => dayjs(c.dataRegistro ?? c.dataCriacao).format('DD/MM/YYYY HH:mm'),
+              },
+              {
+                title: '',
+                key: 'xml',
+                width: 60,
+                render: (_, c) => <Button type="link" icon={<DownloadOutlined />} aria-label="Baixar XML da carta" onClick={() => baixarXmlCartaCorrecao(nota.id, c.id)} />,
+              },
+            ]}
+          />
+        </Card>
+      )}
 
       <Card title="Itens">
         <Table<NotaFiscalEletronicaItemResponse>

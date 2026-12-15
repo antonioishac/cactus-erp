@@ -3,6 +3,8 @@ import { baixarArquivo, type FormatoRelatorio } from '@shared/api/download'
 import type { PageResponse } from '@shared/api/pageResponse'
 import type {
   CancelarNotaFiscalRequest,
+  CartaCorrecaoRequest,
+  CartaCorrecaoResponse,
   InutilizacaoNumeracaoNfeResponse,
   InutilizarNumeracaoNfeRequest,
   ClienteResumo,
@@ -49,6 +51,21 @@ export async function baixarXmlNotaFiscal(id: number): Promise<void> {
 export async function cancelarNotaFiscal(id: number, request: CancelarNotaFiscalRequest): Promise<NotaFiscalEletronicaResponse> {
   const { data } = await fiscalApi.post<NotaFiscalEletronicaResponse>(`/api/v1/notas-fiscais/${id}/cancelar`, request)
   return data
+}
+
+export async function listarCartasCorrecao(notaId: number): Promise<CartaCorrecaoResponse[]> {
+  const { data } = await fiscalApi.get<CartaCorrecaoResponse[]>(`/api/v1/notas-fiscais/${notaId}/cartas-correcao`)
+  return data
+}
+
+export async function enviarCartaCorrecao(notaId: number, request: CartaCorrecaoRequest): Promise<CartaCorrecaoResponse> {
+  const { data } = await fiscalApi.post<CartaCorrecaoResponse>(`/api/v1/notas-fiscais/${notaId}/cartas-correcao`, request)
+  return data
+}
+
+/** Retorno da SEFAZ do evento 110110. */
+export async function baixarXmlCartaCorrecao(notaId: number, cartaId: number): Promise<void> {
+  await baixarArquivo(fiscalApi, `/api/v1/notas-fiscais/${notaId}/cartas-correcao/${cartaId}/xml`, `cce-nfe-${notaId}-${cartaId}.xml`)
 }
 
 export async function listarInutilizacoesNfe(

@@ -28,7 +28,7 @@ exceto a obrigação legal marcada com 🔴.
 5. Loja Virtual: próximas sub-fases da Fase 13 e roadmap E0–E10 (`docs/claude/ecommerce-roadmap.md`).
 6. Mobile: M2/M3 restantes e push de alerta com o sistema fechado (precisa do agregador `mobile-bff-service` + VAPID).
 7. Contabilização automática (motor de regras por evento de negócio).
-8. NF-e: próximas fatias da emissão direta — carta de correção feita (2026-12-15, API; falta tela no ERP web); faltam DANF-E em PDF, interestadual/DIFAL, CST com ST/redução de base, CSOSN com crédito.
+8. NF-e: próximas fatias da emissão direta — carta de correção feita (2026-12-15, API + botão/lista na NF-e do ERP web; tela vista só por tsc, não em navegador); faltam DANF-E em PDF, interestadual/DIFAL, CST com ST/redução de base, CSOSN com crédito.
 9. Fase 17 Relatórios: rollout para os demais serviços.
 10. Telas ainda não vistas em navegador; troca e NF-e de devolução da loja.
 
