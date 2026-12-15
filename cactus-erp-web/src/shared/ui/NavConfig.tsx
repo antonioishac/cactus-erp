@@ -693,6 +693,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['LOJA_CONSULTAR'],
       },
       {
+        key: 'loja-virtual-mensalidades',
+        label: 'Mensalidades',
+        path: '/loja-virtual/mensalidades',
+        requiredAuthorities: ['LOJA_CONSULTAR'],
+      },
+      {
         key: 'loja-virtual-pedidos',
         label: 'Pedidos',
         path: '/loja-virtual/pedidos',

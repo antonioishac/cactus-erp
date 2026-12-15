@@ -3,6 +3,9 @@ import { baixarArquivo, type FormatoRelatorio } from '@shared/api/download'
 import type { PageResponse } from '@shared/api/pageResponse'
 import type { Situacao } from '@shared/domain/situacao'
 import type {
+  GerarMensalidadesResponse,
+  MensalidadeResponse,
+  SituacaoMensalidade,
   UsoPlanoResponse,
   AvaliacaoResponse,
   ModerarAvaliacaoRequest,
@@ -412,5 +415,34 @@ export async function importarDoErp(
   produtoIds: number[],
 ): Promise<import('./types').ImportarProdutosResponse> {
   const { data } = await lojaApi.post(`${BASE}/lojas/${lojaId}/erp/importar`, { categoriaId, produtoIds })
+  return data
+}
+
+// --- Mensalidade do plano ---
+
+export async function listarMensalidades(
+  lojaId: number | undefined,
+  situacao: SituacaoMensalidade | undefined,
+  pagina: number,
+  tamanho = 10,
+): Promise<PageResponse<MensalidadeResponse>> {
+  const { data } = await lojaApi.get<PageResponse<MensalidadeResponse>>(`${BASE}/mensalidades`, {
+    params: { lojaId, situacao, page: pagina, size: tamanho },
+  })
+  return data
+}
+
+export async function gerarMensalidades(competencia: string): Promise<GerarMensalidadesResponse> {
+  const { data } = await lojaApi.post<GerarMensalidadesResponse>(`${BASE}/mensalidades/gerar`, null, { params: { competencia } })
+  return data
+}
+
+export async function baixarMensalidade(id: number): Promise<MensalidadeResponse> {
+  const { data } = await lojaApi.patch<MensalidadeResponse>(`${BASE}/mensalidades/${id}/pagamento`)
+  return data
+}
+
+export async function cancelarMensalidade(id: number): Promise<MensalidadeResponse> {
+  const { data } = await lojaApi.patch<MensalidadeResponse>(`${BASE}/mensalidades/${id}/cancelamento`)
   return data
 }

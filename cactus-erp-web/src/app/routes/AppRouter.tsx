@@ -146,6 +146,7 @@ const AtributosCategoriaListPage = lazy(() => import('@features/loja-virtual/Atr
 const ProdutosListPage2 = lazy(() => import('@features/loja-virtual/ProdutosListPage'))
 const ProdutoLojaFormPage = lazy(() => import('@features/loja-virtual/ProdutoLojaFormPage'))
 const CuponsListPage = lazy(() => import('@features/loja-virtual/CuponsListPage'))
+const MensalidadesListPage = lazy(() => import('@features/loja-virtual/MensalidadesListPage'))
 const MobilePage = lazy(() => import('@features/mobile/MobilePage'))
 const DevolucoesListPage = lazy(() => import('@features/loja-virtual/DevolucoesListPage'))
 const AnalyticsLojaPage = lazy(() => import('@features/loja-virtual/AnalyticsLojaPage'))
@@ -564,6 +565,7 @@ const router = createBrowserRouter([
           { path: 'produtos/novo', element: <ProdutoLojaFormPage /> },
           { path: 'produtos/:id', element: <ProdutoLojaFormPage /> },
           { path: 'cupons', element: <CuponsListPage /> },
+          { path: 'mensalidades', element: <MensalidadesListPage /> },
           { path: 'devolucoes', element: <DevolucoesListPage /> },
           { path: 'avaliacoes', element: <AvaliacoesListPage /> },
           { path: 'desempenho', element: <AnalyticsLojaPage /> },

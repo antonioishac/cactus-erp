@@ -1,6 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Situacao } from '@shared/domain/situacao'
 import {
+  baixarMensalidade,
+  cancelarMensalidade,
+  gerarMensalidades,
+  listarMensalidades,
   alterarSituacaoCupom,
   buscarAnalytics,
   importarDoErp,
@@ -76,6 +80,7 @@ import type {
   PedidosFiltro,
   ProdutoLojaRequest,
   VarianteProdutoLojaRequest,
+  SituacaoMensalidade,
 } from './types'
 
 const QUERY_KEY_LOJAS = ['lojas'] as const
@@ -611,5 +616,41 @@ export function useImportarDoErp(lojaId: number) {
       void queryClient.invalidateQueries({ queryKey: ['erp-loja', lojaId] })
       void queryClient.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith('produtos-loja') })
     },
+  })
+}
+
+// --- Mensalidade do plano ---
+
+const QUERY_KEY_MENSALIDADES = ['mensalidades-loja'] as const
+
+export function useMensalidades(lojaId: number | undefined, situacao: SituacaoMensalidade | undefined, pagina: number, tamanho = 10) {
+  return useQuery({
+    queryKey: [...QUERY_KEY_MENSALIDADES, lojaId, situacao, pagina, tamanho],
+    queryFn: () => listarMensalidades(lojaId, situacao, pagina, tamanho),
+    placeholderData: (dadosAnteriores) => dadosAnteriores,
+  })
+}
+
+export function useGerarMensalidades() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (competencia: string) => gerarMensalidades(competencia),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY_MENSALIDADES }),
+  })
+}
+
+export function useBaixarMensalidade() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => baixarMensalidade(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY_MENSALIDADES }),
+  })
+}
+
+export function useCancelarMensalidade() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => cancelarMensalidade(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY_MENSALIDADES }),
   })
 }

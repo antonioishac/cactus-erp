@@ -24,7 +24,7 @@ exceto a obrigação legal marcada com 🔴.
 1. Primeiro run do CI no GitHub (`.github/workflows/ci.yml` nunca rodou lá; `mvn verify` local passou em 2026-12-15).
 2. Marca nova: conferido em claro/escuro; falta só ver o PDV rodando com as imagens novas (compila; PNGs conferidos).
 3. E6 restante: pedido online virar Venda no ERP (saga com fiscal/contábil) e comprador no CRM. Decisões que travam: NFC-e × NF-e na venda online (contador) e base legal LGPD para copiar o comprador da loja para o cadastro do ERP (hoje a loja só guarda o título; consentimento de marketing não existe).
-4. E9: mensalidade da loja pronta no backend (2026-12-15, ver `docs/claude/ecommerce-roadmap.md`); falta tela no ERP web, aviso por e-mail e cobrança por gateway (credenciais).
+4. E9: mensalidade da loja pronta no backend (2026-12-15, ver `docs/claude/ecommerce-roadmap.md`); tela no ERP web feita (Loja Virtual > Mensalidades); falta aviso por e-mail e cobrança por gateway (credenciais).
 5. Loja Virtual: próximas sub-fases da Fase 13 e roadmap E0–E10 (`docs/claude/ecommerce-roadmap.md`).
 6. Mobile: as 3 anomalias (falta de caixa, estoque negativo, preço abaixo da média) já estão no motor de alertas; falta só histórico no servidor e push com o sistema fechado (precisa do agregador `mobile-bff-service` + VAPID).
 7. Contabilização automática: motor, hooks, estorno, tela e teste de integração prontos (2026-12-13); resta só o hook de venda, inerte enquanto `cancelar` só vale em RASCUNHO.

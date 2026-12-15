@@ -402,3 +402,27 @@ export interface UsoPlanoResponse {
   limiteProdutos: number | null
   produtos: number
 }
+
+export type SituacaoMensalidade = 'ABERTA' | 'PAGA' | 'CANCELADA'
+
+export const SITUACAO_MENSALIDADE_LABEL: Record<SituacaoMensalidade, string> = {
+  ABERTA: 'Aberta',
+  PAGA: 'Paga',
+  CANCELADA: 'Cancelada',
+}
+
+export interface MensalidadeResponse {
+  id: number
+  lojaId: number
+  competencia: string
+  plano: PlanoAssinatura
+  valor: number
+  vencimento: string
+  situacaoCobranca: SituacaoMensalidade
+  dataPagamento?: string
+}
+
+export interface GerarMensalidadesResponse {
+  competencia: string
+  geradas: number
+}
