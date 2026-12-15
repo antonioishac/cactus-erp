@@ -21,8 +21,8 @@ exceto a obrigação legal marcada com 🔴.
 - Servidor Linux real com domínio público (certificado automático) + agendar o backup (`deploy/agendar-backup.sh`).
 
 ### ▶ Pode ser feito agora (ordem sugerida)
-1. Conferir o resultado do `mvn verify` completo e o primeiro run do CI no GitHub (`.github/workflows/ci.yml` nunca rodou lá).
-2. Marca nova: conferir no navegador o layout interno (sidebar, dashboard, modo escuro, `/m` mobile) e o PDV com as imagens novas.
+1. Primeiro run do CI no GitHub (`.github/workflows/ci.yml` nunca rodou lá; `mvn verify` local passou em 2026-12-15).
+2. Marca nova: conferido em claro/escuro; falta só ver o PDV rodando com as imagens novas (compila; PNGs conferidos).
 3. E6 restante: pedido online virar Venda no ERP (fiscal, contábil, CRM); vínculo em massa por GTIN/SKU.
 4. E9: cobrança recorrente do plano da loja.
 5. Loja Virtual: próximas sub-fases da Fase 13 e roadmap E0–E10 (`docs/claude/ecommerce-roadmap.md`).
