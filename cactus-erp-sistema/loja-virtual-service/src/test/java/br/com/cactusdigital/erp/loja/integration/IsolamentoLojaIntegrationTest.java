@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -157,5 +158,23 @@ class IsolamentoLojaIntegrationTest {
         mvc.perform(get("/api/v1/pedidos/" + pedidoB).with(staff())).andExpect(status().isOk());
         mvc.perform(get("/api/v1/categorias-loja/" + categoriaB).with(staff())).andExpect(status().isOk());
         mvc.perform(get("/api/v1/lojas/" + lojaB).with(staff())).andExpect(status().isOk());
+    }
+
+    @Test
+    void lojistaEditaDadosDaLojaMasNaoEmpresaSubdominioNemPlano() throws Exception {
+        jdbc.update("UPDATE loja SET empresa_id = 7, subdominio = 'fixa-a', plano_assinatura = 'BASICO' WHERE id = ?", lojaA);
+        String corpo = "{\"nome\":\"Nome Novo\",\"empresaId\":99,\"subdominio\":\"trocada-a\",\"planoAssinatura\":\"PREMIUM\"}";
+        mvc.perform(put("/api/v1/lojas/" + lojaA).with(lojistaDaLojaA()).contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isOk());
+        var linha = jdbc.queryForMap("SELECT nome, empresa_id, subdominio, plano_assinatura FROM loja WHERE id = ?", lojaA);
+        org.assertj.core.api.Assertions.assertThat(linha.get("nome")).isEqualTo("Nome Novo");
+        org.assertj.core.api.Assertions.assertThat(((Number) linha.get("empresa_id")).longValue()).isEqualTo(7L);
+        org.assertj.core.api.Assertions.assertThat(linha.get("subdominio")).isEqualTo("fixa-a");
+        org.assertj.core.api.Assertions.assertThat(linha.get("plano_assinatura")).isEqualTo("BASICO");
+
+        mvc.perform(put("/api/v1/lojas/" + lojaA).with(staff()).contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isOk());
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("SELECT subdominio FROM loja WHERE id = ?", String.class, lojaA))
+                .isEqualTo("trocada-a");
     }
 }
