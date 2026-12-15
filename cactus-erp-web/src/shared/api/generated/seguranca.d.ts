@@ -175,6 +175,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/minha-senha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Alterar a própria senha
+         * @description Exige a senha atual; vale para qualquer usuário autenticado
+         */
+        post: operations["minhaSenha"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/dev-login": {
         parameters: {
             query?: never;
@@ -579,6 +599,10 @@ export interface components {
             empresaId?: number;
             authorities?: string[];
         };
+        MinhaSenhaRequest: {
+            senhaAtual: string;
+            novaSenha: string;
+        };
         DevLoginRequest: {
             login: string;
             senha: string;
@@ -686,6 +710,7 @@ export interface components {
             /** Format: int64 */
             empresaId?: number;
             authorities?: string[];
+            senhaProvisoria?: boolean;
         };
         EmpresaDisponivelResponse: {
             /** Format: int64 */
@@ -1223,6 +1248,28 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ProblemDetail"];
                 };
+            };
+        };
+    };
+    minhaSenha: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MinhaSenhaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -443,6 +443,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pedidos/prazos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Prazo de entrega observado por produto
+         * @description Média do último ano, pedidos de entrega única
+         */
+        get: operations["prazos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pedidos/pendentes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quantidades a receber por produto
+         * @description Pedidos aguardando aprovação, enviados ou parcialmente recebidos
+         */
+        get: operations["pendentes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cotacoes/{id}": {
         parameters: {
             query?: never;
@@ -893,6 +933,21 @@ export interface components {
             totalPaginas?: number;
             primeiraPagina?: boolean;
             ultimaPagina?: boolean;
+        };
+        PrazoEntregaResponse: {
+            /** Format: int64 */
+            produtoId?: number;
+            /** Format: int32 */
+            dias?: number;
+            /** Format: int32 */
+            pedidos?: number;
+        };
+        ProdutoEmPedidoResponse: {
+            /** Format: int64 */
+            produtoId?: number;
+            quantidade?: number;
+            /** Format: date */
+            previsao?: string;
         };
         PageResponseCotacaoCompraResponse: {
             conteudo?: components["schemas"]["CotacaoCompraResponse"][];
@@ -1821,6 +1876,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    prazos: {
+        parameters: {
+            query: {
+                empresaId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PrazoEntregaResponse"][];
+                };
+            };
+        };
+    };
+    pendentes: {
+        parameters: {
+            query: {
+                empresaId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProdutoEmPedidoResponse"][];
                 };
             };
         };

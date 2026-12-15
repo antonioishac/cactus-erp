@@ -122,6 +122,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/os-aberturas/{id}/reabrir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reabrir OS encerrada
+         * @description Limpa a data de encerramento e registra o motivo na evolução
+         */
+        post: operations["reabrir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/os-aberturas/{id}/itens": {
         parameters: {
             query?: never;
@@ -475,6 +495,9 @@ export interface components {
             taxaDesconto?: number;
             valorDesconto?: number;
             valorTotal?: number;
+        };
+        ReabrirOsRequest: {
+            motivo: string;
         };
         OsProdutoServicoRequest: {
             /** @enum {string} */
@@ -912,6 +935,41 @@ export interface operations {
             };
             /** @description Ordem de serviço ou status não encontrado */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    reabrir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReabrirOsRequest"];
+            };
+        };
+        responses: {
+            /** @description Ordem de serviço reaberta */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OsAberturaResponse"];
+                };
+            };
+            /** @description A OS não está encerrada */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

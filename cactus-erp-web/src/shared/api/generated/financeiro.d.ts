@@ -532,6 +532,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contas-receber/de-venda/{vendaId}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancelar as contas a receber de uma venda cancelada
+         * @description Chamado pelo vendas-service ao cancelar uma venda CONFIRMADA. Estrito: 409 se algum título tem baixa ativa ou foi renegociado (nada é cancelado). Idempotente
+         */
+        post: operations["cancelarDeVenda"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contas-receber/de-pedido-loja": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gerar o título de um pedido da loja virtual
+         * @description Idempotente por pedido
+         */
+        post: operations["gerarDePedidoLoja"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contas-receber/de-pedido-loja/{pedidoId}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancelar o título de um pedido da loja virtual
+         * @description 409 se já houve baixa. Idempotente
+         */
+        post: operations["cancelarDePedidoLoja"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contas-receber/de-pedido-loja/{pedidoId}/ajustar-valor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reduzir o título de um pedido da loja virtual (devolução parcial)
+         * @description 409 se já houve baixa. Idempotente
+         */
+        post: operations["ajustarDePedidoLoja"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contas-pagar": {
         parameters: {
             query?: never;
@@ -1271,6 +1351,26 @@ export interface paths {
         };
         /** Buscar recebível por id */
         get: operations["buscarPorId_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/movimentos-caixa-banco/faltas-caixa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Faltas de caixa do PDV
+         * @description Conferências com dinheiro a menos no período (padrão 30 dias, máx. 180)
+         */
+        get: operations["faltasDeCaixa"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2147,6 +2247,22 @@ export interface components {
             /** Format: int32 */
             quantidadeCancelada?: number;
         };
+        GerarContaReceberPedidoLojaRequest: {
+            /** Format: int64 */
+            pedidoId: number;
+            /** Format: int64 */
+            empresaId: number;
+            /** Format: int64 */
+            clienteId: number;
+            /** Format: date */
+            dataEmissao: string;
+            /** Format: date */
+            dataVencimento: string;
+            valor: number;
+        };
+        AjustarValorPedidoLojaRequest: {
+            valor: number;
+        };
         ContaPagarRequest: {
             /** Format: int64 */
             empresaId: number;
@@ -2492,6 +2608,14 @@ export interface components {
             totalPaginas?: number;
             primeiraPagina?: boolean;
             ultimaPagina?: boolean;
+        };
+        FaltaCaixaResponse: {
+            /** Format: int64 */
+            id?: number;
+            contaNome?: string;
+            /** Format: date */
+            dataMovimento?: string;
+            valor?: number;
         };
         PageResponseRetornoBancarioResponse: {
             conteudo?: components["schemas"]["RetornoBancarioResponse"][];
@@ -3769,6 +3893,100 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Quantidade de contas efetivamente canceladas (pode ser 0) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EstornoCompensacaoResponse"];
+                };
+            };
+        };
+    };
+    cancelarDeVenda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vendaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Quantidade de contas efetivamente canceladas (pode ser 0) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EstornoCompensacaoResponse"];
+                };
+            };
+        };
+    };
+    gerarDePedidoLoja: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GerarContaReceberPedidoLojaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ContaReceberResponse"];
+                };
+            };
+        };
+    };
+    cancelarDePedidoLoja: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pedidoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EstornoCompensacaoResponse"];
+                };
+            };
+        };
+    };
+    ajustarDePedidoLoja: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pedidoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AjustarValorPedidoLojaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5124,6 +5342,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    faltasDeCaixa: {
+        parameters: {
+            query: {
+                empresaId: number;
+                dias?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Faltas, a mais recente primeiro */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FaltaCaixaResponse"][];
                 };
             };
         };

@@ -725,6 +725,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/insights/reposicao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sugerir reposição
+         * @description Produtos que acabam antes do prazo de reposição, o mais urgente primeiro
+         */
+        get: operations["reposicao"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/estoque-parado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estoque parado
+         * @description Produtos com saldo e sem saída no período, o maior valor imobilizado primeiro
+         */
+        get: operations["parados"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/estoque-negativo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estoque negativo
+         * @description Saldos abaixo de zero por depósito, o mais negativo primeiro
+         */
+        get: operations["negativos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/depositos/nomes": {
         parameters: {
             query?: never;
@@ -1168,6 +1228,32 @@ export interface components {
             totalPaginas?: number;
             primeiraPagina?: boolean;
             ultimaPagina?: boolean;
+        };
+        SugestaoReposicaoResponse: {
+            /** Format: int64 */
+            produtoId?: number;
+            produtoNome?: string;
+            quantidadeDisponivel?: number;
+            consumoDiario?: number;
+            diasCobertura?: number;
+            quantidadeSugerida?: number;
+            urgencia?: string;
+        };
+        EstoqueParadoResponse: {
+            /** Format: int64 */
+            produtoId?: number;
+            produtoNome?: string;
+            quantidade?: number;
+            valorImobilizado?: number;
+            /** Format: date-time */
+            ultimaSaida?: string;
+        };
+        EstoqueNegativoResponse: {
+            /** Format: int64 */
+            produtoId?: number;
+            produtoNome?: string;
+            depositoNome?: string;
+            quantidade?: number;
         };
         PageResponseDepositoResponse: {
             conteudo?: components["schemas"]["DepositoResponse"][];
@@ -2707,6 +2793,78 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    reposicao: {
+        parameters: {
+            query: {
+                empresaId: number;
+                diasHistorico?: number;
+                prazoDias?: number;
+                coberturaDias?: number;
+                limite?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SugestaoReposicaoResponse"][];
+                };
+            };
+        };
+    };
+    parados: {
+        parameters: {
+            query: {
+                empresaId: number;
+                dias?: number;
+                limite?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EstoqueParadoResponse"][];
+                };
+            };
+        };
+    };
+    negativos: {
+        parameters: {
+            query: {
+                empresaId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EstoqueNegativoResponse"][];
                 };
             };
         };

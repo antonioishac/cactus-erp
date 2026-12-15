@@ -897,6 +897,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/empresas/{id}/configuracao-fiscal/reservar-numero-nfse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reservar o próximo número de RPS (NFS-e) da filial
+         * @description Devolve o número reservado e incrementa o contador; consumido pelo fiscal-service
+         */
+        post: operations["reservarProximoNumeroNfse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/empresas/{id}/configuracao-fiscal/reservar-numero-nfe": {
         parameters: {
             query?: never;
@@ -1080,6 +1100,26 @@ export interface paths {
          * @description CPF obrigatório para pessoa física, CNPJ para pessoa jurídica
          */
         post: operations["criar_18"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clientes/{id}/anonimizar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Anonimizar cliente (LGPD)
+         * @description Apaga nome, documento, contatos e endereços e inativa o cliente; o registro fica para vendas e notas antigas. 422 se a mesma pessoa for também fornecedor, colaborador ou transportadora
+         */
+        post: operations["anonimizar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6574,6 +6614,46 @@ export interface operations {
             };
         };
     };
+    reservarProximoNumeroNfse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Número reservado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmpresaConfiguracaoFiscalResponse"];
+                };
+            };
+            /** @description Empresa ainda não tem configuração fiscal salva */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Configuração fiscal incompleta (sem série ou número de NFS-e) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     reservarProximoNumeroNfe: {
         parameters: {
             query?: never;
@@ -7015,6 +7095,26 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ProblemDetail"];
                 };
+            };
+        };
+    };
+    anonimizar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

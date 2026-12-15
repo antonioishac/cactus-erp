@@ -614,6 +614,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vendas-pdv/anomalias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Operadores do PDV fora do padrão
+         * @description Cancelamentos ou descontos ao menos o dobro dos demais operadores no período (padrão 30 dias, máx. 180)
+         */
+        get: operations["anomalias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendas-pdv/anomalias/precos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Itens vendidos bem abaixo do preço médio
+         * @description Até 20 itens a 70% ou menos do preço médio do produto no período (padrão 30 dias, máx. 180)
+         */
+        get: operations["precosForaDoPadrao"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sagas": {
         parameters: {
             query?: never;
@@ -1566,6 +1606,31 @@ export interface components {
             pdvCaixaId?: number;
             pdvCaixaNome?: string;
         };
+        AnomaliaOperadorResponse: {
+            pdvDispositivoId?: string;
+            /** Format: int64 */
+            pdvOperadorId?: number;
+            tipo?: string;
+            percentualOperador?: number;
+            percentualDemais?: number;
+            /** Format: int64 */
+            vendas?: number;
+            /** Format: int64 */
+            canceladas?: number;
+        };
+        PrecoForaDoPadraoResponse: {
+            /** Format: int64 */
+            itemId?: number;
+            /** Format: int64 */
+            vendaId?: number;
+            /** Format: int64 */
+            produtoId?: number;
+            produtoNome?: string;
+            /** Format: int64 */
+            pdvOperadorId?: number;
+            precoPraticado?: number;
+            precoMedio?: number;
+        };
         PageResponseSagaExecucaoResponse: {
             conteudo?: components["schemas"]["SagaExecucaoResponse"][];
             /** Format: int32 */
@@ -1875,7 +1940,7 @@ export interface operations {
                     "*/*": components["schemas"]["ProblemDetail"];
                 };
             };
-            /** @description Venda não está em RASCUNHO */
+            /** @description Venda não está em RASCUNHO/CONFIRMADA, ou título com baixa */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1914,7 +1979,7 @@ export interface operations {
                     "*/*": components["schemas"]["ProblemDetail"];
                 };
             };
-            /** @description Venda não está em RASCUNHO */
+            /** @description Venda não está em RASCUNHO/CONFIRMADA, ou título com baixa */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1989,7 +2054,7 @@ export interface operations {
                     "*/*": components["schemas"]["ProblemDetail"];
                 };
             };
-            /** @description Venda não está em RASCUNHO */
+            /** @description Venda não está em RASCUNHO/CONFIRMADA, ou título com baixa */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2629,7 +2694,7 @@ export interface operations {
                     "*/*": components["schemas"]["ProblemDetail"];
                 };
             };
-            /** @description Venda não está em RASCUNHO */
+            /** @description Venda não está em RASCUNHO/CONFIRMADA, ou título com baixa */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2669,7 +2734,7 @@ export interface operations {
                     "*/*": components["schemas"]["ProblemDetail"];
                 };
             };
-            /** @description Venda não está em RASCUNHO */
+            /** @description Venda não está em RASCUNHO/CONFIRMADA, ou título com baixa */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2727,7 +2792,7 @@ export interface operations {
                     "*/*": components["schemas"]["ProblemDetail"];
                 };
             };
-            /** @description Venda não está em RASCUNHO */
+            /** @description Venda não está em RASCUNHO/CONFIRMADA, ou título com baixa */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3426,6 +3491,52 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TerminalPdvResponse"][];
+                };
+            };
+        };
+    };
+    anomalias: {
+        parameters: {
+            query: {
+                empresaId: number;
+                dias?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lista vazia quando nada foge do padrão */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AnomaliaOperadorResponse"][];
+                };
+            };
+        };
+    };
+    precosForaDoPadrao: {
+        parameters: {
+            query: {
+                empresaId: number;
+                dias?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Itens, o mais distante da média primeiro */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PrecoForaDoPadraoResponse"][];
                 };
             };
         };
