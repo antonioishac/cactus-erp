@@ -37,9 +37,8 @@ import org.springframework.stereotype.Component;
  *       aqui já existe via {@code EmpresaConfiguracaoFiscal}).</li>
  *   <li>{@code Unidade}/{@code uTrib} fixos em {@code "UN"} — {@code VarianteProdutoLoja}
  *       não tem unidade de medida configurável nesta fase.</li>
- *   <li>PIS/COFINS com {@code CST} fixo em {@code "01"} e sem base/alíquota (a Loja
- *       Virtual não calcula esses tributos no modo standalone) — mesma simplificação já
- *       aceita na origem.</li>
+ *   <li>PIS/COFINS com {@code CST} fixo em {@code "49"} (Simples Nacional, sem destaque; o CST 01 exigiria
+ *       base e alíquota, que a Loja Virtual não calcula) — a confirmar com o contador.</li>
  *   <li>Pagamento ({@code pag001}): um só, no valor da nota, com o {@code tPag} mapeado de
  *       {@code Pedido.formaPagamento} (PIX 17, cartão de crédito 03, boleto 15, demais 99).</li>
  *   <li><b>Nunca testado contra uma instância real do ACBr Monitor NESTA integração</b>
@@ -54,6 +53,8 @@ public class NfceIniBuilder {
     private static final DateTimeFormatter FORMATO_DATA_HORA_NFCE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
     private static final String CFOP_PADRAO = "5102";
     private static final String MODELO_NFCE = "65";
+    /** Simples Nacional: PIS/COFINS no DAS, sem destaque — CST 49 (outras operações de saída), sem base nem alíquota. */
+    private static final String CST_PIS_COFINS_SIMPLES = "49";
 
     public String construirComando(NotaFiscalConsumidor nota, EmpresaFiscalDTO emitente,
                                     PedidoLojaClienteDTO pedido, int lote) {
@@ -160,14 +161,12 @@ public class NfceIniBuilder {
 
     private void secaoPis(StringBuilder ini, NotaFiscalConsumidorItem item) {
         secao(ini, "PIS" + pad(item.getNumeroItem()));
-        chave(ini, "CST", "01");
-        chave(ini, "ValorBase", str(item.getValorTotal()));
+        chave(ini, "CST", CST_PIS_COFINS_SIMPLES);
     }
 
     private void secaoCofins(StringBuilder ini, NotaFiscalConsumidorItem item) {
         secao(ini, "COFINS" + pad(item.getNumeroItem()));
-        chave(ini, "CST", "01");
-        chave(ini, "ValorBase", str(item.getValorTotal()));
+        chave(ini, "CST", CST_PIS_COFINS_SIMPLES);
     }
 
     private void secaoTotal(StringBuilder ini, NotaFiscalConsumidor nota) {

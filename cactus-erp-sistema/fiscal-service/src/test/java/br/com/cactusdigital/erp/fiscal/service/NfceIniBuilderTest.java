@@ -47,4 +47,9 @@ class NfceIniBuilderTest {
         assertThat(ini("VALE")).contains("tPag=99\r\nxPag=Outros\r\nvPag=159.90");
         assertThat(ini(null)).contains("tPag=99");
     }
+
+    @Test
+    void pisECofinsSemDestaqueNoSimples() {
+        assertThat(ini("PIX")).contains("[PIS001]\r\nCST=49\r\n").contains("[COFINS001]\r\nCST=49\r\n");
+    }
 }

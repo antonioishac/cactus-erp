@@ -323,3 +323,5 @@ O INI da NFC-e (`NfceIniBuilder`, fiscal-service) não tinha pagamento — a SEF
 `[pag001]` único no valor da nota, com `tPag` mapeado da forma do pedido: PIX 17, cartão de crédito 03, boleto 15, qualquer
 outra (ou ausente) 99 com `xPag=Outros`. Troco e pagamento misto não se aplicam (um pagamento por pedido). Cobertura: 2
 testes de unidade do INI; **nunca transmitido** a ACBr/SEFAZ real (mesmo bloqueio de certificado).
+PIS/COFINS da NFC-e da loja passaram de CST 01 (que exige base e alíquota, nunca informadas) para CST 49, sem destaque, que é o
+tratamento do Simples Nacional; confirmar com o contador. Teste de unidade cobre.
