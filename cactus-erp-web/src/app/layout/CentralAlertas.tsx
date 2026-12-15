@@ -1,14 +1,21 @@
-import { useState } from 'react'
-import { Alert, Badge, Button, Card, Drawer, Flex, Skeleton, Tag, Tooltip, Typography } from 'antd'
+import { useEffect, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { Alert, App, Badge, Button, Card, Drawer, Flex, Skeleton, Switch, Tag, Tooltip, Typography } from 'antd'
 import { BellOutlined } from '@ant-design/icons'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import Linha from '@features/mobile/Linha'
 import { lerLimiares } from '@features/mobile/limiares'
 import { useAlertas } from '@features/mobile/useAlertas'
+import { avisar, avisosLigados, avisosSuportados, ligarAvisos, paraAvisar } from '@features/mobile/avisos'
 import { identificar, lerVistos, marcarVistos, novos } from '@features/mobile/vistos'
 
 const { Text } = Typography
+
+const CINCO_MINUTOS = 5 * 60_000
+const CHAVES_DOS_ALERTAS = ['compras-pendentes', 'compras-prazos', 'estoque-insights-reposicao', 'estoque-insights-parado', 'financeiro-titulos-em-aberto']
+const ehConsultaDeAlerta = (chave: readonly unknown[]) =>
+  typeof chave[0] === 'string' && (chave[0].startsWith('alertas-') || CHAVES_DOS_ALERTAS.includes(chave[0]))
 
 const PERMISSOES = [
   'ESTOQUE_CONSULTAR',
@@ -32,6 +39,39 @@ function Sino({ empresaId }: { empresaId: number }) {
   const [limiares] = useState(lerLimiares)
   const { alertas, carregando, incompleto } = useAlertas(limiares)
   const naoVistos = novos(alertas, vistos)
+  const { message } = App.useApp()
+  const [avisos, setAvisos] = useState(avisosLigados)
+  const consultas = useQueryClient()
+  const avisados = useRef<Set<string> | null>(null)
+
+  // o que já existe ao abrir o sistema não é "novo": só vira aviso o que aparecer depois
+  useEffect(() => {
+    if (carregando || incompleto) return
+    if (avisados.current === null) {
+      avisados.current = novos(alertas, new Set())
+      return
+    }
+    const pendentes = paraAvisar(alertas, vistos, avisados.current)
+    if (pendentes.length === 0) return
+    pendentes.forEach((x) => x.itens.forEach((i) => avisados.current?.add(identificar(x.alerta, i))))
+    if (avisos && !aberta) avisar(pendentes)
+  }, [alertas, carregando, incompleto, vistos, avisos, aberta])
+
+  // reconsulta de tempos em tempos, só enquanto a aba está visível
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void consultas.refetchQueries({ predicate: (q) => ehConsultaDeAlerta(q.queryKey), type: 'active' })
+      }
+    }, CINCO_MINUTOS)
+    return () => clearInterval(id)
+  }, [consultas])
+
+  async function alternarAvisos(ligar: boolean) {
+    const ligado = await ligarAvisos(ligar)
+    setAvisos(ligado)
+    if (ligar && !ligado) message.warning('O navegador não permitiu avisos. Libere nas permissões do site.')
+  }
 
   function fechar() {
     setAberta(false)
@@ -51,6 +91,12 @@ function Sino({ empresaId }: { empresaId: number }) {
           <Skeleton active paragraph={{ rows: 6 }} />
         ) : (
           <Flex vertical gap={12}>
+            {avisosSuportados() && (
+              <Flex align="center" gap={8}>
+                <Switch size="small" checked={avisos} onChange={alternarAvisos} />
+                <Text type="secondary">Avisar no navegador quando surgir alerta novo (com o sistema aberto)</Text>
+              </Flex>
+            )}
             {incompleto && <Alert type="warning" showIcon title="Parte dos alertas não pôde ser calculada." />}
             {alertas.length === 0 && <Alert type="success" showIcon title="Nada pedindo atenção agora." />}
             {alertas.map((a) => (
