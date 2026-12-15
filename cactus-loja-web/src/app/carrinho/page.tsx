@@ -53,6 +53,9 @@ export default async function CarrinhoPage() {
         <label htmlFor="email" className="suave">Quer terminar depois? Informe seu e-mail:</label>
         <input id="email" name="email" type="email" required maxLength={120} />
         <button type="submit" className="discreto">Salvar carrinho</button>
+        <small className="suave">
+          Usamos o e-mail só para guardar seu carrinho e enviar, no máximo, um lembrete sobre ele. Sem lista de ofertas.
+        </small>
       </form>
     </div>
   );
