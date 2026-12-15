@@ -17,6 +17,7 @@ interface MeuPedido {
   podeDevolver: boolean;
   devolucao: string | null;
   devolucaoResposta: string | null;
+  codigoVale: string | null;
 }
 
 const DEVOLUCAO: Record<string, string> = {
@@ -75,6 +76,12 @@ export default async function MeusPedidosPage({ searchParams }: Props) {
                   <br />
                   <strong>{DEVOLUCAO[p.devolucao] ?? p.devolucao}</strong>
                   {p.devolucaoResposta && <span className="suave"> — {p.devolucaoResposta}</span>}
+                  {p.codigoVale && (
+                    <span>
+                      {" "}
+                      Seu vale-troca: <strong>{p.codigoVale}</strong> (uso único; informe no carrinho da próxima compra)
+                    </span>
+                  )}
                 </>
               )}
             </span>

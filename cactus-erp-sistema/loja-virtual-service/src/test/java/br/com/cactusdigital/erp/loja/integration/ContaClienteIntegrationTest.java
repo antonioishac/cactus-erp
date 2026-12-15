@@ -282,6 +282,9 @@ class ContaClienteIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT situacao FROM pagamento_pedido WHERE pedido_id = ?", String.class, pedido)).isEqualTo("APROVADO");
         assertThat(jdbc.queryForObject("SELECT corpo FROM notificacao_loja WHERE pedido_id = ? AND evento = 'DEVOLUCAO_CONCLUIDA'", String.class, pedido))
                 .contains(codigo);
+        // o comprador também vê o código na própria conta
+        mvc.perform(get("/api/v1/vitrine/{s}/meus-pedidos", sub).header("X-Sessao-Cliente", sessao))
+                .andExpect(jsonPath("$.conteudo[0].codigoVale", is(codigo)));
     }
 
     private long item(long pedido, long lojaId, String nome, int quantidade, int preco, String sku) {

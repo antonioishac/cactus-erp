@@ -17,7 +17,8 @@ public record MeuPedidoResponse(
         List<Item> itens,
         boolean podeDevolver,
         SituacaoDevolucao devolucao,
-        String devolucaoResposta) {
+        String devolucaoResposta,
+        String codigoVale) {
 
     /** @param produtoId nulo quando o produto saiu do catálogo */
     public record Item(Long id, String nome, BigDecimal quantidade, BigDecimal valorTotal, Long produtoId, boolean podeAvaliar) {
