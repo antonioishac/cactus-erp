@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Empty, Flex, Segmented, Typography, theme } from 'antd'
+import { Empty, Flex, Segmented, theme } from 'antd'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import CompanySwitcher from '@app/layout/CompanySwitcher'
+import { useThemeStore } from '@app/theme/themeStore'
+import Logo from '@shared/ui/Logo'
 import AlertasTab from './AlertasTab'
 import EstoqueTab from './EstoqueTab'
 import FinanceiroTab from './FinanceiroTab'
@@ -20,6 +22,7 @@ const ABAS = [
 export default function MobilePage() {
   const { authorities } = useAuth()
   const { token } = theme.useToken()
+  const escuro = useThemeStore((s) => s.resolved) === 'dark'
   const abas = ABAS.filter((a) => a.authorities.some((x) => hasAuthority(authorities, x)))
   const [aba, setAba] = useState<string | undefined>(undefined)
   const ativa = abas.find((a) => a.value === aba) ?? abas.find((a) => a.value === 'hoje') ?? abas[0]
@@ -27,9 +30,7 @@ export default function MobilePage() {
   return (
     <Flex vertical gap={12} style={{ maxWidth: 560, margin: '0 auto', padding: 12, minHeight: '100vh' }}>
       <Flex justify="space-between" align="center" gap={8}>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          Cactus ERP
-        </Typography.Title>
+        <Logo altura={30} fundo={escuro ? 'escuro' : 'claro'} />
         <CompanySwitcher />
       </Flex>
       {ativa ? (
