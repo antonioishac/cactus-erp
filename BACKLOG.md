@@ -30,7 +30,7 @@ exceto a obrigação legal marcada com 🔴.
 7. Contabilização automática: motor, hooks, estorno, tela e teste de integração prontos (2026-12-13); resta só o hook de venda, inerte enquanto `cancelar` só vale em RASCUNHO.
 8. NF-e: próximas fatias da emissão direta — carta de correção feita (2026-12-15, API + botão/lista na NF-e do ERP web; tela vista no navegador em 2026-12-15 com NF-e temporária: botões, download do DANFE e validação do modal; envio à SEFAZ real não testado); DANF-E simplificado em PDF feito (2026-12-15; o leiaute oficial com código de barras falta); faltam interestadual/DIFAL, CST com ST/redução de base, CSOSN com crédito.
 9. Fase 17 Relatórios: rollout concluído nos serviços (ver `docs/claude/relatorios.md`); nada pendente além de novos relatórios sob demanda.
-10. Telas ainda não vistas em navegador (inclui o vale-troca ao concluir devolução); NF-e de devolução da loja e troca com novo pedido (o vale-troca de 2026-12-15 cobre o crédito para a próxima compra).
+10. Telas ainda não vistas em navegador (o vale-troca ao concluir devolução já foi visto: modal com opção e aviso ok); NF-e de devolução da loja e troca com novo pedido (o vale-troca de 2026-12-15 cobre o crédito para a próxima compra).
 
 ### 🛠 Operacional
 - `npm audit` do ERP web: 0 vulnerabilidades, inclusive dev (2026-12-15). Rodar de tempos em tempos.
