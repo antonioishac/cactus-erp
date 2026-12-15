@@ -104,8 +104,6 @@ public class NotaFiscalServicoService {
                 .osAberturaId(osAberturaId)
                 .empresaId(os.empresaId())
                 .clienteId(os.clienteId())
-                .numeroRps(request.numeroRps())
-                .serieRps(request.serieRps())
                 .competencia(request.competencia())
                 .ambiente("PRODUCAO".equalsIgnoreCase(configFiscal.ambienteFiscal()) ? AmbienteFiscal.PRODUCAO : AmbienteFiscal.HOMOLOGACAO)
                 .situacao(SituacaoNotaFiscal.RASCUNHO)
@@ -134,7 +132,42 @@ public class NotaFiscalServicoService {
         nota.setValorIss(totalIss);
         nota.setValorLiquido(totalServicos.subtract(totalIss));
 
+        // por último: só consome um número depois que tudo o mais deu certo
+        definirRps(nota, request, configFiscal);
         return mapper.toResponse(repository.save(nota));
+    }
+
+    /**
+     * Número informado é usado como está (recusado se repetido). Em branco, reserva o próximo da série configurada na
+     * empresa, pulando números que alguém já tenha digitado à mão.
+     */
+    private void definirRps(NotaFiscalServico nota, GerarNotaServicoRequest request, EmpresaConfiguracaoFiscalDTO config) {
+        String serie = textoOuNulo(request.serieRps());
+        String numero = textoOuNulo(request.numeroRps());
+        if (numero != null) {
+            if (repository.existsByEmpresaIdAndSerieRpsAndNumeroRps(nota.getEmpresaId(), serie, numero)) {
+                throw new ConflictException(FiscalErrorCode.RPS_JA_USADO);
+            }
+        } else {
+            if (config.serieNfse() == null || config.proximoNumeroNfse() == null
+                    || (serie != null && !serie.equals(config.serieNfse()))) {
+                throw new BusinessException(FiscalErrorCode.RPS_NUMERACAO_NAO_CONFIGURADA);
+            }
+            serie = config.serieNfse();
+            int tentativas = 0;
+            do {
+                if (++tentativas > 50) {
+                    throw new ConflictException(FiscalErrorCode.RPS_JA_USADO);
+                }
+                numero = String.valueOf(cadastroClient.reservarProximoNumeroNfse(nota.getEmpresaId()).proximoNumeroNfse());
+            } while (repository.existsByEmpresaIdAndSerieRpsAndNumeroRps(nota.getEmpresaId(), serie, numero));
+        }
+        nota.setSerieRps(serie);
+        nota.setNumeroRps(numero);
+    }
+
+    private static String textoOuNulo(String valor) {
+        return valor == null || valor.isBlank() ? null : valor.trim();
     }
 
     /** Número de lote fixo — este serviço só forma lotes de 1 RPS por vez, nunca agrupa múltiplas notas. */

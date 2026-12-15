@@ -50,7 +50,7 @@ class InutilizacaoNumeracaoNfeServiceTest {
     private static final long EMPRESA = 1L;
     /** Série 1, próximo número livre 101: os números 1..100 já foram reservados. */
     private static final EmpresaConfiguracaoFiscalDTO CONFIGURACAO =
-            new EmpresaConfiguracaoFiscalDTO(EMPRESA, "A1", "matriz", "HOMOLOGACAO", "1", 101L, null, null, null, null, null, null);
+            new EmpresaConfiguracaoFiscalDTO(EMPRESA, "A1", "matriz", "HOMOLOGACAO", "1", 101L, null, null, null, null, null, null, null, null);
     private static final String JUSTIFICATIVA = "Numeros pulados por falha na composicao da NF-e";
 
     @Mock private InutilizacaoNumeracaoNfeRepository repository;

@@ -55,13 +55,13 @@ export default function GerarNotaServicoModal({ open, osAberturaId, onClose }: G
         </Form.Item>
         <Row gutter={12}>
           <Col span={12}>
-            <Form.Item name="numeroRps" label="Número do RPS" rules={[{ required: true, message: 'Informe o número do RPS' }, { max: 15 }]}>
-              <Input maxLength={15} />
+            <Form.Item name="numeroRps" label="Número do RPS" rules={[{ max: 15 }]}>
+              <Input maxLength={15} placeholder="Automático" />
             </Form.Item>
           </Col>
           <Col span={6}>
             <Form.Item name="serieRps" label="Série do RPS" rules={[{ max: 5 }]}>
-              <Input maxLength={5} placeholder="Ex: 1" />
+              <Input maxLength={5} placeholder="Automática" />
             </Form.Item>
           </Col>
           <Col span={6}>

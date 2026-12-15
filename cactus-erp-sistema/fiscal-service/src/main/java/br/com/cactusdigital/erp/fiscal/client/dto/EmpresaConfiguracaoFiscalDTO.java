@@ -17,5 +17,7 @@ public record EmpresaConfiguracaoFiscalDTO(
         String serieNfce,
         Long proximoNumeroNfce,
         String serieMdfe,
-        Long proximoNumeroMdfe) {
+        Long proximoNumeroMdfe,
+        String serieNfse,
+        Long proximoNumeroNfse) {
 }

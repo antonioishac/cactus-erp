@@ -15,6 +15,8 @@ public interface NotaFiscalServicoRepository extends JpaRepository<NotaFiscalSer
 
     boolean existsByOsAberturaId(Long osAberturaId);
 
+    boolean existsByEmpresaIdAndSerieRpsAndNumeroRps(Long empresaId, String serieRps, String numeroRps);
+
     /** {@code LEFT JOIN FETCH} pra evitar N+1 na coleção {@code itens} — ver
      * {@link br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport}. */
     @Query("SELECT DISTINCT n FROM NotaFiscalServico n LEFT JOIN FETCH n.itens WHERE n.id IN :ids")

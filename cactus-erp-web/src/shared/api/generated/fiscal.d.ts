@@ -788,7 +788,7 @@ export interface components {
             itens?: components["schemas"]["NotaFiscalServicoItemResponse"][];
         };
         GerarNotaServicoRequest: {
-            numeroRps: string;
+            numeroRps?: string;
             serieRps?: string;
             competencia: string;
             /** Format: int64 */

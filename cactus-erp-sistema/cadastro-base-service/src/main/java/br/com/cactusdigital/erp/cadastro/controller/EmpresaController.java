@@ -237,6 +237,21 @@ public class EmpresaController {
         return configuracaoFiscalService.reservarProximoNumeroNfce(id);
     }
 
+    @Operation(summary = "Reservar o próximo número de RPS (NFS-e) da filial",
+            description = "Devolve o número reservado e incrementa o contador; consumido pelo fiscal-service")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Número reservado"),
+            @ApiResponse(responseCode = "404", description = "Empresa ainda não tem configuração fiscal salva",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "422", description = "Configuração fiscal incompleta (sem série ou número de NFS-e)",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    @PostMapping("/{id}/configuracao-fiscal/reservar-numero-nfse")
+    @PreAuthorize("hasAuthority('CADASTRO_EMPRESA_EDITAR')")
+    public EmpresaConfiguracaoFiscalResponse reservarProximoNumeroNfse(@PathVariable Long id) {
+        return configuracaoFiscalService.reservarProximoNumeroNfse(id);
+    }
+
     @Operation(summary = "Reservar o próximo número de MDF-e da filial",
             description = "Devolve o número reservado (o corrente) e incrementa o contador pro próximo — consumido pelo fiscal-service ao compor um MDF-e a partir de N CT-e já autorizados")
     @ApiResponses({

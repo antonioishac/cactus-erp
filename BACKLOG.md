@@ -1107,7 +1107,7 @@ outros itens deste backlog.
 - [x] Reservas simultâneas repetiam o número de NF-e/NFC-e/CT-e/MDF-e (contador agora travado).
 - [x] Salvar a Configuração Fiscal apagava série/número de CT-e e MDF-e e podia voltar o contador (ausente = mantém; a tela só envia o número alterado e ganhou os campos de CT-e/MDF-e).
 - [x] Quem já era cliente não podia ser fornecedor/colaborador/transportadora (CPF/CNPJ repetido): a pessoa é reaproveitada.
-- [ ] NFS-e não tem reserva atômica de RPS (o número é digitado na geração); avaliar.
+- [x] NFS-e: RPS em branco é reservado automaticamente na série da empresa; número manual repetido é recusado (409). Se duas gerações da mesma OS correrem juntas, a perdedora deixa um salto na numeração (aceitável para RPS).
 
 ## Operacional / ambiente
 

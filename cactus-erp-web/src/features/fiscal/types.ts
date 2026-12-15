@@ -191,7 +191,7 @@ export interface NotaFiscalServicoResponse {
 
 /** `listaServicoId` é aplicado a TODOS os itens SERVICO da OS de origem (simplificação deliberada, ver Javadoc do backend). */
 export interface GerarNotaServicoRequest {
-  numeroRps: string
+  numeroRps?: string
   serieRps?: string
   competencia: string
   listaServicoId: number

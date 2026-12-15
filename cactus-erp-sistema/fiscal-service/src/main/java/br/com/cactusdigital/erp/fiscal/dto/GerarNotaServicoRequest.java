@@ -11,7 +11,7 @@ import jakarta.validation.constraints.Size;
  * necessidade real, registrado no CLAUDE.md).
  */
 public record GerarNotaServicoRequest(
-        @NotBlank @Size(max = 15) String numeroRps,
+        @Size(max = 15) String numeroRps,
         @Size(max = 5) String serieRps,
         @NotBlank @Size(max = 6) String competencia,
         @NotNull Long listaServicoId) {

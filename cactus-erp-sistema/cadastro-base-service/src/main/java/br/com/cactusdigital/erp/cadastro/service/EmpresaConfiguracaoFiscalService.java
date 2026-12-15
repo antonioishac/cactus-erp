@@ -154,6 +154,26 @@ public class EmpresaConfiguracaoFiscalService {
                 resposta.csc(), resposta.cscIdToken());
     }
 
+    /** Reserva o número do próximo RPS (NFS-e), com a mesma trava das demais numerações. */
+    @Transactional
+    public EmpresaConfiguracaoFiscalResponse reservarProximoNumeroNfse(Long empresaId) {
+        EmpresaConfiguracaoFiscal entidade = repository.buscarParaReservarNumero(empresaId)
+                .orElseThrow(() -> NotFoundException.of("Configuração fiscal da empresa", empresaId));
+        if (entidade.getSerieNfse() == null || entidade.getProximoNumeroNfse() == null) {
+            throw new BusinessException(CadastroErrorCode.CONFIGURACAO_FISCAL_INCOMPLETA);
+        }
+
+        Long numeroReservado = entidade.getProximoNumeroNfse();
+        entidade.setProximoNumeroNfse(numeroReservado + 1);
+        EmpresaConfiguracaoFiscalResponse resposta = mapper.toResponse(repository.save(entidade));
+        return new EmpresaConfiguracaoFiscalResponse(
+                resposta.id(), resposta.empresaId(), resposta.tipoCertificado(), resposta.certificadoAlias(),
+                resposta.certificadoValidade(), resposta.ambienteFiscal(), resposta.serieNfe(), resposta.proximoNumeroNfe(),
+                resposta.serieNfce(), resposta.proximoNumeroNfce(), resposta.serieNfse(), numeroReservado,
+                resposta.serieCte(), resposta.proximoNumeroCte(), resposta.serieMdfe(), resposta.proximoNumeroMdfe(),
+                resposta.csc(), resposta.cscIdToken());
+    }
+
     /**
      * Reserva o próximo número de MDF-e da série configurada — mesmo padrão exato de
      * {@link #reservarProximoNumeroNfe}. Consumido pelo {@code fiscal-service} (Fase 16)

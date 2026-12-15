@@ -111,6 +111,19 @@ public class CadastroClient {
         }
     }
 
+    /** Reserva (e incrementa) o próximo número de RPS da NFS-e. */
+    public EmpresaConfiguracaoFiscalDTO reservarProximoNumeroNfse(Long empresaId) {
+        try {
+            return cadastroBaseRestClient.post()
+                    .uri("/api/v1/empresas/{id}/configuracao-fiscal/reservar-numero-nfse", empresaId)
+                    .retrieve()
+                    .body(EmpresaConfiguracaoFiscalDTO.class);
+        } catch (RestClientException ex) {
+            throw new BusinessException(FiscalErrorCode.FALHA_INTEGRACAO_CADASTRO,
+                    "Falha ao reservar número de RPS da empresa #" + empresaId + " no cadastro-base-service: " + ex.getMessage());
+        }
+    }
+
     /** Reserva (e incrementa) o próximo número de MDF-e da série configurada — mesmo padrão de {@link #reservarProximoNumeroNfe} (Fase 16). */
     public EmpresaConfiguracaoFiscalDTO reservarProximoNumeroMdfe(Long empresaId) {
         try {
