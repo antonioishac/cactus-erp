@@ -1,10 +1,17 @@
 import { useEffect } from 'react'
 import { App, Form, Input, InputNumber, Modal, Select } from 'antd'
 import { useAuth } from '@features/auth/useAuth'
+import { criarUsuario } from '@features/seguranca/api'
 import LogoLoja from '../LogoLoja'
 import { useAtualizarLoja, useCriarLoja } from '../queries'
 import { PLANO_ASSINATURA_LABEL } from '../types'
 import type { LojaRequest, LojaResponse } from '../types'
+
+/** Campos só da tela: o acesso do lojista é criado no seguranca-service, não faz parte do pedido da loja. */
+interface AcessoLojista {
+  loginLojista?: string
+  senhaLojista?: string
+}
 
 interface Props {
   open: boolean
@@ -15,7 +22,7 @@ interface Props {
 export default function LojaModal({ open, valorInicial, onClose }: Props) {
   const { message } = App.useApp()
   const ehLojista = useAuth().lojaId != null
-  const [form] = Form.useForm<LojaRequest>()
+  const [form] = Form.useForm<LojaRequest & AcessoLojista>()
   const criar = useCriarLoja()
   const atualizar = useAtualizarLoja()
   const salvando = criar.isPending || atualizar.isPending
@@ -28,13 +35,29 @@ export default function LojaModal({ open, valorInicial, onClose }: Props) {
 
   const handleOk = () => {
     form.validateFields().then(async (valores) => {
+      const { loginLojista, senhaLojista, ...request } = valores
       try {
         if (valorInicial) {
-          await atualizar.mutateAsync({ id: valorInicial.id, request: valores })
+          await atualizar.mutateAsync({ id: valorInicial.id, request })
           message.success('Loja atualizada.')
         } else {
-          await criar.mutateAsync(valores)
+          const loja = await criar.mutateAsync(request)
           message.success('Loja criada.')
+          if (loginLojista) {
+            try {
+              await criarUsuario({
+                login: loginLojista,
+                senha: senhaLojista,
+                nome: request.nome,
+                email: request.emailContato,
+                ativo: true,
+                lojaId: loja.id,
+              })
+              message.success('Acesso do lojista criado.')
+            } catch {
+              message.warning('A loja foi criada, mas o acesso do lojista não: crie em Segurança > Usuários.')
+            }
+          }
         }
         form.resetFields()
         onClose()
@@ -99,6 +122,33 @@ export default function LojaModal({ open, valorInicial, onClose }: Props) {
         >
           <Input maxLength={7} placeholder="#1f7a4d" />
         </Form.Item>
+        {!valorInicial && !ehLojista && (
+          <>
+            <Form.Item
+              name="loginLojista"
+              label="Login do lojista (opcional)"
+              tooltip="Cria já o acesso do dono da loja ao painel; ele só enxerga esta loja."
+              rules={[{ max: 60 }]}
+            >
+              <Input autoComplete="off" />
+            </Form.Item>
+            <Form.Item
+              name="senhaLojista"
+              label="Senha inicial do lojista"
+              dependencies={['loginLojista']}
+              rules={[
+                ({ getFieldValue }) => ({
+                  validator: (_, v?: string) =>
+                    !getFieldValue('loginLojista') || (v && v.length >= 8)
+                      ? Promise.resolve()
+                      : Promise.reject(new Error('Informe uma senha de no mínimo 8 caracteres')),
+                }),
+              ]}
+            >
+              <Input.Password autoComplete="new-password" />
+            </Form.Item>
+          </>
+        )}
         {valorInicial && (
           <Form.Item label="Logo" extra="Enviado na hora, sem precisar salvar o formulário.">
             <LogoLoja lojaId={valorInicial.id} />
