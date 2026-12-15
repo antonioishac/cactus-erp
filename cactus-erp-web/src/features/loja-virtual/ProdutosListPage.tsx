@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Card, Flex, Table, Tooltip, Typography } from 'antd'
+import { Button, Card, Flex, Table, Tag, Tooltip, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
@@ -53,6 +53,9 @@ export default function ProdutosListPage() {
             <Typography.Text type="secondary">
               Plano {uso.plano}: {uso.produtos} {uso.limiteProdutos ? `de ${uso.limiteProdutos} produtos` : 'produtos (sem limite)'}
             </Typography.Text>
+          )}
+          {uso && uso.mensalidadesVencidas > 0 && (
+            <Tag color="error">{uso.mensalidadesVencidas} mensalidade(s) vencida(s)</Tag>
           )}
         </Flex>
 

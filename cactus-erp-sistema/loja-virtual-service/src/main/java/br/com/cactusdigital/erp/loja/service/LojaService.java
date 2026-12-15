@@ -25,6 +25,7 @@ public class LojaService {
     private final br.com.cactusdigital.erp.loja.config.EscopoLoja escopo;
     private final LimitePlanoProdutos limitePlano;
     private final br.com.cactusdigital.erp.loja.repository.ProdutoLojaRepository produtoRepository;
+    private final br.com.cactusdigital.erp.loja.repository.MensalidadeLojaRepository mensalidadeRepository;
     private final LojaVirtualMapper mapper;
 
     @Transactional(readOnly = true)
@@ -93,7 +94,9 @@ public class LojaService {
     public br.com.cactusdigital.erp.loja.dto.UsoPlanoResponse usoDoPlano(Long id) {
         Loja loja = buscarEntidade(id);
         return new br.com.cactusdigital.erp.loja.dto.UsoPlanoResponse(
-                loja.getPlanoAssinatura(), limitePlano.limite(loja), produtoRepository.countByLojaId(id));
+                loja.getPlanoAssinatura(), limitePlano.limite(loja), produtoRepository.countByLojaId(id),
+                mensalidadeRepository.countByLojaIdAndSituacaoCobrancaAndVencimentoBefore(
+                        id, br.com.cactusdigital.erp.loja.entity.SituacaoMensalidade.ABERTA, java.time.LocalDate.now()));
     }
 
     Loja buscarEntidade(Long id) {

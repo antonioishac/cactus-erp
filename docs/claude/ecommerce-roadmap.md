@@ -252,6 +252,6 @@ pago (idempotente; pula cancelada e loja que começa depois do mês); `PATCH /{i
 Padrões adotados (suposição a confirmar): R$ 99 / 199 / 399 por plano, vencimento dia 10
 (`cactus.loja.mensalidade.valor.*`, `dia-vencimento`). **Suspensão automática desligada**
 (`cactus.loja.mensalidade.inadimplencia-dias=0`): ligada, passa a loja a `INADIMPLENTE` — que hoje tira a vitrine do ar — e
-pagar ou cancelar a última vencida reativa. Aviso por e-mail ao lojista (V25, `MensalidadeAvisoService`): "gerada" na geração e "vencida" na rotina diária, no e-mail de contato da loja, um por mensalidade/evento, pela mesma fila dos avisos de pedido (sai quando o SMTP estiver configurado). Falta: cobrança por gateway (credenciais).
+pagar ou cancelar a última vencida reativa. Aviso por e-mail ao lojista (V25, `MensalidadeAvisoService`): "gerada" na geração e "vencida" na rotina diária, no e-mail de contato da loja, um por mensalidade/evento, pela mesma fila dos avisos de pedido (sai quando o SMTP estiver configurado). O uso do plano (`GET /lojas/{id}/uso-plano`) devolve `mensalidadesVencidas` e Loja Virtual > Produtos mostra a etiqueta vermelha. Falta: cobrança por gateway (credenciais).
 Tela no ERP web: Loja Virtual > Mensalidades (filtro por loja/situação, gerar competência, dar baixa, cancelar; "Vencida" em
 vermelho). Vista no navegador em 2026-12-15 (gerar dezembro criou 2 mensalidades, vencidas em vermelho); dados de teste apagados.

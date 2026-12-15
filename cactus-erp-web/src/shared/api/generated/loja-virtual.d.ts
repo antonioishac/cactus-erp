@@ -517,6 +517,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mensalidades/gerar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gerar as mensalidades de uma competência (AAAA-MM)
+         * @description Uma por loja ativa com plano pago; repetir não duplica. Só a plataforma
+         */
+        post: operations["gerar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lojas": {
         parameters: {
             query?: never;
@@ -866,6 +886,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mensalidades/{id}/pagamento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Dar baixa (mensalidade paga)
+         * @description Só a plataforma; reativa a loja suspensa que ficar em dia
+         */
+        patch: operations["baixar"];
+        trace?: never;
+    };
+    "/api/v1/mensalidades/{id}/cancelamento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cancelar mensalidade aberta */
+        patch: operations["cancelar_1"];
+        trace?: never;
+    };
     "/api/v1/cupons/{id}/situacao": {
         parameters: {
             query?: never;
@@ -1184,6 +1241,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mensalidades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar mensalidades
+         * @description Filtra por lojaId e situação; o lojista só enxerga a própria loja
+         */
+        get: operations["listar_7"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lojas/{lojaId}/analytics": {
         parameters: {
             query?: never;
@@ -1229,7 +1306,7 @@ export interface paths {
          * Listar devoluções
          * @description Filtros opcionais: lojaId e situacao
          */
-        get: operations["listar_7"];
+        get: operations["listar_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1303,7 +1380,7 @@ export interface paths {
             cookie?: never;
         };
         /** Avaliações recebidas pela loja */
-        get: operations["listar_8"];
+        get: operations["listar_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1717,8 +1794,8 @@ export interface components {
             name?: string;
             filename?: string;
             charset?: string;
-            attachment?: boolean;
             inline?: boolean;
+            attachment?: boolean;
             formData?: boolean;
         };
         HttpHeaders: {
@@ -1758,46 +1835,46 @@ export interface components {
             date?: number;
             /** Format: int64 */
             contentLength?: number;
-            contentLanguage?: string;
             contentType?: components["schemas"]["MediaType"];
             /** Format: int64 */
             ifModifiedSince?: number;
-            range?: components["schemas"]["HttpRange"][];
-            cacheControl?: string;
-            bearerAuth?: string;
-            basicAuth?: string;
-            origin?: string;
-            contentDisposition?: components["schemas"]["ContentDisposition"];
-            acceptCharset?: string[];
-            connection?: string[];
-            accessControlAllowHeaders?: string[];
-            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
-            accessControlAllowCredentials?: boolean;
-            accessControlRequestHeaders?: string[];
-            accessControlExposeHeaders?: string[];
-            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
-            accessControlAllowOrigin?: string;
-            accept?: components["schemas"]["MediaType"][];
-            pragma?: string;
-            upgrade?: string;
-            vary?: string[];
-            etag?: string;
-            allow?: components["schemas"]["HttpMethod"][];
+            acceptLanguageAsLocales?: string[];
             /** Format: int64 */
-            expires?: number;
-            ifMatch?: string[];
+            ifUnmodifiedSince?: number;
+            contentLanguage?: string;
+            ifNoneMatch?: string[];
+            contentDisposition?: components["schemas"]["ContentDisposition"];
+            acceptPatch?: components["schemas"]["MediaType"][];
+            acceptCharset?: string[];
+            /** Format: int64 */
+            accessControlMaxAge?: number;
+            connection?: string[];
             acceptLanguage?: {
                 range?: string;
                 /** Format: double */
                 weight?: number;
             }[];
-            acceptLanguageAsLocales?: string[];
+            basicAuth?: string;
+            bearerAuth?: string;
+            accessControlAllowCredentials?: boolean;
+            accessControlAllowHeaders?: string[];
+            accessControlExposeHeaders?: string[];
+            accessControlAllowOrigin?: string;
+            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
+            accessControlRequestHeaders?: string[];
+            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
+            origin?: string;
+            range?: components["schemas"]["HttpRange"][];
+            cacheControl?: string;
+            accept?: components["schemas"]["MediaType"][];
+            allow?: components["schemas"]["HttpMethod"][];
+            etag?: string;
             /** Format: int64 */
-            ifUnmodifiedSince?: number;
-            /** Format: int64 */
-            accessControlMaxAge?: number;
-            acceptPatch?: components["schemas"]["MediaType"][];
-            ifNoneMatch?: string[];
+            expires?: number;
+            ifMatch?: string[];
+            vary?: string[];
+            upgrade?: string;
+            pragma?: string;
         };
         HttpMethod: unknown;
         HttpRange: unknown;
@@ -1812,8 +1889,13 @@ export interface components {
             charset?: string;
             concrete?: boolean;
             wildcardType?: boolean;
-            subtypeSuffix?: string;
             wildcardSubtype?: boolean;
+            subtypeSuffix?: string;
+        };
+        GerarMensalidadesResponse: {
+            competencia?: string;
+            /** Format: int32 */
+            geradas?: number;
         };
         SemVinculo: {
             sku?: string;
@@ -1981,6 +2063,22 @@ export interface components {
             servicoFrete?: string;
             cupom?: string;
         };
+        MensalidadeResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            lojaId?: number;
+            competencia?: string;
+            /** @enum {string} */
+            plano?: "BASICO" | "INTERMEDIARIO" | "PREMIUM";
+            valor?: number;
+            /** Format: date */
+            vencimento?: string;
+            /** @enum {string} */
+            situacaoCobranca?: "ABERTA" | "PAGA" | "CANCELADA";
+            /** Format: date */
+            dataPagamento?: string;
+        };
         LojaVitrineResponse: {
             /** Format: int64 */
             id?: number;
@@ -2084,6 +2182,7 @@ export interface components {
             /** @enum {string} */
             devolucao?: "SOLICITADA" | "APROVADA" | "RECUSADA" | "CONCLUIDA";
             devolucaoResposta?: string;
+            codigoVale?: string;
         };
         PageResponseMeuPedidoResponse: {
             conteudo?: components["schemas"]["MeuPedidoResponse"][];
@@ -2180,6 +2279,19 @@ export interface components {
             primeiraPagina?: boolean;
             ultimaPagina?: boolean;
         };
+        PageResponseMensalidadeResponse: {
+            conteudo?: components["schemas"]["MensalidadeResponse"][];
+            /** Format: int32 */
+            paginaAtual?: number;
+            /** Format: int32 */
+            tamanhoPagina?: number;
+            /** Format: int64 */
+            totalRegistros?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+            primeiraPagina?: boolean;
+            ultimaPagina?: boolean;
+        };
         PageResponseLojaResponse: {
             conteudo?: components["schemas"]["LojaResponse"][];
             /** Format: int32 */
@@ -2234,6 +2346,8 @@ export interface components {
             limiteProdutos?: number;
             /** Format: int64 */
             produtos?: number;
+            /** Format: int64 */
+            mensalidadesVencidas?: number;
         };
         PageResponseDevolucaoResponse: {
             conteudo?: components["schemas"]["DevolucaoResponse"][];
@@ -3636,6 +3750,28 @@ export interface operations {
             };
         };
     };
+    gerar: {
+        parameters: {
+            query: {
+                competencia: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GerarMensalidadesResponse"];
+                };
+            };
+        };
+    };
     listar_2: {
         parameters: {
             query: {
@@ -4285,6 +4421,52 @@ export interface operations {
             };
         };
     };
+    baixar: {
+        parameters: {
+            query?: {
+                dataPagamento?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MensalidadeResponse"];
+                };
+            };
+        };
+    };
+    cancelar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MensalidadeResponse"];
+                };
+            };
+        };
+    };
     alterarSituacao: {
         parameters: {
             query: {
@@ -4725,6 +4907,30 @@ export interface operations {
             };
         };
     };
+    listar_7: {
+        parameters: {
+            query: {
+                lojaId?: number;
+                situacao?: "ABERTA" | "PAGA" | "CANCELADA";
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseMensalidadeResponse"];
+                };
+            };
+        };
+    };
     calcular: {
         parameters: {
             query?: {
@@ -4772,7 +4978,7 @@ export interface operations {
             };
         };
     };
-    listar_7: {
+    listar_8: {
         parameters: {
             query: {
                 lojaId?: number;
@@ -4873,7 +5079,7 @@ export interface operations {
             };
         };
     };
-    listar_8: {
+    listar_9: {
         parameters: {
             query: {
                 lojaId?: number;

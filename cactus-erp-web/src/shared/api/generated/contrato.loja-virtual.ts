@@ -23,11 +23,13 @@ export const loja_virtual_CupomRequest: Aceito<loja_virtual.CupomRequest, S['Cup
 export const loja_virtual_CupomResponse: CamposExistem<loja_virtual.CupomResponse, S['CupomResponse']> = true
 export const loja_virtual_DevolucaoResponse: CamposExistem<loja_virtual.DevolucaoResponse, S['DevolucaoResponse']> = true
 export const loja_virtual_EnvioPedidoRequest: Aceito<loja_virtual.EnvioPedidoRequest, S['EnvioPedidoRequest']> = true
+export const loja_virtual_GerarMensalidadesResponse: CamposExistem<loja_virtual.GerarMensalidadesResponse, S['GerarMensalidadesResponse']> = true
 export const loja_virtual_ImagemProdutoResponse: CamposExistem<loja_virtual.ImagemProdutoResponse, S['ImagemProdutoResponse']> = true
 export const loja_virtual_ImportarProdutosResponse: CamposExistem<loja_virtual.ImportarProdutosResponse, S['ImportarProdutosResponse']> = true
 export const loja_virtual_ItemPedidoResponse: CamposExistem<loja_virtual.ItemPedidoResponse, S['ItemPedidoResponse']> = true
 export const loja_virtual_LojaRequest: Aceito<loja_virtual.LojaRequest, S['LojaRequest']> = true
 export const loja_virtual_LojaResponse: CamposExistem<loja_virtual.LojaResponse, S['LojaResponse']> = true
+export const loja_virtual_MensalidadeResponse: CamposExistem<loja_virtual.MensalidadeResponse, S['MensalidadeResponse']> = true
 export const loja_virtual_ModerarAvaliacaoRequest: Aceito<loja_virtual.ModerarAvaliacaoRequest, S['ModerarAvaliacaoRequest']> = true
 export const loja_virtual_PedidoResponse: CamposExistem<loja_virtual.PedidoResponse, S['PedidoResponse']> = true
 export const loja_virtual_ProdutoLojaRequest: Aceito<loja_virtual.ProdutoLojaRequest, S['ProdutoLojaRequest']> = true

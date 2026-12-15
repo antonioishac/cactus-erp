@@ -401,6 +401,7 @@ export interface UsoPlanoResponse {
   plano: string
   limiteProdutos: number | null
   produtos: number
+  mensalidadesVencidas: number
 }
 
 export type SituacaoMensalidade = 'ABERTA' | 'PAGA' | 'CANCELADA'

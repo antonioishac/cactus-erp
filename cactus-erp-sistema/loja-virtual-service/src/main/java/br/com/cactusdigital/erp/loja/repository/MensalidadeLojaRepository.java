@@ -20,6 +20,8 @@ public interface MensalidadeLojaRepository extends JpaRepository<MensalidadeLoja
             + "and (:situacao is null or m.situacaoCobranca = :situacao)")
     Page<MensalidadeLoja> buscar(@Param("lojaId") Long lojaId, @Param("situacao") SituacaoMensalidade situacao, Pageable pageable);
 
+    long countByLojaIdAndSituacaoCobrancaAndVencimentoBefore(Long lojaId, SituacaoMensalidade situacao, LocalDate data);
+
     List<MensalidadeLoja> findBySituacaoCobrancaAndVencimentoBefore(SituacaoMensalidade situacao, LocalDate data);
 
     /** Lojas com mensalidade aberta vencida antes da data. */
