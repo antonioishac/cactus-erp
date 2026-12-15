@@ -1758,46 +1758,46 @@ export interface components {
             date?: number;
             /** Format: int64 */
             contentLength?: number;
+            contentLanguage?: string;
             contentType?: components["schemas"]["MediaType"];
             /** Format: int64 */
             ifModifiedSince?: number;
+            range?: components["schemas"]["HttpRange"][];
+            cacheControl?: string;
+            bearerAuth?: string;
+            basicAuth?: string;
+            origin?: string;
+            contentDisposition?: components["schemas"]["ContentDisposition"];
+            acceptCharset?: string[];
+            connection?: string[];
+            accessControlAllowHeaders?: string[];
+            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
+            accessControlAllowCredentials?: boolean;
+            accessControlRequestHeaders?: string[];
+            accessControlExposeHeaders?: string[];
+            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
+            accessControlAllowOrigin?: string;
+            accept?: components["schemas"]["MediaType"][];
+            pragma?: string;
+            upgrade?: string;
+            vary?: string[];
+            etag?: string;
+            allow?: components["schemas"]["HttpMethod"][];
+            /** Format: int64 */
+            expires?: number;
+            ifMatch?: string[];
+            acceptLanguage?: {
+                range?: string;
+                /** Format: double */
+                weight?: number;
+            }[];
             acceptLanguageAsLocales?: string[];
             /** Format: int64 */
             ifUnmodifiedSince?: number;
             /** Format: int64 */
             accessControlMaxAge?: number;
             acceptPatch?: components["schemas"]["MediaType"][];
-            acceptCharset?: string[];
-            connection?: string[];
-            contentLanguage?: string;
-            contentDisposition?: components["schemas"]["ContentDisposition"];
             ifNoneMatch?: string[];
-            origin?: string;
-            range?: components["schemas"]["HttpRange"][];
-            cacheControl?: string;
-            bearerAuth?: string;
-            basicAuth?: string;
-            acceptLanguage?: {
-                range?: string;
-                /** Format: double */
-                weight?: number;
-            }[];
-            etag?: string;
-            accept?: components["schemas"]["MediaType"][];
-            /** Format: int64 */
-            expires?: number;
-            upgrade?: string;
-            ifMatch?: string[];
-            vary?: string[];
-            allow?: components["schemas"]["HttpMethod"][];
-            pragma?: string;
-            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
-            accessControlRequestHeaders?: string[];
-            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
-            accessControlAllowCredentials?: boolean;
-            accessControlAllowOrigin?: string;
-            accessControlExposeHeaders?: string[];
-            accessControlAllowHeaders?: string[];
         };
         HttpMethod: unknown;
         HttpRange: unknown;
@@ -1811,9 +1811,9 @@ export interface components {
             qualityValue?: number;
             charset?: string;
             concrete?: boolean;
+            wildcardType?: boolean;
             subtypeSuffix?: string;
             wildcardSubtype?: boolean;
-            wildcardType?: boolean;
         };
         SemVinculo: {
             sku?: string;
