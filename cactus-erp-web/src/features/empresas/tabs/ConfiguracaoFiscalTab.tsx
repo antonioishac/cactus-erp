@@ -43,12 +43,13 @@ export default function ConfiguracaoFiscalTab({ empresaId }: ConfiguracaoFiscalT
 
   /* oxlint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
+    if (isLoading) return // o Form só existe depois do carregamento
     form.setFieldsValue({
       ...(config ?? VALORES_PADRAO),
       // @ts-expect-error DatePicker consome dayjs, não a string ISO do backend
       certificadoValidade: config?.certificadoValidade ? dayjs(config.certificadoValidade) : undefined,
     })
-  }, [config, form])
+  }, [config, form, isLoading])
   /* oxlint-enable react-hooks/set-state-in-effect */
 
   async function handleSalvar() {

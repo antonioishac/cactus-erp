@@ -1220,3 +1220,6 @@ outros itens deste backlog.
 - [x] 2026-12-14 Modo canal exercitado com segurança + cadastro + estoque + loja reais (11 checagens OK). Falta ver as telas em navegador.
 - [x] 2026-12-14 E6 fatia 2: venda online paga gera conta a receber (origem PEDIDO_LOJA, cliente definido por loja; PIX D+1, boleto D+2, cartão D+30); cancelamento/devolução cancela o título (título com baixa fica como pendência para acerto manual). A baixa do título continua manual/conciliação.
 - [x] 2026-12-14 E8 avaliações: só de pedido ENTREGUE, uma por comprador e produto, publicação imediata; loja oculta/responde em Loja Virtual > Avaliações; vitrine mostra média e lista (só o primeiro nome). Tela do lojista não vista em navegador.
+
+## Telas conferidas no navegador (2026-12-14)
+- [x] Empresa > Configuração Fiscal, Recebíveis de cartão, NFS-e e as telas da Loja Virtual (lojas, pedidos, devoluções, avaliações, desempenho, cupons, produtos) abrem sem erro de API, na maioria com a lista vazia (ações com dados ainda não exercitadas na tela). Corrigido o aviso de formulário preenchido antes de existir nas abas de configuração da empresa.

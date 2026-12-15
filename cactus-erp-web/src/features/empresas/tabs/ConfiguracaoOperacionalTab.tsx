@@ -35,8 +35,9 @@ export default function ConfiguracaoOperacionalTab({ empresaId }: ConfiguracaoOp
 
   /* oxlint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
+    if (isLoading) return // o Form só existe depois do carregamento
     form.setFieldsValue(config ?? VALORES_PADRAO)
-  }, [config, form])
+  }, [config, form, isLoading])
   /* oxlint-enable react-hooks/set-state-in-effect */
 
   async function handleSalvar() {
