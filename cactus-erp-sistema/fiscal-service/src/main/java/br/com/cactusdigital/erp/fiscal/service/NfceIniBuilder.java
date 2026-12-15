@@ -40,10 +40,8 @@ import org.springframework.stereotype.Component;
  *   <li>PIS/COFINS com {@code CST} fixo em {@code "01"} e sem base/alíquota (a Loja
  *       Virtual não calcula esses tributos no modo standalone) — mesma simplificação já
  *       aceita na origem.</li>
- *   <li>Sem seção de pagamento ({@code pag001}) nesta v1 — {@code Pedido.formaPagamento}
- *       é só um enum simplificado (PIX/CARTAO_CREDITO/BOLETO) sem o código de pagamento
- *       NFC-e (tabela {@code tPag} da SEFAZ) mapeado ainda; registrado como próximo
- *       passo, não inventado aqui.</li>
+ *   <li>Pagamento ({@code pag001}): um só, no valor da nota, com o {@code tPag} mapeado de
+ *       {@code Pedido.formaPagamento} (PIX 17, cartão de crédito 03, boleto 15, demais 99).</li>
  *   <li><b>Nunca testado contra uma instância real do ACBr Monitor NESTA integração</b>
  *       (mesma decisão de segurança das Fases 8/9/11) — só o layout NFCe.INI em si
  *       (não este builder específico) foi validado, na origem, contra um ACBrMonitorPLUS
@@ -82,6 +80,7 @@ public class NfceIniBuilder {
         }
 
         secaoTotal(ini, nota);
+        secaoPagamento(ini, nota, pedido);
 
         return ini.toString();
     }
@@ -176,6 +175,30 @@ public class NfceIniBuilder {
         chave(ini, "ValorProduto", str(nota.getItens().stream().map(NotaFiscalConsumidorItem::getValorTotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add)));
         chave(ini, "ValorNota", str(nota.getValorTotal()));
+    }
+
+    /** Um único pagamento no valor da nota, com o {@code tPag} da forma escolhida no pedido (99 "Outros" se desconhecida). */
+    private void secaoPagamento(StringBuilder ini, NotaFiscalConsumidor nota, PedidoLojaClienteDTO pedido) {
+        String tPag = codigoMeioPagamento(pedido.formaPagamento());
+        secao(ini, "pag001");
+        chave(ini, "tPag", tPag);
+        if ("99".equals(tPag)) {
+            chave(ini, "xPag", "Outros");
+        }
+        chave(ini, "vPag", str(nota.getValorTotal()));
+    }
+
+    /** Tabela de meios de pagamento da SEFAZ: 17 PIX, 03 cartão de crédito, 15 boleto bancário, 99 outros. */
+    static String codigoMeioPagamento(String formaPagamento) {
+        if (formaPagamento == null) {
+            return "99";
+        }
+        return switch (formaPagamento) {
+            case "PIX" -> "17";
+            case "CARTAO_CREDITO" -> "03";
+            case "BOLETO" -> "15";
+            default -> "99";
+        };
     }
 
     // ====================================================================

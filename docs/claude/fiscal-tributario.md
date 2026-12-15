@@ -316,3 +316,10 @@ fiscal-service `V11__nfe_cancelamento_inutilizacao.sql` (+ índice `empresa_id, 
 - `GET /api/v1/notas-fiscais/{id}/danfe` (PDF, `FISCAL_CONSULTAR`; só nota AUTORIZADA ou CANCELADA, senão 409). `DanfeNfeService` + `reports/danfe-nfe.jrxml` pelo `common.report`; botão "DANFE (PDF)" na tela da NF-e.
 - É um **espelho para conferência**, não o leiaute oficial do Manual do DANFE (sem código de barras da chave, sem canhoto, sem bloco de transporte/impostos totais). Diz isso no rodapé. A nota válida é o XML.
 - Destinatário não resolvido no cadastro-base não derruba o PDF (sai o id). Conferido visualmente (PDF rasterizado). Falta o DANFE oficial; a biblioteca `java-danfe` não está no repositório Maven local.
+
+## NFC-e da loja: seção de pagamento (2026-12-15)
+
+O INI da NFC-e (`NfceIniBuilder`, fiscal-service) não tinha pagamento — a SEFAZ rejeita NFC-e sem `detPag`. Agora leva um
+`[pag001]` único no valor da nota, com `tPag` mapeado da forma do pedido: PIX 17, cartão de crédito 03, boleto 15, qualquer
+outra (ou ausente) 99 com `xPag=Outros`. Troco e pagamento misto não se aplicam (um pagamento por pedido). Cobertura: 2
+testes de unidade do INI; **nunca transmitido** a ACBr/SEFAZ real (mesmo bloqueio de certificado).

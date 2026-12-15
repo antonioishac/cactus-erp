@@ -32,7 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Compõe e emite uma NFC-e a partir de um {@code Pedido} (loja-virtual-service) já
  * {@code PAGO} — ver Javadoc de {@link NotaFiscalConsumidor} pro desenho completo
- * (só Simples Nacional, sem seção de pagamento ainda).
+ * (só Simples Nacional, com pagamento único pelo tPag da forma escolhida).
  */
 @Service
 @RequiredArgsConstructor
