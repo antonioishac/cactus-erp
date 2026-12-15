@@ -3,12 +3,23 @@
 	default_sni {$CACTUS_HOST}
 }
 
+(seguranca) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+}
+
 (api) {
+	import seguranca
 	tls {$CACTUS_TLS}
 	reverse_proxy {args[0]}
 }
 
 {$CACTUS_HOST} {
+	import seguranca
+	header Content-Security-Policy "frame-ancestors 'self'"
 	tls {$CACTUS_TLS}
 	root * /srv
 	encode gzip
