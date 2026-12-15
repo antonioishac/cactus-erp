@@ -40,4 +40,13 @@ public class Devolucao extends BaseEntity {
 
     @Column(name = "valor_reembolsado", precision = 18, scale = 2)
     private BigDecimal valorReembolsado;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "forma_reembolso", nullable = false, length = 12)
+    @lombok.Builder.Default
+    private FormaReembolso formaReembolso = FormaReembolso.DINHEIRO;
+
+    /** Código do cupom, quando a devolução virou vale-troca. */
+    @Column(name = "codigo_vale", length = 30)
+    private String codigoVale;
 }

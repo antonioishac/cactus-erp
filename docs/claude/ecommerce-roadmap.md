@@ -235,3 +235,10 @@ vinculado, sem preço, SKU em uso; categoria com atributo obrigatório de varia�
   para guardar o carrinho e um lembrete. Falta: consentimento de marketing (não há envio de marketing hoje).
 - **Fica de fora**: cobrança recorrente, e-mail de boas-vindas/redefinição (SMTP), validação do `lojaId` do lojista
   contra o loja-virtual-service no momento do cadastro (um `lojaId` inexistente só resulta em 404 nas telas).
+
+## Loja — vale-troca na devolução (2026-12-15)
+
+- `POST /api/v1/devolucoes/{id}/concluir` aceita `formaReembolso`: `DINHEIRO` (padrão, estorno no gateway como antes) ou `VALE_TROCA`. No vale, nada vai ao gateway: o valor da devolução (inteira ou parcial, com o cupom rateado) vira um cupom `VALOR_FIXO`, uso único, código `VALE-XXXXXXXXXX`, validade 90 dias (`cactus.loja.devolucao.vale-validade-dias`), da própria loja. O código fica em `devolucao.codigo_vale` (V23) e vai no e-mail `DEVOLUCAO_CONCLUIDA` ao comprador.
+- Pedido inteiro: os pagamentos aprovados passam a `REEMBOLSADO` (o valor virou crédito; não pode ser estornado de novo). Parcial: o pagamento segue `APROVADO`, como no estorno parcial.
+- Decisões tomadas por padrão (não confirmadas com o comercial): 90 dias, uso único, qualquer pessoa com o código usa (código aleatório, não preso ao e-mail), vale não acumula com outro cupom (regra geral do checkout).
+- ERP web: o modal de concluir ganhou a escolha; contratos OpenAPI do web (loja-virtual e fiscal) regenerados, o que também passou a checar os tipos da carta de correção. Testado só por teste de integração (11/11) e tsc; modal não visto em navegador.

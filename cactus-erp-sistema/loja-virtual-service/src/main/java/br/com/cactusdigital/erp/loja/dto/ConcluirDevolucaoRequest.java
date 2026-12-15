@@ -1,5 +1,10 @@
 package br.com.cactusdigital.erp.loja.dto;
 
-/** @param reporEstoque false quando a mercadoria voltou sem condição de venda */
-public record ConcluirDevolucaoRequest(boolean reporEstoque) {
+import br.com.cactusdigital.erp.loja.entity.FormaReembolso;
+
+/**
+ * @param reporEstoque false quando a mercadoria voltou sem condição de venda
+ * @param formaReembolso DINHEIRO (padrão, quando omitido) ou VALE_TROCA
+ */
+public record ConcluirDevolucaoRequest(boolean reporEstoque, FormaReembolso formaReembolso) {
 }

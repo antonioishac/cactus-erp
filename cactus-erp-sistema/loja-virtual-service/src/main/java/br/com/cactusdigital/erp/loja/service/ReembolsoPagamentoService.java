@@ -42,6 +42,25 @@ public class ReembolsoPagamentoService {
         return total;
     }
 
+    /**
+     * Vale-troca no lugar do estorno: nada vai ao gateway. No pedido inteiro os pagamentos aprovados são dados como
+     * devolvidos (o valor virou crédito) e não podem ser estornados de novo; na devolução parcial o pagamento segue como
+     * está, como no estorno parcial. Devolve o valor convertido em crédito.
+     */
+    @Transactional
+    public java.math.BigDecimal converterEmCredito(Long pedidoId, java.math.BigDecimal valorParcial) {
+        java.math.BigDecimal pago = java.math.BigDecimal.ZERO;
+        java.util.List<PagamentoPedido> aprovados = repository.findByPedidoIdAndSituacao(pedidoId, SituacaoPagamento.APROVADO);
+        for (PagamentoPedido pagamento : aprovados) {
+            pago = pago.add(pagamento.getValor());
+        }
+        if (valorParcial == null) {
+            aprovados.forEach(p -> p.setSituacao(SituacaoPagamento.REEMBOLSADO));
+            return pago;
+        }
+        return valorParcial.min(pago);
+    }
+
     /** Reembolsa um pagamento específico (já travado por quem chama, quando preciso). */
     /** Reembolso de parte do pedido. Devolve quanto saiu pelo gateway (menos que o pedido se não houve pagamento). */
     @Transactional

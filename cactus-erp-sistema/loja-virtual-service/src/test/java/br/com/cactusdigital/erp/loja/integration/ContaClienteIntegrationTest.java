@@ -251,6 +251,39 @@ class ContaClienteIntegrationTest {
                 .andExpect(jsonPath("$.maisVendidos[*].valor", org.hamcrest.Matchers.everyItem(is(10.00))));
     }
 
+    @Test
+    void devolucaoParcialComValeTrocaGeraCupomEmVezDeEstornar() throws Exception {
+        long pedido = jdbc.queryForObject("SELECT MAX(id) FROM pedido", Long.class);
+        long lojaId = jdbc.queryForObject("SELECT loja_id FROM pedido WHERE id = ?", Long.class, pedido);
+        jdbc.update("UPDATE pedido SET valor_subtotal = 40, valor_desconto = 4, valor_frete = 5, valor_total = 41, data_pagamento = NOW(6) WHERE id = ?", pedido);
+        long camisetas = item(pedido, lojaId, "Camiseta", 3, 10, "v" + sub);
+        item(pedido, lojaId, "Meia", 1, 10, "w" + sub);
+        jdbc.update("""
+                INSERT INTO pagamento_pedido (pedido_id, gateway, referencia_externa, forma_pagamento, valor, situacao,
+                                              data_criacao, data_atualizacao)
+                VALUES (?, 'SIMULADOR', ?, 'PIX', 41, 'APROVADO', NOW(6), NOW(6))
+                """, pedido, "SIMV-" + sub);
+        String sessao = entrar();
+
+        devolverItens(sessao, pedido, camisetas, "2").andExpect(status().isAccepted());
+        long devolucao = jdbc.queryForObject("SELECT MAX(id) FROM devolucao", Long.class);
+        loja("aprovar", devolucao, "{}", lojaId).andExpect(status().isOk());
+        loja("concluir", devolucao, "{\"reporEstoque\":true,\"formaReembolso\":\"VALE_TROCA\"}", lojaId).andExpect(status().isOk())
+                .andExpect(jsonPath("$.valorReembolsado", is(18.00)))
+                .andExpect(jsonPath("$.formaReembolso", is("VALE_TROCA")))
+                .andExpect(jsonPath("$.codigoVale", org.hamcrest.Matchers.startsWith("VALE-")));
+
+        String codigo = jdbc.queryForObject("SELECT codigo_vale FROM devolucao WHERE id = ?", String.class, devolucao);
+        assertThat(jdbc.queryForObject("SELECT valor FROM cupom_loja WHERE loja_id = ? AND codigo = ?", java.math.BigDecimal.class, lojaId, codigo))
+                .isEqualByComparingTo("18");
+        assertThat(jdbc.queryForObject("SELECT usos_maximos FROM cupom_loja WHERE loja_id = ? AND codigo = ?", Integer.class, lojaId, codigo)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT tipo FROM cupom_loja WHERE loja_id = ? AND codigo = ?", String.class, lojaId, codigo)).isEqualTo("VALOR_FIXO");
+        // o gateway não foi chamado: o pagamento continua aprovado e o aviso ao comprador traz o código
+        assertThat(jdbc.queryForObject("SELECT situacao FROM pagamento_pedido WHERE pedido_id = ?", String.class, pedido)).isEqualTo("APROVADO");
+        assertThat(jdbc.queryForObject("SELECT corpo FROM notificacao_loja WHERE pedido_id = ? AND evento = 'DEVOLUCAO_CONCLUIDA'", String.class, pedido))
+                .contains(codigo);
+    }
+
     private long item(long pedido, long lojaId, String nome, int quantidade, int preco, String sku) {
         jdbc.update("INSERT INTO categoria_loja (loja_id, nome, data_criacao, data_atualizacao) VALUES (?, ?, NOW(6), NOW(6))", lojaId, nome);
         jdbc.update("INSERT INTO produto_loja (loja_id, categoria_loja_id, nome, data_criacao, data_atualizacao) VALUES (?, ?, ?, NOW(6), NOW(6))",

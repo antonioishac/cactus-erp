@@ -63,6 +63,9 @@ export interface DevolucaoResponse {
   motivo: string
   resposta?: string
   valorReembolsado?: number
+  formaReembolso?: FormaReembolso
+  /** Código do cupom, quando a devolução virou vale-troca. */
+  codigoVale?: string
   dataCriacao: string
 }
 
@@ -70,8 +73,12 @@ export interface RespostaDevolucaoRequest {
   resposta?: string
 }
 
+export type FormaReembolso = 'DINHEIRO' | 'VALE_TROCA'
+
 export interface ConcluirDevolucaoRequest {
   reporEstoque: boolean
+  /** Omitido = DINHEIRO. */
+  formaReembolso?: FormaReembolso
 }
 
 // --- Loja ---

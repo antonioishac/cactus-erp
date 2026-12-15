@@ -11,6 +11,8 @@ type CamposExistem<Manual, Gerado> = [keyof Manual] extends [keyof Gerado] ? tru
 
 export const fiscal_CancelarMdfeRequest: Aceito<fiscal.CancelarMdfeRequest, S['CancelarMdfeRequest']> = true
 export const fiscal_CancelarNotaFiscalRequest: Aceito<fiscal.CancelarNotaFiscalRequest, S['CancelarNotaFiscalRequest']> = true
+export const fiscal_CartaCorrecaoRequest: Aceito<fiscal.CartaCorrecaoRequest, S['CartaCorrecaoRequest']> = true
+export const fiscal_CartaCorrecaoResponse: CamposExistem<fiscal.CartaCorrecaoResponse, S['CartaCorrecaoResponse']> = true
 export const fiscal_CteCabecalhoResponse: CamposExistem<fiscal.CteCabecalhoResponse, S['CteCabecalhoResponse']> = true
 export const fiscal_CteComponenteResponse: CamposExistem<fiscal.CteComponenteResponse, S['CteComponenteResponse']> = true
 export const fiscal_EncerrarMdfeRequest: Aceito<fiscal.EncerrarMdfeRequest, S['EncerrarMdfeRequest']> = true

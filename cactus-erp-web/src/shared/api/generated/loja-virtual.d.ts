@@ -651,7 +651,7 @@ export interface paths {
         put?: never;
         /**
          * Concluir: mercadoria recebida
-         * @description Reembolsa e, se pedido, repõe o estoque
+         * @description Reembolsa (dinheiro de volta ou vale-troca) e, se pedido, repõe o estoque
          */
         post: operations["concluir"];
         delete?: never;
@@ -988,6 +988,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vitrine/{subdominio}/meus-dados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Meus dados (LGPD)
+         * @description Tudo o que a loja guarda do comprador da sessão
+         */
+        get: operations["meusDados"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vitrine/{subdominio}/logo": {
         parameters: {
             query?: never;
@@ -1181,6 +1201,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lojas/{id}/uso-plano": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Uso do plano da loja (produtos cadastrados x limite) */
+        get: operations["usoDoPlano"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/devolucoes": {
         parameters: {
             query?: never;
@@ -1270,6 +1307,26 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/minha-conta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Excluir minha conta (LGPD)
+         * @description Apaga a identidade, avaliações, mensagens e acessos; os pedidos ficam sem identificação. 422 com pedido ou devolução em andamento
+         */
+        delete: operations["excluirConta"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1564,8 +1621,14 @@ export interface components {
             ordem?: number;
             opcoes?: components["schemas"]["AtributoCategoriaOpcaoResponse"][];
         };
+        ItemDevolucaoRequest: {
+            /** Format: int64 */
+            itemPedidoId: number;
+            quantidade: number;
+        };
         SolicitarDevolucaoRequest: {
             motivo: string;
+            itens?: components["schemas"]["ItemDevolucaoRequest"][];
         };
         AvaliarRequest: {
             /** Format: int64 */
@@ -1654,9 +1717,9 @@ export interface components {
             name?: string;
             filename?: string;
             charset?: string;
+            attachment?: boolean;
             inline?: boolean;
             formData?: boolean;
-            attachment?: boolean;
         };
         HttpHeaders: {
             empty?: boolean;
@@ -1695,46 +1758,46 @@ export interface components {
             date?: number;
             /** Format: int64 */
             contentLength?: number;
-            basicAuth?: string;
+            contentType?: components["schemas"]["MediaType"];
+            /** Format: int64 */
+            ifModifiedSince?: number;
+            acceptLanguageAsLocales?: string[];
+            /** Format: int64 */
+            ifUnmodifiedSince?: number;
+            /** Format: int64 */
+            accessControlMaxAge?: number;
+            acceptPatch?: components["schemas"]["MediaType"][];
+            acceptCharset?: string[];
+            connection?: string[];
+            contentLanguage?: string;
+            contentDisposition?: components["schemas"]["ContentDisposition"];
+            ifNoneMatch?: string[];
             origin?: string;
             range?: components["schemas"]["HttpRange"][];
-            contentType?: components["schemas"]["MediaType"];
-            acceptCharset?: string[];
-            contentDisposition?: components["schemas"]["ContentDisposition"];
-            connection?: string[];
-            etag?: string;
             cacheControl?: string;
-            accept?: components["schemas"]["MediaType"][];
             bearerAuth?: string;
+            basicAuth?: string;
             acceptLanguage?: {
                 range?: string;
                 /** Format: double */
                 weight?: number;
             }[];
-            /** Format: int64 */
-            ifUnmodifiedSince?: number;
-            acceptPatch?: components["schemas"]["MediaType"][];
-            /** Format: int64 */
-            accessControlMaxAge?: number;
-            ifNoneMatch?: string[];
-            acceptLanguageAsLocales?: string[];
-            contentLanguage?: string;
+            etag?: string;
+            accept?: components["schemas"]["MediaType"][];
             /** Format: int64 */
             expires?: number;
-            vary?: string[];
             upgrade?: string;
             ifMatch?: string[];
-            pragma?: string;
+            vary?: string[];
             allow?: components["schemas"]["HttpMethod"][];
-            accessControlAllowHeaders?: string[];
-            accessControlAllowCredentials?: boolean;
-            accessControlRequestHeaders?: string[];
-            accessControlExposeHeaders?: string[];
-            accessControlAllowOrigin?: string;
-            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
+            pragma?: string;
             accessControlRequestMethod?: components["schemas"]["HttpMethod"];
-            /** Format: int64 */
-            ifModifiedSince?: number;
+            accessControlRequestHeaders?: string[];
+            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
+            accessControlAllowCredentials?: boolean;
+            accessControlAllowOrigin?: string;
+            accessControlExposeHeaders?: string[];
+            accessControlAllowHeaders?: string[];
         };
         HttpMethod: unknown;
         HttpRange: unknown;
@@ -1748,9 +1811,9 @@ export interface components {
             qualityValue?: number;
             charset?: string;
             concrete?: boolean;
-            wildcardType?: boolean;
-            wildcardSubtype?: boolean;
             subtypeSuffix?: string;
+            wildcardSubtype?: boolean;
+            wildcardType?: boolean;
         };
         SemVinculo: {
             sku?: string;
@@ -1815,13 +1878,22 @@ export interface components {
             motivo?: string;
             resposta?: string;
             valorReembolsado?: number;
-            valorDevolucao?: number;
-            itens?: { nome?: string; quantidade?: number }[];
             /** Format: date-time */
             dataCriacao?: string;
+            valorDevolucao?: number;
+            itens?: components["schemas"]["Item"][];
+            /** @enum {string} */
+            formaReembolso?: "DINHEIRO" | "VALE_TROCA";
+            codigoVale?: string;
+        };
+        Item: {
+            nome?: string;
+            quantidade?: number;
         };
         ConcluirDevolucaoRequest: {
             reporEstoque?: boolean;
+            /** @enum {string} */
+            formaReembolso?: "DINHEIRO" | "VALE_TROCA";
         };
         CupomRequest: {
             /** Format: int64 */
@@ -1997,14 +2069,6 @@ export interface components {
             primeiraPagina?: boolean;
             ultimaPagina?: boolean;
         };
-        Item: {
-            nome?: string;
-            quantidade?: number;
-            valorTotal?: number;
-            /** Format: int64 */
-            produtoId?: number;
-            podeAvaliar?: boolean;
-        };
         MeuPedidoResponse: {
             /** Format: int64 */
             id?: number;
@@ -2033,6 +2097,39 @@ export interface components {
             totalPaginas?: number;
             primeiraPagina?: boolean;
             ultimaPagina?: boolean;
+        };
+        Avaliacao: {
+            /** Format: int64 */
+            pedidoId?: number;
+            /** Format: int32 */
+            nota?: number;
+            comentario?: string;
+            /** Format: date-time */
+            data?: string;
+        };
+        Cadastro: {
+            nome?: string;
+            email?: string;
+            telefone?: string;
+            cpf?: string;
+            /** Format: date-time */
+            cadastradoEm?: string;
+        };
+        MeusDadosResponse: {
+            cadastro?: components["schemas"]["Cadastro"];
+            pedidos?: components["schemas"]["Pedido"][];
+            avaliacoes?: components["schemas"]["Avaliacao"][];
+            observacao?: string;
+        };
+        Pedido: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: date-time */
+            data?: string;
+            situacao?: string;
+            valorTotal?: number;
+            enderecoEntrega?: string;
+            itens?: components["schemas"]["Item"][];
         };
         Atributo: {
             nome?: string;
@@ -2129,6 +2226,14 @@ export interface components {
             nome?: string;
             quantidade?: number;
             valor?: number;
+        };
+        UsoPlanoResponse: {
+            /** @enum {string} */
+            plano?: "BASICO" | "INTERMEDIARIO" | "PREMIUM";
+            /** Format: int64 */
+            limiteProdutos?: number;
+            /** Format: int64 */
+            produtos?: number;
         };
         PageResponseDevolucaoResponse: {
             conteudo?: components["schemas"]["DevolucaoResponse"][];
@@ -4352,6 +4457,30 @@ export interface operations {
             };
         };
     };
+    meusDados: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Sessao-Cliente"?: string;
+            };
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MeusDadosResponse"];
+                };
+            };
+        };
+    };
     logo: {
         parameters: {
             query?: never;
@@ -4621,6 +4750,28 @@ export interface operations {
             };
         };
     };
+    usoDoPlano: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UsoPlanoResponse"];
+                };
+            };
+        };
+    };
     listar_7: {
         parameters: {
             query: {
@@ -4742,6 +4893,28 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["PageResponseAvaliacaoResponse"];
                 };
+            };
+        };
+    };
+    excluirConta: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Sessao-Cliente"?: string;
+            };
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

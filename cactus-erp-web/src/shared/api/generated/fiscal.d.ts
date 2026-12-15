@@ -63,6 +63,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notas-fiscais/{notaId}/cartas-correcao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar as cartas de correção da nota
+         * @description Homologadas e rejeitadas, da mais recente para a mais antiga
+         */
+        get: operations["listar"];
+        put?: never;
+        /**
+         * Enviar carta de correção
+         * @description Só NF-e AUTORIZADA; texto de 15 a 1000 caracteres; até 20 por nota. Homologada (cStat 135) ou rejeitada, a tentativa fica registrada (201); a SEFAZ não aceita correção de valor, destinatário, data ou quantidade
+         */
+        post: operations["corrigir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notas-fiscais/{id}/emitir": {
         parameters: {
             query?: never;
@@ -171,7 +195,7 @@ export interface paths {
             cookie?: never;
         };
         /** Listar MDF-e */
-        get: operations["listar"];
+        get: operations["listar_1"];
         put?: never;
         /**
          * Gerar MDF-e agrupando CT-e autorizados
@@ -252,7 +276,7 @@ export interface paths {
             cookie?: never;
         };
         /** Listar itens da lista de serviço municipal */
-        get: operations["listar_1"];
+        get: operations["listar_2"];
         put?: never;
         /** Criar item da lista de serviço municipal */
         post: operations["criar"];
@@ -273,7 +297,7 @@ export interface paths {
          * Listar pedidos de inutilização da empresa
          * @description Homologados e rejeitados — trilha de auditoria
          */
-        get: operations["listar_2"];
+        get: operations["listar_3"];
         put?: never;
         /**
          * Inutilizar faixa de numeração na SEFAZ
@@ -377,7 +401,7 @@ export interface paths {
          * Listar execuções de saga
          * @description Filtra opcionalmente por referenciaTipo+referenciaId (ex: referenciaTipo=VENDA&referenciaId=42)
          */
-        get: operations["listar_3"];
+        get: operations["listar_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -468,7 +492,7 @@ export interface paths {
             cookie?: never;
         };
         /** Listar notas de serviço */
-        get: operations["listar_4"];
+        get: operations["listar_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -504,8 +528,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Listar notas fiscais eletrônicas */
-        get: operations["listar_5"];
+        /**
+         * Listar notas fiscais eletrônicas
+         * @description Opcionalmente por situação e empresa
+         */
+        get: operations["listar_6"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notas-fiscais/{notaId}/cartas-correcao/{cartaId}/xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baixar o XML de retorno da SEFAZ do evento */
+        get: operations["baixarXml"];
         put?: never;
         post?: never;
         delete?: never;
@@ -545,7 +589,27 @@ export interface paths {
          * Baixar o XML processado (nfeProc)
          * @description NF-e assinada + protocolo da SEFAZ. Só para notas AUTORIZADA/DENEGADA
          */
-        get: operations["baixarXml"];
+        get: operations["baixarXml_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notas-fiscais/{id}/danfe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Baixar o DANFE simplificado (PDF)
+         * @description Espelho impresso para conferência, sem o leiaute oficial do Manual do DANFE (sem código de barras). Só NF-e AUTORIZADA ou CANCELADA
+         */
+        get: operations["baixarDanfe"];
         put?: never;
         post?: never;
         delete?: never;
@@ -562,7 +626,7 @@ export interface paths {
             cookie?: never;
         };
         /** Listar notas de consumidor */
-        get: operations["listar_6"];
+        get: operations["listar_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -656,7 +720,7 @@ export interface paths {
             cookie?: never;
         };
         /** Baixar o XML de retorno da SEFAZ (retInutNFe) */
-        get: operations["baixarXml_1"];
+        get: operations["baixarXml_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -673,7 +737,7 @@ export interface paths {
             cookie?: never;
         };
         /** Listar CT-e */
-        get: operations["listar_7"];
+        get: operations["listar_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -793,6 +857,27 @@ export interface components {
             competencia: string;
             /** Format: int64 */
             listaServicoId: number;
+        };
+        CartaCorrecaoRequest: {
+            texto: string;
+        };
+        CartaCorrecaoResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            notaFiscalId?: number;
+            /** Format: int32 */
+            sequencia?: number;
+            texto?: string;
+            /** @enum {string} */
+            situacao?: "HOMOLOGADA" | "REJEITADA";
+            protocolo?: string;
+            codigoStatusSefaz?: string;
+            mensagemSefaz?: string;
+            /** Format: date-time */
+            dataRegistro?: string;
+            /** Format: date-time */
+            dataCriacao?: string;
         };
         NotaFiscalEletronicaItemResponse: {
             /** Format: int64 */
@@ -1475,6 +1560,90 @@ export interface operations {
             };
         };
     };
+    listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CartaCorrecaoResponse"][];
+                };
+            };
+        };
+    };
+    corrigir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CartaCorrecaoRequest"];
+            };
+        };
+        responses: {
+            /** @description Evento processado pela SEFAZ (HOMOLOGADA ou REJEITADA) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CartaCorrecaoResponse"];
+                };
+            };
+            /** @description Nota fiscal não encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Nota não está AUTORIZADA */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Limite de 20 cartas, certificado/ambiente não configurado */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Falha de comunicação com a SEFAZ — nada registrado */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     emitir_1: {
         parameters: {
             query?: never;
@@ -1742,7 +1911,7 @@ export interface operations {
             };
         };
     };
-    listar: {
+    listar_1: {
         parameters: {
             query: {
                 pageable: components["schemas"]["Pageable"];
@@ -1997,7 +2166,7 @@ export interface operations {
             };
         };
     };
-    listar_1: {
+    listar_2: {
         parameters: {
             query: {
                 pageable: components["schemas"]["Pageable"];
@@ -2043,7 +2212,7 @@ export interface operations {
             };
         };
     };
-    listar_2: {
+    listar_3: {
         parameters: {
             query: {
                 empresaId: number;
@@ -2267,7 +2436,7 @@ export interface operations {
             };
         };
     };
-    listar_3: {
+    listar_4: {
         parameters: {
             query: {
                 referenciaTipo?: string;
@@ -2394,7 +2563,7 @@ export interface operations {
             };
         };
     };
-    listar_4: {
+    listar_5: {
         parameters: {
             query: {
                 pageable: components["schemas"]["Pageable"];
@@ -2447,9 +2616,11 @@ export interface operations {
             };
         };
     };
-    listar_5: {
+    listar_6: {
         parameters: {
             query: {
+                situacao?: "RASCUNHO" | "ENVIADA" | "AUTORIZADA" | "DENEGADA" | "REJEITADA" | "ERRO" | "CANCELADA" | "ENCERRADA";
+                empresaId?: number;
                 pageable: components["schemas"]["Pageable"];
             };
             header?: never;
@@ -2465,6 +2636,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseNotaFiscalEletronicaResponse"];
+                };
+            };
+        };
+    };
+    baixarXml: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notaId: number;
+                cartaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/xml": string;
                 };
             };
         };
@@ -2500,7 +2694,7 @@ export interface operations {
             };
         };
     };
-    baixarXml: {
+    baixarXml_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2531,7 +2725,29 @@ export interface operations {
             };
         };
     };
-    listar_6: {
+    baixarDanfe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
+    listar_7: {
         parameters: {
             query: {
                 pageable: components["schemas"]["Pageable"];
@@ -2659,7 +2875,7 @@ export interface operations {
             };
         };
     };
-    baixarXml_1: {
+    baixarXml_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -2681,7 +2897,7 @@ export interface operations {
             };
         };
     };
-    listar_7: {
+    listar_8: {
         parameters: {
             query: {
                 pageable: components["schemas"]["Pageable"];

@@ -53,10 +53,10 @@ public class DevolucaoController {
         return service.recusar(id, request.resposta());
     }
 
-    @Operation(summary = "Concluir: mercadoria recebida", description = "Reembolsa e, se pedido, repõe o estoque")
+    @Operation(summary = "Concluir: mercadoria recebida", description = "Reembolsa (dinheiro de volta ou vale-troca) e, se pedido, repõe o estoque")
     @PostMapping("/{id}/concluir")
     @PreAuthorize("hasAuthority('LOJA_GERENCIAR')")
     public DevolucaoResponse concluir(@PathVariable Long id, @Valid @RequestBody ConcluirDevolucaoRequest request) {
-        return service.concluir(id, request.reporEstoque());
+        return service.concluir(id, request.reporEstoque(), request.formaReembolso());
     }
 }

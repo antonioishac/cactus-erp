@@ -15,6 +15,7 @@ import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.loja.config.EscopoLoja;
 import br.com.cactusdigital.erp.loja.dto.DevolucaoResponse;
 import br.com.cactusdigital.erp.loja.entity.Devolucao;
+import br.com.cactusdigital.erp.loja.entity.FormaReembolso;
 import br.com.cactusdigital.erp.loja.entity.EventoNotificacao;
 import br.com.cactusdigital.erp.loja.entity.ItemPedido;
 import br.com.cactusdigital.erp.loja.entity.Pedido;
@@ -50,6 +51,7 @@ public class DevolucaoService {
     private final NotificacaoPedidoService notificacaoService;
     private final IntegracaoEstoqueService integracaoEstoque;
     private final IntegracaoFinanceiraService integracaoFinanceira;
+    private final CupomService cupomService;
 
     @Value("${cactus.loja.devolucao.prazo-dias:7}")
     private int prazoDias;
@@ -106,9 +108,10 @@ public class DevolucaoService {
 
     /** Mercadoria recebida: reembolsa (falha do gateway desfaz tudo), repõe o estoque e encerra o pedido. */
     @Transactional
-    public DevolucaoResponse concluir(Long id, boolean reporEstoque) {
+    public DevolucaoResponse concluir(Long id, boolean reporEstoque, FormaReembolso forma) {
         Devolucao d = travar(id, SituacaoDevolucao.APROVADA);
         Pedido pedido = travarPedido(d.getPedidoId());
+        d.setFormaReembolso(forma == null ? FormaReembolso.DINHEIRO : forma);
         Map<Long, BigDecimal> parcial = quantidades(d.getId());
         if (parcial.isEmpty()) {
             concluirPedidoInteiro(d, pedido, reporEstoque);
@@ -116,12 +119,27 @@ public class DevolucaoService {
             concluirParcial(d, pedido, parcial, reporEstoque);
         }
         d.setSituacao(SituacaoDevolucao.CONCLUIDA);
-        notificacaoService.registrar(pedido, EventoNotificacao.DEVOLUCAO_CONCLUIDA);
+        String aviso = null;
+        if (d.getFormaReembolso() == FormaReembolso.VALE_TROCA && d.getValorReembolsado().signum() > 0) {
+            d.setCodigoVale(cupomService.criarVale(d.getLojaId(), d.getValorReembolsado()));
+            aviso = "Em vez do estorno, você recebeu um vale-troca de " + br.com.cactusdigital.erp.common.text.Moeda.reais(d.getValorReembolsado())
+                    + ". Use o código " + d.getCodigoVale() + " na sua próxima compra (uso único, vale por 90 dias).";
+        }
+        notificacaoService.registrar(pedido, EventoNotificacao.DEVOLUCAO_CONCLUIDA, aviso);
         return paraResposta(d);
     }
 
+    /** Dinheiro de volta pelo gateway ou, no vale-troca, o mesmo valor convertido em crédito. */
+    private BigDecimal devolverValor(Devolucao d, Pedido pedido, BigDecimal valorParcial) {
+        if (d.getFormaReembolso() == FormaReembolso.VALE_TROCA) {
+            return reembolsoService.converterEmCredito(pedido.getId(), valorParcial);
+        }
+        return valorParcial == null ? reembolsoService.reembolsarPedido(pedido.getId())
+                : reembolsoService.reembolsarValor(pedido.getId(), valorParcial);
+    }
+
     private void concluirPedidoInteiro(Devolucao d, Pedido pedido, boolean reporEstoque) {
-        d.setValorReembolsado(reembolsoService.reembolsarPedido(pedido.getId()));
+        d.setValorReembolsado(devolverValor(d, pedido, null));
         if (reporEstoque) {
             for (ItemPedido item : pedido.getItens()) {
                 varianteService.devolverEstoque(item.getVarianteProdutoLojaId(), item.getQuantidade());
@@ -135,7 +153,7 @@ public class DevolucaoService {
     /** Parte do pedido volta: reembolso e título proporcionais; o pedido segue com os demais itens. */
     private void concluirParcial(Devolucao d, Pedido pedido, Map<Long, BigDecimal> parcial, boolean reporEstoque) {
         BigDecimal valor = valorDaDevolucao(pedido, parcial);
-        d.setValorReembolsado(reembolsoService.reembolsarValor(pedido.getId(), valor));
+        d.setValorReembolsado(devolverValor(d, pedido, valor));
         if (reporEstoque) {
             for (ItemPedido item : pedido.getItens()) {
                 BigDecimal quantidade = parcial.get(item.getId());
@@ -216,6 +234,6 @@ public class DevolucaoService {
                 .toList();
         return new DevolucaoResponse(d.getId(), p.getId(), d.getLojaId(), p.getClienteLoja().getNome(), p.getValorTotal(),
                 d.getSituacao(), d.getMotivo(), d.getResposta(), d.getValorReembolsado(), d.getDataCriacao(),
-                parcial.isEmpty() ? p.getValorTotal() : valorDaDevolucao(p, parcial), itens);
+                parcial.isEmpty() ? p.getValorTotal() : valorDaDevolucao(p, parcial), itens, d.getFormaReembolso(), d.getCodigoVale());
     }
 }

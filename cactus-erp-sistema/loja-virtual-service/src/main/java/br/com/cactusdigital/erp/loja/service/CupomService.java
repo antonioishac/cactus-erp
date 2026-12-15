@@ -31,6 +31,9 @@ public class CupomService {
     private final CupomLojaRepository repository;
     private final br.com.cactusdigital.erp.loja.config.EscopoLoja escopo;
 
+    @org.springframework.beans.factory.annotation.Value("${cactus.loja.devolucao.vale-validade-dias:90}")
+    private int valeValidadeDias;
+
     @Transactional(readOnly = true)
     public Page<CupomResponse> listar(Long lojaId, Pageable pageable) {
         lojaId = escopo.resolver(lojaId);
@@ -53,6 +56,20 @@ public class CupomService {
                 .valorMinimo(request.valorMinimo()).validoAte(request.validoAte()).usosMaximos(request.usosMaximos())
                 .automatico(Boolean.TRUE.equals(request.automatico()))
                 .build()));
+    }
+
+    /** Vale-troca: cupom de valor fixo, uso único, com código aleatório e prazo de {@code vale-validade-dias} (90). */
+    @Transactional
+    public String criarVale(Long lojaId, BigDecimal valor) {
+        String codigo;
+        do {
+            codigo = "VALE-" + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase(Locale.ROOT);
+        } while (repository.existsByLojaIdAndCodigo(lojaId, codigo));
+        repository.save(CupomLoja.builder()
+                .lojaId(lojaId).codigo(codigo).tipo(TipoCupom.VALOR_FIXO).valor(valor)
+                .validoAte(java.time.LocalDate.now().plusDays(valeValidadeDias)).usosMaximos(1)
+                .build());
+        return codigo;
     }
 
     @Transactional
