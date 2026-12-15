@@ -90,6 +90,22 @@ public class UsuarioService {
         usuario.setSenhaHash(passwordEncoder.encode(request.novaSenha()));
     }
 
+    /** Autoatendimento: o usuário troca a própria senha provando a atual (o administrador usa {@link #alterarSenha}). */
+    @Transactional
+    public void alterarMinhaSenha(String login, br.com.cactusdigital.erp.seguranca.dto.MinhaSenhaRequest request) {
+        Usuario usuario = usuarioRepository.findByLogin(login)
+                .orElseThrow(() -> br.com.cactusdigital.erp.common.exception.NotFoundException.of("Usuário", login));
+        if (!passwordEncoder.matches(request.senhaAtual(), usuario.getSenhaHash())) {
+            throw new br.com.cactusdigital.erp.common.exception.BusinessException(
+                    br.com.cactusdigital.erp.seguranca.exception.SegurancaErrorCode.SENHA_ATUAL_INCORRETA);
+        }
+        if (request.senhaAtual().equals(request.novaSenha())) {
+            throw new br.com.cactusdigital.erp.common.exception.BusinessException(
+                    br.com.cactusdigital.erp.seguranca.exception.SegurancaErrorCode.NOVA_SENHA_IGUAL_A_ATUAL);
+        }
+        usuario.setSenhaHash(passwordEncoder.encode(request.novaSenha()));
+    }
+
     /** Travamento temporário (ex: excesso de tentativas de login) — reversível via {@link #desbloquear}. */
     @Transactional
     public UsuarioResponse bloquear(Long id) {

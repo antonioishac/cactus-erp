@@ -61,6 +61,7 @@ public class AuthController {
 
     private final TokenClaimsService tokenClaimsService;
     private final JwtEncoder jwtEncoder;
+    private final br.com.cactusdigital.erp.seguranca.service.UsuarioService usuarioService;
 
     @Value("${cactus.security.issuer-uri:http://localhost:8082}")
     private String issuerUri;
@@ -74,6 +75,14 @@ public class AuthController {
                 jwt.getClaim("login"),
                 jwt.getClaim("empresaId"),
                 jwt.getClaimAsStringList("authorities"));
+    }
+
+    @Operation(summary = "Alterar a própria senha", description = "Exige a senha atual; vale para qualquer usuário autenticado")
+    @PostMapping("/minha-senha")
+    public org.springframework.http.ResponseEntity<Void> minhaSenha(
+            @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody br.com.cactusdigital.erp.seguranca.dto.MinhaSenhaRequest request) {
+        usuarioService.alterarMinhaSenha(jwt.getClaim("login"), request);
+        return org.springframework.http.ResponseEntity.noContent().build();
     }
 
     @Operation(summary = "Listar empresas disponíveis", description = "Empresas em que o usuário logado tem algum papel atribuído (UsuarioPapelEmpresa)")

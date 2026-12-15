@@ -138,4 +138,21 @@ class UsuarioIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty());
     }
+
+    @Test
+    void usuarioTrocaAPropriaSenhaSoComASenhaAtual() throws Exception {
+        mvc.perform(post(URL).with(gerente()).contentType(MediaType.APPLICATION_JSON).content(usuario("it.minha", "Senha@12345")))
+                .andExpect(status().isCreated());
+        var eu = jwt().jwt(j -> j.claim("login", "it.minha"));
+        String url = "/api/v1/auth/minha-senha";
+        String errada = "{\"senhaAtual\":\"errada-123\",\"novaSenha\":\"NovaSenha@1\"}";
+        String igual = "{\"senhaAtual\":\"Senha@12345\",\"novaSenha\":\"Senha@12345\"}";
+        String certa = "{\"senhaAtual\":\"Senha@12345\",\"novaSenha\":\"NovaSenha@1\"}";
+        mvc.perform(post(url).with(eu).contentType(MediaType.APPLICATION_JSON).content(errada)).andExpect(status().isUnprocessableEntity());
+        mvc.perform(post(url).with(eu).contentType(MediaType.APPLICATION_JSON).content(igual)).andExpect(status().isUnprocessableEntity());
+        mvc.perform(post(url).with(eu).contentType(MediaType.APPLICATION_JSON).content(certa)).andExpect(status().isNoContent());
+        String hash = jdbc.queryForObject("SELECT senha_hash FROM usuario WHERE login = 'it.minha'", String.class);
+        assertThat(passwordEncoder.matches("NovaSenha@1", hash)).isTrue();
+        assertThat(passwordEncoder.matches("Senha@12345", hash)).isFalse();
+    }
 }
