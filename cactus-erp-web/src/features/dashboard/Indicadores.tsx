@@ -22,7 +22,7 @@ export function FaturamentoDoMes({ empresaId }: { empresaId: number }) {
       valor={data && moeda(data.valorLiquido)}
       detalhe={data && `${data.quantidadeVendas} venda(s), pela última carga do BI`}
       icone={<BarChartOutlined />}
-      cor="#0E3B2B"
+      cor="#1A8754"
       rota="/bi/faturamento"
       carregando={isLoading}
       falhou={isError}
