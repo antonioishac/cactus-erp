@@ -242,3 +242,14 @@ vinculado, sem preço, SKU em uso; categoria com atributo obrigatório de varia�
 - Pedido inteiro: os pagamentos aprovados passam a `REEMBOLSADO` (o valor virou crédito; não pode ser estornado de novo). Parcial: o pagamento segue `APROVADO`, como no estorno parcial.
 - Decisões tomadas por padrão (não confirmadas com o comercial): 90 dias, uso único, qualquer pessoa com o código usa (código aleatório, não preso ao e-mail), vale não acumula com outro cupom (regra geral do checkout).
 - ERP web: o modal de concluir ganhou a escolha; contratos OpenAPI do web (loja-virtual e fiscal) regenerados, o que também passou a checar os tipos da carta de correção. Testado só por teste de integração (11/11) e tsc; modal não visto em navegador.
+
+## E9 — mensalidade do plano da loja (2026-12-15)
+
+Sem gateway: a plataforma cobra por fora e dá baixa aqui. `mensalidade_loja` (V24, única por loja + competência AAAA-MM,
+situação ABERTA/PAGA/CANCELADA). `POST /api/v1/mensalidades/gerar?competencia=AAAA-MM` cria uma por loja ativa com plano
+pago (idempotente; pula cancelada e loja que começa depois do mês); `PATCH /{id}/pagamento` e `/{id}/cancelamento`
+(só plataforma); `GET /api/v1/mensalidades` (lojista só vê as suas). Rotina diária 03:30 gera o mês corrente.
+Padrões adotados (suposição a confirmar): R$ 99 / 199 / 399 por plano, vencimento dia 10
+(`cactus.loja.mensalidade.valor.*`, `dia-vencimento`). **Suspensão automática desligada**
+(`cactus.loja.mensalidade.inadimplencia-dias=0`): ligada, passa a loja a `INADIMPLENTE` — que hoje tira a vitrine do ar — e
+pagar ou cancelar a última vencida reativa. Falta: tela no ERP web, cobrança por gateway (credenciais) e aviso por e-mail.
