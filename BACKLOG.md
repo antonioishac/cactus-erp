@@ -1228,3 +1228,4 @@ outros itens deste backlog.
 ## Instalação em servidor (2026-12-15)
 - [x] `deploy/`: Docker Compose com os 14 serviços, MySQL, RabbitMQ, vitrine e proxy HTTPS, gerador de senhas/chave, backup e guia. Validado do zero nesta máquina (login por HTTPS, sem erro no navegador, backup gerado).
 - [ ] Instalação: testar num servidor Linux real com domínio público (certificado automático) e agendar o backup. A restauração (`restaurar.sh`) foi testada localmente (dados alterados depois da cópia voltam ao que eram). A primeira subida leva uns 4 minutos (migrations em paralelo).
+- [x] 2026-12-15 Login com trava temporária: 5 senhas erradas seguidas bloqueiam aquele login por 15 minutos (até a senha certa é recusada), por memória do `seguranca-service` (`cactus.security.login.max-tentativas` e `bloqueio-minutos`); validado ao vivo. Limite: com várias cópias do serviço cada uma conta sozinha, e não há limite por IP (fica no proxy).

@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 public class UsuarioDetailsService implements UserDetailsService {
 
     private final UsuarioRepository usuarioRepository;
+    private final TentativasLogin tentativas;
 
     @Override
     public UserDetails loadUserByUsername(String login) {
@@ -31,7 +32,7 @@ public class UsuarioDetailsService implements UserDetailsService {
         return User.withUsername(usuario.getLogin())
                 .password(usuario.getSenhaHash())
                 .disabled(!usuario.isAtivo())
-                .accountLocked(usuario.isBloqueado())
+                .accountLocked(usuario.isBloqueado() || tentativas.bloqueado(login))
                 .authorities(List.of())
                 .build();
     }
