@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Badge, Button, Card, Drawer, Flex, Skeleton, Switch, Tag, Tooltip, Typography } from 'antd'
+import { Alert, App, Badge, Button, Card, Drawer, Flex, Segmented, Skeleton, Switch, Tag, Tooltip, Typography } from 'antd'
 import { BellOutlined } from '@ant-design/icons'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import Linha from '@features/mobile/Linha'
 import { lerLimiares } from '@features/mobile/limiares'
 import { useAlertas } from '@features/mobile/useAlertas'
+import HistoricoAlertas from '@features/mobile/HistoricoAlertas'
+import { useSincronizarHistorico } from '@features/mobile/historico'
 import { avisar, avisosLigados, avisosSuportados, ligarAvisos, paraAvisar } from '@features/mobile/avisos'
 import { identificar, lerVistos, marcarVistos, novos } from '@features/mobile/vistos'
 
@@ -37,7 +39,9 @@ function Sino({ empresaId }: { empresaId: number }) {
   const [aberta, setAberta] = useState(false)
   const [vistos, setVistos] = useState(() => lerVistos(empresaId))
   const [limiares] = useState(lerLimiares)
-  const { alertas, carregando, incompleto } = useAlertas(limiares)
+  const { alertas, avaliados, carregando, incompleto } = useAlertas(limiares)
+  useSincronizarHistorico(alertas, avaliados, !carregando, empresaId)
+  const [visao, setVisao] = useState<'agora' | 'historico'>('agora')
   const naoVistos = novos(alertas, vistos)
   const { message } = App.useApp()
   const [avisos, setAvisos] = useState(avisosLigados)
@@ -87,7 +91,19 @@ function Sino({ empresaId }: { empresaId: number }) {
         </Badge>
       </Tooltip>
       <Drawer title="Alertas" open={aberta} onClose={fechar} size={460}>
-        {carregando ? (
+        <Segmented
+          block
+          value={visao}
+          onChange={setVisao}
+          options={[
+            { label: 'Agora', value: 'agora' },
+            { label: 'Histórico', value: 'historico' },
+          ]}
+          style={{ marginBottom: 12 }}
+        />
+        {visao === 'historico' ? (
+          <HistoricoAlertas empresaId={empresaId} />
+        ) : carregando ? (
           <Skeleton active paragraph={{ rows: 6 }} />
         ) : (
           <Flex vertical gap={12}>

@@ -86,3 +86,8 @@ CREATE USER IF NOT EXISTS 'cactus_contabilidade_app'@'%' IDENTIFIED BY 'cactus_c
 GRANT ALL PRIVILEGES ON cactus_contabilidade.* TO 'cactus_contabilidade_app'@'%';
 
 FLUSH PRIVILEGES;
+
+-- cactus_mobile — mobile-bff-service (histórico de alertas do celular, porta 8095)
+CREATE DATABASE IF NOT EXISTS cactus_mobile CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER IF NOT EXISTS 'cactus_mobile_app'@'%' IDENTIFIED BY 'cactus_mobile_local';
+GRANT ALL PRIVILEGES ON cactus_mobile.* TO 'cactus_mobile_app'@'%';

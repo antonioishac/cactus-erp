@@ -4,7 +4,7 @@ set -euo pipefail
 
 for par in seguranca:seguranca cadastro:cadastro estoque:estoque compras:compras ged:ged bi:bi \
            sincronizacao:sincronizacao vendas:vendas fiscal:fiscal os:os crm:crm loja:loja \
-           financeiro:financeiro contabilidade:contabilidade; do
+           financeiro:financeiro contabilidade:contabilidade mobile:mobile; do
   banco="cactus_${par%%:*}"
   usuario="cactus_${par##*:}_app"
   MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot <<SQL

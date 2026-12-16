@@ -13,6 +13,7 @@ x-ambiente: &ambiente
   CACTUS_CADASTRO_BASE_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
   CACTUS_CADASTRO_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
   CACTUS_CONTABILIDADE_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
+  CACTUS_MOBILE_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
   CACTUS_CONTROLE_ESTOQUE_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
   CACTUS_ESTOQUE_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
   CACTUS_CRM_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
@@ -140,6 +141,9 @@ services:
   contabilidade-service:
     <<: *java
     build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: contabilidade-service } }
+  mobile-bff-service:
+    <<: *java
+    build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: mobile-bff-service } }
   loja-virtual-service:
     <<: *java
     build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: loja-virtual-service } }
@@ -168,7 +172,7 @@ services:
       - "80:80"
       - "443:443"
       - "3000:3000"
-      - "8081-8094:8081-8094"
+      - "8081-8095:8081-8095"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-dados:/data

@@ -86,6 +86,9 @@ export const financeiroApi = createApiClient(env.financeiroApiUrl)
 /** contabilidade-service — Plano de Contas, Centro de Custo, Lançamento Contábil, Balancete/Razão, SPED Contábil. */
 export const contabilidadeApi = createApiClient(env.contabilidadeApiUrl)
 
+/** mobile-bff-service — histórico de alertas do celular (sincronizar, listar, marcar lido). */
+export const mobileApi = createApiClient(env.mobileApiUrl)
+
 /** loja-virtual-service — admin da plataforma: Lojas, Categorias/Atributos, Produtos/Variantes, Pedidos. */
 export const lojaApi = createApiClient(env.lojaApiUrl)
 

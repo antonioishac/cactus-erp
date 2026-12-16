@@ -49,6 +49,7 @@
     <module>loja-virtual-service</module>
     <module>financeiro-service</module>
     <module>contabilidade-service</module>
+    <module>mobile-bff-service</module>
   </modules>
 
 </project>

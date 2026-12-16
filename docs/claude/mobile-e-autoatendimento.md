@@ -208,3 +208,24 @@ Sem resposta do usuário, valem estes padrões (CLAUDE.md, "Ritmo de trabalho");
 - **Histórico**: tabela `alerta_historico` (empresa, tipo, chave de deduplicação, mensagem, primeira/última ocorrência, lido_por), índice por empresa + data; retenção de 90 dias.
 - **Push**: Web Push com chaves VAPID em variável de ambiente (`CACTUS_MOBILE_VAPID_*`), assinatura por usuário + empresa; só funciona com HTTPS e, no iOS, PWA instalado.
 - **Pré-requisitos externos**: HTTPS no servidor real e geração das chaves VAPID. Sem eles a parte de push fica parada; o histórico no servidor pode andar antes.
+
+## M2 — histórico de alertas no servidor, entregue (2026-12-16)
+
+`mobile-bff-service` (porta 8095, schema `cactus_mobile`, usuário `cactus_mobile_app`): `POST /api/v1/alertas/sincronizar`,
+`GET /api/v1/alertas` (paginado; `tipo`, `incluirResolvidos`) e `PATCH /api/v1/alertas/{id}/leitura`. Tabelas
+`alerta_historico` (único por empresa+tipo+chave; `resolvido_em` quando some; reaberto e com leituras zeradas se
+reaparecer) e `alerta_leitura` (por usuário). Retenção de 90 dias por job `@TarefaUnica` às 03:15
+(`CACTUS_MOBILE_RETENCAO_DIAS`). Empresa e usuário vêm só do token (422 sem eles; outra empresa não enxerga nem marca).
+
+**Desvio do padrão registrado acima**: em vez de um coletor chamando os serviços, o **ERP web envia** o que o usuário
+está vendo (`useSincronizarHistorico`, a cada mudança, a partir do sino do cabeçalho). Motivo: os endpoints de alerta
+(estoque, financeiro, fiscal, vendas, sincronização) exigem authority de usuário e o token de serviço (`internal`) não
+as tem; um coletor exigiria abrir esses endpoints para o serviço em cinco lugares. Só resolve o tipo que o usuário
+pode ver e consultou com sucesso (`tiposAvaliados`). Consequências: o histórico só é alimentado enquanto alguém usa o
+ERP com o sino carregado, e limiares configurados por usuário podem divergir entre quem sincroniza. **Push com o
+sistema fechado continua pendente** e é o que exigiria o coletor no servidor (mais HTTPS e VAPID).
+
+Verificado: 5 testes de integração com MySQL real (ciclo novo/resolvido/reaberto, isolamento por empresa, leitura por
+usuário, retenção, token sem empresa), 3 testes do montador no web, `tsc`/`oxlint`/build. Não visto ao vivo no navegador.
+Instalação: `deploy/` já inclui o serviço (compose, Caddy, `mysql-init.sh`, `VITE_MOBILE_API_URL`); em máquina que já
+tem MySQL provisionado, rodar o bloco `cactus_mobile` do `provisionamento-mysql-local.sql`.

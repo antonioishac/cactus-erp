@@ -378,7 +378,7 @@ outros itens deste backlog.
 - [ ] **A1 quiosque** — primeira fatia feita (2026-12-14, `CACTUS_PDV_QUIOSQUE=true`). Falta: testar em terminal com
       leitor/balança/impressora/TEF, flag de idade no ERP, supervisão (A2). CPF na nota e cancelamento por
       inatividade prontos (2026-12-14).
-- [ ] **M2/M3** — feito (2026-12-14/15): reposição, estoque parado, aba Alertas, anomalias (operadores, falta de caixa, estoque negativo, preço abaixo da média), NF-e rejeitada, sincronização parada e limiares configuráveis; central de alertas no ERP e aviso do navegador a cada 5 min. Falta só: histórico no servidor e push com o sistema fechado (exigem o `mobile-bff-service`, VAPID e HTTPS; escopo ainda a decidir).
+- [ ] **M2/M3** — feito (2026-12-14/15): reposição, estoque parado, aba Alertas, anomalias (operadores, falta de caixa, estoque negativo, preço abaixo da média), NF-e rejeitada, sincronização parada e limiares configuráveis; central de alertas no ERP e aviso do navegador a cada 5 min. Histórico no servidor pronto (2026-12-16, `mobile-bff-service`, sino do ERP web com aba Histórico; ver `docs/claude/mobile-e-autoatendimento.md`). Falta só o push com o sistema fechado (coletor no servidor, VAPID e HTTPS).
 - [ ] **Mobile do administrador, módulo inteligente e PDV de autoatendimento** (2026-12-13) —
       análise e roadmap em `docs/claude/mobile-e-autoatendimento.md`; nada implementado. Aguarda 5
       decisões do usuário (PWA×nativo, quiosque×Scan & Go, IA generativa, hardware, provedor TEF/PIX).

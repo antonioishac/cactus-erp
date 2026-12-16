@@ -3,7 +3,7 @@
 ## O que precisa
 - Linux com Docker e o plugin Compose.
 - Cerca de 8 GB de RAM livres (13 serviços Java, MySQL e RabbitMQ; cada serviço limitado a 384 MB em `CACTUS_JAVA_OPTS`).
-- Portas 80, 443, 3000 (vitrine da loja) e 8081 a 8094 (APIs) liberadas para quem vai usar.
+- Portas 80, 443, 3000 (vitrine da loja) e 8081 a 8095 (APIs) liberadas para quem vai usar.
 
 ## Primeira subida
 ```bash

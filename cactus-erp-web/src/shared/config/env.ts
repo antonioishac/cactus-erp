@@ -31,6 +31,7 @@ export const env = {
     import.meta.env.VITE_CONTABILIDADE_API_URL,
     'VITE_CONTABILIDADE_API_URL',
   ),
+  mobileApiUrl: required(import.meta.env.VITE_MOBILE_API_URL, 'VITE_MOBILE_API_URL'),
   lojaApiUrl: required(import.meta.env.VITE_LOJA_API_URL, 'VITE_LOJA_API_URL'),
   sincronizacaoApiUrl: required(
     import.meta.env.VITE_SINCRONIZACAO_API_URL,

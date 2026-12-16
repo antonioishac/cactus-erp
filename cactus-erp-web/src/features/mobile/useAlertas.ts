@@ -97,8 +97,24 @@ export function useAlertas(limiares: Limiares) {
     negativos: negativos.data,
     precos: precos.data,
   })
+  // tipos de alerta cuja fonte o usuário pode ver e que foi consultada com sucesso: só estes podem ser dados como resolvidos
+  const ok = (c: { data?: unknown; error?: unknown }, ...chaves: string[]) => (c.data !== undefined && !c.error ? chaves : [])
+  const avaliados = [
+    ...ok(rejeitadas, 'nfe-rejeitada'),
+    ...ok(syncErro, 'sync-erro'),
+    ...ok(syncPendentes, 'sync-parada'),
+    ...ok(pagar, 'pagar-vencidos', 'pagar-hoje'),
+    ...ok(receber, 'receber-vencidos'),
+    ...ok(reposicao, 'reposicao'),
+    ...ok(parados, 'parados'),
+    ...ok(faltas, 'faltas-caixa'),
+    ...ok(negativos, 'estoque-negativo'),
+    ...ok(anomalias, 'operadores'),
+    ...ok(precos, 'precos'),
+  ]
   return {
     alertas,
+    avaliados,
     carregando: consultas.some((c) => c.isLoading),
     incompleto: consultas.some((c) => !!c.error),
   }
