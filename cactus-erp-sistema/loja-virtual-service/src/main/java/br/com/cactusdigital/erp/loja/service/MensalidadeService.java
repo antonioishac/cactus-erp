@@ -71,6 +71,10 @@ public class MensalidadeService {
     @Transactional
     public GerarMensalidadesResponse gerar(YearMonth competencia) {
         escopo.exigirStaff();
+        YearMonth atual = YearMonth.now();
+        if (competencia.isBefore(atual) || competencia.isAfter(atual.plusMonths(1))) {
+            throw new BusinessException(LojaVirtualErrorCode.MENSALIDADE_COMPETENCIA_INVALIDA);
+        }
         String chave = competencia.toString();
         LocalDate vencimento = competencia.atDay(Math.min(Math.max(diaVencimento, 1), competencia.lengthOfMonth()));
         int geradas = 0;
@@ -96,10 +100,13 @@ public class MensalidadeService {
     @Transactional
     public MensalidadeResponse baixar(Long id, LocalDate dataPagamento) {
         MensalidadeLoja m = abertaDaPlataforma(id);
+        if (dataPagamento != null && dataPagamento.isAfter(LocalDate.now())) {
+            throw new BusinessException(LojaVirtualErrorCode.MENSALIDADE_DATA_PAGAMENTO_INVALIDA);
+        }
         m.setSituacaoCobranca(SituacaoMensalidade.PAGA);
         m.setDataPagamento(dataPagamento != null ? dataPagamento : LocalDate.now());
         repository.flush();
-        reativarSeEmDia(m.getLojaId());
+        reativarSeEmDia(m);
         return paraResposta(m);
     }
 
@@ -108,7 +115,7 @@ public class MensalidadeService {
         MensalidadeLoja m = abertaDaPlataforma(id);
         m.setSituacaoCobranca(SituacaoMensalidade.CANCELADA);
         repository.flush();
-        reativarSeEmDia(m.getLojaId());
+        reativarSeEmDia(m);
         return paraResposta(m);
     }
 
@@ -139,9 +146,16 @@ public class MensalidadeService {
         return m;
     }
 
-    /** Loja suspensa volta a ficar ativa quando não resta mensalidade aberta vencida além da carência. */
-    private void reativarSeEmDia(Long lojaId) {
+    /**
+     * Loja suspensa volta a ficar ativa quando a mensalidade baixada/cancelada era uma das que passaram da carência
+     * (a causa provável da suspensão) e não resta outra. Mexer numa mensalidade em dia não reativa suspensão manual.
+     */
+    private void reativarSeEmDia(MensalidadeLoja m) {
+        Long lojaId = m.getLojaId();
         LocalDate limite = LocalDate.now().minusDays(Math.max(inadimplenciaDias, 0));
+        if (!m.getVencimento().isBefore(limite)) {
+            return;
+        }
         lojaRepository.findById(lojaId)
                 .filter(l -> l.getSituacaoAssinatura() == SituacaoAssinatura.INADIMPLENTE)
                 .filter(l -> !repository.existsByLojaIdAndSituacaoCobrancaAndVencimentoBefore(

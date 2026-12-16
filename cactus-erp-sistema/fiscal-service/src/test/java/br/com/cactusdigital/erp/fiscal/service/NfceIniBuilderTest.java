@@ -38,7 +38,7 @@ class NfceIniBuilderTest {
     @Test
     void pagamentoUnicoComCodigoDaFormaEscolhida() {
         assertThat(ini("PIX")).contains("[pag001]\r\ntPag=17\r\nvPag=159.90");
-        assertThat(ini("CARTAO_CREDITO")).contains("tPag=03");
+        assertThat(ini("CARTAO_CREDITO")).contains("tPag=03\r\ntpIntegra=2\r\nvPag=159.90");
         assertThat(ini("BOLETO")).contains("tPag=15");
     }
 

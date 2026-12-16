@@ -56,7 +56,8 @@ public class MensalidadeAvisoService {
                 continue;
             }
             Loja loja = lojaRepository.findById(m.getLojaId()).orElse(null);
-            if (loja != null) {
+            if (loja != null && loja.getSituacao() == br.com.cactusdigital.erp.common.domain.Situacao.ATIVO
+                    && loja.getSituacaoAssinatura() == br.com.cactusdigital.erp.loja.entity.SituacaoAssinatura.ATIVA) {
                 registrar(m, loja, EventoNotificacao.MENSALIDADE_VENCIDA);
                 avisos++;
             }

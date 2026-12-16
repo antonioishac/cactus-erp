@@ -54,14 +54,14 @@ class MensalidadeServiceTest {
 
     @Test
     void geraPorPlanoPulaCanceladaIniciadaDepoisEJaExistente() {
-        YearMonth fev = YearMonth.of(2027, 2);
+        YearMonth fev = YearMonth.now();
         when(lojaRepository.findAll()).thenReturn(List.of(
                 loja(1, PlanoAssinatura.BASICO, SituacaoAssinatura.ATIVA, null),
                 loja(2, PlanoAssinatura.PREMIUM, SituacaoAssinatura.CANCELADA, null),
-                loja(3, PlanoAssinatura.PREMIUM, SituacaoAssinatura.ATIVA, LocalDate.of(2027, 3, 1)),
-                loja(4, PlanoAssinatura.INTERMEDIARIO, SituacaoAssinatura.ATIVA, LocalDate.of(2027, 2, 20)),
+                loja(3, PlanoAssinatura.PREMIUM, SituacaoAssinatura.ATIVA, fev.plusMonths(1).atDay(1)),
+                loja(4, PlanoAssinatura.INTERMEDIARIO, SituacaoAssinatura.ATIVA, fev.atEndOfMonth()),
                 loja(5, PlanoAssinatura.BASICO, SituacaoAssinatura.ATIVA, null)));
-        when(repository.existsByLojaIdAndCompetencia(5L, "2027-02")).thenReturn(true);
+        when(repository.existsByLojaIdAndCompetencia(5L, fev.toString())).thenReturn(true);
 
         var resposta = service.gerar(fev);
 
@@ -72,23 +72,23 @@ class MensalidadeServiceTest {
         assertThat(salvas.getAllValues()).extracting(MensalidadeLoja::getValor)
                 .containsExactly(new BigDecimal("99.00"), new BigDecimal("199.00"));
         // dia 31 em fevereiro vira o último dia do mês
-        assertThat(salvas.getValue().getVencimento()).isEqualTo(LocalDate.of(2027, 2, 28));
+        assertThat(salvas.getValue().getVencimento()).isEqualTo(fev.atEndOfMonth());
     }
 
     @Test
     void baixarReativaLojaSuspensaQuandoNaoRestaAtraso() {
         MensalidadeLoja m = MensalidadeLoja.builder().lojaId(7L).competencia("2027-01").plano(PlanoAssinatura.BASICO)
-                .valor(new BigDecimal("99.00")).vencimento(LocalDate.of(2027, 1, 10)).build();
+                .valor(new BigDecimal("99.00")).vencimento(LocalDate.now().minusDays(40)).build();
         m.setId(10L);
         Loja suspensa = loja(7, PlanoAssinatura.BASICO, SituacaoAssinatura.INADIMPLENTE, null);
         when(repository.findById(10L)).thenReturn(Optional.of(m));
         when(lojaRepository.findById(7L)).thenReturn(Optional.of(suspensa));
         when(repository.existsByLojaIdAndSituacaoCobrancaAndVencimentoBefore(anyLong(), any(), any())).thenReturn(false);
 
-        var resposta = service.baixar(10L, LocalDate.of(2027, 1, 20));
+        var resposta = service.baixar(10L, LocalDate.now().minusDays(1));
 
         assertThat(resposta.situacaoCobranca()).isEqualTo(SituacaoMensalidade.PAGA);
-        assertThat(resposta.dataPagamento()).isEqualTo(LocalDate.of(2027, 1, 20));
+        assertThat(resposta.dataPagamento()).isEqualTo(LocalDate.now().minusDays(1));
         assertThat(suspensa.getSituacaoAssinatura()).isEqualTo(SituacaoAssinatura.ATIVA);
     }
 
@@ -121,5 +121,33 @@ class MensalidadeServiceTest {
 
         assertThat(service.suspenderInadimplentes(LocalDate.of(2027, 2, 28))).isZero();
         verify(repository, never()).lojasComAtrasoAntesDe(any());
+    }
+
+    @Test
+    void competenciaForaDoMesAtualOuProximoEhRecusada() {
+        assertThatThrownBy(() -> service.gerar(YearMonth.now().minusMonths(1))).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> service.gerar(YearMonth.now().plusMonths(2))).isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void dataDePagamentoFuturaEhRecusada() {
+        MensalidadeLoja m = MensalidadeLoja.builder().lojaId(7L).competencia("2027-01").plano(PlanoAssinatura.BASICO)
+                .valor(BigDecimal.TEN).vencimento(LocalDate.now()).build();
+        when(repository.findById(10L)).thenReturn(Optional.of(m));
+
+        assertThatThrownBy(() -> service.baixar(10L, LocalDate.now().plusDays(1))).isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void baixarMensalidadeEmDiaNaoReativaSuspensaoManual() {
+        MensalidadeLoja m = MensalidadeLoja.builder().lojaId(7L).competencia("2027-01").plano(PlanoAssinatura.BASICO)
+                .valor(BigDecimal.TEN).vencimento(LocalDate.now().plusDays(5)).build();
+        Loja suspensa = loja(7, PlanoAssinatura.BASICO, SituacaoAssinatura.INADIMPLENTE, null);
+        when(repository.findById(10L)).thenReturn(Optional.of(m));
+        when(lojaRepository.findById(7L)).thenReturn(Optional.of(suspensa));
+
+        service.baixar(10L, null);
+
+        assertThat(suspensa.getSituacaoAssinatura()).isEqualTo(SituacaoAssinatura.INADIMPLENTE);
     }
 }

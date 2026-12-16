@@ -184,6 +184,9 @@ public class NfceIniBuilder {
         if ("99".equals(tPag)) {
             chave(ini, "xPag", "Outros");
         }
+        if ("03".equals(tPag)) {
+            chave(ini, "tpIntegra", "2"); // cartão: 2 = pagamento não integrado ao sistema de automação (gateway da loja)
+        }
         chave(ini, "vPag", str(nota.getValorTotal()));
     }
 

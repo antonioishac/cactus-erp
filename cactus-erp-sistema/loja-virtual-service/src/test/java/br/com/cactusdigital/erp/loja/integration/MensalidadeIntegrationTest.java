@@ -43,6 +43,7 @@ class MensalidadeIntegrationTest {
     @Autowired WebApplicationContext contexto;
     @Autowired JdbcTemplate jdbc;
     MockMvc mvc;
+    final String mes = java.time.YearMonth.now().toString();
     long lojaA;
     long lojaB;
 
@@ -72,7 +73,7 @@ class MensalidadeIntegrationTest {
 
     @Test
     void geraUmaVezAvisaSoQuemTemEmailEDaBaixaSoPelaPlataforma() throws Exception {
-        mvc.perform(post("/api/v1/mensalidades/gerar").param("competencia", "2027-03").with(lojistaDaLojaA()))
+        mvc.perform(post("/api/v1/mensalidades/gerar").param("competencia", mes).with(lojistaDaLojaA()))
                 .andExpect(status().isForbidden());
 
         long cobraveis = jdbc.queryForObject(
@@ -80,9 +81,9 @@ class MensalidadeIntegrationTest {
         long comEmail = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM loja WHERE situacao = 'A' AND situacao_assinatura <> 'CANCELADA' AND email_contato IS NOT NULL AND email_contato <> ''",
                 Long.class);
-        mvc.perform(post("/api/v1/mensalidades/gerar").param("competencia", "2027-03").with(staff()))
+        mvc.perform(post("/api/v1/mensalidades/gerar").param("competencia", mes).with(staff()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.geradas").value(cobraveis));
-        mvc.perform(post("/api/v1/mensalidades/gerar").param("competencia", "2027-03").with(staff()))
+        mvc.perform(post("/api/v1/mensalidades/gerar").param("competencia", mes).with(staff()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.geradas").value(0));
 
         // só a loja com e-mail de contato recebe o aviso
@@ -97,15 +98,15 @@ class MensalidadeIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.conteudo.length()").value(1))
                 .andExpect(jsonPath("$.conteudo[0].lojaId").value(lojaA))
                 .andExpect(jsonPath("$.conteudo[0].valor").value(199.00))
-                .andExpect(jsonPath("$.conteudo[0].vencimento").value("2027-03-10"));
+                .andExpect(jsonPath("$.conteudo[0].vencimento").value(mes + "-10"));
         mvc.perform(get("/api/v1/mensalidades").param("lojaId", String.valueOf(lojaB)).with(lojistaDaLojaA()))
                 .andExpect(status().isForbidden());
 
         long id = jdbc.queryForObject("SELECT id FROM mensalidade_loja WHERE loja_id = ?", Long.class, lojaA);
         mvc.perform(patch("/api/v1/mensalidades/" + id + "/pagamento").with(lojistaDaLojaA())).andExpect(status().isForbidden());
-        mvc.perform(patch("/api/v1/mensalidades/" + id + "/pagamento").param("dataPagamento", "2027-03-05").with(staff()))
+        mvc.perform(patch("/api/v1/mensalidades/" + id + "/pagamento").param("dataPagamento", java.time.LocalDate.now().toString()).with(staff()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.situacaoCobranca").value("PAGA"))
-                .andExpect(jsonPath("$.dataPagamento").value("2027-03-05"));
+                .andExpect(jsonPath("$.dataPagamento").value(java.time.LocalDate.now().toString()));
         mvc.perform(patch("/api/v1/mensalidades/" + id + "/cancelamento").with(staff())).andExpect(status().isUnprocessableEntity());
     }
 }

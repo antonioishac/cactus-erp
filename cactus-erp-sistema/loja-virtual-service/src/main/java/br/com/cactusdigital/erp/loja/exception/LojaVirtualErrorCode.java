@@ -47,6 +47,8 @@ public enum LojaVirtualErrorCode implements ErrorCode {
     LOGO_GRANDE("O logo passa do limite de 1 MB", HttpStatus.UNPROCESSABLE_ENTITY),
     PLANO_LIMITE_PRODUTOS("O plano da loja atingiu o limite de produtos; mude de plano para cadastrar mais", HttpStatus.UNPROCESSABLE_ENTITY),
     MENSALIDADE_SITUACAO_INVALIDA("A mensalidade já foi paga ou cancelada", HttpStatus.UNPROCESSABLE_ENTITY),
+    MENSALIDADE_COMPETENCIA_INVALIDA("Só é possível gerar a mensalidade do mês atual ou do próximo", HttpStatus.UNPROCESSABLE_ENTITY),
+    MENSALIDADE_DATA_PAGAMENTO_INVALIDA("A data do pagamento não pode ser futura", HttpStatus.UNPROCESSABLE_ENTITY),
     IMAGEM_LIMITE("O produto já tem o máximo de 8 imagens", HttpStatus.UNPROCESSABLE_ENTITY),
     IMAGEM_ARMAZENAMENTO("Não foi possível armazenar a imagem", HttpStatus.INTERNAL_SERVER_ERROR),
     PAGAMENTO_REEMBOLSO_FALHOU("O gateway de pagamento não conseguiu processar o reembolso — tente novamente", HttpStatus.BAD_GATEWAY),
