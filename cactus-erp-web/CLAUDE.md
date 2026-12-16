@@ -286,6 +286,7 @@ sempre necessários — todo serviço valida o JWT do seguranca):
 | loja-virtual | 8092 | — |
 | financeiro | 8093 | cadastro-base, contabilidade |
 | contabilidade | 8094 | — |
+| mobile-bff | 8095 | — (só o histórico de alertas do sino; o ERP funciona sem ele) |
 
 Ex.: confirmar uma venda exige seguranca + cadastro-base + estoque + financeiro
 + contabilidade + vendas; sem o financeiro a confirmação falha com 502
