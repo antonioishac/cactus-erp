@@ -327,3 +327,4 @@ PIS/COFINS da NFC-e da loja passaram de CST 01 (que exige base e alíquota, nunc
 tratamento do Simples Nacional; confirmar com o contador. Teste de unidade cobre.
 `indPres` da NFC-e da loja passou de 0 para 4 (entrega em domicílio): a NFC-e só aceita 1, 4 ou 5 e rejeitaria 0.
 A validar em homologação real: se a SEFAZ exige o endereço de entrega no destinatário quando `indPres=4` (o INI hoje manda só CPF e nome; o pedido já tem o endereço de entrega no DTO).
+NFC-e da loja agora recusa emitente de regime normal (CRT 3) com 422 `FISCAL_NFCE_REGIME_NAO_SUPORTADO`: o INI sai como Simples (CSOSN, PIS/COFINS 49) e emitir assim declararia tributo errado. Suportar regime normal exige o motor tributário (ver CST de regime normal no BACKLOG).

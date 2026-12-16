@@ -57,4 +57,15 @@ class NfceIniBuilderTest {
     void presencaDeEntregaEmDomicilio() {
         assertThat(ini("PIX")).contains("indPres=4");
     }
+
+    @Test
+    void regimeNormalEhRecusadoEmVezDeEmitirTributoErrado() {
+        EmpresaFiscalDTO normal = mock(EmpresaFiscalDTO.class);
+        org.mockito.Mockito.when(normal.crt()).thenReturn("3");
+        PedidoLojaClienteDTO pedido = new PedidoLojaClienteDTO(3L, 1L, 1L, "Carla", null, null, null, null, null, null,
+                null, null, null, "PIX", null, null, BigDecimal.TEN, "PAGO", List.of());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> builder.construirIniNfce(new NotaFiscalConsumidor(), normal, pedido))
+                .isInstanceOf(br.com.cactusdigital.erp.common.exception.BusinessException.class);
+    }
 }

@@ -63,6 +63,11 @@ public class NfceIniBuilder {
     }
 
     public String construirIniNfce(NotaFiscalConsumidor nota, EmpresaFiscalDTO emitente, PedidoLojaClienteDTO pedido) {
+        if ("3".equals(emitente.crt())) {
+            // PIS/COFINS e ICMS saem como Simples; emitir assim para regime normal declararia tributo errado.
+            throw new br.com.cactusdigital.erp.common.exception.BusinessException(
+                    br.com.cactusdigital.erp.fiscal.exception.FiscalErrorCode.NFCE_REGIME_NAO_SUPORTADO);
+        }
         StringBuilder ini = new StringBuilder();
 
         secaoInfNFe(ini);

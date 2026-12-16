@@ -31,6 +31,7 @@ public enum FiscalErrorCode implements ErrorCode {
     OPERACAO_INTERESTADUAL_NAO_SUPORTADA("NF-e interestadual (destinatário em outra UF) ainda não é emitida pelo ERP: CFOP 6xxx e DIFAL não estão implementados", HttpStatus.UNPROCESSABLE_ENTITY),
     DESTINATARIO_SEM_ENDERECO("O destinatário da NF-e precisa ter endereço com código IBGE do município", HttpStatus.UNPROCESSABLE_ENTITY),
     FALHA_COMUNICACAO_SEFAZ("Falha de comunicação com a SEFAZ — nada foi alterado, tente novamente", HttpStatus.BAD_GATEWAY),
+    NFCE_REGIME_NAO_SUPORTADO("A NFC-e da loja só cobre empresas do Simples Nacional/MEI; o regime normal (CRT 3) ainda não é suportado", HttpStatus.UNPROCESSABLE_ENTITY),
     CARTA_CORRECAO_LIMITE("Limite de 20 cartas de correção por NF-e atingido", HttpStatus.UNPROCESSABLE_ENTITY),
     INUTILIZACAO_FAIXA_INVALIDA("Faixa de inutilização inválida", HttpStatus.UNPROCESSABLE_ENTITY),
     INUTILIZACAO_FAIXA_COM_NOTA("Um ou mais números da faixa já pertencem a uma NF-e do ERP — só número que nunca virou documento pode ser inutilizado", HttpStatus.CONFLICT),
