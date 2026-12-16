@@ -199,3 +199,12 @@ não no usuário. Conferido no celular simulado.
 `GET /api/v1/pedidos/prazos?empresaId`: média, por produto, dos dias entre a data do pedido e o primeiro recebimento
 (último ano, só pedidos de entrega única). A tela consulta a reposição com o maior prazo e refaz o cálculo por produto
 no navegador (`aplicarPrazos`); sem histórico vale o prazo informado.
+
+## M2 restante — escopo adotado por padrão (2026-12-16)
+
+Sem resposta do usuário, valem estes padrões (CLAUDE.md, "Ritmo de trabalho"); revisar se algo mudar:
+- **Serviço novo `mobile-bff-service`** (porta 8095, sem prefixo `cactus-`), só quando o push for implementado; antes disso os alertas continuam calculados no navegador.
+- **Coleta**: job `@TarefaUnica` a cada 5 min, por empresa, chamando os mesmos endpoints que `useAlertas.ts` já usa (sem regra duplicada de negócio: reaproveitar os endpoints de insights/anomalias dos serviços donos).
+- **Histórico**: tabela `alerta_historico` (empresa, tipo, chave de deduplicação, mensagem, primeira/última ocorrência, lido_por), índice por empresa + data; retenção de 90 dias.
+- **Push**: Web Push com chaves VAPID em variável de ambiente (`CACTUS_MOBILE_VAPID_*`), assinatura por usuário + empresa; só funciona com HTTPS e, no iOS, PWA instalado.
+- **Pré-requisitos externos**: HTTPS no servidor real e geração das chaves VAPID. Sem eles a parte de push fica parada; o histórico no servidor pode andar antes.
