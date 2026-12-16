@@ -56,7 +56,15 @@ export default function MensalidadesListPage() {
         </Title>
         {podeGerenciar && (
           <Flex gap={8}>
-            <DatePicker picker="month" allowClear={false} value={competencia} onChange={(v) => v && setCompetencia(v)} format="MM/YYYY" />
+            <DatePicker
+              picker="month"
+              allowClear={false}
+              value={competencia}
+              onChange={(v) => v && setCompetencia(v)}
+              format="MM/YYYY"
+              // o servidor só aceita o mês atual ou o próximo
+              disabledDate={(d) => d.isBefore(dayjs().startOf('month')) || d.isAfter(dayjs().add(1, 'month').endOf('month'))}
+            />
             <Button type="primary" loading={gerar.isPending} onClick={handleGerar}>
               Gerar mensalidades
             </Button>
