@@ -328,3 +328,5 @@ tratamento do Simples Nacional; confirmar com o contador. Teste de unidade cobre
 `indPres` da NFC-e da loja passou de 0 para 4 (entrega em domicílio): a NFC-e só aceita 1, 4 ou 5 e rejeitaria 0.
 A validar em homologação real: se a SEFAZ exige o endereço de entrega no destinatário quando `indPres=4` (o INI hoje manda só CPF e nome; o pedido já tem o endereço de entrega no DTO).
 NFC-e da loja agora recusa emitente de regime normal (CRT 3) com 422 `FISCAL_NFCE_REGIME_NAO_SUPORTADO`: o INI sai como Simples (CSOSN, PIS/COFINS 49) e emitir assim declararia tributo errado. Suportar regime normal exige o motor tributário (ver CST de regime normal no BACKLOG).
+
+O DANFE simplificado ganhou o código de barras Code 128 (subconjunto C) da chave de acesso (`Code128C`, sem biblioteca externa, 277 módulos). Verificado: os módulos batem com os da biblioteca python-barcode e o código rasterizado do PDF é decodificado pelo zxing exatamente na chave. Continua sem canhoto, bloco de transporte e tributos do leiaute oficial.

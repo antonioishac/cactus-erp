@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Espelho impresso (DANFE simplificado) de uma NF-e do ERP. NÃO é o leiaute oficial do Manual do DANFE (sem código de
-  barras da chave, sem canhoto): serve para consulta e conferência. A nota válida é o XML (nfeProc).
+  Espelho impresso (DANFE simplificado) de uma NF-e do ERP. NÃO é o leiaute oficial do Manual do DANFE (sem canhoto e sem
+  os grupos de transporte/tributos do manual; tem o código de barras Code 128 da chave): serve para consulta e conferência. A nota válida é o XML (nfeProc).
   Parâmetros P_* trazem o cabeçalho; as linhas são os itens (NotaFiscalEletronicaItemResponse).
 -->
 <jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
@@ -19,6 +19,7 @@
     <parameter name="P_NUMERO_SERIE" class="java.lang.String"/>
     <parameter name="P_EMISSAO" class="java.lang.String"/>
     <parameter name="P_CHAVE" class="java.lang.String"/>
+    <parameter name="P_CODIGO_BARRAS" class="java.awt.Image"/>
     <parameter name="P_PROTOCOLO" class="java.lang.String"/>
     <parameter name="P_AMBIENTE" class="java.lang.String"/>
     <parameter name="P_SITUACAO" class="java.lang.String"/>
@@ -93,10 +94,14 @@
                 <text><![CDATA[CHAVE DE ACESSO]]></text>
             </staticText>
             <textField>
-                <reportElement x="4" y="108" width="527" height="14"/>
+                <reportElement x="4" y="108" width="262" height="14"/>
                 <textElement><font size="10" isBold="true"/></textElement>
                 <textFieldExpression><![CDATA[$P{P_CHAVE}]]></textFieldExpression>
             </textField>
+            <image scaleImage="FillFrame">
+                <reportElement x="270" y="97" width="261" height="24"/>
+                <imageExpression><![CDATA[$P{P_CODIGO_BARRAS}]]></imageExpression>
+            </image>
             <textField>
                 <reportElement x="4" y="122" width="300" height="11"/>
                 <textElement><font size="8"/></textElement>

@@ -68,6 +68,7 @@ public class DanfeNfeService {
         p.put("P_NUMERO_SERIE", nota.numero() + " / série " + nota.serie());
         p.put("P_EMISSAO", nota.dataEmissao() == null ? "—" : DATA_HORA.format(nota.dataEmissao()));
         p.put("P_CHAVE", nota.chaveAcesso());
+        p.put("P_CODIGO_BARRAS", codigoBarras(nota.chaveAcesso()));
         p.put("P_PROTOCOLO", nota.protocoloAutorizacao() == null ? "—" : nota.protocoloAutorizacao());
         p.put("P_AMBIENTE", nota.ambiente() == null ? "" : (nota.ambiente().name().equals("PRODUCAO") ? "Produção" : "Homologação — sem valor fiscal"));
         p.put("P_SITUACAO", nota.situacao() == SituacaoNotaFiscal.CANCELADA ? "CANCELADA" : "AUTORIZADA");
@@ -76,6 +77,14 @@ public class DanfeNfeService {
                 : "IBS " + moeda(nota.valorIbs()) + "   |   CBS " + moeda(nota.valorCbs()) + "   (base " + moeda(nota.valorBaseIbsCbs()) + ")");
         p.put("P_DATA_GERACAO", DATA_HORA.format(java.time.Instant.now()));
         return reportEngine.gerar(getClass().getClassLoader(), "reports/danfe-nfe.jrxml", nota.itens(), p, ReportFormat.PDF);
+    }
+
+    /** Code 128 C da chave de acesso; sem chave de 44 dígitos (nota antiga/inconsistente) o campo fica em branco. */
+    private static java.awt.Image codigoBarras(String chave) {
+        if (chave == null || !chave.matches("\\d{44}")) {
+            return null;
+        }
+        return Code128C.imagem(chave, 3, 60);
     }
 
     private static String endereco(EmpresaFiscalDTO e) {
