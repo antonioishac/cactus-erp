@@ -6,6 +6,7 @@ import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.fiscal.client.CadastroClient;
 import br.com.cactusdigital.erp.fiscal.client.dto.ClienteFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.EmpresaFiscalDTO;
+import br.com.cactusdigital.erp.fiscal.dto.NotaFiscalEletronicaItemResponse;
 import br.com.cactusdigital.erp.fiscal.dto.NotaFiscalEletronicaResponse;
 import br.com.cactusdigital.erp.fiscal.entity.SituacaoNotaFiscal;
 import br.com.cactusdigital.erp.fiscal.exception.FiscalErrorCode;
@@ -75,8 +76,34 @@ public class DanfeNfeService {
         p.put("P_TOTAL", moeda(nota.valorTotal()));
         p.put("P_IBS_CBS", nota.valorIbs() == null && nota.valorCbs() == null ? ""
                 : "IBS " + moeda(nota.valorIbs()) + "   |   CBS " + moeda(nota.valorCbs()) + "   (base " + moeda(nota.valorBaseIbsCbs()) + ")");
+        p.put("P_TRANSPORTADOR", transportador(nota));
+        p.put("P_TOTAL_PRODUTOS", moeda(soma(nota, NotaFiscalEletronicaItemResponse::valorTotal)));
+        p.put("P_DESCONTO", moeda(soma(nota, NotaFiscalEletronicaItemResponse::valorDesconto)));
+        p.put("P_ICMS", moeda(soma(nota, NotaFiscalEletronicaItemResponse::valorIcms)));
+        p.put("P_IPI", moeda(soma(nota, NotaFiscalEletronicaItemResponse::valorIpi)));
+        p.put("P_PIS", moeda(soma(nota, NotaFiscalEletronicaItemResponse::valorPis)));
+        p.put("P_COFINS", moeda(soma(nota, NotaFiscalEletronicaItemResponse::valorCofins)));
         p.put("P_DATA_GERACAO", DATA_HORA.format(java.time.Instant.now()));
         return reportEngine.gerar(getClass().getClassLoader(), "reports/danfe-nfe.jrxml", nota.itens(), p, ReportFormat.PDF);
+    }
+
+    private static BigDecimal soma(NotaFiscalEletronicaResponse nota,
+                                   java.util.function.Function<NotaFiscalEletronicaItemResponse, BigDecimal> campo) {
+        return nota.itens().stream().map(campo).filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /** Nome e documento da transportadora; sem ela, o texto de frete sem transportador; falha de consulta não derruba o PDF. */
+    private String transportador(NotaFiscalEletronicaResponse nota) {
+        if (nota.transportadoraId() == null) {
+            return "Sem transportador (retirada ou frete por conta do emitente)";
+        }
+        try {
+            ClienteFiscalDTO t = cadastroClient.buscarTransportadora(nota.transportadoraId());
+            String tipo = t.tipoPessoa() != null && t.tipoPessoa().startsWith("J") ? "CNPJ " : "CPF ";
+            return t.nome() + (t.documento() == null ? "" : " — " + tipo + t.documento());
+        } catch (RuntimeException ex) {
+            return "Transportadora #" + nota.transportadoraId();
+        }
     }
 
     /** Code 128 C da chave de acesso; sem chave de 44 dígitos (nota antiga/inconsistente) o campo fica em branco. */

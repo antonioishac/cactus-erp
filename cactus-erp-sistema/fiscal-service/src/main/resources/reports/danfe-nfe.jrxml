@@ -26,6 +26,13 @@
     <parameter name="P_TOTAL" class="java.lang.String"/>
     <parameter name="P_IBS_CBS" class="java.lang.String"/>
     <parameter name="P_DATA_GERACAO" class="java.lang.String"/>
+    <parameter name="P_TRANSPORTADOR" class="java.lang.String"/>
+    <parameter name="P_TOTAL_PRODUTOS" class="java.lang.String"/>
+    <parameter name="P_DESCONTO" class="java.lang.String"/>
+    <parameter name="P_ICMS" class="java.lang.String"/>
+    <parameter name="P_IPI" class="java.lang.String"/>
+    <parameter name="P_PIS" class="java.lang.String"/>
+    <parameter name="P_COFINS" class="java.lang.String"/>
 
     <field name="numeroItem" class="java.lang.Integer"/>
     <field name="descricao" class="java.lang.String"/>
@@ -208,28 +215,68 @@
     </detail>
 
     <summary>
-        <band height="56">
-            <line><reportElement x="0" y="2" width="535" height="1"/></line>
+        <band height="170">
+            <rectangle>
+                <reportElement x="0" y="4" width="535" height="30"/>
+                <graphicElement><pen lineWidth="0.5"/></graphicElement>
+            </rectangle>
+            <staticText><reportElement x="4" y="6" width="85" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[TOTAL DOS PRODUTOS]]></text></staticText>
+            <textField><reportElement x="4" y="16" width="85" height="14"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_TOTAL_PRODUTOS}]]></textFieldExpression></textField>
+            <staticText><reportElement x="94" y="6" width="85" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[DESCONTO]]></text></staticText>
+            <textField><reportElement x="94" y="16" width="85" height="14"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_DESCONTO}]]></textFieldExpression></textField>
+            <staticText><reportElement x="184" y="6" width="85" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[VALOR DO ICMS]]></text></staticText>
+            <textField><reportElement x="184" y="16" width="85" height="14"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_ICMS}]]></textFieldExpression></textField>
+            <staticText><reportElement x="274" y="6" width="85" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[VALOR DO IPI]]></text></staticText>
+            <textField><reportElement x="274" y="16" width="85" height="14"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_IPI}]]></textFieldExpression></textField>
+            <staticText><reportElement x="364" y="6" width="85" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[VALOR DO PIS]]></text></staticText>
+            <textField><reportElement x="364" y="16" width="85" height="14"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_PIS}]]></textFieldExpression></textField>
+            <staticText><reportElement x="454" y="6" width="77" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[VALOR DA COFINS]]></text></staticText>
+            <textField><reportElement x="454" y="16" width="77" height="14"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_COFINS}]]></textFieldExpression></textField>
+            <rectangle>
+                <reportElement x="0" y="38" width="535" height="28"/>
+                <graphicElement><pen lineWidth="0.5"/></graphicElement>
+            </rectangle>
+            <staticText><reportElement x="4" y="40" width="200" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[TRANSPORTADOR]]></text></staticText>
+            <textField><reportElement x="4" y="50" width="527" height="13"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_TRANSPORTADOR}]]></textFieldExpression></textField>
+            <line><reportElement x="0" y="70" width="535" height="1"/></line>
             <staticText>
-                <reportElement x="300" y="8" width="170" height="14"/>
+                <reportElement x="300" y="76" width="170" height="14"/>
                 <textElement textAlignment="Right"><font size="10" isBold="true"/></textElement>
                 <text><![CDATA[Valor total da nota:]]></text>
             </staticText>
             <textField>
-                <reportElement x="472" y="8" width="61" height="14"/>
+                <reportElement x="472" y="76" width="61" height="14"/>
                 <textElement textAlignment="Right"><font size="10" isBold="true"/></textElement>
                 <textFieldExpression><![CDATA[$P{P_TOTAL}]]></textFieldExpression>
             </textField>
             <textField>
-                <reportElement x="0" y="26" width="535" height="12"/>
+                <reportElement x="0" y="94" width="535" height="12"/>
                 <textElement><font size="8"/></textElement>
                 <textFieldExpression><![CDATA[$P{P_IBS_CBS}]]></textFieldExpression>
             </textField>
             <textField>
-                <reportElement x="0" y="40" width="535" height="11"/>
+                <reportElement x="0" y="108" width="535" height="11"/>
                 <textElement><font size="7" isItalic="true"/></textElement>
                 <textFieldExpression><![CDATA["Documento auxiliar simplificado, sem validade fiscal; a nota válida é o XML autorizado. Gerado em " + $P{P_DATA_GERACAO}]]></textFieldExpression>
             </textField>
+            <line><reportElement x="0" y="126" width="535" height="1"/><graphicElement><pen lineWidth="0.5" lineStyle="Dashed"/></graphicElement></line>
+            <rectangle>
+                <reportElement x="0" y="130" width="535" height="36"/>
+                <graphicElement><pen lineWidth="0.5"/></graphicElement>
+            </rectangle>
+            <textField>
+                <reportElement x="4" y="132" width="330" height="20"/>
+                <textElement><font size="7"/></textElement>
+                <textFieldExpression><![CDATA["CANHOTO — Recebemos de " + $P{P_EMITENTE} + " os produtos constantes da NF-e indicada ao lado."]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="340" y="132" width="191" height="12"/>
+                <textElement textAlignment="Right"><font size="8" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA["NF-e " + $P{P_NUMERO_SERIE}]]></textFieldExpression>
+            </textField>
+            <staticText><reportElement x="4" y="150" width="120" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[DATA DE RECEBIMENTO]]></text></staticText>
+            <staticText><reportElement x="150" y="150" width="300" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[IDENTIFICAÇÃO E ASSINATURA DO RECEBEDOR]]></text></staticText>
+            <line><reportElement x="145" y="148" width="1" height="18"/></line>
         </band>
     </summary>
 </jasperReport>
