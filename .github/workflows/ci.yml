@@ -67,3 +67,19 @@ jobs:
       - run: npm run build
       - name: Vulnerabilidades em produção
         run: npm audit --omit=dev --audit-level=high
+
+  pdv:
+    name: PDV (testes de unidade)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      # Só os testes de unidade (`*IT` precisam do schema MySQL do PDV e ficam de fora do `test`).
+      - name: Testes
+        working-directory: cactus-pdv
+        run: mvn -B -ntp test
