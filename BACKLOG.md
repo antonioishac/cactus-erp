@@ -18,7 +18,7 @@ exceto a obrigação legal marcada com 🔴.
 - Credenciais: Mercado Pago real, Melhor Envio real, SMTP/SES (e-mail transacional, onboarding por e-mail, E1/E2/E3).
 - Fiscal: certificado A1 + homologação SEFAZ (NF-e, CT-e, MDF-e, NFC-e reais), decisão do contador NFC-e × NF-e na venda online, layout `CTe.INI`.
 - TEF (provedor de cartão) e testes em terminal de quiosque real (A1).
-- Servidor Linux real com domínio público (certificado automático) + agendar o backup (`deploy/agendar-backup.sh`). Já validado localmente em 2026-12-15: `docker compose config` válido e imagem do `contabilidade-service` construída pelo `Dockerfile.java` (647 MB); falta subir a pilha inteira num servidor real.
+- Servidor Linux real com domínio público (certificado automático) + agendar o backup (`deploy/agendar-backup.sh`). Já validado localmente em 2026-12-15: `docker compose config` válido e imagens construídas: `contabilidade-service` (`Dockerfile.java`), vitrine (`Dockerfile.loja`) e proxy com o ERP web (`Dockerfile.proxy`); falta subir a pilha inteira num servidor real.
 
 ### ▶ Pode ser feito agora (ordem sugerida)
 1. Primeiro run do CI no GitHub (`.github/workflows/ci.yml` nunca rodou lá; `mvn verify` local passou em 2026-12-15, de novo após mensalidades e NFC-e).
