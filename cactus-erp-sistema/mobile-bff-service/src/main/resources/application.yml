@@ -34,6 +34,11 @@ cactus:
     alertas:
       # Quanto tempo o histórico guarda um alerta (a partir da última vez que apareceu).
       retencao-dias: ${CACTUS_MOBILE_RETENCAO_DIAS:90}
+    push:
+      # Par VAPID (deploy/gerar-vapid.sh). Sem ele o aviso com o sistema fechado fica desligado e o ERP segue normal.
+      vapid-publica: ${CACTUS_MOBILE_VAPID_PUBLICA:}
+      vapid-privada: ${CACTUS_MOBILE_VAPID_PRIVADA:}
+      contato: ${CACTUS_MOBILE_PUSH_CONTATO:mailto:admin@cactus.local}
 
 springdoc:
   swagger-ui:

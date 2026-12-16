@@ -144,6 +144,12 @@ services:
   mobile-bff-service:
     <<: *java
     build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: mobile-bff-service } }
+    environment:
+      <<: *ambiente
+      # opcionais: aviso por push com o sistema fechado (gerar com ./gerar-vapid.sh >> .env; exige HTTPS)
+      CACTUS_MOBILE_VAPID_PUBLICA: ${CACTUS_MOBILE_VAPID_PUBLICA:-}
+      CACTUS_MOBILE_VAPID_PRIVADA: ${CACTUS_MOBILE_VAPID_PRIVADA:-}
+      CACTUS_MOBILE_PUSH_CONTATO: ${CACTUS_MOBILE_PUSH_CONTATO:-mailto:admin@cactus.local}
   loja-virtual-service:
     <<: *java
     build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: loja-virtual-service } }

@@ -69,6 +69,16 @@ Variáveis de ambiente do `loja-virtual-service` (nome do `application.yml` em m
 | `CACTUS_LOJA_MENSALIDADE_INADIMPLENCIA_DIAS` | 0 | dias de atraso até suspender a loja sozinho (0 = nunca; suspensa, a vitrine sai do ar) |
 | `CACTUS_LOJA_DEVOLUCAO_VALE_VALIDADE_DIAS` | 90 | validade do vale-troca |
 
+## Aviso por push com o sistema fechado (opcional)
+
+O histórico de alertas funciona sem configurar nada. Para o ERP avisar o celular/navegador mesmo fechado:
+1. Exige HTTPS (o `Caddyfile` já cuida disso com domínio real) e, no iPhone, o ERP instalado na tela inicial.
+2. Gere o par de chaves uma vez: `./gerar-vapid.sh >> .env` (a privada é segredo; guarde junto do `.env`) e, opcionalmente,
+   `CACTUS_MOBILE_PUSH_CONTATO=mailto:voce@empresa.com.br` (o serviço de push usa para falar com você).
+3. `docker compose up -d mobile-bff-service`. Cada usuário liga em "Alertas" > "Avisar também com o sistema fechado".
+Quem sincronizou o alerta não recebe o aviso dele; os demais aparelhos da empresa, sim. Trocar as chaves invalida as
+assinaturas existentes (cada usuário liga de novo).
+
 ## O que ainda depende de contratação ou decisão
 - Pagamento online, frete e e-mail: a loja sobe com os provedores **simulados** (nenhum dinheiro é cobrado e nenhum
   e-mail sai).

@@ -9,6 +9,7 @@ import { lerLimiares } from '@features/mobile/limiares'
 import { useAlertas } from '@features/mobile/useAlertas'
 import HistoricoAlertas from '@features/mobile/HistoricoAlertas'
 import { useSincronizarHistorico } from '@features/mobile/historico'
+import { ligarPush, pushLigado, pushSuportado } from '@features/mobile/push'
 import { avisar, avisosLigados, avisosSuportados, ligarAvisos, paraAvisar } from '@features/mobile/avisos'
 import { identificar, lerVistos, marcarVistos, novos } from '@features/mobile/vistos'
 
@@ -45,6 +46,10 @@ function Sino({ empresaId }: { empresaId: number }) {
   const naoVistos = novos(alertas, vistos)
   const { message } = App.useApp()
   const [avisos, setAvisos] = useState(avisosLigados)
+  const [push, setPush] = useState(false)
+  useEffect(() => {
+    void pushLigado().then(setPush)
+  }, [])
   const consultas = useQueryClient()
   const avisados = useRef<Set<string> | null>(null)
 
@@ -75,6 +80,14 @@ function Sino({ empresaId }: { empresaId: number }) {
     const ligado = await ligarAvisos(ligar)
     setAvisos(ligado)
     if (ligar && !ligado) message.warning('O navegador não permitiu avisos. Libere nas permissões do site.')
+  }
+
+  async function alternarPush(ligar: boolean) {
+    const r = await ligarPush(ligar)
+    setPush(r === 'ligado')
+    if (r === 'negado') message.warning('O navegador não permitiu avisos. Libere nas permissões do site.')
+    if (r === 'indisponivel') message.warning('O aviso com o sistema fechado ainda não está configurado no servidor.')
+    if (r === 'falhou') message.error('Não foi possível ligar o aviso com o sistema fechado.')
   }
 
   function fechar() {
@@ -111,6 +124,12 @@ function Sino({ empresaId }: { empresaId: number }) {
               <Flex align="center" gap={8}>
                 <Switch size="small" checked={avisos} onChange={alternarAvisos} />
                 <Text type="secondary">Avisar no navegador quando surgir alerta novo (com o sistema aberto)</Text>
+              </Flex>
+            )}
+            {pushSuportado() && (
+              <Flex align="center" gap={8}>
+                <Switch size="small" checked={push} onChange={alternarPush} />
+                <Text type="secondary">Avisar também com o sistema fechado (alertas graves novos)</Text>
               </Flex>
             )}
             {incompleto && <Alert type="warning" showIcon title="Parte dos alertas não pôde ser calculada." />}

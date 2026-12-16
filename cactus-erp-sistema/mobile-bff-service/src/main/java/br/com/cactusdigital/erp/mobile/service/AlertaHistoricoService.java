@@ -22,6 +22,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
 public class AlertaHistoricoService {
@@ -29,8 +31,11 @@ public class AlertaHistoricoService {
     private final AlertaHistoricoRepository alertas;
     private final AlertaLeituraRepository leituras;
     private final EscopoUsuario escopo;
+    private final AlertaPushNotificador push;
 
-    public AlertaHistoricoService(AlertaHistoricoRepository alertas, AlertaLeituraRepository leituras, EscopoUsuario escopo) {
+    public AlertaHistoricoService(AlertaHistoricoRepository alertas, AlertaLeituraRepository leituras, EscopoUsuario escopo,
+            AlertaPushNotificador push) {
+        this.push = push;
         this.alertas = alertas;
         this.leituras = leituras;
         this.escopo = escopo;
@@ -60,6 +65,7 @@ public class AlertaHistoricoService {
         int novos = 0;
         int atualizados = 0;
         int reabertos = 0;
+        List<String> graveNovos = new ArrayList<>();
         List<Long> reabrirLeituras = new ArrayList<>();
         for (var entrada : vistos.entrySet()) {
             var item = entrada.getValue();
@@ -70,6 +76,9 @@ public class AlertaHistoricoService {
                         .titulo(item.titulo()).detalhe(item.detalhe()).grave(item.grave())
                         .primeiraOcorrencia(agora).ultimaOcorrencia(agora).build());
                 novos++;
+                if (item.grave()) {
+                    graveNovos.add(item.titulo());
+                }
                 continue;
             }
             if (atual.getResolvidoEm() != null) {
@@ -77,6 +86,9 @@ public class AlertaHistoricoService {
                 atual.setPrimeiraOcorrencia(agora);
                 reabrirLeituras.add(atual.getId());
                 reabertos++;
+                if (item.grave()) {
+                    graveNovos.add(item.titulo());
+                }
             } else {
                 atualizados++;
             }
@@ -96,6 +108,17 @@ public class AlertaHistoricoService {
                 a.setResolvidoEm(agora);
                 resolvidos++;
             }
+        }
+        if (!graveNovos.isEmpty()) {
+            Long usuarioId = escopo.usuarioId();
+            String primeiro = graveNovos.get(0);
+            int total = graveNovos.size();
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    push.avisarNovos(empresaId, usuarioId, total, primeiro);
+                }
+            });
         }
         return new SincronizacaoResultado(novos, atualizados, reabertos, resolvidos);
     }

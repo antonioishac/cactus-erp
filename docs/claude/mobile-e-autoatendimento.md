@@ -229,3 +229,18 @@ Verificado: 5 testes de integração com MySQL real (ciclo novo/resolvido/reaber
 usuário, retenção, token sem empresa), 3 testes do montador no web, `tsc`/`oxlint`/build. Não visto ao vivo no navegador.
 Instalação: `deploy/` já inclui o serviço (compose, Caddy, `mysql-init.sh`, `VITE_MOBILE_API_URL`); em máquina que já
 tem MySQL provisionado, rodar o bloco `cactus_mobile` do `provisionamento-mysql-local.sql`.
+
+## M2 — push com o sistema fechado, entregue em código (2026-12-16)
+
+`mobile-bff-service` ganhou Web Push sem biblioteca externa: `WebPushCriptografia` (RFC 8291, `aes128gcm`, HKDF e
+AES-GCM do JDK), `VapidJwt` (RFC 8292, ES256) e `WebPushEnvio` (HTTP direto ao serviço de push; 404/410 apaga a
+assinatura). Tabela `push_assinatura` (V2), endpoints `GET /api/v1/push/chave-publica`, `POST`/`DELETE
+/api/v1/push/assinaturas`. Gatilho: ao sincronizar, alerta **grave novo ou reaberto** avisa, depois do commit e em
+segundo plano, os outros aparelhos da empresa (não o usuário que sincronizou). Web: `public/sw.js` (push e clique),
+`features/mobile/push.ts` e um interruptor em "Alertas".
+- Verificado: os dois valores derivados (CEK e nonce) batem com o exemplo do Apêndice A da RFC 8291; o corpo decifra;
+  teste de integração com um "serviço de push" local confere cabeçalho `vapid t=…, k=…` (assinatura ES256 válida),
+  `Content-Encoding: aes128gcm`, exclusão do remetente, isolamento por empresa, não repetir aviso e remoção em 410.
+- **Não verificado**: entrega por um serviço de push real (FCM/Mozilla/Apple) e exibição no aparelho; isso exige HTTPS e
+  o par VAPID (`deploy/gerar-vapid.sh`, instruções em `deploy/README.md`). O push só dispara quando alguém com o ERP
+  aberto sincroniza o alerta (limite herdado do desenho "o ERP envia"); um coletor no servidor segue pendente.
