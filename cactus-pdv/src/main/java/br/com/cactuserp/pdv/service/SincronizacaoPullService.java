@@ -88,6 +88,8 @@ public class SincronizacaoPullService {
         String cursor = cursorAtual(entidade);
         String proximoCursor = cursor;
         int registros = 0;
+        int falhas = 0;
+        String primeiroErro = null;
         try {
             for (int pagina = 0; pagina < LIMITE_PAGINAS_POR_RODADA; pagina++) {
                 Map<String, Object> parametros = new LinkedHashMap<>();
@@ -96,12 +98,26 @@ public class SincronizacaoPullService {
                 parametros.put("pagina", pagina);
                 JsonNode resposta = client.get(caminho, parametros);
                 JsonNode conteudo = resposta.path("conteudo");
-                transacao.executeWithoutResult(s -> conteudo.forEach(importar));
-                registros += conteudo.size();
+                // Um registro por transação: o registro com defeito não derruba os demais da página.
+                for (JsonNode item : conteudo) {
+                    try {
+                        transacao.executeWithoutResult(s -> importar.accept(item));
+                        registros++;
+                    } catch (RuntimeException ex) {
+                        falhas++;
+                        if (primeiroErro == null) primeiroErro = "registro #" + item.path("id").asText("?") + ": " + ex.getMessage();
+                        LOGGER.error("Pull {}: registro #{} não importado: {}", entidade, item.path("id").asText("?"), ex.getMessage());
+                    }
+                }
                 if (resposta.hasNonNull("proximoCursor")) proximoCursor = resposta.get("proximoCursor").asText();
                 if (resposta.path("ultimaPagina").asBoolean(true)) break;
             }
-            gravarCursor(entidade, proximoCursor, null);
+            if (falhas > 0) {
+                // Cursor não avança: a próxima rodada repete (upsert idempotente) até o registro ser corrigido no ERP.
+                gravarCursor(entidade, cursor, falhas + " registro(s) com erro; primeiro: " + primeiroErro);
+            } else {
+                gravarCursor(entidade, proximoCursor, null);
+            }
             if (registros > 0) LOGGER.info("Pull {}: {} registro(s) importado(s).", entidade, registros);
         } catch (RuntimeException ex) {
             LOGGER.error("Pull {} falhou — cursor mantido, a próxima rodada repete: {}", entidade, ex.getMessage(), ex);

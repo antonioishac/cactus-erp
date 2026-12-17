@@ -32,11 +32,16 @@ exceto a obrigação legal marcada com 🔴.
 9. Fase 17 Relatórios: rollout concluído nos serviços (ver `docs/claude/relatorios.md`); nada pendente além de novos relatórios sob demanda.
 10. Telas ainda não vistas em navegador (`/m` no celular com a nova marca também visto em 2026-12-15; o vale-troca ao concluir devolução já foi visto: modal com opção e aviso ok); NF-e de devolução da loja e troca com novo pedido (o vale-troca de 2026-12-15 cobre o crédito para a próxima compra).
 
+### ▶ PDV: modernização e revisão da sincronização (pedido 2026-12-17)
+- Feito: Java 25, Spring Boot 4.2.0, JavaFX 25.0.5, Flyway (V1-V3), Lombok nas entidades/DTOs mutáveis, records nos DTOs imutáveis, pull com transação por registro (um registro ruim não trava os demais; o cursor só avança sem erro).
+- Revisão do ciclo ERP → PDV (achados): (a) produto novo nasce com subgrupo/tipo/grupo tributário padrão (o payload do ERP não manda; precisa de nome do grupo/subgrupo no `ProdutoSincronizacaoResponse` e criação por nome no PDV); (b) saldo de estoque do ERP só entra na carga inicial do produto: compra/ajuste feito no ERP depois não chega ao PDV (o cursor do pull é a data do produto, não do saldo) — precisa de pull de saldo com cursor próprio e reconciliação `saldo ERP − movimentos locais ainda não enviados`; (c) imagens do produto não são importadas (URL no ERP, arquivo no PDV).
+- Baixa de estoque na venda: já funciona (ledger local → `ESTOQUE_MOVIMENTO` → fila `estoque.movimento.q`, idempotente por loja+dispositivo+idOrigem; a venda em si não baixa pelo segundo caminho).
+
 ### 🛠 Operacional
 - `npm audit` do ERP web: 0 vulnerabilidades, inclusive dev (2026-12-15). Rodar de tempos em tempos.
 - CST de ICMS com ST/redução de base/diferimento e CSOSN com crédito na NF-e: o builder recusa de propósito (o motor tributário não calcula); só entra depois de modelar o cálculo com o contador.
 - Processos Java em background não sobrevivem a reinício de sessão (usar scripts/`deploy`).
-- Alterações no schema do PDV só por script SQL rodado pelo usuário.
+- Schema do PDV: migrations Flyway (`cactus-pdv/src/main/resources/db/migration`, `V4__...`); o app aplica ao subir. Testes só no schema `cactus_pdv_e2e`.
 
 ---
 
