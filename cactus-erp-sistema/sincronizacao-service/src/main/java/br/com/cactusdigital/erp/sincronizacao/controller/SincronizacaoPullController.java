@@ -54,6 +54,20 @@ public class SincronizacaoPullController {
         return service.pullProdutos(lojaId, desde, pagina);
     }
 
+    @Operation(summary = "Pull de saldos de estoque", description = "Produtos da loja cujo saldo mudou desde o cursor (inclusive) — "
+            + "compra recebida, ajuste, inventário. Complementa o pull de produtos, que só traz o saldo quando o cadastro muda")
+    @ApiResponse(responseCode = "200", description = "Página de saldos alterados")
+    @GetMapping("/saldos")
+    @PreAuthorize("isAuthenticated()")
+    public PullResponse<br.com.cactusdigital.erp.sincronizacao.dto.SaldoAlteradoSincronizacaoResponse> pullSaldos(
+            @RequestParam Long lojaId,
+            @Parameter(description = "Cursor — ausente = todos os saldos") @RequestParam(required = false) Instant desde,
+            @RequestParam(defaultValue = "0") int pagina,
+            @AuthenticationPrincipal Jwt jwt) {
+        lojaAutorizacaoService.validarAcesso(jwt, lojaId);
+        return service.pullSaldos(lojaId, desde, pagina);
+    }
+
     @Operation(summary = "Pull de produtos pra balança de rede autônoma", description = "Caminho B — payload reduzido: código, descrição truncada, preço, peso-variável")
     @ApiResponse(responseCode = "200", description = "Página de produtos (formato balança)")
     @GetMapping("/produtos/balanca")

@@ -63,4 +63,18 @@ public class SaldoEstoqueController {
             @Parameter(description = "Ids de produto separados por vírgula") @RequestParam List<Long> produtoIds) {
         return service.agregarPorEmpresaEProdutos(empresaId, produtoIds);
     }
+
+    @Operation(summary = "Saldos alterados desde um cursor", description = "Produtos da empresa cujo saldo mudou a partir de "
+            + "'desde' (inclusive; ausente = todos), somados entre depósitos e ordenados pela data da mudança. Usado pelo "
+            + "sincronizacao-service para o pull de saldo do PDV")
+    @ApiResponse(responseCode = "200", description = "Página de saldos alterados (página de 0 em diante)")
+    @GetMapping("/alterados")
+    @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
+    public List<br.com.cactusdigital.erp.estoque.dto.SaldoAlteradoResponse> saldosAlterados(
+            @RequestParam Long empresaId,
+            @RequestParam(required = false) java.time.Instant desde,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "200") int tamanho) {
+        return service.saldosAlterados(empresaId, desde, org.springframework.data.domain.PageRequest.of(pagina, Math.min(tamanho, 500)));
+    }
 }

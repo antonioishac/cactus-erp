@@ -81,6 +81,7 @@ public class SincronizacaoPullService {
         sincronizarLista("OPERADOR", "/api/v1/sync/operadores", importador::importarOperador);
         sincronizarPaginado("CLIENTE", "/api/v1/sync/clientes", false, importador::importarCliente);
         sincronizarPaginado("PRODUTO", "/api/v1/sync/produtos", true, importador::importarProduto);
+        sincronizarPaginado("SALDO", "/api/v1/sync/saldos", true, importador::importarSaldo);
         sincronizarUnico("CONFIGURACAO_LOJA", "/api/v1/sync/configuracao-loja", importador::importarConfiguracaoLoja);
     }
 

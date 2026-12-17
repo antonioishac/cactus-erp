@@ -10,6 +10,7 @@ public record SituacaoPullEntidade(String entidade, String cursor, String ultima
             case "CLIENTE" -> "Clientes";
             case "FORMA_PAGAMENTO" -> "Formas de pagamento";
             case "OPERADOR" -> "Operadores";
+            case "SALDO" -> "Saldos de estoque";
             case "CONFIGURACAO_LOJA" -> "Configuração da loja";
             default -> entidade;
         };

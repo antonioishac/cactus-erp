@@ -41,4 +41,25 @@ public class EstoqueClient {
             throw new BusinessException(SincronizacaoErrorCode.FALHA_INTEGRACAO_ESTOQUE, ex.getMessage());
         }
     }
+
+    /** Página de produtos da empresa cujo saldo mudou desde o cursor (inclusive), do mais antigo ao mais novo. */
+    public List<br.com.cactusdigital.erp.sincronizacao.dto.SaldoAlteradoSincronizacaoResponse> saldosAlterados(
+            Long empresaId, java.time.Instant desde, int pagina, int tamanho) {
+        try {
+            return restClient.get()
+                    .uri(uriBuilder -> {
+                        uriBuilder.path("/api/v1/saldos/alterados")
+                                .queryParam("empresaId", empresaId)
+                                .queryParam("pagina", pagina)
+                                .queryParam("tamanho", tamanho);
+                        if (desde != null) uriBuilder.queryParam("desde", desde);
+                        return uriBuilder.build();
+                    })
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<br.com.cactusdigital.erp.sincronizacao.dto.SaldoAlteradoSincronizacaoResponse>>() {
+                    });
+        } catch (RestClientException ex) {
+            throw new BusinessException(SincronizacaoErrorCode.FALHA_INTEGRACAO_ESTOQUE, ex.getMessage());
+        }
+    }
 }

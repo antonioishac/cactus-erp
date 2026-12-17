@@ -62,12 +62,15 @@ public class ImportadorCadastroErp {
     private final Long subgrupoPadraoId;
     private final Long tipoPadraoId;
     private final Long grupoTributarioPadraoId;
+    private final String envioAPartirDe;
 
     public ImportadorCadastroErp(JdbcTemplate jdbc,
+                                 @Value("${cactus.pdv.sync.envio.a-partir-de:}") String envioAPartirDe,
                                  @Value("${cactus.pdv.sync.produto.subgrupo-padrao-id:}") Long subgrupoPadraoId,
                                  @Value("${cactus.pdv.sync.produto.tipo-padrao-id:}") Long tipoPadraoId,
                                  @Value("${cactus.pdv.sync.produto.grupo-tributario-padrao-id:}") Long grupoTributarioPadraoId) {
         this.jdbc = jdbc;
+        this.envioAPartirDe = envioAPartirDe == null || envioAPartirDe.isBlank() ? null : envioAPartirDe;
         this.subgrupoPadraoId = subgrupoPadraoId;
         this.tipoPadraoId = tipoPadraoId;
         this.grupoTributarioPadraoId = grupoTributarioPadraoId;
@@ -168,6 +171,30 @@ public class ImportadorCadastroErp {
         if (!ids.isEmpty()) return ids.get(0);
         return inserir("INSERT INTO PRODUTO_UNIDADE (SIGLA, DESCRICAO, PODE_FRACIONAR) VALUES (?,?,?)",
                 new Object[]{limitar(chave, 10), "Importada do ERP", UNIDADES_FRACIONAVEIS.contains(chave) ? "S" : "N"});
+    }
+
+    // ================================================================ saldo de estoque
+
+    /**
+     * Saldo que o ERP tem da loja para o produto (compra recebida, ajuste, inventário feitos lá). O ERP só enxerga
+     * os movimentos do PDV que já aceitou, então o saldo local passa a ser
+     * {@code saldo do ERP + efeito dos movimentos locais ainda não aceitos}: venda feita offline não é desfeita.
+     * Não gera movimento no ledger (seria reenviado ao ERP e contado duas vezes). Produto ainda não vinculado é
+     * ignorado: o pull de produto traz o saldo na carga inicial. Sem {@code envio.a-partir-de} não reconcilia,
+     * porque sem envio o ERP nunca saberia das vendas locais.
+     */
+    public void importarSaldo(JsonNode s) {
+        if (envioAPartirDe == null) return;
+        Long idLocal = idLocal("PRODUTO", s.path("produtoId").asLong());
+        BigDecimal saldoErp = decimal(s, "quantidadeDisponivel");
+        if (idLocal == null || saldoErp == null) return;
+        BigDecimal pendente = jdbc.queryForObject("SELECT COALESCE(SUM(CASE m.TIPO_MOVIMENTO WHEN 'E' THEN m.QUANTIDADE "
+                + "WHEN 'D' THEN m.QUANTIDADE WHEN 'S' THEN -m.QUANTIDADE WHEN 'P' THEN -m.QUANTIDADE "
+                + "WHEN 'A' THEN m.QUANTIDADE_NOVA - m.QUANTIDADE_ANTERIOR ELSE 0 END), 0) FROM ESTOQUE_MOVIMENTO m "
+                + "WHERE m.ID_PRODUTO = ? AND m.DATA_MOVIMENTO >= ? AND NOT EXISTS (SELECT 1 FROM SINCRONIZACAO_ENVIO e "
+                + "WHERE e.TIPO_REGISTRO = 'ESTOQUE_MOVIMENTO' AND e.ID_LOCAL = m.ID AND e.STATUS = 'E')",
+                BigDecimal.class, idLocal, Date.valueOf(envioAPartirDe));
+        jdbc.update("UPDATE PRODUTO SET QUANTIDADE_ESTOQUE = ? WHERE ID = ?", saldoErp.add(pendente), idLocal);
     }
 
     // ================================================================ cliente

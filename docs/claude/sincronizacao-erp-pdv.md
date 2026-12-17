@@ -109,3 +109,10 @@ Mapa das tabelas do PDV por área, para orientar o desenho do banco do ERP e da 
 - **Banco**: índice `idx_venda_pdv_terminal` na migration `V7__venda_pdv_indice_dispositivo.sql`.
 - **Frontend**: tela Vendas do PDV com select de dispositivo e select de terminal. O terminal depende do dispositivo escolhido.
 - **Não validado**: o BACKLOG não registra validação ao vivo nem contra MySQL para este item.
+
+## Revisão do ciclo ERP → PDV (2026-12-17)
+- **Produto**: o payload agora leva `produtoGrupoNome`/`produtoSubgrupoNome`/`produtoTipoDescricao`. O PDV acha ou cria grupo e subgrupo por nome e casa o tipo por descrição (não cria tipo: tem código fiscal). Sem classificação usa os padrões `cactus.pdv.sync.produto.*`.
+- **Saldo**: o pull de produto só traz o saldo quando o cadastro muda. Novo pull `SALDO` (`/api/v1/sync/saldos`, cursor = maior `dataAtualizacao` dos saldos do produto, inclusivo): o PDV grava `saldo do ERP + efeito dos movimentos locais ainda sem aceite do ERP` direto em `PRODUTO.QUANTIDADE_ESTOQUE`, sem lançar movimento (o ledger reenviaria ao ERP e contaria duas vezes). Sem `envio.a-partir-de` não reconcilia.
+- **Resiliência**: o pull importa um registro por transação; erro em um não trava os demais, mas o cursor da entidade não avança até corrigir (repete, idempotente).
+- **Baixa na venda**: já existia (ledger local → `ESTOQUE_MOVIMENTO` → ERP, idempotente); venda não baixa por outro caminho.
+- Pendente: imagens de produto (URL no ERP, arquivo no PDV).

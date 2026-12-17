@@ -63,6 +63,20 @@ public class SincronizacaoPullService {
                 upstream.totalRegistros(), upstream.totalPaginas(), upstream.primeiraPagina(), upstream.ultimaPagina()), proximoCursor);
     }
 
+    /**
+     * Saldo de estoque da loja dos produtos cujo saldo mudou desde o cursor (compra recebida, ajuste, inventário...).
+     * O pull de produto só traz o saldo quando o CADASTRO do produto muda; este cobre o resto.
+     */
+    public PullResponse<br.com.cactusdigital.erp.sincronizacao.dto.SaldoAlteradoSincronizacaoResponse> pullSaldos(
+            Long lojaId, Instant desde, int pagina) {
+        var conteudo = estoqueClient.saldosAlterados(lojaId, desde, pagina, TAMANHO_PAGINA_PADRAO);
+        Instant proximoCursor = maiorData(conteudo.stream()
+                .map(br.com.cactusdigital.erp.sincronizacao.dto.SaldoAlteradoSincronizacaoResponse::dataAtualizacao).toList(), desde);
+        boolean ultima = conteudo.size() < TAMANHO_PAGINA_PADRAO;
+        return new PullResponse<>(conteudo, proximoCursor, pagina, TAMANHO_PAGINA_PADRAO, conteudo.size(),
+                ultima ? pagina + 1 : pagina + 2, ultima);
+    }
+
     public PullResponse<ClienteSincronizacaoResponse> pullClientes(Instant desde, int pagina) {
         UpstreamPage<ClienteSincronizacaoResponse> upstream = cadastroBaseClient.listarClientes(desde, pagina, TAMANHO_PAGINA_PADRAO);
         Instant proximoCursor = maiorData(upstream.conteudo().stream().map(ClienteSincronizacaoResponse::dataAtualizacao).toList(), desde);

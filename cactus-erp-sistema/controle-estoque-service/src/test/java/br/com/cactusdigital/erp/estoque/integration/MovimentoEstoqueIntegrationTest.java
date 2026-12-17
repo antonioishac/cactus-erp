@@ -81,6 +81,27 @@ class MovimentoEstoqueIntegrationTest {
     }
 
     @Test
+    void saldosAlteradosListamSoOQueMudouDesdeOCursor() throws Exception {
+        assertThat(enviar(movimento(8201, "ENTRADA", "10", "1.00"))).isEqualTo(201);
+        String desdeAgora = jdbc.queryForObject("SELECT DATE_FORMAT(DATE_ADD(NOW(6), INTERVAL 2 SECOND), '%Y-%m-%dT%H:%i:%s.%fZ')", String.class);
+        assertThat(enviar(movimento(8202, "ENTRADA", "7", "1.00"))).isEqualTo(201);
+        // força a mudança do 8202 para depois do cursor e a do 8201 para antes
+        jdbc.update("UPDATE saldo_estoque SET data_atualizacao = DATE_ADD(NOW(6), INTERVAL 5 SECOND) WHERE produto_id = 8202");
+        jdbc.update("UPDATE saldo_estoque SET data_atualizacao = DATE_SUB(NOW(6), INTERVAL 5 MINUTE) WHERE produto_id = 8201");
+
+        RequestPostProcessor consulta = jwt().authorities(new SimpleGrantedAuthority("ESTOQUE_CONSULTAR"));
+        String corpo = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/saldos/alterados?empresaId=1&desde=" + desdeAgora).with(consulta))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(corpo).contains("\"produtoId\":8202", "\"quantidadeTotal\":7").doesNotContain("\"produtoId\":8201");
+
+        String completo = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/saldos/alterados?empresaId=1").with(consulta))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(completo).contains("\"produtoId\":8201", "\"produtoId\":8202");
+    }
+
+    @Test
     void insightsSugeremReposicaoDeQuemVaiAcabarEApontamEstoqueParado() throws Exception {
         // giro: 70 recebidas, 60 vendidas (1/dia no histórico de 60), sobram 10 -> cobre 10 dias
         assertThat(enviar(movimento(8101, "ENTRADA", "70", "2.00"))).isEqualTo(201);

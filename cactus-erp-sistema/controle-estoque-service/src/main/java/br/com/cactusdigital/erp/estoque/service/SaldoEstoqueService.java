@@ -62,4 +62,18 @@ public class SaldoEstoqueService {
                 })
                 .toList();
     }
+
+    /** Página de produtos cujo saldo mudou desde o cursor (inclusive), para o pull de saldo do PDV. */
+    @Transactional(readOnly = true)
+    public List<br.com.cactusdigital.erp.estoque.dto.SaldoAlteradoResponse> saldosAlterados(
+            Long empresaId, java.time.Instant desde, org.springframework.data.domain.Pageable pageable) {
+        return repository.produtosComSaldoAlterado(empresaId, desde, pageable).stream()
+                .map(linha -> {
+                    BigDecimal total = (BigDecimal) linha[1];
+                    BigDecimal reservada = (BigDecimal) linha[2];
+                    return new br.com.cactusdigital.erp.estoque.dto.SaldoAlteradoResponse((Long) linha[0], total, reservada,
+                            total.subtract(reservada), (java.time.Instant) linha[3]);
+                })
+                .toList();
+    }
 }
