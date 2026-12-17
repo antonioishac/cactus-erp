@@ -64,6 +64,7 @@ export default async function Home({ searchParams }: Props) {
           {p.tipo === "PERCENTUAL"
             ? `${p.valor.toLocaleString("pt-BR")}% de desconto`
             : `${dinheiro(p.valor)} de desconto`}
+          {p.escopoNome ? ` em “${p.escopoNome}”` : ""}
           {p.valorMinimo ? ` em compras a partir de ${dinheiro(p.valorMinimo)}` : ""}
           {p.validoAte ? `, até ${p.validoAte.split("-").reverse().join("/")}` : ""}
           . Aplicado automaticamente no checkout.

@@ -128,8 +128,19 @@ public class CupomService {
         return repository.findByLojaIdAndAutomaticoTrueOrderById(lojaId).stream()
                 // O mínimo é uma condição a anunciar, não um motivo para esconder a promoção.
                 .filter(c -> c.valePara(c.getValorMinimo() != null && c.getValorMinimo().signum() > 0 ? c.getValorMinimo() : new BigDecimal("0.01"), hoje))
-                .map(c -> new PromocaoVitrineResponse(c.getTipo(), c.getValor(), c.getValorMinimo(), c.getValidoAte(), c.getCategoriaLojaId(), c.getProdutoLojaId()))
+                .map(c -> new PromocaoVitrineResponse(c.getTipo(), c.getValor(), c.getValorMinimo(), c.getValidoAte(), c.getCategoriaLojaId(), c.getProdutoLojaId(), nomeDoEscopo(c)))
                 .toList();
+    }
+
+    /** Nome do produto ou da categoria a que a promoção se restringe; {@code null} = pedido todo. */
+    private String nomeDoEscopo(CupomLoja c) {
+        if (c.getProdutoLojaId() != null) {
+            return produtoRepository.findById(c.getProdutoLojaId()).map(p -> p.getNome()).orElse(null);
+        }
+        if (c.getCategoriaLojaId() != null) {
+            return categoriaRepository.findById(c.getCategoriaLojaId()).map(x -> x.getNome()).orElse(null);
+        }
+        return null;
     }
 
     /** Devolve o uso consumido por um pedido que não vai se concretizar (cancelado/expirado). Nunca fica negativo. */

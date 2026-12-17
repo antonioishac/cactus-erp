@@ -156,7 +156,10 @@ class CupomIntegrationTest {
         criarCupom("PROUTRO", "PERCENTUAL", "10", ",\"produtoLojaId\":" + outro).andExpect(status().isCreated());
         finalizar(carrinho(1), "PROUTRO", null).andExpect(status().isUnprocessableEntity());
 
-        criarCupom("PRITEM", "VALOR_FIXO", "7.50", ",\"produtoLojaId\":" + doItem).andExpect(status().isCreated());
+        criarCupom("PRITEM", "VALOR_FIXO", "7.50", ",\"produtoLojaId\":" + doItem + ",\"automatico\":true").andExpect(status().isCreated());
+        String sub = jdbc.queryForObject("SELECT subdominio FROM loja WHERE id = ?", String.class, lojaId);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/vitrine/" + sub + "/promocoes"))
+                .andExpect(jsonPath("$[0].escopoNome").value("P"));
         finalizar(carrinho(2), "PRITEM", null).andExpect(status().isCreated());
         assertThat(jdbc.queryForObject("SELECT valor_desconto FROM pedido WHERE loja_id = ? ORDER BY id DESC LIMIT 1",
                 java.math.BigDecimal.class, lojaId)).isEqualByComparingTo("7.50");

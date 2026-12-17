@@ -114,6 +114,8 @@ export interface Promocao {
   valor: number;
   valorMinimo?: number;
   validoAte?: string;
+  /** Produto ou categoria a que a promoção se restringe; vazio = pedido todo. */
+  escopoNome?: string;
 }
 
 export const vitrine = {
