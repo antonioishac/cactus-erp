@@ -859,12 +859,12 @@ public class Pdv4Controller implements Initializable {
      */
     private void abrirPesquisaProduto() {
         stageManager.showPesquisarProdutos(dto -> {
-            if (dto.isVendidoPorPeso()) {
-                produtoService.buscarPorId(dto.getId())
+            if (dto.vendidoPorPeso()) {
+                produtoService.buscarPorId(dto.id())
                         .ifPresentOrElse(this::pesarEAdicionar,
                                 () -> mostrarErro("Produto não encontrado."));
             } else {
-                tfCampoBusca.setText(dto.getCodigo());
+                tfCampoBusca.setText(dto.codigo());
                 tfCampoBusca.requestFocus();
                 tfCampoBusca.selectEnd();
             }

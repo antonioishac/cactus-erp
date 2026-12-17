@@ -217,7 +217,7 @@ public class StageManager {
      */
     public void showPesquisarProdutos(TextField tfCodigo) {
         showPesquisarProdutos(produto -> {
-            tfCodigo.setText(produto.getCodigo());
+            tfCodigo.setText(produto.codigo());
             tfCodigo.requestFocus();
             tfCodigo.selectEnd();
         });

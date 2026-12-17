@@ -70,11 +70,11 @@ class ProdutoServiceTest {
 
         assertThat(resultado).hasSize(1);
         PesquisarProdutoDTO dto = resultado.get(0);
-        assertThat(dto.getCodigo()).isNull();
+        assertThat(dto.codigo()).isNull();
         assertThat(dto.semCodigoResolvivel()).isTrue();
-        assertThat(dto.getId()).isEqualTo(19L);
-        assertThat(dto.isVendidoPorPeso()).isTrue();
-        assertThat(dto.getUnidade()).isEqualTo("KG");
+        assertThat(dto.id()).isEqualTo(19L);
+        assertThat(dto.vendidoPorPeso()).isTrue();
+        assertThat(dto.unidade()).isEqualTo("KG");
     }
 
     @Test
@@ -87,8 +87,8 @@ class ProdutoServiceTest {
         PesquisarProdutoDTO daCargaInicial = service.paraPesquisa(null).get(0);
         PesquisarProdutoDTO daBusca = service.paraPesquisa("banana").get(0);
 
-        assertThat(daCargaInicial.getCodigo()).isEqualTo(daBusca.getCodigo());
-        assertThat(daCargaInicial.isVendidoPorPeso()).isEqualTo(daBusca.isVendidoPorPeso());
+        assertThat(daCargaInicial.codigo()).isEqualTo(daBusca.codigo());
+        assertThat(daCargaInicial.vendidoPorPeso()).isEqualTo(daBusca.vendidoPorPeso());
     }
 
     @Test
@@ -110,9 +110,9 @@ class ProdutoServiceTest {
 
         PesquisarProdutoDTO dto = service.paraPesquisa("refri").get(0);
 
-        assertThat(dto.getCodigo()).isEqualTo("7891234567890");
+        assertThat(dto.codigo()).isEqualTo("7891234567890");
         assertThat(dto.semCodigoResolvivel()).isFalse();
-        assertThat(dto.isVendidoPorPeso()).isFalse();
+        assertThat(dto.vendidoPorPeso()).isFalse();
     }
 
     @Test
@@ -134,8 +134,8 @@ class ProdutoServiceTest {
 
         PesquisarProdutoDTO dto = service.paraPesquisa("oleo").get(0);
 
-        assertThat(dto.getUnidade()).isEqualTo("LT");
-        assertThat(dto.isVendidoPorPeso()).isFalse();
+        assertThat(dto.unidade()).isEqualTo("LT");
+        assertThat(dto.vendidoPorPeso()).isFalse();
     }
 
     @Test
@@ -160,14 +160,14 @@ class ProdutoServiceTest {
 
         assertThat(resultado).hasSize(2);
         assertThat(resultado).anySatisfy(dto -> {
-            assertThat(dto.getId()).isEqualTo(19L);
+            assertThat(dto.id()).isEqualTo(19L);
             assertThat(dto.semCodigoResolvivel()).isTrue();
-            assertThat(dto.isVendidoPorPeso()).isTrue();
+            assertThat(dto.vendidoPorPeso()).isTrue();
         });
         assertThat(resultado).anySatisfy(dto -> {
-            assertThat(dto.getId()).isEqualTo(30L);
+            assertThat(dto.id()).isEqualTo(30L);
             assertThat(dto.semCodigoResolvivel()).isFalse();
-            assertThat(dto.isVendidoPorPeso()).isFalse();
+            assertThat(dto.vendidoPorPeso()).isFalse();
         });
     }
 }

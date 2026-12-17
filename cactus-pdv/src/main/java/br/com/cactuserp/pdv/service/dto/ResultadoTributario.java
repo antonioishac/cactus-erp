@@ -10,42 +10,7 @@ import java.math.BigDecimal;
  * dados, não tem comportamento). Os valores aqui são atribuídos 1:1 aos
  * campos correspondentes de {@code PdvVendaDetalhe}.
  */
-public class ResultadoTributario {
-
-    private final BigDecimal valorBaseIcms;
-    private final BigDecimal taxaIcms;
-    private final BigDecimal valorIcms;
-    private final BigDecimal taxaPis;
-    private final BigDecimal valorPis;
-    private final BigDecimal taxaCofins;
-    private final BigDecimal valorCofins;
-    private final BigDecimal taxaIssqn;
-    private final BigDecimal valorIssqn;
-
-    public ResultadoTributario(BigDecimal valorBaseIcms, BigDecimal taxaIcms, BigDecimal valorIcms,
-                               BigDecimal taxaPis, BigDecimal valorPis,
-                               BigDecimal taxaCofins, BigDecimal valorCofins,
-                               BigDecimal taxaIssqn, BigDecimal valorIssqn) {
-        this.valorBaseIcms = valorBaseIcms;
-        this.taxaIcms = taxaIcms;
-        this.valorIcms = valorIcms;
-        this.taxaPis = taxaPis;
-        this.valorPis = valorPis;
-        this.taxaCofins = taxaCofins;
-        this.valorCofins = valorCofins;
-        this.taxaIssqn = taxaIssqn;
-        this.valorIssqn = valorIssqn;
-    }
-
-    public BigDecimal getValorBaseIcms() { return valorBaseIcms; }
-    public BigDecimal getTaxaIcms() { return taxaIcms; }
-    public BigDecimal getValorIcms() { return valorIcms; }
-    public BigDecimal getTaxaPis() { return taxaPis; }
-    public BigDecimal getValorPis() { return valorPis; }
-    public BigDecimal getTaxaCofins() { return taxaCofins; }
-    public BigDecimal getValorCofins() { return valorCofins; }
-    public BigDecimal getTaxaIssqn() { return taxaIssqn; }
-    public BigDecimal getValorIssqn() { return valorIssqn; }
+public record ResultadoTributario(BigDecimal valorBaseIcms, BigDecimal taxaIcms, BigDecimal valorIcms, BigDecimal taxaPis, BigDecimal valorPis, BigDecimal taxaCofins, BigDecimal valorCofins, BigDecimal taxaIssqn, BigDecimal valorIssqn) {
 
     /** Soma ICMS + PIS + COFINS + ISSQN — usado pra conferência rápida. */
     public BigDecimal getValorTotalTributos() {

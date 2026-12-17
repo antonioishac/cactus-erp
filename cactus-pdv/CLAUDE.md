@@ -78,7 +78,7 @@ Esse sistema iniciou-se com as ferramentas, Java 21, Spring Boot (hoje Java 25, 
 - **jSerialComm** (leitura serial de balança, fase 7 — `BalancaSerialService`)
 - **jackson-databind** (JSON — `RetaguardaLicencaClient`, `TefHiperlinkClient`)
 - **Maven** (`javafx-maven-plugin` para empacotar/rodar a aplicação desktop)
-- Lombok nas entidades (`@Getter @Setter` na classe; acessor com regra própria fica escrito à mão). Java 23+ exige `annotationProcessorPaths` no pom
+- Lombok nas entidades e DTOs mutáveis; DTOs imutáveis são `record` (`@Getter @Setter` na classe; acessor com regra própria fica escrito à mão). Java 23+ exige `annotationProcessorPaths` no pom
 - Suíte de testes iniciada em 2026-08-23 (`spring-boot-starter-test` no
   `pom.xml`, `src/test/java`) — ainda pequena, hoje só
   `EmissaoFiscalServiceTest` (regex de extração de `ChDFe`/`NProt`, ver

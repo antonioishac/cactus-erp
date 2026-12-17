@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.service.dto;
 
+import lombok.Getter;
+import lombok.Setter;
 import java.math.BigDecimal;
 
 /**
@@ -21,6 +23,8 @@ import java.math.BigDecimal;
  *       antes da faixa. Usado para calcular economia visualmente.</li>
  * </ul>
  */
+@Getter
+@Setter
 public class ProdutoVenda {
 
     private String item;
@@ -83,42 +87,11 @@ public class ProdutoVenda {
     //  Getters / Setters
     // ====================================================================
 
-    public String getItem() { return item; }
-    public void setItem(String item) { this.item = item; }
-
-    public String getCodigo() { return codigo; }
-    public void setCodigo(String codigo) { this.codigo = codigo; }
-
-    public String getDescricao() { return descricao; }
-    public void setDescricao(String descricao) { this.descricao = descricao; }
-
-    public BigDecimal getQtde() { return qtde; }
-    public void setQtde(BigDecimal qtde) { this.qtde = qtde; }
-
-    public BigDecimal getValorUnitario() { return valorUnitario; }
-    public void setValorUnitario(BigDecimal valorUnitario) { this.valorUnitario = valorUnitario; }
-
-    public BigDecimal getValorTotal() { return valorTotal; }
-    public void setValorTotal(BigDecimal valorTotal) { this.valorTotal = valorTotal; }
-
     public BigDecimal getValorDesconto() {
         return valorDesconto == null ? BigDecimal.ZERO : valorDesconto;
     }
-    public void setValorDesconto(BigDecimal valorDesconto) { this.valorDesconto = valorDesconto; }
 
     public BigDecimal getValorAcrescimo() {
         return valorAcrescimo == null ? BigDecimal.ZERO : valorAcrescimo;
-    }
-    public void setValorAcrescimo(BigDecimal valorAcrescimo) { this.valorAcrescimo = valorAcrescimo; }
-
-    public boolean isCancelado() { return cancelado; }
-    public void setCancelado(boolean cancelado) { this.cancelado = cancelado; }
-
-    public String getRotuloFaixa() { return rotuloFaixa; }
-    public void setRotuloFaixa(String rotuloFaixa) { this.rotuloFaixa = rotuloFaixa; }
-
-    public BigDecimal getPrecoVarejoOriginal() { return precoVarejoOriginal; }
-    public void setPrecoVarejoOriginal(BigDecimal precoVarejoOriginal) {
-        this.precoVarejoOriginal = precoVarejoOriginal;
     }
 }

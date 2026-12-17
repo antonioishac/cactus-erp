@@ -90,14 +90,14 @@ public class RelatorioZController {
 
         lblInfoMovimento.setText(montarInfoMovimento(z));
 
-        lblVendasBruto.setText("R$ " + FormaterCurrency.fieldFormated(z.getTotalVendasBruto()));
-        lblCancelamentos.setText("R$ " + FormaterCurrency.fieldFormated(z.getTotalCancelado()));
-        lblTotalLiquido.setText("R$ " + FormaterCurrency.fieldFormated(z.getTotalVendasLiquido()));
+        lblVendasBruto.setText("R$ " + FormaterCurrency.fieldFormated(z.totalVendasBruto()));
+        lblCancelamentos.setText("R$ " + FormaterCurrency.fieldFormated(z.totalCancelado()));
+        lblTotalLiquido.setText("R$ " + FormaterCurrency.fieldFormated(z.totalVendasLiquido()));
 
-        lblFundoInicial.setText("R$ " + FormaterCurrency.fieldFormated(z.getValorFundoInicial()));
-        lblSuprimentos.setText("R$ " + FormaterCurrency.fieldFormated(z.getTotalSuprimento()));
-        lblSangrias.setText("R$ " + FormaterCurrency.fieldFormated(z.getTotalSangria()));
-        lblSaldoEsperado.setText("R$ " + FormaterCurrency.fieldFormated(z.getSaldoEsperadoEmCaixa()));
+        lblFundoInicial.setText("R$ " + FormaterCurrency.fieldFormated(z.valorFundoInicial()));
+        lblSuprimentos.setText("R$ " + FormaterCurrency.fieldFormated(z.totalSuprimento()));
+        lblSangrias.setText("R$ " + FormaterCurrency.fieldFormated(z.totalSangria()));
+        lblSaldoEsperado.setText("R$ " + FormaterCurrency.fieldFormated(z.saldoEsperadoEmCaixa()));
 
         // Listener no campo de valor físico — atualiza divergência ao vivo
         tfValorFisico.textProperty().addListener((obs, old, novo) -> atualizarDivergencia());
@@ -106,10 +106,10 @@ public class RelatorioZController {
     }
 
     private String montarInfoMovimento(RelatorioZ z) {
-        return "Movimento #" + z.getIdMovimento()
-                + " · " + z.getNomeOperador()
-                + " · " + z.getNomeCaixa()
-                + " · Aberto " + z.getDataAbertura() + " " + z.getHoraAbertura();
+        return "Movimento #" + z.idMovimento()
+                + " · " + z.nomeOperador()
+                + " · " + z.nomeCaixa()
+                + " · Aberto " + z.dataAbertura() + " " + z.horaAbertura();
     }
 
     // ====== Atualização visual da divergência ============================

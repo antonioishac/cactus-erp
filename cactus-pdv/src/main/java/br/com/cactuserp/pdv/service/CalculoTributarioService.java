@@ -83,15 +83,15 @@ public class CalculoTributarioService {
      */
     public void aplicarEm(PdvVendaDetalhe detalhe, Produto produto, BigDecimal valorBase) {
         ResultadoTributario tributos = calcular(produto, valorBase);
-        detalhe.setValorBaseIcms(tributos.getValorBaseIcms());
-        detalhe.setTaxaIcms(tributos.getTaxaIcms());
-        detalhe.setValorIcms(tributos.getValorIcms());
-        detalhe.setTaxaPis(tributos.getTaxaPis());
-        detalhe.setValorPis(tributos.getValorPis());
-        detalhe.setTaxaCofins(tributos.getTaxaCofins());
-        detalhe.setValorCofins(tributos.getValorCofins());
-        detalhe.setTaxaIssqn(tributos.getTaxaIssqn());
-        detalhe.setValorIssqn(tributos.getValorIssqn());
+        detalhe.setValorBaseIcms(tributos.valorBaseIcms());
+        detalhe.setTaxaIcms(tributos.taxaIcms());
+        detalhe.setValorIcms(tributos.valorIcms());
+        detalhe.setTaxaPis(tributos.taxaPis());
+        detalhe.setValorPis(tributos.valorPis());
+        detalhe.setTaxaCofins(tributos.taxaCofins());
+        detalhe.setValorCofins(tributos.valorCofins());
+        detalhe.setTaxaIssqn(tributos.taxaIssqn());
+        detalhe.setValorIssqn(tributos.valorIssqn());
         detalhe.setCst(produto.getCst());
     }
 

@@ -188,9 +188,9 @@ public class FechamentoMovimentoService {
         // Consolida e grava os totais
         RelatorioZ z = consolidarRelatorioZ(mov);
 
-        mov.setTotalVenda(z.getTotalVendasLiquido());
-        mov.setTotalCancelado(z.getTotalCancelado());
-        mov.setTotalFinal(z.getSaldoEsperadoEmCaixa());
+        mov.setTotalVenda(z.totalVendasLiquido());
+        mov.setTotalCancelado(z.totalCancelado());
+        mov.setTotalFinal(z.saldoEsperadoEmCaixa());
         mov.setValorFisicoConferido(valorFisicoConferido);
         mov.setValorDivergencia(z.calcularDivergencia(valorFisicoConferido));
         mov.setGerenteFechamento(gerenteAutorizador);
@@ -205,7 +205,7 @@ public class FechamentoMovimentoService {
 
         LOGGER.info("Movimento fechado: ID={}, saldoEsperado={}, fisico={}, divergencia={}, autorizador={}",
                 mov.getId(),
-                z.getSaldoEsperadoEmCaixa(),
+                z.saldoEsperadoEmCaixa(),
                 valorFisicoConferido,
                 mov.getValorDivergencia(),
                 gerenteAutorizador.getId());

@@ -16,37 +16,13 @@ import java.math.BigDecimal;
  * usando {@link #getId()}, sem precisar de código nenhum (ver
  * {@code Pdv4Controller.abrirPesquisaProduto}).
  */
-public class PesquisarProdutoDTO {
-
-    private final Long id;
-    private final String codigo;
-    private final String descricao;
-    private final String unidade;
-    private final BigDecimal precoVenda;
-    private final boolean vendidoPorPeso;
-
-    public PesquisarProdutoDTO(Long id, String codigo, String descricao, String unidade,
-                                BigDecimal precoVenda, boolean vendidoPorPeso) {
-        this.id = id;
-        this.codigo = codigo;
-        this.descricao = descricao;
-        this.unidade = unidade;
-        this.precoVenda = precoVenda;
-        this.vendidoPorPeso = vendidoPorPeso;
-    }
+public record PesquisarProdutoDTO(Long id, String codigo, String descricao, String unidade, BigDecimal precoVenda, boolean vendidoPorPeso) {
 
     /**
      * ID do produto — permite recuperar o {@code Produto} completo depois
      * (ver {@code Pdv4Controller.abrirPesquisaProduto}), sem depender de um
      * código (GTIN/balança) que produto pesado sem etiqueta pode nem ter.
      */
-    public Long getId() { return id; }
-
-    public String getCodigo() { return codigo; }
-    public String getDescricao() { return descricao; }
-    public String getUnidade() { return unidade; }
-    public BigDecimal getPrecoVenda() { return precoVenda; }
-    public boolean isVendidoPorPeso() { return vendidoPorPeso; }
 
     /** {@code true} quando não há código nenhum resolvível — linha não deveria ser selecionável. */
     public boolean semCodigoResolvivel() {

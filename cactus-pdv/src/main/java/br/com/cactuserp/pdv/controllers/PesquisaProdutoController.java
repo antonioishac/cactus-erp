@@ -69,13 +69,13 @@ public class PesquisaProdutoController implements Initializable {
 
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
-        codigoColumn.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getCodigo()));
-        descricaoColumn.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getDescricao()));
+        codigoColumn.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().codigo()));
+        descricaoColumn.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().descricao()));
         unidadeColumn.setCellValueFactory(data -> new SimpleStringProperty(
-                data.getValue().getUnidade() != null ? data.getValue().getUnidade() : "—"));
+                data.getValue().unidade() != null ? data.getValue().unidade() : "—"));
         precoColumn.setCellValueFactory(data -> new SimpleStringProperty(
-                data.getValue().getPrecoVenda() != null
-                        ? FormaterCurrency.fieldFormated(data.getValue().getPrecoVenda()) : "—"));
+                data.getValue().precoVenda() != null
+                        ? FormaterCurrency.fieldFormated(data.getValue().precoVenda()) : "—"));
 
         // Linha só fica bloqueada quando não tem NENHUM jeito de ser
         // adicionada: sem código (GTIN/balança) E não é vendida por peso
@@ -84,7 +84,7 @@ public class PesquisaProdutoController implements Initializable {
             @Override
             protected void updateItem(PesquisarProdutoDTO item, boolean empty) {
                 super.updateItem(item, empty);
-                boolean bloqueada = !empty && item.semCodigoResolvivel() && !item.isVendidoPorPeso();
+                boolean bloqueada = !empty && item.semCodigoResolvivel() && !item.vendidoPorPeso();
                 setDisable(bloqueada);
                 setOpacity(bloqueada ? 0.45 : 1.0);
             }
@@ -142,7 +142,7 @@ public class PesquisaProdutoController implements Initializable {
         PesquisarProdutoDTO selecionado = tblProdutos.getSelectionModel().getSelectedItem();
         if (selecionado == null) return;
 
-        if (selecionado.semCodigoResolvivel() && !selecionado.isVendidoPorPeso()) {
+        if (selecionado.semCodigoResolvivel() && !selecionado.vendidoPorPeso()) {
             Alert alerta = new Alert(Alert.AlertType.WARNING,
                     "Este produto não tem GTIN nem código de balança cadastrado — "
                             + "não é possível adicioná-lo à venda por aqui.");
