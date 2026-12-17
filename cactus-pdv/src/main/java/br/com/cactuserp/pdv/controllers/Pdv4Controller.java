@@ -11,6 +11,7 @@ import br.com.cactuserp.pdv.service.BalancaService;
 import br.com.cactuserp.pdv.service.LoginService;
 import br.com.cactuserp.pdv.service.ProdutoImagemService;
 import br.com.cactuserp.pdv.service.ProdutoService;
+import br.com.cactuserp.pdv.service.FaixaPrecoService;
 import br.com.cactuserp.pdv.service.VendaService;
 import br.com.cactuserp.pdv.service.VendaService.ResultadoAdicaoItem;
 import br.com.cactuserp.pdv.service.dto.ProdutoVenda;
@@ -68,6 +69,7 @@ public class Pdv4Controller implements Initializable {
     private final ProdutoImagemService produtoImagemService;
     private final SessaoPdv sessaoPdv;
     private final VendaService vendaService;
+    private final FaixaPrecoService faixaPrecoService;
     private final LoginService loginService;
     private final IntegracaoContaPdvService integracaoContaService;
     private final BalancaService balancaService;
@@ -155,7 +157,8 @@ public class Pdv4Controller implements Initializable {
                           LoginService loginService,
                           IntegracaoContaPdvService integracaoContaService,
                           BalancaService balancaService,
-                          TefOperacoesController tefOperacoes) {
+                          TefOperacoesController tefOperacoes,
+                          FaixaPrecoService faixaPrecoService) {
         this.stageManager = stageManager;
         this.produtoService = produtoService;
         this.produtoImagemService = produtoImagemService;
@@ -165,6 +168,7 @@ public class Pdv4Controller implements Initializable {
         this.integracaoContaService = integracaoContaService;
         this.balancaService = balancaService;
         this.tefOperacoes = tefOperacoes;
+        this.faixaPrecoService = faixaPrecoService;
     }
 
     // ====================================================================
@@ -381,7 +385,14 @@ public class Pdv4Controller implements Initializable {
                     && d.getValorUnitario() != null
                     && d.getValorUnitario().compareTo(d.getProduto().getValorVenda()) < 0) {
                 pv.setPrecoVarejoOriginal(d.getProduto().getValorVenda());
-                pv.setRotuloFaixa("ATACADO");
+                // Rótulo real da faixa que cobre a quantidade (não um "ATACADO" fixo).
+                String rotulo = null;
+                try {
+                    rotulo = faixaPrecoService.calcular(d.getProduto(), d.getQuantidade()).getRotulo();
+                } catch (RuntimeException e) {
+                    LOGGER.debug("Sem faixa ao recarregar item {}: {}", d.getItem(), e.getMessage());
+                }
+                pv.setRotuloFaixa(rotulo != null && !rotulo.isBlank() ? rotulo : "ATACADO");
             }
 
             itensVenda.add(pv);
