@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -25,6 +27,8 @@ import java.util.List;
  */
 @Entity
 @Table(name = "CONTA_ABERTA")
+@Getter
+@Setter
 public class ContaAberta {
 
     @Id
@@ -151,93 +155,50 @@ public class ContaAberta {
     }
 
     // ====== Getters / Setters ======
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
 
-    public TipoContaAberta getTipo() { return tipo; }
-    public void setTipo(TipoContaAberta tipo) { this.tipo = tipo; }
-
-    public StatusContaAberta getStatus() { return status; }
-    public void setStatus(StatusContaAberta status) { this.status = status; }
-
-    public Mesa getMesa() { return mesa; }
-    public void setMesa(Mesa mesa) { this.mesa = mesa; }
-
-    public String getCodigoComanda() { return codigoComanda; }
     public void setCodigoComanda(String v) { this.codigoComanda = v; }
 
-    public String getNumeroPedido() { return numeroPedido; }
     public void setNumeroPedido(String v) { this.numeroPedido = v; }
 
-    public Cliente getCliente() { return cliente; }
-    public void setCliente(Cliente cliente) { this.cliente = cliente; }
-
-    public String getNomeClienteAvulso() { return nomeClienteAvulso; }
     public void setNomeClienteAvulso(String v) { this.nomeClienteAvulso = v; }
 
-    public PdvOperador getOperadorAbertura() { return operadorAbertura; }
     public void setOperadorAbertura(PdvOperador v) { this.operadorAbertura = v; }
 
-    public PdvOperador getOperadorFechamento() { return operadorFechamento; }
     public void setOperadorFechamento(PdvOperador v) { this.operadorFechamento = v; }
 
-    public LocalDate getDataAbertura() { return dataAbertura; }
     public void setDataAbertura(LocalDate v) { this.dataAbertura = v; }
 
-    public String getHoraAbertura() { return horaAbertura; }
     public void setHoraAbertura(String v) { this.horaAbertura = v; }
 
-    public LocalDate getDataFechamento() { return dataFechamento; }
     public void setDataFechamento(LocalDate v) { this.dataFechamento = v; }
 
-    public String getHoraFechamento() { return horaFechamento; }
     public void setHoraFechamento(String v) { this.horaFechamento = v; }
 
-    public BigDecimal getValorTotal() { return valorTotal; }
     public void setValorTotal(BigDecimal v) { this.valorTotal = v; }
 
-    public BigDecimal getValorDesconto() { return valorDesconto; }
     public void setValorDesconto(BigDecimal v) { this.valorDesconto = v; }
 
-    public BigDecimal getValorAcrescimo() { return valorAcrescimo; }
     public void setValorAcrescimo(BigDecimal v) { this.valorAcrescimo = v; }
 
-    public BigDecimal getValorTaxaEntrega() { return valorTaxaEntrega; }
     public void setValorTaxaEntrega(BigDecimal v) { this.valorTaxaEntrega = v; }
 
-    public Long getIdPdvVendaCabecalho() { return idPdvVendaCabecalho; }
     public void setIdPdvVendaCabecalho(Long v) { this.idPdvVendaCabecalho = v; }
 
-    public String getEnderecoEntrega() { return enderecoEntrega; }
     public void setEnderecoEntrega(String v) { this.enderecoEntrega = v; }
 
-    public String getNumeroEntrega() { return numeroEntrega; }
     public void setNumeroEntrega(String v) { this.numeroEntrega = v; }
 
-    public String getComplementoEntrega() { return complementoEntrega; }
     public void setComplementoEntrega(String v) { this.complementoEntrega = v; }
 
-    public String getBairroEntrega() { return bairroEntrega; }
     public void setBairroEntrega(String v) { this.bairroEntrega = v; }
 
-    public String getCidadeEntrega() { return cidadeEntrega; }
     public void setCidadeEntrega(String v) { this.cidadeEntrega = v; }
 
-    public String getUfEntrega() { return ufEntrega; }
     public void setUfEntrega(String v) { this.ufEntrega = v; }
 
-    public String getCepEntrega() { return cepEntrega; }
     public void setCepEntrega(String v) { this.cepEntrega = v; }
 
-    public String getTelefoneContato() { return telefoneContato; }
     public void setTelefoneContato(String v) { this.telefoneContato = v; }
 
-    public String getObservacaoEntrega() { return observacaoEntrega; }
     public void setObservacaoEntrega(String v) { this.observacaoEntrega = v; }
-
-    public String getObservacao() { return observacao; }
-    public void setObservacao(String observacao) { this.observacao = observacao; }
-
-    public List<ContaAbertaItem> getItens() { return itens; }
-    public void setItens(List<ContaAbertaItem> itens) { this.itens = itens; }
 }

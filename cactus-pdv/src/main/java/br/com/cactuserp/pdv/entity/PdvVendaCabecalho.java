@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -22,6 +24,8 @@ import java.util.List;
  */
 @Entity
 @Table(name = "PDV_VENDA_CABECALHO")
+@Getter
+@Setter
 public class PdvVendaCabecalho {
 
     // ====== Identificação ====================================================
@@ -216,7 +220,6 @@ public class PdvVendaCabecalho {
     @Column(name = "ID_GARCOM")
     private Integer idGarcom;
 
-
     // ====== Cancelamento de venda já FECHADA (CancelamentoVendaService) ========
     // Nulos para cupom aberto que foi abortado (cancelarCupom) — ali não há
     // documento fiscal nem autorização a registrar.
@@ -256,168 +259,46 @@ public class PdvVendaCabecalho {
     }
 
     // ====== Getters / Setters ===============================================
-    public LocalDate getDataCancelamento() { return dataCancelamento; }
-    public void setDataCancelamento(LocalDate dataCancelamento) { this.dataCancelamento = dataCancelamento; }
 
-    public String getHoraCancelamento() { return horaCancelamento; }
-    public void setHoraCancelamento(String horaCancelamento) { this.horaCancelamento = horaCancelamento; }
-
-    public PdvOperador getOperadorCancelamento() { return operadorCancelamento; }
-    public void setOperadorCancelamento(PdvOperador operadorCancelamento) { this.operadorCancelamento = operadorCancelamento; }
-
-    public PdvOperador getGerenteCancelamento() { return gerenteCancelamento; }
-    public void setGerenteCancelamento(PdvOperador gerenteCancelamento) { this.gerenteCancelamento = gerenteCancelamento; }
-
-    public String getJustificativaCancelamento() { return justificativaCancelamento; }
-    public void setJustificativaCancelamento(String justificativaCancelamento) { this.justificativaCancelamento = justificativaCancelamento; }
-
-    public String getProtocoloCancelamento() { return protocoloCancelamento; }
-    public void setProtocoloCancelamento(String protocoloCancelamento) { this.protocoloCancelamento = protocoloCancelamento; }
-
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-
-    public Cliente getCliente() { return cliente; }
-    public void setCliente(Cliente cliente) { this.cliente = cliente; }
-
-    public Colaborador getColaborador() { return colaborador; }
-    public void setColaborador(Colaborador colaborador) { this.colaborador = colaborador; }
-
-    public PdvMovimento getPdvMovimento() { return pdvMovimento; }
-    public void setPdvMovimento(PdvMovimento pdvMovimento) { this.pdvMovimento = pdvMovimento; }
-
-    public List<PdvVendaDetalhe> getDetalhes() { return detalhes; }
-    public void setDetalhes(List<PdvVendaDetalhe> detalhes) { this.detalhes = detalhes; }
-
-    public Integer getCfop() { return cfop; }
-    public void setCfop(Integer cfop) { this.cfop = cfop; }
-
-    public Integer getCoo() { return coo; }
-    public void setCoo(Integer coo) { this.coo = coo; }
-
-    public Integer getCcf() { return ccf; }
-    public void setCcf(Integer ccf) { this.ccf = ccf; }
-
-    public LocalDate getDataVenda() { return dataVenda; }
-    public void setDataVenda(LocalDate dataVenda) { this.dataVenda = dataVenda; }
-
-    public String getHoraVenda() { return horaVenda; }
-    public void setHoraVenda(String horaVenda) { this.horaVenda = horaVenda; }
-
-    public BigDecimal getValorVenda() { return valorVenda; }
     public void setValorVenda(BigDecimal v) { this.valorVenda = v; }
 
-    public BigDecimal getTaxaDesconto() { return taxaDesconto; }
     public void setTaxaDesconto(BigDecimal v) { this.taxaDesconto = v; }
 
-    public BigDecimal getValorDesconto() { return valorDesconto; }
     public void setValorDesconto(BigDecimal v) { this.valorDesconto = v; }
 
-    public BigDecimal getTaxaAcrescimo() { return taxaAcrescimo; }
     public void setTaxaAcrescimo(BigDecimal v) { this.taxaAcrescimo = v; }
 
-    public BigDecimal getValorAcrescimo() { return valorAcrescimo; }
     public void setValorAcrescimo(BigDecimal v) { this.valorAcrescimo = v; }
 
-    public BigDecimal getValorFinal() { return valorFinal; }
     public void setValorFinal(BigDecimal v) { this.valorFinal = v; }
 
-    public BigDecimal getValorRecebido() { return valorRecebido; }
     public void setValorRecebido(BigDecimal v) { this.valorRecebido = v; }
 
-    public BigDecimal getValorTroco() { return valorTroco; }
     public void setValorTroco(BigDecimal v) { this.valorTroco = v; }
 
-    public BigDecimal getValorCancelado() { return valorCancelado; }
     public void setValorCancelado(BigDecimal v) { this.valorCancelado = v; }
 
-    public BigDecimal getValorTotalProdutos() { return valorTotalProdutos; }
     public void setValorTotalProdutos(BigDecimal v) { this.valorTotalProdutos = v; }
 
-    public BigDecimal getValorTotalDocumento() { return valorTotalDocumento; }
     public void setValorTotalDocumento(BigDecimal v) { this.valorTotalDocumento = v; }
 
-    public BigDecimal getValorBaseIcms() { return valorBaseIcms; }
     public void setValorBaseIcms(BigDecimal v) { this.valorBaseIcms = v; }
 
-    public BigDecimal getValorIcms() { return valorIcms; }
     public void setValorIcms(BigDecimal v) { this.valorIcms = v; }
 
-    public BigDecimal getValorIcmsOutras() { return valorIcmsOutras; }
     public void setValorIcmsOutras(BigDecimal v) { this.valorIcmsOutras = v; }
 
-    public BigDecimal getValorIssqn() { return valorIssqn; }
     public void setValorIssqn(BigDecimal v) { this.valorIssqn = v; }
 
-    public BigDecimal getValorPis() { return valorPis; }
     public void setValorPis(BigDecimal v) { this.valorPis = v; }
 
-    public BigDecimal getValorCofins() { return valorCofins; }
     public void setValorCofins(BigDecimal v) { this.valorCofins = v; }
 
-    public BigDecimal getValorAcrescimoItens() { return valorAcrescimoItens; }
     public void setValorAcrescimoItens(BigDecimal v) { this.valorAcrescimoItens = v; }
 
-    public BigDecimal getValorDescontoItens() { return valorDescontoItens; }
     public void setValorDescontoItens(BigDecimal v) { this.valorDescontoItens = v; }
 
-    public StatusVenda getStatusVenda() { return statusVenda; }
-    public void setStatusVenda(StatusVenda statusVenda) { this.statusVenda = statusVenda; }
-
-    public SimNao getCupomCancelado() { return cupomCancelado; }
-    public void setCupomCancelado(SimNao cupomCancelado) { this.cupomCancelado = cupomCancelado; }
-
-    public String getNomeCliente() { return nomeCliente; }
-    public void setNomeCliente(String nomeCliente) { this.nomeCliente = nomeCliente; }
-
-    public String getCpfCnpjCliente() { return cpfCnpjCliente; }
-    public void setCpfCnpjCliente(String cpfCnpjCliente) { this.cpfCnpjCliente = cpfCnpjCliente; }
-
-    public String getHashRegistro() { return hashRegistro; }
-    public void setHashRegistro(String hashRegistro) { this.hashRegistro = hashRegistro; }
-
-    public String getTipoOperacao() { return tipoOperacao; }
-    public void setTipoOperacao(String tipoOperacao) { this.tipoOperacao = tipoOperacao; }
-
-    public String getStatusFiscal() { return statusFiscal; }
-    public void setStatusFiscal(String statusFiscal) { this.statusFiscal = statusFiscal; }
-
-    public String getChaveAcessoFiscal() { return chaveAcessoFiscal; }
-    public void setChaveAcessoFiscal(String chaveAcessoFiscal) { this.chaveAcessoFiscal = chaveAcessoFiscal; }
-
-    public String getProtocoloAutorizacao() { return protocoloAutorizacao; }
-    public void setProtocoloAutorizacao(String protocoloAutorizacao) { this.protocoloAutorizacao = protocoloAutorizacao; }
-
-    public String getMensagemFiscal() { return mensagemFiscal; }
-    public void setMensagemFiscal(String mensagemFiscal) { this.mensagemFiscal = mensagemFiscal; }
-
-    public Integer getNfceSerie() { return nfceSerie; }
-    public void setNfceSerie(Integer nfceSerie) { this.nfceSerie = nfceSerie; }
-
-    public Long getNfceNumero() { return nfceNumero; }
-    public void setNfceNumero(Long nfceNumero) { this.nfceNumero = nfceNumero; }
-
-    public String getNfceTipoEmissao() { return nfceTipoEmissao; }
-    public void setNfceTipoEmissao(String nfceTipoEmissao) { this.nfceTipoEmissao = nfceTipoEmissao; }
-
-    public LocalDateTime getNfceDataHoraEmissao() { return nfceDataHoraEmissao; }
-    public void setNfceDataHoraEmissao(LocalDateTime nfceDataHoraEmissao) { this.nfceDataHoraEmissao = nfceDataHoraEmissao; }
-
-    public String getCodigoStatusSefaz() { return codigoStatusSefaz; }
-    public void setCodigoStatusSefaz(String codigoStatusSefaz) { this.codigoStatusSefaz = codigoStatusSefaz; }
-
-    public Integer getIdGeradoDispositivo() { return idGeradoDispositivo; }
-    public void setIdGeradoDispositivo(Integer idGeradoDispositivo) { this.idGeradoDispositivo = idGeradoDispositivo; }
-
-    public String getIdDispositivo() { return idDispositivo; }
-    public void setIdDispositivo(String idDispositivo) { this.idDispositivo = idDispositivo; }
-
-    public OrigemVenda getOrigemVenda() { return origemVenda; }
     public void setOrigemVenda(OrigemVenda v) { this.origemVenda = v; }
 
-    public ContaAberta getContaAberta() { return contaAberta; }
     public void setContaAberta(ContaAberta c) { this.contaAberta = c; }
-
-    public Integer getIdGarcom() { return idGarcom; }
-    public void setIdGarcom(Integer idGarcom) { this.idGarcom = idGarcom; }
 }

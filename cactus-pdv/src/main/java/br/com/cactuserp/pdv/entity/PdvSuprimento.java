@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -17,6 +19,8 @@ import java.time.LocalDate;
  */
 @Entity
 @Table(name = "PDV_SUPRIMENTO")
+@Getter
+@Setter
 public class PdvSuprimento {
 
     @Id
@@ -56,33 +60,21 @@ public class PdvSuprimento {
 
     public PdvSuprimento() {}
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-
-    public PdvMovimento getPdvMovimento() { return pdvMovimento; }
     public void setPdvMovimento(PdvMovimento m) { this.pdvMovimento = m; }
 
-    public PdvOperador getOperador() { return operador; }
     public void setOperador(PdvOperador op) { this.operador = op; }
 
-    public PdvOperador getGerenteAutorizador() { return gerenteAutorizador; }
     public void setGerenteAutorizador(PdvOperador g) { this.gerenteAutorizador = g; }
 
-    public LocalDate getDataSuprimento() { return dataSuprimento; }
     public void setDataSuprimento(LocalDate d) { this.dataSuprimento = d; }
 
-    public String getHoraSuprimento() { return horaSuprimento; }
     public void setHoraSuprimento(String h) { this.horaSuprimento = h; }
 
-    public BigDecimal getValor() { return valor; }
     public void setValor(BigDecimal v) { this.valor = v; }
 
-    public String getObservacao() { return observacao; }
     public void setObservacao(String o) { this.observacao = o; }
 
-    public Integer getIdGeradoDispositivo() { return idGeradoDispositivo; }
     public void setIdGeradoDispositivo(Integer i) { this.idGeradoDispositivo = i; }
 
-    public String getIdDispositivo() { return idDispositivo; }
     public void setIdDispositivo(String d) { this.idDispositivo = d; }
 }

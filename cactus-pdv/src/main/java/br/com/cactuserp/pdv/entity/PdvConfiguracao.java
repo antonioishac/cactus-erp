@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -24,6 +26,8 @@ import java.math.BigDecimal;
  */
 @Entity
 @Table(name = "PDV_CONFIGURACAO")
+@Getter
+@Setter
 public class PdvConfiguracao {
 
     @Id
@@ -133,71 +137,40 @@ public class PdvConfiguracao {
     //  Getters / setters
     // ===================================================================
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-
-    public PdvCaixa getCaixa() { return caixa; }
-    public void setCaixa(PdvCaixa caixa) { this.caixa = caixa; }
-
-    public BigDecimal getLimiteDescontoItemPercentual() { return limiteDescontoItemPercentual; }
     public void setLimiteDescontoItemPercentual(BigDecimal v) { this.limiteDescontoItemPercentual = v; }
 
-    public BigDecimal getLimiteDescontoVendaPercentual() { return limiteDescontoVendaPercentual; }
     public void setLimiteDescontoVendaPercentual(BigDecimal v) { this.limiteDescontoVendaPercentual = v; }
 
-    public BigDecimal getLimiteDescontoVendaValor() { return limiteDescontoVendaValor; }
     public void setLimiteDescontoVendaValor(BigDecimal v) { this.limiteDescontoVendaValor = v; }
 
-    public BigDecimal getLimiteAcrescimoItemPercentual() { return limiteAcrescimoItemPercentual; }
     public void setLimiteAcrescimoItemPercentual(BigDecimal v) { this.limiteAcrescimoItemPercentual = v; }
 
-    public BigDecimal getLimiteAcrescimoVendaPercentual() { return limiteAcrescimoVendaPercentual; }
     public void setLimiteAcrescimoVendaPercentual(BigDecimal v) { this.limiteAcrescimoVendaPercentual = v; }
 
-    public String getPermiteDescontoAcimaLimite() { return permiteDescontoAcimaLimite; }
     public void setPermiteDescontoAcimaLimite(String v) { this.permiteDescontoAcimaLimite = v; }
 
-    public String getPlano() { return plano; }
-    public void setPlano(String plano) { this.plano = plano; }
-
-    public BigDecimal getPlanoValor() { return planoValor; }
-    public void setPlanoValor(BigDecimal planoValor) { this.planoValor = planoValor; }
-
-    public PlanoSituacao getPlanoSituacao() { return planoSituacao; }
-    public void setPlanoSituacao(PlanoSituacao planoSituacao) { this.planoSituacao = planoSituacao; }
-
-    public SimNao getNfceHabilitada() { return nfceHabilitada; }
     public void setNfceHabilitada(SimNao v) { this.nfceHabilitada = v; }
 
     public boolean emiteNfce() { return nfceHabilitada == SimNao.S; }
 
-    public String getNfceAmbiente() { return nfceAmbiente; }
     public void setNfceAmbiente(String v) { this.nfceAmbiente = v; }
 
     public boolean nfceEmProducao() { return "1".equals(nfceAmbiente); }
 
-    public Integer getNfceSerie() { return nfceSerie; }
     public void setNfceSerie(Integer v) { this.nfceSerie = v; }
 
-    public Long getNfceProximoNumero() { return nfceProximoNumero; }
     public void setNfceProximoNumero(Long v) { this.nfceProximoNumero = v; }
 
-    public String getNomeImpressoraCupom() { return nomeImpressoraCupom; }
     public void setNomeImpressoraCupom(String v) { this.nomeImpressoraCupom = v; }
 
-    public String getGavetaSinalInvertido() { return gavetaSinalInvertido; }
     public void setGavetaSinalInvertido(String v) { this.gavetaSinalInvertido = v; }
 
-    public Integer getGavetaUtilizacao() { return gavetaUtilizacao; }
     public void setGavetaUtilizacao(Integer v) { this.gavetaUtilizacao = v; }
 
-    public String getTefHiperlinkUrl() { return tefHiperlinkUrl; }
     public void setTefHiperlinkUrl(String v) { this.tefHiperlinkUrl = v; }
 
-    public String getCaminhoImagensMarketing() { return caminhoImagensMarketing; }
     public void setCaminhoImagensMarketing(String v) { this.caminhoImagensMarketing = v; }
 
-    public String getMarketingAtivo() { return marketingAtivo; }
     public void setMarketingAtivo(String v) { this.marketingAtivo = v; }
 
     /** {@code true} só se explicitamente marcado 'S' — default é desativado (ao contrário do plano). */

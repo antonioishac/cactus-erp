@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -12,6 +14,8 @@ import java.time.LocalDateTime;
  */
 @Entity
 @Table(name = "PDV_TEF_TRANSACAO")
+@Getter
+@Setter
 public class PdvTefTransacao {
 
     @Id
@@ -101,59 +105,31 @@ public class PdvTefTransacao {
         this.dataAtualizacao = LocalDateTime.now();
     }
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-    public String getReferencia() { return referencia; }
     public void setReferencia(String v) { this.referencia = v; }
-    public Long getIdPdvVendaCabecalho() { return idPdvVendaCabecalho; }
     public void setIdPdvVendaCabecalho(Long v) { this.idPdvVendaCabecalho = v; }
-    public Integer getSequencia() { return sequencia; }
     public void setSequencia(Integer v) { this.sequencia = v; }
-    public Integer getTentativa() { return tentativa; }
     public void setTentativa(Integer v) { this.tentativa = v; }
-    public Long getIdPdvCaixa() { return idPdvCaixa; }
     public void setIdPdvCaixa(Long v) { this.idPdvCaixa = v; }
-    public Long getIdPdvOperador() { return idPdvOperador; }
     public void setIdPdvOperador(Long v) { this.idPdvOperador = v; }
-    public TipoTransacaoTef getTipo() { return tipo; }
     public void setTipo(TipoTransacaoTef v) { this.tipo = v; }
-    public BigDecimal getValor() { return valor; }
     public void setValor(BigDecimal v) { this.valor = v; }
-    public Integer getParcelas() { return parcelas; }
     public void setParcelas(Integer v) { this.parcelas = v; }
-    public StatusTef getSituacao() { return situacao; }
-    public String getNsu() { return nsu; }
     public void setNsu(String v) { this.nsu = v; }
-    public String getNsuHost() { return nsuHost; }
     public void setNsuHost(String v) { this.nsuHost = v; }
-    public String getAutorizacao() { return autorizacao; }
     public void setAutorizacao(String v) { this.autorizacao = v; }
-    public String getBandeira() { return bandeira; }
     public void setBandeira(String v) { this.bandeira = v; }
-    public String getRede() { return rede; }
     public void setRede(String v) { this.rede = v; }
-    public String getCodigoRetorno() { return codigoRetorno; }
     public void setCodigoRetorno(String v) { this.codigoRetorno = v; }
-    public String getMensagem() { return mensagem; }
     public void setMensagem(String v) {
         this.mensagem = v == null ? null : (v.length() > 250 ? v.substring(0, 250) : v);
     }
-    public String getComprovanteLoja() { return comprovanteLoja; }
     public void setComprovanteLoja(String v) { this.comprovanteLoja = v; }
-    public String getComprovanteCliente() { return comprovanteCliente; }
     public void setComprovanteCliente(String v) { this.comprovanteCliente = v; }
-    public String getNsuCancelamento() { return nsuCancelamento; }
     public void setNsuCancelamento(String v) { this.nsuCancelamento = v; }
-    public String getComprovanteCancelamento() { return comprovanteCancelamento; }
     public void setComprovanteCancelamento(String v) { this.comprovanteCancelamento = v; }
-    public String getMotivoCancelamento() { return motivoCancelamento; }
     public void setMotivoCancelamento(String v) { this.motivoCancelamento = v; }
-    public Long getIdGerenteCancelamento() { return idGerenteCancelamento; }
     public void setIdGerenteCancelamento(Long v) { this.idGerenteCancelamento = v; }
-    public Integer getTentativasResolucao() { return tentativasResolucao; }
     public void setTentativasResolucao(Integer v) { this.tentativasResolucao = v; }
-    public LocalDateTime getDataCriacao() { return dataCriacao; }
     public void setDataCriacao(LocalDateTime v) { this.dataCriacao = v; }
-    public LocalDateTime getDataAtualizacao() { return dataAtualizacao; }
     public void setDataAtualizacao(LocalDateTime v) { this.dataAtualizacao = v; }
 }

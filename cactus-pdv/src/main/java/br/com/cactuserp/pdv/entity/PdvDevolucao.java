@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -26,6 +28,8 @@ import java.time.LocalDate;
  */
 @Entity
 @Table(name = "PDV_DEVOLUCAO")
+@Getter
+@Setter
 public class PdvDevolucao {
 
     @Id
@@ -72,40 +76,4 @@ public class PdvDevolucao {
     private String idDispositivo;
 
     public PdvDevolucao() {}
-
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-
-    public PdvVendaCabecalho getVendaCabecalho() { return vendaCabecalho; }
-    public void setVendaCabecalho(PdvVendaCabecalho vendaCabecalho) { this.vendaCabecalho = vendaCabecalho; }
-
-    public PdvVendaDetalhe getVendaDetalhe() { return vendaDetalhe; }
-    public void setVendaDetalhe(PdvVendaDetalhe vendaDetalhe) { this.vendaDetalhe = vendaDetalhe; }
-
-    public BigDecimal getQuantidadeDevolvida() { return quantidadeDevolvida; }
-    public void setQuantidadeDevolvida(BigDecimal quantidadeDevolvida) { this.quantidadeDevolvida = quantidadeDevolvida; }
-
-    public BigDecimal getValorDevolvido() { return valorDevolvido; }
-    public void setValorDevolvido(BigDecimal valorDevolvido) { this.valorDevolvido = valorDevolvido; }
-
-    public String getMotivo() { return motivo; }
-    public void setMotivo(String motivo) { this.motivo = motivo; }
-
-    public PdvOperador getOperador() { return operador; }
-    public void setOperador(PdvOperador operador) { this.operador = operador; }
-
-    public PdvOperador getGerenteAutorizador() { return gerenteAutorizador; }
-    public void setGerenteAutorizador(PdvOperador gerenteAutorizador) { this.gerenteAutorizador = gerenteAutorizador; }
-
-    public LocalDate getDataDevolucao() { return dataDevolucao; }
-    public void setDataDevolucao(LocalDate dataDevolucao) { this.dataDevolucao = dataDevolucao; }
-
-    public String getHoraDevolucao() { return horaDevolucao; }
-    public void setHoraDevolucao(String horaDevolucao) { this.horaDevolucao = horaDevolucao; }
-
-    public EstoqueMovimento getEstoqueMovimento() { return estoqueMovimento; }
-    public void setEstoqueMovimento(EstoqueMovimento estoqueMovimento) { this.estoqueMovimento = estoqueMovimento; }
-
-    public String getIdDispositivo() { return idDispositivo; }
-    public void setIdDispositivo(String idDispositivo) { this.idDispositivo = idDispositivo; }
 }

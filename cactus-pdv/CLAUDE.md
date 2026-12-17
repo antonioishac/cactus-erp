@@ -78,7 +78,7 @@ Esse sistema iniciou-se com as ferramentas, Java 21, Spring Boot (hoje Java 25, 
 - **jSerialComm** (leitura serial de balança, fase 7 — `BalancaSerialService`)
 - **jackson-databind** (JSON — `RetaguardaLicencaClient`, `TefHiperlinkClient`)
 - **Maven** (`javafx-maven-plugin` para empacotar/rodar a aplicação desktop)
-- Sem Lombok — entidades usam getters/setters escritos manualmente
+- Lombok nas entidades (`@Getter @Setter` na classe; acessor com regra própria fica escrito à mão). Java 23+ exige `annotationProcessorPaths` no pom
 - Suíte de testes iniciada em 2026-08-23 (`spring-boot-starter-test` no
   `pom.xml`, `src/test/java`) — ainda pequena, hoje só
   `EmissaoFiscalServiceTest` (regex de extração de `ChDFe`/`NProt`, ver
@@ -273,7 +273,7 @@ acima) — `spring-boot-starter-test` está no `pom.xml` desde 2026-08-23.
   `PdvSangria.gerenteAutorizador` ↔ `ID_GERENTE_AUTORIZADOR`).
 - **Injeção de dependência**: sempre via construtor, nunca `@Autowired` em
   campo. Services e o `StageManager` seguem esse padrão.
-- **Entidades**: getters/setters escritos manualmente (sem Lombok), construtor
+- **Entidades**: `@Getter @Setter` do Lombok (acessor com regra própria escrito à mão), construtor
   padrão vazio, `@Column(name = "...")` explícito replicando o nome da coluna
   do DDL. Javadoc na classe explicando o papel da entidade e relação com
   outras (`@link`), especialmente quando envolve regra fiscal ou de alçada.

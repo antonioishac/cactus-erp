@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -27,6 +29,8 @@ import java.time.LocalDate;
  */
 @Entity
 @Table(name = "PDV_TOTAL_TIPO_PAGAMENTO")
+@Getter
+@Setter
 public class PdvTotalTipoPagamento {
 
     @Id
@@ -101,63 +105,32 @@ public class PdvTotalTipoPagamento {
     public PdvTotalTipoPagamento() {}
 
     // ====== Getters / Setters ==========================================
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
 
-    public Long getIdPdvVendaCabecalho() { return idPdvVendaCabecalho; }
     public void setIdPdvVendaCabecalho(Long v) { this.idPdvVendaCabecalho = v; }
 
-    public TipoPagamento getPdvTipoPagamento() { return pdvTipoPagamento; }
     public void setPdvTipoPagamento(TipoPagamento v) { this.pdvTipoPagamento = v; }
 
-    public LocalDate getDataVenda() { return dataVenda; }
     public void setDataVenda(LocalDate v) { this.dataVenda = v; }
 
-    public String getHoraVenda() { return horaVenda; }
     public void setHoraVenda(String v) { this.horaVenda = v; }
 
-    public Integer getCoo() { return coo; }
-    public void setCoo(Integer coo) { this.coo = coo; }
-
-    public Integer getCcf() { return ccf; }
-    public void setCcf(Integer ccf) { this.ccf = ccf; }
-
-    public Integer getGnf() { return gnf; }
-    public void setGnf(Integer gnf) { this.gnf = gnf; }
-
-    public BigDecimal getValor() { return valor; }
     public void setValor(BigDecimal v) { this.valor = v; }
 
-    public String getNsu() { return nsu; }
-    public void setNsu(String nsu) { this.nsu = nsu; }
-
-    public String getEstorno() { return estorno; }
     public void setEstorno(String v) { this.estorno = v; }
 
-    public String getRede() { return rede; }
-    public void setRede(String rede) { this.rede = rede; }
-
-    public String getCartaoDc() { return cartaoDc; }
     public void setCartaoDc(String v) { this.cartaoDc = v; }
 
-    public Long getIdPdvTefTransacao() { return idPdvTefTransacao; }
     public void setIdPdvTefTransacao(Long v) { this.idPdvTefTransacao = v; }
 
-    public String getAutorizacao() { return autorizacao; }
     public void setAutorizacao(String v) { this.autorizacao = v; }
 
-    public String getBandeira() { return bandeira; }
     public void setBandeira(String v) { this.bandeira = v; }
 
-    public Integer getParcelas() { return parcelas; }
     public void setParcelas(Integer v) { this.parcelas = v; }
 
-    public String getHashRegistro() { return hashRegistro; }
     public void setHashRegistro(String v) { this.hashRegistro = v; }
 
-    public Integer getIdGeradoDispositivo() { return idGeradoDispositivo; }
     public void setIdGeradoDispositivo(Integer v) { this.idGeradoDispositivo = v; }
 
-    public String getIdDispositivo() { return idDispositivo; }
     public void setIdDispositivo(String v) { this.idDispositivo = v; }
 }

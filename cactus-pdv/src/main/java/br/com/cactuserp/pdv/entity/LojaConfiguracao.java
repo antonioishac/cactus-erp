@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.*;
 
 /**
@@ -25,6 +27,8 @@ import jakarta.persistence.*;
  */
 @Entity
 @Table(name = "LOJA_CONFIGURACAO")
+@Getter
+@Setter
 public class LojaConfiguracao {
 
     @Id
@@ -109,69 +113,46 @@ public class LojaConfiguracao {
     public boolean isComandaVirtual() { return "V".equals(modoComanda) || "A".equals(modoComanda); }
 
     // ====== Getters / Setters ======
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
 
-    public TipoEstabelecimento getTipoEstabelecimento() { return tipoEstabelecimento; }
     public void setTipoEstabelecimento(TipoEstabelecimento v) { this.tipoEstabelecimento = v; }
 
-    public String getCnpj() { return cnpj; }
     public void setCnpj(String v) { this.cnpj = v; }
 
-    public String getInscricaoEstadual() { return inscricaoEstadual; }
     public void setInscricaoEstadual(String v) { this.inscricaoEstadual = v; }
 
-    public String getRazaoSocial() { return razaoSocial; }
     public void setRazaoSocial(String v) { this.razaoSocial = v; }
 
-    public String getNomeFantasia() { return nomeFantasia; }
     public void setNomeFantasia(String v) { this.nomeFantasia = v; }
 
-    public String getCrt() { return crt; }
     public void setCrt(String v) { this.crt = v; }
 
-    public String getLogradouro() { return logradouro; }
     public void setLogradouro(String v) { this.logradouro = v; }
 
-    public String getNumero() { return numero; }
     public void setNumero(String v) { this.numero = v; }
 
-    public String getComplemento() { return complemento; }
     public void setComplemento(String v) { this.complemento = v; }
 
-    public String getBairro() { return bairro; }
     public void setBairro(String v) { this.bairro = v; }
 
-    public String getCep() { return cep; }
     public void setCep(String v) { this.cep = v; }
 
-    public Long getCodigoIbgeCidade() { return codigoIbgeCidade; }
     public void setCodigoIbgeCidade(Long v) { this.codigoIbgeCidade = v; }
 
-    public String getCidade() { return cidade; }
     public void setCidade(String v) { this.cidade = v; }
 
-    public Long getCodigoIbgeUf() { return codigoIbgeUf; }
     public void setCodigoIbgeUf(Long v) { this.codigoIbgeUf = v; }
 
-    public String getUf() { return uf; }
     public void setUf(String v) { this.uf = v; }
 
-    public String getTelefone() { return telefone; }
     public void setTelefone(String v) { this.telefone = v; }
 
-    public String getPermiteMesas() { return permiteMesas; }
     public void setPermiteMesas(String v) { this.permiteMesas = v; }
 
-    public String getPermiteComandas() { return permiteComandas; }
     public void setPermiteComandas(String v) { this.permiteComandas = v; }
 
-    public String getPermiteDelivery() { return permiteDelivery; }
     public void setPermiteDelivery(String v) { this.permiteDelivery = v; }
 
-    public String getModoComanda() { return modoComanda; }
     public void setModoComanda(String v) { this.modoComanda = v; }
 
-    public String getPermiteMesaAvulsa() { return permiteMesaAvulsa; }
     public void setPermiteMesaAvulsa(String v) { this.permiteMesaAvulsa = v; }
 }

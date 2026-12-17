@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -26,6 +28,8 @@ import java.time.LocalDateTime;
  */
 @Entity
 @Table(name = "PDV_VENDA_DETALHE_HISTORICO")
+@Getter
+@Setter
 public class PdvVendaDetalheHistorico {
 
     @Id
@@ -110,66 +114,38 @@ public class PdvVendaDetalheHistorico {
     public PdvVendaDetalheHistorico() {}
 
     // ====== Getters / Setters ==========================================
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
 
-    public Long getIdPdvVendaDetalhe() { return idPdvVendaDetalhe; }
     public void setIdPdvVendaDetalhe(Long v) { this.idPdvVendaDetalhe = v; }
 
-    public Integer getVersao() { return versao; }
-    public void setVersao(Integer versao) { this.versao = versao; }
-
-    public LocalDateTime getDataHora() { return dataHora; }
-    public void setDataHora(LocalDateTime dataHora) { this.dataHora = dataHora; }
-
-    public String getTipoAlteracao() { return tipoAlteracao; }
     public void setTipoAlteracao(String t) { this.tipoAlteracao = t; }
 
-    public BigDecimal getQuantidadeAnterior() { return quantidadeAnterior; }
     public void setQuantidadeAnterior(BigDecimal v) { this.quantidadeAnterior = v; }
 
-    public BigDecimal getValorUnitarioAnterior() { return valorUnitarioAnterior; }
     public void setValorUnitarioAnterior(BigDecimal v) { this.valorUnitarioAnterior = v; }
 
-    public BigDecimal getValorTotalAnterior() { return valorTotalAnterior; }
     public void setValorTotalAnterior(BigDecimal v) { this.valorTotalAnterior = v; }
 
-    public BigDecimal getValorDescontoAnterior() { return valorDescontoAnterior; }
     public void setValorDescontoAnterior(BigDecimal v) { this.valorDescontoAnterior = v; }
 
-    public BigDecimal getValorAcrescimoAnterior() { return valorAcrescimoAnterior; }
     public void setValorAcrescimoAnterior(BigDecimal v) { this.valorAcrescimoAnterior = v; }
 
-    public String getCanceladoAnterior() { return canceladoAnterior; }
     public void setCanceladoAnterior(String v) { this.canceladoAnterior = v; }
 
-    public String getHashAnterior() { return hashAnterior; }
     public void setHashAnterior(String v) { this.hashAnterior = v; }
 
-    public BigDecimal getQuantidadeNova() { return quantidadeNova; }
     public void setQuantidadeNova(BigDecimal v) { this.quantidadeNova = v; }
 
-    public BigDecimal getValorUnitarioNovo() { return valorUnitarioNovo; }
     public void setValorUnitarioNovo(BigDecimal v) { this.valorUnitarioNovo = v; }
 
-    public BigDecimal getValorTotalNovo() { return valorTotalNovo; }
     public void setValorTotalNovo(BigDecimal v) { this.valorTotalNovo = v; }
 
-    public BigDecimal getValorDescontoNovo() { return valorDescontoNovo; }
     public void setValorDescontoNovo(BigDecimal v) { this.valorDescontoNovo = v; }
 
-    public BigDecimal getValorAcrescimoNovo() { return valorAcrescimoNovo; }
     public void setValorAcrescimoNovo(BigDecimal v) { this.valorAcrescimoNovo = v; }
 
-    public String getCanceladoNovo() { return canceladoNovo; }
     public void setCanceladoNovo(String v) { this.canceladoNovo = v; }
 
-    public String getHashNovo() { return hashNovo; }
     public void setHashNovo(String v) { this.hashNovo = v; }
 
-    public String getIdDispositivo() { return idDispositivo; }
     public void setIdDispositivo(String v) { this.idDispositivo = v; }
-
-    public String getMotivo() { return motivo; }
-    public void setMotivo(String motivo) { this.motivo = motivo; }
 }

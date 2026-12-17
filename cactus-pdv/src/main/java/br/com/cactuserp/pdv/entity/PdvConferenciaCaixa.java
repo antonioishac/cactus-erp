@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -17,6 +19,8 @@ import java.util.List;
  */
 @Entity
 @Table(name = "PDV_CONFERENCIA_CAIXA")
+@Getter
+@Setter
 public class PdvConferenciaCaixa {
 
     @Id
@@ -71,39 +75,26 @@ public class PdvConferenciaCaixa {
     }
 
     // ====== Getters / Setters ======
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
 
-    public PdvMovimento getPdvMovimento() { return pdvMovimento; }
     public void setPdvMovimento(PdvMovimento v) { this.pdvMovimento = v; }
 
-    public PdvOperador getOperador() { return operador; }
     public void setOperador(PdvOperador v) { this.operador = v; }
 
-    public PdvOperador getGerenteAutorizador() { return gerenteAutorizador; }
     public void setGerenteAutorizador(PdvOperador v) { this.gerenteAutorizador = v; }
 
-    public LocalDate getDataConferencia() { return dataConferencia; }
     public void setDataConferencia(LocalDate v) { this.dataConferencia = v; }
 
-    public String getHoraConferencia() { return horaConferencia; }
     public void setHoraConferencia(String v) { this.horaConferencia = v; }
 
-    public BigDecimal getValorTotalEsperado() { return valorTotalEsperado; }
     public void setValorTotalEsperado(BigDecimal v) { this.valorTotalEsperado = v; }
 
-    public BigDecimal getValorTotalContado() { return valorTotalContado; }
     public void setValorTotalContado(BigDecimal v) { this.valorTotalContado = v; }
 
-    public BigDecimal getValorDivergencia() { return valorDivergencia; }
     public void setValorDivergencia(BigDecimal v) { this.valorDivergencia = v; }
 
-    public String getObservacao() { return observacao; }
     public void setObservacao(String v) { this.observacao = v; }
 
-    public String getHashRegistro() { return hashRegistro; }
     public void setHashRegistro(String v) { this.hashRegistro = v; }
 
-    public List<PdvConferenciaCaixaDetalhe> getDetalhes() { return detalhes; }
     public void setDetalhes(List<PdvConferenciaCaixaDetalhe> v) { this.detalhes = v; }
 }

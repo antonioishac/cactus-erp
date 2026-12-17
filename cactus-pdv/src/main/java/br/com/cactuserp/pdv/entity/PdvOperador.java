@@ -1,9 +1,13 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.*;
 
 @Entity
 @Table(name = "PDV_OPERADOR")
+@Getter
+@Setter
 public class PdvOperador {
 
     @Id
@@ -23,12 +27,5 @@ public class PdvOperador {
 
     public PdvOperador() {}
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-    public Colaborador getColaborador() { return colaborador; }
     public void setColaborador(Colaborador c) { this.colaborador = c; }
-    public String getLogin() { return login; }
-    public void setLogin(String login) { this.login = login; }
-    public String getSenha() { return senha; }
-    public void setSenha(String senha) { this.senha = senha; }
 }

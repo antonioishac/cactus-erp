@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -39,6 +41,8 @@ import java.util.Set;
  */
 @Entity
 @Table(name = "PRODUTO_UNIDADE")
+@Getter
+@Setter
 public class ProdutoUnidade {
 
     /** Siglas de unidade de massa — as únicas que fazem sentido pesar numa balança de checkout. */
@@ -59,18 +63,6 @@ public class ProdutoUnidade {
     private SimNao podeFracionar;
 
     public ProdutoUnidade() {}
-
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-
-    public String getSigla() { return sigla; }
-    public void setSigla(String sigla) { this.sigla = sigla; }
-
-    public String getDescricao() { return descricao; }
-    public void setDescricao(String descricao) { this.descricao = descricao; }
-
-    public SimNao getPodeFracionar() { return podeFracionar; }
-    public void setPodeFracionar(SimNao podeFracionar) { this.podeFracionar = podeFracionar; }
 
     /** {@code true} se a unidade admite quantidade fracionária (peso/volume) — ver ressalva na classe. */
     public boolean podeSerFracionado() {

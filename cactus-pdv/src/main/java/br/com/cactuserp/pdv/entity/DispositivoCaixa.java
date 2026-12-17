@@ -1,10 +1,14 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "DISPOSITIVO_CAIXA")
+@Getter
+@Setter
 public class DispositivoCaixa {
 
     @Id
@@ -36,21 +40,11 @@ public class DispositivoCaixa {
 
     public DispositivoCaixa() {}
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-    public PdvCaixa getCaixa() { return caixa; }
-    public void setCaixa(PdvCaixa caixa) { this.caixa = caixa; }
-    public String getHostname() { return hostname; }
     public void setHostname(String h) { this.hostname = h; }
-    public String getMacAddress() { return macAddress; }
     public void setMacAddress(String m) { this.macAddress = m; }
-    public String getSoNome() { return soNome; }
     public void setSoNome(String s) { this.soNome = s; }
-    public LocalDateTime getDataVinculo() { return dataVinculo; }
     public void setDataVinculo(LocalDateTime d) { this.dataVinculo = d; }
-    public LocalDateTime getUltimoLogin() { return ultimoLogin; }
     public void setUltimoLogin(LocalDateTime u) { this.ultimoLogin = u; }
-    public String getAtivo() { return ativo; }
     public void setAtivo(String a) { this.ativo = a; }
 
     public boolean isAtivo() { return "S".equals(ativo); }

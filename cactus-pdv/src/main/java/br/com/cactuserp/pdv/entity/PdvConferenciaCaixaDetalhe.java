@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -9,6 +11,8 @@ import java.math.BigDecimal;
  */
 @Entity
 @Table(name = "PDV_CONFERENCIA_CAIXA_DETALHE")
+@Getter
+@Setter
 public class PdvConferenciaCaixaDetalhe {
 
     @Id
@@ -35,21 +39,13 @@ public class PdvConferenciaCaixaDetalhe {
 
     public PdvConferenciaCaixaDetalhe() {}
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-
-    public PdvConferenciaCaixa getConferenciaCaixa() { return conferenciaCaixa; }
     public void setConferenciaCaixa(PdvConferenciaCaixa v) { this.conferenciaCaixa = v; }
 
-    public TipoPagamento getTipoPagamento() { return tipoPagamento; }
     public void setTipoPagamento(TipoPagamento v) { this.tipoPagamento = v; }
 
-    public BigDecimal getValorEsperado() { return valorEsperado; }
     public void setValorEsperado(BigDecimal v) { this.valorEsperado = v; }
 
-    public BigDecimal getValorContado() { return valorContado; }
     public void setValorContado(BigDecimal v) { this.valorContado = v; }
 
-    public BigDecimal getValorDivergencia() { return valorDivergencia; }
     public void setValorDivergencia(BigDecimal v) { this.valorDivergencia = v; }
 }

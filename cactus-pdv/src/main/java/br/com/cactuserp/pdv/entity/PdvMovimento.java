@@ -1,11 +1,15 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Entity
 @Table(name = "PDV_MOVIMENTO")
+@Getter
+@Setter
 public class PdvMovimento {
 
     @Id
@@ -92,74 +96,25 @@ public class PdvMovimento {
 
     public PdvMovimento() {}
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-    public PdvOperador getOperador() { return operador; }
     public void setOperador(PdvOperador o) { this.operador = o; }
-    public PdvCaixa getCaixa() { return caixa; }
     public void setCaixa(PdvCaixa c) { this.caixa = c; }
-    public PdvOperador getGerenteSupervisor() { return gerenteSupervisor; }
     public void setGerenteSupervisor(PdvOperador g) { this.gerenteSupervisor = g; }
-    public LocalDate getDataAbertura() { return dataAbertura; }
     public void setDataAbertura(LocalDate d) { this.dataAbertura = d; }
-    public String getHoraAbertura() { return horaAbertura; }
     public void setHoraAbertura(String h) { this.horaAbertura = h; }
-    public BigDecimal getValorFundoInicial() {
-        return valorFundoInicial;
-    }
 
-    public void setValorFundoInicial(BigDecimal valorFundoInicial) {
-        this.valorFundoInicial = valorFundoInicial;
-    }
-    public LocalDate getDataFechamento() { return dataFechamento; }
     public void setDataFechamento(LocalDate d) { this.dataFechamento = d; }
-    public String getHoraFechamento() { return horaFechamento; }
     public void setHoraFechamento(String h) { this.horaFechamento = h; }
-    public BigDecimal getTotalSuprimento() { return totalSuprimento; }
     public void setTotalSuprimento(BigDecimal v) { this.totalSuprimento = v; }
-    public BigDecimal getTotalSangria() { return totalSangria; }
     public void setTotalSangria(BigDecimal v) { this.totalSangria = v; }
-    public BigDecimal getTotalNaoFiscal() { return totalNaoFiscal; }
     public void setTotalNaoFiscal(BigDecimal v) { this.totalNaoFiscal = v; }
-    public BigDecimal getTotalVenda() { return totalVenda; }
     public void setTotalVenda(BigDecimal v) { this.totalVenda = v; }
-    public BigDecimal getTotalDesconto() { return totalDesconto; }
     public void setTotalDesconto(BigDecimal v) { this.totalDesconto = v; }
-    public BigDecimal getTotalAcrescimo() { return totalAcrescimo; }
     public void setTotalAcrescimo(BigDecimal v) { this.totalAcrescimo = v; }
-    public BigDecimal getTotalFinal() { return totalFinal; }
     public void setTotalFinal(BigDecimal v) { this.totalFinal = v; }
-    public BigDecimal getTotalRecebido() { return totalRecebido; }
     public void setTotalRecebido(BigDecimal v) { this.totalRecebido = v; }
-    public BigDecimal getTotalTroco() { return totalTroco; }
     public void setTotalTroco(BigDecimal v) { this.totalTroco = v; }
-    public BigDecimal getTotalCancelado() { return totalCancelado; }
     public void setTotalCancelado(BigDecimal v) { this.totalCancelado = v; }
-    public StatusMovimento getStatusMovimento() { return statusMovimento; }
     public void setStatusMovimento(StatusMovimento s) { this.statusMovimento = s; }
-    public Integer getIdGeradoDispositivo() { return idGeradoDispositivo; }
     public void setIdGeradoDispositivo(Integer i) { this.idGeradoDispositivo = i; }
-    public String getIdDispositivo() { return idDispositivo; }
     public void setIdDispositivo(String s) { this.idDispositivo = s; }
-
-    public BigDecimal getValorFisicoConferido() {
-        return valorFisicoConferido;
-    }
-    public void setValorFisicoConferido(BigDecimal valorFisicoConferido) {
-        this.valorFisicoConferido = valorFisicoConferido;
-    }
-
-    public BigDecimal getValorDivergencia() {
-        return valorDivergencia;
-    }
-    public void setValorDivergencia(BigDecimal valorDivergencia) {
-        this.valorDivergencia = valorDivergencia;
-    }
-
-    public PdvOperador getGerenteFechamento() {
-        return gerenteFechamento;
-    }
-    public void setGerenteFechamento(PdvOperador gerenteFechamento) {
-        this.gerenteFechamento = gerenteFechamento;
-    }
 }

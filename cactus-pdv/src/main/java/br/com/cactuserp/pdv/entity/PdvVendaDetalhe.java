@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -16,6 +18,8 @@ import java.math.BigDecimal;
  */
 @Entity
 @Table(name = "PDV_VENDA_DETALHE")
+@Getter
+@Setter
 public class PdvVendaDetalhe {
 
     // ====== Identificação ====================================================
@@ -179,129 +183,62 @@ public class PdvVendaDetalhe {
     }
 
     // ====== Getters / Setters ===============================================
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
 
-    public Produto getProduto() { return produto; }
-    public void setProduto(Produto produto) { this.produto = produto; }
-
-    public PdvVendaCabecalho getPdvVendaCabecalho() { return pdvVendaCabecalho; }
     public void setPdvVendaCabecalho(PdvVendaCabecalho c) { this.pdvVendaCabecalho = c; }
 
-    public Integer getCfop() { return cfop; }
-    public void setCfop(Integer cfop) { this.cfop = cfop; }
-
-    public String getGtin() { return gtin; }
-    public void setGtin(String gtin) { this.gtin = gtin; }
-
-    public Integer getCcf() { return ccf; }
-    public void setCcf(Integer ccf) { this.ccf = ccf; }
-
-    public Integer getCoo() { return coo; }
-    public void setCoo(Integer coo) { this.coo = coo; }
-
-    public Integer getItem() { return item; }
-    public void setItem(Integer item) { this.item = item; }
-
-    public Integer getVersao() { return versao; }
-    public void setVersao(Integer versao) { this.versao = versao; }
-
-    public BigDecimal getQuantidade() { return quantidade; }
-    public void setQuantidade(BigDecimal quantidade) { this.quantidade = quantidade; }
-
-    public BigDecimal getValorUnitario() { return valorUnitario; }
     public void setValorUnitario(BigDecimal v) { this.valorUnitario = v; }
 
-    public BigDecimal getValorTotal() { return valorTotal; }
     public void setValorTotal(BigDecimal v) { this.valorTotal = v; }
 
-    public BigDecimal getValorTotalItem() { return valorTotalItem; }
     public void setValorTotalItem(BigDecimal v) { this.valorTotalItem = v; }
 
-    public BigDecimal getValorBaseIcms() { return valorBaseIcms; }
     public void setValorBaseIcms(BigDecimal v) { this.valorBaseIcms = v; }
 
-    public BigDecimal getTaxaIcms() { return taxaIcms; }
     public void setTaxaIcms(BigDecimal v) { this.taxaIcms = v; }
 
-    public BigDecimal getValorIcms() { return valorIcms; }
     public void setValorIcms(BigDecimal v) { this.valorIcms = v; }
 
-    public BigDecimal getTaxaDesconto() { return taxaDesconto; }
     public void setTaxaDesconto(BigDecimal v) { this.taxaDesconto = v; }
 
-    public BigDecimal getValorDesconto() { return valorDesconto; }
     public void setValorDesconto(BigDecimal v) { this.valorDesconto = v; }
 
-    public BigDecimal getTaxaAcrescimo() { return taxaAcrescimo; }
     public void setTaxaAcrescimo(BigDecimal v) { this.taxaAcrescimo = v; }
 
-    public BigDecimal getValorAcrescimo() { return valorAcrescimo; }
     public void setValorAcrescimo(BigDecimal v) { this.valorAcrescimo = v; }
 
-    public BigDecimal getValorDescontoItem() { return valorDescontoItem; }
     public void setValorDescontoItem(BigDecimal v) { this.valorDescontoItem = v; }
 
-    public BigDecimal getValorDescontoRateio() { return valorDescontoRateio; }
     public void setValorDescontoRateio(BigDecimal v) { this.valorDescontoRateio = v; }
 
-    public BigDecimal getValorAcrescimoItem() { return valorAcrescimoItem; }
     public void setValorAcrescimoItem(BigDecimal v) { this.valorAcrescimoItem = v; }
 
-    public BigDecimal getValorAcrescimoRateio() { return valorAcrescimoRateio; }
     public void setValorAcrescimoRateio(BigDecimal v) { this.valorAcrescimoRateio = v; }
 
-    public BigDecimal getTaxaIssqn() { return taxaIssqn; }
     public void setTaxaIssqn(BigDecimal v) { this.taxaIssqn = v; }
 
-    public BigDecimal getValorIssqn() { return valorIssqn; }
     public void setValorIssqn(BigDecimal v) { this.valorIssqn = v; }
 
-    public BigDecimal getTaxaPis() { return taxaPis; }
     public void setTaxaPis(BigDecimal v) { this.taxaPis = v; }
 
-    public BigDecimal getValorPis() { return valorPis; }
     public void setValorPis(BigDecimal v) { this.valorPis = v; }
 
-    public BigDecimal getTaxaCofins() { return taxaCofins; }
     public void setTaxaCofins(BigDecimal v) { this.taxaCofins = v; }
 
-    public BigDecimal getValorCofins() { return valorCofins; }
     public void setValorCofins(BigDecimal v) { this.valorCofins = v; }
 
-    public BigDecimal getValorImpostoFederal() { return valorImpostoFederal; }
     public void setValorImpostoFederal(BigDecimal v) { this.valorImpostoFederal = v; }
 
-    public BigDecimal getValorImpostoEstadual() { return valorImpostoEstadual; }
     public void setValorImpostoEstadual(BigDecimal v) { this.valorImpostoEstadual = v; }
 
-    public BigDecimal getValorImpostoMunicipal() { return valorImpostoMunicipal; }
     public void setValorImpostoMunicipal(BigDecimal v) { this.valorImpostoMunicipal = v; }
 
-    public String getTotalizadorParcial() { return totalizadorParcial; }
     public void setTotalizadorParcial(String s) { this.totalizadorParcial = s; }
 
-    public String getCst() { return cst; }
-    public void setCst(String cst) { this.cst = cst; }
-
-    public String getEcfIcmsSt() { return ecfIcmsSt; }
     public void setEcfIcmsSt(String s) { this.ecfIcmsSt = s; }
 
-    public SimNao getCancelado() { return cancelado; }
-    public void setCancelado(SimNao cancelado) { this.cancelado = cancelado; }
-
-    public SimNao getMovimentaEstoque() { return movimentaEstoque; }
     public void setMovimentaEstoque(SimNao v) { this.movimentaEstoque = v; }
 
-    public String getHashRegistro() { return hashRegistro; }
-    public void setHashRegistro(String hashRegistro) { this.hashRegistro = hashRegistro; }
-
-    public Integer getIdGeradoDispositivo() { return idGeradoDispositivo; }
     public void setIdGeradoDispositivo(Integer v) { this.idGeradoDispositivo = v; }
 
-    public String getIdDispositivo() { return idDispositivo; }
-    public void setIdDispositivo(String idDispositivo) { this.idDispositivo = idDispositivo; }
-
-    public ContaAbertaItem getContaAbertaItem() { return contaAbertaItem; }
     public void setContaAbertaItem(ContaAbertaItem item) { this.contaAbertaItem = item; }
 }

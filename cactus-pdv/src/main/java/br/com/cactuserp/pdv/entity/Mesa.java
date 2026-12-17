@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.*;
 
 /**
@@ -14,6 +16,8 @@ import jakarta.persistence.*;
  */
 @Entity
 @Table(name = "MESA")
+@Getter
+@Setter
 public class Mesa {
 
     @Id
@@ -39,18 +43,4 @@ public class Mesa {
     public boolean isAtiva() { return "A".equals(situacao); }
 
     // ====== Getters / Setters ======
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-
-    public Integer getNumero() { return numero; }
-    public void setNumero(Integer numero) { this.numero = numero; }
-
-    public String getSetor() { return setor; }
-    public void setSetor(String setor) { this.setor = setor; }
-
-    public Integer getCapacidade() { return capacidade; }
-    public void setCapacidade(Integer capacidade) { this.capacidade = capacidade; }
-
-    public String getSituacao() { return situacao; }
-    public void setSituacao(String situacao) { this.situacao = situacao; }
 }

@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
@@ -15,6 +17,8 @@ import java.time.LocalDateTime;
  */
 @Entity
 @Table(name = "LICENCA_CACHE")
+@Getter
+@Setter
 public class LicencaCache {
 
     @Id
@@ -47,22 +51,4 @@ public class LicencaCache {
     private String dispositivo;
 
     public LicencaCache() {}
-
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-
-    public PlanoSituacao getPlanoSituacao() { return planoSituacao; }
-    public void setPlanoSituacao(PlanoSituacao planoSituacao) { this.planoSituacao = planoSituacao; }
-
-    public LocalDateTime getDataHoraVerificacao() { return dataHoraVerificacao; }
-    public void setDataHoraVerificacao(LocalDateTime dataHoraVerificacao) { this.dataHoraVerificacao = dataHoraVerificacao; }
-
-    public OrigemLicencaCache getOrigem() { return origem; }
-    public void setOrigem(OrigemLicencaCache origem) { this.origem = origem; }
-
-    public PlanoSituacao getSituacaoAnterior() { return situacaoAnterior; }
-    public void setSituacaoAnterior(PlanoSituacao situacaoAnterior) { this.situacaoAnterior = situacaoAnterior; }
-
-    public String getDispositivo() { return dispositivo; }
-    public void setDispositivo(String dispositivo) { this.dispositivo = dispositivo; }
 }

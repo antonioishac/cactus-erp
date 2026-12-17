@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -16,6 +18,8 @@ import java.time.LocalDateTime;
  */
 @Entity
 @Table(name = "PDV_NFCE_XML")
+@Getter
+@Setter
 public class PdvNfceXml {
 
     @Id
@@ -58,14 +62,4 @@ public class PdvNfceXml {
         this.urlConsulta = urlConsulta;
         this.xmlProcessado = null;
     }
-
-    public Long getIdPdvVendaCabecalho() { return idPdvVendaCabecalho; }
-    public String getXmlLoteAssinado() { return xmlLoteAssinado; }
-    public String getXmlProcessado() { return xmlProcessado; }
-    public void setXmlProcessado(String xmlProcessado) { this.xmlProcessado = xmlProcessado; }
-    public String getXmlCancelamento() { return xmlCancelamento; }
-    public void setXmlCancelamento(String xmlCancelamento) { this.xmlCancelamento = xmlCancelamento; }
-    public String getQrCode() { return qrCode; }
-    public String getUrlConsulta() { return urlConsulta; }
-    public LocalDateTime getDataCriacao() { return dataCriacao; }
 }

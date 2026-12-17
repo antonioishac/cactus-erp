@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.*;
 
 /**
@@ -13,6 +15,8 @@ import jakarta.persistence.*;
  */
 @Entity
 @Table(name = "PDV_CONFIGURACAO_BALANCA")
+@Getter
+@Setter
 public class PdvConfiguracaoBalanca {
 
     @Id
@@ -63,40 +67,4 @@ public class PdvConfiguracaoBalanca {
     private String tipoConfiguracao;
 
     public PdvConfiguracaoBalanca() {}
-
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-
-    public PdvConfiguracao getConfiguracao() { return configuracao; }
-    public void setConfiguracao(PdvConfiguracao configuracao) { this.configuracao = configuracao; }
-
-    public ModeloBalanca getModelo() { return modelo; }
-    public void setModelo(ModeloBalanca modelo) { this.modelo = modelo; }
-
-    public String getIdentificador() { return identificador; }
-    public void setIdentificador(String identificador) { this.identificador = identificador; }
-
-    public Integer getHandShake() { return handShake; }
-    public void setHandShake(Integer handShake) { this.handShake = handShake; }
-
-    public Integer getParity() { return parity; }
-    public void setParity(Integer parity) { this.parity = parity; }
-
-    public Integer getStopBits() { return stopBits; }
-    public void setStopBits(Integer stopBits) { this.stopBits = stopBits; }
-
-    public Integer getDataBits() { return dataBits; }
-    public void setDataBits(Integer dataBits) { this.dataBits = dataBits; }
-
-    public Integer getBaudRate() { return baudRate; }
-    public void setBaudRate(Integer baudRate) { this.baudRate = baudRate; }
-
-    public String getPorta() { return porta; }
-    public void setPorta(String porta) { this.porta = porta; }
-
-    public Integer getTimeout() { return timeout; }
-    public void setTimeout(Integer timeout) { this.timeout = timeout; }
-
-    public String getTipoConfiguracao() { return tipoConfiguracao; }
-    public void setTipoConfiguracao(String tipoConfiguracao) { this.tipoConfiguracao = tipoConfiguracao; }
 }

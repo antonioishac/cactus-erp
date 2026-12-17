@@ -1,11 +1,15 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.*;
 
 import java.util.Objects;
 
 @Entity
 @Table(name = "PRODUTO_IMAGEM")
+@Getter
+@Setter
 public class ProdutoImagem {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -32,70 +36,6 @@ public class ProdutoImagem {
 
     @Column(name = "ORDEM_EXIBICAO")
     private Integer ordemExibicao;
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public Produto getProduto() {
-        return produto;
-    }
-
-    public void setProduto(Produto produto) {
-        this.produto = produto;
-    }
-
-    public String getCaminho() {
-        return caminho;
-    }
-
-    public void setCaminho(String caminho) {
-        this.caminho = caminho;
-    }
-
-    public String getNomeArquivo() {
-        return nomeArquivo;
-    }
-
-    public void setNomeArquivo(String nomeArquivo) {
-        this.nomeArquivo = nomeArquivo;
-    }
-
-    public String getMimeType() {
-        return mimeType;
-    }
-
-    public void setMimeType(String mimeType) {
-        this.mimeType = mimeType;
-    }
-
-    public String getPrincipal() {
-        return principal;
-    }
-
-    public void setPrincipal(String principal) {
-        this.principal = principal;
-    }
-
-    public String getSituacao() {
-        return situacao;
-    }
-
-    public void setSituacao(String situacao) {
-        this.situacao = situacao;
-    }
-
-    public Integer getOrdemExibicao() {
-        return ordemExibicao;
-    }
-
-    public void setOrdemExibicao(Integer ordemExibicao) {
-        this.ordemExibicao = ordemExibicao;
-    }
 
     @Override
     public boolean equals(Object o) {

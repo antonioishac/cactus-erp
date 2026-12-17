@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -23,6 +25,8 @@ import java.time.LocalDate;
  */
 @Entity
 @Table(name = "ESTOQUE_MOVIMENTO")
+@Getter
+@Setter
 public class EstoqueMovimento {
 
     @Id
@@ -69,40 +73,4 @@ public class EstoqueMovimento {
     private String idDispositivo;
 
     public EstoqueMovimento() {}
-
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-
-    public Produto getProduto() { return produto; }
-    public void setProduto(Produto produto) { this.produto = produto; }
-
-    public TipoMovimentoEstoque getTipoMovimento() { return tipoMovimento; }
-    public void setTipoMovimento(TipoMovimentoEstoque tipoMovimento) { this.tipoMovimento = tipoMovimento; }
-
-    public BigDecimal getQuantidade() { return quantidade; }
-    public void setQuantidade(BigDecimal quantidade) { this.quantidade = quantidade; }
-
-    public BigDecimal getQuantidadeAnterior() { return quantidadeAnterior; }
-    public void setQuantidadeAnterior(BigDecimal quantidadeAnterior) { this.quantidadeAnterior = quantidadeAnterior; }
-
-    public BigDecimal getQuantidadeNova() { return quantidadeNova; }
-    public void setQuantidadeNova(BigDecimal quantidadeNova) { this.quantidadeNova = quantidadeNova; }
-
-    public PdvVendaDetalhe getVendaDetalhe() { return vendaDetalhe; }
-    public void setVendaDetalhe(PdvVendaDetalhe vendaDetalhe) { this.vendaDetalhe = vendaDetalhe; }
-
-    public PdvOperador getOperador() { return operador; }
-    public void setOperador(PdvOperador operador) { this.operador = operador; }
-
-    public LocalDate getDataMovimento() { return dataMovimento; }
-    public void setDataMovimento(LocalDate dataMovimento) { this.dataMovimento = dataMovimento; }
-
-    public String getHoraMovimento() { return horaMovimento; }
-    public void setHoraMovimento(String horaMovimento) { this.horaMovimento = horaMovimento; }
-
-    public String getObservacao() { return observacao; }
-    public void setObservacao(String observacao) { this.observacao = observacao; }
-
-    public String getIdDispositivo() { return idDispositivo; }
-    public void setIdDispositivo(String idDispositivo) { this.idDispositivo = idDispositivo; }
 }

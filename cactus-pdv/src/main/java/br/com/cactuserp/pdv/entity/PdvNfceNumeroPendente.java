@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -23,6 +25,8 @@ import java.time.LocalDateTime;
  */
 @Entity
 @Table(name = "PDV_NFCE_NUMERO_PENDENTE")
+@Getter
+@Setter
 public class PdvNfceNumeroPendente {
 
     @Id
@@ -103,18 +107,4 @@ public class PdvNfceNumeroPendente {
     private static String truncar(String texto) {
         return texto == null || texto.length() <= 500 ? texto : texto.substring(0, 500);
     }
-
-    public Long getId() { return id; }
-    public Long getIdPdvCaixa() { return idPdvCaixa; }
-    public Long getIdPdvVendaCabecalho() { return idPdvVendaCabecalho; }
-    public String getAmbiente() { return ambiente; }
-    public Integer getSerie() { return serie; }
-    public Long getNumero() { return numero; }
-    public String getChaveAcesso() { return chaveAcesso; }
-    public SituacaoNumeroPendente getSituacao() { return situacao; }
-    public String getProtocolo() { return protocolo; }
-    public String getMensagem() { return mensagem; }
-    public Integer getTentativas() { return tentativas; }
-    public LocalDateTime getDataRegistro() { return dataRegistro; }
-    public LocalDateTime getDataResolucao() { return dataResolucao; }
 }

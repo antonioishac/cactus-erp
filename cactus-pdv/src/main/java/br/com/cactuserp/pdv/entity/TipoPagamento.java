@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -7,6 +9,8 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "PDV_TIPO_PAGAMENTO")
+@Getter
+@Setter
 public class TipoPagamento {
 
     @Id
@@ -44,84 +48,4 @@ public class TipoPagamento {
 
     @Column(name = "ICONE", length = 50)
     private String icone;
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public String getCodigo() {
-        return codigo;
-    }
-
-    public void setCodigo(String codigo) {
-        this.codigo = codigo;
-    }
-
-    public String getDescricao() {
-        return descricao;
-    }
-
-    public void setDescricao(String descricao) {
-        this.descricao = descricao;
-    }
-
-    public String getTef() {
-        return tef;
-    }
-
-    public void setTef(String tef) {
-        this.tef = tef;
-    }
-
-    public String getImprimeVinculado() {
-        return imprimeVinculado;
-    }
-
-    public void setImprimeVinculado(String imprimeVinculado) {
-        this.imprimeVinculado = imprimeVinculado;
-    }
-
-    public String getPermiteTroco() {
-        return permiteTroco;
-    }
-
-    public void setPermiteTroco(String permiteTroco) {
-        this.permiteTroco = permiteTroco;
-    }
-
-    public String getTefTipoGp() {
-        return tefTipoGp;
-    }
-
-    public void setTefTipoGp(String tefTipoGp) {
-        this.tefTipoGp = tefTipoGp;
-    }
-
-    public String getGeraParcelas() {
-        return geraParcelas;
-    }
-
-    public void setGeraParcelas(String geraParcelas) {
-        this.geraParcelas = geraParcelas;
-    }
-
-    public String getCodigoPagamentoNfce() {
-        return codigoPagamentoNfce;
-    }
-
-    public void setCodigoPagamentoNfce(String codigoPagamentoNfce) {
-        this.codigoPagamentoNfce = codigoPagamentoNfce;
-    }
-
-    public String getIcone() {
-        return icone;
-    }
-
-    public void setIcone(String icone) {
-        this.icone = icone;
-    }
 }

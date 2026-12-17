@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.entity;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -21,6 +23,8 @@ import java.time.LocalDate;
  */
 @Entity
 @Table(name = "PRODUTO_FAIXA_PRECO")
+@Getter
+@Setter
 public class ProdutoFaixaPreco {
 
     @Id
@@ -63,28 +67,4 @@ public class ProdutoFaixaPreco {
     }
 
     // ====== Getters / Setters ===========================================
-
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-
-    public Long getIdProduto() { return idProduto; }
-    public void setIdProduto(Long idProduto) { this.idProduto = idProduto; }
-
-    public BigDecimal getQuantidadeMinima() { return quantidadeMinima; }
-    public void setQuantidadeMinima(BigDecimal quantidadeMinima) { this.quantidadeMinima = quantidadeMinima; }
-
-    public BigDecimal getValorUnitario() { return valorUnitario; }
-    public void setValorUnitario(BigDecimal valorUnitario) { this.valorUnitario = valorUnitario; }
-
-    public String getRotulo() { return rotulo; }
-    public void setRotulo(String rotulo) { this.rotulo = rotulo; }
-
-    public LocalDate getDataInicio() { return dataInicio; }
-    public void setDataInicio(LocalDate dataInicio) { this.dataInicio = dataInicio; }
-
-    public LocalDate getDataFim() { return dataFim; }
-    public void setDataFim(LocalDate dataFim) { this.dataFim = dataFim; }
-
-    public String getAtivo() { return ativo; }
-    public void setAtivo(String ativo) { this.ativo = ativo; }
 }
