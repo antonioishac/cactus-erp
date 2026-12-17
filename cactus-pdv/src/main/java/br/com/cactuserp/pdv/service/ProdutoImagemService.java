@@ -67,19 +67,25 @@ public class ProdutoImagemService {
             return imagemPadrao;
         }
 
-        // 3. Resolve caminho físico
+        // 3. Imagem vinda do ERP é URL; a colocada no PDV é um arquivo na pasta base
         ProdutoImagem produtoImagem = optImagem.get();
-        Path caminhoFisico = Paths.get(pastaBase, produtoImagem.getCaminho());
-
-        // 4. Verifica existência
-        if (!Files.exists(caminhoFisico)) {
-            log.warn("Arquivo de imagem não encontrado: {}", caminhoFisico);
-            return imagemPadrao;
-        }
-
-        // 5. Carrega
+        String caminho = produtoImagem.getCaminho();
         try {
-            Image img = new Image(caminhoFisico.toUri().toString());
+            Image img;
+            if (caminho != null && (caminho.startsWith("http://") || caminho.startsWith("https://"))) {
+                img = new Image(caminho, false); // carrega aqui (quem chama é a versão assíncrona, fora da thread da UI)
+                if (img.isError()) {
+                    log.warn("Imagem do produto {} não carregou de {}", idProduto, caminho);
+                    return imagemPadrao;
+                }
+            } else {
+                Path caminhoFisico = Paths.get(pastaBase, caminho);
+                if (!Files.exists(caminhoFisico)) {
+                    log.warn("Arquivo de imagem não encontrado: {}", caminhoFisico);
+                    return imagemPadrao;
+                }
+                img = new Image(caminhoFisico.toUri().toString());
+            }
             cacheImagens.put(idProduto, img);
             return img;
         } catch (Exception e) {

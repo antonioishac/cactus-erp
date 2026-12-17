@@ -78,6 +78,26 @@ class ImportadorSaldoIT {
     }
 
     @Test
+    void imagensDoErpViramUrlEPreservamArquivoLocal() throws Exception {
+        long produto = produtoComSaldo(910002L, "1");
+        jdbc.update("INSERT INTO PRODUTO_IMAGEM (ID_PRODUTO, CAMINHO, PRINCIPAL) VALUES (?, 'fotos/local.jpg', 'N')", produto);
+
+        var reimportador = new ImportadorCadastroErp(jdbc, "2026-01-01", null, 1L, 1L);
+        String corpo = """
+                {"id":910002,"nome":"Produto saldo","produtoUnidadeSigla":"UN","valorVenda":10,"situacao":"ATIVO",
+                 "produtoGrupoNome":"Grupo Teste Saldo","produtoSubgrupoNome":"Sub Teste Saldo","faixasPreco":[],
+                 "imagens":[{"url":"https://cdn.exemplo/a.jpg","principal":true,"ordem":0,"situacao":"ATIVO"},
+                            {"url":"https://cdn.exemplo/b.jpg","principal":false,"ordem":1,"situacao":"INATIVO"}]}""";
+        reimportador.importarProduto(json.readTree(corpo));
+        reimportador.importarProduto(json.readTree(corpo)); // repetir não duplica
+
+        assertThat(jdbc.queryForList("SELECT CAMINHO FROM PRODUTO_IMAGEM WHERE ID_PRODUTO = ? ORDER BY ID", String.class, produto))
+                .containsExactly("fotos/local.jpg", "https://cdn.exemplo/a.jpg");
+        assertThat(jdbc.queryForObject("SELECT PRINCIPAL FROM PRODUTO_IMAGEM WHERE CAMINHO = 'https://cdn.exemplo/a.jpg'", String.class))
+                .isEqualTo("S");
+    }
+
+    @Test
     void produtoDesconhecidoEIgnorado() throws Exception {
         importador.importarSaldo(json.readTree("{\"produtoId\":987654321,\"quantidadeDisponivel\":5}"));
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM PRODUTO WHERE ID_ERP = 987654321", Integer.class)).isZero();

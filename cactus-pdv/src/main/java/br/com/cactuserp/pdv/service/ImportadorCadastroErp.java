@@ -123,12 +123,28 @@ public class ImportadorCadastroErp {
         // Saldo: só no produto NOVO (carga inicial, soma dos depósitos da loja no ERP). Depois disso o
         // saldo do PDV muda só pelo próprio ledger (EstoqueMovimentoService), nunca sobrescrito pelo pull.
         substituirFaixasPreco(idLocal, p.path("faixasPreco"));
+        substituirImagens(idLocal, p.path("imagens"));
+    }
+
+    /**
+     * Imagens do ERP chegam como URL e ficam em {@code PRODUTO_IMAGEM.CAMINHO} (a coluna aceita URL). Só as linhas que
+     * já são URL são trocadas pelas do ERP; imagem colocada à mão no PDV (caminho de arquivo) não é tocada.
+     */
+    private void substituirImagens(long produtoId, JsonNode imagens) {
+        jdbc.update("DELETE FROM PRODUTO_IMAGEM WHERE ID_PRODUTO = ? AND (CAMINHO LIKE 'http://%' OR CAMINHO LIKE 'https://%')", produtoId);
+        if (!imagens.isArray()) return;
+        for (JsonNode i : imagens) {
+            String url = limitar(texto(i, "url"), 500);
+            if (url == null || url.isBlank() || "INATIVO".equals(texto(i, "situacao"))) continue;
+            jdbc.update("INSERT INTO PRODUTO_IMAGEM (ID_PRODUTO, CAMINHO, HASH_ARQUIVO, PRINCIPAL, ORDEM_EXIBICAO, SITUACAO) VALUES (?,?,?,?,?,'A')",
+                    produtoId, url, limitar(texto(i, "hashArquivo"), 64), i.path("principal").asBoolean(false) ? "S" : "N",
+                    i.hasNonNull("ordem") ? i.get("ordem").asInt() : 0);
+        }
     }
 
     /**
      * Faixas de preço (atacado/promoção) vêm inteiras a cada alteração do
-     * produto: as locais são trocadas pelas do ERP. Imagens NÃO são importadas
-     * (no ERP são URL; o PDV guarda o arquivo), ficam como pendência.
+     * produto: as locais são trocadas pelas do ERP.
      */
     private void substituirFaixasPreco(long produtoId, JsonNode faixas) {
         jdbc.update("DELETE FROM PRODUTO_FAIXA_PRECO WHERE ID_PRODUTO = ?", produtoId);

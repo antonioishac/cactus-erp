@@ -115,4 +115,4 @@ Mapa das tabelas do PDV por área, para orientar o desenho do banco do ERP e da 
 - **Saldo**: o pull de produto só traz o saldo quando o cadastro muda. Novo pull `SALDO` (`/api/v1/sync/saldos`, cursor = maior `dataAtualizacao` dos saldos do produto, inclusivo): o PDV grava `saldo do ERP + efeito dos movimentos locais ainda sem aceite do ERP` direto em `PRODUTO.QUANTIDADE_ESTOQUE`, sem lançar movimento (o ledger reenviaria ao ERP e contaria duas vezes). Sem `envio.a-partir-de` não reconcilia.
 - **Resiliência**: o pull importa um registro por transação; erro em um não trava os demais, mas o cursor da entidade não avança até corrigir (repete, idempotente).
 - **Baixa na venda**: já existia (ledger local → `ESTOQUE_MOVIMENTO` → ERP, idempotente); venda não baixa por outro caminho.
-- Pendente: imagens de produto (URL no ERP, arquivo no PDV).
+- **Imagens**: o ERP manda URL; o PDV grava em `PRODUTO_IMAGEM.CAMINHO` (troca só as linhas que já são URL) e `ProdutoImagemService` carrega por URL. Sem cache em disco: sem internet mostra a imagem padrão.
