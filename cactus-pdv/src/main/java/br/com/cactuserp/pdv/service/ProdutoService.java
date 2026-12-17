@@ -27,7 +27,7 @@ public class ProdutoService {
     }
 
     public Optional<Produto> buscarPorCodigo(String codigo) {
-        return produtoRepository.findByGtin(codigo);
+        return produtoRepository.findByGtin(codigo).filter(ProdutoService::vendavel);
     }
 
     public Optional<Produto> buscarPorId(Long id) {
@@ -35,11 +35,16 @@ public class ProdutoService {
     }
 
     public Optional<Produto> buscarPorCodigoBalanca(Integer codigo) {
-        return produtoRepository.findByCodigoBalanca(codigo);
+        return produtoRepository.findByCodigoBalanca(codigo).filter(ProdutoService::vendavel);
     }
 
     public List<Produto> buscarPorDescricao(String descricao) {
-        return produtoRepository.buscarPorDescricao(descricao);
+        return produtoRepository.buscarPorDescricao(descricao).stream().filter(ProdutoService::vendavel).toList();
+    }
+
+    /** Produto inativado no ERP ({@code SITUACAO = 'I'}) continua no banco (venda antiga o referencia), mas não se vende mais. */
+    static boolean vendavel(Produto produto) {
+        return !"I".equals(produto.getSituacao());
     }
 
     public Produto salvar(Produto produto) {
@@ -73,7 +78,7 @@ public class ProdutoService {
         List<Produto> produtos = (filtroDescricao == null || filtroDescricao.isBlank())
                 ? produtoRepository.findAll()
                 : produtoRepository.buscarPorDescricao(filtroDescricao);
-        return produtos.stream().map(this::paraDto).toList();
+        return produtos.stream().filter(ProdutoService::vendavel).map(this::paraDto).toList();
     }
 
     private PesquisarProdutoDTO paraDto(Produto produto) {

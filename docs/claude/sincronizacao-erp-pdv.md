@@ -116,3 +116,4 @@ Mapa das tabelas do PDV por área, para orientar o desenho do banco do ERP e da 
 - **Resiliência**: o pull importa um registro por transação; erro em um não trava os demais, mas o cursor da entidade não avança até corrigir (repete, idempotente).
 - **Baixa na venda**: já existia (ledger local → `ESTOQUE_MOVIMENTO` → ERP, idempotente); venda não baixa por outro caminho.
 - **Imagens**: o ERP manda URL; o PDV grava em `PRODUTO_IMAGEM.CAMINHO` (troca só as linhas que já são URL) e `ProdutoImagemService` carrega por URL. Sem cache em disco: sem internet mostra a imagem padrão.
+- **Produto inativado no ERP**: o pull grava `SITUACAO = 'I'` e o PDV deixa de achar o produto por GTIN, código de balança, nome e pesquisa (`ProdutoService.vendavel`); a linha continua no banco porque venda antiga a referencia.

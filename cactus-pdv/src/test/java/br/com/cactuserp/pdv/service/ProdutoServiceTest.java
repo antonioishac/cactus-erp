@@ -170,4 +170,24 @@ class ProdutoServiceTest {
             assertThat(dto.vendidoPorPeso()).isFalse();
         });
     }
+
+    @Test
+    @DisplayName("Produto inativado no ERP não é encontrado por código, balança, nome nem pesquisa")
+    void produtoInativoNaoSeVende() {
+        Produto inativo = banana();
+        inativo.setGtin("789");
+        inativo.setCodigoBalanca(7);
+        inativo.setSituacao("I");
+        when(produtoRepository.findByGtin("789")).thenReturn(Optional.of(inativo));
+        when(produtoRepository.findByCodigoBalanca(7)).thenReturn(Optional.of(inativo));
+        when(produtoRepository.buscarPorDescricao("banana")).thenReturn(List.of(inativo));
+
+        assertThat(service.buscarPorCodigo("789")).isEmpty();
+        assertThat(service.buscarPorCodigoBalanca(7)).isEmpty();
+        assertThat(service.buscarPorDescricao("banana")).isEmpty();
+        assertThat(service.paraPesquisa("banana")).isEmpty();
+
+        inativo.setSituacao("A");
+        assertThat(service.buscarPorCodigo("789")).isPresent();
+    }
 }
