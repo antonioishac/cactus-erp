@@ -21,7 +21,7 @@ exceto a obrigação legal marcada com 🔴.
 - Servidor Linux real com domínio público (certificado automático) + agendar o backup (`deploy/agendar-backup.sh`). Já validado localmente em 2026-12-15: `docker compose config` válido e imagens construídas: `contabilidade-service` (`Dockerfile.java`), vitrine (`Dockerfile.loja`) e proxy com o ERP web (`Dockerfile.proxy`); falta subir a pilha inteira num servidor real.
 
 ### ▶ Pode ser feito agora (ordem sugerida)
-1. Primeiro run do CI no GitHub (`.github/workflows/ci.yml`, agora com job do PDV, nunca rodou lá; `mvn verify` local passou em 2026-12-15, de novo após mensalidades e NFC-e).
+1. CI no GitHub: verde no commit `40a9312` (run 58, 2026-12-17, inclui o job do PDV com Java 25); os runs anteriores foram cancelados pelo cancelamento de runs concorrentes, não por falha. Consulta sem login: `curl https://api.github.com/repos/antonioishac/cactus-erp/actions/runs`.
 2. Marca nova: conferido em claro/escuro; falta só ver o PDV rodando com as imagens novas (compila; 96 testes passam em 2026-12-15; PNGs conferidos).
 3. E6 restante: pedido online virar Venda no ERP (saga com fiscal/contábil) e comprador no CRM. Decisões que travam: NFC-e × NF-e na venda online (contador) e base legal LGPD para copiar o comprador da loja para o cadastro do ERP (hoje a loja só guarda o título; consentimento de marketing não existe).
 4. E9: mensalidade da loja pronta no backend (2026-12-15, ver `docs/claude/ecommerce-roadmap.md`); tela no ERP web feita (Loja Virtual > Mensalidades); aviso por e-mail ao lojista pronto (gerada e vencida, via fila; envia quando o SMTP estiver configurado); falta cobrança por gateway (credenciais).
