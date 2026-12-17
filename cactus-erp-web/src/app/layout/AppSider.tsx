@@ -82,7 +82,7 @@ export default function AppSider() {
     <Sider collapsible collapsed={collapsed} onCollapse={(v) => {
         setCollapsed(v)
         localStorage.setItem('cactus.menu.recolhido', v ? '1' : '0')
-      }} width={232} theme="dark">
+      }} width={260} theme="dark">
       <div
         style={{
           display: 'flex',
@@ -95,10 +95,10 @@ export default function AppSider() {
         }}
       >
         {collapsed ? (
-          <Logo variante="simbolo" fundo="escuro" altura={34} />
+          <Logo variante="simbolo" fundo="escuro" altura={40} />
         ) : (
           <Flex align="center" gap={10}>
-            <Logo fundo="escuro" altura={38} />
+            <Logo fundo="escuro" altura={46} style={{ marginLeft: -6 }} />
             <span
               style={{
                 color: CACTUS_GREEN_CLARO,

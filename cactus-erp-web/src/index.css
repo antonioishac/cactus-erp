@@ -78,3 +78,89 @@ body {
 .ant-layout-sider .ant-menu-dark .ant-menu-submenu-selected > .ant-menu-submenu-title {
   color: #6ee7b7 !important;
 }
+
+
+/* ---- Acabamento visual (2026-12-17): cartões, títulos, abas, tabelas e menu ---- */
+h1, h2, h3, h4, .ant-typography h1, .ant-typography h2, .ant-typography h3 {
+  font-family: 'Manrope Variable', 'Manrope', 'Inter Variable', sans-serif;
+  letter-spacing: -0.01em;
+}
+
+/* Cartões sem borda dura: sombra suave e cantos grandes */
+.ant-card {
+  border: 1px solid var(--ant-color-border-secondary, #e4eee8);
+  box-shadow: 0 1px 2px rgba(6, 42, 31, 0.04), 0 8px 24px rgba(6, 42, 31, 0.05);
+}
+:root[data-theme='dark'] .ant-card {
+  box-shadow: none;
+}
+
+/* Abas: sem a linha cinza ao fundo pesando, barra de destaque grossa e arredondada */
+.ant-tabs > .ant-tabs-nav::before {
+  border-bottom-color: var(--ant-color-border-secondary, #e4eee8);
+}
+.ant-tabs .ant-tabs-ink-bar {
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+}
+.ant-tabs .ant-tabs-tab {
+  font-weight: 500;
+}
+.ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  font-weight: 650;
+}
+
+/* Campos: borda suave, foco esmeralda, rótulos mais discretos */
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-input-number,
+.ant-select-selector,
+.ant-picker {
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+.ant-form-item-label > label {
+  font-weight: 550;
+  font-size: 13px;
+  color: var(--ant-color-text-secondary);
+}
+
+/* Tabelas: cabeçalho em caixa-baixa pequena, linhas mais arejadas */
+.ant-table-thead > tr > th {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ant-table-tbody > tr > td {
+  border-bottom-color: var(--ant-color-border-secondary, #e4eee8);
+}
+
+/* Menu lateral: rótulos de seção e de grupo viram legendas discretas */
+.ant-layout-sider .ant-menu-item-group-title {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 18px 20px 6px;
+}
+.ant-layout-sider .ant-menu-sub .ant-menu-item-group-title {
+  padding: 10px 24px 4px;
+  letter-spacing: 0.08em;
+  color: rgba(245, 247, 242, 0.4);
+}
+.ant-layout-sider .ant-menu-dark .ant-menu-item-selected {
+  font-weight: 600;
+}
+.ant-layout-sider ::-webkit-scrollbar {
+  width: 6px;
+}
+.ant-layout-sider ::-webkit-scrollbar-thumb {
+  background: rgba(110, 231, 183, 0.25);
+  border-radius: 3px;
+}
+
+/* Título das páginas */
+.ant-layout-content > div > .ant-typography:first-child,
+.ant-layout-content h2.ant-typography {
+  font-weight: 700;
+}
