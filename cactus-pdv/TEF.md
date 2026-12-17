@@ -22,7 +22,7 @@
   - `ClienteTefSimulado`: determinístico, estado em memória, cenários pelos centavos (.01 negada, .02 timeout com host aprovando, .03 erro sem registro, .04 cancelamento recusado, .05 primeiro CNF falha).
   - `TefHiperlinkClient` (reescrito): HTTP sobre o **contrato proposto** (ver javadoc); token só por `CACTUS_PDV_TEF_TOKEN`.
   - `ClienteTefProvider`: `cactus.pdv.tef.modo` = `desligado` (padrão: cartão/PIX é **recusado**, nunca aprovado), `simulado`, `hiperlink`.
-- **Máquina de estados persistida** `PDV_TEF_TRANSACAO` (`sql/2026-12-13_tef_transacao.sql`, ainda **não aplicada em nenhum banco**): INICIADA → APROVADA | NEGADA | INCERTA; INCERTA → DESFEITA | NEGADA; APROVADA → CONFIRMADA | DESFEITA; CONFIRMADA → CANCELADA. Transição inválida lança. Cada mudança é gravada em transação própria (`TefTransacaoGravador`, REQUIRES_NEW), **antes e depois** de falar com o TEF.
+- **Máquina de estados persistida** `PDV_TEF_TRANSACAO` (migration `V3__tef_transacao.sql` (Flyway; antes `sql/2026-12-13_tef_transacao.sql`)): INICIADA → APROVADA | NEGADA | INCERTA; INCERTA → DESFEITA | NEGADA; APROVADA → CONFIRMADA | DESFEITA; CONFIRMADA → CANCELADA. Transição inválida lança. Cada mudança é gravada em transação própria (`TefTransacaoGravador`, REQUIRES_NEW), **antes e depois** de falar com o TEF.
 - **`TefTransacaoService`**: autorizar (idempotente por cupom+sequência; referência `T<cupom>-<seq>-<tentativa>`), confirmar (CNF), desfazer (NCN), cancelar (CNC, idempotente), resolver incertas (consulta o host; se aprovou, desfaz). Aprovação sem NSU é tratada como incerta.
 - **`VendaTefOrquestrador`** (plugado em `EncerramentoVendaController`): nunca finaliza sem todas aprovadas; negada/incerta desfaz as anteriores; falha em `finalizarVenda` desfaz todas; CNF só depois da venda gravada; valor TEF > total é recusado (não há troco em TEF).
 - **`TefPendenciaService`**: na subida (`ApplicationReadyEvent`) e a cada 60 s (carência 120 s p/ não colidir com venda em andamento). APROVADA: cupom `F` com pagamento ligado à transação → CNF; senão → NCN. INICIADA/INCERTA → consulta o host.
@@ -68,6 +68,6 @@ Para o item "Recebíveis de cartão/PIX" do BACKLOG, o ERP deve:
 
 ## 6. Como ativar para teste (simulador)
 
-1. Aplicar `sql/2026-12-13_tef_transacao.sql` no schema de **desenvolvimento**.
+1. Subir o PDV no schema de **desenvolvimento**: o Flyway aplica a V3 (`V3__tef_transacao.sql`).
 2. `CACTUS_PDV_TEF_MODO=simulado`; marcar a forma de pagamento com `TEF='S'` e `CODIGO_PAGAMENTO_NFCE` 03 (crédito), 04 (débito) ou 17 (PIX).
 3. Testes: `mvnw test -Dtest='Tef*Test'` (30 casos, sem banco).

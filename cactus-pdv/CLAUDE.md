@@ -61,12 +61,19 @@ O sistema cactus ERP deve estar preparado para receber os dados que virão do Ca
 Mensageria, consumidor e produtor de tópicos, ou seja, o que tiver de mais moderno de envio e sincronização de dodos e informações.
 
 # Stack de desenvolvimento
-Esse sistema iniciou-se com as ferramentas, Java 21, Spring Boot, JavaFX, JPA Hibernate e Banco de dados MySql.
-- **Java 21**
-- **Spring Boot 3.5** (Spring Data JPA, Spring Security Crypto — usado apenas
+Esse sistema iniciou-se com as ferramentas, Java 21, Spring Boot (hoje Java 25, Spring Boot 4.2), JavaFX, JPA Hibernate e Banco de dados MySql.
+- **Java 25** (era 21 até 2026-12-17)
+- **Spring Boot 4.2.0** (era 3.5; Hibernate 7, Spring Data JPA, Spring Security Crypto — usado apenas
   para `BCryptPasswordEncoder`, não há filtro de autenticação web)
-- **JavaFX 21.0.2 + FXML** para a interface desktop
+- **JavaFX 25.0.5 + FXML** para a interface desktop
 - **MySQL** via `mysql-connector-j`, Hibernate/JPA
+- **Flyway** (`spring-boot-flyway` + `flyway-mysql`) é o dono do schema: `src/main/resources/db/migration`.
+  V1 = schema-base (PDV.md até a sincronização de 2026-10-25), V2 = NFC-e direta, V3 = TEF (as duas últimas
+  vieram dos antigos `sql/*.sql` e são **idempotentes**, rodam igual em banco novo e em banco que já recebeu o
+  script à mão). Banco que já tinha o schema-base é marcado como V1 (`baseline-on-migrate`) e recebe só o que falta.
+  **Mudança de schema = nova migration `V4__...sql`; nunca editar uma já publicada.** Substituiu a pasta `sql/` e o
+  `VerificadorSchema`. Teste: `FlywayMigracaoIT` (banco novo × banco antigo, mesmo schema) e `ContextoFlywayIT`,
+  ambos só no schema `cactus_pdv_e2e` (precisam de `DB_PASSWORD`; fora do `mvn test` padrão).
 - **Ikonli (Material Design 2) + FontAwesomeFX** para ícones
 - **jSerialComm** (leitura serial de balança, fase 7 — `BalancaSerialService`)
 - **jackson-databind** (JSON — `RetaguardaLicencaClient`, `TefHiperlinkClient`)

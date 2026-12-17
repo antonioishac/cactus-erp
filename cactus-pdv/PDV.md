@@ -971,8 +971,8 @@ CREATE TABLE `SINCRONIZACAO_ENVIO` (
 
 
 -- ======================================================================
--- Scripts de sql/ pendentes derrubam a subida (config/VerificadorSchema); nova migração = nova exigência lá.
--- TEF (2026-12-13) — fonte: sql/2026-12-13_tef_transacao.sql (ver TEF.md)
+-- A partir de 2026-12-17 o schema é gerido pelo Flyway (src/main/resources/db/migration); este arquivo é só referência.
+-- TEF (2026-12-13) — fonte: migration V3__tef_transacao.sql (ver TEF.md)
 -- ======================================================================
 -- PDV_TEF_TRANSACAO (nova): maquina de estados da transacao TEF (I/A/N/U/C/D/X), REFERENCIA unica (idempotencia),
 --   NSU, NSU_HOST, AUTORIZACAO, BANDEIRA, REDE, PARCELAS, comprovantes loja/cliente/cancelamento, motivo/gerente do CNC.
