@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class CupomService {
 
     private final CupomLojaRepository repository;
+    private final br.com.cactusdigital.erp.loja.repository.CategoriaLojaRepository categoriaRepository;
     private final br.com.cactusdigital.erp.loja.config.EscopoLoja escopo;
 
     @org.springframework.beans.factory.annotation.Value("${cactus.loja.devolucao.vale-validade-dias:90}")
@@ -51,10 +52,14 @@ public class CupomService {
         if (request.tipo() == TipoCupom.PERCENTUAL && request.valor().compareTo(BigDecimal.valueOf(100)) > 0) {
             throw new BusinessException(LojaVirtualErrorCode.CUPOM_PERCENTUAL_INVALIDO);
         }
+        if (request.categoriaLojaId() != null && !categoriaRepository.findById(request.categoriaLojaId())
+                .filter(c -> c.getLojaId().equals(request.lojaId())).isPresent()) {
+            throw NotFoundException.of("Categoria", request.categoriaLojaId());
+        }
         return paraResposta(repository.save(CupomLoja.builder()
                 .lojaId(request.lojaId()).codigo(codigo).tipo(request.tipo()).valor(request.valor())
                 .valorMinimo(request.valorMinimo()).validoAte(request.validoAte()).usosMaximos(request.usosMaximos())
-                .automatico(Boolean.TRUE.equals(request.automatico()))
+                .automatico(Boolean.TRUE.equals(request.automatico())).categoriaLojaId(request.categoriaLojaId())
                 .build()));
     }
 
@@ -86,18 +91,20 @@ public class CupomService {
      * Consome um uso só do escolhido, com as linhas travadas e dentro da transação do checkout.
      */
     @Transactional
-    public Optional<Resgate> aplicar(Long lojaId, String codigoInformado, BigDecimal subtotal) {
+    public Optional<Resgate> aplicar(Long lojaId, String codigoInformado, BigDecimal subtotal,
+                                     java.util.Map<Long, BigDecimal> subtotalPorCategoria) {
         LocalDate hoje = LocalDate.now();
         // Promoções travadas antes do cupom digitado: mesma ordem em todo checkout.
         CupomLoja escolhido = repository.promocoesParaAtualizar(lojaId).stream()
-                .filter(c -> c.valePara(subtotal, hoje))
-                .max(Comparator.comparing((CupomLoja c) -> c.calcularDesconto(subtotal)))
+                .filter(c -> c.valePara(c.base(subtotal, subtotalPorCategoria), hoje))
+                .max(Comparator.comparing((CupomLoja c) -> c.calcularDesconto(c.base(subtotal, subtotalPorCategoria))))
                 .orElse(null);
         if (codigoInformado != null && !codigoInformado.isBlank()) {
             CupomLoja informado = repository.buscarParaAtualizar(lojaId, codigoInformado.trim().toUpperCase(Locale.ROOT))
-                    .filter(c -> c.valePara(subtotal, hoje))
+                    .filter(c -> c.valePara(c.base(subtotal, subtotalPorCategoria), hoje))
                     .orElseThrow(() -> new BusinessException(LojaVirtualErrorCode.CUPOM_INVALIDO));
-            if (escolhido == null || informado.calcularDesconto(subtotal).compareTo(escolhido.calcularDesconto(subtotal)) >= 0) {
+            if (escolhido == null || informado.calcularDesconto(informado.base(subtotal, subtotalPorCategoria))
+                    .compareTo(escolhido.calcularDesconto(escolhido.base(subtotal, subtotalPorCategoria))) >= 0) {
                 escolhido = informado;
             }
         }
@@ -105,7 +112,7 @@ public class CupomService {
             return Optional.empty();
         }
         escolhido.setUsosRealizados(escolhido.getUsosRealizados() + 1);
-        return Optional.of(new Resgate(escolhido.getCodigo(), escolhido.calcularDesconto(subtotal)));
+        return Optional.of(new Resgate(escolhido.getCodigo(), escolhido.calcularDesconto(escolhido.base(subtotal, subtotalPorCategoria))));
     }
 
     /** Promoções automáticas em vigor, para a vitrine anunciar. */
@@ -114,8 +121,8 @@ public class CupomService {
         LocalDate hoje = LocalDate.now();
         return repository.findByLojaIdAndAutomaticoTrueOrderById(lojaId).stream()
                 // O mínimo é uma condição a anunciar, não um motivo para esconder a promoção.
-                .filter(c -> c.valePara(c.getValorMinimo() != null ? c.getValorMinimo() : BigDecimal.ZERO, hoje))
-                .map(c -> new PromocaoVitrineResponse(c.getTipo(), c.getValor(), c.getValorMinimo(), c.getValidoAte()))
+                .filter(c -> c.valePara(c.getValorMinimo() != null && c.getValorMinimo().signum() > 0 ? c.getValorMinimo() : new BigDecimal("0.01"), hoje))
+                .map(c -> new PromocaoVitrineResponse(c.getTipo(), c.getValor(), c.getValorMinimo(), c.getValidoAte(), c.getCategoriaLojaId()))
                 .toList();
     }
 
@@ -130,6 +137,6 @@ public class CupomService {
 
     private CupomResponse paraResposta(CupomLoja c) {
         return new CupomResponse(c.getId(), c.getLojaId(), c.getCodigo(), c.getTipo(), c.getValor(), c.getValorMinimo(),
-                c.getValidoAte(), c.getUsosMaximos(), c.getUsosRealizados(), c.getSituacao(), c.isAutomatico());
+                c.getValidoAte(), c.getUsosMaximos(), c.getUsosRealizados(), c.getSituacao(), c.isAutomatico(), c.getCategoriaLojaId());
     }
 }

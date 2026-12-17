@@ -360,6 +360,8 @@ export interface CupomRequest {
   validoAte?: string
   usosMaximos?: number
   automatico?: boolean
+  /** Vazio = vale para o pedido todo; preenchido = só para os itens dessa categoria. */
+  categoriaLojaId?: number
 }
 
 export interface CupomResponse {
@@ -374,6 +376,7 @@ export interface CupomResponse {
   usosRealizados: number
   situacao: Situacao
   automatico: boolean
+  categoriaLojaId?: number
 }
 
 export interface AnalyticsLojaResponse {

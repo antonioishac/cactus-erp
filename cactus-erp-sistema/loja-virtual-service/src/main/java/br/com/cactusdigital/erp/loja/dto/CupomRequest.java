@@ -18,5 +18,6 @@ public record CupomRequest(
         @DecimalMin("0") BigDecimal valorMinimo,
         LocalDate validoAte,
         @Min(1) Integer usosMaximos,
-        Boolean automatico) {
+        Boolean automatico,
+        Long categoriaLojaId) {
 }

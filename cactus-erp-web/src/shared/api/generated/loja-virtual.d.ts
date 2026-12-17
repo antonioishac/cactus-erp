@@ -1838,42 +1838,42 @@ export interface components {
             contentType?: components["schemas"]["MediaType"];
             /** Format: int64 */
             ifModifiedSince?: number;
-            acceptLanguageAsLocales?: string[];
+            origin?: string;
+            range?: components["schemas"]["HttpRange"][];
+            contentDisposition?: components["schemas"]["ContentDisposition"];
+            acceptCharset?: string[];
+            contentLanguage?: string;
             /** Format: int64 */
             ifUnmodifiedSince?: number;
-            contentLanguage?: string;
             ifNoneMatch?: string[];
-            contentDisposition?: components["schemas"]["ContentDisposition"];
-            acceptPatch?: components["schemas"]["MediaType"][];
-            acceptCharset?: string[];
-            /** Format: int64 */
-            accessControlMaxAge?: number;
-            connection?: string[];
+            basicAuth?: string;
+            bearerAuth?: string;
             acceptLanguage?: {
                 range?: string;
                 /** Format: double */
                 weight?: number;
             }[];
-            basicAuth?: string;
-            bearerAuth?: string;
-            accessControlAllowCredentials?: boolean;
-            accessControlAllowHeaders?: string[];
-            accessControlExposeHeaders?: string[];
-            accessControlAllowOrigin?: string;
-            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
-            accessControlRequestHeaders?: string[];
-            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
-            origin?: string;
-            range?: components["schemas"]["HttpRange"][];
+            /** Format: int64 */
+            accessControlMaxAge?: number;
+            acceptLanguageAsLocales?: string[];
+            connection?: string[];
+            acceptPatch?: components["schemas"]["MediaType"][];
             cacheControl?: string;
             accept?: components["schemas"]["MediaType"][];
-            allow?: components["schemas"]["HttpMethod"][];
+            accessControlAllowHeaders?: string[];
+            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
+            accessControlAllowCredentials?: boolean;
+            accessControlAllowOrigin?: string;
+            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
+            accessControlExposeHeaders?: string[];
+            accessControlRequestHeaders?: string[];
             etag?: string;
+            allow?: components["schemas"]["HttpMethod"][];
             /** Format: int64 */
             expires?: number;
             ifMatch?: string[];
-            vary?: string[];
             upgrade?: string;
+            vary?: string[];
             pragma?: string;
         };
         HttpMethod: unknown;
@@ -1887,10 +1887,10 @@ export interface components {
             /** Format: double */
             qualityValue?: number;
             charset?: string;
-            concrete?: boolean;
             wildcardType?: boolean;
             wildcardSubtype?: boolean;
             subtypeSuffix?: string;
+            concrete?: boolean;
         };
         GerarMensalidadesResponse: {
             competencia?: string;
@@ -1990,6 +1990,8 @@ export interface components {
             /** Format: int32 */
             usosMaximos?: number;
             automatico?: boolean;
+            /** Format: int64 */
+            categoriaLojaId?: number;
         };
         CupomResponse: {
             /** Format: int64 */
@@ -2010,6 +2012,8 @@ export interface components {
             /** @enum {string} */
             situacao?: "ATIVO" | "INATIVO";
             automatico?: boolean;
+            /** Format: int64 */
+            categoriaLojaId?: number;
         };
         CriarCarrinhoRequest: {
             /** Format: int64 */
@@ -2096,6 +2100,8 @@ export interface components {
             valorMinimo?: number;
             /** Format: date */
             validoAte?: string;
+            /** Format: int64 */
+            categoriaLojaId?: number;
         };
         Pageable: {
             /** Format: int32 */

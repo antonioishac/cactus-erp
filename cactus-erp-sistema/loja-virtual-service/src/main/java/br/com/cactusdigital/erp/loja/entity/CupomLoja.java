@@ -60,11 +60,21 @@ public class CupomLoja extends BaseEntity {
     @Column(name = "automatico", nullable = false)
     private boolean automatico;
 
+    /** Restringe o cupom aos itens desta categoria ({@code null} = pedido todo). */
+    @Column(name = "categoria_loja_id")
+    private Long categoriaLojaId;
+
+    /** Parte do pedido sobre a qual o cupom age: o subtotal todo, ou só os itens da categoria. */
+    public BigDecimal base(BigDecimal subtotal, java.util.Map<Long, BigDecimal> subtotalPorCategoria) {
+        return categoriaLojaId == null ? subtotal : subtotalPorCategoria.getOrDefault(categoriaLojaId, BigDecimal.ZERO);
+    }
+
     /** Ativo, dentro da validade, com usos disponíveis e subtotal acima do mínimo. */
     public boolean valePara(BigDecimal subtotal, LocalDate hoje) {
         return situacao == Situacao.ATIVO
                 && (validoAte == null || !validoAte.isBefore(hoje))
                 && (usosMaximos == null || usosRealizados < usosMaximos)
+                && subtotal.signum() > 0
                 && (valorMinimo == null || subtotal.compareTo(valorMinimo) >= 0);
     }
 

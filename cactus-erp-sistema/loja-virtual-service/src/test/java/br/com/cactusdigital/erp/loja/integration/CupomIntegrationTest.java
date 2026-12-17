@@ -127,6 +127,24 @@ class CupomIntegrationTest {
                 .andExpect(jsonPath("$[0].valor").value(10.0));
     }
 
+    @Test
+    void cupomDeCategoriaSoValeParaItensDaCategoria() throws Exception {
+        long categoriaDoItem = jdbc.queryForObject("SELECT MAX(id) FROM categoria_loja WHERE loja_id = ?", Long.class, lojaId);
+        jdbc.update("INSERT INTO categoria_loja (loja_id, nome, data_criacao, data_atualizacao) VALUES (?, 'Outra', NOW(6), NOW(6))", lojaId);
+        long outra = jdbc.queryForObject("SELECT MAX(id) FROM categoria_loja", Long.class);
+
+        criarCupom("SOOUTRA", "PERCENTUAL", "20", ",\"categoriaLojaId\":" + outra).andExpect(status().isCreated());
+        finalizar(carrinho(1), "SOOUTRA", null).andExpect(status().isUnprocessableEntity());
+
+        criarCupom("DACAT", "PERCENTUAL", "20", ",\"categoriaLojaId\":" + categoriaDoItem).andExpect(status().isCreated());
+        finalizar(carrinho(2), "DACAT", null).andExpect(status().isCreated());
+        assertThat(jdbc.queryForObject("SELECT valor_desconto FROM pedido WHERE loja_id = ? ORDER BY id DESC LIMIT 1",
+                java.math.BigDecimal.class, lojaId)).isEqualByComparingTo("20.00");
+
+        // categoria de outra loja não é aceita
+        criarCupom("FORA", "PERCENTUAL", "5", ",\"categoriaLojaId\":99999999").andExpect(status().isNotFound());
+    }
+
     private String ultimoCupom() {
         return jdbc.queryForObject("SELECT cupom_codigo FROM pedido WHERE loja_id = ? ORDER BY id DESC LIMIT 1",
                 String.class, lojaId);
