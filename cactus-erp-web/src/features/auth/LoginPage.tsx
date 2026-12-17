@@ -3,7 +3,7 @@ import { Alert, App, Button, Flex, Typography, theme } from 'antd'
 import { LoginOutlined } from '@ant-design/icons'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from './useAuth'
-import { CACTUS_DARK, CACTUS_GREEN, CACTUS_GREEN_CLARO } from '@app/theme/antdTheme'
+import { GRADIENTE_MARCA, CACTUS_GREEN, CACTUS_GREEN_CLARO } from '@app/theme/antdTheme'
 import Logo from '@shared/ui/Logo'
 import AberturaMarca from './AberturaMarca'
 
@@ -95,7 +95,7 @@ export default function LoginPage() {
           usuário: "o layout se move" navegando de uma pra outra em tela larga,
           porque o grid do Ant Design (Row/Col) é % pura sem teto, e o backend já
           tinha um teto de 560px). */}
-      <div className="login-brand-panel" style={{ background: CACTUS_DARK }}>
+      <div className="login-brand-panel" style={{ background: GRADIENTE_MARCA }}>
         <div
           aria-hidden
           style={{

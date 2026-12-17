@@ -93,7 +93,7 @@ public class LoginPageController {
                 .brand-panel {
                   flex: 0 0 42%;
                   max-width: 560px;
-                  background: #062A1F;
+                  background: linear-gradient(180deg, #062A1F 0%, #05201A 100%);
                   position: relative;
                   overflow: hidden;
                   display: flex;

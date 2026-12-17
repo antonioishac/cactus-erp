@@ -10,6 +10,8 @@ import { theme, type ThemeConfig } from 'antd'
  * no botão (~6:1), e links usam o verde claro.
  */
 export const CACTUS_FOREST = '#065F46' // verde-floresta do logotipo
+export const CACTUS_DARK_FUNDO = '#05201A' // fim do degradê escuro (= fundo do modo escuro)
+export const GRADIENTE_MARCA = 'linear-gradient(180deg, #062A1F 0%, #05201A 100%)'
 export const CACTUS_DARK = '#062A1F' // fundo profundo (Sider, painel de marca)
 export const CACTUS_GREEN = '#047857' // verde principal (botões, links no claro)
 export const CACTUS_GREEN_VIVO = '#10B981' // destaque no escuro
@@ -42,8 +44,8 @@ const baseToken: ThemeConfig['token'] = {
 
 /** Menu escuro do Sider (o mesmo nos dois modos). */
 const menuSider: NonNullable<ThemeConfig['components']>['Menu'] = {
-  darkItemBg: CACTUS_DARK,
-  darkSubMenuItemBg: CACTUS_DARK,
+  darkItemBg: 'transparent',
+  darkSubMenuItemBg: 'transparent',
   darkItemSelectedBg: CACTUS_GREEN,
   darkItemSelectedColor: '#ffffff',
   darkItemHoverBg: 'rgba(110,231,183,0.14)',
@@ -137,11 +139,11 @@ export const cactusTheme: ThemeConfig = {
     Segmented: { trackBg: '#E9F2ED', itemSelectedBg: '#ffffff', trackPadding: 3 },
     Modal: { titleFontSize: 18 },
     Layout: {
-      siderBg: CACTUS_DARK,
+      siderBg: '#062A1F',
       headerBg: '#ffffff',
       bodyBg: CACTUS_PAPEL,
       // Sem isso o antd usa triggerBg azul-marinho (#002140) no botão de recolher.
-      triggerBg: CACTUS_DARK,
+      triggerBg: CACTUS_DARK_FUNDO,
       triggerColor: CACTUS_GREEN_CLARO,
     },
     Menu: menuSider,

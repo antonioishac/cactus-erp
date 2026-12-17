@@ -8,7 +8,7 @@ import { hasAnyAuthority } from '@features/auth/authority'
 import { MODULE_NAV } from '@shared/ui/NavConfig'
 import { agruparSecoes, repartirFilhos } from '@shared/ui/navegacaoModelo'
 import Logo from '@shared/ui/Logo'
-import { CACTUS_DARK, CACTUS_GREEN_CLARO } from '@app/theme/antdTheme'
+import { GRADIENTE_MARCA, CACTUS_GREEN_CLARO } from '@app/theme/antdTheme'
 
 const { Sider } = Layout
 
@@ -82,7 +82,7 @@ export default function AppSider() {
     <Sider collapsible collapsed={collapsed} onCollapse={(v) => {
         setCollapsed(v)
         localStorage.setItem('cactus.menu.recolhido', v ? '1' : '0')
-      }} width={260} theme="dark">
+      }} width={260} theme="dark" style={{ background: GRADIENTE_MARCA }}>
       <div
         style={{
           display: 'flex',
@@ -90,7 +90,7 @@ export default function AppSider() {
           justifyContent: collapsed ? 'center' : 'flex-start',
           gap: 12,
           padding: '16px 16px',
-          background: CACTUS_DARK,
+          background: 'transparent',
           borderBottom: '1px solid rgba(255,255,255,0.08)',
         }}
       >
