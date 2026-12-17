@@ -37,6 +37,8 @@ exceto a obrigação legal marcada com 🔴.
 - Revisão do ciclo ERP → PDV (achados): (a) FEITO 2026-12-17: o payload manda grupo/subgrupo/tipo; o PDV acha ou cria grupo e subgrupo por nome e casa o tipo por descrição (sem classificação, usa os padrões); o grupo tributário segue padrão (o imposto já vem resolvido nos campos); (b) FEITO 2026-12-17: `GET /api/v1/saldos/alterados` (estoque) → `GET /api/v1/sync/saldos` (cursor próprio, inclusivo) → PDV `SALDO`; o saldo local vira `saldo do ERP + movimentos locais ainda não aceitos` (sem gerar movimento no ledger); testado em `ImportadorSaldoIT` (schema e2e) e `MovimentoEstoqueIntegrationTest`; falta validar ponta a ponta com os serviços no ar; (c) FEITO 2026-12-17: imagens do ERP viram URL em `PRODUTO_IMAGEM.CAMINHO` e o PDV carrega por URL (sem cache em disco: offline mostra a imagem padrão; arquivos locais não são tocados).
 - Baixa de estoque na venda: já funciona (ledger local → `ESTOQUE_MOVIMENTO` → fila `estoque.movimento.q`, idempotente por loja+dispositivo+idOrigem; a venda em si não baixa pelo segundo caminho).
 
+- Loja virtual E6, fotos na importação do ERP: não copiadas de propósito. Copiar exige o servidor baixar a URL guardada no cadastro do produto (SSRF): só com https, bloqueio de IP privado/loopback/link-local, limite de tamanho e de redirecionamentos, e o mesmo `ProcessadorImagem` do upload. Fazer assim ou manter o upload manual (decisão de produto).
+
 ### 🛠 Operacional
 - `npm audit` do ERP web: 0 vulnerabilidades, inclusive dev (2026-12-15). Rodar de tempos em tempos.
 - CST de ICMS com ST/redução de base/diferimento e CSOSN com crédito na NF-e: o builder recusa de propósito (o motor tributário não calcula); só entra depois de modelar o cálculo com o contador.
