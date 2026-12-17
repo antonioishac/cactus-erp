@@ -155,6 +155,9 @@ class ProdutoServiceImpl implements ProdutoService {
 
         aplicarFaixasPreco(produto, request.faixasPreco());
         aplicarImagens(produto, request.imagens());
+        // Faixas e imagens são coleções inversas: mexer só nelas não "suja" o produto e o carimbo não andaria — o pull
+        // incremental do PDV (cursor = dataAtualizacao) nunca veria a mudança.
+        produto.setDataAtualizacao(Instant.now());
 
         return mapper.toResponse(produto);
     }
@@ -189,12 +192,54 @@ class ProdutoServiceImpl implements ProdutoService {
 
     /** Mesmo padrão "clear e reconstrói" do {@link br.com.cactusdigital.erp.cadastro.service.PessoaAssembler}. */
     private void aplicarFaixasPreco(Produto produto, List<ProdutoFaixaPrecoDTO> faixasPreco) {
+        validarFaixasPreco(produto, faixasPreco);
         produto.getFaixasPreco().clear();
         for (ProdutoFaixaPrecoDTO dto : faixasPreco != null ? faixasPreco : List.<ProdutoFaixaPrecoDTO>of()) {
             ProdutoFaixaPreco faixa = mapper.toEntity(dto);
             faixa.setProduto(produto);
             produto.getFaixasPreco().add(faixa);
         }
+    }
+
+    /**
+     * Regras que o PDV pressupõe ao recalcular o preço pela quantidade (usa a maior faixa que cabe): vigência coerente,
+     * nenhuma faixa ativa repetida na mesma quantidade com vigências que se cruzam, e nenhuma faixa mais cara que o varejo.
+     */
+    static void validarFaixasPreco(Produto produto, List<ProdutoFaixaPrecoDTO> faixas) {
+        if (faixas == null) {
+            return;
+        }
+        var ativas = new java.util.ArrayList<ProdutoFaixaPrecoDTO>();
+        for (ProdutoFaixaPrecoDTO f : faixas) {
+            if (f.dataInicio() != null && f.dataFim() != null && f.dataFim().isBefore(f.dataInicio())) {
+                throw new br.com.cactusdigital.erp.common.exception.BusinessException(
+                        br.com.cactusdigital.erp.cadastro.exception.CadastroErrorCode.FAIXA_PRECO_VIGENCIA_INVALIDA);
+            }
+            if (f.situacao() == br.com.cactusdigital.erp.common.domain.Situacao.INATIVO) {
+                continue;
+            }
+            if (produto.getValorVenda() != null && f.valorUnitario().compareTo(produto.getValorVenda()) > 0) {
+                throw new br.com.cactusdigital.erp.common.exception.BusinessException(
+                        br.com.cactusdigital.erp.cadastro.exception.CadastroErrorCode.FAIXA_PRECO_ACIMA_DO_VAREJO);
+            }
+            ativas.add(f);
+        }
+        for (int i = 0; i < ativas.size(); i++) {
+            for (int j = i + 1; j < ativas.size(); j++) {
+                var a = ativas.get(i);
+                var b = ativas.get(j);
+                if (a.quantidadeMinima().compareTo(b.quantidadeMinima()) == 0 && vigenciasSeCruzam(a, b)) {
+                    throw new br.com.cactusdigital.erp.common.exception.BusinessException(
+                            br.com.cactusdigital.erp.cadastro.exception.CadastroErrorCode.FAIXA_PRECO_DUPLICADA);
+                }
+            }
+        }
+    }
+
+    private static boolean vigenciasSeCruzam(ProdutoFaixaPrecoDTO a, ProdutoFaixaPrecoDTO b) {
+        boolean aTerminaAntes = a.dataFim() != null && b.dataInicio() != null && a.dataFim().isBefore(b.dataInicio());
+        boolean bTerminaAntes = b.dataFim() != null && a.dataInicio() != null && b.dataFim().isBefore(a.dataInicio());
+        return !aTerminaAntes && !bTerminaAntes;
     }
 
     private void aplicarImagens(Produto produto, List<ProdutoImagemDTO> imagens) {

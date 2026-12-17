@@ -42,7 +42,10 @@ public enum CadastroErrorCode implements ErrorCode {
     CLASSIFICACAO_IBS_CBS_FORA_DE_VIGENCIA("Classificação tributária do IBS/CBS fora de vigência", HttpStatus.UNPROCESSABLE_ENTITY),
     ALIQUOTA_IBS_CBS_NAO_DEFINIDA("Não há alíquota de IBS/CBS definida em lei para o ano de emissão", HttpStatus.UNPROCESSABLE_ENTITY),
     CONFIGURACAO_FISCAL_INCOMPLETA("A empresa não tem série de NF-e configurada — complete a configuração fiscal antes de emitir", HttpStatus.UNPROCESSABLE_ENTITY),
-    FAIXA_NUMERACAO_INVALIDA("O número final da faixa não pode ser menor que o inicial", HttpStatus.UNPROCESSABLE_ENTITY);
+    FAIXA_NUMERACAO_INVALIDA("O número final da faixa não pode ser menor que o inicial", HttpStatus.UNPROCESSABLE_ENTITY),
+    FAIXA_PRECO_VIGENCIA_INVALIDA("Faixa de preço: a data final não pode ser anterior à inicial", HttpStatus.UNPROCESSABLE_ENTITY),
+    FAIXA_PRECO_DUPLICADA("Faixa de preço: já existe outra faixa ativa com a mesma quantidade mínima e vigência que se sobrepõe", HttpStatus.UNPROCESSABLE_ENTITY),
+    FAIXA_PRECO_ACIMA_DO_VAREJO("Faixa de preço: o valor unitário não pode ser maior que o preço de venda do produto", HttpStatus.UNPROCESSABLE_ENTITY);
 
     private final String mensagemPadrao;
     private final HttpStatus httpStatusPadrao;

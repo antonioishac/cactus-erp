@@ -117,3 +117,9 @@ Mapa das tabelas do PDV por área, para orientar o desenho do banco do ERP e da 
 - **Baixa na venda**: já existia (ledger local → `ESTOQUE_MOVIMENTO` → ERP, idempotente); venda não baixa por outro caminho.
 - **Imagens**: o ERP manda URL; o PDV grava em `PRODUTO_IMAGEM.CAMINHO` (troca só as linhas que já são URL) e `ProdutoImagemService` carrega por URL. Sem cache em disco: sem internet mostra a imagem padrão.
 - **Produto inativado no ERP**: o pull grava `SITUACAO = 'I'` e o PDV deixa de achar o produto por GTIN, código de balança, nome e pesquisa (`ProdutoService.vendavel`); a linha continua no banco porque venda antiga a referencia.
+
+## Faixas de preço por quantidade / promoção por vigência (2026-12-17)
+- ERP (`ProdutoFaixaPreco`) e PDV (`PRODUTO_FAIXA_PRECO`) têm o mesmo modelo: quantidade mínima, valor unitário, rótulo, vigência, situação. O pull troca as faixas do PDV pelas do ERP a cada alteração do produto; o PDV aplica a maior faixa que cabe na quantidade (`FaixaPrecoService`). Rótulo é cortado em 30 no PDV (50 no ERP).
+- Cadastro do ERP agora valida: vigência com fim antes do início (422), duas faixas ativas com a mesma quantidade e vigências que se cruzam (422) e faixa mais cara que o preço de venda (422). Testes em `ValidacaoFaixasPrecoTest`.
+- Bug achado: editar só faixas ou imagens não mexia no carimbo `dataAtualizacao` do produto (coleções inversas não sujam a entidade), então o PDV nunca recebia a mudança. `atualizar` agora carimba o produto sempre.
+- Os limites de desconto/acréscimo do operador (item/venda, alçada gerencial) são outra parametrização: vêm de `configuracao-loja` (`importarConfiguracaoLoja`).
