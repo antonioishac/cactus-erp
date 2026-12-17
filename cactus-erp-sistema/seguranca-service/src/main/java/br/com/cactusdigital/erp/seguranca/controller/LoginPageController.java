@@ -123,23 +123,23 @@ public class LoginPageController {
                 .form-inner { width: 100%; max-width: 340px; }
                 .form-header { display: flex; flex-direction: column; align-items: center; margin-bottom: 40px; }
                 .form-header img { height: 64px; width: auto; display: block; }
-                .form-header h2 { font-size: 20px; margin: 16px 0 0; color: #1a1a1a; }
+                .form-header h2 { font-size: 22px; margin: 16px 0 0; color: #0B2A20; font-weight: 700; letter-spacing: -.01em; }
                 .form-header p { color: #8c8c8c; margin: 4px 0 0; font-size: 14px; }
 
-                label { display: block; font-size: 13px; color: #1a1a1a; margin-bottom: 6px; font-weight: 500; }
+                label { display: block; font-size: 13px; color: #3F5A4E; margin-bottom: 6px; font-weight: 550; }
                 input {
-                  width: 100%; padding: 10px 12px; margin-bottom: 16px; border: 1px solid #d9d9d9;
-                  border-radius: 6px; font-size: 14px; font-family: inherit;
+                  width: 100%; height: 44px; padding: 0 14px; margin-bottom: 16px; border: 1px solid #D3E3DA;
+                  border-radius: 10px; font-size: 14px; font-family: inherit; transition: border-color .18s, box-shadow .18s;
                 }
-                input:focus { outline: none; border-color: #047857; box-shadow: 0 0 0 2px rgba(4,120,87,.25); }
+                input:focus { outline: none; border-color: #047857; box-shadow: 0 0 0 3px rgba(16,185,129,.18); }
                 button {
-                  width: 100%; padding: 11px; background: #047857; color: #ffffff; font-weight: 600;
-                  border: none; border-radius: 6px; font-size: 15px; cursor: pointer; font-family: inherit;
+                  width: 100%; height: 46px; background: #047857; color: #ffffff; font-weight: 650;
+                  border: none; border-radius: 10px; font-size: 15px; cursor: pointer; font-family: inherit; transition: background .18s;
                 }
                 button:hover { background: #065F46; }
                 .error {
                   background: #fff1f0; border: 1px solid #ffa39e; color: #cf1322; padding: 10px 12px;
-                  border-radius: 6px; font-size: 13px; margin-bottom: 16px;
+                  border-radius: 10px; font-size: 13px; margin-bottom: 16px;
                 }
                 .footer { text-align: center; margin-top: 24px; font-size: 12px; color: #8c8c8c; }
 
