@@ -567,10 +567,11 @@ outros itens deste backlog.
             `GET /api/v1/vendas-pdv?pdvDispositivoId=` + `GET /vendas-pdv/terminais` (vendas-service,
             índice `idx_venda_pdv_terminal` na V7); tela com selects de dispositivo e terminal
             (terminal dependente do dispositivo, chave empresa + dispositivo + terminal).
-      - [ ] Pull: imagens de produto (no ERP são URL; o PDV guarda arquivo) e tabelas
+      - [x] Pull: imagens de produto chegam por URL (2026-12-17). [ ] Tabelas
             de preço (o PDV não tem tabela para elas) ainda não chegam ao PDV.
-      - [ ] Pull: o ERP não manda subgrupo/tipo/grupo tributário do produto — produto
-            novo usa os padrões `cactus.pdv.sync.produto.*`. Mandar no payload quando
+      - [x] Pull: grupo/subgrupo/tipo agora vêm no payload (2026-12-17); só o grupo tributário
+            segue o padrão (o imposto já vem resolvido). Antes: produto
+            novo usava os padrões `cactus.pdv.sync.produto.*`. Mandar no payload quando
             o PDV precisar classificar por grupo vindo do ERP.
       - [ ] Cancelamento de SAT/MF-e no PDV (só NFC-e implementado; SAT/MF-e
             autorizado é recusado com mensagem, caminho é a devolução).
