@@ -77,7 +77,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
           cache: maven
       # Só os testes de unidade (`*IT` precisam do schema MySQL do PDV e ficam de fora do `test`).
       - name: Testes
