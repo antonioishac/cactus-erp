@@ -11,11 +11,11 @@ body,
 
 /* Fundo/cor base antes do React montar (sem flash); o ConfigProvider assume depois. */
 :root {
-  --cactus-bg: #f5f7f2;
+  --cactus-bg: #f2f8f5;
   --cactus-fg: rgba(0, 0, 0, 0.88);
 }
 :root[data-theme='dark'] {
-  --cactus-bg: #08150f;
+  --cactus-bg: #05201a;
   --cactus-fg: rgba(255, 255, 255, 0.85);
 }
 
@@ -76,5 +76,5 @@ body {
    pela própria lib — ver comentário em `app/theme/antdTheme.ts`), por isso o
    override direto aqui. Usa o verde claro da marca (`CACTUS_GREEN_CLARO` em antdTheme.ts). */
 .ant-layout-sider .ant-menu-dark .ant-menu-submenu-selected > .ant-menu-submenu-title {
-  color: #74c68a !important;
+  color: #6ee7b7 !important;
 }

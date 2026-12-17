@@ -2826,3 +2826,18 @@ pedido mostra o rastreio. `tsc`, lint e 37 testes ok; telas ainda não conferida
 Estoque, cada uma visível pela authority. Só leitura, reaproveitando os hooks de BI, financeiro e estoque (sem BFF).
 O login volta para `/m` via `sessionStorage` (`cactus.posLogin`), porque o redirect OIDC perde o destino. `List` do
 antd está depreciada na 6.6: as linhas usam `Linha.tsx`. Conferido em Edge headless a 390px contra os serviços reais.
+
+## Marca 2.0 — cubos esmeralda (2026-12-17)
+
+Nova identidade da Cactus Digital (símbolo de 8 cubos, o último em verde-limão: "a peça que faltava"),
+aplicada em tudo que tinha a marca anterior. Fonte: `Cactus-Digital-Marca-2.0.zip` (SVG/PNG) e a abertura
+animada `Cactus-Digital-abertura.mp4`.
+
+- `public/`: `logo-{horizontal,simbolo}-{positivo,negativo}.svg`, `favicon.svg` (ícone do app), `favicon-{16,32,48}.png`,
+  `apple-touch-icon.png`, `icon-{192,512}.png` regenerados. O login do servidor
+  (`seguranca-service/src/main/resources/branding`) e o PDV (`fxml/images/cactus.png`, `cactus_topo.png`) usam os mesmos arquivos.
+- Paleta (`app/theme/antdTheme.ts`): `CACTUS_DARK #062A1F`, `CACTUS_FOREST #065F46`, `CACTUS_GREEN #047857` (botões/links;
+  branco sobre ele dá ~5,5:1, o `#059669` do logotipo não passa em AA com texto pequeno), `CACTUS_GREEN_VIVO #10B981`,
+  `CACTUS_GREEN_CLARO #6EE7B7`, `CACTUS_LIMAO #A3E635` (só acento pontual), `CACTUS_PAPEL #F2F8F5`.
+- Abertura animada: `features/auth/AberturaMarca.tsx` no painel de marca do login. Toca uma vez, sem som, e para no quadro
+  final (`public/abertura.mp4`, 230 KB); com "reduzir movimento" no sistema ou erro de carga mostra só o quadro final.

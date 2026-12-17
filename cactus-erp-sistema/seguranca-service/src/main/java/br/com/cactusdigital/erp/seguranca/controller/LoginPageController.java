@@ -79,7 +79,7 @@ public class LoginPageController {
               <meta name="viewport" content="width=device-width, initial-scale=1">
               <title>Cactus ERP — Entrar</title>
               <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,{{FAVICON_BASE64}}">
-              <meta name="theme-color" content="#0B2219">
+              <meta name="theme-color" content="#062A1F">
               <style>
                 * { box-sizing: border-box; }
                 html, body { margin: 0; height: 100%; }
@@ -93,7 +93,7 @@ public class LoginPageController {
                 .brand-panel {
                   flex: 0 0 42%;
                   max-width: 560px;
-                  background: #0B2219;
+                  background: #062A1F;
                   position: relative;
                   overflow: hidden;
                   display: flex;
@@ -101,7 +101,7 @@ public class LoginPageController {
                   padding: 0 64px;
                 }
                 .brand-panel::before, .brand-panel::after {
-                  content: ""; position: absolute; border-radius: 50%; background: #1A8754;
+                  content: ""; position: absolute; border-radius: 50%; background: #047857;
                   filter: blur(10px);
                 }
                 .brand-panel::before { width: 360px; height: 360px; top: -120px; right: -120px; opacity: .28; }
@@ -109,7 +109,7 @@ public class LoginPageController {
                 .brand-content { position: relative; max-width: 400px; }
                 .brand-logo { height: 72px; width: auto; display: block; margin: 0 0 20px -12px; }
                 .brand-content h1 { color: #fff; font-size: 28px; margin: 0; font-weight: 700; }
-                .brand-content h1 span { color: #74C68A; }
+                .brand-content h1 span { color: #6EE7B7; }
                 .brand-content p.tagline { color: rgba(255,255,255,.85); font-size: 19px; font-weight: 600; margin-top: 12px; line-height: 1.4; }
                 .divider { height: 1px; background: rgba(255,255,255,.12); margin: 28px 0; }
                 .pillars { display: flex; flex-direction: column; gap: 22px; }
@@ -131,12 +131,12 @@ public class LoginPageController {
                   width: 100%; padding: 10px 12px; margin-bottom: 16px; border: 1px solid #d9d9d9;
                   border-radius: 6px; font-size: 14px; font-family: inherit;
                 }
-                input:focus { outline: none; border-color: #1A8754; box-shadow: 0 0 0 2px rgba(26,135,84,.25); }
+                input:focus { outline: none; border-color: #047857; box-shadow: 0 0 0 2px rgba(4,120,87,.25); }
                 button {
-                  width: 100%; padding: 11px; background: #1A8754; color: #ffffff; font-weight: 600;
+                  width: 100%; padding: 11px; background: #047857; color: #ffffff; font-weight: 600;
                   border: none; border-radius: 6px; font-size: 15px; cursor: pointer; font-family: inherit;
                 }
-                button:hover { background: #146B43; }
+                button:hover { background: #065F46; }
                 .error {
                   background: #fff1f0; border: 1px solid #ffa39e; color: #cf1322; padding: 10px 12px;
                   border-radius: 6px; font-size: 13px; margin-bottom: 16px;

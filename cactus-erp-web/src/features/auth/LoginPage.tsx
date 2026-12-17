@@ -5,6 +5,7 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from './useAuth'
 import { CACTUS_DARK, CACTUS_GREEN, CACTUS_GREEN_CLARO } from '@app/theme/antdTheme'
 import Logo from '@shared/ui/Logo'
+import AberturaMarca from './AberturaMarca'
 
 const { Title, Text, Paragraph } = Typography
 
@@ -125,7 +126,9 @@ export default function LoginPage() {
         />
 
         <div style={{ position: 'relative', maxWidth: 400 }}>
-          <Logo fundo="escuro" altura={72} style={{ marginBottom: 20, marginLeft: -12 }} />
+          <div style={{ marginBottom: 24 }}>
+            <AberturaMarca />
+          </div>
           <Title level={2} style={{ color: '#fff', margin: 0, fontWeight: 700 }}>
             Sistema de gestão <span style={{ color: CACTUS_GREEN_CLARO }}>ERP</span>
           </Title>

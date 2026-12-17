@@ -9,7 +9,7 @@
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
   ],
   "shortcuts": [{ "name": "Painel no celular", "url": "/m" }],
-  "theme_color": "#0B2219",
-  "background_color": "#0B2219",
+  "theme_color": "#062A1F",
+  "background_color": "#062A1F",
   "display": "standalone"
 }

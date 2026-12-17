@@ -30,7 +30,7 @@ function aplicarNoDocumento(resolved: ResolvedTheme) {
   raiz.style.colorScheme = resolved
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', resolved === 'dark' ? '#08150F' : '#0B2219')
+    ?.setAttribute('content', resolved === 'dark' ? '#05201A' : '#062A1F')
 }
 
 interface ThemeState {
