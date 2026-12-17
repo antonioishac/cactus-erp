@@ -181,3 +181,11 @@ export async function listarOperacoesFiscais(nome?: string): Promise<OperacaoFis
   )
   return data.conteudo
 }
+
+/** Envia a foto do produto e devolve a URL pública para gravar em `ProdutoImagemDTO.url`. */
+export async function enviarImagemProduto(arquivo: File): Promise<string> {
+  const form = new FormData()
+  form.append('arquivo', arquivo)
+  const { data } = await cadastroBaseApi.post<{ url: string }>('/api/v1/produtos/imagens/upload', form)
+  return data.url
+}

@@ -4,6 +4,13 @@ import ImagemModal from '../modals/ImagemModal'
 import { useEditableList } from '@shared/hooks/useEditableList'
 import type { ProdutoImagemDTO } from '../types'
 
+/** Mostrada quando a URL não abre (host inexistente, arquivo removido): em vez do ícone quebrado do navegador. */
+const SEM_IMAGEM =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" rx="12" fill="#EAF3EE"/><path d="M48 24l22 12.7v25.6L48 75 26 62.3V36.7z" fill="none" stroke="#7FB59B" stroke-width="3" stroke-linejoin="round"/><path d="M26 36.7L48 49.5l22-12.8M48 49.5V75" fill="none" stroke="#7FB59B" stroke-width="3" stroke-linejoin="round"/></svg>',
+  )
+
 interface ImagensTabProps {
   imagens: ProdutoImagemDTO[]
   onChange: (imagens: ProdutoImagemDTO[]) => void
@@ -34,7 +41,7 @@ export default function ImagensTab({ imagens, onChange, somenteLeitura }: Imagen
             title: 'Prévia',
             key: 'preview',
             width: 80,
-            render: (_, img) => <Image src={img.url} width={48} height={48} style={{ objectFit: 'cover' }} fallback="" />,
+            render: (_, img) => <Image src={img.url} width={48} height={48} style={{ objectFit: 'cover' }} fallback={SEM_IMAGEM} />,
           },
           { title: 'URL', dataIndex: 'url', ellipsis: true },
           { title: 'Ordem', dataIndex: 'ordem', width: 80, render: (v) => v ?? '—' },

@@ -2841,3 +2841,12 @@ animada `Cactus-Digital-abertura.mp4`.
   `CACTUS_GREEN_CLARO #6EE7B7`, `CACTUS_LIMAO #A3E635` (só acento pontual), `CACTUS_PAPEL #F2F8F5`.
 - Abertura animada: `features/auth/AberturaMarca.tsx` no painel de marca do login. Toca uma vez, sem som, e para no quadro
   final (`public/abertura.mp4`, 230 KB); com "reduzir movimento" no sistema ou erro de carga mostra só o quadro final.
+
+## Upload de foto do produto (2026-12-17)
+
+`ImagemModal` (aba Imagens do produto) ganhou envio de arquivo: `POST /api/v1/produtos/imagens/upload` (multipart, JPEG/PNG/WebP até 5 MB,
+tipo pela assinatura do arquivo) grava em `cactus.cadastro.imagens.base-path` (`CACTUS_CADASTRO_IMAGENS_PATH`) com nome UUID e devolve a URL
+pública `…/api/v1/imagens-produto/{uuid}.ext` (GET sem token, o PDV e a loja carregam por URL), que vai em `ProdutoImagemDTO.url`.
+`cactus.cadastro.imagens.url-publica` (`CACTUS_CADASTRO_URL_PUBLICA`, padrão `http://localhost:8081`) precisa ser o endereço que o PDV
+enxerga; em servidor, apontar a pasta para um volume persistente. O produto demo (seed V8) usa uma URL de exemplo que não existe: a
+prévia mostra um cubo neutro em vez do ícone de imagem quebrada.

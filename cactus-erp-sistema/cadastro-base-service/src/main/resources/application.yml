@@ -9,6 +9,11 @@ spring:
     virtual:
       enabled: true
 
+  servlet:
+    multipart:
+      max-file-size: 6MB
+      max-request-size: 7MB
+
   datasource:
     # preserveInstants/connectionTimeZone: recomendação oficial do Spring Authorization
     # Server para MySQL, garante que os timestamps de token (emissão/expiração) sejam
@@ -49,3 +54,11 @@ springdoc:
 logging:
   level:
     br.com.cactusdigital.erp: INFO
+
+cactus:
+  cadastro:
+    imagens:
+      # Fotos de produto enviadas pelo ERP (upload). Em produção apontar para um volume persistente
+      # e url-publica para o endereço que o PDV e a loja enxergam deste serviço.
+      base-path: ${CACTUS_CADASTRO_IMAGENS_PATH:./data/produto-imagens}
+      url-publica: ${CACTUS_CADASTRO_URL_PUBLICA:http://localhost:8081}

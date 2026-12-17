@@ -42,3 +42,6 @@ cactus-pdv-backup-pre-filter-repo/
 
 # instalação: chave de assinatura e cópias locais
 deploy/segredos/
+
+# Fotos de produto enviadas em desenvolvimento
+**/data/produto-imagens/

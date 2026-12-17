@@ -2,6 +2,7 @@ package br.com.cactusdigital.erp.cadastro.config;
 
 import br.com.cactusdigital.erp.common.security.ResourceServerSupport;
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
@@ -27,6 +28,9 @@ public class ResourceServerConfig {
                 .requestMatchers(
                         "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**",
                         "/actuator/health", "/actuator/health/**", "/error")
+                .permitAll()
+                // Foto de produto é pública (o PDV e a loja carregam por URL, sem token); a chave é um UUID.
+                .requestMatchers(HttpMethod.GET, "/api/v1/imagens-produto/*")
                 .permitAll()
                 .anyRequest().authenticated());
 
