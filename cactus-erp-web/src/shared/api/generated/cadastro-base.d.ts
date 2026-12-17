@@ -1881,6 +1881,7 @@ export interface components {
             iat?: "ARREDONDAMENTO" | "TRUNCAMENTO";
             /** @enum {string} */
             ippt?: "PROPRIO" | "TERCEIRO";
+            exigeVerificacaoIdade?: boolean;
             totalizadorParcial?: string;
             /** Format: int32 */
             codigoBalanca?: number;
@@ -1933,6 +1934,7 @@ export interface components {
             iat?: "ARREDONDAMENTO" | "TRUNCAMENTO";
             /** @enum {string} */
             ippt?: "PROPRIO" | "TERCEIRO";
+            exigeVerificacaoIdade?: boolean;
             totalizadorParcial?: string;
             /** Format: int32 */
             codigoBalanca?: number;

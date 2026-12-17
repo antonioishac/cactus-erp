@@ -382,8 +382,8 @@ outros itens deste backlog.
 - [x] **M1 — painel do administrador no celular** (2026-12-14): PWA em `/m` (Hoje, Financeiro, Estoque), só leitura,
       sem BFF. Falta testar em aparelho físico (depende de HTTPS no deploy).
 - [x] **E6 vínculo em lote** variante × produto do ERP por GTIN/SKU (2026-12-14). Falta no E6: cliente da loja no CRM.
-- [ ] **A1 quiosque** — primeira fatia feita (2026-12-14, `CACTUS_PDV_QUIOSQUE=true`). Falta: testar em terminal com
-      leitor/balança/impressora/TEF, flag de idade no ERP, supervisão (A2). CPF na nota e cancelamento por
+- [ ] **A1 quiosque** — primeira fatia feita (2026-12-14, `CACTUS_PDV_QUIOSQUE=true`). Flag de idade feita (2026-12-17: `produto.exige_verificacao_idade` no ERP V15, vai no sync, `PRODUTO.EXIGE_VERIFICACAO_IDADE` no PDV V4, o quiosque chama o atendente; a lista de subgrupos continua valendo). Falta: testar em terminal com
+      leitor/balança/impressora/TEF, supervisão (A2). CPF na nota e cancelamento por
       inatividade prontos (2026-12-14).
 - [ ] **M2/M3** — feito (2026-12-14/15): reposição, estoque parado, aba Alertas, anomalias (operadores, falta de caixa, estoque negativo, preço abaixo da média), NF-e rejeitada, sincronização parada e limiares configuráveis; central de alertas no ERP e aviso do navegador a cada 5 min. Histórico no servidor pronto (2026-12-16, `mobile-bff-service`, sino do ERP web com aba Histórico; ver `docs/claude/mobile-e-autoatendimento.md`). Push com o sistema fechado pronto em código (2026-12-16, RFC 8291/8292 verificadas por teste); falta ligar num servidor com HTTPS + `deploy/gerar-vapid.sh` e ver chegar num aparelho real, e um coletor no servidor (hoje o aviso nasce quando alguém com o ERP aberto sincroniza).
 - [ ] **Mobile do administrador, módulo inteligente e PDV de autoatendimento** (2026-12-13) —

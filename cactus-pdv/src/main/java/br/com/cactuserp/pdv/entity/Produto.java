@@ -72,6 +72,14 @@ public class Produto {
     @Column(name = "IPPT", length = 1)
     private String ippt;
 
+    // S = exige conferência de idade pelo atendente (bebida alcoólica, tabaco); vem do ERP
+    @Column(name = "EXIGE_VERIFICACAO_IDADE", length = 1, nullable = false)
+    private String exigeVerificacaoIdade = "N";
+
+    public boolean exigeVerificacaoIdade() {
+        return "S".equals(exigeVerificacaoIdade);
+    }
+
     @Column(name = "TIPO_ITEM_SPED", length = 2)
     private String tipoItemSped;
 

@@ -94,12 +94,12 @@ public class ImportadorCadastroErp {
                 semPrefixo(texto(p, "cstIcmsPadrao"), "CST_"), semPrefixo(texto(p, "csosnPadrao"), "CSOSN_"),
                 decimal(p, "aliquotaIcmsPadrao"), decimal(p, "aliquotaIpiPadrao"), decimal(p, "aliquotaPisPadrao"),
                 decimal(p, "aliquotaCofinsPadrao"), decimal(p, "aliquotaIssqnPadrao"),
-                primeiraLetra(texto(p, "situacao"))
+                primeiraLetra(texto(p, "situacao")), simNao(p, "exigeVerificacaoIdade")
         };
         String colunas = "ID_PRODUTO_UNIDADE, GTIN, CODIGO_INTERNO, NOME, DESCRICAO, DESCRICAO_PDV, VALOR_COMPRA, VALOR_VENDA, "
                 + "VALOR_CUSTO, ESTOQUE_MINIMO, ESTOQUE_MAXIMO, CODIGO_NCM, CODIGO_CEST, IAT, IPPT, TIPO_ITEM_SPED, "
                 + "TOTALIZADOR_PARCIAL, CODIGO_BALANCA, PAF_P_ST, CST, CSOSN, TAXA_ICMS, TAXA_IPI, TAXA_PIS, TAXA_COFINS, "
-                + "TAXA_ISSQN, SITUACAO";
+                + "TAXA_ISSQN, SITUACAO, EXIGE_VERIFICACAO_IDADE";
 
         Long subgrupoErp = subgrupoPorNome(texto(p, "produtoGrupoNome"), texto(p, "produtoSubgrupoNome"));
         Long tipoErp = tipoPorDescricao(texto(p, "produtoTipoDescricao"));

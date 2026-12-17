@@ -107,6 +107,7 @@ class ProdutoServiceImpl implements ProdutoService {
                 .tipoItemSped(request.tipoItemSped())
                 .iat(request.iat())
                 .ippt(request.ippt())
+                .exigeVerificacaoIdade(Boolean.TRUE.equals(request.exigeVerificacaoIdade()))
                 .totalizadorParcial(request.totalizadorParcial())
                 .codigoBalanca(request.codigoBalanca())
                 .pafPSt(request.pafPSt())
@@ -143,6 +144,7 @@ class ProdutoServiceImpl implements ProdutoService {
         produto.setTipoItemSped(request.tipoItemSped());
         produto.setIat(request.iat());
         produto.setIppt(request.ippt());
+        produto.setExigeVerificacaoIdade(Boolean.TRUE.equals(request.exigeVerificacaoIdade()));
         produto.setTotalizadorParcial(request.totalizadorParcial());
         produto.setCodigoBalanca(request.codigoBalanca());
         produto.setPafPSt(request.pafPSt());

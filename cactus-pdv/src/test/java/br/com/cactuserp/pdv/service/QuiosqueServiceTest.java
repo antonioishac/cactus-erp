@@ -44,6 +44,13 @@ class QuiosqueServiceTest {
     }
 
     @Test
+    void flagDeIdadeDoProdutoPedeAtendenteMesmoForaDosSubgruposRestritos() {
+        Produto p = produto("333", "5.00", 1L);
+        when(p.exigeVerificacaoIdade()).thenReturn(true);
+        assertThat(quiosque.ler(null, "333").situacao()).isEqualTo(QuiosqueService.Situacao.EXIGE_ATENDENTE);
+    }
+
+    @Test
     void produtoPorPesoUsaABalancaESemPesoERecusado() {
         Produto p = produto("333", "10.00", 1L);
         when(balanca.vendidoPorPeso(p)).thenReturn(true);

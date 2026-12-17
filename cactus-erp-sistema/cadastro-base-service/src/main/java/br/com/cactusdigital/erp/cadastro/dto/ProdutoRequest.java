@@ -29,6 +29,7 @@ public record ProdutoRequest(
         TipoItemSped tipoItemSped,
         IndicadorArredondamentoTruncamento iat,
         IndicadorProprioTerceiro ippt,
+        Boolean exigeVerificacaoIdade,
         @Size(max = 10) String totalizadorParcial,
         Integer codigoBalanca,
         @Size(max = 1) String pafPSt,

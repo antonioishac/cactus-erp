@@ -37,6 +37,7 @@ public record ProdutoResponse(
         TipoItemSped tipoItemSped,
         IndicadorArredondamentoTruncamento iat,
         IndicadorProprioTerceiro ippt,
+        boolean exigeVerificacaoIdade,
         String totalizadorParcial,
         Integer codigoBalanca,
         String pafPSt,

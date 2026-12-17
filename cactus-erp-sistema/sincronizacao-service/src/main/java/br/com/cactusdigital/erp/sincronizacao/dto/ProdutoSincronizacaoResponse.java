@@ -34,6 +34,7 @@ public record ProdutoSincronizacaoResponse(
         String tipoItemSped,
         String iat,
         String ippt,
+        boolean exigeVerificacaoIdade,
         String totalizadorParcial,
         Integer codigoBalanca,
         String pafPSt,
@@ -59,7 +60,7 @@ public record ProdutoSincronizacaoResponse(
      * direto do cadastro-base-service vem sempre nulo (o campo não existe lá). */
     public ProdutoSincronizacaoResponse comEstoque(BigDecimal quantidadeEstoque) {
         return new ProdutoSincronizacaoResponse(
-                id, gtin, codigoInterno, produtoUnidadeSigla, produtoGrupoNome, produtoSubgrupoNome, produtoTipoDescricao, nome, descricao, descricaoPdv, ncmCodigo, cestCodigo, tipoItemSped, iat, ippt,
+                id, gtin, codigoInterno, produtoUnidadeSigla, produtoGrupoNome, produtoSubgrupoNome, produtoTipoDescricao, nome, descricao, descricaoPdv, ncmCodigo, cestCodigo, tipoItemSped, iat, ippt, exigeVerificacaoIdade,
                 totalizadorParcial, codigoBalanca, pafPSt, valorCusto, valorCompra, valorVenda, estoqueMinimo, estoqueMaximo,
                 cstIcmsPadrao, csosnPadrao, aliquotaIcmsPadrao, aliquotaIpiPadrao, aliquotaPisPadrao, aliquotaCofinsPadrao,
                 aliquotaIssqnPadrao, situacao, quantidadeEstoque, faixasPreco, imagens, dataAtualizacao);

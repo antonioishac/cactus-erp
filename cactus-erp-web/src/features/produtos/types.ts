@@ -133,6 +133,8 @@ export interface ProdutoRequest {
   tipoItemSped?: TipoItemSped
   iat?: IndicadorArredondamentoTruncamento
   ippt?: IndicadorProprioTerceiro
+  /** Bebida alcoólica/tabaco: PDV e quiosque chamam o atendente para conferir a idade. */
+  exigeVerificacaoIdade?: boolean
   totalizadorParcial?: string
   codigoBalanca?: number
   pafPSt?: string

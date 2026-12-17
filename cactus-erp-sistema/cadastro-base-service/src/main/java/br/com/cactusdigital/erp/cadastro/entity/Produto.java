@@ -102,6 +102,11 @@ public class Produto extends BaseEntity {
     @Column(name = "ippt", length = 1)
     private IndicadorProprioTerceiro ippt;
 
+    /** Bebida alcoólica/tabaco etc.: PDV e quiosque exigem conferência de idade pelo atendente. */
+    @Builder.Default
+    @Column(name = "exige_verificacao_idade", nullable = false)
+    private boolean exigeVerificacaoIdade = false;
+
     @Column(name = "totalizador_parcial", length = 10)
     private String totalizadorParcial;
 

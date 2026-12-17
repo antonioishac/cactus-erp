@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Col, Descriptions, Empty, Flex, Form, Input, InputNumber, Row, Segmented, Select, Tooltip } from 'antd'
+import { Button, Col, Descriptions, Empty, Flex, Form, Input, InputNumber, Row, Segmented, Select, Switch, Tooltip } from 'antd'
 import { CalculatorOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import AsyncSelect from '@shared/ui/AsyncSelect'
@@ -100,6 +100,16 @@ export default function TributacaoTab({ produto }: TributacaoTabProps) {
                 { label: 'Terceiro', value: 'TERCEIRO' },
               ]}
             />
+          </Form.Item>
+        </Col>
+        <Col span={6}>
+          <Form.Item
+            name="exigeVerificacaoIdade"
+            label="Exige conferir idade"
+            valuePropName="checked"
+            tooltip="Bebida alcoólica, tabaco etc.: o PDV e o quiosque chamam o atendente para conferir a idade do cliente."
+          >
+            <Switch />
           </Form.Item>
         </Col>
         <Col span={4}>

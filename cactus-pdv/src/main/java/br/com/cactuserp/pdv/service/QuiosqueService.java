@@ -78,7 +78,8 @@ public class QuiosqueService {
         if (produto.getValorVenda() == null || produto.getValorVenda().signum() <= 0) {
             return new Leitura(Situacao.RECUSADO, produto, null, "Produto sem preço. Chame o atendente.");
         }
-        if (produto.getProdutoSubgrupo() != null && subgruposRestritos.contains(produto.getProdutoSubgrupo())) {
+        if (produto.exigeVerificacaoIdade()
+                || (produto.getProdutoSubgrupo() != null && subgruposRestritos.contains(produto.getProdutoSubgrupo()))) {
             return new Leitura(Situacao.EXIGE_ATENDENTE, produto, quantidade,
                     "Venda restrita: o atendente precisa conferir a idade.");
         }
