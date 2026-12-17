@@ -64,9 +64,16 @@ public class CupomLoja extends BaseEntity {
     @Column(name = "categoria_loja_id")
     private Long categoriaLojaId;
 
-    /** Parte do pedido sobre a qual o cupom age: o subtotal todo, ou só os itens da categoria. */
-    public BigDecimal base(BigDecimal subtotal, java.util.Map<Long, BigDecimal> subtotalPorCategoria) {
-        return categoriaLojaId == null ? subtotal : subtotalPorCategoria.getOrDefault(categoriaLojaId, BigDecimal.ZERO);
+    /** Restringe o cupom aos itens deste produto; vale mais que a categoria. */
+    @Column(name = "produto_loja_id")
+    private Long produtoLojaId;
+
+    /** Parte do pedido sobre a qual o cupom age: o subtotal todo, ou só os itens do produto/categoria. */
+    public BigDecimal base(BigDecimal subtotal, java.util.Map<Long, BigDecimal> porCategoria, java.util.Map<Long, BigDecimal> porProduto) {
+        if (produtoLojaId != null) {
+            return porProduto.getOrDefault(produtoLojaId, BigDecimal.ZERO);
+        }
+        return categoriaLojaId == null ? subtotal : porCategoria.getOrDefault(categoriaLojaId, BigDecimal.ZERO);
     }
 
     /** Ativo, dentro da validade, com usos disponíveis e subtotal acima do mínimo. */

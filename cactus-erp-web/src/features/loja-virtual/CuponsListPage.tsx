@@ -89,7 +89,7 @@ export default function CuponsListPage() {
               render: (_: unknown, c: CupomResponse) => (
                 <>
                   {c.codigo} {c.automatico && <Tag color="processing">Automática</Tag>}
-                  {c.categoriaLojaId && <Tag>Categoria</Tag>}
+                  {c.produtoLojaId ? <Tag>Produto</Tag> : c.categoriaLojaId ? <Tag>Categoria</Tag> : null}
                 </>
               ),
             },

@@ -362,6 +362,8 @@ export interface CupomRequest {
   automatico?: boolean
   /** Vazio = vale para o pedido todo; preenchido = só para os itens dessa categoria. */
   categoriaLojaId?: number
+  /** Só os itens desse produto; vale mais que a categoria. */
+  produtoLojaId?: number
 }
 
 export interface CupomResponse {
@@ -377,6 +379,8 @@ export interface CupomResponse {
   situacao: Situacao
   automatico: boolean
   categoriaLojaId?: number
+  /** Só os itens desse produto; vale mais que a categoria. */
+  produtoLojaId?: number
 }
 
 export interface AnalyticsLojaResponse {

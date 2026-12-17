@@ -158,6 +158,7 @@ public class CarrinhoService {
 
         BigDecimal subtotal = BigDecimal.ZERO;
         java.util.Map<Long, BigDecimal> subtotalPorCategoria = new java.util.HashMap<>();
+        java.util.Map<Long, BigDecimal> subtotalPorProduto = new java.util.HashMap<>();
         for (ItemCarrinho itemCarrinho : carrinho.getItens()) {
             BigDecimal valorTotalItem = itemCarrinho.getPrecoUnitario().multiply(itemCarrinho.getQuantidade());
             pedido.getItens().add(ItemPedido.builder()
@@ -172,6 +173,7 @@ public class CarrinhoService {
                     .valorTotal(valorTotalItem)
                     .build());
             subtotal = subtotal.add(valorTotalItem);
+            subtotalPorProduto.merge(itemCarrinho.getVarianteProdutoLoja().getProdutoLoja().getId(), valorTotalItem, BigDecimal::add);
             subtotalPorCategoria.merge(itemCarrinho.getVarianteProdutoLoja().getProdutoLoja().getCategoriaLoja().getId(),
                     valorTotalItem, BigDecimal::add);
         }
@@ -185,7 +187,7 @@ public class CarrinhoService {
             pedido.setPrazoFreteDias(opcao.prazoDias());
         }
         BigDecimal desconto = BigDecimal.ZERO;
-        var aplicado = cupomService.aplicar(carrinho.getLojaId(), request.cupom(), subtotal, subtotalPorCategoria);
+        var aplicado = cupomService.aplicar(carrinho.getLojaId(), request.cupom(), subtotal, subtotalPorCategoria, subtotalPorProduto);
         if (aplicado.isPresent()) {
             var resgate = aplicado.get();
             desconto = resgate.desconto();

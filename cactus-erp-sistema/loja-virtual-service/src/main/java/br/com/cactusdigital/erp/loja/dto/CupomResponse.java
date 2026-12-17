@@ -17,5 +17,6 @@ public record CupomResponse(
         int usosRealizados,
         Situacao situacao,
         boolean automatico,
-        Long categoriaLojaId) {
+        Long categoriaLojaId,
+        Long produtoLojaId) {
 }

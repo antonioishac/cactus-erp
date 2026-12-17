@@ -211,7 +211,7 @@ foram finalizados. Visto no navegador com um pedido de teste; a tela de devoluç
 
 É um cupom com `automatico=true` (V21): aplicado no checkout sem código, respeitando mínimo, validade e limite de
 usos. Não acumula: entre o cupom digitado e a melhor automática vale o maior desconto, e só o escolhido gasta uso.
-A vitrine anuncia as vigentes (`GET /vitrine/{sub}/promocoes`). Cupom e promoção podem ser restritos a uma categoria (V26 `categoria_loja_id`, 2026-12-17): desconto e mínimo contam só os itens dela; por produto não existe.
+A vitrine anuncia as vigentes (`GET /vitrine/{sub}/promocoes`). Cupom e promoção podem ser restritos a uma categoria (V26 `categoria_loja_id`, 2026-12-17): desconto e mínimo contam só os itens dela; por produto também (V27 `produto_loja_id`, tem prioridade sobre a categoria).
 
 ## E6 — importar catálogo do ERP (2026-12-14)
 

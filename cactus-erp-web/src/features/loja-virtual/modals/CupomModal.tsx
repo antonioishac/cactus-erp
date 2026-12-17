@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { App, DatePicker, Form, Input, InputNumber, Modal, Select, Switch } from 'antd'
 import type { Dayjs } from 'dayjs'
-import { useCriarCupom, useTodasCategorias } from '../queries'
+import { useCriarCupom, useProdutos, useTodasCategorias } from '../queries'
 import { TIPO_CUPOM_LABEL } from '../types'
 import type { CupomRequest, TipoCupom } from '../types'
 
@@ -20,6 +20,7 @@ export default function CupomModal({ open, lojaId, onClose }: Props) {
   const [form] = Form.useForm<FormValores>()
   const criar = useCriarCupom()
   const { data: categorias = [] } = useTodasCategorias(open ? lojaId : undefined)
+  const { data: produtos } = useProdutos(open ? lojaId : undefined, 0, 200)
   const tipo = Form.useWatch('tipo', form) as TipoCupom | undefined
 
   useEffect(() => {
@@ -109,6 +110,19 @@ export default function CupomModal({ open, lojaId, onClose }: Props) {
             allowClear
             placeholder="Todas as categorias"
             options={categorias.map((c) => ({ value: c.id, label: c.nome }))}
+          />
+        </Form.Item>
+        <Form.Item
+          name="produtoLojaId"
+          label="Produto"
+          tooltip="Opcional. Escolhido = vale só para esse produto (tem prioridade sobre a categoria)."
+        >
+          <Select
+            allowClear
+            showSearch
+            optionFilterProp="label"
+            placeholder="Todos os produtos"
+            options={(produtos?.conteudo ?? []).map((p) => ({ value: p.id, label: p.nome }))}
           />
         </Form.Item>
         <Form.Item name="valorMinimo" label="Subtotal mínimo do pedido (R$)" tooltip="Opcional. Vazio = sem mínimo.">

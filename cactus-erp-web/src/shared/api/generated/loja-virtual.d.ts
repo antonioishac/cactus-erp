@@ -1835,17 +1835,20 @@ export interface components {
             date?: number;
             /** Format: int64 */
             contentLength?: number;
+            accessControlAllowCredentials?: boolean;
+            accessControlAllowHeaders?: string[];
+            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
+            accessControlExposeHeaders?: string[];
+            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
+            accessControlRequestHeaders?: string[];
+            accessControlAllowOrigin?: string;
             contentType?: components["schemas"]["MediaType"];
-            /** Format: int64 */
-            ifModifiedSince?: number;
             origin?: string;
             range?: components["schemas"]["HttpRange"][];
+            connection?: string[];
             contentDisposition?: components["schemas"]["ContentDisposition"];
             acceptCharset?: string[];
-            contentLanguage?: string;
-            /** Format: int64 */
-            ifUnmodifiedSince?: number;
-            ifNoneMatch?: string[];
+            cacheControl?: string;
             basicAuth?: string;
             bearerAuth?: string;
             acceptLanguage?: {
@@ -1854,27 +1857,24 @@ export interface components {
                 weight?: number;
             }[];
             /** Format: int64 */
-            accessControlMaxAge?: number;
-            acceptLanguageAsLocales?: string[];
-            connection?: string[];
+            ifUnmodifiedSince?: number;
             acceptPatch?: components["schemas"]["MediaType"][];
-            cacheControl?: string;
-            accept?: components["schemas"]["MediaType"][];
-            accessControlAllowHeaders?: string[];
-            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
-            accessControlAllowCredentials?: boolean;
-            accessControlAllowOrigin?: string;
-            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
-            accessControlExposeHeaders?: string[];
-            accessControlRequestHeaders?: string[];
-            etag?: string;
-            allow?: components["schemas"]["HttpMethod"][];
+            acceptLanguageAsLocales?: string[];
             /** Format: int64 */
-            expires?: number;
+            accessControlMaxAge?: number;
+            contentLanguage?: string;
+            ifNoneMatch?: string[];
+            etag?: string;
+            vary?: string[];
             ifMatch?: string[];
             upgrade?: string;
-            vary?: string[];
             pragma?: string;
+            /** Format: int64 */
+            expires?: number;
+            accept?: components["schemas"]["MediaType"][];
+            allow?: components["schemas"]["HttpMethod"][];
+            /** Format: int64 */
+            ifModifiedSince?: number;
         };
         HttpMethod: unknown;
         HttpRange: unknown;
@@ -1886,11 +1886,11 @@ export interface components {
             };
             /** Format: double */
             qualityValue?: number;
+            concrete?: boolean;
             charset?: string;
-            wildcardType?: boolean;
             wildcardSubtype?: boolean;
             subtypeSuffix?: string;
-            concrete?: boolean;
+            wildcardType?: boolean;
         };
         GerarMensalidadesResponse: {
             competencia?: string;
@@ -1992,6 +1992,8 @@ export interface components {
             automatico?: boolean;
             /** Format: int64 */
             categoriaLojaId?: number;
+            /** Format: int64 */
+            produtoLojaId?: number;
         };
         CupomResponse: {
             /** Format: int64 */
@@ -2014,6 +2016,8 @@ export interface components {
             automatico?: boolean;
             /** Format: int64 */
             categoriaLojaId?: number;
+            /** Format: int64 */
+            produtoLojaId?: number;
         };
         CriarCarrinhoRequest: {
             /** Format: int64 */
@@ -2102,6 +2106,8 @@ export interface components {
             validoAte?: string;
             /** Format: int64 */
             categoriaLojaId?: number;
+            /** Format: int64 */
+            produtoLojaId?: number;
         };
         Pageable: {
             /** Format: int32 */

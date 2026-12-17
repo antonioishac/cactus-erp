@@ -19,5 +19,6 @@ public record CupomRequest(
         LocalDate validoAte,
         @Min(1) Integer usosMaximos,
         Boolean automatico,
-        Long categoriaLojaId) {
+        Long categoriaLojaId,
+        Long produtoLojaId) {
 }
