@@ -1,17 +1,20 @@
 import { useMemo, useState } from 'react'
 import { Flex, Layout, Menu } from 'antd'
+import type { MenuProps } from 'antd'
 import { HomeOutlined } from '@ant-design/icons'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAnyAuthority } from '@features/auth/authority'
 import { MODULE_NAV } from '@shared/ui/NavConfig'
+import { agruparSecoes, repartirFilhos } from '@shared/ui/navegacaoModelo'
 import Logo from '@shared/ui/Logo'
 import { CACTUS_DARK, CACTUS_GREEN_CLARO } from '@app/theme/antdTheme'
 
 const { Sider } = Layout
 
 export default function AppSider() {
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('cactus.menu.recolhido') === '1')
+  const [openKeys, setOpenKeys] = useState<{ pai?: string; keys: string[] } | null>(null)
   const { authorities } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
@@ -34,18 +37,31 @@ export default function AppSider() {
     [authorities],
   )
 
-  const items = [
+  const secoes = useMemo(() => agruparSecoes(itensVisiveis), [itensVisiveis])
+  const items: MenuProps['items'] = [
     { key: '/', icon: <HomeOutlined />, label: 'Início' },
-    ...itensVisiveis.map((entry) =>
-      entry.children && entry.children.length > 0
-        ? {
-            key: entry.path,
-            icon: entry.icon,
-            label: entry.label,
-            children: entry.children.map((child) => ({ key: child.path, label: child.label })),
-          }
-        : { key: entry.path, icon: entry.icon, label: entry.label },
-    ),
+    ...secoes.map((secao) => ({
+      type: 'group' as const,
+      key: `secao-${secao.titulo}`,
+      label: secao.titulo,
+      children: secao.modulos.map((entry) => {
+        if (!entry.children || entry.children.length === 0) {
+          return { key: entry.path, icon: entry.icon, label: entry.label }
+        }
+        const partes = repartirFilhos(entry.key, entry.children)
+        return {
+          key: entry.path,
+          icon: entry.icon,
+          label: entry.label,
+          children: partes.flatMap((parte, i) => {
+            const itensParte = parte.filhos.map((c) => ({ key: c.path, label: c.label }))
+            return parte.titulo
+              ? [{ type: 'group' as const, key: `${entry.key}-g${i}`, label: parte.titulo, children: itensParte }]
+              : itensParte
+          }),
+        }
+      }),
+    })),
   ]
 
   // Chave selecionada: o path mais ESPECÍFICO que bate com a URL atual (evita
@@ -63,7 +79,10 @@ export default function AppSider() {
   )?.path
 
   return (
-    <Sider collapsible collapsed={collapsed} onCollapse={setCollapsed} width={232} theme="dark">
+    <Sider collapsible collapsed={collapsed} onCollapse={(v) => {
+        setCollapsed(v)
+        localStorage.setItem('cactus.menu.recolhido', v ? '1' : '0')
+      }} width={232} theme="dark">
       <div
         style={{
           display: 'flex',
@@ -97,7 +116,8 @@ export default function AppSider() {
         theme="dark"
         mode="inline"
         selectedKeys={[selectedKey]}
-        defaultOpenKeys={paiAberto ? [paiAberto] : []}
+        openKeys={openKeys && openKeys.pai === paiAberto ? openKeys.keys : paiAberto ? [paiAberto] : []}
+        onOpenChange={(keys) => setOpenKeys({ pai: paiAberto, keys: keys.slice(-1) })}
         items={items}
         onClick={({ key }) => navigate(key)}
       />
