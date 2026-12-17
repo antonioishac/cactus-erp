@@ -98,16 +98,23 @@ public class ImportadorCadastroErp {
                 + "TOTALIZADOR_PARCIAL, CODIGO_BALANCA, PAF_P_ST, CST, CSOSN, TAXA_ICMS, TAXA_IPI, TAXA_PIS, TAXA_COFINS, "
                 + "TAXA_ISSQN, SITUACAO";
 
+        Long subgrupoErp = subgrupoPorNome(texto(p, "produtoGrupoNome"), texto(p, "produtoSubgrupoNome"));
+        Long tipoErp = tipoPorDescricao(texto(p, "produtoTipoDescricao"));
         if (idLocal != null) {
             jdbc.update("UPDATE PRODUTO SET " + colunas.replace(", ", " = ?, ") + " = ? WHERE ID = ?", concat(valores, idLocal));
+            // Classificação do ERP prevalece quando vem; sem ela mantém a local.
+            if (subgrupoErp != null) jdbc.update("UPDATE PRODUTO SET ID_PRODUTO_SUBGRUPO = ? WHERE ID = ?", subgrupoErp, idLocal);
+            if (tipoErp != null) jdbc.update("UPDATE PRODUTO SET ID_PRODUTO_TIPO = ? WHERE ID = ?", tipoErp, idLocal);
         } else {
-            if (subgrupoPadraoId == null || tipoPadraoId == null || grupoTributarioPadraoId == null) {
-                throw new IllegalStateException("Produto #" + idErp + " do ERP não existe no PDV e os padrões de subgrupo/tipo/"
-                        + "grupo tributário (cactus.pdv.sync.produto.*-padrao-id) não estão configurados.");
+            Long subgrupoNovo = subgrupoErp != null ? subgrupoErp : subgrupoPadraoId;
+            Long tipoNovo = tipoErp != null ? tipoErp : tipoPadraoId;
+            if (subgrupoNovo == null || tipoNovo == null || grupoTributarioPadraoId == null) {
+                throw new IllegalStateException("Produto #" + idErp + " do ERP não existe no PDV e faltam subgrupo/tipo/"
+                        + "grupo tributário (o ERP não classificou e cactus.pdv.sync.produto.*-padrao-id não estão configurados).");
             }
             idLocal = inserir("INSERT INTO PRODUTO (" + colunas + ", ID_PRODUTO_SUBGRUPO, ID_PRODUTO_TIPO, "
                             + "ID_TRIBUT_GRUPO_TRIBUTARIO, QUANTIDADE_ESTOQUE, ID_ERP) VALUES (" + marcadores(valores.length + 5) + ")",
-                    concat(valores, subgrupoPadraoId, tipoPadraoId, grupoTributarioPadraoId,
+                    concat(valores, subgrupoNovo, tipoNovo, grupoTributarioPadraoId,
                             decimal(p, "quantidadeEstoque") != null ? decimal(p, "quantidadeEstoque") : BigDecimal.ZERO, idErp));
         }
         // Saldo: só no produto NOVO (carga inicial, soma dos depósitos da loja no ERP). Depois disso o
@@ -129,6 +136,30 @@ public class ImportadorCadastroErp {
                     produtoId, decimal(f, "quantidadeMinima"), decimal(f, "valorUnitario"), limitar(texto(f, "rotulo"), 30),
                     data(f, "dataInicio"), data(f, "dataFim"), "INATIVO".equals(texto(f, "situacao")) ? "N" : "S");
         }
+    }
+
+
+    /** Grupo e subgrupo vêm pelo nome: acha (sem diferenciar maiúsculas) ou cria. {@code null} se o ERP não mandou o subgrupo. */
+    private Long subgrupoPorNome(String grupo, String subgrupo) {
+        if (subgrupo == null || subgrupo.isBlank()) return null;
+        String nomeGrupo = limitar(grupo == null || grupo.isBlank() ? "Importado do ERP" : grupo.trim(), 100);
+        Long grupoId = primeiroId("SELECT ID FROM PRODUTO_GRUPO WHERE UPPER(NOME) = ? ORDER BY ID LIMIT 1", nomeGrupo.toUpperCase(Locale.ROOT));
+        if (grupoId == null) grupoId = inserir("INSERT INTO PRODUTO_GRUPO (NOME) VALUES (?)", new Object[]{nomeGrupo});
+        String nomeSub = limitar(subgrupo.trim(), 100);
+        Long subId = primeiroId("SELECT ID FROM PRODUTO_SUBGRUPO WHERE ID_PRODUTO_GRUPO = ? AND UPPER(NOME) = ? ORDER BY ID LIMIT 1",
+                grupoId, nomeSub.toUpperCase(Locale.ROOT));
+        return subId != null ? subId : inserir("INSERT INTO PRODUTO_SUBGRUPO (ID_PRODUTO_GRUPO, NOME) VALUES (?,?)", new Object[]{grupoId, nomeSub});
+    }
+
+    /** O tipo tem código fiscal próprio no PDV: só casa por descrição com um que já existe, não cria. */
+    private Long tipoPorDescricao(String descricao) {
+        if (descricao == null || descricao.isBlank()) return null;
+        return primeiroId("SELECT ID FROM PRODUTO_TIPO WHERE UPPER(DESCRICAO) = ? ORDER BY ID LIMIT 1", descricao.trim().toUpperCase(Locale.ROOT));
+    }
+
+    private Long primeiroId(String sql, Object... args) {
+        List<Long> ids = jdbc.queryForList(sql, Long.class, args);
+        return ids.isEmpty() ? null : ids.get(0);
     }
 
     private Long unidadePorSigla(String sigla) {
