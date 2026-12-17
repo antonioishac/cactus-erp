@@ -13,11 +13,20 @@ import org.springframework.web.client.RestClient;
 public class ErpClient {
 
     public record Produto(Long id, String nome, BigDecimal valorVenda, String codigoInterno, String gtin,
-                          String descricao, String ncmCodigo) {
+                          String descricao, String ncmCodigo, java.util.List<Imagem> imagens) {
+
+        public Produto(Long id, String nome, BigDecimal valorVenda, String codigoInterno, String gtin,
+                       String descricao, String ncmCodigo) {
+            this(id, nome, valorVenda, codigoInterno, gtin, descricao, ncmCodigo, null);
+        }
 
         public Produto(Long id, String nome, BigDecimal valorVenda) {
-            this(id, nome, valorVenda, null, null, null, null);
+            this(id, nome, valorVenda, null, null, null, null, null);
         }
+    }
+
+    /** Foto do produto no ERP: só URL (o ERP não guarda arquivo). */
+    public record Imagem(String url, boolean principal, Integer ordem, String situacao) {
     }
 
     public record Deposito(Long id, Long empresaId, String nome) {

@@ -217,7 +217,7 @@ A vitrine anuncia as vigentes (`GET /vitrine/{sub}/promocoes`). Cupom e promoç�
 
 `POST /lojas/{id}/erp/importar` (só plataforma; até 100 produtos) cria produto e variante já vinculados, **inativos**,
 com nome, descrição, SKU (código interno), GTIN, NCM e preço. Estoque chega na sincronização. Fica de fora: já
-vinculado, sem preço, SKU em uso; categoria com atributo obrigatório de variação é recusada. Fotos não são copiadas.
+vinculado, sem preço, SKU em uso; categoria com atributo obrigatório de variação é recusada. Fotos do ERP (URL) são copiadas com `BaixadorImagemExterna` (só https, IP público, sem redirecionamento, 5 MB; `cactus.loja.importacao.hosts-imagem-permitidos` restringe a hosts).
 
 ## E9 — plano, onboarding e LGPD (2026-12-15)
 

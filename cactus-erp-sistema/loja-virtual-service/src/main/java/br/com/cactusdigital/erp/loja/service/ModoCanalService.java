@@ -45,6 +45,9 @@ public class ModoCanalService {
     private final br.com.cactusdigital.erp.loja.repository.ProdutoLojaRepository produtoRepository;
     private final LimitePlanoProdutos limitePlano;
     private final EscopoLoja escopo;
+    private final BaixadorImagemExterna baixador;
+    private final ImagemStorageService imagemStorage;
+    private final br.com.cactusdigital.erp.loja.repository.ImagemProdutoLojaRepository imagemRepository;
 
     public void vincularDeposito(Long lojaId, Long depositoId) {
         escopo.exigirStaff();
@@ -175,9 +178,41 @@ public class ModoCanalService {
                     .precoVenda(produto.valorVenda()).produtoErpId(produtoId)
                     .build());
             produtoRepository.save(novo);
+            copiarFotos(novo.getId(), produto.imagens());
             importados++;
         }
         return new ImportarProdutosResponse(importados, ignorados);
+    }
+
+    /** Fotos do ERP (URL) viram imagens da loja; a principal primeiro. Foto que falha é pulada, nunca a importação. */
+    private void copiarFotos(Long produtoLojaId, List<ErpClient.Imagem> imagens) {
+        if (imagens == null) {
+            return;
+        }
+        var ordenadas = imagens.stream()
+                .filter(i -> i.url() != null && !"INATIVO".equals(i.situacao()))
+                .sorted(java.util.Comparator.comparing((ErpClient.Imagem i) -> !i.principal())
+                        .thenComparing(i -> i.ordem() == null ? 0 : i.ordem()))
+                .limit(ImagemProdutoService.MAXIMO_POR_PRODUTO).toList();
+        int ordem = 0;
+        for (ErpClient.Imagem imagem : ordenadas) {
+            var bytes = baixador.baixar(imagem.url());
+            if (bytes.isEmpty()) {
+                continue;
+            }
+            try {
+                FormatoImagem formato = FormatoImagem.detectar(bytes.get());
+                byte[] processado = ProcessadorImagem.processar(bytes.get(), formato.contentType());
+                String chave = java.util.UUID.randomUUID() + formato.extensao();
+                imagemStorage.gravar(chave, processado);
+                imagemStorage.apagarSeDesfizer(chave);
+                imagemRepository.save(br.com.cactusdigital.erp.loja.entity.ImagemProdutoLoja.builder()
+                        .produtoLojaId(produtoLojaId).chave(chave).contentType(formato.contentType()).ordem(ordem++).build());
+            } catch (RuntimeException e) {
+                org.slf4j.LoggerFactory.getLogger(ModoCanalService.class)
+                        .warn("Foto do ERP não aproveitada (produto da loja {}): {}", produtoLojaId, e.getMessage());
+            }
+        }
     }
 
     private static String cortar(String texto, int maximo) {
