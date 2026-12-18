@@ -257,6 +257,7 @@ class ValidacaoFluxoPdvIT {
         RelatorioZ z = fechamentoService.consolidarRelatorioZ(mov);
         assertThat(z.saldoEsperadoEmCaixa()).isEqualByComparingTo(gaveta);
         assertThat(z.vendasEmDinheiro()).as("vendas em dinheiro do Z").isEqualByComparingTo(t1.add(new BigDecimal("10")));
+        assertThat(z.vendasPorForma()).as("Relatório Z lista as vendas por forma").isNotEmpty();
         assertThat(z.totalSuprimento()).isEqualByComparingTo("50");
         assertThat(z.totalSangria()).isEqualByComparingTo("30");
 

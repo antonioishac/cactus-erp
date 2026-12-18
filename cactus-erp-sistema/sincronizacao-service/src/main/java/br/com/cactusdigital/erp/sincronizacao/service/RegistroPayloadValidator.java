@@ -36,6 +36,7 @@ public class RegistroPayloadValidator {
             // VALOR_DIVERGENCIA do cabeçalho, que soma todas as formas (cartão, PIX...) — ver FinanceiroPdvService.
             case CONFERENCIA_CAIXA -> exigirTodos(payload, "pdvCaixaId", "valorDivergenciaDinheiro", "dataConferencia");
             case FECHAMENTO_CAIXA -> exigirTodos(payload, "pdvCaixaId", "dataFechamento", "totalVenda", "valorFisicoConferido", "valorDivergencia");
+            case LOG_ERRO_PDV -> exigirTodos(payload, "codigo", "dataHora", "nivel", "modulo", "mensagem");
             case FIADO_LANCAMENTO -> validarFiado(payload);
             case VENDA_PDV -> validarVenda(payload);
             case DEVOLUCAO_PDV -> exigirTodos(payload, "vendaIdOrigem", "numeroItem", "quantidadeDevolvida",

@@ -55,6 +55,7 @@ public class RelatorioZController {
     @FXML private Label lblSuprimentos;
     @FXML private Label lblSangrias;
     @FXML private Label lblSaldoEsperado;
+    @FXML private javafx.scene.layout.VBox boxFormas;
     @FXML private TextField tfValorFisico;
     @FXML private Label lblDivergencia;
 
@@ -84,12 +85,32 @@ public class RelatorioZController {
         this.onFechamentoConcluido = callback;
     }
 
+    private void preencherFormas(RelatorioZ z) {
+        boxFormas.getChildren().removeIf(n -> n != boxFormas.getChildren().get(0));
+        if (z.vendasPorForma() == null || z.vendasPorForma().isEmpty()) {
+            Label vazio = new Label("Nenhuma venda neste movimento");
+            vazio.getStyleClass().add("relz-linha-valor-vazio");
+            boxFormas.getChildren().add(vazio);
+            return;
+        }
+        z.vendasPorForma().forEach((nome, valor) -> {
+            Label rotulo = new Label(nome);
+            rotulo.getStyleClass().add("relz-linha-label");
+            rotulo.setMaxWidth(Double.MAX_VALUE);
+            javafx.scene.layout.HBox.setHgrow(rotulo, javafx.scene.layout.Priority.ALWAYS);
+            Label total = new Label("R$ " + FormaterCurrency.fieldFormated(valor));
+            total.getStyleClass().add("relz-linha-valor");
+            boxFormas.getChildren().add(new javafx.scene.layout.HBox(rotulo, total));
+        });
+    }
+
     /** Carrega o snapshot do relatório e popula os labels. */
     public void carregar(RelatorioZ z) {
         this.relatorioZ = z;
 
         lblInfoMovimento.setText(montarInfoMovimento(z));
 
+        preencherFormas(z);
         lblVendasBruto.setText("R$ " + FormaterCurrency.fieldFormated(z.totalVendasBruto()));
         lblCancelamentos.setText("R$ " + FormaterCurrency.fieldFormated(z.totalCancelado()));
         lblTotalLiquido.setText("R$ " + FormaterCurrency.fieldFormated(z.totalVendasLiquido()));

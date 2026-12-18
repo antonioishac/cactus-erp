@@ -65,6 +65,7 @@ class ValidacaoSincronizacaoPdvIT {
 
     @Autowired SincronizacaoPullService pull;
     @Autowired SincronizacaoEnvioService envio;
+    @Autowired br.com.cactuserp.pdv.config.log.IncidenteService incidentes;
     @Autowired VendaService vendaService;
     @Autowired PdvMovimentoService movimentoService;
     @Autowired FechamentoMovimentoService fechamentoService;
@@ -156,6 +157,7 @@ class ValidacaoSincronizacaoPdvIT {
         operacaoCaixaService.registrarSangria(new BigDecimal("60.00"), "Retirada para o cofre", null);
         fiadoService.registrarCompra(cliente, new BigDecimal("12.00"), null, operador);
         fiadoService.registrarPagamento(cliente, new BigDecimal("5.00"), operador, "Pagamento parcial na validação");
+        incidentes.registrar("ValidacaoSync", "Incidente de teste senha=segredo123 cpf 123.456.789-09", new IllegalStateException("falha simulada"));
         movimentoRepoRefresh(mov);
         conferenciaService.salvar(movimentoRepoRefresh(mov), operador, gerente,
                 Map.of(dinheiro, conferenciaService.calcularSaldoEsperadoDinheiro(movimentoRepoRefresh(mov))), "Conferência da validação");
@@ -178,7 +180,7 @@ class ValidacaoSincronizacaoPdvIT {
         System.out.println("SYNC-ERROS " + jdbc.queryForList("SELECT TIPO_REGISTRO, ID_ORIGEM, STATUS, COALESCE(MOTIVO_ERP, ULTIMO_ERRO) motivo FROM SINCRONIZACAO_ENVIO WHERE STATUS <> 'E' OR RESULTADO_ERP = 'X' LIMIT 40"));
 
         for (String tipo : List.of("ABERTURA_CAIXA", "VENDA_PDV", "CANCELAMENTO_VENDA_PDV", "DEVOLUCAO_PDV", "SANGRIA", "SUPRIMENTO",
-                "FIADO_LANCAMENTO", "ESTOQUE_MOVIMENTO", "CONFERENCIA_CAIXA", "FECHAMENTO_CAIXA")) {
+                "FIADO_LANCAMENTO", "ESTOQUE_MOVIMENTO", "CONFERENCIA_CAIXA", "FECHAMENTO_CAIXA", "LOG_ERRO_PDV")) {
             assertThat(noErp.getOrDefault(tipo, Map.of()).values().stream().mapToInt(Integer::intValue).sum())
                     .as("registros do tipo " + tipo + " que chegaram ao ERP").isGreaterThan(0);
         }

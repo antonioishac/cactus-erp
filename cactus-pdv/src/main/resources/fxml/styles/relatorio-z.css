@@ -41,11 +41,6 @@
     -fx-font-weight: bold;
 }
 
-.relz-aviso-pendente {
-    -fx-text-fill: #999999;
-    -fx-font-size: 10px;
-    -fx-font-style: italic;
-}
 
 /* ---- Linhas de totais --------------------------------------------- */
 .relz-linha-label {

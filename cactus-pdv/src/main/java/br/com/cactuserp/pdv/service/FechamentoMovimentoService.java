@@ -17,6 +17,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import br.com.cactuserp.pdv.entity.TipoPagamento;
 import java.util.Map;
 
 /**
@@ -96,7 +97,10 @@ public class FechamentoMovimentoService {
 
         // Vendas em dinheiro (bruto, sem ajuste de fundo/suprimento/sangria/
         // troco) — é uma métrica de exibição, não o saldo esperado na gaveta.
-        BigDecimal vendasEmDinheiro = conferenciaCaixaService.calcularVendasPorForma(mov)
+        Map<TipoPagamento, BigDecimal> porForma = conferenciaCaixaService.calcularVendasPorForma(mov);
+        Map<String, BigDecimal> vendasPorForma = new java.util.LinkedHashMap<>();
+        porForma.forEach((forma, valor) -> vendasPorForma.merge(forma.getDescricao(), valor, BigDecimal::add));
+        BigDecimal vendasEmDinheiro = porForma
                 .entrySet().stream()
                 .filter(e -> e.getKey().ehDinheiro())
                 .map(Map.Entry::getValue)
@@ -124,7 +128,7 @@ public class FechamentoMovimentoService {
                 dataAbertura, horaAbertura,
                 totalBruto, totalCancelado, totalLiquido, vendasEmDinheiro,
                 fundoInicial, totalSup, totalSan,
-                saldoEsperado
+                saldoEsperado, vendasPorForma
         );
     }
 

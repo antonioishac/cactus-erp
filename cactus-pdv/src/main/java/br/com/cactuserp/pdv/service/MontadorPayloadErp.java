@@ -72,6 +72,27 @@ public class MontadorPayloadErp {
         return p;
     }
 
+    /** Incidente do terminal (já mascarado na gravação) para o suporte ver no ERP pelo código de protocolo. */
+    public Map<String, Object> incidente(long id) {
+        Map<String, Object> m = linha("SELECT CODIGO, DATA_HORA, NIVEL, MODULO, MENSAGEM, DETALHE, OPERADOR, CAIXA, VERSAO "
+                + "FROM PDV_INCIDENTE WHERE ID = ?", id);
+        Map<String, Object> p = new LinkedHashMap<>();
+        p.put("codigo", m.get("CODIGO"));
+        p.put("dataHora", m.get("DATA_HORA") == null ? null : m.get("DATA_HORA").toString().replace(' ', 'T'));
+        p.put("nivel", m.get("NIVEL"));
+        p.put("modulo", m.get("MODULO"));
+        p.put("mensagem", m.get("MENSAGEM"));
+        p.put("detalhe", m.get("DETALHE") == null ? null : abreviar(m.get("DETALHE").toString(), 4000));
+        p.put("operador", m.get("OPERADOR"));
+        p.put("caixa", m.get("CAIXA"));
+        p.put("versao", m.get("VERSAO"));
+        return p;
+    }
+
+    private static String abreviar(String s, int max) {
+        return s.length() <= max ? s : s.substring(0, max) + "\n... (cortada)";
+    }
+
     public Map<String, Object> sangria(long id) {
         return movimentoDinheiro("SELECT s.VALOR, s.DATA_SANGRIA AS DATA, s.OBSERVACAO, m.ID_PDV_CAIXA, c.NOME FROM PDV_SANGRIA s "
                 + "JOIN PDV_MOVIMENTO m ON m.ID = s.ID_PDV_MOVIMENTO LEFT JOIN PDV_CAIXA c ON c.ID = m.ID_PDV_CAIXA WHERE s.ID = ?", id);

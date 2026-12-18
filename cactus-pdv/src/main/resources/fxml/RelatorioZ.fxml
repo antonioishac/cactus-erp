@@ -39,33 +39,9 @@
         </HBox>
     </VBox>
 
-    <!-- ============== BLOCO FORMAS DE PAGAMENTO (placeholder p/ item 7) ============== -->
-    <VBox styleClass="relz-bloco" spacing="4">
-        <HBox>
-            <Label text="VENDAS POR FORMA DE PAGAMENTO" styleClass="relz-bloco-titulo"
-                   maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-            <Label text="aguardando item 7" styleClass="relz-aviso-pendente"/>
-        </HBox>
-        <HBox>
-            <Label text="Dinheiro" styleClass="relz-linha-label"
-                   maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-            <Label text="—" styleClass="relz-linha-valor-vazio"/>
-        </HBox>
-        <HBox>
-            <Label text="Cartão Crédito" styleClass="relz-linha-label"
-                   maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-            <Label text="—" styleClass="relz-linha-valor-vazio"/>
-        </HBox>
-        <HBox>
-            <Label text="Cartão Débito" styleClass="relz-linha-label"
-                   maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-            <Label text="—" styleClass="relz-linha-valor-vazio"/>
-        </HBox>
-        <HBox>
-            <Label text="Pix" styleClass="relz-linha-label"
-                   maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-            <Label text="—" styleClass="relz-linha-valor-vazio"/>
-        </HBox>
+    <!-- ============== BLOCO FORMAS DE PAGAMENTO (preenchido pelo controller) ============== -->
+    <VBox fx:id="boxFormas" styleClass="relz-bloco" spacing="4">
+        <Label text="VENDAS POR FORMA DE PAGAMENTO" styleClass="relz-bloco-titulo"/>
     </VBox>
 
     <!-- ============== BLOCO MOVIMENTO DE CAIXA ============== -->

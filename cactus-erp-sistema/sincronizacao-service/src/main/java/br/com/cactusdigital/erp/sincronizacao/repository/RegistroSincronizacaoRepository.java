@@ -25,6 +25,15 @@ public interface RegistroSincronizacaoRepository extends JpaRepository<RegistroS
             """)
     Page<RegistroSincronizacao> buscar(@Param("status") StatusRegistroSincronizacao status, @Param("lojaId") Long lojaId, Pageable pageable);
 
+    @Query("""
+            SELECT r FROM RegistroSincronizacao r
+            WHERE r.tipoRegistro = br.com.cactusdigital.erp.sincronizacao.entity.TipoRegistroSincronizacao.LOG_ERRO_PDV
+              AND (:lojaId IS NULL OR r.lojaId = :lojaId)
+              AND (:dispositivoId IS NULL OR r.dispositivoId = :dispositivoId)
+            ORDER BY r.id DESC
+            """)
+    Page<RegistroSincronizacao> buscarIncidentes(@Param("lojaId") Long lojaId, @Param("dispositivoId") String dispositivoId, Pageable pageable);
+
     /** Retorno para o PDV: o que o ERP fez com os registros de uma loja/caixa (sempre escopado por loja). */
     @Query("""
             SELECT r FROM RegistroSincronizacao r

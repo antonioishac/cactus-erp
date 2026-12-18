@@ -52,6 +52,14 @@ public class SincronizacaoAuditoriaController {
         return PageResponse.of(service.listarRegistros(status, lojaId, pageable));
     }
 
+    @Operation(summary = "Incidentes dos PDVs", description = "Erros e alertas enviados pelos terminais (protocolo PDV-AAAAMMDD-XXXXXX), mais recentes primeiro — o suporte acha a ocorrência pelo código que o cliente informa")
+    @GetMapping("/incidentes-pdv")
+    @PreAuthorize("hasAuthority('SINCRONIZACAO_CONSULTAR')")
+    public PageResponse<br.com.cactusdigital.erp.sincronizacao.dto.IncidentePdvResponse> incidentes(
+            @RequestParam(required = false) Long lojaId, @RequestParam(required = false) String dispositivoId, Pageable pageable) {
+        return PageResponse.of(service.listarIncidentes(lojaId, dispositivoId, pageable));
+    }
+
     @Operation(summary = "Retorno ao PDV", description = "O que o ERP fez com os registros enviados por esta loja/caixa (padrão: só os que terminaram em ERRO). "
             + "Escopado por loja — um client de loja só enxerga a própria. É como o PDV descobre que o consumidor de domínio recusou algo que o envelope aceitou")
     @ApiResponse(responseCode = "200", description = "Página de registros, mais recentes primeiro")

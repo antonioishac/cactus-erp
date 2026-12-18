@@ -47,6 +47,12 @@ public class OutboxRelayService {
     @Transactional
     public void publicarUm(RegistroSincronizacao registro) {
         try {
+            if (registro.getTipoRegistro() == TipoRegistroSincronizacao.LOG_ERRO_PDV) {
+                // Incidente é só consulta: o próprio registro é o dado guardado, não há consumidor de domínio.
+                registro.setStatus(StatusRegistroSincronizacao.PROCESSADO);
+                repository.save(registro);
+                return;
+            }
             String routingKey = routingKeyPara(registro.getTipoRegistro());
             ObjectNode mensagem = (ObjectNode) objectMapper.readTree(registro.getPayload());
             mensagem.put("registroId", registro.getId());
@@ -76,6 +82,7 @@ public class OutboxRelayService {
             case ESTOQUE_MOVIMENTO -> RabbitConfig.ROUTING_KEY_ESTOQUE_MOVIMENTO;
             case SANGRIA, SUPRIMENTO, ABERTURA_CAIXA, CONFERENCIA_CAIXA, FECHAMENTO_CAIXA, FIADO_LANCAMENTO -> RabbitConfig.ROUTING_KEY_FINANCEIRO_PDV;
             case VENDA_PDV, DEVOLUCAO_PDV, CANCELAMENTO_VENDA_PDV -> RabbitConfig.ROUTING_KEY_VENDAS_PDV;
+            case LOG_ERRO_PDV -> throw new IllegalStateException("LOG_ERRO_PDV não é publicado");
         };
     }
 }

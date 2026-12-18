@@ -1291,7 +1291,7 @@ outros itens deste backlog.
 - Logs: `logback-spring.xml` (`~/CactusPDV/logs`, `CACTUS_PDV_LOG_DIR`; `pdv.log` 30 dias, `pdv-erro.log` 90 dias; SQL/parâmetros desligados; máscara de CPF/CNPJ/senha/token/cartão), código de protocolo `PDV-AAAAMMDD-XXXXXX` na tela + tabela `PDV_INCIDENTE` (V6), e pacote de diagnóstico zip (F8 na tela de sincronização).
 - Feito (G1, 2026-12-18): fechamento de caixa sincroniza como `FECHAMENTO_CAIXA` (PDV monta turno `STATUS_MOVIMENTO='F'`; ERP valida, roteia ao financeiro e grava em `fechamento_caixa_pdv`, V11, só auditoria — a divergência em dinheiro continua pela CONFERENCIA_CAIXA). Validado ao vivo em `ValidacaoSincronizacaoPdvIT`.
 - Feito (G2, 2026-12-18): emitente fiscal (CNPJ, IE, razão social, fantasia, CRT, endereço, IBGE, UF, telefone) vem da Empresa do ERP em `GET /api/v1/sync/configuracao-loja` (campo `emitente`) e é gravado em `LOJA_CONFIGURACAO`; campo vazio no ERP não apaga o do terminal. Fica de fora de propósito: certificado A1 e senha (segredo, instalado por terminal via `cactus.pdv.fiscal.*`) e ambiente/série da NFC-e (decisão por terminal, evita virar produção sozinho). A Empresa demo do ERP não tem endereço/UF/IE preenchidos.
-- Pendente (G3) política de PDV_CONFIGURACAO só se aplica se já existir linha por caixa.
-- Pendente (G4) forma de pagamento só local (sem ID_ERP, ex.: fiado) não sincroniza.
-- Pendente (G5) visão central dos incidentes no ERP: novo tipo `LOG_ERRO_PDV` + painel no ERP.
-- Pendente (G6) bloco "vendas por forma de pagamento" do Relatório Z ainda é placeholder.
+- Feito (G3, 2026-12-18): caixa sem `PDV_CONFIGURACAO` ganha a linha na importação e já recebe a política de desconto/acréscimo do ERP.
+- Decisão (G4, 2026-12-18): forma de pagamento é cadastrada no ERP e vai para o PDV (pull); forma criada só no PDV (sem `ID_ERP`, ex.: fiado local) não sobe, de propósito — o ERP é o dono do cadastro.
+- Feito (G5, 2026-12-18): incidentes do PDV sobem como `LOG_ERRO_PDV` (já mascarados) e ficam consultáveis no ERP em `GET /api/v1/sync/incidentes-pdv?lojaId=&dispositivoId=` (permissão SINCRONIZACAO_CONSULTAR). Falta só a tela no `cactus-erp-web`.
+- Feito (G6, 2026-12-18): Relatório Z lista as vendas por forma de pagamento (antes era placeholder).

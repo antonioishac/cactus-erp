@@ -30,7 +30,7 @@ import java.math.BigDecimal;
  * {@code FechamentoMovimentoService} — o mesmo cálculo usado na tela de
  * Conferência de Caixa, pra garantir que os dois nunca divirjam.
  */
-public record RelatorioZ(Long idMovimento, String nomeOperador, String nomeCaixa, String dataAbertura, String horaAbertura, BigDecimal totalVendasBruto, BigDecimal totalCancelado, BigDecimal totalVendasLiquido, BigDecimal vendasEmDinheiro, BigDecimal valorFundoInicial, BigDecimal totalSuprimento, BigDecimal totalSangria, BigDecimal saldoEsperadoEmCaixa) {
+public record RelatorioZ(Long idMovimento, String nomeOperador, String nomeCaixa, String dataAbertura, String horaAbertura, BigDecimal totalVendasBruto, BigDecimal totalCancelado, BigDecimal totalVendasLiquido, BigDecimal vendasEmDinheiro, BigDecimal valorFundoInicial, BigDecimal totalSuprimento, BigDecimal totalSangria, BigDecimal saldoEsperadoEmCaixa, java.util.Map<String, BigDecimal> vendasPorForma) {
     /**
      * Vendas em dinheiro, valor bruto (sem ajuste de fundo/suprimento/
      * sangria/troco) — vem de {@code PDV_TOTAL_TIPO_PAGAMENTO} filtrando

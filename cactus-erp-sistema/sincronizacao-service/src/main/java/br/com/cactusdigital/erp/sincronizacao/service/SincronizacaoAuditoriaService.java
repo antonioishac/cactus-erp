@@ -2,6 +2,7 @@ package br.com.cactusdigital.erp.sincronizacao.service;
 
 import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
+import br.com.cactusdigital.erp.sincronizacao.dto.IncidentePdvResponse;
 import br.com.cactusdigital.erp.sincronizacao.dto.LoteSincronizacaoResumoResponse;
 import br.com.cactusdigital.erp.sincronizacao.dto.RegistroSincronizacaoResponse;
 import br.com.cactusdigital.erp.sincronizacao.entity.LoteSincronizacao;
@@ -40,6 +41,22 @@ public class SincronizacaoAuditoriaService {
     }
 
     @Transactional(readOnly = true)
+    public Page<IncidentePdvResponse> listarIncidentes(Long lojaId, String dispositivoId, Pageable pageable) {
+        return registroRepository.buscarIncidentes(lojaId, dispositivoId, pageable).map(r -> {
+            tools.jackson.databind.JsonNode p;
+            try {
+                p = MAPPER.readTree(r.getPayload());
+            } catch (Exception e) {
+                p = tools.jackson.databind.node.MissingNode.getInstance();
+            }
+            return new IncidentePdvResponse(r.getId(), r.getLojaId(), r.getDispositivoId(), txt(p, "codigo"),
+                    txt(p, "dataHora"), txt(p, "nivel"), txt(p, "modulo"),
+                    txt(p, "mensagem"), txt(p, "detalhe"), txt(p, "operador"),
+                    txt(p, "caixa"), txt(p, "versao"), r.getDataCriacao());
+        });
+    }
+
+    @Transactional(readOnly = true)
     public Page<RegistroSincronizacaoResponse> listarRetorno(Long lojaId, String dispositivoId, java.util.Collection<StatusRegistroSincronizacao> status, Pageable pageable) {
         return registroRepository.buscarRetorno(lojaId, dispositivoId, status, pageable).map(SincronizacaoAuditoriaService::paraResponse);
     }
@@ -69,6 +86,13 @@ public class SincronizacaoAuditoriaService {
         return new LoteSincronizacaoResumoResponse(
                 lote.getId(), lote.getLojaId(), lote.getDispositivoId(), lote.getTipoRegistro().name(),
                 lote.getTotalRegistros(), lote.getTotalAceitos(), lote.getTotalRejeitados(), lote.getDataCriacao());
+    }
+
+    private static final tools.jackson.databind.ObjectMapper MAPPER = new tools.jackson.databind.ObjectMapper();
+
+    private static String txt(tools.jackson.databind.JsonNode p, String campo) {
+        tools.jackson.databind.JsonNode v = p.path(campo);
+        return v.isMissingNode() || v.isNull() ? null : v.asString();
     }
 
     private static RegistroSincronizacaoResponse paraResponse(RegistroSincronizacao registro) {

@@ -329,6 +329,9 @@ public class ImportadorCadastroErp {
                 simNao(c, "permiteMesas"), simNao(c, "permiteComandas"), simNao(c, "permiteDelivery"),
                 primeiraLetra(texto(c, "modoComanda")), simNao(c, "permiteMesaAvulsa"));
         importarEmitente(c.path("emitente"));
+        // Caixa ainda sem configuração própria nasce já com a política do ERP (antes ela só valia para quem tinha linha).
+        jdbc.update("INSERT INTO PDV_CONFIGURACAO (ID_PDV_CAIXA) SELECT c.ID FROM PDV_CAIXA c "
+                + "WHERE NOT EXISTS (SELECT 1 FROM PDV_CONFIGURACAO g WHERE g.ID_PDV_CAIXA = c.ID)");
         int caixasConfigurados = jdbc.update("UPDATE PDV_CONFIGURACAO SET LIMITE_DESCONTO_ITEM_PERCENTUAL = ?, LIMITE_DESCONTO_VENDA_PERCENTUAL = ?, "
                         + "LIMITE_DESCONTO_VENDA_VALOR = ?, LIMITE_ACRESCIMO_ITEM_PERCENTUAL = ?, "
                         + "LIMITE_ACRESCIMO_VENDA_PERCENTUAL = ?, PERMITE_DESCONTO_ACIMA_LIMITE = ?",

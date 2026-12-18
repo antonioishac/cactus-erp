@@ -12,6 +12,7 @@ public record ItemFilaEnvio(long id, String tipoRegistro, String idOrigem, Strin
             case "CANCELAMENTO_VENDA_PDV" -> "Cancelamento de venda";
             case "ABERTURA_CAIXA" -> "Abertura de caixa";
             case "FECHAMENTO_CAIXA" -> "Fechamento de caixa";
+            case "LOG_ERRO_PDV" -> "Incidente (log de erro)";
             case "SUPRIMENTO" -> "Suprimento";
             case "SANGRIA" -> "Sangria";
             case "CONFERENCIA_CAIXA" -> "Conferência de caixa";
