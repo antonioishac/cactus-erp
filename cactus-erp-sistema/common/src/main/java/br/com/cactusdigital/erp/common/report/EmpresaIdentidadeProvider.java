@@ -43,7 +43,7 @@ public class EmpresaIdentidadeProvider {
     private volatile BufferedImage logoPadrao;
 
     public EmpresaIdentidadeProvider(
-            @Value("${cactus.clients.cadastro-base-service.base-url:http://localhost:8081}") String baseUrl) {
+            @Value("${cactus.clients.cadastro-base-service.base-url:${CACTUS_CADASTRO_BASE_URL:http://localhost:8081}}") String baseUrl) {
         this.restClient = RestClient.builder().baseUrl(baseUrl).build();
     }
 
