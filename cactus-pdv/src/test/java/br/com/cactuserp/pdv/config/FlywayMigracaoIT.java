@@ -86,7 +86,9 @@ class FlywayMigracaoIT {
         recriarSchema();
         var novo = flyway(false).migrate();
         assertThat(novo.success).isTrue();
-        assertThat(novo.migrationsExecuted).isEqualTo(3);
+        int total = new org.springframework.core.io.support.PathMatchingResourcePatternResolver()
+                .getResources("classpath:db/migration/V*.sql").length;
+        assertThat(novo.migrationsExecuted).as("todas as migrations V*.sql do projeto").isEqualTo(total);
         List<String> schemaNovo = assinatura();
         assertThat(schemaNovo).anyMatch(l -> l.startsWith("COL|PDV_TEF_TRANSACAO|"))
                 .anyMatch(l -> l.startsWith("COL|PDV_NFCE_XML|"))
@@ -100,7 +102,7 @@ class FlywayMigracaoIT {
         executar(Path.of("src/test/resources/legacy-sql/2026-12-13_tef_transacao.sql"));
         var antigo = flyway(true).migrate();
         assertThat(antigo.success).isTrue();
-        assertThat(antigo.migrationsExecuted).isEqualTo(2); // V1 só marcada; V2 e V3 rodam e nada mudam
+        assertThat(antigo.migrationsExecuted).isEqualTo(total - 1); // V1 só marcada; as demais rodam e nada mudam
         assertThat(assinatura()).isEqualTo(schemaNovo);
 
         // 3) rodar de novo não faz nada
@@ -109,7 +111,7 @@ class FlywayMigracaoIT {
         // 4) banco que só tinha o schema-base (sem os scripts): o Flyway completa
         recriarSchema();
         executar(Path.of("src/main/resources/db/migration/V1__schema_base.sql"));
-        assertThat(flyway(true).migrate().migrationsExecuted).isEqualTo(2);
+        assertThat(flyway(true).migrate().migrationsExecuted).isEqualTo(total - 1);
         assertThat(assinatura()).isEqualTo(schemaNovo);
     }
 }

@@ -13,6 +13,7 @@ import br.com.cactuserp.pdv.entity.SimNao;
 import br.com.cactuserp.pdv.entity.TipoPagamento;
 import br.com.cactuserp.pdv.service.EmissaoFiscalService;
 import br.com.cactuserp.pdv.service.ImpressaoService;
+import br.com.cactuserp.pdv.service.IntervencaoService;
 import br.com.cactuserp.pdv.service.LoginService;
 import br.com.cactuserp.pdv.service.QuiosqueService;
 import br.com.cactuserp.pdv.service.VendaService;
@@ -68,6 +69,7 @@ public class QuiosqueController {
     private final ImpressaoService impressaoService;
     private final TefComprovanteService comprovanteService;
     private final LoginService loginService;
+    private final IntervencaoService intervencaoService;
     private final int tefTimeoutSegundos;
     /** Tempo parado até avisar; o cancelamento vem {@code AVISO_SEGUNDOS} depois. 0 desliga. */
     private final int inatividadeSegundos;
@@ -81,7 +83,7 @@ public class QuiosqueController {
                               QuiosqueService quiosqueService, VendaService vendaService,
                               VendaTefOrquestrador orquestrador, EmissaoFiscalService emissaoFiscalService,
                               ImpressaoService impressaoService, TefComprovanteService comprovanteService,
-                              LoginService loginService,
+                              LoginService loginService, IntervencaoService intervencaoService,
                               @Value("${cactus.pdv.tef.hiperlink.timeout-transacao-segundos:120}") int tefTimeoutSegundos,
                               @Value("${cactus.pdv.quiosque.inatividade-segundos:120}") int inatividadeSegundos) {
         this.sessaoPdv = sessaoPdv;
@@ -94,6 +96,7 @@ public class QuiosqueController {
         this.impressaoService = impressaoService;
         this.comprovanteService = comprovanteService;
         this.loginService = loginService;
+        this.intervencaoService = intervencaoService;
         this.tefTimeoutSegundos = tefTimeoutSegundos;
         this.inatividadeSegundos = inatividadeSegundos;
     }
@@ -273,7 +276,12 @@ public class QuiosqueController {
 
     private boolean autorizar(String motivo) {
         boolean[] autorizado = {false};
-        semContagem(() -> autorizado[0] = AutorizacaoGerencialDialog.pedir(loginService, motivo).isPresent());
+        java.time.LocalDateTime pedidoEm = java.time.LocalDateTime.now();
+        semContagem(() -> {
+            var liberador = AutorizacaoGerencialDialog.pedir(loginService, motivo);
+            autorizado[0] = liberador.isPresent();
+            intervencaoService.registrar(motivo, pedidoEm, liberador.map(o -> o.getLogin()).orElse(null));
+        });
         return autorizado[0];
     }
 
