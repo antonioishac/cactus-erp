@@ -84,6 +84,8 @@ public class ClienteLojaService {
         return clientIds.stream()
                 .map(registeredClientRepository::findByClientId)
                 .filter(Objects::nonNull)
+                // o prefixo "loja-" também casa com clients que não são de PDV (ex.: o da loja virtual): sem lojaId não é loja
+                .filter(client -> client.getClientSettings().<String>getSetting("lojaId") != null)
                 .map(client -> new ClienteLojaResumoResponse(
                         client.getClientId(),
                         Long.valueOf(client.getClientSettings().<String>getSetting("lojaId")),
