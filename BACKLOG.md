@@ -40,6 +40,11 @@ exceto a obrigação legal marcada com 🔴.
 - Upload de foto do produto (2026-12-17): FEITO (`POST /api/v1/produtos/imagens/upload` no cadastro-base; modal com envio e prévia). No `deploy/` já está: volume `produto-imagens`, `CACTUS_CADASTRO_URL_PUBLICA=https://$CACTUS_HOST:8081`, entra no `backup.sh`/`restaurar.sh` (`produtos-*.tar.gz`). Sem a URL https pública o PDV não enxerga a foto e a importação da loja (só https público, anti-SSRF) a ignora. Em desenvolvimento (http://localhost) a loja não copia a foto, de propósito.
 - Loja virtual E6, fotos na importação do ERP: FEITO 2026-12-17 com proteção SSRF (`BaixadorImagemExterna`); limite conhecido: o IP é conferido antes da conexão, não fixado nela; `hosts-imagem-permitidos` fecha isso.
 
+### ▶ PDV: validação 2026-12-18 (resumo; detalhe no histórico)
+- Feito: fluxo de venda e todas as formas de pagamento validados; sincronização nos dois sentidos validada ao vivo (incl. fechamento de caixa, emitente fiscal, incidentes, política por caixa); logs com rotação/máscara + protocolo + diagnóstico (F8); tela Incidentes dos PDVs no ERP; Relatório Z por forma de pagamento; telas antigas (Pdv3/pdv/pdv2) removidas.
+- Quando o certificado A1 chegar: seguir `cactus-pdv/CERTIFICADO_NFCE.md` (variáveis, cadeia TLS, homologação → produção).
+- Parado de propósito: registro `ESTOQUE_MOVIMENTO` antigo em ERRO (limpar só por reprocessamento pela API, com usuário de gestão); vendas de demonstração com data passada para o dashboard (decisão de dados de demo).
+
 ### 🛠 Operacional
 - `npm audit` do ERP web: 0 vulnerabilidades, inclusive dev (2026-12-15). Rodar de tempos em tempos.
 - CST de ICMS com ST/redução de base/diferimento e CSOSN com crédito na NF-e: o builder recusa de propósito (o motor tributário não calcula); só entra depois de modelar o cálculo com o contador.

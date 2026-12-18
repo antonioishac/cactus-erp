@@ -31,10 +31,13 @@ public class DiagnosticoService {
 
     private final JdbcTemplate jdbc;
     private final String versao;
+    private final br.com.cactuserp.pdv.service.fiscal.FiscalPdvProperties fiscal;
 
-    public DiagnosticoService(JdbcTemplate jdbc, @Value("${cactus.pdv.versao:dev}") String versao) {
+    public DiagnosticoService(JdbcTemplate jdbc, @Value("${cactus.pdv.versao:dev}") String versao,
+                              br.com.cactuserp.pdv.service.fiscal.FiscalPdvProperties fiscal) {
         this.jdbc = jdbc;
         this.versao = versao;
+        this.fiscal = fiscal;
     }
 
     public static Path pastaLogs() {
@@ -83,7 +86,18 @@ public class DiagnosticoService {
         }
         return "Gerado em: " + LocalDateTime.now() + "\nVersão do PDV: " + versao + "\nComputador: " + host
                 + "\nSistema: " + System.getProperty("os.name") + " " + System.getProperty("os.version")
-                + "\nJava: " + System.getProperty("java.version") + "\nPasta de logs: " + pastaLogs() + "\n";
+                + "\nJava: " + System.getProperty("java.version") + "\nPasta de logs: " + pastaLogs() + "\n" + fiscalResumo();
+    }
+
+    /** Só o que o suporte precisa para saber se a NFC-e pode emitir: nunca caminho de arquivo nem senha. */
+    private String fiscalResumo() {
+        if (fiscal == null) {
+            return "";
+        }
+        return "Certificado A1 configurado: " + (fiscal.certificado().configurado() ? "sim" : "NÃO")
+                + "\nCadeia TLS homologação: " + (fiscal.cadeiaCertificados().homologacao() != null && fiscal.cadeiaCertificados().homologacao().configurado() ? "sim" : "NÃO")
+                + "\nCadeia TLS produção: " + (fiscal.cadeiaCertificados().producao() != null && fiscal.cadeiaCertificados().producao().configurado() ? "sim" : "NÃO")
+                + "\nProdução liberada neste terminal: " + (fiscal.permitirProducao() ? "sim" : "não") + "\n";
     }
 
     private String incidentes() {

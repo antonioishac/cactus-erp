@@ -28,7 +28,7 @@ class LogDiagnosticoTest {
     void diagnosticoZipaLogsMesmoSemBanco(@TempDir Path tmp) throws Exception {
         Path logs = Files.createDirectory(tmp.resolve("logs"));
         Files.writeString(logs.resolve("pdv.log"), "linha de log");
-        DiagnosticoService s = new DiagnosticoService(new JdbcTemplate(), "teste");
+        DiagnosticoService s = new DiagnosticoService(new JdbcTemplate(), "teste", null);
         Path zip = s.gerar(logs, tmp.resolve("diag"));
         try (ZipFile z = new ZipFile(zip.toFile())) {
             assertThat(z.getEntry("info.txt")).isNotNull();
