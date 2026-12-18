@@ -39,6 +39,11 @@ public class SincronizacaoAuditoriaService {
         return registroRepository.buscar(status, lojaId, pageable).map(SincronizacaoAuditoriaService::paraResponse);
     }
 
+    @Transactional(readOnly = true)
+    public Page<RegistroSincronizacaoResponse> listarRetorno(Long lojaId, String dispositivoId, java.util.Collection<StatusRegistroSincronizacao> status, Pageable pageable) {
+        return registroRepository.buscarRetorno(lojaId, dispositivoId, status, pageable).map(SincronizacaoAuditoriaService::paraResponse);
+    }
+
     /**
      * Devolve o registro pra {@code RECEBIDO} — não republica direto no RabbitMQ aqui,
      * reaproveita o mesmo caminho do {@link OutboxRelayService} no próximo ciclo (mesma

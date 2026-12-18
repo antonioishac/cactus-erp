@@ -25,6 +25,7 @@ public record ItemFilaEnvio(long id, String tipoRegistro, String idOrigem, Strin
         return switch (status) {
             case "P" -> "Pendente";
             case "E" -> "Enviado";
+            case "X" -> "Recusado pelo ERP";
             case "R" -> "Rejeitado";
             case "B" -> "Bloqueado";
             case "D" -> "Dispensado";

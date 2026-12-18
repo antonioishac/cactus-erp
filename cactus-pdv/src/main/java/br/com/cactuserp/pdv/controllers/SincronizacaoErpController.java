@@ -46,7 +46,7 @@ public class SincronizacaoErpController implements Initializable {
 
     /** Filtro da fila: rótulo → status (vazio = todos). Padrão: o que pede ação. */
     private enum Filtro {
-        COM_PROBLEMA("Bloqueados e rejeitados", SincronizacaoPainelService.STATUS_COM_PROBLEMA),
+        COM_PROBLEMA("Com problema (bloqueados, rejeitados, recusados pelo ERP)", SincronizacaoPainelService.STATUS_COM_PROBLEMA),
         PENDENTES("Pendentes", Set.of("P")),
         ENVIADOS("Enviados", Set.of("E")),
         TODOS("Todos", Set.of());
@@ -109,7 +109,7 @@ public class SincronizacaoErpController implements Initializable {
         colEnvio.setCellValueFactory(c -> new SimpleStringProperty(valor(c.getValue().dataEnvio())));
         tabelaFila.getSelectionModel().selectedItemProperty().addListener((obs, antigo, item) -> {
             taMotivo.setText(item != null && item.ultimoErro() != null ? item.ultimoErro() : "");
-            btnReenviar.setDisable(item == null || !SincronizacaoPainelService.STATUS_COM_PROBLEMA.contains(item.status()));
+            btnReenviar.setDisable(item == null || !("B".equals(item.status()) || "R".equals(item.status())));
         });
 
         // Colunas dividem a largura da tabela (sem sobra à direita nem texto cortado nas proporções da tela)
@@ -206,7 +206,7 @@ public class SincronizacaoErpController implements Initializable {
         tabelaPull.setItems(FXCollections.observableArrayList(painel.situacaoPull()));
         Map<String, Integer> resumo = painel.resumoFila();
         lblResumoFila.setText(resumo.get("P") + " pendente(s) · " + resumo.get("B") + " bloqueado(s) · "
-                + resumo.get("R") + " rejeitado(s) · " + resumo.get("E") + " enviado(s)");
+                + resumo.get("R") + " rejeitado(s) · " + resumo.get("X") + " recusado(s) pelo ERP · " + resumo.get("E") + " enviado(s)");
         btnReenviarTodos.setDisable(resumo.get("B") + resumo.get("R") == 0);
         carregarFila();
     }

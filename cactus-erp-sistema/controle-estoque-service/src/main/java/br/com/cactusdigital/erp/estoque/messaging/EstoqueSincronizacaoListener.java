@@ -21,6 +21,8 @@ import tools.jackson.databind.ObjectMapper;
  * {@link EstoqueMovimentoService} usado pela API REST (nenhuma regra de negócio
  * duplicada: ledger, custeio, aprovação acima de limiar — tudo já se aplica igual).
  * <p>
+ * O PDV já vendeu: saldo do ERP menor que o do caixa não derruba o movimento, fica negativo e marcado como divergência.
+ * <p>
  * Retry/DLQ ficam inteiramente no {@code adviceChain} do container (ver
  * {@link RabbitConfig#rabbitListenerContainerFactory}) — este método não captura
  * exceção nenhuma de propósito: deixar propagar é o que aciona o retry/republish.
@@ -55,7 +57,7 @@ public class EstoqueSincronizacaoListener {
 
         // usuarioId nulo: movimento originado do PDV via serviço-a-serviço, sem JWT
         // humano por trás — ver Javadoc de EstoqueMovimentoMensagem.
-        estoqueMovimentoService.registrar(request, null);
+        estoqueMovimentoService.registrar(request, null, true);
 
         publicarConfirmacao(mensagem.registroId());
         log.info("Movimento de estoque sincronizado do PDV — registroId={}, produtoId={}", mensagem.registroId(), mensagem.produtoId());

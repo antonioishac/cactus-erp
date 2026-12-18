@@ -24,4 +24,15 @@ public interface RegistroSincronizacaoRepository extends JpaRepository<RegistroS
             ORDER BY r.id DESC
             """)
     Page<RegistroSincronizacao> buscar(@Param("status") StatusRegistroSincronizacao status, @Param("lojaId") Long lojaId, Pageable pageable);
+
+    /** Retorno para o PDV: o que o ERP fez com os registros de uma loja/caixa (sempre escopado por loja). */
+    @Query("""
+            SELECT r FROM RegistroSincronizacao r
+            WHERE r.lojaId = :lojaId
+              AND r.dispositivoId = :dispositivoId
+              AND r.status IN :status
+            ORDER BY r.id DESC
+            """)
+    Page<RegistroSincronizacao> buscarRetorno(@Param("lojaId") Long lojaId, @Param("dispositivoId") String dispositivoId,
+                                              @Param("status") java.util.Collection<StatusRegistroSincronizacao> status, Pageable pageable);
 }

@@ -78,6 +78,16 @@ public class EstoqueMovimentoService {
 
     @Transactional
     public EstoqueMovimentoResponse registrar(EstoqueMovimentoRequest request, Long usuarioId) {
+        return registrar(request, usuarioId, false);
+    }
+
+    /**
+     * @param aceitarSaldoNegativo {@code true} só para o que o PDV já fez: a venda aconteceu no balcão e não dá para
+     *                             desfazê-la porque o saldo do ERP estava defasado. O movimento é lançado, o saldo
+     *                             fica negativo e a observação registra a divergência para conferência.
+     */
+    @Transactional
+    public EstoqueMovimentoResponse registrar(EstoqueMovimentoRequest request, Long usuarioId, boolean aceitarSaldoNegativo) {
         if (request.tipoMovimento() == TipoMovimentoEstoque.AJUSTE && request.direcaoAjuste() == null) {
             throw new BusinessException(EstoqueErrorCode.AJUSTE_DIRECAO_OBRIGATORIA);
         }
@@ -102,7 +112,8 @@ public class EstoqueMovimentoService {
         BigDecimal delta = request.quantidade().multiply(BigDecimal.valueOf(sinal));
         BigDecimal quantidadeNova = quantidadeAnterior.add(delta);
 
-        if (quantidadeNova.signum() < 0) {
+        boolean ficouNegativo = quantidadeNova.signum() < 0;
+        if (ficouNegativo && !aceitarSaldoNegativo) {
             throw new BusinessException(EstoqueErrorCode.SALDO_INSUFICIENTE);
         }
 
@@ -154,7 +165,7 @@ public class EstoqueMovimentoService {
                 .origemId(request.origemId())
                 .usuarioId(usuarioId)
                 .aprovadorId(request.aprovadorId())
-                .observacao(request.observacao())
+                .observacao(ficouNegativo ? marcarDivergencia(request.observacao(), quantidadeAnterior) : request.observacao())
                 .dataMovimento(Instant.now())
                 .build();
         movimento = movimentoRepository.save(movimento);
@@ -164,6 +175,12 @@ public class EstoqueMovimentoService {
         }
 
         return mapper.toResponse(movimento);
+    }
+
+    private static String marcarDivergencia(String observacao, BigDecimal saldoAnterior) {
+        String aviso = "DIVERGÊNCIA: saída do PDV acima do saldo do ERP (saldo era " + saldoAnterior.stripTrailingZeros().toPlainString() + ") — conferir entradas pendentes.";
+        String texto = observacao == null || observacao.isBlank() ? aviso : observacao + " | " + aviso;
+        return texto.length() <= 250 ? texto : texto.substring(0, 250);
     }
 
     private MetodoCusteio metodoCusteioDaEmpresa(Long empresaId) {

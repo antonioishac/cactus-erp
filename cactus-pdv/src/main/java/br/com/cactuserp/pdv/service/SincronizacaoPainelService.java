@@ -30,7 +30,7 @@ public class SincronizacaoPainelService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SincronizacaoPainelService.class);
     /** Status de envio que pedem ação de alguém: bloqueado (falta vínculo/config) e rejeitado (erro de formato). */
-    public static final Set<String> STATUS_COM_PROBLEMA = Set.of("B", "R");
+    public static final Set<String> STATUS_COM_PROBLEMA = Set.of("B", "R", "X");
     private static final int LIMITE_LISTAGEM = 500;
 
     private final JdbcTemplate jdbc;
@@ -46,8 +46,9 @@ public class SincronizacaoPainelService {
     /** Quantidade na fila por status (P/E/R/B/D), na ordem de exibição. */
     public Map<String, Integer> resumoFila() {
         Map<String, Integer> resumo = new LinkedHashMap<>();
-        for (String status : List.of("P", "B", "R", "E", "D")) resumo.put(status, 0);
-        jdbc.query("SELECT STATUS, COUNT(*) AS QTD FROM SINCRONIZACAO_ENVIO GROUP BY STATUS",
+        for (String status : List.of("P", "B", "R", "X", "E", "D")) resumo.put(status, 0);
+        // X = o ERP aceitou o envelope e depois recusou: conta à parte, não como enviado
+        jdbc.query("SELECT CASE WHEN RESULTADO_ERP = 'X' THEN 'X' ELSE STATUS END AS STATUS, COUNT(*) AS QTD FROM SINCRONIZACAO_ENVIO GROUP BY 1",
                 rs -> { resumo.put(rs.getString("STATUS"), rs.getInt("QTD")); });
         return resumo;
     }
@@ -60,8 +61,9 @@ public class SincronizacaoPainelService {
 
     /** Fila filtrada por status (vazio = todos), mais recentes primeiro, limitada a {@value #LIMITE_LISTAGEM}. */
     public List<ItemFilaEnvio> listarFila(Set<String> status) {
-        String filtro = status.isEmpty() ? "" : " WHERE STATUS IN (" + status.stream().map(s -> "?").collect(Collectors.joining(",")) + ")";
-        return jdbc.query("SELECT ID, TIPO_REGISTRO, ID_ORIGEM, STATUS, TENTATIVAS, ULTIMO_ERRO, DATA_CRIACAO, DATA_ENVIO "
+        String filtro = status.isEmpty() ? "" : " WHERE (CASE WHEN RESULTADO_ERP = 'X' THEN 'X' ELSE STATUS END) IN (" + status.stream().map(s -> "?").collect(Collectors.joining(",")) + ")";
+        return jdbc.query("SELECT ID, TIPO_REGISTRO, ID_ORIGEM, CASE WHEN RESULTADO_ERP = 'X' THEN 'X' ELSE STATUS END AS STATUS, TENTATIVAS, "
+                        + "COALESCE(MOTIVO_ERP, ULTIMO_ERRO) AS ULTIMO_ERRO, DATA_CRIACAO, DATA_ENVIO "
                         + "FROM SINCRONIZACAO_ENVIO" + filtro + " ORDER BY ID DESC LIMIT " + LIMITE_LISTAGEM,
                 (rs, i) -> new ItemFilaEnvio(rs.getLong("ID"), rs.getString("TIPO_REGISTRO"), rs.getString("ID_ORIGEM"),
                         rs.getString("STATUS"), rs.getInt("TENTATIVAS"), rs.getString("ULTIMO_ERRO"),

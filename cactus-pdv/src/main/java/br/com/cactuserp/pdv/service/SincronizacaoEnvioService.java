@@ -72,6 +72,10 @@ public class SincronizacaoEnvioService {
         PREFIXOS.put("CONFERENCIA_CAIXA", "CC");
     }
 
+    private static final int MAXIMO_RODADAS = 50;
+    private static final int TENTATIVAS_REJEITADO = 5;
+    private static final int INTERVALO_REJEITADO_MIN = 10;
+
     private final ErpSincronizacaoClient client;
     private final MontadorPayloadErp montador;
     private final JdbcTemplate jdbc;
@@ -123,8 +127,51 @@ public class SincronizacaoEnvioService {
      * de as duas pegarem os mesmos pendentes.
      */
     public synchronized void executar() {
+        reabrirRejeitados();
         coletar();
-        enviar();
+        // esvazia a fila: enquanto algum tipo encher o lote há mais para sair (limite de rodadas contra laço eterno)
+        for (int rodada = 0; rodada < MAXIMO_RODADAS && enviar(); rodada++) {
+            LOGGER.debug("Envio ao ERP: fila ainda tem registros, nova rodada.");
+        }
+        conferirRetorno();
+    }
+
+    /**
+     * Rejeitado por formato costuma ser cadastro do ERP que o gerente corrige depois: tenta de novo
+     * (até {@value #TENTATIVAS_REJEITADO}), com intervalo, sem ninguém precisar clicar.
+     */
+    private void reabrirRejeitados() {
+        int reabertos = jdbc.update("UPDATE SINCRONIZACAO_ENVIO SET STATUS = 'P' WHERE STATUS = 'R' AND TENTATIVAS < ? "
+                        + "AND (DATA_TENTATIVA IS NULL OR DATA_TENTATIVA < ?)",
+                TENTATIVAS_REJEITADO, Timestamp.valueOf(LocalDateTime.now().minusMinutes(INTERVALO_REJEITADO_MIN)));
+        if (reabertos > 0) LOGGER.info("Envio ao ERP: {} registro(s) rejeitado(s) voltam para nova tentativa.", reabertos);
+    }
+
+    /**
+     * O ERP aceita o envelope na hora e aplica depois; se o módulo de destino recusar (ex.: produto
+     * sem cadastro), só ele sabe. Pergunta o que terminou em erro e marca aqui, para o painel mostrar.
+     * Falha de rede não é problema: tenta de novo na próxima rodada.
+     */
+    void conferirRetorno() {
+        try {
+            JsonNode resposta = client.get("/api/v1/sync/retorno", Map.of("lojaId", lojaId, "dispositivoId", dispositivoId, "status", "ERRO", "size", 500));
+            java.util.Set<String> comErro = new java.util.HashSet<>();
+            for (JsonNode r : resposta.path("conteudo")) {
+                String idOrigem = r.path("idOrigem").asText();
+                comErro.add(idOrigem);
+                jdbc.update("UPDATE SINCRONIZACAO_ENVIO SET RESULTADO_ERP = 'X', MOTIVO_ERP = ? WHERE ID_ORIGEM = ? AND STATUS = 'E'",
+                        truncar(r.path("motivoErro").asText("O ERP recusou na aplicação")), idOrigem);
+            }
+            // o que estava marcado e já não está na lista foi corrigido no ERP
+            List<String> marcados = jdbc.queryForList("SELECT ID_ORIGEM FROM SINCRONIZACAO_ENVIO WHERE RESULTADO_ERP = 'X'", String.class);
+            for (String idOrigem : marcados) {
+                if (!comErro.contains(idOrigem)) {
+                    jdbc.update("UPDATE SINCRONIZACAO_ENVIO SET RESULTADO_ERP = NULL, MOTIVO_ERP = NULL WHERE ID_ORIGEM = ?", idOrigem);
+                }
+            }
+        } catch (RuntimeException ex) {
+            LOGGER.warn("Retorno do ERP indisponível agora, confere na próxima rodada: {}", ex.getMessage());
+        }
     }
 
     // ================================================================ coleta
@@ -158,15 +205,26 @@ public class SincronizacaoEnvioService {
 
     // ================================================================ envio
 
-    void enviar() {
+    /** Uma passada por tipo. {@code true} se algum tipo encheu o lote (pode haver mais) e a passada avançou. */
+    boolean enviar() {
+        boolean haMais = false;
         for (String tipo : PREFIXOS.keySet()) {
             List<Map<String, Object>> fila = jdbc.queryForList("SELECT ID, ID_LOCAL, ID_ORIGEM FROM SINCRONIZACAO_ENVIO "
-                    + "WHERE TIPO_REGISTRO = ? AND STATUS IN ('P','B') ORDER BY ID LIMIT ?", tipo, tamanhoLote);
-            if (!fila.isEmpty()) enviarLote(tipo, fila);
+                    + "WHERE TIPO_REGISTRO = ? AND STATUS = 'P' ORDER BY ID LIMIT ?", tipo, tamanhoLote);
+            if (!fila.isEmpty() && enviarLote(tipo, fila) > 0 && fila.size() >= tamanhoLote) haMais = true;
         }
+        // bloqueados são tentados uma vez por rodada (falta vínculo; pode ter chegado no pull)
+        for (String tipo : PREFIXOS.keySet()) {
+            List<Map<String, Object>> bloqueados = jdbc.queryForList("SELECT ID, ID_LOCAL, ID_ORIGEM FROM SINCRONIZACAO_ENVIO "
+                    + "WHERE TIPO_REGISTRO = ? AND STATUS = 'B' ORDER BY ID LIMIT ?", tipo, tamanhoLote);
+            if (!bloqueados.isEmpty()) enviarLote(tipo, bloqueados);
+        }
+        return haMais;
     }
 
-    private void enviarLote(String tipo, List<Map<String, Object>> fila) {
+    /** @return quantos registros saíram do pendente nesta chamada (aceitos, rejeitados, dispensados ou bloqueados). */
+    private int enviarLote(String tipo, List<Map<String, Object>> fila) {
+        int tratados = 0;
         List<Map<String, Object>> registros = new ArrayList<>();
         Map<String, Long> filaPorOrigem = new LinkedHashMap<>();
         Map<String, String> situacaoPorOrigem = new LinkedHashMap<>();
@@ -178,6 +236,7 @@ public class SincronizacaoEnvioService {
                 Map<String, Object> payload = montar(tipo, idLocal);
                 if (payload == null) {
                     marcar(idFila, "D", "Dispensado: a venda foi enviada como cancelada.", null);
+                    tratados++;
                     continue;
                 }
                 registros.add(Map.of("idOrigem", idOrigem, "payload", payload));
@@ -185,9 +244,10 @@ public class SincronizacaoEnvioService {
                 if ("VENDA_PDV".equals(tipo)) situacaoPorOrigem.put(idOrigem, (String) payload.get("situacao"));
             } catch (EnvioBloqueadoException ex) {
                 marcar(idFila, "B", ex.getMessage(), null);
+                tratados++;
             }
         }
-        if (registros.isEmpty()) return;
+        if (registros.isEmpty()) return tratados;
 
         Map<String, Object> lote = new LinkedHashMap<>();
         lote.put("lojaId", lojaId);
@@ -201,7 +261,7 @@ public class SincronizacaoEnvioService {
             LOGGER.warn("Envio de {} ao ERP falhou, fica pendente para a próxima rodada: {}", tipo, ex.getMessage());
             filaPorOrigem.values().forEach(id -> jdbc.update("UPDATE SINCRONIZACAO_ENVIO SET STATUS = 'P', TENTATIVAS = TENTATIVAS + 1, "
                     + "ULTIMO_ERRO = ? WHERE ID = ?", truncar(ex.getMessage()), id));
-            return;
+            return tratados;
         }
         int aceitos = 0;
         for (JsonNode r : resposta.path("resultados")) {
@@ -210,11 +270,14 @@ public class SincronizacaoEnvioService {
             if ("ACEITO".equals(r.path("situacao").asText())) {
                 marcar(idFila, "E", null, situacaoPorOrigem.get(r.path("idOrigem").asText()));
                 aceitos++;
+                tratados++;
             } else {
                 marcar(idFila, "R", r.path("motivo").asText("Rejeitado pelo ERP"), null);
+                tratados++;
             }
         }
         LOGGER.info("Envio ao ERP: lote de {} — {} aceito(s) de {}.", tipo, aceitos, registros.size());
+        return tratados;
     }
 
     /** {@code null} = dispensado (devolução de venda que saiu cancelada). */
@@ -250,8 +313,8 @@ public class SincronizacaoEnvioService {
 
     private void marcar(long idFila, String status, String erro, String situacaoEnviada) {
         jdbc.update("UPDATE SINCRONIZACAO_ENVIO SET STATUS = ?, ULTIMO_ERRO = ?, SITUACAO_ENVIADA = COALESCE(?, SITUACAO_ENVIADA), "
-                        + "TENTATIVAS = TENTATIVAS + 1, DATA_ENVIO = CASE WHEN ? = 'E' THEN ? ELSE DATA_ENVIO END WHERE ID = ?",
-                status, truncar(erro), situacaoEnviada, status, Timestamp.valueOf(LocalDateTime.now()), idFila);
+                        + "TENTATIVAS = TENTATIVAS + 1, DATA_TENTATIVA = ?, DATA_ENVIO = CASE WHEN ? = 'E' THEN ? ELSE DATA_ENVIO END WHERE ID = ?",
+                status, truncar(erro), situacaoEnviada, Timestamp.valueOf(LocalDateTime.now()), status, Timestamp.valueOf(LocalDateTime.now()), idFila);
     }
 
     private static String truncar(String texto) {

@@ -31,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class SincronizacaoAuditoriaController {
 
     private final SincronizacaoAuditoriaService service;
+    private final br.com.cactusdigital.erp.sincronizacao.service.LojaAutorizacaoService lojaAutorizacaoService;
 
     @Operation(summary = "Listar lotes recebidos", description = "Busca paginada, opcionalmente filtrada por loja")
     @ApiResponse(responseCode = "200", description = "Página de lotes")
@@ -49,6 +50,22 @@ public class SincronizacaoAuditoriaController {
             @RequestParam(required = false) Long lojaId,
             Pageable pageable) {
         return PageResponse.of(service.listarRegistros(status, lojaId, pageable));
+    }
+
+    @Operation(summary = "Retorno ao PDV", description = "O que o ERP fez com os registros enviados por esta loja/caixa (padrão: só os que terminaram em ERRO). "
+            + "Escopado por loja — um client de loja só enxerga a própria. É como o PDV descobre que o consumidor de domínio recusou algo que o envelope aceitou")
+    @ApiResponse(responseCode = "200", description = "Página de registros, mais recentes primeiro")
+    @GetMapping("/retorno")
+    @PreAuthorize("isAuthenticated()")
+    public PageResponse<RegistroSincronizacaoResponse> retorno(
+            @RequestParam Long lojaId,
+            @RequestParam String dispositivoId,
+            @RequestParam(required = false) java.util.List<StatusRegistroSincronizacao> status,
+            Pageable pageable,
+            @AuthenticationPrincipal Jwt jwt) {
+        lojaAutorizacaoService.validarAcesso(jwt, lojaId);
+        var filtro = status == null || status.isEmpty() ? java.util.List.of(StatusRegistroSincronizacao.ERRO) : status;
+        return PageResponse.of(service.listarRetorno(lojaId, dispositivoId, filtro, pageable));
     }
 
     @Operation(summary = "Reprocessar registro em erro", description = "Só permitido com status=ERRO — devolve pra RECEBIDO, o outbox republica no próximo ciclo. usuarioId vem do JWT de quem chama, nunca do corpo da requisição")
