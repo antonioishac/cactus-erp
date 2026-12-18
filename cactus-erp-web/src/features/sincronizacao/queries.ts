@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { criarClienteLoja, listarClientesLoja, listarLotes, listarRegistros, reprocessarRegistro } from './api'
-import type { ClienteLojaRequest, LotesFiltro, RegistrosFiltro } from './types'
+import { criarClienteLoja, listarClientesLoja, listarIncidentesPdv, listarLotes, listarRegistros, reprocessarRegistro } from './api'
+import type { ClienteLojaRequest, IncidentesFiltro, LotesFiltro, RegistrosFiltro } from './types'
 
 const QUERY_KEY_LOTES = ['sincronizacao-lotes'] as const
 const QUERY_KEY_REGISTROS = ['sincronizacao-registros'] as const
@@ -39,5 +39,14 @@ export function useCriarClienteLoja() {
   return useMutation({
     mutationFn: (request: ClienteLojaRequest) => criarClienteLoja(request),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY_CLIENTES_LOJA }),
+  })
+}
+
+export function useIncidentesPdv(filtro: IncidentesFiltro, pagina: number, tamanho = 10) {
+  return useQuery({
+    queryKey: ['sincronizacao-incidentes-pdv', filtro, pagina, tamanho],
+    queryFn: () => listarIncidentesPdv(filtro, pagina, tamanho),
+    placeholderData: (dadosAnteriores) => dadosAnteriores,
+    refetchInterval: 30_000,
   })
 }

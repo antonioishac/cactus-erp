@@ -154,6 +154,7 @@ const AvaliacoesListPage = lazy(() => import('@features/loja-virtual/AvaliacoesL
 const PedidosListPage2 = lazy(() => import('@features/loja-virtual/PedidosListPage'))
 const PedidoLojaDetailPage = lazy(() => import('@features/loja-virtual/PedidoDetailPage'))
 const PainelSincronizacaoPage = lazy(() => import('@features/sincronizacao/PainelSincronizacaoPage'))
+const IncidentesPdvListPage = lazy(() => import('@features/sincronizacao/IncidentesPdvListPage'))
 const RegistrosSincronizacaoListPage = lazy(() => import('@features/sincronizacao/RegistrosSincronizacaoListPage'))
 const LotesSincronizacaoListPage = lazy(() => import('@features/sincronizacao/LotesSincronizacaoListPage'))
 const ClientesLojaListPage = lazy(() => import('@features/sincronizacao/ClientesLojaListPage'))
@@ -585,6 +586,7 @@ const router = createBrowserRouter([
           { index: true, element: <Navigate to="painel" replace /> },
           { path: 'painel', element: <PainelSincronizacaoPage /> },
           { path: 'registros', element: <RegistrosSincronizacaoListPage /> },
+          { path: 'incidentes', element: <IncidentesPdvListPage /> },
           { path: 'lotes', element: <LotesSincronizacaoListPage /> },
           { path: 'clientes-loja', element: <ClientesLojaListPage /> },
         ],

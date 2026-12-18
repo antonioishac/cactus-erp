@@ -14,6 +14,7 @@ export type TipoRegistroSincronizacao =
   | 'SUPRIMENTO'
   | 'ABERTURA_CAIXA'
   | 'FECHAMENTO_CAIXA'
+  | 'LOG_ERRO_PDV'
   | 'CONFERENCIA_CAIXA'
   | 'FIADO_LANCAMENTO'
   | 'VENDA_PDV'
@@ -24,6 +25,7 @@ export const TIPO_REGISTRO_LABEL: Record<TipoRegistroSincronizacao, string> = {
   SUPRIMENTO: 'Suprimento',
   ABERTURA_CAIXA: 'Abertura de caixa',
   FECHAMENTO_CAIXA: 'Fechamento de caixa',
+  LOG_ERRO_PDV: 'Incidente do PDV',
   CONFERENCIA_CAIXA: 'Conferência de caixa',
   FIADO_LANCAMENTO: 'Fiado',
   VENDA_PDV: 'Venda',
@@ -84,4 +86,26 @@ export interface ClienteLojaResumoResponse {
   clientId: string
   empresaId: number
   descricao: string
+}
+
+/** Erro/alerta enviado por um terminal do PDV (protocolo PDV-AAAAMMDD-XXXXXX). */
+export interface IncidentePdvResponse {
+  id: number
+  lojaId: number
+  dispositivoId: string
+  codigo: string
+  dataHora: string
+  nivel: 'ERRO' | 'ALERTA' | string
+  modulo: string
+  mensagem: string
+  detalhe?: string | null
+  operador?: string | null
+  caixa?: string | null
+  versao?: string | null
+  recebidoEm: string
+}
+
+export interface IncidentesFiltro {
+  lojaId?: number
+  dispositivoId?: string
 }

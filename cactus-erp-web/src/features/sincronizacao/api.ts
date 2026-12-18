@@ -6,6 +6,8 @@ import type {
   ClienteLojaResumoResponse,
   LoteSincronizacaoResumoResponse,
   LotesFiltro,
+  IncidentePdvResponse,
+  IncidentesFiltro,
   RegistroSincronizacaoResponse,
   RegistrosFiltro,
 } from './types'
@@ -54,5 +56,18 @@ export async function listarClientesLoja(): Promise<ClienteLojaResumoResponse[]>
 
 export async function criarClienteLoja(request: ClienteLojaRequest): Promise<ClienteLojaResponse> {
   const { data } = await segurancaApi.post<ClienteLojaResponse>(CLIENTES_LOJA_BASE, request)
+  return data
+}
+
+// --- Incidentes dos PDVs ---
+
+export async function listarIncidentesPdv(
+  filtro: IncidentesFiltro,
+  pagina: number,
+  tamanho = 10,
+): Promise<PageResponse<IncidentePdvResponse>> {
+  const { data } = await sincronizacaoApi.get<PageResponse<IncidentePdvResponse>>(`${BASE}/incidentes-pdv`, {
+    params: { ...filtro, page: pagina, size: tamanho },
+  })
   return data
 }
