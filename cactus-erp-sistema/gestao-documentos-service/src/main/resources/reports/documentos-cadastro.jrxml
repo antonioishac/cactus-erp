@@ -17,11 +17,25 @@
               leftMargin="30" rightMargin="30" topMargin="20" bottomMargin="20" whenNoDataType="AllSectionsNoDetail"
               uuid="f6a7b8c9-b2c3-4d5e-df6a-718293041526">
 
+    <style name="Zebra" mode="Opaque" backcolor="#FFFFFF">
+        <conditionalStyle>
+            <conditionExpression><![CDATA[$V{REPORT_COUNT} % 2 == 0]]></conditionExpression>
+            <style backcolor="#F1F6F3"/>
+        </conditionalStyle>
+    </style>
+
     <parameter name="P_TITULO" class="java.lang.String">
         <defaultValueExpression><![CDATA["Documentos por Pasta/Tipo"]]></defaultValueExpression>
     </parameter>
     <parameter name="P_FILTRO" class="java.lang.String"/>
     <parameter name="P_DATA_GERACAO" class="java.lang.String"/>
+
+    <parameter name="P_EMPRESA_NOME" class="java.lang.String"/>
+    <parameter name="P_EMPRESA_DOC" class="java.lang.String"/>
+    <parameter name="P_EMPRESA_ENDERECO" class="java.lang.String"/>
+    <parameter name="P_EMPRESA_CONTATO" class="java.lang.String"/>
+    <parameter name="P_EMITIDO_POR" class="java.lang.String"/>
+    <parameter name="P_LOGO" class="java.awt.Image"/>
 
     <field name="pastaNome" class="java.lang.String"/>
     <field name="tipoDocumentoNome" class="java.lang.String"/>
@@ -32,73 +46,103 @@
     <field name="dataFimVigencia" class="java.util.Date"/>
     <field name="situacao" class="java.lang.String"/>
 
-    <title>
-        <band height="80">
-            <staticText>
-                <reportElement x="0" y="0" width="782" height="24"/>
-                <textElement><font size="16" isBold="true"/></textElement>
-                <text><![CDATA[Cactus ERP]]></text>
-            </staticText>
+        <title>
+        <band height="106">
+            <rectangle>
+                <reportElement x="0" y="0" width="782" height="58" forecolor="#0E3B2B" backcolor="#0E3B2B" mode="Opaque"/>
+                <graphicElement><pen lineWidth="0.0"/></graphicElement>
+            </rectangle>
+            <rectangle>
+                <reportElement x="8" y="7" width="132" height="44" forecolor="#FFFFFF" backcolor="#FFFFFF" mode="Opaque"/>
+                <graphicElement><pen lineWidth="0.0"/></graphicElement>
+            </rectangle>
+            <image scaleImage="RetainShape" hAlign="Center" vAlign="Middle" onErrorType="Blank">
+                <reportElement x="12" y="10" width="124" height="38"/>
+                <imageExpression><![CDATA[$P{P_LOGO}]]></imageExpression>
+            </image>
+            <textField isBlankWhenNull="true">
+                <reportElement x="150" y="8" width="432" height="18" forecolor="#FFFFFF"/>
+                <textElement verticalAlignment="Middle"><font size="12" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$P{P_EMPRESA_NOME}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement x="150" y="26" width="432" height="12" forecolor="#D7EBDF"/>
+                <textElement verticalAlignment="Middle"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$P{P_EMPRESA_DOC}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement x="150" y="38" width="432" height="12" forecolor="#A9D3BA"/>
+                <textElement verticalAlignment="Middle"><font size="7"/></textElement>
+                <textFieldExpression><![CDATA[$P{P_EMPRESA_ENDERECO} + ($P{P_EMPRESA_CONTATO} == null || $P{P_EMPRESA_CONTATO}.isEmpty() ? "" : "  |  " + $P{P_EMPRESA_CONTATO})]]></textFieldExpression>
+            </textField>
             <textField>
-                <reportElement x="0" y="26" width="782" height="18"/>
-                <textElement><font size="12" isBold="true"/></textElement>
+                <reportElement x="584" y="10" width="190" height="14" forecolor="#FFFFFF"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA["EMITIDO EM " + $P{P_DATA_GERACAO}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement x="584" y="24" width="190" height="14" forecolor="#A9D3BA"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA["por " + $P{P_EMITIDO_POR}]]></textFieldExpression>
+            </textField>
+            <rectangle>
+                <reportElement x="0" y="58" width="782" height="3" forecolor="#1A8754" backcolor="#1A8754" mode="Opaque"/>
+                <graphicElement><pen lineWidth="0.0"/></graphicElement>
+            </rectangle>
+            <textField isBlankWhenNull="true">
+                <reportElement x="0" y="67" width="782" height="22" forecolor="#0E3B2B"/>
+                <textElement verticalAlignment="Middle"><font size="15" isBold="true"/></textElement>
                 <textFieldExpression><![CDATA[$P{P_TITULO}]]></textFieldExpression>
             </textField>
-            <textField>
-                <reportElement x="0" y="46" width="550" height="14"/>
-                <textElement><font size="9"/></textElement>
+            <textField isBlankWhenNull="true">
+                <reportElement x="0" y="89" width="782" height="13" forecolor="#5F6B64"/>
+                <textElement verticalAlignment="Middle"><font size="9"/></textElement>
                 <textFieldExpression><![CDATA[$P{P_FILTRO}]]></textFieldExpression>
             </textField>
-            <textField>
-                <reportElement x="550" y="46" width="232" height="14"/>
-                <textElement textAlignment="Right"><font size="9"/></textElement>
-                <textFieldExpression><![CDATA["Gerado em: " + $P{P_DATA_GERACAO}]]></textFieldExpression>
-            </textField>
-            <line><reportElement x="0" y="66" width="782" height="1"/></line>
         </band>
     </title>
 
     <columnHeader>
         <band height="20">
             <staticText>
-                <reportElement x="0" y="0" width="110" height="20" backcolor="#EFEFEF" mode="Opaque"/>
-                <box><pen lineWidth="0.5"/></box>
+                <reportElement x="0" y="0" width="110" height="20" forecolor="#FFFFFF" backcolor="#1A8754" mode="Opaque"/>
+                <box><pen lineWidth="0.5" lineColor="#0E3B2B"/></box>
                 <textElement verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
                 <text><![CDATA[Pasta]]></text>
             </staticText>
             <staticText>
-                <reportElement x="110" y="0" width="95" height="20" backcolor="#EFEFEF" mode="Opaque"/>
-                <box><pen lineWidth="0.5"/></box>
+                <reportElement x="110" y="0" width="95" height="20" forecolor="#FFFFFF" backcolor="#1A8754" mode="Opaque"/>
+                <box><pen lineWidth="0.5" lineColor="#0E3B2B"/></box>
                 <textElement verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
                 <text><![CDATA[Tipo]]></text>
             </staticText>
             <staticText>
-                <reportElement x="205" y="0" width="200" height="20" backcolor="#EFEFEF" mode="Opaque"/>
-                <box><pen lineWidth="0.5"/></box>
+                <reportElement x="205" y="0" width="200" height="20" forecolor="#FFFFFF" backcolor="#1A8754" mode="Opaque"/>
+                <box><pen lineWidth="0.5" lineColor="#0E3B2B"/></box>
                 <textElement verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
                 <text><![CDATA[Nome]]></text>
             </staticText>
             <staticText>
-                <reportElement x="405" y="0" width="165" height="20" backcolor="#EFEFEF" mode="Opaque"/>
-                <box><pen lineWidth="0.5"/></box>
+                <reportElement x="405" y="0" width="165" height="20" forecolor="#FFFFFF" backcolor="#1A8754" mode="Opaque"/>
+                <box><pen lineWidth="0.5" lineColor="#0E3B2B"/></box>
                 <textElement verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
                 <text><![CDATA[Descrição]]></text>
             </staticText>
             <staticText>
-                <reportElement x="570" y="0" width="55" height="20" backcolor="#EFEFEF" mode="Opaque"/>
-                <box><pen lineWidth="0.5"/></box>
+                <reportElement x="570" y="0" width="55" height="20" forecolor="#FFFFFF" backcolor="#1A8754" mode="Opaque"/>
+                <box><pen lineWidth="0.5" lineColor="#0E3B2B"/></box>
                 <textElement textAlignment="Center" verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
                 <text><![CDATA[Assinado]]></text>
             </staticText>
             <staticText>
-                <reportElement x="625" y="0" width="75" height="20" backcolor="#EFEFEF" mode="Opaque"/>
-                <box><pen lineWidth="0.5"/></box>
+                <reportElement x="625" y="0" width="75" height="20" forecolor="#FFFFFF" backcolor="#1A8754" mode="Opaque"/>
+                <box><pen lineWidth="0.5" lineColor="#0E3B2B"/></box>
                 <textElement textAlignment="Center" verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
                 <text><![CDATA[Vigência]]></text>
             </staticText>
             <staticText>
-                <reportElement x="700" y="0" width="82" height="20" backcolor="#EFEFEF" mode="Opaque"/>
-                <box><pen lineWidth="0.5"/></box>
+                <reportElement x="700" y="0" width="82" height="20" forecolor="#FFFFFF" backcolor="#1A8754" mode="Opaque"/>
+                <box><pen lineWidth="0.5" lineColor="#0E3B2B"/></box>
                 <textElement textAlignment="Center" verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
                 <text><![CDATA[Situação]]></text>
             </staticText>
@@ -108,56 +152,71 @@
     <detail>
         <band height="16">
             <textField isBlankWhenNull="true" textAdjust="ScaleFont">
-                <reportElement x="0" y="0" width="110" height="16"/>
-                <box leftPadding="3"><pen lineWidth="0.25" lineColor="#CCCCCC"/></box>
+                <reportElement style="Zebra" x="0" y="0" width="110" height="16"/>
+                <box leftPadding="3"><pen lineWidth="0.25" lineColor="#DDE6E0"/></box>
                 <textElement verticalAlignment="Middle"><font size="9"/></textElement>
                 <textFieldExpression><![CDATA[$F{pastaNome}]]></textFieldExpression>
             </textField>
             <textField textAdjust="ScaleFont">
-                <reportElement x="110" y="0" width="95" height="16"/>
-                <box leftPadding="3"><pen lineWidth="0.25" lineColor="#CCCCCC"/></box>
+                <reportElement style="Zebra" x="110" y="0" width="95" height="16"/>
+                <box leftPadding="3"><pen lineWidth="0.25" lineColor="#DDE6E0"/></box>
                 <textElement verticalAlignment="Middle"><font size="9"/></textElement>
                 <textFieldExpression><![CDATA[$F{tipoDocumentoNome}]]></textFieldExpression>
             </textField>
             <textField textAdjust="ScaleFont">
-                <reportElement x="205" y="0" width="200" height="16"/>
-                <box leftPadding="3"><pen lineWidth="0.25" lineColor="#CCCCCC"/></box>
+                <reportElement style="Zebra" x="205" y="0" width="200" height="16"/>
+                <box leftPadding="3"><pen lineWidth="0.25" lineColor="#DDE6E0"/></box>
                 <textElement verticalAlignment="Middle"><font size="9"/></textElement>
                 <textFieldExpression><![CDATA[$F{nome}]]></textFieldExpression>
             </textField>
             <textField isBlankWhenNull="true" textAdjust="ScaleFont">
-                <reportElement x="405" y="0" width="165" height="16"/>
-                <box leftPadding="3"><pen lineWidth="0.25" lineColor="#CCCCCC"/></box>
+                <reportElement style="Zebra" x="405" y="0" width="165" height="16"/>
+                <box leftPadding="3"><pen lineWidth="0.25" lineColor="#DDE6E0"/></box>
                 <textElement verticalAlignment="Middle"><font size="9"/></textElement>
                 <textFieldExpression><![CDATA[$F{descricao}]]></textFieldExpression>
             </textField>
             <textField>
-                <reportElement x="570" y="0" width="55" height="16"/>
-                <box><pen lineWidth="0.25" lineColor="#CCCCCC"/></box>
+                <reportElement style="Zebra" x="570" y="0" width="55" height="16"/>
+                <box><pen lineWidth="0.25" lineColor="#DDE6E0"/></box>
                 <textElement textAlignment="Center" verticalAlignment="Middle"><font size="9"/></textElement>
                 <textFieldExpression><![CDATA[$F{assinado} ? "Sim" : "Não"]]></textFieldExpression>
             </textField>
             <textField pattern="dd/MM/yyyy" isBlankWhenNull="true">
-                <reportElement x="625" y="0" width="75" height="16"/>
-                <box><pen lineWidth="0.25" lineColor="#CCCCCC"/></box>
+                <reportElement style="Zebra" x="625" y="0" width="75" height="16"/>
+                <box><pen lineWidth="0.25" lineColor="#DDE6E0"/></box>
                 <textElement textAlignment="Center" verticalAlignment="Middle"><font size="9"/></textElement>
                 <textFieldExpression><![CDATA[$F{dataFimVigencia}]]></textFieldExpression>
             </textField>
             <textField>
-                <reportElement x="700" y="0" width="82" height="16"/>
-                <box><pen lineWidth="0.25" lineColor="#CCCCCC"/></box>
+                <reportElement style="Zebra" x="700" y="0" width="82" height="16"/>
+                <box><pen lineWidth="0.25" lineColor="#DDE6E0"/></box>
                 <textElement textAlignment="Center" verticalAlignment="Middle"><font size="8"/></textElement>
                 <textFieldExpression><![CDATA[$F{situacao}]]></textFieldExpression>
             </textField>
         </band>
     </detail>
 
-    <pageFooter>
-        <band height="20">
+        <pageFooter>
+        <band height="26">
+            <line>
+                <reportElement x="0" y="3" width="782" height="1" forecolor="#1A8754"/>
+                <graphicElement><pen lineWidth="1.0" lineColor="#1A8754"/></graphicElement>
+            </line>
+            <textField isBlankWhenNull="true">
+                <reportElement x="0" y="7" width="672" height="14" forecolor="#5F6B64"/>
+                <textElement verticalAlignment="Middle"><font size="7"/></textElement>
+                <textFieldExpression><![CDATA[$P{P_EMPRESA_NOME} + "  ·  emitido por " + $P{P_EMITIDO_POR} + " em " + $P{P_DATA_GERACAO} + "  ·  Cactus ERP"]]></textFieldExpression>
+            </textField>
             <textField>
-                <reportElement x="657" y="0" width="125" height="16"/>
-                <textElement textAlignment="Right"><font size="8"/></textElement>
-                <textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER}]]></textFieldExpression>
+                <reportElement x="682" y="7" width="70" height="14" forecolor="#0E3B2B"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER} + " de "]]></textFieldExpression>
+            </textField>
+            <textField evaluationTime="Report">
+                <reportElement x="752" y="7" width="30" height="14" forecolor="#0E3B2B"/>
+                <box leftPadding="3"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
             </textField>
         </band>
     </pageFooter>

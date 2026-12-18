@@ -57,6 +57,10 @@ public class ReportEngine {
 
     private final Map<String, JasperReport> cacheDeTemplatesCompilados = new ConcurrentHashMap<>();
 
+    /** Cabeçalho com a identidade da empresa; ausente (testes unitários) = sem parâmetros de empresa. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private EmpresaIdentidadeProvider identidadeProvider;
+
     /**
      * @param caminhoClasspathJrxml ex: {@code "reports/curva-abc.jrxml"} — resolvido via
      *                              {@link ClassLoader#getResourceAsStream(String)} contra
@@ -80,7 +84,11 @@ public class ReportEngine {
             // parâmetros do lado de quem chama) estoura UnsupportedOperationException em
             // runtime; por isso sempre copiamos pra um HashMap mutável aqui, nunca no
             // lado do chamador.
-            Map<String, Object> preenchimento = new HashMap<>(parametros);
+            Map<String, Object> preenchimento = new HashMap<>();
+            if (identidadeProvider != null) {
+                preenchimento.putAll(identidadeProvider.parametros());
+            }
+            preenchimento.putAll(parametros);
             // Números e datas sempre em pt-BR, independente do idioma do servidor.
             preenchimento.put(JRParameter.REPORT_LOCALE, PT_BR);
             JasperPrint impresso = JasperFillManager.fillReport(template, preenchimento,

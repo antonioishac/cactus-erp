@@ -5,6 +5,9 @@ import {
   buscarConfiguracaoFiscal,
   buscarConfiguracaoOperacional,
   buscarEmpresa,
+  buscarLogoEmpresa,
+  enviarLogoEmpresa,
+  removerLogoEmpresa,
   criarContador,
   criarEmpresa,
   listarContadores,
@@ -151,5 +154,27 @@ export function useAtualizarContador() {
   return useMutation({
     mutationFn: ({ id, request }: { id: number; request: ContadorRequest }) => atualizarContador(id, request),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['contadores'] }),
+  })
+}
+
+const queryKeyLogo = (empresaId: number) => ['empresas', empresaId, 'logo'] as const
+
+export function useLogoEmpresa(empresaId: number) {
+  return useQuery({ queryKey: queryKeyLogo(empresaId), queryFn: () => buscarLogoEmpresa(empresaId) })
+}
+
+export function useEnviarLogoEmpresa(empresaId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (arquivo: File) => enviarLogoEmpresa(empresaId, arquivo),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeyLogo(empresaId) }),
+  })
+}
+
+export function useRemoverLogoEmpresa(empresaId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => removerLogoEmpresa(empresaId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeyLogo(empresaId) }),
   })
 }

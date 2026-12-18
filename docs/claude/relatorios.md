@@ -163,3 +163,10 @@ Ambas as correções foram validadas ao vivo pós-fix (restart dos serviços, re
 - **Frontend**: BI > Faturamento por dimensão (`/bi/faturamento-dimensao`), com abas e modo comparar.
 - **Validado**: os endpoints foram chamados ao vivo e responderam 200.
 - **Não validado**: o ETL ainda não foi rodado com dados reais (ver BACKLOG).
+
+## Identidade visual dos relatórios (2026-12-18)
+- **Cabeçalho único** nos 23 relatórios (menos o DANFE, que segue o layout regulatório): barra verde-floresta com o **logo da empresa**, razão social, CNPJ/IE, endereço e contato; "emitido em/por" à direita; título + filtros abaixo; cabeçalho de coluna verde, linhas zebradas; rodapé "empresa · emitido por X em data · Cactus ERP" e "Página N de M". Vale também para o Excel.
+- **Parametrização por empresa**: tabela `empresa_logo` (cadastro-base V16), `PUT/DELETE/GET /api/v1/empresas/{id}/logo` (PNG/JPEG validado pelo conteúdo, até 1 MB) e `GET /api/v1/empresas/identidade` (empresa do token). Tela: Empresas > aba "Logo e Relatórios". **Sem logo = marca Cactus** (`common/.../reports/branding/`).
+- **Como funciona**: `common.report.EmpresaIdentidadeProvider` busca a identidade no cadastro-base repassando o token do usuário (cache de 5 min) e `ReportEngine` injeta `P_EMPRESA_*`, `P_LOGO`, `P_EMITIDO_POR`. Falha ao buscar = marca Cactus, nunca erro no relatório.
+- **Template novo**: copiar o cabeçalho/rodapé/estilo `Zebra` de qualquer `.jrxml` existente. Cuidado: ao editar templates por script, não use `index('<field')` (há `<field>` em comentários).
+- Verificado: 23 templates compilam e renderizam; PDFs lidos como imagem com e sem logo (clientes e saldo de estoque ao vivo).

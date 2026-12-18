@@ -11,6 +11,7 @@ import DadosLegaisTab from './tabs/DadosLegaisTab'
 import RegimeTributarioTab from './tabs/RegimeTributarioTab'
 import ConfiguracaoOperacionalTab from './tabs/ConfiguracaoOperacionalTab'
 import ConfiguracaoFiscalTab from './tabs/ConfiguracaoFiscalTab'
+import LogoRelatoriosTab from './tabs/LogoRelatoriosTab'
 import AbaBloqueada from './AbaBloqueada'
 import { useAtualizarEmpresa, useCriarEmpresa, useEmpresa } from './queries'
 import type { EmpresaRequest } from './types'
@@ -184,6 +185,12 @@ export default function EmpresaFormPage() {
                 label: 'Configuração Fiscal',
                 disabled: !modoEdicao,
                 children: empresaId !== undefined ? <ConfiguracaoFiscalTab empresaId={empresaId} /> : <AbaBloqueada />,
+              },
+              {
+                key: 'logo-relatorios',
+                label: 'Logo e Relatórios',
+                disabled: !modoEdicao,
+                children: empresaId !== undefined ? <LogoRelatoriosTab empresaId={empresaId} /> : <AbaBloqueada />,
               },
             ].map((item) => (item.disabled ? { ...item, label: <Tooltip title={dicaAbaBloqueada}>{item.label}</Tooltip> } : item))}
           />

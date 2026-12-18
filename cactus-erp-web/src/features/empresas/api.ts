@@ -136,3 +136,24 @@ export async function atualizarContador(id: number, request: ContadorRequest): P
   const { data } = await cadastroBaseApi.put<ContadorResponse>(`/api/v1/contadores/${id}`, request)
   return data
 }
+
+/** Logo da empresa usado no cabeçalho dos relatórios. 404 = não parametrizado (relatório sai com a marca Cactus). */
+export async function buscarLogoEmpresa(id: number): Promise<Blob | null> {
+  try {
+    const { data } = await cadastroBaseApi.get<Blob>(`${BASE_URL}/${id}/logo`, { responseType: 'blob' })
+    return data
+  } catch (erro) {
+    if ((erro as AppError).status === 404) return null
+    throw erro
+  }
+}
+
+export async function enviarLogoEmpresa(id: number, arquivo: File): Promise<void> {
+  const form = new FormData()
+  form.append('arquivo', arquivo)
+  await cadastroBaseApi.put(`${BASE_URL}/${id}/logo`, form)
+}
+
+export async function removerLogoEmpresa(id: number): Promise<void> {
+  await cadastroBaseApi.delete(`${BASE_URL}/${id}/logo`)
+}
