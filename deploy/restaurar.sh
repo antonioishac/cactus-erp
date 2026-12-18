@@ -5,7 +5,7 @@ set -euo pipefail
 origem="$(cd "${1:?informe a pasta das cópias}" && pwd)"
 quando="${2:?informe o carimbo da cópia, ex.: 20261215-001312}"
 cd "$(dirname "$0")"
-for arquivo in "bancos-$quando.sql.gz" "ged-$quando.tar.gz" "loja-$quando.tar.gz"; do
+for arquivo in "bancos-$quando.sql.gz" "ged-$quando.tar.gz" "loja-$quando.tar.gz" "produtos-$quando.tar.gz"; do
   gzip -t "$origem/$arquivo" || { echo "Cópia ausente ou corrompida: $arquivo. Nada foi alterado." >&2; exit 1; }
 done
 
@@ -25,6 +25,7 @@ restaurar_arquivos() { # serviço, pasta, arquivo
 }
 restaurar_arquivos gestao-documentos-service ged "ged-$quando.tar.gz"
 restaurar_arquivos loja-virtual-service loja "loja-$quando.tar.gz"
+restaurar_arquivos cadastro-base-service produto-imagens "produtos-$quando.tar.gz"
 
 docker compose up -d
 echo "Restaurado. Os serviços levam alguns minutos para voltar."

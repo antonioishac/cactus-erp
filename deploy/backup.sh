@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cópia dos bancos e dos arquivos enviados (GED e imagens da loja). Uso: ./backup.sh /caminho/de/destino
+# Cópia dos bancos e dos arquivos enviados (GED, imagens da loja e fotos de produto). Uso: ./backup.sh /caminho/de/destino
 set -euo pipefail
 destino="$(mkdir -p "${1:?informe a pasta de destino}" && cd "$1" && pwd)"
 cd "$(dirname "$0")"
@@ -12,11 +12,12 @@ docker compose exec -T mysql sh -c \
 
 docker compose exec -T gestao-documentos-service tar -C /dados -cz ged > "$destino/ged-$quando.tar.gz"
 docker compose exec -T loja-virtual-service tar -C /dados -cz loja > "$destino/loja-$quando.tar.gz"
+docker compose exec -T cadastro-base-service tar -C /dados -cz produto-imagens > "$destino/produtos-$quando.tar.gz"
 
 # Retenção: apaga cópias com mais de MANTER_DIAS dias (padrão 14; 0 = guarda tudo). Só mexe nos nossos arquivos.
 dias="${MANTER_DIAS:-14}"
 if [ "$dias" -gt 0 ]; then
-  find "$destino" -maxdepth 1 -type f \( -name 'bancos-*.sql.gz' -o -name 'ged-*.tar.gz' -o -name 'loja-*.tar.gz' \) -mtime "+$dias" -print -delete \
+  find "$destino" -maxdepth 1 -type f \( -name 'bancos-*.sql.gz' -o -name 'ged-*.tar.gz' -o -name 'loja-*.tar.gz' -o -name 'produtos-*.tar.gz' \) -mtime "+$dias" -print -delete \
     | sed 's/^/Removida cópia antiga: /'
 fi
 

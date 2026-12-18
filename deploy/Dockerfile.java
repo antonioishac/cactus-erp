@@ -6,7 +6,7 @@ RUN mvn -q -B -DskipTests package
 
 FROM eclipse-temurin:25-jre
 ARG SERVICE
-RUN useradd --system --uid 10001 cactus && mkdir -p /dados/ged /dados/loja && chown -R cactus /dados
+RUN useradd --system --uid 10001 cactus && mkdir -p /dados/ged /dados/loja /dados/produto-imagens && chown -R cactus /dados
 COPY --from=build /src/${SERVICE}/target/${SERVICE}-0.1.0-SNAPSHOT.jar /app.jar
 USER cactus
 ENTRYPOINT ["java", "-jar", "/app.jar"]

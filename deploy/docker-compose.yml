@@ -103,6 +103,13 @@ services:
   cadastro-base-service:
     <<: *java
     build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: cadastro-base-service } }
+    environment:
+      <<: *ambiente
+      # fotos de produto enviadas pelo ERP; a URL pública é a que o PDV e a loja abrem (Caddy expõe a 8081 com TLS)
+      CACTUS_CADASTRO_IMAGENS_PATH: /dados/produto-imagens
+      CACTUS_CADASTRO_URL_PUBLICA: https://${CACTUS_HOST}:8081
+    volumes:
+      - produto-imagens:/dados/produto-imagens
   controle-estoque-service:
     <<: *java
     build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: controle-estoque-service } }
@@ -188,4 +195,5 @@ volumes:
   rabbitmq:
   ged:
   loja-imagens:
+  produto-imagens:
   caddy-dados:

@@ -46,7 +46,7 @@ As demais variáveis (`CACTUS_SYNC_DISPOSITIVO_ID`, depósito etc.) estão no `a
 As migrations rodam sozinhas na subida de cada serviço.
 
 ## Backup
-`./backup.sh <pasta>` copia os bancos, os documentos do GED e as imagens da loja e apaga as cópias com mais de 14 dias
+`./backup.sh <pasta>` copia os bancos, os documentos do GED, as imagens da loja e as fotos de produto e apaga as cópias com mais de 14 dias
 (`MANTER_DIAS=30 ./backup.sh <pasta>` muda o prazo; `0` guarda tudo). Para agendar todo dia às 2h:
 `./agendar-backup.sh /backups/cactus` (use `./agendar-backup.sh <pasta> 4` para outra hora; o log fica em `<pasta>/backup.log`).
 Guarde as cópias fora do servidor, junto com `deploy/.env` e `deploy/segredos/`.
