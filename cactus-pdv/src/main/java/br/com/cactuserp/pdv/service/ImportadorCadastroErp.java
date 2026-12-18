@@ -328,6 +328,7 @@ public class ImportadorCadastroErp {
                         + "MODO_COMANDA = COALESCE(?, MODO_COMANDA), PERMITE_MESA_AVULSA = ?",
                 simNao(c, "permiteMesas"), simNao(c, "permiteComandas"), simNao(c, "permiteDelivery"),
                 primeiraLetra(texto(c, "modoComanda")), simNao(c, "permiteMesaAvulsa"));
+        importarEmitente(c.path("emitente"));
         int caixasConfigurados = jdbc.update("UPDATE PDV_CONFIGURACAO SET LIMITE_DESCONTO_ITEM_PERCENTUAL = ?, LIMITE_DESCONTO_VENDA_PERCENTUAL = ?, "
                         + "LIMITE_DESCONTO_VENDA_VALOR = ?, LIMITE_ACRESCIMO_ITEM_PERCENTUAL = ?, "
                         + "LIMITE_ACRESCIMO_VENDA_PERCENTUAL = ?, PERMITE_DESCONTO_ACIMA_LIMITE = ?",
@@ -338,6 +339,39 @@ public class ImportadorCadastroErp {
             LOGGER.warn("Política de desconto/acréscimo do ERP não aplicada: nenhum caixa tem PDV_CONFIGURACAO neste terminal. "
                     + "Os limites seguem nos padrões do PDV até o caixa ser configurado.");
         }
+    }
+
+    /**
+     * Dados fiscais do emitente (CNPJ, IE, razão social, CRT, endereço) vindos da Empresa do ERP — a NFC-e sai com eles.
+     * Campo em branco no ERP não apaga o que já está no terminal. Certificado e senha nunca vêm do ERP (instalados no terminal).
+     */
+    void importarEmitente(JsonNode e) {
+        if (e == null || e.isMissingNode() || e.isNull() || soDigitos(texto(e, "cnpj")) == null) {
+            LOGGER.warn("ERP não enviou o emitente fiscal desta loja: NFC-e segue com os dados já gravados no terminal.");
+            return;
+        }
+        jdbc.update("UPDATE LOJA_CONFIGURACAO SET CNPJ = COALESCE(?, CNPJ), INSCRICAO_ESTADUAL = COALESCE(?, INSCRICAO_ESTADUAL), "
+                        + "RAZAO_SOCIAL = COALESCE(?, RAZAO_SOCIAL), NOME_FANTASIA = COALESCE(?, NOME_FANTASIA), CRT = COALESCE(?, CRT), "
+                        + "LOGRADOURO = COALESCE(?, LOGRADOURO), NUMERO = COALESCE(?, NUMERO), COMPLEMENTO = COALESCE(?, COMPLEMENTO), "
+                        + "BAIRRO = COALESCE(?, BAIRRO), CEP = COALESCE(?, CEP), CODIGO_IBGE_CIDADE = COALESCE(?, CODIGO_IBGE_CIDADE), "
+                        + "CIDADE = COALESCE(?, CIDADE), CODIGO_IBGE_UF = COALESCE(?, CODIGO_IBGE_UF), UF = COALESCE(?, UF), "
+                        + "TELEFONE = COALESCE(?, TELEFONE)",
+                soDigitos(texto(e, "cnpj")), limitar(texto(e, "inscricaoEstadual"), 20), limitar(texto(e, "razaoSocial"), 150),
+                limitar(texto(e, "nomeFantasia"), 150), limitar(texto(e, "crt"), 1), limitar(texto(e, "logradouro"), 150),
+                limitar(texto(e, "numero"), 10), limitar(texto(e, "complemento"), 100), limitar(texto(e, "bairro"), 100),
+                soDigitos(texto(e, "cep")), inteiro(e, "codigoIbgeMunicipio"), limitar(texto(e, "municipio"), 100),
+                inteiro(e, "codigoIbgeUf"), limitar(texto(e, "uf"), 2), limitar(soDigitos(texto(e, "telefone")), 15));
+    }
+
+    private static String soDigitos(String v) {
+        if (v == null) return null;
+        String d = v.replaceAll("\\D", "");
+        return d.isEmpty() ? null : d;
+    }
+
+    private static Integer inteiro(JsonNode n, String campo) {
+        JsonNode v = n.path(campo);
+        return v.isNumber() ? v.asInt() : null;
     }
 
     // ================================================================ utilitários

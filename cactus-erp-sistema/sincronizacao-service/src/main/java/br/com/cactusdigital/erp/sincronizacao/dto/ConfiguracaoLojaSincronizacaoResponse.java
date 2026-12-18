@@ -17,5 +17,13 @@ public record ConfiguracaoLojaSincronizacaoResponse(
         BigDecimal limiteDescontoVendaValor,
         BigDecimal limiteAcrescimoItemPercentual,
         BigDecimal limiteAcrescimoVendaPercentual,
-        boolean permiteDescontoAcimaLimite) {
+        boolean permiteDescontoAcimaLimite,
+        EmitenteSincronizacaoResponse emitente) {
+
+    /** O cadastro-base devolve a configuração operacional sem o emitente; o sincronizacao-service o completa com a Empresa. */
+    public ConfiguracaoLojaSincronizacaoResponse comEmitente(EmitenteSincronizacaoResponse novo) {
+        return new ConfiguracaoLojaSincronizacaoResponse(empresaId, permiteMesas, permiteComandas, permiteDelivery, modoComanda,
+                permiteMesaAvulsa, limiteDescontoItemPercentual, limiteDescontoVendaPercentual, limiteDescontoVendaValor,
+                limiteAcrescimoItemPercentual, limiteAcrescimoVendaPercentual, permiteDescontoAcimaLimite, novo);
+    }
 }

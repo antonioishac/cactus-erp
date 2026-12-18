@@ -2,6 +2,7 @@ package br.com.cactusdigital.erp.sincronizacao.client;
 
 import br.com.cactusdigital.erp.sincronizacao.dto.ClienteSincronizacaoResponse;
 import br.com.cactusdigital.erp.sincronizacao.dto.ConfiguracaoLojaSincronizacaoResponse;
+import br.com.cactusdigital.erp.sincronizacao.dto.EmitenteSincronizacaoResponse;
 import br.com.cactusdigital.erp.sincronizacao.dto.FormaPagamentoSincronizacaoResponse;
 import br.com.cactusdigital.erp.sincronizacao.dto.ProdutoSincronizacaoResponse;
 import br.com.cactusdigital.erp.sincronizacao.dto.TabelaPrecoSincronizacaoResponse;
@@ -57,6 +58,17 @@ public class CadastroBaseClient {
                     .uri("/api/v1/empresas/{id}/configuracao-operacional", empresaId)
                     .retrieve()
                     .body(ConfiguracaoLojaSincronizacaoResponse.class);
+        } catch (RestClientException ex) {
+            throw new BusinessException(SincronizacaoErrorCode.FALHA_INTEGRACAO_CADASTRO_BASE, ex.getMessage());
+        }
+    }
+
+    public EmitenteSincronizacaoResponse buscarEmitente(Long empresaId) {
+        try {
+            return restClient.get()
+                    .uri("/api/v1/empresas/{id}", empresaId)
+                    .retrieve()
+                    .body(EmitenteSincronizacaoResponse.class);
         } catch (RestClientException ex) {
             throw new BusinessException(SincronizacaoErrorCode.FALHA_INTEGRACAO_CADASTRO_BASE, ex.getMessage());
         }

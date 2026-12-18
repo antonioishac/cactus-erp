@@ -96,7 +96,7 @@ public class SincronizacaoPullService {
     }
 
     public ConfiguracaoLojaSincronizacaoResponse pullConfiguracaoLoja(Long lojaId) {
-        return cadastroBaseClient.buscarConfiguracaoLoja(lojaId);
+        return cadastroBaseClient.buscarConfiguracaoLoja(lojaId).comEmitente(cadastroBaseClient.buscarEmitente(lojaId));
     }
 
     /** Sem cursor — lista completa a cada chamada (volume por loja é pequeno, ver

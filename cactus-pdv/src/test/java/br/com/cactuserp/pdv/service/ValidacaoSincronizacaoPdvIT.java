@@ -96,6 +96,8 @@ class ValidacaoSincronizacaoPdvIT {
         cadastro.put("configuração da loja", contar("SELECT COUNT(*) FROM LOJA_CONFIGURACAO"));
         System.out.println("SYNC-PULL " + cadastro);
         cadastro.forEach((nome, qtd) -> assertThat(qtd).as("importado do ERP: " + nome).isGreaterThan(0));
+        assertThat(contar("SELECT COUNT(*) FROM LOJA_CONFIGURACAO WHERE CHAR_LENGTH(CNPJ) = 14 AND RAZAO_SOCIAL IS NOT NULL "
+                + "AND CRT IS NOT NULL")).as("emitente fiscal (CNPJ/razão/CRT) veio do ERP").isEqualTo(1);
         assertThat(contar("SELECT COUNT(*) FROM SINCRONIZACAO_CURSOR WHERE ULTIMO_ERRO IS NOT NULL")).as("entidades do pull com erro").isZero();
 
         // ---------------- PDV -> ERP: operações de um turno completo
