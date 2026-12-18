@@ -1,0 +1,63 @@
+/* Login do PDV — mesma identidade da tela de venda e da de pagamento. */
+
+.lg-root { -fx-background-color: #ececec; }
+
+.lg-marca {
+    -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, #2969c9, #1a3a6e);
+    -fx-padding: 30;
+}
+
+.lg-marca-nome { -fx-text-fill: white; -fx-font-size: 34px; -fx-font-weight: bold; }
+.lg-marca-slogan { -fx-text-fill: rgba(255,255,255,0.85); -fx-font-size: 13px; }
+.lg-dispositivo {
+    -fx-text-fill: white;
+    -fx-font-size: 12px;
+    -fx-background-color: rgba(255,255,255,0.14);
+    -fx-background-radius: 20;
+    -fx-padding: 8 16 8 16;
+}
+
+.lg-form-lado { -fx-padding: 30; }
+
+.lg-card {
+    -fx-background-color: white;
+    -fx-background-radius: 12;
+    -fx-padding: 30 32 26 32;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.10), 16, 0, 0, 4);
+}
+
+.lg-titulo { -fx-text-fill: #1a3a6e; -fx-font-size: 24px; -fx-font-weight: bold; }
+.lg-subtitulo { -fx-text-fill: #777777; -fx-font-size: 12px; }
+.lg-rotulo { -fx-text-fill: #555555; -fx-font-size: 11px; -fx-font-weight: bold; }
+
+.lg-card .text-field, .lg-card .password-field, .lg-card .combo-box {
+    -fx-background-color: #f7f8fa;
+    -fx-background-radius: 6;
+    -fx-border-color: #d0d4da;
+    -fx-border-radius: 6;
+    -fx-font-size: 14px;
+}
+
+.lg-card .text-field:focused, .lg-card .password-field:focused, .lg-card .combo-box:focused {
+    -fx-border-color: #2969c9;
+    -fx-border-width: 2;
+}
+
+.lg-erro { -fx-text-fill: #a3372f; -fx-font-size: 12px; -fx-font-weight: bold; }
+
+.lg-btn-entrar, .lg-btn-sair {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-cursor: hand;
+}
+
+.lg-btn-entrar { -fx-background-color: #538649; -fx-border-color: #538649; -fx-text-fill: white; }
+.lg-btn-entrar:hover { -fx-background-color: #467138; }
+.lg-btn-entrar:disabled { -fx-background-color: #b9c7b4; -fx-border-color: #b9c7b4; }
+.lg-btn-sair { -fx-background-color: white; -fx-border-color: #9aa0a6; -fx-text-fill: #555555; }
+.lg-btn-sair:hover { -fx-background-color: #f3f4f6; }
+.lg-btn-entrar:focused, .lg-btn-sair:focused { -fx-border-color: #2969c9; -fx-border-width: 2; }
+
+.lg-dica { -fx-text-fill: #999999; -fx-font-size: 10px; }

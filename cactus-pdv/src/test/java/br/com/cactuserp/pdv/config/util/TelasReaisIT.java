@@ -82,6 +82,7 @@ class TelasReaisIT {
         }
         ProdutoVenda pv = new ProdutoVenda("1", "7891000100103", "LEITE INTEGRAL 1L", new BigDecimal("2"), new BigDecimal("12.50"), new BigDecimal("25.00"), false);
 
+        telaCheia(pasta, "Login", () -> stageManager.showLoginScene());
         telaCheia(pasta, "ConsultaProduto", () -> stageManager.showConsultaProduto());
         telaCheia(pasta, "ConsultaCupom", () -> stageManager.showConsultaCupom());
         telaCheia(pasta, "SincronizacaoErp", () -> stageManager.showSincronizacaoErp());

@@ -99,13 +99,12 @@ public class StageManager {
             primaryStage.setMaximized(false);
             primaryStage.setResizable(true); // primeiro libera resize pra poder mudar tamanho
 
-            Scene scene = new Scene(root, 650, 500);
-            scene.getStylesheets().add(getClass().getResource("/fxml/styles/main.css").toExternalForm());
+            Scene scene = new Scene(root, 920, 560);
 
-            primaryStage.setTitle("PDV System - Login");
+            primaryStage.setTitle("Cactus PDV - Login");
             primaryStage.setScene(scene);
-            primaryStage.setWidth(650);
-            primaryStage.setHeight(500);
+            primaryStage.setWidth(920);
+            primaryStage.setHeight(560);
             primaryStage.centerOnScreen();
             primaryStage.setResizable(false); // agora trava
             primaryStage.show();

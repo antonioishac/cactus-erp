@@ -68,11 +68,24 @@ public class LoginController implements Initializable {
         btnEntrar.setOnAction(e -> entrar());
         btnSair.setOnAction(e -> Platform.exit());
 
+        tfLogin.setOnKeyPressed(e -> {
+            if (e.getCode() == KeyCode.ENTER) pfSenha.requestFocus();
+        });
         pfSenha.setOnKeyPressed(e -> {
             if (e.getCode() == KeyCode.ENTER) entrar();
         });
-
-        Platform.runLater(tfLogin::requestFocus);
+        // F10 sai do sistema, de qualquer campo (a cena só existe depois do carregamento).
+        Platform.runLater(() -> {
+            if (btnSair.getScene() != null) {
+                btnSair.getScene().addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
+                    if (e.getCode() == KeyCode.F10) {
+                        e.consume();
+                        Platform.exit();
+                    }
+                });
+            }
+            tfLogin.requestFocus();
+        });
     }
 
     private void configurarComboCaixa() {
