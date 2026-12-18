@@ -176,7 +176,7 @@ class ValidacaoSincronizacaoPdvIT {
         System.out.println("SYNC-ERROS " + jdbc.queryForList("SELECT TIPO_REGISTRO, ID_ORIGEM, STATUS, COALESCE(MOTIVO_ERP, ULTIMO_ERRO) motivo FROM SINCRONIZACAO_ENVIO WHERE STATUS <> 'E' OR RESULTADO_ERP = 'X' LIMIT 40"));
 
         for (String tipo : List.of("ABERTURA_CAIXA", "VENDA_PDV", "CANCELAMENTO_VENDA_PDV", "DEVOLUCAO_PDV", "SANGRIA", "SUPRIMENTO",
-                "FIADO_LANCAMENTO", "ESTOQUE_MOVIMENTO", "CONFERENCIA_CAIXA")) {
+                "FIADO_LANCAMENTO", "ESTOQUE_MOVIMENTO", "CONFERENCIA_CAIXA", "FECHAMENTO_CAIXA")) {
             assertThat(noErp.getOrDefault(tipo, Map.of()).values().stream().mapToInt(Integer::intValue).sum())
                     .as("registros do tipo " + tipo + " que chegaram ao ERP").isGreaterThan(0);
         }

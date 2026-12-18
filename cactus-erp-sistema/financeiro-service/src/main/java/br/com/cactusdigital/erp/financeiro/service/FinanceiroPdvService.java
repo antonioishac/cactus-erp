@@ -6,6 +6,8 @@ import br.com.cactusdigital.erp.financeiro.dto.BaixaRequest;
 import br.com.cactusdigital.erp.financeiro.dto.VendaPdvDinheiroRequest;
 import br.com.cactusdigital.erp.financeiro.entity.ContaBancaria;
 import br.com.cactusdigital.erp.financeiro.entity.ContaReceber;
+import br.com.cactusdigital.erp.financeiro.entity.FechamentoCaixaPdv;
+import br.com.cactusdigital.erp.financeiro.repository.FechamentoCaixaPdvRepository;
 import br.com.cactusdigital.erp.financeiro.entity.OrigemContaReceber;
 import br.com.cactusdigital.erp.financeiro.entity.OrigemMovimentoCaixa;
 import br.com.cactusdigital.erp.financeiro.entity.SincronizacaoPdvProcessado;
@@ -67,6 +69,7 @@ public class FinanceiroPdvService {
     private final ContaReceberRepository contaReceberRepository;
     private final MovimentoCaixaBancoService movimentoService;
     private final ContaReceberService contaReceberService;
+    private final FechamentoCaixaPdvRepository fechamentoRepository;
 
     @Value("${cactus.financeiro.pdv.fiado-prazo-vencimento-dias:30}")
     private int fiadoPrazoVencimentoDias;
@@ -89,6 +92,7 @@ public class FinanceiroPdvService {
             case "ABERTURA_CAIXA" -> movimentar(empresaId, mensagem, TipoMovimentoCaixa.ENTRADA, OrigemMovimentoCaixa.ABERTURA_CAIXA_PDV,
                     decimal(mensagem, "valorFundoInicial"), data(mensagem, "dataAbertura"), "Fundo de troco - abertura do caixa PDV", registroId);
             case "CONFERENCIA_CAIXA" -> conferencia(empresaId, mensagem, registroId);
+            case "FECHAMENTO_CAIXA" -> fechamento(empresaId, mensagem, registroId);
             case "FIADO_LANCAMENTO" -> fiado(empresaId, mensagem, registroId);
             default -> throw new IllegalArgumentException("tipoRegistro sem destino no financeiro-service: " + tipo);
         }
@@ -107,6 +111,23 @@ public class FinanceiroPdvService {
         String historico = (divergencia.signum() > 0 ? "Sobra" : "Falta") + " na conferência do caixa PDV";
         movimentar(empresaId, mensagem, tipo, OrigemMovimentoCaixa.CONFERENCIA_CAIXA_PDV,
                 divergencia.abs(), data(mensagem, "dataConferencia"), historico, registroId);
+    }
+
+    /** Guarda o fechamento do turno (totais e conferência) para consulta/auditoria; não lança dinheiro — a divergência já entra pela CONFERENCIA_CAIXA. */
+    private void fechamento(Long empresaId, JsonNode mensagem, Long registroId) {
+        fechamentoRepository.save(FechamentoCaixaPdv.builder()
+                .registroId(registroId)
+                .empresaId(empresaId)
+                .contaId(contaDoTerminal(empresaId, mensagem).getId())
+                .dataAbertura(mensagem.hasNonNull("dataAbertura") ? data(mensagem, "dataAbertura") : null)
+                .dataFechamento(data(mensagem, "dataFechamento"))
+                .totalVenda(decimal(mensagem, "totalVenda"))
+                .totalSangria(decimal(mensagem, "totalSangria"))
+                .totalSuprimento(decimal(mensagem, "totalSuprimento"))
+                .valorFisicoConferido(decimal(mensagem, "valorFisicoConferido"))
+                .valorDivergencia(decimal(mensagem, "valorDivergencia"))
+                .operador(texto(mensagem, "operador"))
+                .build());
     }
 
     private void fiado(Long empresaId, JsonNode mensagem, Long registroId) {

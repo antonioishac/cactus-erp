@@ -13,6 +13,7 @@ export type TipoRegistroSincronizacao =
   | 'SANGRIA'
   | 'SUPRIMENTO'
   | 'ABERTURA_CAIXA'
+  | 'FECHAMENTO_CAIXA'
   | 'CONFERENCIA_CAIXA'
   | 'FIADO_LANCAMENTO'
   | 'VENDA_PDV'
@@ -22,6 +23,7 @@ export const TIPO_REGISTRO_LABEL: Record<TipoRegistroSincronizacao, string> = {
   SANGRIA: 'Sangria',
   SUPRIMENTO: 'Suprimento',
   ABERTURA_CAIXA: 'Abertura de caixa',
+  FECHAMENTO_CAIXA: 'Fechamento de caixa',
   CONFERENCIA_CAIXA: 'Conferência de caixa',
   FIADO_LANCAMENTO: 'Fiado',
   VENDA_PDV: 'Venda',

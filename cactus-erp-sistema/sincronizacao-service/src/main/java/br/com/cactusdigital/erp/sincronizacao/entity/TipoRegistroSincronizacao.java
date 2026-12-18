@@ -16,6 +16,8 @@ public enum TipoRegistroSincronizacao {
     ABERTURA_CAIXA,
     /** {@code PDV_CONFERENCIA_CAIXA} — a divergência contado×esperado vira ajuste no caixa do terminal. */
     CONFERENCIA_CAIXA,
+    /** {@code PDV_MOVIMENTO} no fechamento — totais do turno e conferência final; só registro/auditoria, sem lançamento de dinheiro. */
+    FECHAMENTO_CAIXA,
     /** {@code CLIENTE_FIADO_LANCAMENTO} — C=compra a prazo (título a receber), P=pagamento (baixa). */
     FIADO_LANCAMENTO,
     /** {@code PDV_VENDA_CABECALHO} + itens + {@code PDV_TOTAL_TIPO_PAGAMENTO} (pagamento fracionado) — vendas-service. */

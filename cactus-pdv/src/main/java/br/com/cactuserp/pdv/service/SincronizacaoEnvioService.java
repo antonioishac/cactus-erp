@@ -70,6 +70,7 @@ public class SincronizacaoEnvioService {
         PREFIXOS.put("FIADO_LANCAMENTO", "FI");
         PREFIXOS.put("ESTOQUE_MOVIMENTO", "EM");
         PREFIXOS.put("CONFERENCIA_CAIXA", "CC");
+        PREFIXOS.put("FECHAMENTO_CAIXA", "FC");
     }
 
     private static final int MAXIMO_RODADAS = 50;
@@ -182,6 +183,8 @@ public class SincronizacaoEnvioService {
         enfileirar("SUPRIMENTO", "SELECT ID FROM PDV_SUPRIMENTO WHERE DATA_SUPRIMENTO >= ?", desde);
         enfileirar("SANGRIA", "SELECT ID FROM PDV_SANGRIA WHERE DATA_SANGRIA >= ?", desde);
         enfileirar("CONFERENCIA_CAIXA", "SELECT ID FROM PDV_CONFERENCIA_CAIXA WHERE DATA_CONFERENCIA >= ?", desde);
+        // só turno já fechado (F) — fechamento temporário (T) ainda pode ser reaberto
+        enfileirar("FECHAMENTO_CAIXA", "SELECT ID FROM PDV_MOVIMENTO WHERE STATUS_MOVIMENTO = 'F' AND DATA_FECHAMENTO >= ?", desde);
         enfileirar("FIADO_LANCAMENTO", "SELECT ID FROM CLIENTE_FIADO_LANCAMENTO WHERE DATA_LANCAMENTO >= ?", desde);
         enfileirar("ESTOQUE_MOVIMENTO", "SELECT ID FROM ESTOQUE_MOVIMENTO WHERE DATA_MOVIMENTO >= ?", desde);
         enfileirar("VENDA_PDV", "SELECT ID FROM PDV_VENDA_CABECALHO WHERE DATA_VENDA >= ? "
@@ -287,6 +290,7 @@ public class SincronizacaoEnvioService {
             case "SUPRIMENTO" -> montador.suprimento(idLocal);
             case "SANGRIA" -> montador.sangria(idLocal);
             case "CONFERENCIA_CAIXA" -> montador.conferenciaCaixa(idLocal);
+            case "FECHAMENTO_CAIXA" -> montador.fechamentoCaixa(idLocal);
             case "FIADO_LANCAMENTO" -> montador.fiadoLancamento(idLocal);
             case "ESTOQUE_MOVIMENTO" -> montador.estoqueMovimento(idLocal);
             case "VENDA_PDV" -> montador.venda(idLocal);

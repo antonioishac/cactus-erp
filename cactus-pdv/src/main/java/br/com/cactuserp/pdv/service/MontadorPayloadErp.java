@@ -52,6 +52,26 @@ public class MontadorPayloadErp {
         return p;
     }
 
+    /** Totais do turno e contagem final; só auditoria no ERP (a divergência em dinheiro já vai na CONFERENCIA_CAIXA). */
+    public Map<String, Object> fechamentoCaixa(long movimentoId) {
+        Map<String, Object> m = linha("SELECT m.ID_PDV_CAIXA, c.NOME, m.DATA_ABERTURA, m.DATA_FECHAMENTO, m.HORA_FECHAMENTO, "
+                + "m.TOTAL_VENDA, m.TOTAL_SANGRIA, m.TOTAL_SUPRIMENTO, m.VALOR_FISICO_CONFERIDO, m.VALOR_DIVERGENCIA, o.LOGIN "
+                + "FROM PDV_MOVIMENTO m LEFT JOIN PDV_CAIXA c ON c.ID = m.ID_PDV_CAIXA "
+                + "LEFT JOIN PDV_OPERADOR o ON o.ID = m.ID_PDV_OPERADOR WHERE m.ID = ?", movimentoId);
+        Map<String, Object> p = new LinkedHashMap<>();
+        p.put("pdvCaixaId", m.get("ID_PDV_CAIXA"));
+        p.put("pdvCaixaNome", m.get("NOME"));
+        p.put("dataAbertura", iso(m.get("DATA_ABERTURA")));
+        p.put("dataFechamento", iso(m.get("DATA_FECHAMENTO")));
+        p.put("totalVenda", zeroSeNulo(m.get("TOTAL_VENDA")));
+        p.put("totalSangria", zeroSeNulo(m.get("TOTAL_SANGRIA")));
+        p.put("totalSuprimento", zeroSeNulo(m.get("TOTAL_SUPRIMENTO")));
+        p.put("valorFisicoConferido", zeroSeNulo(m.get("VALOR_FISICO_CONFERIDO")));
+        p.put("valorDivergencia", zeroSeNulo(m.get("VALOR_DIVERGENCIA")));
+        p.put("operador", m.get("LOGIN"));
+        return p;
+    }
+
     public Map<String, Object> sangria(long id) {
         return movimentoDinheiro("SELECT s.VALOR, s.DATA_SANGRIA AS DATA, s.OBSERVACAO, m.ID_PDV_CAIXA, c.NOME FROM PDV_SANGRIA s "
                 + "JOIN PDV_MOVIMENTO m ON m.ID = s.ID_PDV_MOVIMENTO LEFT JOIN PDV_CAIXA c ON c.ID = m.ID_PDV_CAIXA WHERE s.ID = ?", id);

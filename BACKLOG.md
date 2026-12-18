@@ -1289,7 +1289,7 @@ outros itens deste backlog.
 ## PDV — validação de vendas, pagamentos e sincronização + logs (feito em 2026-12-18)
 - Feito: `ValidacaoFluxoPdvIT` (venda, troco, todas as formas, fiado, cancelamentos, conferência/Relatório Z) e `ValidacaoSincronizacaoPdvIT` (pull de cadastro e 9 tipos PDV→ERP, todos PROCESSADO, 0 ERRO). Corrigidos: dinheiro/fiado identificados pelo tPag da NFC-e (ERP usa "01", PDV usava "001"); troco só em forma que aceita; configuração do ERP era descartada em banco novo.
 - Logs: `logback-spring.xml` (`~/CactusPDV/logs`, `CACTUS_PDV_LOG_DIR`; `pdv.log` 30 dias, `pdv-erro.log` 90 dias; SQL/parâmetros desligados; máscara de CPF/CNPJ/senha/token/cartão), código de protocolo `PDV-AAAAMMDD-XXXXXX` na tela + tabela `PDV_INCIDENTE` (V6), e pacote de diagnóstico zip (F8 na tela de sincronização).
-- Pendente (G1) fechamento de caixa não sincroniza (só `ABERTURA_CAIXA`): criar tipo `FECHAMENTO_CAIXA` nos dois lados.
+- Feito (G1, 2026-12-18): fechamento de caixa sincroniza como `FECHAMENTO_CAIXA` (PDV monta turno `STATUS_MOVIMENTO='F'`; ERP valida, roteia ao financeiro e grava em `fechamento_caixa_pdv`, V11, só auditoria — a divergência em dinheiro continua pela CONFERENCIA_CAIXA). Validado ao vivo em `ValidacaoSincronizacaoPdvIT`.
 - Pendente (G2) emitente fiscal (CNPJ, IE, CRT, CSC, certificado) não vem do ERP; NFC-e exige configuração manual por PDV.
 - Pendente (G3) política de PDV_CONFIGURACAO só se aplica se já existir linha por caixa.
 - Pendente (G4) forma de pagamento só local (sem ID_ERP, ex.: fiado) não sincroniza.
