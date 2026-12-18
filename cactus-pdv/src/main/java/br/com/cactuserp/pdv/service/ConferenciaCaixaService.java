@@ -154,7 +154,7 @@ public class ConferenciaCaixaService {
     public BigDecimal calcularSaldoEsperadoDinheiro(PdvMovimento movimento) {
         Map<TipoPagamento, BigDecimal> esperados = calcularEsperadoPorForma(movimento);
         return esperados.entrySet().stream()
-                .filter(e -> CODIGO_DINHEIRO.equals(e.getKey().getCodigo()))
+                .filter(e -> e.getKey().ehDinheiro())
                 .map(Map.Entry::getValue)
                 .findFirst()
                 .orElse(BigDecimal.ZERO);
@@ -191,7 +191,7 @@ public class ConferenciaCaixaService {
 
     private TipoPagamento buscarFormaDinheiro() {
         TypedQuery<TipoPagamento> q = em.createQuery(
-                "SELECT t FROM TipoPagamento t WHERE t.codigo = :cod",
+                "SELECT t FROM TipoPagamento t WHERE t.codigo = :cod OR t.codigoPagamentoNfce = '01' ORDER BY t.id",
                 TipoPagamento.class);
         q.setParameter("cod", CODIGO_DINHEIRO);
         List<TipoPagamento> res = q.getResultList();

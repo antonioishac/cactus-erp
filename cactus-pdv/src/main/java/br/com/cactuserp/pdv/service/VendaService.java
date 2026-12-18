@@ -532,12 +532,27 @@ public class VendaService {
                             + ") menor que total da venda (" + totalDocumento + ")");
         }
 
+        // Troco só sai de forma que aceita troco (dinheiro): pagar a mais no cartão/PIX é erro de lançamento,
+        // não troco — e o caixa fecharia com a gaveta divergente.
+        BigDecimal excedente = totalRecebido.subtract(totalDocumento);
+        if (excedente.compareTo(BigDecimal.ZERO) > 0) {
+            BigDecimal aceitaTroco = pagamentos.stream()
+                    .filter(p -> p.getTipoPagamento() != null && p.getValor() != null && p.getValor().signum() > 0
+                            && (p.getTipoPagamento().ehDinheiro() || "S".equals(p.getTipoPagamento().getPermiteTroco())))
+                    .map(PagamentoLancado::getValor)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (aceitaTroco.compareTo(excedente) < 0) {
+                throw new IllegalStateException("Pagamento acima do total da venda (excedente de " + excedente
+                        + ") em forma que não permite troco. Lance só o valor da venda nessa forma.");
+            }
+        }
+
         // ====== Validação de fiado (se houver pagamento com CODIGO_FIADO) ======
         // Feita ANTES de gravar qualquer coisa — falha aqui não deve deixar
         // rastro de pagamento gravado.
         BigDecimal totalFiado = pagamentos.stream()
                 .filter(p -> p.getTipoPagamento() != null
-                        && FiadoService.CODIGO_FIADO.equals(p.getTipoPagamento().getCodigo()))
+                        && p.getTipoPagamento().ehFiado())
                 .map(PagamentoLancado::getValor)
                 .filter(v -> v != null && v.compareTo(BigDecimal.ZERO) > 0)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);

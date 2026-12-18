@@ -98,7 +98,7 @@ public class FechamentoMovimentoService {
         // troco) — é uma métrica de exibição, não o saldo esperado na gaveta.
         BigDecimal vendasEmDinheiro = conferenciaCaixaService.calcularVendasPorForma(mov)
                 .entrySet().stream()
-                .filter(e -> ConferenciaCaixaService.CODIGO_DINHEIRO.equals(e.getKey().getCodigo()))
+                .filter(e -> e.getKey().ehDinheiro())
                 .map(Map.Entry::getValue)
                 .findFirst()
                 .orElse(BigDecimal.ZERO);

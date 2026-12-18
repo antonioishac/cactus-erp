@@ -189,7 +189,7 @@ public class ConferenciaCaixaController implements Initializable {
      * A linha do DINHEIRO recebe destaque (classe extra cc2-linha-dinheiro).
      */
     private void adicionarLinhaForma(TipoPagamento forma, BigDecimal esperado) {
-        boolean ehDinheiro = CODIGO_DINHEIRO.equals(forma.getCodigo());
+        boolean ehDinheiro = forma.ehDinheiro();
 
         // --- Coluna 1: ícone + nome + dica ---
         FontIcon icone = new FontIcon(ehDinheiro ? "mdi2c-cash" : iconeDeForma(forma));

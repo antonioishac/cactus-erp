@@ -48,4 +48,17 @@ public class TipoPagamento {
 
     @Column(name = "ICONE", length = 50)
     private String icone;
+
+    /**
+     * Dinheiro, de qualquer origem do cadastro: o banco antigo do PDV usa o código "001", mas a forma que chega do
+     * ERP traz o código dele (ex.: "01"). O que não muda é o código de pagamento da NFC-e (tPag "01" = dinheiro).
+     */
+    public boolean ehDinheiro() {
+        return "001".equals(codigo) || "01".equals(codigoPagamentoNfce);
+    }
+
+    /** Fiado / crédito da loja: código "010" do banco antigo ou tPag "05" (crédito loja) da NFC-e. */
+    public boolean ehFiado() {
+        return "010".equals(codigo) || "05".equals(codigoPagamentoNfce);
+    }
 }

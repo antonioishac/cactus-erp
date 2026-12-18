@@ -85,7 +85,7 @@ public class ImpressaoService {
 
         boolean temDinheiro = pagamentos.stream().anyMatch(p ->
                 p.getPdvTipoPagamento() != null
-                        && ConferenciaCaixaService.CODIGO_DINHEIRO.equals(p.getPdvTipoPagamento().getCodigo()));
+                        && p.getPdvTipoPagamento().ehDinheiro());
         if (temDinheiro && config.temGaveta()) {
             boolean invertido = "S".equalsIgnoreCase(config.getGavetaSinalInvertido());
             builder.abrirGaveta(0, invertido);
