@@ -323,7 +323,7 @@ public class StageManager {
             popup.setTitle("Iniciar Movimento");
             popup.setResizable(false);
 
-            Scene scene = new Scene(root, 950.0, 500);
+            Scene scene = new Scene(root, 950.0, 570);
             scene.getStylesheets().add(
                     getClass().getResource("/fxml/styles/CactusPdv.css").toExternalForm()
             );

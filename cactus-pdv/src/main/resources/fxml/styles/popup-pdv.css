@@ -1,0 +1,127 @@
+/* Layout padrão das janelas flutuantes do PDV — igual ao da tela de pagamento (encerramento-venda.css):
+   fundo cinza, cabeçalho azul degradê com título + teclas, cartões brancos, barra de ações com botões em
+   contorno e confirmação verde. */
+
+.pp-root {
+    -fx-background-color: #ececec;
+    -fx-padding: 14;
+    -fx-spacing: 12;
+}
+
+.pp-header {
+    -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, #2969c9, #1a4a8a);
+    -fx-background-radius: 10;
+    -fx-padding: 14 20 14 20;
+    -fx-spacing: 2;
+    -fx-effect: dropshadow(gaussian, rgba(41,105,201,0.25), 12, 0, 0, 3);
+}
+
+.pp-titulo {
+    -fx-text-fill: white;
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+
+.pp-subtitulo {
+    -fx-text-fill: rgba(255,255,255,0.85);
+    -fx-font-size: 12px;
+}
+
+.pp-card {
+    -fx-background-color: white;
+    -fx-background-radius: 10;
+    -fx-padding: 18;
+    -fx-spacing: 10;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 8, 0, 0, 2);
+}
+
+.pp-card-titulo {
+    -fx-text-fill: #555555;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.pp-rotulo {
+    -fx-text-fill: #555555;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.pp-card .text-field, .pp-card .combo-box, .pp-card .password-field {
+    -fx-background-color: #f7f8fa;
+    -fx-background-radius: 6;
+    -fx-border-color: #d0d4da;
+    -fx-border-radius: 6;
+    -fx-font-size: 14px;
+}
+
+.pp-card .text-field:focused, .pp-card .combo-box:focused, .pp-card .password-field:focused {
+    -fx-border-color: #2969c9;
+    -fx-border-width: 2;
+}
+
+.pp-card .table-view {
+    -fx-background-color: white;
+    -fx-border-color: #e1e4e8;
+    -fx-border-radius: 6;
+}
+
+.pp-card .table-view .column-header-background {
+    -fx-background-color: #f3f5f9;
+}
+
+.pp-card .table-view .column-header .label {
+    -fx-text-fill: #555555;
+    -fx-font-weight: bold;
+}
+
+.pp-card .table-row-cell:selected {
+    -fx-background-color: #f0f7e8;
+}
+
+.pp-card .table-row-cell:selected .text {
+    -fx-fill: #333333;
+}
+
+.pp-acoes {
+    -fx-background-color: white;
+    -fx-background-radius: 10;
+    -fx-padding: 12 16 12 16;
+    -fx-spacing: 12;
+    -fx-alignment: center-right;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 8, 0, 0, 2);
+}
+
+.pp-btn-cancelar, .pp-btn-confirmar {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-padding: 10 22 10 22;
+    -fx-cursor: hand;
+}
+
+.pp-btn-cancelar {
+    -fx-background-color: white;
+    -fx-border-color: #9aa0a6;
+    -fx-text-fill: #555555;
+}
+
+.pp-btn-cancelar:hover {
+    -fx-background-color: #f3f4f6;
+}
+
+.pp-btn-confirmar {
+    -fx-background-color: #538649;
+    -fx-border-color: #538649;
+    -fx-text-fill: white;
+}
+
+.pp-btn-confirmar:hover {
+    -fx-background-color: #467138;
+}
+
+.pp-btn-cancelar:focused, .pp-btn-confirmar:focused {
+    -fx-border-color: #2969c9;
+    -fx-border-width: 2;
+}
