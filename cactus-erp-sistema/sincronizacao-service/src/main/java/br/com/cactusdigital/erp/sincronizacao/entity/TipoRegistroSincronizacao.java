@@ -20,6 +20,8 @@ public enum TipoRegistroSincronizacao {
     FECHAMENTO_CAIXA,
     /** {@code PDV_INCIDENTE} — erro/alerta do terminal com protocolo, para o suporte ver sem ir à loja. Fica só no registro (sem consumidor). */
     LOG_ERRO_PDV,
+    /** {@code PDV_INTERVENCAO} — liberação pedida ao atendente no autoatendimento (idade, remover item...). Só consulta/auditoria. */
+    INTERVENCAO_PDV,
     /** {@code CLIENTE_FIADO_LANCAMENTO} — C=compra a prazo (título a receber), P=pagamento (baixa). */
     FIADO_LANCAMENTO,
     /** {@code PDV_VENDA_CABECALHO} + itens + {@code PDV_TOTAL_TIPO_PAGAMENTO} (pagamento fracionado) — vendas-service. */

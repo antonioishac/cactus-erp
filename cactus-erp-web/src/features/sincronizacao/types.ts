@@ -15,6 +15,7 @@ export type TipoRegistroSincronizacao =
   | 'ABERTURA_CAIXA'
   | 'FECHAMENTO_CAIXA'
   | 'LOG_ERRO_PDV'
+  | 'INTERVENCAO_PDV'
   | 'CONFERENCIA_CAIXA'
   | 'FIADO_LANCAMENTO'
   | 'VENDA_PDV'
@@ -26,6 +27,7 @@ export const TIPO_REGISTRO_LABEL: Record<TipoRegistroSincronizacao, string> = {
   ABERTURA_CAIXA: 'Abertura de caixa',
   FECHAMENTO_CAIXA: 'Fechamento de caixa',
   LOG_ERRO_PDV: 'Incidente do PDV',
+  INTERVENCAO_PDV: 'Liberação do autoatendimento',
   CONFERENCIA_CAIXA: 'Conferência de caixa',
   FIADO_LANCAMENTO: 'Fiado',
   VENDA_PDV: 'Venda',

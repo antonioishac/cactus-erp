@@ -89,6 +89,21 @@ public class MontadorPayloadErp {
         return p;
     }
 
+    /** Liberação pedida ao atendente no quiosque (A2): rastro para auditoria no ERP. */
+    public Map<String, Object> intervencao(long id) {
+        Map<String, Object> m = linha("SELECT DATA_SOLICITACAO, TIPO, MOTIVO, RESULTADO, OPERADOR_LIBERADOR, CAIXA, TEMPO_ESPERA_MS "
+                + "FROM PDV_INTERVENCAO WHERE ID = ?", id);
+        Map<String, Object> p = new LinkedHashMap<>();
+        p.put("dataSolicitacao", m.get("DATA_SOLICITACAO") == null ? null : m.get("DATA_SOLICITACAO").toString().replace(' ', 'T'));
+        p.put("tipo", m.get("TIPO"));
+        p.put("motivo", m.get("MOTIVO"));
+        p.put("resultado", m.get("RESULTADO"));
+        p.put("operadorLiberador", m.get("OPERADOR_LIBERADOR"));
+        p.put("caixa", m.get("CAIXA"));
+        p.put("tempoEsperaMs", m.get("TEMPO_ESPERA_MS"));
+        return p;
+    }
+
     private static String abreviar(String s, int max) {
         return s.length() <= max ? s : s.substring(0, max) + "\n... (cortada)";
     }

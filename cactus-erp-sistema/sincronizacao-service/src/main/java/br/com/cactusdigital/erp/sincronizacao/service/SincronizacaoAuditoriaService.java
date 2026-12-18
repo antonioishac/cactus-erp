@@ -3,6 +3,7 @@ package br.com.cactusdigital.erp.sincronizacao.service;
 import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.sincronizacao.dto.IncidentePdvResponse;
+import br.com.cactusdigital.erp.sincronizacao.dto.IntervencaoPdvResponse;
 import br.com.cactusdigital.erp.sincronizacao.dto.LoteSincronizacaoResumoResponse;
 import br.com.cactusdigital.erp.sincronizacao.dto.RegistroSincronizacaoResponse;
 import br.com.cactusdigital.erp.sincronizacao.entity.LoteSincronizacao;
@@ -38,6 +39,21 @@ public class SincronizacaoAuditoriaService {
     @Transactional(readOnly = true)
     public Page<RegistroSincronizacaoResponse> listarRegistros(StatusRegistroSincronizacao status, Long lojaId, Pageable pageable) {
         return registroRepository.buscar(status, lojaId, pageable).map(SincronizacaoAuditoriaService::paraResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<IntervencaoPdvResponse> listarIntervencoes(Long lojaId, String dispositivoId, Pageable pageable) {
+        return registroRepository.buscarIntervencoes(lojaId, dispositivoId, pageable).map(r -> {
+            tools.jackson.databind.JsonNode p;
+            try {
+                p = MAPPER.readTree(r.getPayload());
+            } catch (Exception e) {
+                p = tools.jackson.databind.node.MissingNode.getInstance();
+            }
+            return new IntervencaoPdvResponse(r.getId(), r.getLojaId(), r.getDispositivoId(), txt(p, "dataSolicitacao"),
+                    txt(p, "tipo"), txt(p, "motivo"), txt(p, "resultado"), txt(p, "operadorLiberador"), txt(p, "caixa"),
+                    p.path("tempoEsperaMs").isNumber() ? p.path("tempoEsperaMs").asLong() : null, r.getDataCriacao());
+        });
     }
 
     @Transactional(readOnly = true)
