@@ -80,6 +80,7 @@ class TelasReaisIT {
         }
         ProdutoVenda pv = new ProdutoVenda("1", "7891000100103", "LEITE INTEGRAL 1L", new BigDecimal("2"), new BigDecimal("12.50"), new BigDecimal("25.00"), false);
 
+        foto(pasta, "PesquisarProdutos", () -> stageManager.showPesquisarProdutos((java.util.function.Consumer<br.com.cactuserp.pdv.service.dto.PesquisarProdutoDTO>) x -> { }));
         foto(pasta, "DescontoAcrescimo", () -> stageManager.showDescontoAcrescimo(item, TipoOperacaoDescontoAcrescimo.values()[0], x -> { }));
         foto(pasta, "Devolucao", () -> stageManager.showDevolucao(item, () -> { }));
         foto(pasta, "OperacaoCaixa_sangria", () -> stageManager.showOperacaoCaixa(TipoOperacaoCaixa.values()[0]));

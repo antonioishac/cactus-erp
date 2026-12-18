@@ -125,3 +125,9 @@
     -fx-border-color: #2969c9;
     -fx-border-width: 2;
 }
+
+.pp-card .table-view .column-header, .pp-card .table-view .filler {
+    -fx-background-color: #f3f5f9;
+    -fx-border-color: #e1e4e8;
+    -fx-border-width: 0 0 1 0;
+}
