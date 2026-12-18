@@ -120,3 +120,16 @@
 
 .si-btn-confirmar-neutro    { -fx-background-color: #3F423F; }
 .si-btn-confirmar-neutro:hover    { -fx-background-color: #2d2f2d; }
+
+/* ===== Padrão único das janelas do PDV (igual à tela de pagamento) — vence as cores por contexto acima ===== */
+.si-root { -fx-background-color: #ececec; -fx-padding: 14; -fx-spacing: 12; }
+.si-root .si-header { -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, #2969c9, #1a4a8a); -fx-background-radius: 10; -fx-effect: dropshadow(gaussian, rgba(41,105,201,0.25), 12, 0, 0, 3); }
+.si-root .si-header-titulo { -fx-font-size: 18px; }
+.si-root .si-header-subtitulo { -fx-font-size: 12px; }
+.si-root .si-corpo { -fx-background-color: white; -fx-background-radius: 10; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 8, 0, 0, 2); }
+.si-root .si-rodape { -fx-background-color: white; -fx-background-radius: 10; -fx-border-width: 0; -fx-padding: 12 16 12 16; -fx-hgap: 12; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 8, 0, 0, 2); }
+.si-root .si-btn { -fx-background-radius: 6; -fx-border-radius: 6; -fx-min-height: 42; -fx-font-weight: bold; }
+.si-root .si-btn-cancelar { -fx-background-color: white; -fx-border-color: #9aa0a6; }
+.si-root .si-btn-confirmar { -fx-background-color: #538649; }
+.si-root .si-btn-confirmar:hover { -fx-background-color: #467138; }
+.si-root .si-item-selecionado { -fx-background-color: #f0f7e8; -fx-border-color: transparent transparent transparent #538649; }

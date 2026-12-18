@@ -174,3 +174,14 @@
     -fx-background-color: #cccccc;
     -fx-text-fill: #888888;
 }
+
+/* ===== Padrão único das janelas do PDV (igual à tela de pagamento) — vence as cores por tipo acima ===== */
+.dadc-root { -fx-background-color: #ececec; -fx-padding: 14; -fx-spacing: 12; }
+.dadc-root .dadc-header { -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, #2969c9, #1a4a8a); -fx-background-radius: 10; -fx-effect: dropshadow(gaussian, rgba(41,105,201,0.25), 12, 0, 0, 3); }
+.dadc-root .dadc-corpo { -fx-background-color: white; -fx-background-radius: 10; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 8, 0, 0, 2); }
+.dadc-root .dadc-rodape { -fx-background-color: white; -fx-background-radius: 10; -fx-border-width: 0; -fx-padding: 12 16 12 16; -fx-hgap: 12; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 8, 0, 0, 2); }
+.dadc-root .dadc-btn { -fx-background-radius: 6; -fx-border-radius: 6; -fx-min-height: 42; -fx-font-weight: bold; }
+.dadc-root .dadc-btn-cancelar { -fx-background-color: white; -fx-border-color: #9aa0a6; }
+.dadc-root .dadc-btn-aplicar { -fx-background-color: #538649; }
+.dadc-root .dadc-btn-aplicar:hover { -fx-background-color: #467138; }
+.dadc-root .dadc-btn-aplicar:disabled { -fx-background-color: #cccccc; }

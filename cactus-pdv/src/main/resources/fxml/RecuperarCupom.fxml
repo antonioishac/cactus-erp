@@ -15,13 +15,13 @@
 
     <!-- ============== CABEÇALHO DE ALERTA ============== -->
     <HBox styleClass="recup-header" alignment="CENTER" spacing="10">
-        <FontIcon iconLiteral="mdi2a-alert" iconSize="22" iconColor="#633806"/>
+        <FontIcon iconLiteral="mdi2a-alert" iconSize="22" iconColor="white"/>
         <Label text="Cupom em aberto encontrado" styleClass="recup-header-titulo"/>
     </HBox>
 
     <!-- ============== DESCRIÇÃO ============== -->
     <HBox styleClass="recup-descricao">
-        <Label styleClass="recup-descricao-texto"
+        <Label styleClass="recup-descricao-texto" minHeight="40"
                wrapText="true"
                maxWidth="Infinity"
                HBox.hgrow="ALWAYS"
@@ -93,7 +93,7 @@
                 GridPane.columnIndex="1" GridPane.rowIndex="0">
             <graphic>
                 <VBox alignment="CENTER" spacing="6" mouseTransparent="true">
-                    <FontIcon iconLiteral="mdi2r-receipt-text-remove" iconSize="26" iconColor="#f7c1c1"/>
+                    <FontIcon iconLiteral="mdi2r-receipt-text-remove" iconSize="26" iconColor="#a3372f"/>
                     <Label text="Cancelar Cupom" styleClass="recup-btn-titulo"/>
                     <Label text="Gerente / Supervisor" styleClass="recup-btn-hint,recup-btn-hint-cancelar"/>
                 </VBox>

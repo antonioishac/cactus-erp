@@ -112,3 +112,17 @@
 .recup-btn-hint-cancelar {
     -fx-text-fill: #b0b0b0;
 }
+
+/* ===== Padrão único das janelas do PDV (igual à tela de pagamento) ===== */
+.recup-root { -fx-background-color: #ececec; -fx-padding: 14; }
+.recup-root .recup-header { -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, #2969c9, #1a4a8a); -fx-background-radius: 10; -fx-alignment: center-left; -fx-effect: dropshadow(gaussian, rgba(41,105,201,0.25), 12, 0, 0, 3); }
+.recup-root .recup-header-titulo { -fx-text-fill: white; }
+.recup-root .recup-descricao, .recup-root .recup-card { -fx-background-color: white; -fx-background-radius: 10; -fx-border-width: 0; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 8, 0, 0, 2); }
+.recup-root .recup-card-label { -fx-text-fill: #555555; }
+.recup-root .recup-btn { -fx-background-radius: 6; -fx-border-radius: 6; }
+.recup-root .recup-btn-retomar { -fx-background-color: #538649; }
+.recup-root .recup-btn-retomar:hover { -fx-background-color: #467138; }
+.recup-root .recup-btn-cancelar { -fx-background-color: white; -fx-border-color: #9aa0a6; }
+.recup-root .recup-btn-cancelar:hover { -fx-background-color: #f3f4f6; }
+.recup-root .recup-btn-cancelar .recup-btn-titulo { -fx-text-fill: #555555; }
+.recup-root .recup-btn-hint-cancelar { -fx-text-fill: #777777; }

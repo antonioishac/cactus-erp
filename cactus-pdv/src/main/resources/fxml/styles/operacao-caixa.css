@@ -117,3 +117,13 @@
 .opcx-btn-confirmar-sangria:hover { -fx-background-color: #b32626; }
 .opcx-btn-confirmar-devolucao { -fx-background-color: #7a4f2d; }
 .opcx-btn-confirmar-devolucao:hover { -fx-background-color: #925e36; }
+
+/* ===== Padrão único das janelas do PDV (igual à tela de pagamento) — vence as cores por tipo acima ===== */
+.opcx-root { -fx-background-color: #ececec; -fx-padding: 14; }
+.opcx-root .opcx-header { -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, #2969c9, #1a4a8a); -fx-background-radius: 10; -fx-alignment: center-left; -fx-effect: dropshadow(gaussian, rgba(41,105,201,0.25), 12, 0, 0, 3); }
+.opcx-root .opcx-header .label { -fx-text-fill: rgba(255,255,255,0.85); -fx-font-size: 12px; }
+.opcx-root .opcx-header .opcx-header-titulo { -fx-text-fill: white; -fx-font-size: 18px; }
+.opcx-root .opcx-btn { -fx-background-radius: 6; -fx-border-radius: 6; -fx-font-weight: bold; }
+.opcx-root .opcx-btn-cancelar { -fx-background-color: white; -fx-border-color: #9aa0a6; }
+.opcx-root .opcx-btn-confirmar { -fx-background-color: #538649; -fx-text-fill: white; }
+.opcx-root .opcx-btn-confirmar:hover { -fx-background-color: #467138; }
