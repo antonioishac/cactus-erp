@@ -732,6 +732,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
     requiredAuthorities: ['SINCRONIZACAO_CONSULTAR', 'SINCRONIZACAO_GERENCIAR', 'SEGURANCA_GERENCIAR'],
     children: [
       {
+        key: 'sincronizacao-painel',
+        label: 'Painel',
+        path: '/sincronizacao/painel',
+        requiredAuthorities: ['SINCRONIZACAO_CONSULTAR'],
+      },
+      {
         key: 'sincronizacao-registros',
         label: 'Registros',
         path: '/sincronizacao/registros',
