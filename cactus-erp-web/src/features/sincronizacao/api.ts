@@ -7,6 +7,7 @@ import type {
   LoteSincronizacaoResumoResponse,
   LotesFiltro,
   IncidentePdvResponse,
+  IntervencaoPdvResponse,
   IncidentesFiltro,
   RegistroSincronizacaoResponse,
   RegistrosFiltro,
@@ -67,6 +68,19 @@ export async function listarIncidentesPdv(
   tamanho = 10,
 ): Promise<PageResponse<IncidentePdvResponse>> {
   const { data } = await sincronizacaoApi.get<PageResponse<IncidentePdvResponse>>(`${BASE}/incidentes-pdv`, {
+    params: { ...filtro, page: pagina, size: tamanho },
+  })
+  return data
+}
+
+// --- Intervenções dos quiosques (autoatendimento) ---
+
+export async function listarIntervencoesPdv(
+  filtro: IncidentesFiltro,
+  pagina: number,
+  tamanho = 10,
+): Promise<PageResponse<IntervencaoPdvResponse>> {
+  const { data } = await sincronizacaoApi.get<PageResponse<IntervencaoPdvResponse>>(`${BASE}/intervencoes-pdv`, {
     params: { ...filtro, page: pagina, size: tamanho },
   })
   return data

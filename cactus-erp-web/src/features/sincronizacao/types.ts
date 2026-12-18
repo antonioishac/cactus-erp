@@ -111,3 +111,25 @@ export interface IncidentesFiltro {
   lojaId?: number
   dispositivoId?: string
 }
+
+export interface IntervencaoPdvResponse {
+  id: number
+  lojaId: number
+  dispositivoId: string
+  dataSolicitacao: string
+  tipo: string
+  motivo: string
+  resultado: 'L' | 'N' | string
+  operadorLiberador?: string | null
+  caixa?: string | null
+  tempoEsperaMs?: number | null
+  recebidoEm: string
+}
+
+export const TIPO_INTERVENCAO_LABEL: Record<string, string> = {
+  IDADE: 'Conferência de idade',
+  REMOVER_ITEM: 'Remover item',
+  CANCELAR_COMPRA: 'Cancelar compra',
+  SAIR_MODO: 'Sair do autoatendimento',
+  OUTRO: 'Outro',
+}

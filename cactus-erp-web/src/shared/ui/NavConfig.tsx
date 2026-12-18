@@ -750,6 +750,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['SINCRONIZACAO_CONSULTAR'],
       },
       {
+        key: 'sincronizacao-intervencoes',
+        label: 'Intervenções dos quiosques',
+        path: '/sincronizacao/intervencoes',
+        requiredAuthorities: ['SINCRONIZACAO_CONSULTAR'],
+      },
+      {
         key: 'sincronizacao-lotes',
         label: 'Lotes',
         path: '/sincronizacao/lotes',

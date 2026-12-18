@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { criarClienteLoja, listarClientesLoja, listarIncidentesPdv, listarLotes, listarRegistros, reprocessarRegistro } from './api'
+import { criarClienteLoja, listarClientesLoja, listarIncidentesPdv, listarIntervencoesPdv, listarLotes, listarRegistros, reprocessarRegistro } from './api'
 import type { ClienteLojaRequest, IncidentesFiltro, LotesFiltro, RegistrosFiltro } from './types'
 
 const QUERY_KEY_LOTES = ['sincronizacao-lotes'] as const
@@ -46,6 +46,15 @@ export function useIncidentesPdv(filtro: IncidentesFiltro, pagina: number, taman
   return useQuery({
     queryKey: ['sincronizacao-incidentes-pdv', filtro, pagina, tamanho],
     queryFn: () => listarIncidentesPdv(filtro, pagina, tamanho),
+    placeholderData: (dadosAnteriores) => dadosAnteriores,
+    refetchInterval: 30_000,
+  })
+}
+
+export function useIntervencoesPdv(filtro: IncidentesFiltro, pagina: number, tamanho = 10) {
+  return useQuery({
+    queryKey: ['sincronizacao-intervencoes-pdv', filtro, pagina, tamanho],
+    queryFn: () => listarIntervencoesPdv(filtro, pagina, tamanho),
     placeholderData: (dadosAnteriores) => dadosAnteriores,
     refetchInterval: 30_000,
   })
