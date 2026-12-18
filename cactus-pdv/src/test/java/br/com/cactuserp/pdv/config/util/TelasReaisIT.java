@@ -37,6 +37,7 @@ import java.util.concurrent.TimeUnit;
         "spring.datasource.password=${DB_PASSWORD}"})
 class TelasReaisIT {
 
+    Stage principalStage;
     @Autowired StageManager stageManager;
     @Autowired org.springframework.transaction.PlatformTransactionManager tx;
     @Autowired br.com.cactuserp.pdv.repository.PdvVendaCabecalhoRepository cabecalhos;
@@ -58,6 +59,7 @@ class TelasReaisIT {
             Stage principal = new Stage();
             principal.setScene(new javafx.scene.Scene(new javafx.scene.layout.StackPane(), 1024, 700));
             principal.show();
+            principalStage = principal;
             stageManager.setPrimaryStage(principal);
             PopupPadrao.instalar();
             base.complete(null);
@@ -80,7 +82,9 @@ class TelasReaisIT {
         }
         ProdutoVenda pv = new ProdutoVenda("1", "7891000100103", "LEITE INTEGRAL 1L", new BigDecimal("2"), new BigDecimal("12.50"), new BigDecimal("25.00"), false);
 
-        foto(pasta, "PesquisarProdutos", () -> stageManager.showPesquisarProdutos((java.util.function.Consumer<br.com.cactuserp.pdv.service.dto.PesquisarProdutoDTO>) x -> { }));
+        telaCheia(pasta, "ConsultaProduto", () -> stageManager.showConsultaProduto());
+        telaCheia(pasta, "ConsultaCupom", () -> stageManager.showConsultaCupom());
+        telaCheia(pasta, "SincronizacaoErp", () -> stageManager.showSincronizacaoErp());
         foto(pasta, "DescontoAcrescimo", () -> stageManager.showDescontoAcrescimo(item, TipoOperacaoDescontoAcrescimo.values()[0], x -> { }));
         foto(pasta, "Devolucao", () -> stageManager.showDevolucao(item, () -> { }));
         foto(pasta, "OperacaoCaixa_sangria", () -> stageManager.showOperacaoCaixa(TipoOperacaoCaixa.values()[0]));
@@ -123,6 +127,34 @@ class TelasReaisIT {
                     }
                 });
                 abre.run();
+            } catch (Throwable t) {
+                fim.complete("erro ao abrir " + t);
+            }
+        });
+        System.out.println("TELA-REAL " + nome + " -> " + fim.get(30, TimeUnit.SECONDS));
+    }
+
+    /** Telas que trocam a cena da janela principal (não são modais). */
+    private void telaCheia(File pasta, String nome, Runnable abre) throws Exception {
+        CompletableFuture<String> fim = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            try {
+                abre.run();
+                Platform.runLater(() -> Platform.runLater(() -> {
+                    try {
+                        WritableImage img = principalStage.getScene().snapshot(null);
+                        BufferedImage bi = new BufferedImage((int) img.getWidth(), (int) img.getHeight(), BufferedImage.TYPE_INT_ARGB);
+                        for (int x = 0; x < bi.getWidth(); x++) {
+                            for (int y = 0; y < bi.getHeight(); y++) {
+                                bi.setRGB(x, y, img.getPixelReader().getArgb(x, y));
+                            }
+                        }
+                        ImageIO.write(bi, "png", new File(pasta, nome + ".png"));
+                        fim.complete("ok");
+                    } catch (Throwable t) {
+                        fim.complete("erro " + t);
+                    }
+                }));
             } catch (Throwable t) {
                 fim.complete("erro ao abrir " + t);
             }

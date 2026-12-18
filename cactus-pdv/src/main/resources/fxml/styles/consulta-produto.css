@@ -564,3 +564,22 @@
 .cc2-btn-secundario:focused {
     -fx-effect: dropshadow(gaussian, rgba(106,106,106,0.45), 8, 0, 0, 0);
 }
+
+
+/* ===== Padrão único das telas do PDV (igual à tela de pagamento): fundo cinza, cabeçalho azul arredondado,
+   cartões brancos e barra de rodapé em cartão. Vale para Consulta de Produto, Consulta de Cupom,
+   Conferência de Caixa e Sincronização ERP, que dividem este CSS. ===== */
+.cp-root { -fx-background-color: #ececec; -fx-padding: 14; }
+.cp-root > VBox { -fx-spacing: 12; }
+.cp-root .cp-header { -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, #2969c9, #1a4a8a); -fx-background-radius: 10; -fx-effect: dropshadow(gaussian, rgba(41,105,201,0.25), 12, 0, 0, 3); }
+.cp-root .cp-header-sub, .cp-root .cp-header-hint { -fx-text-fill: rgba(255,255,255,0.85); }
+.cp-root .cp-busca-container { -fx-background-radius: 10; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 8, 0, 0, 2); }
+.cp-root .cp-busca-input { -fx-font-family: "System"; -fx-border-width: 1; -fx-border-color: #d0d4da; -fx-background-radius: 6; -fx-border-radius: 6; }
+.cp-root .cp-busca-input:focused { -fx-border-color: #2969c9; -fx-border-width: 2; }
+.cp-root .cp-card { -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 8, 0, 0, 2); }
+.cp-root .cp-card-titulo { -fx-font-size: 13px; }
+.cp-root .cp-tabela .column-header-background, .cp-root .cp-tabela .filler { -fx-background-color: #f3f5f9; }
+.cp-root .cp-tabela .column-header .label { -fx-text-fill: #555555; }
+.cp-root .cp-rodape { -fx-background-color: white; -fx-background-radius: 10; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 8, 0, 0, 2); }
+.cp-root .cp-rodape-texto { -fx-text-fill: #555555; }
+.cp-root > VBox > GridPane { -fx-padding: 0; }
