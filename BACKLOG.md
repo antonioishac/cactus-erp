@@ -22,7 +22,7 @@ exceto a obrigação legal marcada com 🔴.
 
 ### ▶ Pode ser feito agora (ordem sugerida)
 1. CI no GitHub: verde no commit `40a9312` (run 58, 2026-12-17, inclui o job do PDV com Java 25); os runs anteriores foram cancelados pelo cancelamento de runs concorrentes, não por falha. Consulta sem login: `curl https://api.github.com/repos/antonioishac/cactus-erp/actions/runs`.
-2. Marca nova: conferido em claro/escuro; falta só ver o PDV rodando com as imagens novas (compila; 96 testes passam em 2026-12-15; PNGs conferidos).
+2. Marca nova: conferida em claro/escuro; o PDV rodando com as imagens novas foi visto em 2026-12-18 (`TelasReaisIT`, tela de login com o logo novo e menu principal). Resolvido.
 3. E6 restante: pedido online virar Venda no ERP (saga com fiscal/contábil) e comprador no CRM. Decisões que travam: NFC-e × NF-e na venda online (contador) e base legal LGPD para copiar o comprador da loja para o cadastro do ERP (hoje a loja só guarda o título; consentimento de marketing não existe).
 4. E9: mensalidade da loja pronta no backend (2026-12-15, ver `docs/claude/ecommerce-roadmap.md`); tela no ERP web feita (Loja Virtual > Mensalidades); aviso por e-mail ao lojista pronto (gerada e vencida, via fila; envia quando o SMTP estiver configurado); falta cobrança por gateway (credenciais).
 5. Loja Virtual: próximas sub-fases da Fase 13 e roadmap E0–E10 (`docs/claude/ecommerce-roadmap.md`).
