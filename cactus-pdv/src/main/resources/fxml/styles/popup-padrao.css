@@ -1,0 +1,95 @@
+/* Padrão visual das janelas flutuantes do PDV (moldura das telas + Alert/Dialog). */
+
+.popup-moldura {
+    -fx-background-color: #F2F8F5;
+    -fx-border-color: #062A1F;
+    -fx-border-width: 0 1 1 1;
+}
+
+.popup-cabecalho {
+    -fx-background-color: linear-gradient(to bottom, #062A1F, #05201A);
+    -fx-padding: 0 18 0 18;
+    -fx-border-color: #10B981;
+    -fx-border-width: 0 0 3 0;
+}
+
+.popup-marca {
+    -fx-text-fill: #A3E635;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-letter-spacing: 2;
+}
+
+.popup-titulo {
+    -fx-text-fill: white;
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+}
+
+.popup-rodape {
+    -fx-background-color: #E4EFE9;
+    -fx-padding: 0 18 0 18;
+    -fx-border-color: #CFE0D8;
+    -fx-border-width: 1 0 0 0;
+}
+
+.popup-tecla {
+    -fx-background-color: #062A1F;
+    -fx-text-fill: #A3E635;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 7 2 7;
+    -fx-background-radius: 5;
+}
+
+.popup-tecla-texto {
+    -fx-text-fill: #344A40;
+    -fx-font-size: 12px;
+}
+
+/* Alert / Dialog */
+.alerta-padrao {
+    -fx-background-color: #F2F8F5;
+    -fx-border-color: #062A1F;
+    -fx-border-width: 1;
+}
+
+.alerta-padrao .header-panel {
+    -fx-background-color: linear-gradient(to bottom, #062A1F, #05201A);
+    -fx-border-color: #10B981;
+    -fx-border-width: 0 0 3 0;
+    -fx-padding: 14 18 14 18;
+}
+
+.alerta-padrao .header-panel .label {
+    -fx-text-fill: white;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+.alerta-padrao .content.label {
+    -fx-text-fill: #1F2D27;
+    -fx-font-size: 14px;
+    -fx-padding: 18 20 14 20;
+}
+
+.alerta-padrao .button-bar .button {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #062A1F;
+    -fx-font-weight: bold;
+    -fx-border-color: #062A1F;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 7 16 7 16;
+}
+
+.alerta-padrao .button-bar .button:default {
+    -fx-background-color: #047857;
+    -fx-text-fill: white;
+    -fx-border-color: #047857;
+}
+
+.alerta-padrao .button-bar .button:focused {
+    -fx-border-color: #A3E635;
+    -fx-border-width: 2;
+}

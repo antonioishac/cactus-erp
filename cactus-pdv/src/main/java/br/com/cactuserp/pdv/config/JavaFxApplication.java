@@ -20,6 +20,7 @@ public class JavaFxApplication extends Application {
 
     @Override
     public void start(Stage primaryStage) {
+        br.com.cactuserp.pdv.config.util.PopupPadrao.instalar();
         stageManager.setPrimaryStage(primaryStage);
         stageManager.showLoginScene();
         //stageManager.showPdv2Scene();
