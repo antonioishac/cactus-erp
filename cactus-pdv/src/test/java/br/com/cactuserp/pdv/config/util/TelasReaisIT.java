@@ -83,6 +83,27 @@ class TelasReaisIT {
         }
         ProdutoVenda pv = new ProdutoVenda("1", "7891000100103", "LEITE INTEGRAL 1L", new BigDecimal("2"), new BigDecimal("12.50"), new BigDecimal("25.00"), false);
 
+        telaCheia(pasta, "TelaBloqueio", () -> stageManager.showTelaBloqueio(null));
+        telaCheia(pasta, "Quiosque", () -> {
+            try {
+                javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(getClass().getResource("/fxml/Quiosque.fxml"));
+                loader.setControllerFactory(tipo -> new br.com.cactuserp.pdv.controllers.QuiosqueController(
+                        org.mockito.Mockito.mock(br.com.cactuserp.pdv.config.SessaoPdv.class), stageManager,
+                        org.mockito.Mockito.mock(br.com.cactuserp.pdv.config.QuiosqueModo.class),
+                        org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.QuiosqueService.class),
+                        org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.VendaService.class),
+                        org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.tef.VendaTefOrquestrador.class),
+                        org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.EmissaoFiscalService.class),
+                        org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.ImpressaoService.class),
+                        org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.tef.TefComprovanteService.class),
+                        org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.LoginService.class), 120, 120));
+                javafx.scene.Scene cena = new javafx.scene.Scene(loader.load(), 1024, 700);
+                cena.getStylesheets().add(getClass().getResource("/fxml/styles/Quiosque.css").toExternalForm());
+                principalStage.setScene(cena);
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+        });
         telaCheia(pasta, "Login", () -> stageManager.showLoginScene());
         telaCheia(pasta, "ConsultaProduto", () -> stageManager.showConsultaProduto());
         telaCheia(pasta, "ConsultaCupom", () -> stageManager.showConsultaCupom());
@@ -144,7 +165,7 @@ class TelasReaisIT {
                 });
                 abre.run();
             } catch (Throwable t) {
-                fim.complete("erro ao abrir " + t);
+                fim.complete("erro ao abrir " + t + " | causa: " + causaRaiz(t));
             }
         });
         System.out.println("TELA-REAL " + nome + " -> " + fim.get(30, TimeUnit.SECONDS));
@@ -172,9 +193,17 @@ class TelasReaisIT {
                     }
                 }));
             } catch (Throwable t) {
-                fim.complete("erro ao abrir " + t);
+                fim.complete("erro ao abrir " + t + " | causa: " + causaRaiz(t));
             }
         });
         System.out.println("TELA-REAL " + nome + " -> " + fim.get(30, TimeUnit.SECONDS));
+    }
+
+    private static String causaRaiz(Throwable t) {
+        Throwable r = t;
+        while (r.getCause() != null) {
+            r = r.getCause();
+        }
+        return r.toString();
     }
 }

@@ -31,7 +31,7 @@ class RenderizaTelasTest {
             "AberturaComanda", java.util.List.of("salao-mesas.css"), "AberturaMesa", java.util.List.of("salao-mesas.css"),
             "ImportarContaSeletor", java.util.List.of("salao-mesas.css"), "CancelarItem", java.util.List.of("CactusPdv.css"),
             "IniciarMovimento", java.util.List.of("CactusPdv.css"), "PesquisaCliente", java.util.List.of("CactusPdv.css"),
-            "Pdv4", java.util.List.of("CactusPdv.css"));
+            "Pdv4", java.util.List.of("CactusPdv.css"), "Quiosque", java.util.List.of("Quiosque.css"));
 
 
     @Test

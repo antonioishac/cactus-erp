@@ -1022,3 +1022,20 @@
 .cc2-btn-secundario:hover {
     -fx-background-color: #555;
 }
+
+/* ===== Tela de bloqueio — identidade do PDV (igual ao login): fundo azul e cartão branco ===== */
+.bloqueio-root { -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, #2969c9, #1a3a6e); }
+.bloqueio-root .bloqueio-card { -fx-background-color: white; -fx-border-width: 0; -fx-background-radius: 14; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 24, 0, 0, 6); }
+.bloqueio-root .bloqueio-icone-circulo { -fx-background-color: #e8f0fc; }
+.bloqueio-root .bloqueio-icone { -fx-icon-color: #2969c9; }
+.bloqueio-root .bloqueio-titulo { -fx-text-fill: #1a3a6e; -fx-font-size: 26px; }
+.bloqueio-root .bloqueio-label { -fx-text-fill: #777777; }
+.bloqueio-root .bloqueio-operador-nome { -fx-text-fill: #333333; }
+.bloqueio-root .bloqueio-hora { -fx-text-fill: #888888; -fx-font-family: "System"; }
+.bloqueio-root .bloqueio-input-senha { -fx-background-color: #f7f8fa; -fx-text-fill: #333333; -fx-prompt-text-fill: #9aa0a6; -fx-border-color: #d0d4da; }
+.bloqueio-root .bloqueio-input-senha:focused { -fx-border-color: #2969c9; -fx-border-width: 2; -fx-effect: none; }
+.bloqueio-root .bloqueio-erro { -fx-text-fill: #a3372f; }
+.bloqueio-root .bloqueio-hint { -fx-text-fill: #999999; }
+.bloqueio-root .bloqueio-rodape-icone { -fx-icon-color: #888888; }
+.bloqueio-root .bloqueio-relogio { -fx-text-fill: #888888; -fx-font-family: "System"; }
+.bloqueio-root .bloqueio-card { -fx-max-height: 600; }

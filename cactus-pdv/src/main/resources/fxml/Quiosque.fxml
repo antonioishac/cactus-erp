@@ -9,24 +9,40 @@
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
+<!-- Autoatendimento: mesma identidade da tela de venda e da de pagamento (fundo cinza, cabeçalho azul, cartões brancos),
+     com fontes e botões maiores para uso em tela de toque. -->
 <VBox spacing="16" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="br.com.cactuserp.pdv.controllers.QuiosqueController" styleClass="quiosque">
-    <padding><Insets top="24" right="32" bottom="24" left="32"/></padding>
-    <HBox spacing="12" alignment="CENTER_LEFT">
-        <Label text="Autoatendimento" styleClass="quiosque-titulo"/>
+    <padding><Insets top="20" right="28" bottom="20" left="28"/></padding>
+
+    <HBox spacing="12" alignment="CENTER_LEFT" styleClass="quiosque-cabecalho">
+        <VBox spacing="2">
+            <Label text="Autoatendimento" styleClass="quiosque-titulo"/>
+            <Label text="Passe o código de barras de cada produto no leitor" styleClass="quiosque-subtitulo"/>
+        </VBox>
         <Region HBox.hgrow="ALWAYS"/>
-        <Button text="Sou atendente" onAction="#sair" focusTraversable="false"/>
+        <Button text="Sou atendente" onAction="#sair" focusTraversable="false" styleClass="quiosque-btn-cabecalho"/>
     </HBox>
-    <Label fx:id="lbMensagem" styleClass="quiosque-mensagem" wrapText="true"/>
-    <TextField fx:id="tfLeitura" onAction="#lerCodigo" promptText="Passe o código de barras"/>
-    <ListView fx:id="listaItens" VBox.vgrow="ALWAYS"/>
-    <HBox spacing="12" alignment="CENTER_LEFT">
-        <Button fx:id="btRemover" text="Remover item" onAction="#removerItem" focusTraversable="false"/>
-        <Button fx:id="btDesistir" text="Cancelar compra" onAction="#desistir" focusTraversable="false"/>
-        <Button fx:id="btCpf" text="CPF na nota" onAction="#informarCpf" focusTraversable="false"/>
+
+    <VBox styleClass="quiosque-cartao" spacing="12">
+        <Label fx:id="lbMensagem" styleClass="quiosque-mensagem" wrapText="true"/>
+        <TextField fx:id="tfLeitura" onAction="#lerCodigo" promptText="Passe o código de barras"/>
+    </VBox>
+
+    <VBox styleClass="quiosque-cartao" VBox.vgrow="ALWAYS">
+        <ListView fx:id="listaItens" VBox.vgrow="ALWAYS"/>
+    </VBox>
+
+    <HBox spacing="12" alignment="CENTER_LEFT" styleClass="quiosque-acoes">
+        <Button fx:id="btRemover" text="Remover item" onAction="#removerItem" focusTraversable="false" styleClass="quiosque-btn"/>
+        <Button fx:id="btDesistir" text="Cancelar compra" onAction="#desistir" focusTraversable="false" styleClass="quiosque-btn"/>
+        <Button fx:id="btCpf" text="CPF na nota" onAction="#informarCpf" focusTraversable="false" styleClass="quiosque-btn"/>
         <Region HBox.hgrow="ALWAYS"/>
-        <Label text="Total" styleClass="quiosque-mensagem"/>
-        <Label fx:id="lbTotal" styleClass="quiosque-total"/>
+        <VBox alignment="CENTER_RIGHT" styleClass="quiosque-total-cartao">
+            <Label text="TOTAL" styleClass="quiosque-total-rotulo"/>
+            <Label fx:id="lbTotal" styleClass="quiosque-total"/>
+        </VBox>
     </HBox>
+
     <HBox fx:id="boxPagamentos" spacing="16" alignment="CENTER"/>
 </VBox>

@@ -1,7 +1,83 @@
-.quiosque { -fx-background-color: #ffffff; -fx-font-size: 20px; }
-.quiosque-titulo { -fx-font-size: 34px; -fx-font-weight: bold; -fx-text-fill: #262626; }
-.quiosque-mensagem { -fx-font-size: 24px; -fx-text-fill: #404040; }
-.quiosque-total { -fx-font-size: 48px; -fx-font-weight: bold; -fx-text-fill: #262626; }
-.quiosque .button { -fx-padding: 14 24; }
-.quiosque .quiosque-pagar { -fx-background-color: #8cc63f; -fx-text-fill: #1a1a1a; -fx-font-size: 26px; -fx-font-weight: bold; -fx-padding: 22 48; }
-.quiosque .list-cell { -fx-padding: 14 12; }
+/* Autoatendimento — identidade do PDV (tela de venda/pagamento), em escala para toque. */
+
+.quiosque { -fx-background-color: #ececec; -fx-font-size: 20px; }
+
+.quiosque-cabecalho {
+    -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, #2969c9, #1a4a8a);
+    -fx-background-radius: 12;
+    -fx-padding: 18 26 18 26;
+    -fx-effect: dropshadow(gaussian, rgba(41,105,201,0.25), 14, 0, 0, 4);
+}
+.quiosque-titulo { -fx-font-size: 34px; -fx-font-weight: bold; -fx-text-fill: white; }
+.quiosque-subtitulo { -fx-font-size: 16px; -fx-text-fill: rgba(255,255,255,0.85); }
+.quiosque-btn-cabecalho {
+    -fx-background-color: rgba(255,255,255,0.15);
+    -fx-text-fill: white;
+    -fx-border-color: rgba(255,255,255,0.6);
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-font-size: 16px;
+    -fx-padding: 10 20;
+    -fx-cursor: hand;
+}
+
+.quiosque-cartao {
+    -fx-background-color: white;
+    -fx-background-radius: 12;
+    -fx-padding: 18;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 8, 0, 0, 2);
+}
+.quiosque-mensagem { -fx-font-size: 24px; -fx-text-fill: #333333; }
+
+.quiosque .text-field {
+    -fx-background-color: #f7f8fa;
+    -fx-background-radius: 8;
+    -fx-border-color: #d0d4da;
+    -fx-border-radius: 8;
+    -fx-font-size: 22px;
+    -fx-padding: 12 16;
+}
+.quiosque .text-field:focused { -fx-border-color: #2969c9; -fx-border-width: 2; }
+
+.quiosque .list-view { -fx-background-color: transparent; -fx-border-color: transparent; }
+.quiosque .list-cell { -fx-padding: 14 12; -fx-text-fill: #333333; }
+.quiosque .list-cell:filled:selected { -fx-background-color: #f0f7e8; -fx-text-fill: #333333; }
+
+.quiosque-acoes {
+    -fx-background-color: white;
+    -fx-background-radius: 12;
+    -fx-padding: 12 18;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 8, 0, 0, 2);
+}
+.quiosque-btn {
+    -fx-background-color: white;
+    -fx-border-color: #9aa0a6;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-text-fill: #555555;
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-padding: 14 24;
+    -fx-cursor: hand;
+}
+.quiosque-btn:hover { -fx-background-color: #f3f4f6; }
+.quiosque-btn:disabled { -fx-opacity: 0.45; }
+
+.quiosque-total-cartao {
+    -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, #2969c9, #1a4a8a);
+    -fx-background-radius: 10;
+    -fx-padding: 8 24;
+}
+.quiosque-total-rotulo { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: rgba(255,255,255,0.85); }
+.quiosque-total { -fx-font-size: 44px; -fx-font-weight: bold; -fx-text-fill: white; }
+
+.quiosque .quiosque-pagar {
+    -fx-background-color: #538649;
+    -fx-text-fill: white;
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-padding: 22 48;
+    -fx-background-radius: 10;
+    -fx-cursor: hand;
+}
+.quiosque .quiosque-pagar:hover { -fx-background-color: #467138; }

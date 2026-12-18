@@ -16,6 +16,7 @@ import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.scene.control.*;
 import javafx.scene.input.KeyCode;
+import javafx.util.Duration;
 import javafx.util.StringConverter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,6 +38,9 @@ public class LoginController implements Initializable {
     private final StageManager stageManager;
     private final LicencaService licencaService;
 
+    @FXML private javafx.scene.image.ImageView ivLogo;
+    @FXML private Label lblMarcaNome;
+    @FXML private Label lblMarcaSlogan;
     @FXML private Label lblDispositivo;
     @FXML private TextField tfLogin;
     @FXML private PasswordField pfSenha;
@@ -61,6 +65,7 @@ public class LoginController implements Initializable {
 
     @Override
     public void initialize(URL url, ResourceBundle rb) {
+        animarMarca();
         configurarComboCaixa();
         carregarCaixas();
         identificarDispositivo();
@@ -85,6 +90,69 @@ public class LoginController implements Initializable {
                 });
             }
             tfLogin.requestFocus();
+        });
+    }
+
+    /**
+     * Logo animado: entra com um "pop" (cresce e aparece), depois flutua suavemente com um brilho que pulsa;
+     * nome e slogan surgem em seguida. A animação para sozinha quando a tela sai de cena.
+     */
+    private void animarMarca() {
+        if (ivLogo == null) {
+            return;
+        }
+        javafx.scene.effect.DropShadow brilho = new javafx.scene.effect.DropShadow(18, javafx.scene.paint.Color.web("#a3e635", 0.0));
+        ivLogo.setEffect(brilho);
+
+        ivLogo.setOpacity(0);
+        ivLogo.setScaleX(0.6);
+        ivLogo.setScaleY(0.6);
+        javafx.animation.FadeTransition aparece = new javafx.animation.FadeTransition(Duration.millis(600), ivLogo);
+        aparece.setToValue(1);
+        javafx.animation.ScaleTransition pop = new javafx.animation.ScaleTransition(Duration.millis(700), ivLogo);
+        pop.setToX(1);
+        pop.setToY(1);
+        pop.setInterpolator(javafx.animation.Interpolator.EASE_OUT);
+
+        javafx.animation.TranslateTransition flutua = new javafx.animation.TranslateTransition(Duration.seconds(2.4), ivLogo);
+        flutua.setFromY(0);
+        flutua.setToY(-12);
+        flutua.setAutoReverse(true);
+        flutua.setCycleCount(javafx.animation.Animation.INDEFINITE);
+        flutua.setInterpolator(javafx.animation.Interpolator.EASE_BOTH);
+
+        javafx.animation.Timeline pulsa = new javafx.animation.Timeline(
+                new javafx.animation.KeyFrame(Duration.ZERO, new javafx.animation.KeyValue(brilho.colorProperty(), javafx.scene.paint.Color.web("#a3e635", 0.05))),
+                new javafx.animation.KeyFrame(Duration.seconds(1.8), new javafx.animation.KeyValue(brilho.colorProperty(), javafx.scene.paint.Color.web("#a3e635", 0.55), javafx.animation.Interpolator.EASE_BOTH)));
+        pulsa.setAutoReverse(true);
+        pulsa.setCycleCount(javafx.animation.Animation.INDEFINITE);
+
+        javafx.animation.SequentialTransition textos = new javafx.animation.SequentialTransition();
+        for (Label l : new Label[]{lblMarcaNome, lblMarcaSlogan}) {
+            if (l != null) {
+                l.setOpacity(0);
+                javafx.animation.FadeTransition f = new javafx.animation.FadeTransition(Duration.millis(450), l);
+                f.setToValue(1);
+                textos.getChildren().add(f);
+            }
+        }
+
+        javafx.animation.ParallelTransition entrada = new javafx.animation.ParallelTransition(aparece, pop);
+        entrada.setOnFinished(e -> {
+            flutua.play();
+            pulsa.play();
+        });
+        entrada.play();
+        textos.setDelay(Duration.millis(350));
+        textos.play();
+
+        ivLogo.sceneProperty().addListener((obs, antes, agora) -> {
+            if (agora == null) {
+                flutua.stop();
+                pulsa.stop();
+                entrada.stop();
+                textos.stop();
+            }
         });
     }
 

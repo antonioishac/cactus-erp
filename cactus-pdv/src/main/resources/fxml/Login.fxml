@@ -14,11 +14,11 @@
 
     <!-- ============== MARCA ============== -->
     <VBox alignment="CENTER" prefWidth="380.0" minWidth="380.0" spacing="6.0" styleClass="lg-marca">
-        <ImageView fitHeight="190.0" fitWidth="190.0" pickOnBounds="true" preserveRatio="true">
+        <ImageView fx:id="ivLogo" fitHeight="190.0" fitWidth="190.0" pickOnBounds="true" preserveRatio="true">
             <Image url="@images/cactus.png" />
         </ImageView>
-        <Label styleClass="lg-marca-nome" text="Cactus PDV" />
-        <Label styleClass="lg-marca-slogan" text="Frente de caixa rápida, simples e fiscal" />
+        <Label fx:id="lblMarcaNome" styleClass="lg-marca-nome" text="Cactus PDV" />
+        <Label fx:id="lblMarcaSlogan" styleClass="lg-marca-slogan" text="Frente de caixa rápida, simples e fiscal" />
         <Region prefHeight="26.0" />
         <Label fx:id="lblDispositivo" styleClass="lg-dispositivo" text="Identificando dispositivo..." wrapText="true" textAlignment="CENTER" />
     </VBox>
