@@ -38,6 +38,7 @@ import java.util.concurrent.TimeUnit;
 class TelasReaisIT {
 
     Stage principalStage;
+    @Autowired org.springframework.context.ApplicationContext contexto;
     @Autowired StageManager stageManager;
     @Autowired org.springframework.transaction.PlatformTransactionManager tx;
     @Autowired br.com.cactuserp.pdv.repository.PdvVendaCabecalhoRepository cabecalhos;
@@ -86,6 +87,20 @@ class TelasReaisIT {
         telaCheia(pasta, "ConsultaProduto", () -> stageManager.showConsultaProduto());
         telaCheia(pasta, "ConsultaCupom", () -> stageManager.showConsultaCupom());
         telaCheia(pasta, "SincronizacaoErp", () -> stageManager.showSincronizacaoErp());
+        foto(pasta, "MenuPrincipal", () -> stageManager.showMenuPrincipal());
+        foto(pasta, "RelatorioZ", () -> {
+            try {
+                javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(getClass().getResource("/fxml/RelatorioZ.fxml"));
+                loader.setControllerFactory(contexto::getBean);
+                javafx.scene.Parent raiz = loader.load();
+                Stage janela = new Stage();
+                janela.initModality(javafx.stage.Modality.APPLICATION_MODAL);
+                janela.setScene(new javafx.scene.Scene(raiz, 650.0, 780));
+                janela.showAndWait();
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+        });
         foto(pasta, "DescontoAcrescimo", () -> stageManager.showDescontoAcrescimo(item, TipoOperacaoDescontoAcrescimo.values()[0], x -> { }));
         foto(pasta, "Devolucao", () -> stageManager.showDevolucao(item, () -> { }));
         foto(pasta, "OperacaoCaixa_sangria", () -> stageManager.showOperacaoCaixa(TipoOperacaoCaixa.values()[0]));

@@ -197,3 +197,18 @@
     -fx-background-color: #cccccc;
     -fx-text-fill: #888888;
 }
+
+/* ===== Padrão único das janelas do PDV (igual à tela de pagamento) ===== */
+.relz-root { -fx-background-color: #ececec; -fx-padding: 14; }
+.relz-root .relz-header { -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, #2969c9, #1a4a8a); -fx-background-radius: 10; -fx-alignment: center-left; -fx-effect: dropshadow(gaussian, rgba(41,105,201,0.25), 12, 0, 0, 3); }
+.relz-root .relz-header-info { -fx-text-fill: rgba(255,255,255,0.85); -fx-font-size: 12px; }
+.relz-root .relz-bloco { -fx-background-color: white; -fx-background-radius: 10; -fx-border-width: 0; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 8, 0, 0, 2); }
+.relz-root .relz-bloco-titulo { -fx-text-fill: #555555; -fx-font-size: 13px; }
+.relz-root .relz-conferencia { -fx-background-color: white; -fx-background-radius: 10; -fx-border-width: 0 0 0 4; -fx-border-color: #2969c9; -fx-border-radius: 10; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 8, 0, 0, 2); }
+.relz-root .relz-conferencia-titulo { -fx-text-fill: #555555; -fx-font-size: 13px; }
+.relz-root .relz-conferencia-label { -fx-text-fill: #333333; }
+.relz-root .relz-btn { -fx-border-radius: 6; -fx-font-weight: bold; }
+.relz-root .relz-btn-cancelar { -fx-background-color: white; -fx-border-color: #9aa0a6; }
+.relz-root .relz-btn-confirmar { -fx-background-color: #538649; }
+.relz-root .relz-btn-confirmar:hover { -fx-background-color: #467138; }
+.relz-root .relz-btn-confirmar:disabled { -fx-background-color: #cccccc; }

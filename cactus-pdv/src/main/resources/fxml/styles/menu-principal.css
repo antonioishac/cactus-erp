@@ -116,3 +116,18 @@
     -fx-border-width: 1 0 0 0;
     -fx-padding: 8 0 0 0;
 }
+
+
+/* ===== Padrão único das janelas do PDV (igual à tela de pagamento) ===== */
+.menu-root { -fx-background-color: #ececec; -fx-padding: 14; }
+.menu-root .menu-header { -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, #2969c9, #1a4a8a); -fx-background-radius: 10; -fx-effect: dropshadow(gaussian, rgba(41,105,201,0.25), 12, 0, 0, 3); }
+.menu-root .menu-header-titulo { -fx-font-weight: bold; }
+.menu-root .menu-header-info { -fx-text-fill: rgba(255,255,255,0.85); }
+.menu-root .menu-secao-rotulo { -fx-text-fill: #555555; -fx-border-color: transparent; -fx-border-width: 0; }
+.menu-root .menu-item-btn { -fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e1e4e8; -fx-border-radius: 10; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 8, 0, 0, 2); }
+.menu-root .menu-item-btn:hover { -fx-background-color: #f0f5fd; -fx-border-color: #2969c9; }
+.menu-root .menu-item-btn:focused { -fx-border-color: #2969c9; -fx-border-width: 2; }
+.menu-root .menu-item-btn:pressed { -fx-background-color: #e3ecfa; }
+.menu-root .menu-item-titulo { -fx-text-fill: #333333; }
+.menu-root .menu-item-atalho { -fx-text-fill: #777777; }
+.menu-root .menu-rodape { -fx-background-color: white; -fx-background-radius: 10; -fx-border-width: 0; -fx-padding: 10 16 10 16; -fx-text-fill: #555555; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 8, 0, 0, 2); }
