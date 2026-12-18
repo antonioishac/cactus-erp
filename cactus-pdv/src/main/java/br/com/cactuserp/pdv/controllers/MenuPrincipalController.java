@@ -640,7 +640,7 @@ public class MenuPrincipalController {
                     "EXCEPTION em showTelaBloqueio:\n\n"
                             + t.getClass().getName() + "\n"
                             + t.getMessage()).showAndWait();
-            t.printStackTrace();
+            br.com.cactuserp.pdv.config.log.IncidenteService.registrarEstatico("TELA", "Falha ao bloquear o PDV", t);
         }
     }
 

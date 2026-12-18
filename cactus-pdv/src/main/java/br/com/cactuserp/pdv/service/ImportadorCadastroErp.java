@@ -46,6 +46,8 @@ import java.util.Set;
 @Service
 public class ImportadorCadastroErp {
 
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(ImportadorCadastroErp.class);
+
     /** {@code TipoItemSped} do ERP chega pelo nome; o PDV guarda o código do Registro 0200. */
     private static final Map<String, String> TIPO_ITEM_SPED = Map.ofEntries(
             Map.entry("MERCADORIA_PARA_REVENDA", "00"), Map.entry("MATERIA_PRIMA", "01"), Map.entry("EMBALAGEM", "02"),
@@ -318,16 +320,24 @@ public class ImportadorCadastroErp {
      * do terminal — política da matriz, não digitada caixa a caixa.
      */
     public void importarConfiguracaoLoja(JsonNode c) {
+        // PDV instalado do zero (Flyway) nasce sem a linha única da loja: sem ela o UPDATE abaixo não altera nada e a
+        // configuração do ERP seria descartada em silêncio.
+        jdbc.update("INSERT INTO LOJA_CONFIGURACAO (TIPO_ESTABELECIMENTO) SELECT 'VAREJO' FROM DUAL "
+                + "WHERE NOT EXISTS (SELECT 1 FROM LOJA_CONFIGURACAO)");
         jdbc.update("UPDATE LOJA_CONFIGURACAO SET PERMITE_MESAS = ?, PERMITE_COMANDAS = ?, PERMITE_DELIVERY = ?, "
                         + "MODO_COMANDA = COALESCE(?, MODO_COMANDA), PERMITE_MESA_AVULSA = ?",
                 simNao(c, "permiteMesas"), simNao(c, "permiteComandas"), simNao(c, "permiteDelivery"),
                 primeiraLetra(texto(c, "modoComanda")), simNao(c, "permiteMesaAvulsa"));
-        jdbc.update("UPDATE PDV_CONFIGURACAO SET LIMITE_DESCONTO_ITEM_PERCENTUAL = ?, LIMITE_DESCONTO_VENDA_PERCENTUAL = ?, "
+        int caixasConfigurados = jdbc.update("UPDATE PDV_CONFIGURACAO SET LIMITE_DESCONTO_ITEM_PERCENTUAL = ?, LIMITE_DESCONTO_VENDA_PERCENTUAL = ?, "
                         + "LIMITE_DESCONTO_VENDA_VALOR = ?, LIMITE_ACRESCIMO_ITEM_PERCENTUAL = ?, "
                         + "LIMITE_ACRESCIMO_VENDA_PERCENTUAL = ?, PERMITE_DESCONTO_ACIMA_LIMITE = ?",
                 decimal(c, "limiteDescontoItemPercentual"), decimal(c, "limiteDescontoVendaPercentual"),
                 decimal(c, "limiteDescontoVendaValor"), decimal(c, "limiteAcrescimoItemPercentual"),
                 decimal(c, "limiteAcrescimoVendaPercentual"), simNao(c, "permiteDescontoAcimaLimite"));
+        if (caixasConfigurados == 0) {
+            LOGGER.warn("Política de desconto/acréscimo do ERP não aplicada: nenhum caixa tem PDV_CONFIGURACAO neste terminal. "
+                    + "Os limites seguem nos padrões do PDV até o caixa ser configurado.");
+        }
     }
 
     // ================================================================ utilitários

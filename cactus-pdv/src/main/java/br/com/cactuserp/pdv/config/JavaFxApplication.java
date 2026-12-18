@@ -14,6 +14,16 @@ public class JavaFxApplication extends Application {
 
     @Override
     public void init() {
+        // Nenhuma exceção some em silêncio: vira incidente com protocolo (log + PDV_INCIDENTE) e o operador vê o código.
+        Thread.setDefaultUncaughtExceptionHandler((thread, erro) -> {
+            String protocolo = br.com.cactuserp.pdv.config.log.IncidenteService.registrarEstatico("SISTEMA",
+                    "Erro não tratado na thread " + thread.getName() + ": " + erro, erro);
+            if (Platform.isFxApplicationThread()) {
+                mostrarProtocolo(protocolo);
+            } else {
+                Platform.runLater(() -> mostrarProtocolo(protocolo));
+            }
+        });
         springContext = SpringApplication.run(PdvApplication.class);
         stageManager = springContext.getBean(StageManager.class);
     }
@@ -24,6 +34,17 @@ public class JavaFxApplication extends Application {
         stageManager.setPrimaryStage(primaryStage);
         stageManager.showLoginScene();
         //stageManager.showPdv2Scene();
+    }
+
+    private static void mostrarProtocolo(String protocolo) {
+        try {
+            javafx.scene.control.Alert alerta = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR,
+                    "Ocorreu um erro inesperado e já foi registrado.\n\nInforme ao suporte o código: " + protocolo);
+            alerta.setHeaderText("Erro inesperado");
+            alerta.show();
+        } catch (RuntimeException ignorado) {
+            // sem tela disponível: o incidente já está no log
+        }
     }
 
     @Override

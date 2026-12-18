@@ -51,6 +51,8 @@ public class SessaoPdv {
         this.movimentoAtivo = movimento;
         this.operadorLogado = movimento.getOperador();
         this.cupomAtivo = null;
+        br.com.cactuserp.pdv.config.log.ContextoLog.sessao(movimento.getCaixa().getNome(), movimento.getOperador().getLogin());
+        br.com.cactuserp.pdv.config.log.ContextoLog.cupom(null);
         LOGGER.info("Sessão iniciada: movimento ID={}, operador={}, caixa={}",
                 movimento.getId(),
                 movimento.getOperador().getColaborador().getNome(),
@@ -71,6 +73,8 @@ public class SessaoPdv {
         this.movimentoAtivo = null;
         this.operadorLogado = operador;
         this.cupomAtivo = null;
+        br.com.cactuserp.pdv.config.log.ContextoLog.sessao(null, operador.getLogin());
+        br.com.cactuserp.pdv.config.log.ContextoLog.cupom(null);
         LOGGER.info("Sessão iniciada em MODO RESTRITO: operador={}",
                 operador.getColaborador().getNome());
     }
@@ -115,6 +119,7 @@ public class SessaoPdv {
         if (operadorLogado != null) {
             LOGGER.info("Logoff do operador {}", operadorLogado.getColaborador().getNome());
         }
+        br.com.cactuserp.pdv.config.log.ContextoLog.limpar();
         this.movimentoAtivo = null;
         this.operadorLogado = null;
         this.cupomAtivo = null;
@@ -126,6 +131,7 @@ public class SessaoPdv {
 
     public void setCupomAtivo(PdvVendaCabecalho cupom) {
         this.cupomAtivo = cupom;
+        br.com.cactuserp.pdv.config.log.ContextoLog.cupom(cupom == null ? null : cupom.getId());
         if (cupom != null) {
             LOGGER.debug("Cupom ativo setado: ID={}", cupom.getId());
         }
@@ -140,6 +146,7 @@ public class SessaoPdv {
     }
 
     public void limparCupom() {
+        br.com.cactuserp.pdv.config.log.ContextoLog.cupom(null);
         if (cupomAtivo != null) {
             LOGGER.debug("Cupom ativo limpo: era ID={}", cupomAtivo.getId());
         }

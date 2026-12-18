@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Log do Cactus PDV — pensado para manutenção no cliente:
+      * pdv.log       tudo (INFO+), roda por dia/tamanho, 30 dias, comprimido
+      * pdv-erro.log  só WARN/ERROR, 90 dias: é o arquivo que o suporte pede primeiro
+    Pasta: CACTUS_PDV_LOG_DIR ou <home do usuário>/CactusPDV/logs. Cada linha leva o contexto da operação
+    (caixa, operador, cupom) e os dados sensíveis (CPF/CNPJ, cartão, senha, token) saem mascarados.
+    SQL fica desligado (WARN); para diagnosticar: LOGGING_LEVEL_ORG_HIBERNATE_SQL=DEBUG. Nunca ligar o BasicBinder
+    em produção: ele grava os valores dos parâmetros (CPF, valores, etc.) no arquivo.
+-->
+<configuration>
+    <conversionRule conversionWord="ctx" converterClass="br.com.cactuserp.pdv.config.log.ContextoConverter"/>
+    <conversionRule conversionWord="mask" converterClass="br.com.cactuserp.pdv.config.log.MascaraDadosConverter"/>
+
+    <property name="LOG_DIR" value="${CACTUS_PDV_LOG_DIR:-${user.home}/CactusPDV/logs}"/>
+    <property name="PADRAO" value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %ctx %logger{30} - %mask(%msg)%n%mask(%ex{30})"/>
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder><pattern>${PADRAO}</pattern></encoder>
+    </appender>
+
+    <appender name="ARQUIVO" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIR}/pdv.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/pdv-%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+            <maxFileSize>20MB</maxFileSize>
+            <maxHistory>30</maxHistory>
+            <totalSizeCap>1GB</totalSizeCap>
+        </rollingPolicy>
+        <encoder><pattern>${PADRAO}</pattern><charset>UTF-8</charset></encoder>
+    </appender>
+
+    <appender name="ARQUIVO_ERRO" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter"><level>WARN</level></filter>
+        <file>${LOG_DIR}/pdv-erro.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/pdv-erro-%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>90</maxHistory>
+            <totalSizeCap>500MB</totalSizeCap>
+        </rollingPolicy>
+        <encoder><pattern>${PADRAO}</pattern><charset>UTF-8</charset></encoder>
+    </appender>
+
+    <logger name="org.hibernate.SQL" level="WARN"/>
+    <logger name="org.hibernate.orm.jdbc.bind" level="WARN"/>
+    <logger name="br.com.cactuserp.pdv" level="INFO"/>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="ARQUIVO"/>
+        <appender-ref ref="ARQUIVO_ERRO"/>
+    </root>
+</configuration>

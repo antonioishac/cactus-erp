@@ -109,7 +109,7 @@ public class StageManager {
             primaryStage.setResizable(false); // agora trava
             primaryStage.show();
         } catch (IOException e) {
-            e.printStackTrace();
+            falhaAoAbrirTela(e);
         }
     }
 
@@ -204,7 +204,7 @@ public class StageManager {
             jaMostrouPdv = true;
 
         } catch (IOException e) {
-            e.printStackTrace();
+            falhaAoAbrirTela(e);
         }
     }
 
@@ -249,7 +249,7 @@ public class StageManager {
             popup.showAndWait();
 
         } catch (IOException e) {
-            e.printStackTrace();
+            falhaAoAbrirTela(e);
         }
     }
 
@@ -277,7 +277,7 @@ public class StageManager {
             popup.showAndWait();
 
         } catch (IOException e) {
-            e.printStackTrace();
+            falhaAoAbrirTela(e);
         }
     }
 
@@ -301,7 +301,7 @@ public class StageManager {
             popup.showAndWait();
 
         } catch (IOException e) {
-            e.printStackTrace();
+            falhaAoAbrirTela(e);
         }
     }
 
@@ -332,7 +332,7 @@ public class StageManager {
             popup.showAndWait();
 
         } catch (IOException e) {
-            e.printStackTrace();
+            falhaAoAbrirTela(e);
         }
     }
 
@@ -358,7 +358,7 @@ public class StageManager {
 
             primaryStage.getScene().setRoot(root);
         } catch (IOException e) {
-            e.printStackTrace();
+            falhaAoAbrirTela(e);
         }
     }
 
@@ -473,7 +473,7 @@ public class StageManager {
             popup.showAndWait();
 
         } catch (IOException e) {
-            e.printStackTrace();
+            falhaAoAbrirTela(e);
         }
     }
 
@@ -515,7 +515,7 @@ public class StageManager {
             popup.showAndWait();
 
         } catch (IOException e) {
-            e.printStackTrace();
+            falhaAoAbrirTela(e);
         }
     }
 
@@ -546,7 +546,7 @@ public class StageManager {
             popup.showAndWait();
 
         } catch (IOException e) {
-            e.printStackTrace();
+            falhaAoAbrirTela(e);
         }
     }
 
@@ -585,7 +585,7 @@ public class StageManager {
             popup.showAndWait();
 
         } catch (IOException e) {
-            e.printStackTrace();
+            falhaAoAbrirTela(e);
         }
     }
 
@@ -625,7 +625,7 @@ public class StageManager {
             popup.showAndWait();
 
         } catch (IOException e) {
-            e.printStackTrace();
+            falhaAoAbrirTela(e);
         }
     }
 
@@ -668,7 +668,7 @@ public class StageManager {
             popup.showAndWait();
 
         } catch (IOException e) {
-            e.printStackTrace();
+            falhaAoAbrirTela(e);
         }
     }
 
@@ -730,7 +730,7 @@ public class StageManager {
             popup.showAndWait();
 
         } catch (IOException e) {
-            e.printStackTrace();
+            falhaAoAbrirTela(e);
         }
     }
 
@@ -1454,6 +1454,25 @@ public class StageManager {
 
             cenaQueAbriuBuscarConta = null;
             cenaAnteriorBuscarConta = null;
+        }
+    }
+
+    /**
+     * Falha ao montar/abrir uma tela: registra incidente (log + PDV_INCIDENTE) e mostra ao operador o protocolo, em vez de
+     * deixar a janela simplesmente não abrir. O nome da tela vem do método {@code showXxx} que chamou.
+     */
+    private void falhaAoAbrirTela(Exception e) {
+        String tela = StackWalker.getInstance().walk(frames -> frames.skip(1).findFirst())
+                .map(StackWalker.StackFrame::getMethodName).orElse("tela");
+        String protocolo = br.com.cactuserp.pdv.config.log.IncidenteService.registrarEstatico("TELA",
+                "Falha ao abrir a tela (" + tela + ")", e);
+        try {
+            Alert alerta = new Alert(Alert.AlertType.ERROR,
+                    "Não foi possível abrir esta tela.\n\nInforme ao suporte o código: " + protocolo);
+            alerta.setHeaderText("Erro inesperado");
+            alerta.showAndWait();
+        } catch (RuntimeException ignorado) {
+            LOGGER.warn("Alerta de falha de tela não pôde ser exibido (protocolo {})", protocolo);
         }
     }
 }

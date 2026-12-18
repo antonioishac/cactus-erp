@@ -642,8 +642,13 @@ public class VendaService {
             try {
                 estoqueMovimentoService.registrarSaidaPorVenda(itemAtivo, operadorAtual);
             } catch (Exception ex) {
-                LOGGER.error("Falha ao baixar estoque do item #{} (produto {}) do cupom {}: {}",
-                        itemAtivo.getId(), itemAtivo.getProduto().getId(), gerenciado.getId(), ex.getMessage(), ex);
+                // A venda já foi paga: não derruba. Vira incidente com protocolo para o suporte acertar o estoque.
+                String protocolo = br.com.cactuserp.pdv.config.log.IncidenteService.alertaEstatico("ESTOQUE",
+                        "Venda finalizada mas o estoque NÃO foi baixado: item " + itemAtivo.getId() + " (produto "
+                                + itemAtivo.getProduto().getId() + ") do cupom " + gerenciado.getId() + ": " + ex.getMessage(),
+                        ex, null, gerenciado.getId());
+                LOGGER.error("Falha ao baixar estoque do item #{} (produto {}) do cupom {} — incidente {}",
+                        itemAtivo.getId(), itemAtivo.getProduto().getId(), gerenciado.getId(), protocolo);
             }
         }
 
@@ -653,8 +658,10 @@ public class VendaService {
             try {
                 fiadoService.registrarCompra(gerenciado.getCliente(), totalFiado, gerenciado, operadorAtual);
             } catch (Exception ex) {
-                LOGGER.error("Falha ao registrar lançamento de fiado do cupom {}: {}",
-                        gerenciado.getId(), ex.getMessage(), ex);
+                String protocolo = br.com.cactuserp.pdv.config.log.IncidenteService.alertaEstatico("FIADO",
+                        "Venda fiado finalizada mas o lançamento no livro do cliente falhou (cupom " + gerenciado.getId() + "): "
+                                + ex.getMessage(), ex, null, gerenciado.getId());
+                LOGGER.error("Falha ao registrar lançamento de fiado do cupom {} — incidente {}", gerenciado.getId(), protocolo);
             }
         }
 

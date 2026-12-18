@@ -88,9 +88,13 @@ public class SincronizacaoErpController implements Initializable {
     private final StageManager stageManager;
     private final SincronizacaoPainelService painel;
 
-    public SincronizacaoErpController(StageManager stageManager, SincronizacaoPainelService painel) {
+    private final br.com.cactuserp.pdv.config.log.DiagnosticoService diagnostico;
+
+    public SincronizacaoErpController(StageManager stageManager, SincronizacaoPainelService painel,
+                                      br.com.cactuserp.pdv.config.log.DiagnosticoService diagnostico) {
         this.stageManager = stageManager;
         this.painel = painel;
+        this.diagnostico = diagnostico;
     }
 
     @Override
@@ -146,11 +150,24 @@ public class SincronizacaoErpController implements Initializable {
                 handleReenviarSelecionado();
             } else if (tecla == KeyCode.F7) {
                 handleReenviarTodos();
+            } else if (tecla == KeyCode.F8) {
+                gerarDiagnostico();
             } else {
                 return;
             }
             ev.consume();
         });
+    }
+
+    /** F8: gera o zip com logs/incidentes para o suporte e diz onde ficou. */
+    private void gerarDiagnostico() {
+        try {
+            java.nio.file.Path zip = diagnostico.gerar();
+            lblProgresso.setText("Diagnóstico gerado: " + zip + " (envie este arquivo ao suporte)");
+        } catch (Exception e) {
+            String codigo = br.com.cactuserp.pdv.config.log.IncidenteService.registrarEstatico("Diagnostico", "Falha ao gerar diagnóstico", e);
+            lblProgresso.setText("Não foi possível gerar o diagnóstico. Protocolo " + codigo);
+        }
     }
 
     @FXML

@@ -31,7 +31,7 @@
                        styleClass="cp-header-sub"/>
             </VBox>
             <Region HBox.hgrow="ALWAYS"/>
-            <Label text="F5 sincronizar  ·  F6 reenviar selecionado  ·  F7 reenviar todos  ·  ESC voltar"
+            <Label text="F5 sincronizar  ·  F6 reenviar selecionado  ·  F7 reenviar todos  ·  F8 gerar diagnóstico  ·  ESC voltar"
                    styleClass="cp-header-hint"/>
         </HBox>
 
