@@ -53,10 +53,24 @@ Outros candidatos fora do financeiro: cadastro (deduplicar clientes/fornecedores
 ## 6. Decisões adotadas por padrão (reverter se o usuário discordar)
 - Política padrão `REVISAO` para tudo; `AUTO` só liberado por agente/empresa e com confiança mínima configurável.
 - Imagens: GTIN-primeiro, fontes licenciadas/abertas; web só com revisão; geração por IA marcada como ilustrativa.
-- Provedor de LLM: Anthropic por padrão (visão e tool calling bons), abstraído pelo Spring AI para trocar; chave por empresa/ambiente, nunca no repo.
+- Provedor de LLM: **estratégia híbrida por camada de tarefa** (ver seção 8), não um provedor único. Tudo abstraído pelo Spring AI (`ChatModel` por perfil: `local`, `nuvem`), configurável por empresa; chave nunca no repo.
 - Remoção de fundo local (sem enviar foto de terceiros a mais um serviço).
 
 ## 7. Perguntas que só o negócio responde (não bloqueiam AG0)
 - Modelo comercial: IA incluída no plano ou add-on cobrado por uso? (define como medir custo por empresa)
 - Aceitamos assinar API paga de catálogo (Cosmos) para cobertura de GTIN no Brasil?
 - O cliente final aceita dados agregados saindo para um provedor externo de LLM (LGPD)? Se não, precisamos do modo local/Ollama como opção.
+
+## 8. LLM local (Ollama/vLLM: Qwen, DeepSeek...) × nuvem — decisão (2026-12-19)
+Não é um ou outro: o custo de token some no local, mas aparece como hardware, operação e perda de qualidade nas tarefas difíceis.
+- **Local ganha em**: custo marginal zero por chamada (agentes que rodam em lote, como o de imagens, ficam previsíveis), privacidade total (dado não sai do cliente, resolve LGPD), funciona sem internet, sem dependência de preço/política de terceiro. Pesos com licença permissiva (Qwen na maioria dos tamanhos, DeepSeek) permitem uso comercial; conferir a licença de cada modelo antes de embarcar (Llama tem restrições).
+- **Local perde em**: precisa de GPU (ou CPU lenta) — pequeno comércio não tem servidor assim; qualidade e **tool calling confiável** caem nos modelos pequenos (7-14B); raciocínio longo, português fiscal/jurídico e visão fina são mais fracos; alguém precisa atualizar modelo, monitorar, dimensionar fila. Custo de GPU é fixo e só compensa com volume.
+- **DeepSeek/Qwen via API hospedada na China NÃO resolve privacidade** (dado sai do país); só os **pesos rodando em infraestrutura nossa/do cliente** contam como "local".
+- **Camadas (padrão adotado)**:
+  1. *Tarefas simples e volumosas* → modelo local pequeno: normalizar nome de produto, classificar lançamento em natureza, extrair campo, redigir lembrete de cobrança. Qwen3/Qwen2.5 7-14B resolve.
+  2. *Visão* (conferir se a foto é o produto) → **Qwen2.5-VL** local; fotos de produto não são sensíveis, então nuvem também é aceitável se faltar GPU.
+  3. *Raciocínio e tool calling com várias etapas* ("Pergunte ao ERP", fluxo de caixa explicado, anomalias com causa) → modelo grande: Qwen 32B/72B ou DeepSeek local se houver GPU, **senão nuvem** com dado agregado/anonimizado.
+  4. *Fiscal/contábil* → sempre só sugestão, modelo forte.
+- **Onde roda**: (a) **servidor de inferência Cactus (multi-tenant, GPU compartilhada)** — melhor custo por cliente e nós controlamos versão; cobra-se como add-on; (b) **no cliente** (on-prem) só para quem exige e tem máquina; (c) nuvem por chave própria do cliente (BYOK) para quem prefere. O cliente escolhe por empresa; padrão = (a).
+- **Como não se enganar**: antes de decidir o modelo de cada agente, montar um **conjunto de avaliação** (100-200 casos reais: produtos, lançamentos, perguntas) e medir acerto de Qwen/DeepSeek local × nuvem. Se o local atingir o nível exigido, fica local; o roteador (`ModeloRouter`) permite trocar por agente sem mexer no código. Custo por empresa continua medido em `AGENTE_CUSTO` (tokens na nuvem, GPU-segundos no local) para fixar preço do add-on.
+- **Efeito no roadmap**: AG0 já nasce com dois perfis de `ChatModel` e o roteador; AG1 (imagens) roda 100% local (Qwen-VL + remoção de fundo), sendo o melhor caso de prova de "custo zero de token".
