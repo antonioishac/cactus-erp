@@ -34,6 +34,15 @@ public class ProdutoImagemService {
     /** Cache de imagens já carregadas, evita ler do disco a cada clique. */
     private final Map<Long, Image> cacheImagens = new ConcurrentHashMap<>();
 
+    private volatile CacheImagemDisco cacheDisco;
+
+    private CacheImagemDisco cacheDisco() {
+        if (cacheDisco == null) {
+            cacheDisco = new CacheImagemDisco(Paths.get(pastaBase, "cache-imagens"));
+        }
+        return cacheDisco;
+    }
+
     /** Imagem padrão usada quando produto não tem foto. Carregada uma vez. */
     private Image imagemPadrao;
 
@@ -73,9 +82,16 @@ public class ProdutoImagemService {
         try {
             Image img;
             if (caminho != null && (caminho.startsWith("http://") || caminho.startsWith("https://"))) {
-                img = new Image(caminho, false); // carrega aqui (quem chama é a versão assíncrona, fora da thread da UI)
+                // Foto do ERP: baixa uma vez para o disco e dali em diante lê do arquivo (rápido e funciona offline).
+                Optional<Path> local = cacheDisco().arquivo(caminho);
+                if (local.isEmpty()) {
+                    log.warn("Imagem do produto {} indisponível (sem cópia local e sem acesso a {})", idProduto, caminho);
+                    return imagemPadrao;
+                }
+                img = new Image(local.get().toUri().toString());
                 if (img.isError()) {
-                    log.warn("Imagem do produto {} não carregou de {}", idProduto, caminho);
+                    log.warn("Imagem do produto {} corrompida em {}; será baixada de novo", idProduto, local.get());
+                    java.nio.file.Files.deleteIfExists(local.get());
                     return imagemPadrao;
                 }
             } else {
