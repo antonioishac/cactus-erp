@@ -85,6 +85,7 @@ class AgentesIntegrationTest {
     @MockitoBean BaixadorImagem baixador;
     @MockitoBean OpenFoodFactsFonte openFoodFacts;
     @MockitoBean br.com.cactusdigital.erp.agentes.anomalia.BiClient bi;
+    @MockitoBean br.com.cactusdigital.erp.agentes.caixa.FinanceiroClient financeiro;
 
     MockMvc mvc;
     final AtomicReference<String> respostaVisao = new AtomicReference<>();
@@ -391,5 +392,28 @@ class AgentesIntegrationTest {
         mvc.perform(post("/api/v1/agentes/propostas/{id}/aprovar", id).with(admin(1)))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.codigo").value("AGENTES_PROPOSTA_NAO_APLICAVEL"));
+    }
+
+    @Test
+    void agenteDeRiscoDeCaixaAvisaUmaVezPorSemanaEOAvisoENaoAplicavel() throws Exception {
+        java.time.LocalDate hoje = java.time.LocalDate.now();
+        when(financeiro.posicaoCaixa(1L)).thenReturn(new br.com.cactusdigital.erp.agentes.caixa.FinanceiroClient.PosicaoCaixa(new java.math.BigDecimal("1000")));
+        when(financeiro.fluxoDiario(eq(1L), any(), any())).thenReturn(List.of(
+                new br.com.cactusdigital.erp.agentes.caixa.FinanceiroClient.PeriodoFluxo(hoje.plusDays(3), null, null, new java.math.BigDecimal("-1500"), null)));
+        mvc.perform(put("/api/v1/agentes/empresa").with(admin(1)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"iaHabilitada\":true,\"perfilPadrao\":\"LOCAL\",\"limiteMensalTokens\":null}")).andExpect(status().isOk());
+        mvc.perform(put("/api/v1/agentes/RISCO_CAIXA/config").with(admin(1)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"ativo\":true,\"politica\":\"SOMENTE_SUGERIR\",\"confiancaMinima\":0.85}")).andExpect(status().isOk());
+
+        for (int rodada = 0; rodada < 2; rodada++) {
+            var aberta = execucao.preparar(1L, "RISCO_CAIXA", OrigemExecucao.MANUAL);
+            execucao.processar(aberta.getId());
+        }
+
+        mvc.perform(get("/api/v1/agentes/propostas").param("agente", "RISCO_CAIXA").with(admin(1)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo.length()").value(1))
+                .andExpect(jsonPath("$.conteudo[0].aplicavel").value(false))
+                .andExpect(jsonPath("$.conteudo[0].titulo").value(org.hamcrest.Matchers.startsWith("Caixa pode faltar em")));
     }
 }

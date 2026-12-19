@@ -97,7 +97,7 @@ public class AuthorizationServerConfig {
                     "CADASTRO_TRIBUTACAO_CONSULTAR")),
             // agentes-service: agente de imagens (lê produto, anexa foto) e agentes financeiros (somente leitura)
             Map.entry("agentes-service", List.of("CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_PRODUTO_EDITAR",
-                    "CADASTRO_EMPRESA_CONSULTAR", "FINANCEIRO_CONSULTAR", "ESTOQUE_CONSULTAR", "VENDAS_CONSULTAR", "BI_CONSULTAR"))
+                    "CADASTRO_EMPRESA_CONSULTAR", "FINANCEIRO_CONSULTAR", "ESTOQUE_CONSULTAR", "VENDAS_CONSULTAR", "BI_CONSULTAR", "CAIXA_CONSULTAR"))
     );
 
     @Bean
