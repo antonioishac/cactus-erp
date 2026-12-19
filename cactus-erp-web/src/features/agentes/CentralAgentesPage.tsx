@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, App, Button, Card, Flex, Image, InputNumber, Popconfirm, Progress, Select, Space, Switch, Table, Tabs, Tag, Tooltip, Typography } from 'antd'
+import { Alert, App, Button, Card, Flex, Image, Input, InputNumber, Popconfirm, Progress, Select, Space, Switch, Table, Tabs, Tag, Tooltip, Typography } from 'antd'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
@@ -13,6 +13,7 @@ import {
   useAtualizarEmpresa,
   useExecucoes,
   useExecutarAgente,
+  usePerguntarAoErp,
   usePropostas,
   useRejeitarProposta,
   useReverterProposta,
@@ -365,6 +366,76 @@ function AbaExecucoes() {
   )
 }
 
+const EXEMPLOS = [
+  'Quanto faturei neste mês comparado ao mês passado?',
+  'Quais os 5 produtos mais vendidos do mês?',
+  'Como meus clientes estão pagando?',
+  'Qual o valor do meu estoque?',
+]
+
+function AbaPergunte() {
+  const { message } = App.useApp()
+  const { data: empresa } = useAgenteEmpresa()
+  const perguntar = usePerguntarAoErp()
+  const [texto, setTexto] = useState('')
+  const enviar = async (pergunta: string) => {
+    if (!pergunta.trim()) return
+    try {
+      await perguntar.mutateAsync(pergunta.trim())
+    } catch (e) {
+      message.error(erroDe(e, 'Não foi possível responder agora.'))
+    }
+  }
+  return (
+    <Card>
+      {!empresa?.iaHabilitada && (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 16 }}
+          title="A IA está desligada para esta empresa"
+          description="Habilite na aba Agentes para usar o Pergunte ao ERP."
+        />
+      )}
+      <Paragraph type="secondary">
+        Pergunte em português. A resposta usa só os dados que o seu usuário já pode ver nas telas; este assistente apenas consulta, não altera nada.
+      </Paragraph>
+      <Flex gap={8} wrap="wrap" style={{ marginBottom: 12 }}>
+        {EXEMPLOS.map((e) => (
+          <Tag key={e} style={{ cursor: 'pointer' }} onClick={() => setTexto(e)}>
+            {e}
+          </Tag>
+        ))}
+      </Flex>
+      <Input.TextArea
+        rows={3}
+        maxLength={1000}
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+        placeholder="Ex.: quanto vendi esta semana no PDV?"
+      />
+      <Button
+        type="primary"
+        style={{ marginTop: 12 }}
+        loading={perguntar.isPending}
+        disabled={!empresa?.iaHabilitada || !texto.trim()}
+        onClick={() => enviar(texto)}
+      >
+        Perguntar
+      </Button>
+      {perguntar.isPending && <Paragraph type="secondary" style={{ marginTop: 12 }}>Consultando os dados… com o modelo local isto pode levar alguns instantes.</Paragraph>}
+      {perguntar.data && (
+        <Card size="small" style={{ marginTop: 16 }} title="Resposta">
+          <Paragraph style={{ whiteSpace: 'pre-wrap' }}>{perguntar.data.resposta}</Paragraph>
+          <Text type="secondary">
+            Consultas: {perguntar.data.ferramentasUsadas.join(', ') || 'nenhuma'} · {(perguntar.data.tokensEntrada + perguntar.data.tokensSaida).toLocaleString('pt-BR')} tokens
+          </Text>
+        </Card>
+      )}
+    </Card>
+  )
+}
+
 /** Central de Agentes de IA: o agente propõe, a empresa decide. Tudo que um agente muda passa por aqui. */
 export default function CentralAgentesPage() {
   const { authorities } = useAuth()
@@ -378,6 +449,7 @@ export default function CentralAgentesPage() {
       <Tabs
         items={[
           { key: 'agentes', label: 'Agentes', children: <AbaAgentes podeGerenciar={podeGerenciar} /> },
+          { key: 'pergunte', label: 'Pergunte ao ERP', children: <AbaPergunte /> },
           { key: 'propostas', label: 'Propostas', children: <AbaPropostas podeDecidir={podeDecidir} /> },
           { key: 'execucoes', label: 'Execuções', children: <AbaExecucoes /> },
         ]}

@@ -8,6 +8,7 @@ import type {
   ExecucaoResponse,
   LoteResultado,
   PropostaResponse,
+  RespostaPergunta,
   SituacaoProposta,
 } from './types'
 
@@ -66,6 +67,11 @@ export async function reverterProposta(id: number, motivo?: string): Promise<Pro
 
 export async function aprovarLote(ids: number[]): Promise<LoteResultado> {
   return (await agentesApi.post<LoteResultado>(`${BASE}/propostas/aprovar-lote`, { ids })).data
+}
+
+export async function perguntarAoErp(pergunta: string): Promise<RespostaPergunta> {
+  // o modelo local pode levar minutos: sem o limite padrão de tempo
+  return (await agentesApi.post<RespostaPergunta>(`${BASE}/perguntar`, { pergunta }, { timeout: 0 })).data
 }
 
 /** A imagem proposta exige o token: baixa como blob e o chamador cria o object URL. */

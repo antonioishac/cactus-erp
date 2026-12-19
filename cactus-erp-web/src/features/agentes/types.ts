@@ -74,6 +74,13 @@ export interface ExecucaoResponse {
   erro: string | null
 }
 
+export interface RespostaPergunta {
+  resposta: string
+  ferramentasUsadas: string[]
+  tokensEntrada: number
+  tokensSaida: number
+}
+
 export interface LoteResultado {
   aplicadas: number
   falhas: number

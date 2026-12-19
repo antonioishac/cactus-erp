@@ -10,6 +10,7 @@ import {
   listarExecucoes,
   listarPropostas,
   obterEmpresa,
+  perguntarAoErp,
   rejeitarProposta,
   reverterProposta,
 } from './api'
@@ -60,3 +61,4 @@ export const useAprovarProposta = () => useInvalidando((id: number) => aprovarPr
 export const useRejeitarProposta = () => useInvalidando((a: { id: number; motivo?: string }) => rejeitarProposta(a.id, a.motivo))
 export const useReverterProposta = () => useInvalidando((a: { id: number; motivo?: string }) => reverterProposta(a.id, a.motivo))
 export const useAprovarLote = () => useInvalidando((ids: number[]) => aprovarLote(ids))
+export const usePerguntarAoErp = () => useInvalidando((pergunta: string) => perguntarAoErp(pergunta))
