@@ -86,6 +86,7 @@ class AgentesIntegrationTest {
     @MockitoBean OpenFoodFactsFonte openFoodFacts;
     @MockitoBean br.com.cactusdigital.erp.agentes.anomalia.BiClient bi;
     @MockitoBean br.com.cactusdigital.erp.agentes.caixa.FinanceiroClient financeiro;
+    @MockitoBean br.com.cactusdigital.erp.agentes.reposicao.EstoqueClient estoque;
 
     MockMvc mvc;
     final AtomicReference<String> respostaVisao = new AtomicReference<>();
@@ -439,5 +440,29 @@ class AgentesIntegrationTest {
                 .andExpect(jsonPath("$.conteudo.length()").value(1))
                 .andExpect(jsonPath("$.conteudo[0].titulo").value(org.hamcrest.Matchers.startsWith("Cobrar Maria Souza")))
                 .andExpect(jsonPath("$.conteudo[0].aplicavel").value(false));
+    }
+
+    @Test
+    void agenteDeReposicaoJuntaTudoNumUnicoAvisoPorSemana() throws Exception {
+        when(estoque.reposicao(1L)).thenReturn(List.of(
+                new br.com.cactusdigital.erp.agentes.reposicao.EstoqueClient.Sugestao(5L, "Arroz 5kg", new java.math.BigDecimal("12"),
+                        new java.math.BigDecimal("6"), new java.math.BigDecimal("2"), new java.math.BigDecimal("180"), "ALTA"),
+                new br.com.cactusdigital.erp.agentes.reposicao.EstoqueClient.Sugestao(6L, "Feijão 1kg", new java.math.BigDecimal("40"),
+                        new java.math.BigDecimal("5"), new java.math.BigDecimal("8"), new java.math.BigDecimal("110"), "MEDIA")));
+        mvc.perform(put("/api/v1/agentes/empresa").with(admin(1)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"iaHabilitada\":true,\"perfilPadrao\":\"LOCAL\",\"limiteMensalTokens\":null}")).andExpect(status().isOk());
+        mvc.perform(put("/api/v1/agentes/REPOSICAO_ESTOQUE/config").with(admin(1)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"ativo\":true,\"politica\":\"SOMENTE_SUGERIR\",\"confiancaMinima\":0.85}")).andExpect(status().isOk());
+
+        for (int rodada = 0; rodada < 2; rodada++) {
+            var aberta = execucao.preparar(1L, "REPOSICAO_ESTOQUE", OrigemExecucao.MANUAL);
+            execucao.processar(aberta.getId());
+        }
+
+        mvc.perform(get("/api/v1/agentes/propostas").param("agente", "REPOSICAO_ESTOQUE").with(admin(1)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo.length()").value(1))
+                .andExpect(jsonPath("$.conteudo[0].titulo").value("2 produto(s) para repor esta semana"))
+                .andExpect(jsonPath("$.conteudo[0].descricao").value(org.hamcrest.Matchers.containsString("Arroz 5kg")));
     }
 }
