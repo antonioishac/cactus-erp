@@ -41,6 +41,18 @@ public class SpringAiModelo implements ModeloLinguagem {
     }
 
     @Override
+    public RespostaModelo conversarComFerramentas(String sistema, String usuario, Object ferramentas) {
+        ChatResponse resposta = cliente.prompt()
+                .options(opcoes(modeloTexto))
+                .system(sistema)
+                .user(usuario)
+                .tools(ferramentas)
+                .call()
+                .chatResponse();
+        return converter(resposta);
+    }
+
+    @Override
     public RespostaModelo responderComImagem(String sistema, String usuario, byte[] imagem, String contentType) {
         ChatResponse resposta = cliente.prompt()
                 .options(opcoes(modeloVisao))

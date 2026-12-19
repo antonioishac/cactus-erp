@@ -107,6 +107,9 @@ class AgentesIntegrationTest {
         ModeloLinguagem modelo = new ModeloLinguagem() {
             @Override public PerfilModelo perfil() { return PerfilModelo.LOCAL; }
             @Override public RespostaModelo responder(String s, String u) { return new RespostaModelo("{}", 10, 5); }
+            @Override public RespostaModelo conversarComFerramentas(String s, String u, Object f) {
+                return new RespostaModelo("Você vendeu R$ 100,00.", 300, 40);
+            }
             @Override public RespostaModelo responderComImagem(String s, String u, byte[] i, String c) {
                 return new RespostaModelo(respostaVisao.get(), 100, 20);
             }
@@ -326,5 +329,35 @@ class AgentesIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.codigo=='IMAGENS_PRODUTO')].pendentes").value(1))
                 .andExpect(jsonPath("$[?(@.codigo=='IMAGENS_PRODUTO')].ativo").value(true));
+    }
+
+    @Test
+    void perguntaAoErpExigeIaHabilitadaNaEmpresa() throws Exception {
+        mvc.perform(post("/api/v1/agentes/perguntar").with(admin(1)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pergunta\":\"quanto vendi hoje?\"}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.codigo").value("AGENTES_IA_DESABILITADA"));
+    }
+
+    @Test
+    void perguntaAoErpRespondeEContaTokensDaEmpresa() throws Exception {
+        ligarIaEAgente(1, "REVISAO", "0.85");
+        mvc.perform(post("/api/v1/agentes/perguntar").with(admin(1)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pergunta\":\"quanto vendi hoje?\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.resposta").value("Você vendeu R$ 100,00."))
+                .andExpect(jsonPath("$.tokensEntrada").value(300));
+        Long tokens = jdbc.queryForObject(
+                "SELECT tokens_entrada + tokens_saida FROM agente_execucao WHERE agente = 'PERGUNTE_ERP' AND empresa_id = 1", Long.class);
+        assertThat(tokens).isEqualTo(340L);
+    }
+
+    @Test
+    void perguntaEmBrancoOuSemPermissaoNaoChegaAoModelo() throws Exception {
+        ligarIaEAgente(1, "REVISAO", "0.85");
+        mvc.perform(post("/api/v1/agentes/perguntar").with(admin(1)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pergunta\":\"  \"}")).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/agentes/perguntar").with(usuario(1, "CADASTRO_PRODUTO_CONSULTAR")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pergunta\":\"oi\"}")).andExpect(status().isForbidden());
     }
 }

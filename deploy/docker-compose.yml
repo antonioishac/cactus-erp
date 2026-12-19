@@ -34,6 +34,7 @@ x-ambiente: &ambiente
   CACTUS_SEGURANCA_BASE_URL: http://seguranca-service:8082
   CACTUS_CADASTRO_BASE_URL: http://cadastro-base-service:8081
   CACTUS_ESTOQUE_BASE_URL: http://controle-estoque-service:8083
+  CACTUS_BI_BASE_URL: http://business-intelligence-service:8086
   CACTUS_FINANCEIRO_BASE_URL: http://financeiro-service:8093
   CACTUS_CONTABILIDADE_BASE_URL: http://contabilidade-service:8094
   CACTUS_VENDAS_BASE_URL: http://vendas-service:8088

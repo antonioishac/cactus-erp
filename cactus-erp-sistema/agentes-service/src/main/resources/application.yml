@@ -65,6 +65,8 @@ cactus:
   clients:
     cadastro-base-service:
       base-url: ${CACTUS_CADASTRO_BASE_URL:http://localhost:8081}
+    business-intelligence-service:
+      base-url: ${CACTUS_BI_BASE_URL:http://localhost:8086}
   agentes:
     modelos:
       # Modelo de visão local (confere se a foto é o produto). Qwen2.5-VL via Ollama.

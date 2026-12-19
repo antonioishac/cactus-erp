@@ -25,6 +25,11 @@ public class ModeloMedido implements ModeloLinguagem {
     }
 
     @Override
+    public RespostaModelo conversarComFerramentas(String sistema, String usuario, Object ferramentas) {
+        return somar(delegado.conversarComFerramentas(sistema, usuario, ferramentas));
+    }
+
+    @Override
     public RespostaModelo responderComImagem(String sistema, String usuario, byte[] imagem, String contentType) {
         return somar(delegado.responderComImagem(sistema, usuario, imagem, contentType));
     }

@@ -12,6 +12,11 @@ public interface ModeloLinguagem {
 
     RespostaModelo responder(String sistema, String usuario);
 
+    /** Conversa em que o modelo pode chamar as ferramentas (métodos {@code @Tool}) do objeto dado, sempre só de leitura. */
+    default RespostaModelo conversarComFerramentas(String sistema, String usuario, Object ferramentas) {
+        throw new UnsupportedOperationException("Este modelo não oferece chamada de ferramentas");
+    }
+
     /** Pergunta sobre uma imagem (visão). */
     RespostaModelo responderComImagem(String sistema, String usuario, byte[] imagem, String contentType);
 }

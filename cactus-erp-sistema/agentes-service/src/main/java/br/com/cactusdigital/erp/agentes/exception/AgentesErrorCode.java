@@ -15,6 +15,7 @@ public enum AgentesErrorCode implements ErrorCode {
     AGENTE_DESLIGADO("Este agente está desligado para a empresa", HttpStatus.UNPROCESSABLE_ENTITY),
     LIMITE_MENSAL_ATINGIDO("O limite mensal de tokens da empresa foi atingido", HttpStatus.UNPROCESSABLE_ENTITY),
     MODELO_INDISPONIVEL("O modelo de IA configurado não está disponível", HttpStatus.SERVICE_UNAVAILABLE),
+    PERGUNTA_INVALIDA("Escreva a pergunta (até 1000 caracteres)", HttpStatus.BAD_REQUEST),
     FALHA_APLICAR("Não foi possível aplicar a proposta no serviço de destino", HttpStatus.BAD_GATEWAY);
 
     private final String mensagemPadrao;
