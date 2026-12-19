@@ -428,6 +428,7 @@ class AgentesIntegrationTest {
         mvc.perform(put("/api/v1/agentes/COBRANCA/config").with(admin(1)).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"ativo\":true,\"politica\":\"SOMENTE_SUGERIR\",\"confiancaMinima\":0.85}")).andExpect(status().isOk());
 
+        when(cadastro.nomeCliente(77L)).thenReturn(Optional.of("Maria Souza"));
         for (int rodada = 0; rodada < 2; rodada++) {
             var aberta = execucao.preparar(1L, "COBRANCA", OrigemExecucao.MANUAL);
             execucao.processar(aberta.getId());
@@ -436,7 +437,7 @@ class AgentesIntegrationTest {
         mvc.perform(get("/api/v1/agentes/propostas").param("agente", "COBRANCA").with(admin(1)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conteudo.length()").value(1))
-                .andExpect(jsonPath("$.conteudo[0].titulo").value(org.hamcrest.Matchers.startsWith("Cobrar cliente #77")))
+                .andExpect(jsonPath("$.conteudo[0].titulo").value(org.hamcrest.Matchers.startsWith("Cobrar Maria Souza")))
                 .andExpect(jsonPath("$.conteudo[0].aplicavel").value(false));
     }
 }

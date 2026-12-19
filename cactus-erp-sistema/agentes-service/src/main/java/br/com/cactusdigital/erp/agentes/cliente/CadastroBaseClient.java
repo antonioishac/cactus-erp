@@ -41,6 +41,19 @@ public class CadastroBaseClient {
                 .retrieve().body(new ParameterizedTypeReference<PageResponse<ProdutoCadastro>>() { });
     }
 
+    private record NomeCliente(String nome) {
+    }
+
+    /** Nome do cliente para texto de alerta; vazio se não achar (o alerta sai com o número). */
+    public java.util.Optional<String> nomeCliente(Long id) {
+        try {
+            NomeCliente c = http.get().uri("/api/v1/clientes/{id}", id).retrieve().body(NomeCliente.class);
+            return c == null || c.nome() == null || c.nome().isBlank() ? java.util.Optional.empty() : java.util.Optional.of(c.nome().trim());
+        } catch (RuntimeException e) {
+            return java.util.Optional.empty();
+        }
+    }
+
     /** Sobe a foto e devolve a URL pública (a que vai em ProdutoImagem.url). */
     public String enviarFoto(byte[] jpeg) {
         MultipartBodyBuilder corpo = new MultipartBodyBuilder();

@@ -6,6 +6,7 @@ import br.com.cactusdigital.erp.agentes.agente.ContextoAgente;
 import br.com.cactusdigital.erp.agentes.agente.NovaProposta;
 import br.com.cactusdigital.erp.agentes.agente.ResultadoAgente;
 import br.com.cactusdigital.erp.agentes.caixa.FinanceiroClient;
+import br.com.cactusdigital.erp.agentes.cliente.CadastroBaseClient;
 import br.com.cactusdigital.erp.agentes.entity.AgenteProposta;
 import br.com.cactusdigital.erp.agentes.entity.PoliticaAgente;
 import br.com.cactusdigital.erp.agentes.service.PropostasExistentes;
@@ -39,10 +40,12 @@ public class AgenteCobranca implements Agente, AplicadorProposta {
     private static final BigDecimal CONFIANCA = new BigDecimal("0.90");
 
     private final FinanceiroClient financeiro;
+    private final CadastroBaseClient cadastro;
     private final PropostasExistentes propostas;
 
-    public AgenteCobranca(FinanceiroClient financeiro, PropostasExistentes propostas) {
+    public AgenteCobranca(FinanceiroClient financeiro, CadastroBaseClient cadastro, PropostasExistentes propostas) {
         this.financeiro = financeiro;
+        this.cadastro = cadastro;
         this.propostas = propostas;
     }
 
@@ -100,7 +103,7 @@ public class AgenteCobranca implements Agente, AplicadorProposta {
         String mensagem = mensagem(d, contexto);
         String evidencia = "{\"clienteId\":%d,\"titulos\":%d,\"valorAtualizado\":%s,\"maiorAtrasoDias\":%d}"
                 .formatted(d.clienteId(), d.titulos(), d.valorAtualizado().toPlainString(), d.maiorAtrasoDias());
-        return new NovaProposta(TIPO, "CLIENTE", referencia, "Cobrar cliente #" + d.clienteId() + " — " + MOEDA.format(d.valorAtualizado()),
+        return new NovaProposta(TIPO, "CLIENTE", referencia, "Cobrar " + cadastro.nomeCliente(d.clienteId()).orElse("cliente #" + d.clienteId()) + " — " + MOEDA.format(d.valorAtualizado()),
                 fato + "\nMensagem sugerida: " + mensagem, "{}", evidencia, CONFIANCA, null);
     }
 
