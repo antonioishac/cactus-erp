@@ -42,6 +42,12 @@ spring:
             client-secret: ${CACTUS_SERVICE_CLIENT_SECRET:cactus-service-secret-local-dev}
             authorization-grant-type: client_credentials
             scope: internal
+          business-intelligence-service:
+            provider: seguranca-service
+            client-id: agentes-service
+            client-secret: ${CACTUS_SERVICE_CLIENT_SECRET:cactus-service-secret-local-dev}
+            authorization-grant-type: client_credentials
+            scope: internal
         provider:
           seguranca-service:
             token-uri: ${CACTUS_SEGURANCA_TOKEN_URI:http://localhost:8082/oauth2/token}

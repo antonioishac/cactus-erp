@@ -84,6 +84,7 @@ class AgentesIntegrationTest {
     @MockitoBean CadastroBaseClient cadastro;
     @MockitoBean BaixadorImagem baixador;
     @MockitoBean OpenFoodFactsFonte openFoodFacts;
+    @MockitoBean br.com.cactusdigital.erp.agentes.anomalia.BiClient bi;
 
     MockMvc mvc;
     final AtomicReference<String> respostaVisao = new AtomicReference<>();
@@ -359,5 +360,36 @@ class AgentesIntegrationTest {
                 .content("{\"pergunta\":\"  \"}")).andExpect(status().isBadRequest());
         mvc.perform(post("/api/v1/agentes/perguntar").with(usuario(1, "CADASTRO_PRODUTO_CONSULTAR")).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"pergunta\":\"oi\"}")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void agenteDeAnomaliasAvisaDiaSemVendaSoInformaENaoRepeteOAviso() throws Exception {
+        java.time.LocalDate ontem = java.time.LocalDate.now().minusDays(1);
+        java.util.List<br.com.cactusdigital.erp.agentes.anomalia.BiClient.Dia> dias = new java.util.ArrayList<>();
+        for (int i = 0; i < 37; i++) {
+            java.time.LocalDate d = ontem.minusDays(i);
+            double valor = i == 2 ? 0 : 1000 + ((i % 3) - 1) * 50;
+            dias.add(new br.com.cactusdigital.erp.agentes.anomalia.BiClient.Dia(d, java.math.BigDecimal.valueOf(valor)));
+        }
+        when(bi.faturamento(eq(1L), any(), any())).thenReturn(new br.com.cactusdigital.erp.agentes.anomalia.BiClient.Faturamento(dias));
+        mvc.perform(put("/api/v1/agentes/empresa").with(admin(1)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"iaHabilitada\":true,\"perfilPadrao\":\"LOCAL\",\"limiteMensalTokens\":null}")).andExpect(status().isOk());
+        mvc.perform(put("/api/v1/agentes/ANOMALIAS_FATURAMENTO/config").with(admin(1)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"ativo\":true,\"politica\":\"SOMENTE_SUGERIR\",\"confiancaMinima\":0.85}")).andExpect(status().isOk());
+
+        for (int rodada = 0; rodada < 2; rodada++) {
+            var aberta = execucao.preparar(1L, "ANOMALIAS_FATURAMENTO", OrigemExecucao.MANUAL);
+            execucao.processar(aberta.getId());
+        }
+
+        mvc.perform(get("/api/v1/agentes/propostas").param("agente", "ANOMALIAS_FATURAMENTO").with(admin(1)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo.length()").value(1))
+                .andExpect(jsonPath("$.conteudo[0].aplicavel").value(false))
+                .andExpect(jsonPath("$.conteudo[0].titulo").value(org.hamcrest.Matchers.startsWith("Queda de faturamento")));
+        long id = jdbc.queryForObject("SELECT id FROM agente_proposta", Long.class);
+        mvc.perform(post("/api/v1/agentes/propostas/{id}/aprovar", id).with(admin(1)))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.codigo").value("AGENTES_PROPOSTA_NAO_APLICAVEL"));
     }
 }

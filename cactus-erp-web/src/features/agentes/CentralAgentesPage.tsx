@@ -314,14 +314,14 @@ function AbaPropostas({ podeDecidir }: { podeDecidir: boolean }) {
             render: (_, p) =>
               podeDecidir ? (
                 <Space>
-                  {(p.situacao === 'PENDENTE' || p.situacao === 'FALHOU') && (
+                  {p.aplicavel && (p.situacao === 'PENDENTE' || p.situacao === 'FALHOU') && (
                     <Button size="small" type="primary" onClick={() => executar(() => aprovar.mutateAsync(p.id), 'Proposta aplicada.')}>
                       Aprovar
                     </Button>
                   )}
                   {p.situacao === 'PENDENTE' && (
-                    <Popconfirm title="Rejeitar esta proposta?" onConfirm={() => executar(() => rejeitar.mutateAsync({ id: p.id }), 'Proposta rejeitada.')}>
-                      <Button size="small">Rejeitar</Button>
+                    <Popconfirm title={p.aplicavel ? 'Rejeitar esta proposta?' : 'Dispensar este alerta?'} onConfirm={() => executar(() => rejeitar.mutateAsync({ id: p.id }), 'Proposta rejeitada.')}>
+                      <Button size="small">{p.aplicavel ? 'Rejeitar' : 'Dispensar'}</Button>
                     </Popconfirm>
                   )}
                   {p.situacao === 'APLICADA' && (
