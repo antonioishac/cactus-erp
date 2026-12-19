@@ -52,4 +52,11 @@ public final class ProdutoSpecifications {
             return predicate;
         };
     }
+
+    /** Produtos ativos sem nenhuma foto cadastrada: a fila do agente de imagens. */
+    public static Specification<Produto> ativosSemImagem() {
+        return (root, query, cb) -> cb.and(
+                cb.equal(root.get("situacao"), Situacao.ATIVO),
+                cb.isEmpty(root.<java.util.Collection<?>>get("imagens")));
+    }
 }

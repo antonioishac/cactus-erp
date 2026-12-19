@@ -72,6 +72,9 @@
 {$CACTUS_HOST}:8095 {
 	import api mobile-bff-service:8095
 }
+{$CACTUS_HOST}:8096 {
+	import api agentes-service:8096
+}
 {$CACTUS_HOST}:3000 {
 	import api loja-web:3000
 }

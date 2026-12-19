@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.cadastro.controller;
 
+import br.com.cactusdigital.erp.cadastro.dto.ProdutoImagemDTO;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoRequest;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoResponse;
 import br.com.cactusdigital.erp.cadastro.dto.RecalcularTributacaoPadraoRequest;
@@ -123,5 +124,26 @@ public class ProdutoController {
     public ProdutoResponse recalcularTributacaoPadrao(
             @PathVariable Long id, @Valid @RequestBody RecalcularTributacaoPadraoRequest request) {
         return produtoService.recalcularTributacaoPadrao(id, request);
+    }
+
+    @Operation(summary = "Produtos ativos sem foto", description = "Fila do agente de imagens; paginada")
+    @GetMapping("/sem-imagem")
+    @PreAuthorize("hasAuthority('CADASTRO_PRODUTO_CONSULTAR')")
+    public PageResponse<ProdutoResponse> listarSemImagem(Pageable pageable) {
+        return PageResponse.of(produtoService.listarSemImagem(pageable));
+    }
+
+    @Operation(summary = "Anexar uma foto ao produto", description = "A primeira foto vira a principal. Carimba o produto para o PDV puxar a mudança.")
+    @PostMapping("/{id}/imagens")
+    @PreAuthorize("hasAuthority('CADASTRO_PRODUTO_EDITAR')")
+    public ProdutoResponse adicionarImagem(@PathVariable Long id, @Valid @RequestBody ProdutoImagemDTO imagem) {
+        return produtoService.adicionarImagem(id, imagem);
+    }
+
+    @Operation(summary = "Remover uma foto do produto pela URL")
+    @DeleteMapping("/{id}/imagens")
+    @PreAuthorize("hasAuthority('CADASTRO_PRODUTO_EDITAR')")
+    public ProdutoResponse removerImagem(@PathVariable Long id, @RequestParam String url) {
+        return produtoService.removerImagem(id, url);
     }
 }

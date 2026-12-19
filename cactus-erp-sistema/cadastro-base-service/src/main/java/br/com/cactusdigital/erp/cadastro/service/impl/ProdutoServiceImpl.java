@@ -165,6 +165,45 @@ class ProdutoServiceImpl implements ProdutoService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Page<ProdutoResponse> listarSemImagem(Pageable pageable) {
+        Page<Produto> pagina = produtoRepository.findAll(ProdutoSpecifications.ativosSemImagem(), pageable);
+        hidratarColecoes(pagina);
+        return pagina.map(mapper::toResponse);
+    }
+
+    @Override
+    @Transactional
+    public ProdutoResponse adicionarImagem(Long id, ProdutoImagemDTO dto) {
+        Produto produto = buscarEntidade(id);
+        ProdutoImagem imagem = mapper.toEntity(dto);
+        imagem.setProduto(produto);
+        boolean primeira = produto.getImagens().isEmpty();
+        imagem.setPrincipal(primeira || dto.principal());
+        if (imagem.isPrincipal()) {
+            produto.getImagens().forEach(existente -> existente.setPrincipal(false));
+        }
+        produto.getImagens().add(imagem);
+        produto.setDataAtualizacao(Instant.now());
+        return mapper.toResponse(produto);
+    }
+
+    @Override
+    @Transactional
+    public ProdutoResponse removerImagem(Long id, String url) {
+        Produto produto = buscarEntidade(id);
+        boolean removeu = produto.getImagens().removeIf(imagem -> imagem.getUrl().equals(url));
+        if (!removeu) {
+            throw NotFoundException.of("Imagem do produto", id);
+        }
+        if (!produto.getImagens().isEmpty() && produto.getImagens().stream().noneMatch(ProdutoImagem::isPrincipal)) {
+            produto.getImagens().get(0).setPrincipal(true);
+        }
+        produto.setDataAtualizacao(Instant.now());
+        return mapper.toResponse(produto);
+    }
+
+    @Override
     @Transactional
     public void excluir(Long id) {
         produtoRepository.delete(buscarEntidade(id));

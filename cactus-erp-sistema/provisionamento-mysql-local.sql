@@ -91,3 +91,8 @@ FLUSH PRIVILEGES;
 CREATE DATABASE IF NOT EXISTS cactus_mobile CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 CREATE USER IF NOT EXISTS 'cactus_mobile_app'@'%' IDENTIFIED BY 'cactus_mobile_local';
 GRANT ALL PRIVILEGES ON cactus_mobile.* TO 'cactus_mobile_app'@'%';
+
+-- cactus_agentes — agentes-service (agentes de IA, porta 8096)
+CREATE DATABASE IF NOT EXISTS cactus_agentes CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER IF NOT EXISTS 'cactus_agentes_app'@'%' IDENTIFIED BY 'cactus_agentes_local';
+GRANT ALL PRIVILEGES ON cactus_agentes.* TO 'cactus_agentes_app'@'%';

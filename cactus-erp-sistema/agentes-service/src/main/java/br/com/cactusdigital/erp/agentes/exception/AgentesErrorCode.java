@@ -1,0 +1,42 @@
+package br.com.cactusdigital.erp.agentes.exception;
+
+import br.com.cactusdigital.erp.common.exception.ErrorCode;
+import org.springframework.http.HttpStatus;
+
+/** Códigos de erro de negócio do agentes-service. */
+public enum AgentesErrorCode implements ErrorCode {
+
+    TOKEN_SEM_EMPRESA("O token não traz a empresa ativa", HttpStatus.UNPROCESSABLE_ENTITY),
+    AGENTE_DESCONHECIDO("Agente desconhecido", HttpStatus.NOT_FOUND),
+    PROPOSTA_NAO_ENCONTRADA("Proposta não encontrada", HttpStatus.NOT_FOUND),
+    PROPOSTA_SITUACAO_INVALIDA("A proposta não está numa situação que permita esta ação", HttpStatus.UNPROCESSABLE_ENTITY),
+    PROPOSTA_NAO_APLICAVEL("Esta proposta é só informativa, não há o que aplicar", HttpStatus.UNPROCESSABLE_ENTITY),
+    IA_DESABILITADA("A IA não está habilitada para esta empresa", HttpStatus.UNPROCESSABLE_ENTITY),
+    AGENTE_DESLIGADO("Este agente está desligado para a empresa", HttpStatus.UNPROCESSABLE_ENTITY),
+    LIMITE_MENSAL_ATINGIDO("O limite mensal de tokens da empresa foi atingido", HttpStatus.UNPROCESSABLE_ENTITY),
+    MODELO_INDISPONIVEL("O modelo de IA configurado não está disponível", HttpStatus.SERVICE_UNAVAILABLE),
+    FALHA_APLICAR("Não foi possível aplicar a proposta no serviço de destino", HttpStatus.BAD_GATEWAY);
+
+    private final String mensagemPadrao;
+    private final HttpStatus httpStatusPadrao;
+
+    AgentesErrorCode(String mensagemPadrao, HttpStatus httpStatusPadrao) {
+        this.mensagemPadrao = mensagemPadrao;
+        this.httpStatusPadrao = httpStatusPadrao;
+    }
+
+    @Override
+    public String codigo() {
+        return "AGENTES_" + name();
+    }
+
+    @Override
+    public String mensagemPadrao() {
+        return mensagemPadrao;
+    }
+
+    @Override
+    public HttpStatus httpStatusPadrao() {
+        return httpStatusPadrao;
+    }
+}

@@ -14,6 +14,7 @@ x-ambiente: &ambiente
   CACTUS_CADASTRO_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
   CACTUS_CONTABILIDADE_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
   CACTUS_MOBILE_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
+  CACTUS_AGENTES_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
   CACTUS_CONTROLE_ESTOQUE_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
   CACTUS_ESTOQUE_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
   CACTUS_CRM_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
@@ -157,6 +158,26 @@ services:
       CACTUS_MOBILE_VAPID_PUBLICA: ${CACTUS_MOBILE_VAPID_PUBLICA:-}
       CACTUS_MOBILE_VAPID_PRIVADA: ${CACTUS_MOBILE_VAPID_PRIVADA:-}
       CACTUS_MOBILE_PUSH_CONTATO: ${CACTUS_MOBILE_PUSH_CONTATO:-mailto:admin@cactus.local}
+  agentes-service:
+    <<: *java
+    build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: agentes-service } }
+    environment:
+      <<: *ambiente
+      # IA é opcional: sem Ollama nem chave o serviço sobe e as rodadas respondem "modelo indisponível".
+      # Modelo LOCAL: suba o perfil "ia" (docker compose --profile ia up -d) e baixe os modelos (ver README).
+      CACTUS_OLLAMA_URL: ${CACTUS_OLLAMA_URL:-http://ollama:11434}
+      CACTUS_AGENTES_MODELO_LOCAL: ${CACTUS_AGENTES_MODELO_LOCAL:-qwen2.5:7b}
+      CACTUS_AGENTES_MODELO_LOCAL_VISAO: ${CACTUS_AGENTES_MODELO_LOCAL_VISAO:-qwen2.5vl:7b}
+      # Modelo de NUVEM (opcional, nunca versionar): só com a chave o perfil NUVEM fica disponível.
+      CACTUS_AGENTES_ANTHROPIC_API_KEY: ${CACTUS_AGENTES_ANTHROPIC_API_KEY:-}
+      CACTUS_AGENTES_COSMOS_TOKEN: ${CACTUS_AGENTES_COSMOS_TOKEN:-}
+  # Servidor de modelos locais (só sobe com --profile ia). Em máquina com GPU NVIDIA, habilite o bloco "deploy".
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ia"]
+    restart: unless-stopped
+    volumes:
+      - ollama-modelos:/root/.ollama
   loja-virtual-service:
     <<: *java
     build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: loja-virtual-service } }
@@ -197,3 +218,4 @@ volumes:
   loja-imagens:
   produto-imagens:
   caddy-dados:
+  ollama-modelos:

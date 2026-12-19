@@ -3,7 +3,7 @@
 ## O que precisa
 - Linux com Docker e o plugin Compose.
 - Cerca de 8 GB de RAM livres (13 serviços Java, MySQL e RabbitMQ; cada serviço limitado a 384 MB em `CACTUS_JAVA_OPTS`).
-- Portas 80, 443, 3000 (vitrine da loja) e 8081 a 8095 (APIs) liberadas para quem vai usar.
+- Portas 80, 443, 3000 (vitrine da loja) e 8081 a 8096 (APIs) liberadas para quem vai usar.
 
 ## Primeira subida
 ```bash
@@ -84,3 +84,12 @@ assinaturas existentes (cada usuário liga de novo).
   e-mail sai).
 - Documentos fiscais: emissão em **homologação**; produção exige certificado A1 e `CACTUS_FISCAL_PERMITIR_PRODUCAO`.
 - Mudou o endereço do servidor: altere `CACTUS_HOST` no `.env` e rode `docker compose up -d --build`.
+
+## Agentes de IA (opcional)
+
+O `agentes-service` sobe junto com os demais, mas **a IA vem desligada**: cada empresa liga em Agentes de IA > "IA da empresa" (o plano funciona com ou sem IA).
+- **Modelo local (sem custo por chamada, o dado não sai do servidor):** `docker compose --profile ia up -d ollama` e baixe os modelos uma vez:
+  `docker compose exec ollama ollama pull qwen2.5:7b` e `docker compose exec ollama ollama pull qwen2.5vl:7b` (visão, usada para conferir fotos). Sem GPU funciona, só mais devagar; com GPU NVIDIA habilite o bloco `deploy` do serviço `ollama`.
+- **Modelo de nuvem (opcional):** defina `CACTUS_AGENTES_ANTHROPIC_API_KEY` no `.env` (nunca no repositório). Sem a chave o perfil "Nuvem" fica indisponível.
+- **Fonte de fotos com catálogo brasileiro (opcional):** `CACTUS_AGENTES_COSMOS_TOKEN`. Sem ele o agente usa só o Open Food Facts.
+- A rodada automática roda todo dia às 3h (`CACTUS_AGENTES_CRON`); só empresas com a IA ligada e agentes ativos. Tudo que o agente propõe passa pela fila de aprovação por padrão.

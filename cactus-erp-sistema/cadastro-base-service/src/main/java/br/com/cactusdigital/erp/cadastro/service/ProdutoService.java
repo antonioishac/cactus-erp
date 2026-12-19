@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.cadastro.service;
 
+import br.com.cactusdigital.erp.cadastro.dto.ProdutoImagemDTO;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoRequest;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoResponse;
 import br.com.cactusdigital.erp.cadastro.dto.RecalcularTributacaoPadraoRequest;
@@ -24,6 +25,15 @@ public interface ProdutoService {
     ProdutoResponse atualizar(Long id, ProdutoRequest request);
 
     void excluir(Long id);
+
+    /** Produtos ativos sem foto (fila do agente de imagens), mais vendidos/antigos primeiro pela ordenação pedida. */
+    Page<ProdutoResponse> listarSemImagem(Pageable pageable);
+
+    /** Anexa uma foto; a primeira vira a principal. Carimba o produto para o PDV puxar a mudança. */
+    ProdutoResponse adicionarImagem(Long id, ProdutoImagemDTO imagem);
+
+    /** Remove a foto pela URL (desfazer do agente). Carimba o produto. */
+    ProdutoResponse removerImagem(Long id, String url);
 
     /** Resolve a tributação (grupo tributário do produto x operação x UF) e cacheia o resultado nos campos {@code *Padrao}. */
     ProdutoResponse recalcularTributacaoPadrao(Long id, RecalcularTributacaoPadraoRequest request);

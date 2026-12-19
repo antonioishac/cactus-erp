@@ -12,7 +12,7 @@ SERVICOS = {  # porta: módulo
     8082: 'seguranca-service', 8081: 'cadastro-base-service', 8083: 'controle-estoque-service',
     8084: 'gestao-compras-service', 8085: 'gestao-documentos-service', 8086: 'business-intelligence-service',
     8087: 'sincronizacao-service', 8088: 'vendas-service', 8089: 'fiscal-service', 8090: 'os-service',
-    8091: 'crm-service', 8092: 'loja-virtual-service', 8093: 'financeiro-service', 8094: 'contabilidade-service',
+    8091: 'crm-service', 8092: 'loja-virtual-service', 8093: 'financeiro-service', 8094: 'contabilidade-service', 8096: 'agentes-service',
 }
 
 

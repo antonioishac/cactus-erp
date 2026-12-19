@@ -54,32 +54,32 @@ public class AuthorizationServerConfig {
      * controle-estoque-service, é uma mensagem AMQP consumida lá dentro (ver
      * {@code EstoqueSincronizacaoListener}), sem token envolvido nesse trecho.
      */
-    private static final Map<String, List<String>> AUTORIDADES_POR_SERVICO = Map.of(
+    private static final Map<String, List<String>> AUTORIDADES_POR_SERVICO = Map.ofEntries(
             // FINANCEIRO_LANCAR (2026-09-05, fechamento de pendência do financeiro-service):
             // gera Contas a Pagar no financeiro-service quando um PedidoCompra vira
             // RECEBIDO_TOTAL, mesmo padrão exato de vendas-service -> financeiro-service.
             // CADASTRO_*_CONSULTAR (somente leitura): resolve nome de fornecedor em lote
             // nos relatórios exportados (PDF/Excel) — ver NomeLookupController no cadastro-base.
-            "gestao-compras-service", List.of("ESTOQUE_MOVIMENTAR", "ESTOQUE_CONSULTAR", "FINANCEIRO_LANCAR", "CONTABIL_LANCAR",
-                    "CADASTRO_FORNECEDOR_CONSULTAR"),
-            "controle-estoque-service", List.of("CADASTRO_PRODUTO_CONSULTAR"),
+            Map.entry("gestao-compras-service", List.of("ESTOQUE_MOVIMENTAR", "ESTOQUE_CONSULTAR", "FINANCEIRO_LANCAR", "CONTABIL_LANCAR",
+                    "CADASTRO_FORNECEDOR_CONSULTAR")),
+            Map.entry("controle-estoque-service", List.of("CADASTRO_PRODUTO_CONSULTAR")),
             // modo canal: a loja virtual lê preço/saldo, baixa o estoque e lança o título da venda online
-            "loja-virtual-service", List.of("CADASTRO_PRODUTO_CONSULTAR", "ESTOQUE_CONSULTAR", "ESTOQUE_MOVIMENTAR",
-                    "CADASTRO_CLIENTE_CONSULTAR", "FINANCEIRO_LANCAR"),
-            "business-intelligence-service", List.of("ESTOQUE_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR"),
-            "sincronizacao-service", List.of(
+            Map.entry("loja-virtual-service", List.of("CADASTRO_PRODUTO_CONSULTAR", "ESTOQUE_CONSULTAR", "ESTOQUE_MOVIMENTAR",
+                    "CADASTRO_CLIENTE_CONSULTAR", "FINANCEIRO_LANCAR")),
+            Map.entry("business-intelligence-service", List.of("ESTOQUE_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR")),
+            Map.entry("sincronizacao-service", List.of(
                     "CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_CLIENTE_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR",
-                    "ESTOQUE_CONSULTAR", "SEGURANCA_CONSULTAR"),
+                    "ESTOQUE_CONSULTAR", "SEGURANCA_CONSULTAR")),
             // vendas-service (Fase 7) confirma venda -> baixa estoque real (SAIDA), mesmo
             // padrão exato de gestao-compras-service -> controle-estoque-service.
             // FINANCEIRO_LANCAR (2026-09-04, fechamento de pendência da Fase 7): gera
             // Contas a Receber no financeiro-service ao confirmar uma venda.
-            "vendas-service", List.of("ESTOQUE_MOVIMENTAR", "ESTOQUE_CONSULTAR", "FINANCEIRO_LANCAR", "CONTABIL_LANCAR",
+            Map.entry("vendas-service", List.of("ESTOQUE_MOVIMENTAR", "ESTOQUE_CONSULTAR", "FINANCEIRO_LANCAR", "CONTABIL_LANCAR",
                     // somente leitura: nomes em lote pros relatórios exportados (PDF/Excel)
-                    "CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_CLIENTE_CONSULTAR", "CADASTRO_COLABORADOR_CONSULTAR"),
+                    "CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_CLIENTE_CONSULTAR", "CADASTRO_COLABORADOR_CONSULTAR")),
             // os-service e crm-service: só nome de cliente (somente leitura) nos relatórios exportados
-            "os-service", List.of("CADASTRO_CLIENTE_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR"),
-            "crm-service", List.of("CADASTRO_CLIENTE_CONSULTAR"),
+            Map.entry("os-service", List.of("CADASTRO_CLIENTE_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR")),
+            Map.entry("crm-service", List.of("CADASTRO_CLIENTE_CONSULTAR")),
             // fiscal-service (Fase 8) compõe NF-e a partir de uma Venda: lê venda
             // (vendas-service) e cliente/produto/empresa/transportadora (cadastro-base),
             // e ESCREVE em CADASTRO_EMPRESA_EDITAR só pra reservar/incrementar o próximo
@@ -87,14 +87,18 @@ public class AuthorizationServerConfig {
             // Fase 9 (NFS-e) adicionou OS_CONSULTAR — fiscal-service também lê a OsAbertura
             // no os-service pra compor a nota de serviço.
             // contabilização automática das baixas de contas a receber/pagar (contabilidade-service)
-            "financeiro-service", List.of("CONTABIL_LANCAR",
+            Map.entry("financeiro-service", List.of("CONTABIL_LANCAR",
                     // somente leitura: nomes em lote pros relatórios exportados (PDF/Excel)
-                    "CADASTRO_CLIENTE_CONSULTAR", "CADASTRO_FORNECEDOR_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR"),
-            "fiscal-service", List.of("VENDAS_CONSULTAR", "CADASTRO_CLIENTE_CONSULTAR",
+                    "CADASTRO_CLIENTE_CONSULTAR", "CADASTRO_FORNECEDOR_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR")),
+            Map.entry("fiscal-service", List.of("VENDAS_CONSULTAR", "CADASTRO_CLIENTE_CONSULTAR",
                     "CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR", "CADASTRO_EMPRESA_EDITAR",
                     "CADASTRO_TRANSPORTADORA_CONSULTAR", "OS_CONSULTAR", "LOJA_CONSULTAR",
                     // IBS/CBS (Reforma Tributária): classificação e alíquotas vigentes na hora de compor a NF-e
-                    "CADASTRO_TRIBUTACAO_CONSULTAR"));
+                    "CADASTRO_TRIBUTACAO_CONSULTAR")),
+            // agentes-service: agente de imagens (lê produto, anexa foto) e agentes financeiros (somente leitura)
+            Map.entry("agentes-service", List.of("CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_PRODUTO_EDITAR",
+                    "CADASTRO_EMPRESA_CONSULTAR", "FINANCEIRO_CONSULTAR", "ESTOQUE_CONSULTAR", "VENDAS_CONSULTAR"))
+    );
 
     @Bean
     @Order(Ordered.HIGHEST_PRECEDENCE)

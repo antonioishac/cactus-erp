@@ -50,6 +50,7 @@
     <module>financeiro-service</module>
     <module>contabilidade-service</module>
     <module>mobile-bff-service</module>
+    <module>agentes-service</module>
   </modules>
 
 </project>
