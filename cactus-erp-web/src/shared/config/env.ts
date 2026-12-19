@@ -37,4 +37,5 @@ export const env = {
     import.meta.env.VITE_SINCRONIZACAO_API_URL,
     'VITE_SINCRONIZACAO_API_URL',
   ),
+  agentesApiUrl: required(import.meta.env.VITE_AGENTES_API_URL, 'VITE_AGENTES_API_URL'),
 }

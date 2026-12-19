@@ -153,6 +153,7 @@ const AnalyticsLojaPage = lazy(() => import('@features/loja-virtual/AnalyticsLoj
 const AvaliacoesListPage = lazy(() => import('@features/loja-virtual/AvaliacoesListPage'))
 const PedidosListPage2 = lazy(() => import('@features/loja-virtual/PedidosListPage'))
 const PedidoLojaDetailPage = lazy(() => import('@features/loja-virtual/PedidoDetailPage'))
+const CentralAgentesPage = lazy(() => import('@features/agentes/CentralAgentesPage'))
 const PainelSincronizacaoPage = lazy(() => import('@features/sincronizacao/PainelSincronizacaoPage'))
 const IncidentesPdvListPage = lazy(() => import('@features/sincronizacao/IncidentesPdvListPage'))
 const IntervencoesPdvListPage = lazy(() => import('@features/sincronizacao/IntervencoesPdvListPage'))
@@ -225,6 +226,11 @@ if (!contabilidadeNav) {
 const sincronizacaoNav = MODULE_NAV.find((entry) => entry.key === 'sincronizacao')
 if (!sincronizacaoNav) {
   throw new Error("NavConfig sem entrada 'sincronizacao' — AppRouter depende dela pra montar as rotas de Registros/Lotes/Clientes de Loja.")
+}
+
+const agentesNav = MODULE_NAV.find((entry) => entry.key === 'agentes')
+if (!agentesNav) {
+  throw new Error("NavConfig sem entrada 'agentes' — AppRouter depende dela pra montar a Central de Agentes.")
 }
 
 const lojaVirtualNav = MODULE_NAV.find((entry) => entry.key === 'loja-virtual')
@@ -591,6 +597,18 @@ const router = createBrowserRouter([
           { path: 'intervencoes', element: <IntervencoesPdvListPage /> },
           { path: 'lotes', element: <LotesSincronizacaoListPage /> },
           { path: 'clientes-loja', element: <ClientesLojaListPage /> },
+        ],
+      },
+      {
+        path: agentesNav.path.slice(1),
+        element: (
+          <RequireAuthority anyOf={agentesNav.requiredAuthorities}>
+            <Outlet />
+          </RequireAuthority>
+        ),
+        children: [
+          { index: true, element: <Navigate to="central" replace /> },
+          { path: 'central', element: <CentralAgentesPage /> },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

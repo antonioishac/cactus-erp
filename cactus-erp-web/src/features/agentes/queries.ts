@@ -1,0 +1,62 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  ajustarAgente,
+  aprovarLote,
+  aprovarProposta,
+  atualizarEmpresa,
+  baixarAnexo,
+  executarAgente,
+  listarAgentes,
+  listarExecucoes,
+  listarPropostas,
+  obterEmpresa,
+  rejeitarProposta,
+  reverterProposta,
+} from './api'
+import type { AgenteConfigRequest, AgenteEmpresaRequest, SituacaoProposta } from './types'
+
+const CHAVE = ['agentes'] as const
+
+export function useAgenteEmpresa() {
+  return useQuery({ queryKey: [...CHAVE, 'empresa'], queryFn: obterEmpresa })
+}
+
+export function useAgentes() {
+  return useQuery({ queryKey: [...CHAVE, 'catalogo'], queryFn: listarAgentes })
+}
+
+export function usePropostas(situacao: SituacaoProposta | undefined, agente: string | undefined, pagina: number) {
+  return useQuery({
+    queryKey: [...CHAVE, 'propostas', situacao, agente, pagina],
+    queryFn: () => listarPropostas(situacao, agente, pagina),
+    placeholderData: (anterior) => anterior,
+  })
+}
+
+export function useExecucoes(pagina: number) {
+  return useQuery({
+    queryKey: [...CHAVE, 'execucoes', pagina],
+    queryFn: () => listarExecucoes(pagina),
+    placeholderData: (anterior) => anterior,
+    // enquanto há rodada em andamento a tela se atualiza sozinha
+    refetchInterval: (q) => (q.state.data?.conteudo.some((e) => e.situacao === 'EXECUTANDO') ? 5000 : false),
+  })
+}
+
+export function useAnexo(id: number, ativo: boolean) {
+  return useQuery({ queryKey: [...CHAVE, 'anexo', id], queryFn: () => baixarAnexo(id), enabled: ativo, staleTime: Infinity })
+}
+
+function useInvalidando<A, R>(fn: (a: A) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: CHAVE }) })
+}
+
+export const useAtualizarEmpresa = () => useInvalidando((p: AgenteEmpresaRequest) => atualizarEmpresa(p))
+export const useAjustarAgente = () =>
+  useInvalidando((a: { codigo: string; pedido: AgenteConfigRequest }) => ajustarAgente(a.codigo, a.pedido))
+export const useExecutarAgente = () => useInvalidando((codigo: string) => executarAgente(codigo))
+export const useAprovarProposta = () => useInvalidando((id: number) => aprovarProposta(id))
+export const useRejeitarProposta = () => useInvalidando((a: { id: number; motivo?: string }) => rejeitarProposta(a.id, a.motivo))
+export const useReverterProposta = () => useInvalidando((a: { id: number; motivo?: string }) => reverterProposta(a.id, a.motivo))
+export const useAprovarLote = () => useInvalidando((ids: number[]) => aprovarLote(ids))

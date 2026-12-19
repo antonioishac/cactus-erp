@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import {
   AccountBookOutlined,
+  RobotOutlined,
   BarChartOutlined,
   ContactsOutlined,
   DatabaseOutlined,
@@ -766,6 +767,21 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         label: 'Clientes de Loja (OAuth2)',
         path: '/sincronizacao/clientes-loja',
         requiredAuthorities: ['SEGURANCA_GERENCIAR'],
+      },
+    ],
+  },
+  {
+    key: 'agentes',
+    label: 'Agentes de IA',
+    path: '/agentes',
+    icon: <RobotOutlined />,
+    requiredAuthorities: ['AGENTES_CONSULTAR', 'AGENTES_DECIDIR', 'AGENTES_GERENCIAR'],
+    children: [
+      {
+        key: 'agentes-central',
+        label: 'Central de Agentes',
+        path: '/agentes/central',
+        requiredAuthorities: ['AGENTES_CONSULTAR'],
       },
     ],
   },

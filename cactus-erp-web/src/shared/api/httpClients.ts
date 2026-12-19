@@ -94,3 +94,6 @@ export const lojaApi = createApiClient(env.lojaApiUrl)
 
 /** sincronizacao-service — camada anticorrupção ERP↔PDV: lotes/registros de sincronização, reprocessamento. */
 export const sincronizacaoApi = createApiClient(env.sincronizacaoApiUrl)
+
+/** agentes-service — Central de Agentes de IA: agentes, propostas (revisão humana), execuções, consumo de tokens. */
+export const agentesApi = createApiClient(env.agentesApiUrl)
