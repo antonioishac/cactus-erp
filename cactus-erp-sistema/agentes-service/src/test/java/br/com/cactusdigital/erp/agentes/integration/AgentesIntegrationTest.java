@@ -416,4 +416,27 @@ class AgentesIntegrationTest {
                 .andExpect(jsonPath("$.conteudo[0].aplicavel").value(false))
                 .andExpect(jsonPath("$.conteudo[0].titulo").value(org.hamcrest.Matchers.startsWith("Caixa pode faltar em")));
     }
+
+    @Test
+    void agenteDeCobrancaPriorizaClientesECobraOMesmoClienteSoUmaVezPorJanela() throws Exception {
+        var titulo = new br.com.cactusdigital.erp.agentes.caixa.FinanceiroClient.TituloReceber(
+                1L, 77L, "ABERTA", true, 20, new java.math.BigDecimal("350.00"), new java.math.BigDecimal("340.00"));
+        when(financeiro.titulosReceber(eq(1L), anyInt(), anyInt())).thenReturn(
+                new br.com.cactusdigital.erp.agentes.caixa.FinanceiroClient.PaginaTitulos(List.of(titulo), true));
+        mvc.perform(put("/api/v1/agentes/empresa").with(admin(1)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"iaHabilitada\":true,\"perfilPadrao\":\"LOCAL\",\"limiteMensalTokens\":null}")).andExpect(status().isOk());
+        mvc.perform(put("/api/v1/agentes/COBRANCA/config").with(admin(1)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"ativo\":true,\"politica\":\"SOMENTE_SUGERIR\",\"confiancaMinima\":0.85}")).andExpect(status().isOk());
+
+        for (int rodada = 0; rodada < 2; rodada++) {
+            var aberta = execucao.preparar(1L, "COBRANCA", OrigemExecucao.MANUAL);
+            execucao.processar(aberta.getId());
+        }
+
+        mvc.perform(get("/api/v1/agentes/propostas").param("agente", "COBRANCA").with(admin(1)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo.length()").value(1))
+                .andExpect(jsonPath("$.conteudo[0].titulo").value(org.hamcrest.Matchers.startsWith("Cobrar cliente #77")))
+                .andExpect(jsonPath("$.conteudo[0].aplicavel").value(false));
+    }
 }

@@ -23,6 +23,13 @@ public class FinanceiroClient {
             BigDecimal saldoAcumulado) {
     }
 
+    public record TituloReceber(Long id, Long clienteId, String situacao, boolean vencido, Integer diasAtraso, BigDecimal valorAtualizado,
+            BigDecimal valorSaldo) {
+    }
+
+    public record PaginaTitulos(List<TituloReceber> conteudo, boolean ultimaPagina) {
+    }
+
     private final RestClient http;
 
     @Autowired
@@ -45,5 +52,11 @@ public class FinanceiroClient {
     public List<PeriodoFluxo> fluxoDiario(Long empresaId, LocalDate inicio, LocalDate fim) {
         return http.get().uri("/api/v1/relatorios/fluxo-caixa?empresaId={e}&dataInicio={i}&dataFim={f}&agrupamento=DIA", empresaId, inicio, fim)
                 .retrieve().body(new ParameterizedTypeReference<List<PeriodoFluxo>>() { });
+    }
+
+    /** Uma página dos títulos a receber da empresa, do vencimento mais antigo para o mais novo. */
+    public PaginaTitulos titulosReceber(Long empresaId, int pagina, int tamanho) {
+        return http.get().uri("/api/v1/contas-receber?empresaId={e}&page={p}&size={s}&sort=dataVencimento,asc", empresaId, pagina, tamanho)
+                .retrieve().body(PaginaTitulos.class);
     }
 }
