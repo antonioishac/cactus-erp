@@ -1,0 +1,62 @@
+# AGENTES DE IA (`agentes-service`, Spring AI) — análise e roadmap (2026-12-19, só análise)
+
+Pedido: um serviço com Spring AI e conceito de agentes, diferencial do ERP + PDV + e-commerce. Primeiro caso: produtos sem imagem (agente acha, trata e publica, e o PDV recebe via sincronização). Depois: agentes financeiros que ajudam o administrador.
+
+## 1. Princípio de desenho (o que separa diferencial de brinquedo)
+1. **Agente propõe, regra de negócio dispõe.** O agente nunca grava direto em tabela de negócio: ele gera uma **proposta** (`AGENTE_PROPOSTA`) com evidência (fonte, confiança, justificativa). Cada tipo de ação tem política: `AUTO` (aplica sozinho, só se confiança alta e risco baixo), `REVISAO` (fila de aprovação humana), `SOMENTE_SUGERIR`. Padrão do cliente = `REVISAO`.
+2. **Tudo passa pelas APIs existentes** (token de serviço, mesmos RBAC e auditoria). Assim o que o agente altera entra na outbox e **sincroniza com o PDV pelo mesmo caminho de qualquer edição manual** (nada de caminho paralelo de sync).
+3. **Auditável e reversível**: toda execução grava prompt resumido, ferramentas chamadas, custo em tokens, decisão e quem aprovou. Imagem trocada pelo agente guarda a anterior.
+4. **Dado do cliente é privado**: o que sai para o modelo é o mínimo (nome/GTIN do produto; agregados financeiros, nunca CPF/CNPJ de clientes). Provedor de LLM configurável por tenant (Anthropic, OpenAI, local via Ollama) e **desligável**; limite de gasto mensal por empresa.
+5. **Determinístico onde dá**: cálculo (previsão, régua de cobrança, conciliação) é código/SQL; o LLM entra para interpretar, explicar, priorizar e redigir. Número que o administrador vê não vem de "achismo" do modelo.
+
+## 2. Arquitetura
+- Novo módulo `agentes-service` (porta livre seguinte, padrão de pacotes por camada). Spring AI: `ChatClient` + **tool calling** (ferramentas = clientes HTTP finos para cadastro-base, estoque, financeiro, vendas...), `Advisors` para memória/log, saída estruturada (records) para forçar o formato da proposta, `VectorStore` (pgvector não existe aqui; usar MySQL 9 `VECTOR` ou Qdrant opcional) só se algum agente precisar de busca semântica (ex.: casar produto ↔ catálogo).
+- **Orquestração por agente especializado + um "despachante"**: cada agente é uma classe com objetivo, ferramentas permitidas e orçamento; execução agendada (Quartz/`@Scheduled` + virtual threads) ou por evento (RabbitMQ: `produto.criado`, `titulo.vencido`).
+- Tabelas: `AGENTE_CONFIG` (empresa, agente, política, limite, ativo), `AGENTE_EXECUCAO`, `AGENTE_PROPOSTA` (estado PENDENTE/APROVADA/REJEITADA/APLICADA/REVERTIDA, evidência JSON, confiança), `AGENTE_CUSTO`.
+- Tela no ERP: **"Central de Agentes"** (fila de propostas com antes/depois, aprovar em lote, ligar/desligar, custo do mês) + alertas no sino do mobile-bff já existente (Cactus Insights vira a "voz" dos agentes).
+
+## 3. Agente de Imagens de Produto (primeiro entregável)
+Fluxo: detectar → identificar → buscar → avaliar → tratar → propor → publicar → sincronizar.
+1. **Detectar**: produtos ativos sem `ProdutoImagem` (consulta indexada), priorizando os mais vendidos/mais ativos no PDV.
+2. **Identificar** (o "entender qual é o produto"): GTIN/EAN quando existe (identificação certa, barata); senão nome + marca + unidade, com o LLM normalizando ("REFRIG COLA 2L" → "Refrigerante Cola 2 litros"). Também grava descrição curta/descrição PDV melhorada como proposta separada.
+3. **Buscar** — ordem de fontes, da mais segura à mais arriscada:
+   - bases abertas/licenciadas por GTIN: **Open Food Facts** (alimentos, licença aberta), **Cosmos/Bluesoft** (API paga, catálogo BR com GTIN e foto), catálogo do fabricante/distribuidor quando o cliente tiver;
+   - busca de imagens na web (Brave/Bing Image Search API, licença filtrável) só como último recurso e **sempre em REVISAO**;
+   - **geração por IA** (modelo de imagem) apenas para itens sem foto achável, marcada como "ilustrativa".
+4. **Avaliar com visão**: o modelo multimodal confere se a imagem é *mesmo* o produto (marca, sabor, gramatura legível), descarta foto de outro item, com marca d'água, logo de loja, baixa resolução, pessoa/mão segurando, múltiplos produtos. Gera `confiança` + motivo.
+5. **Tratar** (pipeline determinístico, sem LLM): remover fundo (rembg/U²-Net local ou API), centralizar com margem, fundo branco/transparente, redimensionar em **variantes** (PDV 256×256 PNG leve, e-commerce 1200×1200 WebP + miniatura), compressão, corrigir orientação. PDV tem tela pequena/hardware modesto: a variante PDV é o que importa.
+6. **Propor/publicar**: grava no GED (arquivo) e cria `ProdutoImagem` com `origem=AGENTE`, `fonte`, `licenca`, `confianca`. Confiança ≥ limiar e fonte licenciada + política AUTO → aplica; senão cai na fila.
+7. **Sincronizar**: a criação passa pela API de produto → outbox → PDV. **Lacuna a verificar no PDV**: hoje `ProdutoImagem` sincroniza como URL? O PDV precisa de imagem **local/cacheada** (offline). Plano: sync envia URL + hash da variante PDV; PDV baixa em background para cache, com `HASH_REGISTRO` já existente para detectar troca. Confirmar no `BANCO_PDV.md`/mapa de sync antes de codar.
+- **Riscos e decisões**: (a) **direitos autorais** — imagem de terceiro baixada da web pode violar copyright; por isso licenciada/aberta primeiro, web só com revisão e registro da fonte, e o contrato do cliente precisa de cláusula de responsabilidade; (b) erro de identificação (sabor/tamanho errado) — a visão + revisão mitigam, e lote grande vira amostragem; (c) custo — GTIN-primeiro evita 90% das chamadas caras; (d) scraping de site de terceiros é frágil e pode violar termos: **evitar**, usar APIs.
+
+## 4. Agentes financeiros (para o administrador)
+Todos leem `financeiro-service`, `vendas`, `contabilidade`, `estoque`; escrevem só propostas/alertas.
+1. **Agente de Cobrança**: prioriza inadimplentes por valor × probabilidade de pagar (histórico), sugere régua (WhatsApp/e-mail/SMS), **redige a mensagem** no tom certo, propõe renegociação dentro de limites configurados. Ação AUTO opcional: enviar lembrete antes do vencimento.
+2. **Agente de Fluxo de Caixa**: projeta 30/60/90 dias (títulos a receber/pagar + sazonalidade das vendas + folha), **avisa "vai faltar caixa dia X"** com causa e opções (antecipar recebível, adiar pagamento, renegociar), explicando em linguagem simples.
+3. **Agente de Conciliação**: sugere casar extrato OFX com títulos/movimentos (hoje a conciliação automática é regra; o agente resolve os que a regra não casa — valores agrupados, descrição truncada) e classifica lançamento novo na natureza financeira certa aprendendo com o histórico.
+4. **Agente de Anomalias**: pagamento duplicado, fornecedor com preço fora do padrão, despesa atípica, desconto/sangria/cancelamento fora do normal por operador/caixa (usa as intervenções do PDV já sincronizadas), margem negativa.
+5. **Agente de Compras/Reposição**: já temos a sugestão de compra do Cactus Insights; o agente fecha o ciclo: monta o pedido sugerido, compara cotações, justifica a escolha.
+6. **Agente de Preço e Margem**: sugere reajuste quando custo sobe (entrada de NF-e), simula impacto em margem, propõe promoção para giro lento/vencimento próximo (lote) — publica via tabela de preço → PDV.
+7. **Agente Contábil/Fiscal (assistente do contador)**: aponta NCM/CST/CFOP suspeito no cadastro, divergência de impostos e pendência de obrigação; **só sugere**, decisão fiscal é do contador (ver decisões pendentes do módulo fiscal).
+8. **"Pergunte ao ERP"** (copiloto conversacional): o administrador pergunta "quanto vendi de bebida mês passado vs. anterior?" e o agente executa consultas por ferramentas (somente leitura, escopo da empresa/permissão do usuário) e responde com tabela/gráfico. Alto valor percebido, baixo risco por ser leitura.
+
+Outros candidatos fora do financeiro: cadastro (deduplicar clientes/fornecedores, corrigir endereço por CEP, completar NCM/CEST do produto), e-commerce (descrição SEO, título, categorias), atendimento (responder dúvida de cliente da loja), PDV (sugerir venda casada).
+
+## 5. Roadmap sugerido (cada passo entrega valor sozinho)
+- **AG0 — fundação**: módulo `agentes-service`, tabelas de config/execução/proposta, integração Spring AI com provedor configurável, controle de custo, Central de Agentes (fila + aprovar/rejeitar), RBAC (`AGENTES_*`).
+- **AG1 — Agente de Imagens** (Open Food Facts + tratamento de imagem + visão + sync PDV) — caso de prova.
+- **AG2 — "Pergunte ao ERP"** (somente leitura) e **Agente de Anomalias** (usa dados que já temos).
+- **AG3 — Agentes financeiros**: fluxo de caixa, cobrança, conciliação assistida.
+- **AG4 — Reposição/Preço/Cadastro**, depois e-commerce/atendimento.
+- Medir: propostas aceitas ÷ geradas por agente, tempo economizado, custo de token por empresa — é o que vira argumento de venda e plano comercial (add-on "Cactus IA").
+
+## 6. Decisões adotadas por padrão (reverter se o usuário discordar)
+- Política padrão `REVISAO` para tudo; `AUTO` só liberado por agente/empresa e com confiança mínima configurável.
+- Imagens: GTIN-primeiro, fontes licenciadas/abertas; web só com revisão; geração por IA marcada como ilustrativa.
+- Provedor de LLM: Anthropic por padrão (visão e tool calling bons), abstraído pelo Spring AI para trocar; chave por empresa/ambiente, nunca no repo.
+- Remoção de fundo local (sem enviar foto de terceiros a mais um serviço).
+
+## 7. Perguntas que só o negócio responde (não bloqueiam AG0)
+- Modelo comercial: IA incluída no plano ou add-on cobrado por uso? (define como medir custo por empresa)
+- Aceitamos assinar API paga de catálogo (Cosmos) para cobertura de GTIN no Brasil?
+- O cliente final aceita dados agregados saindo para um provedor externo de LLM (LGPD)? Se não, precisamos do modo local/Ollama como opção.

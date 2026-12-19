@@ -65,6 +65,7 @@ Para manter este arquivo leve (ele é carregado em TODA conversa), as análises,
 - `docs/claude/relatorios.md`: ANÁLISE: MÓDULO DE RELATÓRIOS (Fase 17): decisões, achados técnicos, `common.report`, e os relatórios de cada serviço (estoque, vendas, financeiro, contabilidade, compras, BI, cadastro, GED, OS, CRM, fiscal, loja virtual) + frontend.
 - `docs/claude/mobile-e-autoatendimento.md`: ANÁLISE: MOBILE (PWA + `mobile-bff-service`), módulo inteligente "Cactus Insights" (alertas, sugestão de compra, anomalias) e PDV de AUTOATENDIMENTO (quiosque e Scan & Go): reaproveitamento, roadmap M1-M4/A1-A4, decisões pendentes e riscos (2026-12-13, só análise).
 - `docs/claude/ecommerce-roadmap.md`: E-COMMERCE completo integrado ao ERP (Fase 13 em diante): estado real verificado, lacunas (vitrine, gateway, frete, notificações, sync ERP), arquitetura, riscos (NFC-e × NF-e na venda online), decisões e roadmap E0-E10 (2026-12-13, análise).
+- `docs/claude/agentes-ia.md`: AGENTES DE IA (`agentes-service`, Spring AI): princípios (agente propõe, regra dispõe), arquitetura, Agente de Imagens de Produto (GTIN-first, visão, tratamento, sync PDV), agentes financeiros/cobrança/fluxo de caixa/anomalias, "Pergunte ao ERP", roadmap AG0-AG4 e riscos (direitos de imagem, LGPD, custo) (2026-12-19, análise).
 
 Instalação em servidor (Docker Compose, backup e restauração): `deploy/README.md`. Serviço novo precisa entrar no `deploy/docker-compose.yml`, no `Caddyfile`, no `Dockerfile.proxy` (URL do web) e no `mysql-init.sh`.
 

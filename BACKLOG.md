@@ -21,6 +21,7 @@ exceto a obrigação legal marcada com 🔴.
 - Servidor Linux real com domínio público (certificado automático) + agendar o backup (`deploy/agendar-backup.sh`). Já validado localmente em 2026-12-15: `docker compose config` válido e imagens construídas: `contabilidade-service` (`Dockerfile.java`), vitrine (`Dockerfile.loja`) e proxy com o ERP web (`Dockerfile.proxy`); falta subir a pilha inteira num servidor real.
 
 ### ▶ Pode ser feito agora (ordem sugerida)
+- **Agentes de IA (`agentes-service`, Spring AI)** — análise pronta em `docs/claude/agentes-ia.md`; próximo passo AG0 (fundação + Central de Agentes) e AG1 (agente de imagens de produto). Verificar antes se o PDV cacheia imagem de produto offline.
 1. CI no GitHub: verde no commit `40a9312` (run 58, 2026-12-17, inclui o job do PDV com Java 25); os runs anteriores foram cancelados pelo cancelamento de runs concorrentes, não por falha. Consulta sem login: `curl https://api.github.com/repos/antonioishac/cactus-erp/actions/runs`.
 2. Marca nova: conferida em claro/escuro; o PDV rodando com as imagens novas foi visto em 2026-12-18 (`TelasReaisIT`, tela de login com o logo novo e menu principal). Resolvido.
 3. E6 restante: pedido online virar Venda no ERP (saga com fiscal/contábil) e comprador no CRM. Decisões que travam: NFC-e × NF-e na venda online (contador) e base legal LGPD para copiar o comprador da loja para o cadastro do ERP (hoje a loja só guarda o título; consentimento de marketing não existe).
