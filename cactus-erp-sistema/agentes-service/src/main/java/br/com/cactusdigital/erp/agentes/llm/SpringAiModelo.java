@@ -5,6 +5,7 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.ChatOptions;
+import org.springframework.ai.ollama.api.OllamaChatOptions;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.util.MimeType;
 
@@ -50,7 +51,11 @@ public class SpringAiModelo implements ModeloLinguagem {
         return converter(resposta);
     }
 
-    private static ChatOptions.Builder<?> opcoes(String modelo) {
+    /** No local, "pensar" antes de responder custa minutos em CPU e não ajuda em tarefa de classificação: desligado. */
+    private ChatOptions.Builder<?> opcoes(String modelo) {
+        if (perfil == PerfilModelo.LOCAL) {
+            return OllamaChatOptions.builder().model(modelo).temperature(0.1).numPredict(1024).disableThinking();
+        }
         return ChatOptions.builder().model(modelo).temperature(0.1).maxTokens(1024);
     }
 
