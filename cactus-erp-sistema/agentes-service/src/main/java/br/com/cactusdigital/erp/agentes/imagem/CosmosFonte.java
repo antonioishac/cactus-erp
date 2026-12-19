@@ -20,7 +20,7 @@ public class CosmosFonte implements FonteImagem {
 
     public CosmosFonte(AgentesProperties propriedades) {
         this.propriedades = propriedades;
-        this.http = RestClient.builder().baseUrl(propriedades.imagens().cosmosUrl())
+        this.http = RestClient.builder().requestFactory(ClientesHttp.comTimeouts()).baseUrl(propriedades.imagens().cosmosUrl())
                 .defaultHeader("User-Agent", propriedades.imagens().userAgent())
                 .defaultHeader("X-Cosmos-Token", propriedades.imagens().cosmosToken() == null ? "" : propriedades.imagens().cosmosToken())
                 .build();

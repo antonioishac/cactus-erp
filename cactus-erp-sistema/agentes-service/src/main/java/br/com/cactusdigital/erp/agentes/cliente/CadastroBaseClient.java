@@ -3,6 +3,7 @@ package br.com.cactusdigital.erp.agentes.cliente;
 import br.com.cactusdigital.erp.common.client.ServiceOAuth2ClientSupport;
 import br.com.cactusdigital.erp.common.rest.PageResponse;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.core.io.ByteArrayResource;
@@ -22,6 +23,7 @@ public class CadastroBaseClient {
 
     private final RestClient http;
 
+    @Autowired
     public CadastroBaseClient(ClientRegistrationRepository registros, OAuth2AuthorizedClientService servico,
             @Value("${cactus.clients.cadastro-base-service.base-url}") String baseUrl) {
         var manager = ServiceOAuth2ClientSupport.authorizedClientManager(registros, servico);

@@ -7,6 +7,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 
@@ -24,7 +25,7 @@ public class OpenFoodFactsFonte implements FonteImagem {
 
     @org.springframework.beans.factory.annotation.Autowired
     public OpenFoodFactsFonte(AgentesProperties propriedades) {
-        this(RestClient.builder().baseUrl(propriedades.imagens().openFoodFactsUrl())
+        this(RestClient.builder().requestFactory(ClientesHttp.comTimeouts()).baseUrl(propriedades.imagens().openFoodFactsUrl())
                 .defaultHeader("User-Agent", propriedades.imagens().userAgent()).build());
     }
 
@@ -40,29 +41,49 @@ public class OpenFoodFactsFonte implements FonteImagem {
     @Override
     public List<CandidataImagem> buscar(ProdutoCadastro produto) {
         List<CandidataImagem> candidatas = new ArrayList<>();
+        if (Gtin.valido(produto.gtin())) {
+            porGtin(produto, candidatas);
+        }
+        if (candidatas.isEmpty() && produto.nome() != null && !produto.nome().isBlank()) {
+            porNome(produto, candidatas);
+        }
+        return candidatas;
+    }
+
+    /** GTIN que a base não conhece responde 404: é "não achei", e a busca por nome ainda deve acontecer. */
+    private void porGtin(ProdutoCadastro produto, List<CandidataImagem> candidatas) {
         try {
-            if (Gtin.valido(produto.gtin())) {
-                JsonNode raiz = http.get().uri("/api/v2/product/{g}.json?fields=code,product_name,brands,image_front_url", produto.gtin().trim())
-                        .retrieve().body(JsonNode.class);
-                if (raiz != null && raiz.path("status").asInt(0) == 1) {
-                    adicionar(candidatas, raiz.path("product"), true);
-                }
+            JsonNode raiz = http.get().uri("/api/v2/product/{g}.json?fields=code,product_name,brands,image_front_url", produto.gtin().trim())
+                    .retrieve().body(JsonNode.class);
+            if (raiz != null && raiz.path("status").asInt(0) == 1) {
+                adicionar(candidatas, raiz.path("product"), true);
             }
-            if (candidatas.isEmpty() && produto.nome() != null && !produto.nome().isBlank()) {
-                JsonNode raiz = http.get().uri(b -> b.path("/cgi/search.pl")
-                        .queryParam("search_terms", produto.nome()).queryParam("search_simple", 1).queryParam("json", 1)
-                        .queryParam("page_size", 5).queryParam("fields", "code,product_name,brands,image_front_url").build())
-                        .retrieve().body(JsonNode.class);
-                if (raiz != null) {
-                    for (JsonNode p : raiz.path("products")) {
-                        adicionar(candidatas, p, false);
-                    }
+        } catch (HttpClientErrorException.NotFound e) {
+            log.debug("GTIN {} não está no Open Food Facts", produto.gtin());
+        } catch (RuntimeException e) {
+            log.info("Open Food Facts indisponível (GTIN) para o produto {}: {}", produto.id(), resumo(e));
+        }
+    }
+
+    private void porNome(ProdutoCadastro produto, List<CandidataImagem> candidatas) {
+        try {
+            JsonNode raiz = http.get().uri(b -> b.path("/cgi/search.pl")
+                    .queryParam("search_terms", produto.nome()).queryParam("search_simple", 1).queryParam("json", 1)
+                    .queryParam("page_size", 5).queryParam("fields", "code,product_name,brands,image_front_url").build())
+                    .retrieve().body(JsonNode.class);
+            if (raiz != null) {
+                for (JsonNode p : raiz.path("products")) {
+                    adicionar(candidatas, p, false);
                 }
             }
         } catch (RuntimeException e) {
-            log.info("Open Food Facts indisponível para o produto {}: {}", produto.id(), e.getMessage());
+            log.info("Open Food Facts indisponível (nome) para o produto {}: {}", produto.id(), resumo(e));
         }
-        return candidatas;
+    }
+
+    private static String resumo(RuntimeException e) {
+        String m = e.getMessage();
+        return m == null ? e.getClass().getSimpleName() : m.substring(0, Math.min(m.length(), 120));
     }
 
     private static void adicionar(List<CandidataImagem> lista, JsonNode produto, boolean porGtin) {
