@@ -637,3 +637,29 @@ reenviar (F6/F7) e sincronizar agora (F5, em thread de fundo). Detalhe: `FASE6_S
 - Validação visual: `Pdv4TelaPrincipalVisualTest` (`-Dtelas.saida=<pasta> [-Dtelas.itens=N]`) captura 1366×768,
   1280×1024, 1920×1080 e 1100×700 com itens (varejo, atacado, cancelado, selecionado). Usa cell/row factories
   replicadas do controller (sem Spring/banco).
+
+## Performance da tela de pesquisa de produtos (F11), 2026-12-19
+Medido no schema de teste `cactus_pdv_e2e` com **150.000 produtos sintéticos** (10% por peso/sem GTIN, 2% inativos;
+removidos ao final), MySQL 8.0.22 local, `PesquisaProdutoPerfIT` (manual: `PDV_PERF=1` + `DB_PASSWORD`).
+- **Causas raiz**: (1) abrir a tela fazia `produtoRepository.findAll()` (entidade de ~35 colunas × todos os produtos);
+  (2) **N+1**: um `findById` de `ProdutoUnidade` por linha (~17–27 ms cada, fora de transação); (3) `LIKE '%x%'` com
+  `LOWER()` sem limite; (4) tudo na thread da UI a cada tecla; (5) `PRODUTO` sem índice em GTIN/CODIGO_BALANCA/nome
+  (inclusive a leitura de código no caixa varria a tabela).
+- **ANTES** (algoritmo antigo, 150k): `findAll` = 3,2–6,6 s só para carregar (heap ~340 MB); mapear com N+1 =
+  **33–54 s para 2.000 linhas** (→ ~40–60 min para 150k; não foi esperado até o fim, extrapolado). Cada tecla repetia isso.
+- **DEPOIS**: abrir tela (50 linhas) **4 ms**, 1 query · "arroz" 86 ms (FULLTEXT, 50 linhas) · "arroz premium 1" 34 ms ·
+  GTIN/código 5 ms · caixa `buscarPorCodigo(gtin)` 5 ms e balança 4 ms (antes full scan) · busca sem resultado (cai no
+  `LIKE '%x%'` com LIMIT, scan completo) ~305 ms, só em background.
+- **O que mudou**: `V8__produto_indices_pesquisa.sql` (índices GTIN, CODIGO_BALANCA, CODIGO_INTERNO e FULLTEXT
+  NOME/DESCRICAO/DESCRICAO_PDV, idempotente); `PesquisaProdutoRepository` (projeção leve numa query, LIMIT 51; dígitos →
+  índices B-tree; texto → FULLTEXT por prefixo de palavra; senão LIKE com LIMIT; sigla da unidade em subselect escalar
+  porque o LEFT JOIN levava o otimizador a varrer a tabela); `ProdutoService.pesquisar` (limite 50 + "refine a busca");
+  `PesquisaProdutoController` com debounce 250 ms, consulta em thread virtual, descarte de respostas velhas e ENTER
+  resolvendo a consulta pendente na hora (ENTER seleciona o primeiro resultado continua valendo).
+- **Testes**: `PesquisaProdutoRepositoryIT` (limite, nº de SELECTs sem N+1, código GTIN→balança→null, peso/litro,
+  inativo, caracteres especiais, índices), `PesquisaProdutoRepositoryTest`, `ProdutoServiceTest`.
+- **Não medido**: a UI JavaFX real (sem janela/Monocle neste ambiente) — o ganho de abertura vem de a janela não
+  esperar mais a consulta e da consulta ter ido de minutos a ms; o debounce/threading só foi validado por revisão.
+- **Pendente (BACKLOG)**: `ConsultaProdutoController` (tela de consulta) ainda usa `buscarPorDescricao` sem limite
+  (`LIKE` + entidades); semântica de busca por palavra (prefixo) difere do LIKE antigo só quando há resultado FULLTEXT
+  parcial (ex.: "arroz 5" não acha "Arroz 5 kg" se houver "5kg" noutro produto).

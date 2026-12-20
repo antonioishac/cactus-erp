@@ -3,6 +3,9 @@ package br.com.cactuserp.pdv.controllers;
 import br.com.cactuserp.pdv.config.util.FormaterCurrency;
 import br.com.cactuserp.pdv.service.ProdutoService;
 import br.com.cactuserp.pdv.service.dto.PesquisarProdutoDTO;
+import br.com.cactuserp.pdv.service.dto.ResultadoPesquisaProduto;
+import javafx.animation.Animation;
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -16,9 +19,13 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.stage.Stage;
+import javafx.util.Duration;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.net.URL;
+import java.util.List;
 import java.util.ResourceBundle;
 import java.util.function.Consumer;
 
@@ -60,6 +67,14 @@ public class PesquisaProdutoController implements Initializable {
     @FXML private TableColumn<PesquisarProdutoDTO, String> unidadeColumn;
     @FXML private TableColumn<PesquisarProdutoDTO, String> precoColumn;
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(PesquisaProdutoController.class);
+    private static final Duration ATRASO_DIGITACAO = Duration.millis(250);
+
+    private final PauseTransition debounce = new PauseTransition(ATRASO_DIGITACAO);
+    /** Só acessados na thread da UI. */
+    private long geracao;
+    private boolean textoPendente;
+
     private Stage stage;
     private Consumer<PesquisarProdutoDTO> onProdutoSelecionado;
 
@@ -90,12 +105,19 @@ public class PesquisaProdutoController implements Initializable {
             }
         });
 
-        tfDescricao.textProperty().addListener((obs, oldValue, newValue) -> pesquisar(newValue));
+        // Debounce: só consulta quando o operador para de digitar; a consulta roda fora da thread da UI.
+        debounce.setOnFinished(e -> pesquisarAsync(tfDescricao.getText()));
+        tfDescricao.textProperty().addListener((obs, oldValue, newValue) -> debounce.playFromStart());
 
         tfDescricao.setOnKeyPressed(event -> {
             if (event.getCode() == KeyCode.ENTER) {
                 // Digitou + ENTER seleciona o primeiro resultado direto —
-                // não obriga passar pela tabela com as setas.
+                // não obriga passar pela tabela com as setas. Se a consulta do texto atual ainda
+                // não voltou (debounce/rede), resolve ela AGORA para não selecionar item velho.
+                if (debounce.getStatus() == Animation.Status.RUNNING || textoPendente) {
+                    debounce.stop();
+                    pesquisarSincrono(tfDescricao.getText());
+                }
                 if (!tblProdutos.getItems().isEmpty()) {
                     tblProdutos.getSelectionModel().selectFirst();
                     selecionarAtual();
@@ -128,14 +150,44 @@ public class PesquisaProdutoController implements Initializable {
             if (event.getClickCount() == 2) selecionarAtual();
         });
 
-        pesquisar(null);
+        pesquisarAsync(null); // abertura: a janela aparece na hora e a lista chega em seguida
         Platform.runLater(tfDescricao::requestFocus);
     }
 
-    private void pesquisar(String filtro) {
-        var resultado = produtoService.paraPesquisa(filtro);
-        tblProdutos.setItems(FXCollections.observableArrayList(resultado));
-        lblContador.setText(resultado.size() + (resultado.size() == 1 ? " produto" : " produtos"));
+    /** Consulta em thread virtual; só a última consulta pedida atualiza a tela (as antigas são descartadas). */
+    private void pesquisarAsync(String filtro) {
+        final long minha = ++geracao;
+        textoPendente = true;
+        Thread.ofVirtual().name("pesquisa-produto").start(() -> {
+            ResultadoPesquisaProduto resultado;
+            try {
+                resultado = produtoService.pesquisar(filtro, ProdutoService.LIMITE_PESQUISA);
+            } catch (Exception ex) {
+                LOGGER.error("Falha ao pesquisar produtos", ex);
+                resultado = new ResultadoPesquisaProduto(List.of(), false);
+            }
+            final ResultadoPesquisaProduto r = resultado;
+            Platform.runLater(() -> {
+                if (minha == geracao) { // chegou resposta velha? ignora
+                    exibir(r);
+                    textoPendente = false;
+                }
+            });
+        });
+    }
+
+    private void pesquisarSincrono(String filtro) {
+        geracao++; // invalida respostas assíncronas em voo
+        exibir(produtoService.pesquisar(filtro, ProdutoService.LIMITE_PESQUISA));
+        textoPendente = false;
+    }
+
+    private void exibir(ResultadoPesquisaProduto resultado) {
+        tblProdutos.setItems(FXCollections.observableArrayList(resultado.itens()));
+        int n = resultado.itens().size();
+        lblContador.setText(resultado.truncado()
+                ? "Mostrando os " + n + " primeiros — refine a busca"
+                : n + (n == 1 ? " produto" : " produtos"));
     }
 
     private void selecionarAtual() {

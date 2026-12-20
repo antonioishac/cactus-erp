@@ -71,6 +71,11 @@ public class ProdutoUnidade {
 
     /** {@code true} só pra unidade de MASSA (KG/GR) — a que decide se o PDV tenta ler balança física. */
     public boolean ehUnidadeDePeso() {
+        return siglaDePeso(sigla);
+    }
+
+    /** Mesma regra de {@link #ehUnidadeDePeso()} a partir só da sigla (consultas em projeção, sem hidratar a entidade). */
+    public static boolean siglaDePeso(String sigla) {
         return sigla != null && SIGLAS_DE_PESO.contains(sigla.trim().toUpperCase(Locale.ROOT));
     }
 }

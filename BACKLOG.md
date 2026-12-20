@@ -1303,3 +1303,4 @@ outros itens deste backlog.
 - Decisão (G4, 2026-12-18): forma de pagamento é cadastrada no ERP e vai para o PDV (pull); forma criada só no PDV (sem `ID_ERP`, ex.: fiado local) não sobe, de propósito — o ERP é o dono do cadastro.
 - Feito (G5, 2026-12-18): incidentes do PDV sobem como `LOG_ERRO_PDV` (já mascarados) e ficam consultáveis no ERP em `GET /api/v1/sync/incidentes-pdv?lojaId=&dispositivoId=` (permissão SINCRONIZACAO_CONSULTAR). Tela no `cactus-erp-web`: Sincronização PDV > Incidentes dos PDVs (busca por protocolo, pilha expansível).
 - Feito (G6, 2026-12-18): Relatório Z lista as vendas por forma de pagamento (antes era placeholder).
+- PDV `ConsultaProdutoController` (consulta de produto): `buscarPorDescricao` ainda sem limite e hidratando entidades; migrar para `PesquisaProdutoRepository` (ver ROADMAP do PDV, "Performance da tela de pesquisa", 2026-12-19). Validar a tela F11 com janela real (debounce/thread virtual) quando houver um teste JavaFX.

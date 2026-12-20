@@ -1,10 +1,11 @@
 package br.com.cactuserp.pdv.service;
 
 import br.com.cactuserp.pdv.entity.Produto;
-import br.com.cactuserp.pdv.entity.ProdutoUnidade;
+import br.com.cactuserp.pdv.repository.PesquisaProdutoRepository;
 import br.com.cactuserp.pdv.repository.ProdutoRepository;
 import br.com.cactuserp.pdv.repository.ProdutoUnidadeRepository;
 import br.com.cactuserp.pdv.service.dto.PesquisarProdutoDTO;
+import br.com.cactuserp.pdv.service.dto.ResultadoPesquisaProduto;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -15,11 +16,17 @@ public class ProdutoService {
 
     private final ProdutoRepository produtoRepository;
     private final ProdutoUnidadeRepository produtoUnidadeRepository;
+    private final PesquisaProdutoRepository pesquisaProdutoRepository;
+
+    /** Linhas máximas da tela de pesquisa (F11); acima disso a tela pede para refinar a busca. */
+    public static final int LIMITE_PESQUISA = 50;
 
     public ProdutoService(ProdutoRepository produtoRepository,
-                          ProdutoUnidadeRepository produtoUnidadeRepository) {
+                          ProdutoUnidadeRepository produtoUnidadeRepository,
+                          PesquisaProdutoRepository pesquisaProdutoRepository) {
         this.produtoRepository = produtoRepository;
         this.produtoUnidadeRepository = produtoUnidadeRepository;
+        this.pesquisaProdutoRepository = pesquisaProdutoRepository;
     }
 
     public List<Produto> listarTodos() {
@@ -75,28 +82,16 @@ public class ProdutoService {
      * mesmo assim (pesa ao vivo, resolve pelo {@link PesquisarProdutoDTO#getId()}).
      */
     public List<PesquisarProdutoDTO> paraPesquisa(String filtroDescricao) {
-        List<Produto> produtos = (filtroDescricao == null || filtroDescricao.isBlank())
-                ? produtoRepository.findAll()
-                : produtoRepository.buscarPorDescricao(filtroDescricao);
-        return produtos.stream().filter(ProdutoService::vendavel).map(this::paraDto).toList();
+        return pesquisar(filtroDescricao, LIMITE_PESQUISA).itens();
     }
 
-    private PesquisarProdutoDTO paraDto(Produto produto) {
-        String codigo = produto.getGtin() != null && !produto.getGtin().isBlank()
-                ? produto.getGtin()
-                : (produto.getCodigoBalanca() != null ? String.valueOf(produto.getCodigoBalanca()) : null);
-
-        String descricao = produto.getDescricaoPdv() != null && !produto.getDescricaoPdv().isBlank()
-                ? produto.getDescricaoPdv()
-                : produto.getNome();
-
-        ProdutoUnidade unidade = produto.getProdutoUnidade() != null
-                ? produtoUnidadeRepository.findById(produto.getProdutoUnidade()).orElse(null)
-                : null;
-
-        return new PesquisarProdutoDTO(produto.getId(), codigo, descricao,
-                unidade != null ? unidade.getSigla() : null,
-                produto.getValorVenda(),
-                unidade != null && unidade.ehUnidadeDePeso());
+    /**
+     * Pesquisa limitada (projeção leve, uma query, índices — ver {@link PesquisaProdutoRepository}).
+     * Pede {@code limite + 1} linhas só para saber se há mais ({@code truncado}).
+     */
+    public ResultadoPesquisaProduto pesquisar(String filtroDescricao, int limite) {
+        List<PesquisarProdutoDTO> linhas = pesquisaProdutoRepository.pesquisar(filtroDescricao, limite + 1);
+        boolean truncado = linhas.size() > limite;
+        return new ResultadoPesquisaProduto(truncado ? List.copyOf(linhas.subList(0, limite)) : linhas, truncado);
     }
 }
