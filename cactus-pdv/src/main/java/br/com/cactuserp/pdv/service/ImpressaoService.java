@@ -97,6 +97,26 @@ public class ImpressaoService {
     }
 
     /**
+     * Imprime a 2ª via do cupom (rótulo "2A VIA", sem abrir a gaveta). Diferente de {@link #imprimirCupom}, devolve se
+     * a impressão foi enviada — o chamador só registra a auditoria de 2ª via quando saiu de fato.
+     */
+    public boolean imprimirSegundaVia(PdvCaixa caixa, PdvVendaCabecalho cupom) {
+        if (caixa == null || cupom == null) return false;
+        PdvConfiguracao config = configuracaoRepository.findFirstByCaixaId(caixa.getId()).orElse(null);
+        if (config == null || config.getNomeImpressoraCupom() == null || config.getNomeImpressoraCupom().isBlank()) {
+            return false;
+        }
+        List<PdvVendaDetalhe> itens = detalheRepository
+                .findByPdvVendaCabecalhoAndCanceladoOrderByItemAsc(cupom, SimNao.N);
+        List<PdvTotalTipoPagamento> pagamentos = pagamentoRepository.findByIdPdvVendaCabecalho(cupom.getId());
+        EscPosBuilder builder = new EscPosBuilder().inicializar();
+        builder.alinhamento(1).negrito(true).linha("*** 2A VIA - REIMPRESSAO ***").negrito(false).alinhamento(0);
+        montarCupom(builder, cupom, itens, pagamentos);
+        builder.cortarPapel();
+        return enviarParaImpressora(config.getNomeImpressoraCupom(), builder.build());
+    }
+
+    /**
      * Envia bytes ESC/POS crus para a impressora do caixa (usado pelos comprovantes TEF). Nunca lança.
      */
     public void imprimirBytes(PdvCaixa caixa, byte[] dados) {
@@ -153,11 +173,11 @@ public class ImpressaoService {
         b.alinhamento(1).linha("Obrigado pela preferencia!").alinhamento(0);
     }
 
-    private void enviarParaImpressora(String nomeImpressora, byte[] dados) {
+    private boolean enviarParaImpressora(String nomeImpressora, byte[] dados) {
         PrintService destino = localizarImpressora(nomeImpressora);
         if (destino == null) {
             LOGGER.error("Impressora '{}' não encontrada entre as impressoras do sistema.", nomeImpressora);
-            return;
+            return false;
         }
 
         try {
@@ -166,8 +186,10 @@ public class ImpressaoService {
             DocPrintJob job = destino.createPrintJob();
             job.print(doc, null);
             LOGGER.info("Cupom enviado para a impressora '{}'.", nomeImpressora);
+            return true;
         } catch (Exception ex) {
             LOGGER.error("Falha ao imprimir na impressora '{}': {}", nomeImpressora, ex.getMessage(), ex);
+            return false;
         }
     }
 

@@ -7,6 +7,7 @@ import br.com.cactuserp.pdv.entity.Colaborador;
 import br.com.cactuserp.pdv.entity.NivelAutorizacao;
 import br.com.cactuserp.pdv.entity.PdvCaixa;
 import br.com.cactuserp.pdv.entity.PdvMovimento;
+import br.com.cactuserp.pdv.entity.PdvVendaCabecalho;
 import br.com.cactuserp.pdv.entity.PdvOperador;
 import br.com.cactuserp.pdv.menu.MenuPrincipalItem;
 import br.com.cactuserp.pdv.menu.MenuPrincipalItem.Secao;
@@ -50,6 +51,7 @@ public class MenuPrincipalController {
     @Autowired private SessaoPdv sessaoPdv;
     @Autowired private LoginService loginService;
     @Autowired private StageManager stageManager;
+    @Autowired private br.com.cactuserp.pdv.service.ReimpressaoCupomService reimpressaoCupomService;
     @Autowired private PdvMovimentoService pdvMovimentoService;
 
     @FXML private Label lblBadgeStatus;
@@ -554,33 +556,54 @@ public class MenuPrincipalController {
     }
 
     /**
-     * Reimprimir cupom fiscal.
-     *
-     * <p><b>BLOQUEADO até NFC-e/SAT ficar pronto (fase E do roadmap).</b>
-     * Não é possível "reimprimir" sem ter primeiro a impressão fiscal
-     * original funcionando — o cupom precisa do XML autorizado pela
-     * SEFAZ, QR Code, chave de acesso, etc.
-     *
-     * <p>Quando NFC-e/SAT estiver pronto, esta tela vai:
-     * <ol>
-     *   <li>Carregar XML do cupom já autorizado (banco/disco)</li>
-     *   <li>Renderizar DANFE-NFC-e 80mm</li>
-     *   <li>Enviar à impressora térmica</li>
-     * </ol>
+     * 2ª via do cupom/recibo de venda comum. Campo vazio = última venda do movimento (operador); número = qualquer
+     * venda, com autorização de gerente/supervisor. Auditado em PDV_REIMPRESSAO. Impressão fora da thread de UI.
      */
     private void handleReimprimirCupom() {
-        LOGGER.info("Reimprimir Cupom acionado — recurso bloqueado até NFC-e estar pronto");
+        PdvOperador operador = sessaoPdv.getOperadorAtual();
+        PdvMovimento mov = sessaoPdv.getMovimentoAtivoOuNulo();
+        if (operador == null || mov == null) {
+            new Alert(Alert.AlertType.WARNING, "Abra o movimento para reimprimir cupom.").showAndWait();
+            return;
+        }
+        javafx.scene.control.TextInputDialog dialog = new javafx.scene.control.TextInputDialog();
+        dialog.setTitle("Reimpressão de Cupom (2ª via)");
+        dialog.setHeaderText("Deixe vazio para a última venda, ou informe o número da venda.");
+        dialog.setContentText("Número da venda:");
+        Optional<String> entrada = dialog.showAndWait();
+        if (entrada.isEmpty()) return;
+        String texto = entrada.get().trim();
 
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Reimpressão de Cupom");
-        alert.setHeaderText("Recurso em desenvolvimento");
-        alert.setContentText(
-                "A reimpressão de cupom depende da emissão fiscal "
-                        + "(NFC-e / SAT), que ainda não foi implementada "
-                        + "neste PDV.\n\n"
-                        + "Para consultar dados de um cupom anterior, "
-                        + "use F12 → Consultar Cupom.");
-        alert.showAndWait();
+        Long numero = null;
+        PdvOperador autorizador = null;
+        if (!texto.isEmpty()) {
+            try {
+                numero = Long.parseLong(texto);
+            } catch (NumberFormatException e) {
+                new Alert(Alert.AlertType.WARNING, "Número de venda inválido.").showAndWait();
+                return;
+            }
+            Optional<PdvOperador> aut = pedirAutorizacaoGerencial(
+                    "Reimprimir venda por número exige autorização de Gerente/Supervisor.");
+            if (aut.isEmpty()) return;
+            autorizador = aut.get();
+        }
+        final Long numeroFinal = numero;
+        final PdvOperador autorizadorFinal = autorizador;
+        final PdvCaixa caixa = sessaoPdv.getCaixaAtual();
+        Thread.ofVirtual().start(() -> {
+            try {
+                PdvVendaCabecalho v = numeroFinal == null
+                        ? reimpressaoCupomService.reimprimirUltima(caixa, mov, operador)
+                        : reimpressaoCupomService.reimprimirPorNumero(caixa, numeroFinal, operador, autorizadorFinal);
+                LOGGER.info("2ª via da venda #{} enviada à impressora por {}", v.getId(), operador.getLogin());
+                Platform.runLater(() -> new Alert(Alert.AlertType.INFORMATION,
+                        "2ª via da venda #" + v.getId() + " enviada à impressora.").showAndWait());
+            } catch (RuntimeException ex) {
+                LOGGER.warn("Reimpressão não realizada: {}", ex.getMessage());
+                Platform.runLater(() -> new Alert(Alert.AlertType.WARNING, ex.getMessage()).showAndWait());
+            }
+        });
     }
 
     private void handleConsultarCupom() {

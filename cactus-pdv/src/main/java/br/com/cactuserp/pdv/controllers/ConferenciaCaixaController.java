@@ -13,6 +13,7 @@ import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
@@ -26,7 +27,9 @@ import javafx.scene.layout.VBox;
 import org.kordamp.ikonli.javafx.FontIcon;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import br.com.cactuserp.pdv.service.ConferenciaCega;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -84,14 +87,23 @@ public class ConferenciaCaixaController implements Initializable {
     private final Map<TipoPagamento, BigDecimal> esperadoPorForma = new LinkedHashMap<>();
     private final Map<TipoPagamento, Label> labelsDivergencia = new LinkedHashMap<>();
 
+    @FXML private Label lblModoCego;
+    @FXML private Button btnConfirmar;
+
     private PdvOperador gerenteAutorizador;
+    /** Fechamento cego: esperado/divergência ocultos até pedir a conferência (cactus.pdv.conferencia.cega, padrão ligado). */
+    private final boolean modoCegoConfigurado;
+    private ConferenciaCega cega = new ConferenciaCega(true);
+    private final Map<TipoPagamento, Label> labelsEsperado = new LinkedHashMap<>();
 
     public ConferenciaCaixaController(StageManager stageManager,
                                       SessaoPdv sessaoPdv,
-                                      ConferenciaCaixaService conferenciaCaixaService) {
+                                      ConferenciaCaixaService conferenciaCaixaService,
+                                      @Value("${cactus.pdv.conferencia.cega:true}") boolean modoCego) {
         this.stageManager = stageManager;
         this.sessaoPdv = sessaoPdv;
         this.conferenciaCaixaService = conferenciaCaixaService;
+        this.modoCegoConfigurado = modoCego;
     }
 
     @Override
@@ -127,6 +139,8 @@ public class ConferenciaCaixaController implements Initializable {
         camposContado.clear();
         esperadoPorForma.clear();
         labelsDivergencia.clear();
+        labelsEsperado.clear();
+        cega = new ConferenciaCega(modoCegoConfigurado);
         containerFormas.getChildren().clear();
         if (taObservacao != null) taObservacao.clear();
 
@@ -171,6 +185,7 @@ public class ConferenciaCaixaController implements Initializable {
         }
 
         atualizarTotais();
+        atualizarModoCego();
 
         // Foco no primeiro campo (que é o DINHEIRO se existir, senão o primeiro)
         Platform.runLater(() -> {
@@ -214,7 +229,8 @@ public class ConferenciaCaixaController implements Initializable {
         HBox.setHgrow(col1, Priority.ALWAYS);
 
         // --- Coluna 2: esperado ---
-        Label lblEsperado = new Label(formatarMoeda(esperado));
+        Label lblEsperado = new Label(cega.exibir(formatarMoeda(esperado)));
+        labelsEsperado.put(forma, lblEsperado);
         lblEsperado.getStyleClass().add("cc2-linha-esperado");
         lblEsperado.setPrefWidth(140);
         lblEsperado.setMaxWidth(140);
@@ -230,7 +246,7 @@ public class ConferenciaCaixaController implements Initializable {
         configurarFormatacaoValor(tfContado);
 
         // --- Coluna 4: divergência ---
-        Label lblDiv = new Label("R$ 0,00");
+        Label lblDiv = new Label(cega.exibir("R$ 0,00"));
         lblDiv.getStyleClass().add("cc2-linha-divergencia");
         lblDiv.setPrefWidth(140);
         lblDiv.setMaxWidth(140);
@@ -309,8 +325,11 @@ public class ConferenciaCaixaController implements Initializable {
         BigDecimal con = lerValor(tf);
         BigDecimal div = con.subtract(esp).setScale(2, RoundingMode.HALF_UP);
 
-        lbl.setText(formatarMoeda(div));
+        lbl.setText(cega.exibir(formatarMoeda(div)));
         lbl.getStyleClass().removeAll("cc2-div-ok", "cc2-div-positiva", "cc2-div-negativa");
+        if (!cega.valoresVisiveis()) {
+            return; // sem cor: a cor também revelaria se sobrou ou faltou
+        }
         if (div.compareTo(BigDecimal.ZERO) == 0) {
             lbl.getStyleClass().add("cc2-div-ok");
         } else if (div.compareTo(BigDecimal.ZERO) > 0) {
@@ -331,11 +350,14 @@ public class ConferenciaCaixaController implements Initializable {
         }
 
         BigDecimal div = totalCon.subtract(totalEsp).setScale(2, RoundingMode.HALF_UP);
-        lblTotalEsperado.setText(formatarMoeda(totalEsp));
+        lblTotalEsperado.setText(cega.exibir(formatarMoeda(totalEsp)));
         lblTotalContado.setText(formatarMoeda(totalCon));
-        lblTotalDivergencia.setText(formatarMoeda(div));
+        lblTotalDivergencia.setText(cega.exibir(formatarMoeda(div)));
 
         lblTotalDivergencia.getStyleClass().removeAll("cc2-div-ok", "cc2-div-positiva", "cc2-div-negativa");
+        if (!cega.valoresVisiveis()) {
+            return;
+        }
         if (div.compareTo(BigDecimal.ZERO) == 0) {
             lblTotalDivergencia.getStyleClass().add("cc2-div-ok");
         } else if (div.compareTo(BigDecimal.ZERO) > 0) {
@@ -363,11 +385,12 @@ public class ConferenciaCaixaController implements Initializable {
 
     @FXML
     private void aoClicarRecontar() {
+        cega.reiniciar();
         for (TextField tf : camposContado.values()) {
             tf.clear();
         }
         if (taObservacao != null) taObservacao.clear();
-        atualizarTotais();
+        atualizarModoCego();
 
         if (!camposContado.isEmpty()) {
             TextField primeiro = camposContado.values().iterator().next();
@@ -382,6 +405,15 @@ public class ConferenciaCaixaController implements Initializable {
 
     @FXML
     private void aoClicarConfirmar() {
+        if (cega.ativa() && !cega.podeGravar()) {
+            // 1º passo do fechamento cego: travar a contagem e revelar esperado/divergência para conferência.
+            cega.revelar();
+            LOGGER.info("Conferência cega: valores revelados após a contagem (gerente {}).",
+                    gerenteAutorizador != null && gerenteAutorizador.getColaborador() != null
+                            ? gerenteAutorizador.getColaborador().getNome() : "-");
+            atualizarModoCego();
+            return;
+        }
         PdvMovimento mov = sessaoPdv.getMovimentoAtivoOuNulo();
         PdvOperador operador = sessaoPdv.getOperadorAtual();
 
@@ -433,6 +465,31 @@ public class ConferenciaCaixaController implements Initializable {
             new Alert(Alert.AlertType.ERROR,
                     "Falha ao gravar conferência: " + ex.getMessage())
                     .showAndWait();
+        }
+    }
+
+    /** Reaplica textos/trava/rótulos conforme o estado do fechamento cego. */
+    private void atualizarModoCego() {
+        for (Map.Entry<TipoPagamento, Label> e : labelsEsperado.entrySet()) {
+            e.getValue().setText(cega.exibir(formatarMoeda(esperadoPorForma.getOrDefault(e.getKey(), BigDecimal.ZERO))));
+        }
+        for (TextField tf : camposContado.values()) {
+            tf.setEditable(cega.contagemEditavel());
+        }
+        for (TipoPagamento forma : camposContado.keySet()) {
+            atualizarDivergenciaLinha(forma);
+        }
+        atualizarTotais();
+        if (lblModoCego != null) {
+            boolean mostrar = cega.ativa();
+            lblModoCego.setVisible(mostrar);
+            lblModoCego.setManaged(mostrar);
+            lblModoCego.setText(cega.valoresVisiveis()
+                    ? "Contagem travada. Confira o esperado e a divergência; F2 grava, F3 recomeça a contagem."
+                    : "Conferência cega: conte o que há no caixa e digite. O esperado aparece ao pressionar F2.");
+        }
+        if (btnConfirmar != null) {
+            btnConfirmar.setText(cega.ativa() && !cega.podeGravar() ? "CONFERIR (F2)" : "CONFIRMAR (F2)");
         }
     }
 

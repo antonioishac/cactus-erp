@@ -52,6 +52,8 @@
                     <Label fx:id="lblInfoGerente" text="—" styleClass="cc2-info-sub"/>
                 </VBox>
 
+                <Label fx:id="lblModoCego" styleClass="cc2-info-sub" wrapText="true" text=""/>
+
                 <!-- CARD GRANDE DA CONFERÊNCIA -->
                 <VBox styleClass="cc2-card-conferencia" spacing="0">
 
