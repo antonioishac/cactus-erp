@@ -33,3 +33,16 @@ npm install && npm run typecheck && npm run dev   # http://localhost:3000
 2. Domínio próprio de cada lojista (hoje só subdomínio de `LOJA_DOMINIO_BASE`).
    Já feito: multi-loja por host (`src/lib/loja-do-host.ts`), metadados por produto, `sitemap.xml`, `robots.txt`.
 3. Para vender de verdade: gateway (Mercado Pago, adaptador pronto e desligado), frete (Melhor Envio, idem) e SMTP.
+
+## White label (2026-12-20)
+- Tema por loja: `src/lib/tema-loja.ts` (`temaLoja()`, `normalizarTema`) consome `GET /vitrine/{sub}/tema`; sem o endpoint cai em
+  `/personalizacao` (+ `LOJA_TEMA_DEMO=1` usa `tema-demo.ts`, TEMPORÁRIO: remover quando o backend publicar o `/tema`).
+  O normalizador já entende os enums do backend (`EstiloBotao`, `EstiloCard`, `ModoTema`, `Densidade`, `homeSecoes` CSV, `menus` por posição);
+  ao sair o contrato real, ajustar só `normalizarTema`.
+- CSS: `cssDoTema` (`src/lib/tema.ts`) injeta variáveis no `<head>` (contraste AA em marca/secundária/destaque; fundo/texto próprios só com AA).
+  Fontes: conjunto fechado em `src/lib/fontes.ts` (next/font exige família conhecida no build).
+- Home por seções na ordem do tema (`banners, beneficios, categorias, destaques, promocoes, marcas`); `/p/[slug]` (texto puro) e menus no cabeçalho/rodapé;
+  logo claro/escuro (`/logo?m=escuro`), `/favicon-loja`, GA/GTM/Pixel em `components/Rastreio.tsx` (ids validados por formato, respeita DNT).
+- Loja por host: domínio próprio (`LOJA_DOMINIOS="host=sub"` ou `GET /vitrine/dominio/{host}` → `{subdominio}`), subdomínio de `LOJA_DOMINIO_BASE`, senão `LOJA_SUBDOMINIO`.
+  Teste local: `LOJA_DOMINIO_BASE=localhost` e abrir `boutique-maria.localhost:3000`.
+- `CartaoProduto` (async, busca parcelas) agora está em `CartaoProdutoLoja.tsx`; `CartaoProdutoVista` é pura (usada no client `ProdutosSalvos`).

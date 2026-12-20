@@ -2,16 +2,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { adicionar } from "@/lib/acoes";
 import type { Produto } from "@/lib/api";
-import { vitrine } from "@/lib/api";
 import { moeda, precoDe, textoParcelas, variantesDisponiveis } from "@/lib/produto-util";
 import { Estrelas } from "@/components/Estrelas";
 import { FavoritoBotao } from "@/components/FavoritoBotao";
 import { IcCarrinho, IcImagem } from "@/components/Icones";
 
-export async function CartaoProduto({ p, prioridade = false }: { p: Produto; prioridade?: boolean }) {
+/** Vista pura (sem busca de dados): serve a Server e a Client Components. Quem tem a loja passa `parcelasSemJuros`. */
+export function CartaoProdutoVista({ p, prioridade = false, parcelasSemJuros = 0 }: { p: Produto; prioridade?: boolean; parcelasSemJuros?: number }) {
   const { atual, de, desconto } = precoDe(p);
-  const loja = await vitrine.loja().catch(() => null);
-  const parcelado = atual !== null && loja ? textoParcelas(atual, loja.parcelasSemJuros) : null;
+  const parcelado = atual !== null && parcelasSemJuros > 0 ? textoParcelas(atual, parcelasSemJuros) : null;
   const disp = variantesDisponiveis(p);
   const unica = disp.length === 1 ? disp[0] : null;
   return (

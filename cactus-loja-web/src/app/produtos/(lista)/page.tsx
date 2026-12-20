@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumb } from "@/components/Breadcrumb";
-import { CartaoProduto } from "@/components/CartaoProduto";
+import { CartaoProduto } from "@/components/CartaoProdutoLoja";
 import { IcLupa } from "@/components/Icones";
 import { OrdenaSelect } from "@/components/OrdenaSelect";
 import { PainelFiltros } from "@/components/PainelFiltros";
@@ -34,7 +34,15 @@ function href(params: Q) {
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const busca = um((await searchParams).busca);
-  return { title: busca ? `Resultados para “${busca}”` : "Produtos" };
+  const q = await searchParams;
+  // Busca e páginas além da primeira não entram no índice (conteúdo duplicado); a categoria sim.
+  const categoria = um(q.categoria);
+  const filtrada = Boolean(busca) || Object.keys(q).some((k) => !["categoria"].includes(k));
+  return {
+    title: busca ? `Resultados para “${busca}”` : "Produtos",
+    alternates: { canonical: categoria && /^\d+$/.test(categoria) ? `/produtos?categoria=${categoria}` : "/produtos" },
+    robots: filtrada ? { index: false, follow: true } : undefined,
+  };
 }
 
 const FAIXAS = [

@@ -1,9 +1,11 @@
 import Link from "next/link";
 import type { Categoria, Loja, Personalizacao } from "@/lib/api";
+import type { TemaLoja } from "@/lib/tema-loja";
+import { LinkMenu } from "@/components/Cabecalho";
 
 const url = (v: string, base: string) => (/^https?:\/\//i.test(v) ? v : `${base}${v.replace(/^@/, "")}`);
 
-export function Rodape({ loja, categorias, pers }: { loja: Loja; categorias: Categoria[]; pers: Personalizacao | null }) {
+export function Rodape({ loja, categorias, pers, tema }: { loja: Loja; categorias: Categoria[]; pers: Personalizacao | null; tema: TemaLoja }) {
   const raiz = categorias.filter((c) => c.categoriaPaiId === null).slice(0, 6);
   return (
     <footer className="rodape">
@@ -32,6 +34,15 @@ export function Rodape({ loja, categorias, pers }: { loja: Loja; categorias: Cat
             ))}
             <li><Link href="/produtos?promocao=1">Ofertas</Link></li>
           </ul>
+          {(tema.paginas.length > 0 || tema.menuRodape.length > 0) && (
+            <>
+              <h4 style={{ marginTop: 20 }}>Institucional</h4>
+              <ul>
+                {tema.paginas.map((p) => <li key={p.slug}><Link href={`/p/${p.slug}`}>{p.titulo}</Link></li>)}
+                {tema.menuRodape.filter((m) => !tema.paginas.some((p) => m.url === `/p/${p.slug}`)).map((m) => <li key={m.rotulo + m.url}><LinkMenu item={m} /></li>)}
+              </ul>
+            </>
+          )}
         </div>
         <div>
           <h4>Minha conta</h4>

@@ -1,11 +1,13 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { redirect } from "next/navigation";
 import { BannerHero } from "@/components/BannerHero";
-import { CartaoProduto } from "@/components/CartaoProduto";
+import { CartaoProduto } from "@/components/CartaoProdutoLoja";
 import { IcCaminhao, IcCartao, IcEscudo, IcEtiqueta, IcPacote, IcTroca } from "@/components/Icones";
 import { VistosRecentemente } from "@/components/ProdutosSalvos";
 import { ApiError, OpcoesProdutos, Produto, Promocao, vitrine } from "@/lib/api";
 import { moeda } from "@/lib/produto-util";
+import { SecaoId, temaLoja } from "@/lib/tema-loja";
 
 interface Props {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -44,15 +46,20 @@ export default async function Home({ searchParams }: Props) {
     }
     throw e;
   }
-  const [banners, pers, promocoes, destaque, vendidos, ofertas, novidades, avaliados] = await Promise.all([
-    vitrine.banners().catch(() => []),
+  const tema = await temaLoja();
+  const ativas = tema.secoes.filter((x) => x.ativa).map((x) => x.id);
+  const usa = (...ids: SecaoId[]) => ids.some((i) => ativas.includes(i));
+  const nada = <T,>(v: T) => Promise.resolve(v);
+  const [banners, pers, promocoes, destaque, vendidos, ofertas, novidades, avaliados, facetas] = await Promise.all([
+    usa("banners") ? vitrine.banners().catch(() => []) : nada([]),
     vitrine.personalizacao().catch(() => null),
-    vitrine.promocoes().catch(() => []),
-    faixa({}),
-    faixa({ ordem: "MAIS_VENDIDOS" }),
-    faixa({ ordem: "MAIOR_DESCONTO", emPromocao: true }),
-    faixa({ ordem: "LANCAMENTOS" }),
-    faixa({ ordem: "MELHOR_AVALIADOS" }),
+    usa("banners", "promocoes") ? vitrine.promocoes().catch(() => []) : nada([]),
+    usa("destaques") ? faixa({}) : nada([]),
+    usa("destaques") ? faixa({ ordem: "MAIS_VENDIDOS" }) : nada([]),
+    usa("promocoes") ? faixa({ ordem: "MAIOR_DESCONTO", emPromocao: true }) : nada([]),
+    usa("destaques") ? faixa({ ordem: "LANCAMENTOS" }) : nada([]),
+    usa("destaques") ? faixa({ ordem: "MELHOR_AVALIADOS" }) : nada([]),
+    usa("marcas") ? vitrine.facetas().catch(() => null) : nada(null),
   ]);
 
   const herois = banners.filter((b) => b.posicao === "HERO");
@@ -69,8 +76,14 @@ export default async function Home({ searchParams }: Props) {
     { id: "avaliados", titulo: "Mais bem avaliados", itens: avaliados.filter((p) => (p.notaMedia ?? 0) >= 4), ver: "/produtos?ordem=MELHOR_AVALIADOS&nota=4" },
   ].filter((f) => f.itens.length > 0);
 
-  return (
-    <>
+  const trilho = (ids: string[]) => faixas.filter((f) => ids.includes(f.id)).map((f) => (
+    <section key={f.id} className="secao" aria-labelledby={`${f.id}-t`}>
+      <div className="secao-cab"><h2 id={`${f.id}-t`}>{f.titulo}</h2><Link href={f.ver}>Ver todos →</Link></div>
+      <div className="trilho">{f.itens.map((p) => <CartaoProduto key={p.id} p={p} />)}</div>
+    </section>
+  ));
+  const secoes: Record<SecaoId, React.ReactNode> = {
+    banners: (<>
       <section className="hero" aria-label="Destaques">
         {herois.length > 0 ? (
           <><h1 className="so-leitor">{loja.nome}</h1><BannerHero banners={herois} /></>
@@ -132,13 +145,22 @@ export default async function Home({ searchParams }: Props) {
         </section>
       )}
 
+    </>),
+    beneficios: tema.blocosConfianca.length > 0 ? (
+      <section className="confianca" aria-label="Vantagens">
+        {tema.blocosConfianca.map((b) => (
+          <div key={b.titulo}><IcEscudo /><p><strong>{b.titulo}</strong>{b.descricao && <span>{b.descricao}</span>}</p></div>
+        ))}
+      </section>
+    ) : (
       <section className="confianca" aria-label="Vantagens">
         <div><IcCaminhao /><p><strong>Entrega para todo o Brasil</strong><span>Rastreio do pedido até a porta</span></p></div>
         <div><IcCartao /><p><strong>PIX, cartão ou boleto</strong><span>Parcele no cartão</span></p></div>
         <div><IcEscudo /><p><strong>Compra segura</strong><span>Dados protegidos e criptografados</span></p></div>
         <div><IcTroca /><p><strong>Troca facilitada</strong><span>7 dias após o recebimento</span></p></div>
       </section>
-
+    ),
+    categorias: (<>
       {raiz.length > 0 && (
         <section className="secao" aria-labelledby="cats-t">
           <div className="secao-cab"><h2 id="cats-t">Compre por categoria</h2><Link href="/produtos">Ver tudo →</Link></div>
@@ -153,23 +175,31 @@ export default async function Home({ searchParams }: Props) {
         </section>
       )}
 
-      {faixas.map((f) => (
-        <section key={f.id} className="secao" aria-labelledby={`${f.id}-t`}>
-          <div className="secao-cab"><h2 id={`${f.id}-t`}>{f.titulo}</h2><Link href={f.ver}>Ver todos →</Link></div>
-          <div className="trilho">
-            {f.itens.map((p) => <CartaoProduto key={p.id} p={p} />)}
-          </div>
-        </section>
-      ))}
-
+    </>),
+    promocoes: <>{trilho(["ofertas"])}</>,
+    destaques: <>{trilho(["vendidos", "novidades", "avaliados"])}
       {faixas.length === 0 && destaque.length > 0 && (
         <section className="secao" aria-labelledby="dest-t">
           <div className="secao-cab"><h2 id="dest-t">Destaques</h2><Link href="/produtos">Ver todos →</Link></div>
           <div className="grade">{destaque.map((p) => <CartaoProduto key={p.id} p={p} />)}</div>
         </section>
       )}
+    </>,
+    marcas: facetas?.marcas && facetas.marcas.length > 0 ? (
+      <section className="secao" aria-labelledby="marcas-t">
+        <div className="secao-cab"><h2 id="marcas-t">Marcas</h2></div>
+        <div className="cats-destaque">
+          {facetas.marcas.slice(0, 12).map((m) => <Link key={m.valor} href={`/produtos?marca=${encodeURIComponent(m.valor)}`} className="cat-card">{m.valor}</Link>)}
+        </div>
+      </section>
+    ) : null,
+  };
+  const semProdutos = faixas.length === 0 && destaque.length === 0 && ofertas.length === 0;
 
-      {faixas.length === 0 && destaque.length === 0 && (
+  return (
+    <>
+      {tema.secoes.filter((x) => x.ativa).map((x) => <Fragment key={x.id}>{secoes[x.id]}</Fragment>)}
+      {semProdutos && (
         <div className="vazio">
           <h2>Estamos preparando a vitrine</h2>
           <p>Em breve, novos produtos por aqui.</p>

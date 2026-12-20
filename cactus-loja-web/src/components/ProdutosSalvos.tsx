@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CartaoProduto, EsqueletoCartoes } from "@/components/CartaoProduto";
+import { CartaoProdutoVista, EsqueletoCartoes } from "@/components/CartaoProduto";
 import { IcCoracao } from "@/components/Icones";
 import type { Produto } from "@/lib/api";
 import { useLista } from "@/lib/favoritos";
@@ -45,7 +45,7 @@ export function ProdutosSalvos({ chave, vazio, excluir, limite = 8, trilho = fal
   }
   return (
     <div className={trilho ? "trilho" : "grade"}>
-      {produtos.map((p) => <CartaoProduto key={p.id} p={p} />)}
+      {produtos.map((p) => <CartaoProdutoVista key={p.id} p={p} />)}
     </div>
   );
 }

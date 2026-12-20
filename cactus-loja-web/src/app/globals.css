@@ -586,3 +586,30 @@ a.barra-nota:hover, a.barra-nota[aria-current] { background: var(--marca-suave);
 .duas-col > * { min-width: 0; }
 .campo > input, .campo > select { width: 100%; min-width: 0; }
 .cartao-opcao .corpo { min-width: 0; }
+
+/* ---------- white label: variáveis geradas do tema da loja (src/lib/tema.ts → cssDoTema) ---------- */
+.faixa-topo { background: var(--secundaria, var(--marca-escura)); color: var(--texto-secundaria, #fff); }
+.hero-principal .botao, .hero-principal .botao:hover { border-radius: var(--raio-botao, var(--raio-p)); }
+.botao, button[type="submit"]:not(.nu) { border-radius: var(--raio-botao, var(--raio-p)); }
+.grade { grid-template-columns: repeat(var(--colunas, 4), minmax(0, 1fr)); }
+.trilho { grid-auto-columns: calc((100% - (var(--colunas, 4) - 1) * 20px) / var(--colunas, 4)); }
+@media (max-width: 1100px) { .grade { grid-template-columns: repeat(3, minmax(0, 1fr)); } .trilho { grid-auto-columns: calc((100% - 40px) / 3); } }
+@media (max-width: 720px) { .grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } .trilho { grid-auto-columns: calc((100% - 14px) / 2); } }
+html[data-botao="contorno"] .botao:not(.contorno):not(.sec):not(.nu), html[data-botao="contorno"] button[type="submit"]:not(.nu):not(.sec) {
+  background: transparent; color: var(--marca-texto); border-color: var(--marca);
+}
+html[data-botao="contorno"] .botao:not(.contorno):not(.sec):hover, html[data-botao="contorno"] button[type="submit"]:not(.nu):not(.sec):hover {
+  background: var(--marca); color: var(--texto-marca);
+}
+html[data-card="borda"] .cartao { box-shadow: none; border-color: var(--marca-borda); }
+html[data-card="plano"] .cartao { box-shadow: none; border-color: transparent; background: transparent; }
+.tag-destaque { background: var(--destaque, var(--marca)); color: var(--texto-destaque, var(--texto-marca)); }
+.logo-escuro { display: none; }
+html[data-tema="escuro"] .marca .logo-claro.tem-escuro { display: none; }
+html[data-tema="escuro"] .marca .logo-escuro { display: block; }
+.pagina-inst { max-width: 820px; margin: 0 auto; padding: 8px 0 32px; }
+.pagina-inst h1 { margin-bottom: 16px; }
+.pagina-inst .texto { display: grid; gap: 12px; }
+.rodape .paginas-inst { grid-column: auto; }
+.selo.promo { background: var(--destaque, #c2410c); color: var(--texto-destaque, #fff); }
+.secao { margin-bottom: calc(44px * var(--espaco, 1)); }

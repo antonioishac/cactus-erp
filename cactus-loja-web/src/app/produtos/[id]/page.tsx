@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumb } from "@/components/Breadcrumb";
-import { CartaoProduto } from "@/components/CartaoProduto";
+import { CartaoProduto } from "@/components/CartaoProdutoLoja";
 import { CompraProduto } from "@/components/CompraProduto";
 import { Estrelas } from "@/components/Estrelas";
 import { Galeria } from "@/components/Galeria";

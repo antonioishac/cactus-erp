@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Cabecalho } from "@/components/Cabecalho";
 import { Rodape } from "@/components/Rodape";
 import { Rastreio } from "@/components/Rastreio";
-import { scriptTema } from "@/components/TemaBotao";
+import { scriptTema } from "@/lib/script-tema";
 import { fonteDaLoja } from "@/lib/fontes";
 import { temaLoja } from "@/lib/tema-loja";
 import { COOKIE_AVISO, carrinhoAtual, lerCookie } from "@/lib/carrinho";

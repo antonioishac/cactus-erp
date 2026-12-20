@@ -44,3 +44,32 @@ export function tema(cor: string | null): CSSProperties | undefined {
     "--marca-escura": paraHex(ateContraste(rgb, 7)),
   } as CSSProperties;
 }
+
+const hexValido = (c: string | null): c is string => !!c && /^#[0-9a-f]{6}$/i.test(c);
+
+/** Texto legível (branco ou quase preto) sobre o fundo dado, o de maior contraste. */
+export function textoSobre(fundo: string): string {
+  const l = luminancia(paraRgb(fundo));
+  return contraste(1, l) >= contraste(l, 0) ? "#ffffff" : "#0b1514";
+}
+
+const AA = (a: string, b: string) => contraste(luminancia(paraRgb(a)), luminancia(paraRgb(b))) >= 4.5;
+const ESPACO = { compacta: ".8", confortavel: "1", espacosa: "1.25" } as const;
+
+/** CSS do tema da loja (cores com contraste AA, raio, estilo de botão/card, densidade e colunas), para um <style> no <head>. */
+export function cssDoTema(t: import("@/lib/tema-loja").TemaLoja): string {
+  const v: string[] = [];
+  const base = tema(t.cores.primaria) as Record<string, string> | undefined;
+  for (const [k, val] of Object.entries(base ?? {})) v.push(`${k}:${val}`);
+  const raioP = Math.round(t.raio * 0.7);
+  v.push(`--raio:${t.raio}px`, `--raio-p:${raioP}px`, `--colunas:${t.colunas}`, `--espaco:${ESPACO[t.densidade]}`);
+  v.push(`--raio-botao:${t.estiloBotao === "pilula" ? "999px" : t.estiloBotao === "quadrado" ? "0px" : raioP + "px"}`);
+  if (hexValido(t.cores.secundaria)) v.push(`--secundaria:${t.cores.secundaria}`, `--texto-secundaria:${textoSobre(t.cores.secundaria)}`);
+  if (hexValido(t.cores.destaque)) v.push(`--destaque:${t.cores.destaque}`, `--texto-destaque:${textoSobre(t.cores.destaque)}`);
+  let css = `:root{${v.join(";")}}`;
+  // fundo/texto próprios só valem com contraste AA entre si; senão fica o padrão do design system
+  const { fundo, texto, fundoEscuro, textoEscuro } = t.cores;
+  if (hexValido(fundo) && hexValido(texto) && AA(fundo, texto)) css += `html:not([data-tema="escuro"]){--fundo:${fundo};--texto:${texto}}`;
+  if (hexValido(fundoEscuro) && hexValido(textoEscuro) && AA(fundoEscuro, textoEscuro)) css += `html[data-tema="escuro"]{--fundo:${fundoEscuro};--texto:${textoEscuro}}`;
+  return css;
+}
