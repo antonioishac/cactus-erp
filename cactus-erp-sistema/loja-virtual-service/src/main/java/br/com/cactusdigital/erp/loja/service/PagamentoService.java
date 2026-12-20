@@ -93,6 +93,17 @@ public class PagamentoService {
         }
         FormaPagamentoLoja forma = request != null && request.formaPagamento() != null
                 ? request.formaPagamento() : pedido.getFormaPagamento();
+        if (forma != null) {
+            var ligadas = configService.da(pedido.getLojaId());
+            boolean permitida = switch (forma) {
+                case PIX -> ligadas.isPixAtivo();
+                case CARTAO_CREDITO -> ligadas.isCartaoAtivo();
+                case BOLETO -> ligadas.isBoletoAtivo();
+            };
+            if (!permitida) {
+                throw new BusinessException(LojaVirtualErrorCode.FORMA_PAGAMENTO_DESATIVADA);
+            }
+        }
         PagamentoPedido aberto = pagamentoRepository
                 .findFirstByPedidoIdAndSituacaoInOrderByIdDesc(pedido.getId(), List.of(SituacaoPagamento.PENDENTE, SituacaoPagamento.EM_ANALISE))
                 .orElse(null);

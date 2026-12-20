@@ -11,5 +11,6 @@ public record ConfigPagamentoResponse(
         int pixExpiracaoMinutos,
         int boletoVencimentoDias,
         BigDecimal antifraudeValorAnalise,
-        BigDecimal antifraudeValorRecusa) {
+        BigDecimal antifraudeValorRecusa,
+        boolean pixAtivo, boolean cartaoAtivo, boolean boletoAtivo) {
 }

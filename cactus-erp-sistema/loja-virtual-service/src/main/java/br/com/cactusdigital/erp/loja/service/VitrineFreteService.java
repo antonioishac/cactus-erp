@@ -56,7 +56,9 @@ public class VitrineFreteService {
         var cotacao = freteService.consultar(loja.getId(), request.cep(), peso, subtotal);
         List<CotacaoFreteVitrineResponse.Opcao> opcoes = new ArrayList<>();
         var retirada = FreteService.retirada();
-        opcoes.add(new CotacaoFreteVitrineResponse.Opcao(retirada.servico(), retirada.nome(), retirada.valor(), retirada.valor(), 0, true));
+        if (cotacao.retiradaAtiva()) {
+            opcoes.add(new CotacaoFreteVitrineResponse.Opcao(retirada.servico(), retirada.nome(), retirada.valor(), retirada.valor(), 0, true));
+        }
         for (var o : cotacao.doProvedor()) {
             BigDecimal valor = cotacao.gratis() ? BigDecimal.ZERO.setScale(2) : o.valor();
             opcoes.add(new CotacaoFreteVitrineResponse.Opcao(o.servico(), o.nome(), valor, o.valor(), o.prazoDias(), cotacao.gratis()));

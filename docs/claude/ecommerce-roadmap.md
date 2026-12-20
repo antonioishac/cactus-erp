@@ -407,3 +407,10 @@ Loja adaptável ao perfil de cada cliente. Migration `V34__white_label_tema_cms.
 - Achados corrigidos no front: busca do cabeçalho estourava 6 px na horizontal em 390 px; tema escuro não existia no menu mobile.
 - Pendente (white label): logo sem variante escura fica ilegível no tema escuro.
 - QA local com MySQL descartável em Docker (porta 3307) porque o MySQL local estava no limite de 151 conexões (14 serviços × 10 conexões ociosas do pool).
+
+## Admin completo do lojista (2026-12-20)
+Levantamento x Shopify/Nuvemshop/Tray: já havia pedidos (kanban), produtos/variantes/fotos, categorias/atributos, cupons (incl. automáticos por categoria/produto), devoluções, avaliações, banners, marca, desempenho. Entregue agora (backend V40 + `features/loja-virtual/admin`):
+- **Aparência** (`TemaEditorPage`): consome `GET/PUT /lojas/{id}/tema` e `PUT /lojas/{id}/marca/{tipo}` (agente white label), com prévia ao vivo claro/escuro.
+- **Páginas e menus** (`/paginas-loja`, `/menus-loja`, públicos em `/vitrine/{sub}/institucional` e `/paginas/{slug}`; texto puro, sem HTML).
+- **Promoções** (faixas progressivas = cupons automáticos), **Frete** (grátis acima de X, retirada configurável, tabela por faixa de CEP em `/fretes-loja`, integrada à cotação e ao checkout), **Pagamentos** (liga/desliga PIX/cartão/boleto em `config-pagamento`; checkout recusa forma desligada), **Clientes**, **Carrinhos abandonados**, **Estoque** (ajuste rápido), **SEO/domínio/e-mails** (`/lojas/{id}/configuracao`), **Equipe e papéis** (`/usuarios-loja`: cadastro e papel; login/convite ainda no seguranca-service).
+- Testes: `AdminLojaIntegrationTest` (5, MySQL real). Pendências: cupom de frete grátis por código, aplicar o papel da equipe no JWT, exportar relatório de vendas na tela (endpoint `/relatorios/pedidos-loja-periodo` já existe), uso do domínio próprio no roteamento do storefront.

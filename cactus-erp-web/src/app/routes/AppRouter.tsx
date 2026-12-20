@@ -154,6 +154,16 @@ const PedidosQuadroPage = lazy(() => import('@features/loja-virtual/painel/Pedid
 const BannersPage = lazy(() => import('@features/loja-virtual/painel/BannersPage'))
 const MarcaLojaPage = lazy(() => import('@features/loja-virtual/painel/MarcaLojaPage'))
 const AnalyticsLojaPage = lazy(() => import('@features/loja-virtual/AnalyticsLojaPage'))
+const TemaEditorPage = lazy(() => import('@features/loja-virtual/admin/TemaEditorPage'))
+const ConteudoLojaPage = lazy(() => import('@features/loja-virtual/admin/ConteudoLojaPage'))
+const PromocoesLojaPage = lazy(() => import('@features/loja-virtual/admin/PromocoesLojaPage'))
+const FreteLojaPage = lazy(() => import('@features/loja-virtual/admin/FreteLojaPage'))
+const PagamentosLojaPage = lazy(() => import('@features/loja-virtual/admin/PagamentosLojaPage'))
+const ClientesLojaAdminPage = lazy(() => import('@features/loja-virtual/admin/ListasOperacionaisPages').then((m) => ({ default: m.ClientesLojaAdminPage })))
+const CarrinhosAbandonadosPage = lazy(() => import('@features/loja-virtual/admin/ListasOperacionaisPages').then((m) => ({ default: m.CarrinhosAbandonadosPage })))
+const EstoqueLojaPage = lazy(() => import('@features/loja-virtual/admin/ListasOperacionaisPages').then((m) => ({ default: m.EstoqueLojaPage })))
+const ConfiguracoesLojaPage = lazy(() => import('@features/loja-virtual/admin/ConfiguracoesLojaPage'))
+const EquipeLojaPage = lazy(() => import('@features/loja-virtual/admin/EquipeLojaPage'))
 const AvaliacoesListPage = lazy(() => import('@features/loja-virtual/AvaliacoesListPage'))
 const PedidosListPage2 = lazy(() => import('@features/loja-virtual/PedidosListPage'))
 const PedidoLojaDetailPage = lazy(() => import('@features/loja-virtual/PedidoDetailPage'))
@@ -586,6 +596,16 @@ const router = createBrowserRouter([
           { path: 'devolucoes', element: <DevolucoesListPage /> },
           { path: 'avaliacoes', element: <AvaliacoesListPage /> },
           { path: 'desempenho', element: <AnalyticsLojaPage /> },
+          { path: 'tema', element: <TemaEditorPage /> },
+          { path: 'conteudo', element: <ConteudoLojaPage /> },
+          { path: 'promocoes', element: <PromocoesLojaPage /> },
+          { path: 'frete', element: <FreteLojaPage /> },
+          { path: 'pagamentos', element: <PagamentosLojaPage /> },
+          { path: 'clientes', element: <ClientesLojaAdminPage /> },
+          { path: 'carrinhos-abandonados', element: <CarrinhosAbandonadosPage /> },
+          { path: 'estoque', element: <EstoqueLojaPage /> },
+          { path: 'configuracoes', element: <ConfiguracoesLojaPage /> },
+          { path: 'equipe', element: <EquipeLojaPage /> },
           { path: 'pedidos', element: <PedidosListPage2 /> },
           { path: 'pedidos/:id', element: <PedidoLojaDetailPage /> },
         ],

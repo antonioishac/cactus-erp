@@ -15,5 +15,6 @@ public record ConfigPagamentoRequest(
         @NotNull @Min(5) @Max(1440) Integer pixExpiracaoMinutos,
         @NotNull @Min(1) @Max(30) Integer boletoVencimentoDias,
         @NotNull @DecimalMin("0.01") BigDecimal antifraudeValorAnalise,
-        @NotNull @DecimalMin("0.01") BigDecimal antifraudeValorRecusa) {
+        @NotNull @DecimalMin("0.01") BigDecimal antifraudeValorRecusa,
+        Boolean pixAtivo, Boolean cartaoAtivo, Boolean boletoAtivo) {
 }

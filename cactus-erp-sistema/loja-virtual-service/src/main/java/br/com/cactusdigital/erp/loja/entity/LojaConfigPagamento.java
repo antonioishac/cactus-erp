@@ -44,6 +44,18 @@ public class LojaConfigPagamento extends BaseEntity {
     @lombok.Builder.Default
     private int pixExpiracaoMinutos = 30;
 
+    @lombok.Builder.Default
+    @Column(name = "pix_ativo", nullable = false)
+    private boolean pixAtivo = true;
+
+    @lombok.Builder.Default
+    @Column(name = "cartao_ativo", nullable = false)
+    private boolean cartaoAtivo = true;
+
+    @lombok.Builder.Default
+    @Column(name = "boleto_ativo", nullable = false)
+    private boolean boletoAtivo = true;
+
     @Column(name = "boleto_vencimento_dias", nullable = false)
     @lombok.Builder.Default
     private int boletoVencimentoDias = 3;
