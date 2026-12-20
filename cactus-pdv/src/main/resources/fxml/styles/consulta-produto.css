@@ -583,3 +583,9 @@
 .cp-root .cp-rodape { -fx-background-color: white; -fx-background-radius: 10; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 8, 0, 0, 2); }
 .cp-root .cp-rodape-texto { -fx-text-fill: #555555; }
 .cp-root > VBox > GridPane { -fx-padding: 0; }
+
+/* Consulta de cupom: total final (antes sem estilo, saia branco sobre branco) e botao de busca */
+.cc-total-label { -fx-text-fill: #1f3d2b; -fx-font-size: 14px; -fx-font-weight: bold; }
+.cc-total-valor { -fx-text-fill: #1f3d2b; -fx-font-size: 16px; -fx-font-weight: bold; }
+.cc-btn-buscar { -fx-background-color: #538649; -fx-border-color: #538649; -fx-text-fill: white; }
+.cc-btn-buscar:hover { -fx-background-color: #467138; }

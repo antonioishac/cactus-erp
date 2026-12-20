@@ -69,6 +69,7 @@ public final class PopupPadrao {
                 if (mudanca.wasAdded()) {
                     for (Window janela : mudanca.getAddedSubList()) {
                         try {
+                            aplicarControles(janela);
                             padronizar(janela);
                         } catch (RuntimeException e) {
                             LOGGER.warn("Não foi possível padronizar a janela '{}': {}", janela, e.toString());
@@ -77,6 +78,25 @@ public final class PopupPadrao {
                 }
             }
         });
+    }
+
+    /** Tema base dos controles em toda janela (inclusive a principal), mesmo quando a Scene for trocada depois. */
+    private static void aplicarControles(Window janela) {
+        if (!(janela instanceof Stage stage)) {
+            return;
+        }
+        var url = PopupPadrao.class.getResource("/fxml/styles/pdv-controles.css");
+        if (url == null) {
+            return;
+        }
+        String css = url.toExternalForm();
+        java.util.function.Consumer<Scene> aplicar = sc -> {
+            if (sc != null && !sc.getStylesheets().contains(css)) {
+                sc.getStylesheets().add(0, css);
+            }
+        };
+        aplicar.accept(stage.getScene());
+        stage.sceneProperty().addListener((obs, antiga, nova) -> aplicar.accept(nova));
     }
 
     private static void padronizar(Window janela) {

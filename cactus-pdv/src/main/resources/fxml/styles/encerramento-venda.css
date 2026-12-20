@@ -306,3 +306,5 @@
     -fx-text-fill: #888888;
     -fx-effect: none;
 }
+/* sem a moldura em camadas do botao padrao (efeito 3D) */
+.encv-btn-pagamento, .encv-btn-pagamento-selecionado { -fx-background-insets: 0; }

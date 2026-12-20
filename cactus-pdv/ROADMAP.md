@@ -691,3 +691,24 @@ não testada em cenário de queda), contingência offline com fila de NFC-e test
 Nenhum desses itens novos foi implementado nesta rodada.
 Sincronização ERP→PDV: `SincronizacaoPullCursorIT` (schema `cactus_pdv_e2e`, ERP simulado) prova cursor só avança após a
 última página, falha de página/registro mantém o cursor e grava o erro, retentativa converge sem duplicar, `desde` é enviado.
+
+## Verificação em janela real do Windows, 2026-12-20
+O usuário não via as mudanças de design. Rodado o PDV de verdade (JavaFX, janela real, schema `cactus_pdv_e2e`) e
+capturada a tela (Robot/CopyFromScreen DPI-aware) em cada etapa do fluxo: login, recuperação de cupom, venda, F11,
+F5, F6, F8, F9, F1, F7 (pagamento), menu F12, abrir movimento, consulta de cupom/produto, sincronização, periféricos.
+- **Achado 1 (causa provável do "não vi nada")**: `target/cactus-pdv-1.0-SNAPSHOT.jar` era de 18/12 (anterior às passadas); e
+  `mvnw -o package` **falha no repackage** (plugin Spring Boot fora do cache offline) deixando um jar *fino* de 2,5 MB que
+  não executa com `java -jar`. O jar executável (73 MB) só sai com `mvnw package` online. A tela de venda atual JÁ tinha o
+  visual novo (cabeçalho azul, grid clara, FINALIZAR verde) quando executada do código atual.
+- **Achado 2 (design)**: as demais telas ainda usavam o Modena cinza (tabelas com degradê, botões 3D, combos), cabeçalho de
+  tabela branco sobre cinza em "Itens" da consulta de cupom, "TOTAL FINAL" branco sobre branco, mesmo ícone em todas as
+  formas de pagamento, alertas cortando o texto ("abert...").
+- **Correções**: `pdv-controles.css` (tema base de tabela/botão/combo/campo, aplicado a toda janela por `PopupPadrao`,
+  inclusive a principal); ícone padrão por forma de pagamento (PIX/cartão/boleto/vale/dinheiro); `.cc-total-*`, `.cc-btn-buscar`;
+  alerta com quebra de linha; botões de pagamento sem moldura 3D.
+- **Bug real achado rodando**: `CancelamentoVendaService.motivoBloqueio` lançava LazyInitializationException ao selecionar
+  um cupom na Consulta de Cupom (turno lazy fora da sessão) → "Erro inesperado". Corrigido recarregando o cupom na transação.
+- **Pendente/não corrigido (lógica, fora do escopo de design)**: após logoff e novo login SEM movimento, a tela de venda
+  em cache mostra os itens do cupom do operador anterior (grid com itens, contadores 0). Candidato a limpar `telaPdvCache` no logout.
+- **Não validado em janela real**: fechamento de caixa, conferência, sangria/suprimento confirmados, quiosque, salão/mesas,
+  TEF, tela de licença bloqueada; telas de gerente só até o menu/sincronização/periféricos (antes do ajuste de CSS).

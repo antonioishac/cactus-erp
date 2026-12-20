@@ -115,6 +115,10 @@ public class CancelamentoVendaService {
 
     /** Pré-checagem para a tela: devolve o motivo de bloqueio, ou {@code null} se pode cancelar. */
     public String motivoBloqueio(PdvVendaCabecalho cupom) {
+        if (cupom != null && cupom.getId() != null) {
+            // a tela entrega o cupom solto da sessão: o turno (lazy) só se lê dentro desta transação
+            cupom = cabecalhoRepository.findById(cupom.getId()).orElse(cupom);
+        }
         if (cupom == null || cupom.getStatusVenda() != StatusVenda.F) {
             return "Só vendas finalizadas podem ser canceladas por aqui.";
         }

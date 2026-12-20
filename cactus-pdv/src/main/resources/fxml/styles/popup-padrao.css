@@ -54,3 +54,11 @@
     -fx-border-color: #2969c9;
     -fx-border-width: 2;
 }
+
+/* mensagem inteira, em varias linhas (antes cortava em "abert...") */
+.alerta-padrao .content.label {
+    -fx-wrap-text: true;
+    -fx-text-overrun: clip;
+    -fx-min-width: 380;
+    -fx-pref-width: 420;
+}

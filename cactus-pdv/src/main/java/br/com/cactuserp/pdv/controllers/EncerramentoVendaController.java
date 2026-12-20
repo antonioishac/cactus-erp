@@ -444,6 +444,19 @@ public class EncerramentoVendaController implements Initializable {
         }
     }
 
+    /** Ícone quando a forma não traz um cadastrado: pelo código da NFC-e e, na falta, pelo nome. */
+    private static String iconePadraoDaForma(TipoPagamentoDTO forma) {
+        String nome = forma.getDescricao() == null ? "" : forma.getDescricao().toUpperCase();
+        String nfce = forma.getCodigoPagamentoNfce() == null ? "" : forma.getCodigoPagamentoNfce().trim();
+        if (nome.contains("PIX") || "17".equals(nfce)) return "mdi2q-qrcode";
+        if (nome.contains("BOLETO") || "15".equals(nfce)) return "mdi2b-barcode";
+        if (nome.contains("VALE") || nome.contains("ALIMENTA") || nome.contains("REFEI")
+                || "10".equals(nfce) || "11".equals(nfce) || "12".equals(nfce)) return "mdi2t-ticket-percent";
+        if (nome.contains("CART") || nome.contains("CRED") || nome.contains("DEB")
+                || "03".equals(nfce) || "04".equals(nfce)) return "mdi2c-credit-card";
+        return "mdi2c-cash";
+    }
+
     private Button construirBotaoDePagamento(TipoPagamentoDTO forma) {
         VBox conteudo = new VBox(4);
         conteudo.setMouseTransparent(true);
@@ -451,7 +464,7 @@ public class EncerramentoVendaController implements Initializable {
 
         String iconLiteral = forma.getIcone();
         if (iconLiteral == null || iconLiteral.isBlank()) {
-            iconLiteral = "mdi2c-cash";
+            iconLiteral = iconePadraoDaForma(forma);
         }
 
         FontIcon icone = new FontIcon(iconLiteral);
