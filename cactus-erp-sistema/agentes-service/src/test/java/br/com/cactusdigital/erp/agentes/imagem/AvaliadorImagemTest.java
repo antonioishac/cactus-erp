@@ -43,4 +43,21 @@ class AvaliadorImagemTest {
         var a = AvaliadorImagem.interpretar("{\"corresponde\": true, \"confianca\": 7, \"problemas\": []}");
         assertThat(a.confianca()).isLessThanOrEqualTo(BigDecimal.ONE);
     }
+
+    @Test
+    void achadaPorGtinAMarcaDoCadastroNaoReprovaAFoto() {
+        var porGtin = new CandidataImagem("OPEN_FOOD_FACTS", "CC-BY-SA", "https://x/a.jpg", "Guarana 2L", "Antarctica", "https://x", true);
+        var porNome = new CandidataImagem("OPEN_FOOD_FACTS", "CC-BY-SA", "https://x/a.jpg", "Guarana 2L", "Antarctica", "https://x", false);
+
+        org.assertj.core.api.Assertions.assertThat(AvaliadorImagem.regra(porGtin)).contains("CÓDIGO DE BARRAS").contains("NÃO é problema");
+        org.assertj.core.api.Assertions.assertThat(AvaliadorImagem.regra(porNome)).contains("marca e o tipo");
+    }
+
+    @Test
+    void marcaDiferenteNaoDerrubaAFotoQuandoOGtinConfirmou() {
+        String json = "{\"corresponde\":true,\"confianca\":0.95,\"problemas\":[\"marca_diferente\"],\"motivo\":\"mesmo tipo\"}";
+
+        org.assertj.core.api.Assertions.assertThat(AvaliadorImagem.interpretar(json, true).confianca()).isEqualByComparingTo("0.95");
+        org.assertj.core.api.Assertions.assertThat(AvaliadorImagem.interpretar(json, false).confianca()).isEqualByComparingTo("0.6");
+    }
 }

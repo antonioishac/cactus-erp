@@ -90,3 +90,8 @@ Não é um ou outro: o custo de token some no local, mas aparece como hardware, 
 - **Cache de fotos no PDV entregue 2026-12-19** (`CacheImagemDisco` + `ProdutoImagemService`): foto por URL é baixada uma vez para `<pasta-base>/cache-imagens/<hash da URL>.img` (escrita atômica, limite 5 MB, timeouts) e lida do disco depois; offline continua mostrando. URL nova do ERP = arquivo novo, sem invalidação.
 - **AG4a Agente de Reposição entregue 2026-12-19** (`agentes-service/reposicao`, código `REPOSICAO_ESTOQUE`): lê `/insights/reposicao` do estoque e emite 1 aviso por semana com os 8 mais urgentes (cobertura e quantidade a comprar); o modelo só escreve por onde começar. Informativo, não cria pedido. Próximos do AG4: preço/margem, cadastro (NCM/duplicados).
 - **Pendências desta frente**: BYOK da chave de nuvem por empresa (hoje a chave é do ambiente); AG2 em diante (Pergunte ao ERP, anomalias, financeiros).
+
+### Imagens: validação ao vivo com GTINs reais (2026-12-19)
+- 16 produtos demo receberam GTIN real (Open Food Facts); rodada local (qwen3.5:9b visão): 31 analisados, 11 propostas (10 com confiança 0,95).
+- Causa de 0 propostas antes: o prompt exigia a mesma marca do cadastro (marcas fictícias). Quando a foto vem por GTIN, a marca não reprova e `marca_diferente` não limita a confiança.
+- Aprovar a proposta anexa a foto ao produto no cadastro (conferido no produto 20; `dataAtualizacao` muda e o PDV recebe pelo cursor).

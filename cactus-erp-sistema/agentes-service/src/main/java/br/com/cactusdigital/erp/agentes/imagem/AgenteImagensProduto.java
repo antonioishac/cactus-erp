@@ -155,6 +155,8 @@ public class AgenteImagensProduto implements Agente {
             return Optional.empty(); // sem visão não dá para garantir que é o produto: não propõe
         }
         BigDecimal confianca = avaliacao.confianca();
+        log.info("Produto {} ({}): foto {} avaliada: corresponde={}, confiança={}, problemas={}, motivo={}", produto.id(), produto.nome(),
+                candidata.urlImagem(), avaliacao.corresponde(), confianca, avaliacao.problemas(), avaliacao.motivo());
         if (!candidata.porGtin()) {
             confianca = confianca.multiply(FATOR_POR_NOME).setScale(3, RoundingMode.HALF_UP);
         }
