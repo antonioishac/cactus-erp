@@ -22,6 +22,13 @@ Next.js dentro do monorepo (ver `docs/claude/ecommerce-roadmap.md`, fase E4).
 - Conta do comprador sem senha: `/entrar` envia link de uso único (30 min); `/meus-pedidos` mostra o histórico
   (sessão de 30 dias em cookie httpOnly). Em produção definir `CACTUS_LOJA_VITRINE_URL` e SMTP.
 
+## Qualidade (SEO, desempenho, a11y, testes)
+- SEO: metadata por página, `canonical`, Open Graph, JSON-LD (Product + BreadcrumbList com URL absoluta), `sitemap.xml`, `robots.txt`; busca/filtros/páginas levam `noindex`.
+- PWA básico: `src/app/manifest.ts` (nome/cores/favicon da loja) e ícones PNG gerados em `/icones/[tam]`.
+- Imagens via `next/image` (otimizador AVIF/WebP, `images.localPatterns`); fontes sem `preload` (`src/lib/fontes.ts`).
+- Testes: `npm test` (Vitest, `tests/unit`), `npm run test:e2e` (Playwright em Edge, `tests/e2e`; alvo `E2E_URL`, padrão `http://localhost:3100`) e `npm run lighthouse`.
+- Build de produção ao lado do dev server: `NEXT_DIST_DIR=.next-prod npx next build && NEXT_DIST_DIR=.next-prod LOJA_COOKIE_INSEGURO=1 npx next start -p 3100`.
+
 ## Rodar
 ```
 cp .env.example .env.local     # LOJA_API_URL e LOJA_SUBDOMINIO (uma loja por site)

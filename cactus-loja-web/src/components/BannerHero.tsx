@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Banner } from "@/lib/api";
@@ -32,7 +33,7 @@ export function BannerHero({ banners }: { banners: Banner[] }) {
         return (
           <div key={b.id} className={`slide${ativo ? " ativo" : ""}`} aria-hidden={!ativo} role="group" aria-label={`${k + 1} de ${n}`}>
             {b.temImagem && (
-              <img className="slide-img" src={`/banner/${b.id}?v=${encodeURIComponent(b.versaoImagem ?? "")}`} alt="" loading={k === 0 ? "eager" : "lazy"} decoding="async" />
+              <Image className="slide-img" src={`/banner/${b.id}?v=${encodeURIComponent(b.versaoImagem ?? "")}`} alt="" fill sizes="(max-width: 1280px) 100vw, 1280px" priority={k === 0} />
             )}
             <div className="slide-texto">
               <h2 className="titulo-hero">{b.titulo}</h2>

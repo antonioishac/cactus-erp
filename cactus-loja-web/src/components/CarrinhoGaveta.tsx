@@ -51,7 +51,20 @@ export function CarrinhoGaveta({ itens }: { itens: ItemMini[] }) {
     fechar.current?.focus();
     const antes = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const tecla = (e: KeyboardEvent) => e.key === "Escape" && fecha();
+    // Esc fecha; Tab fica preso dentro da gaveta (WAI-ARIA dialog modal)
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return fecha();
+      if (e.key !== "Tab") return;
+      const gaveta = document.querySelector<HTMLElement>(".gaveta");
+      const focaveis = gaveta?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])');
+      if (!focaveis?.length) return;
+      const primeiro = focaveis[0];
+      const ultimo = focaveis[focaveis.length - 1];
+      const ativo = document.activeElement;
+      if (!gaveta?.contains(ativo)) { e.preventDefault(); primeiro.focus(); }
+      else if (e.shiftKey && ativo === primeiro) { e.preventDefault(); ultimo.focus(); }
+      else if (!e.shiftKey && ativo === ultimo) { e.preventDefault(); primeiro.focus(); }
+    };
     window.addEventListener("keydown", tecla);
     return () => {
       document.body.style.overflow = antes;

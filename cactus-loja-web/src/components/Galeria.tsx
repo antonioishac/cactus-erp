@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useState } from "react";
+import Image from "next/image";
 import { IcImagem, IcSeta } from "@/components/Icones";
 
 /** Galeria com miniaturas, setas, teclado e zoom que segue o mouse (toque: toca para ampliar). */
@@ -24,7 +25,7 @@ export function Galeria({ imagens, nome }: { imagens: number[]; nome: string }) 
         <div className="miniaturas" role="tablist" aria-label="Fotos do produto">
           {imagens.map((id, k) => (
             <button key={id} type="button" role="tab" aria-selected={k === i} aria-current={k === i} aria-label={`Foto ${k + 1} de ${n}`} onClick={() => { setI(k); setZoom(false); }}>
-              <img src={`/imagens/${id}`} alt="" loading="lazy" width={76} height={76} />
+              <Image src={`/imagens/${id}`} alt="" width={76} height={76} sizes="76px" />
             </button>
           ))}
         </div>
@@ -45,9 +46,9 @@ export function Galeria({ imagens, nome }: { imagens: number[]; nome: string }) 
         }}
         tabIndex={0}
         role="button"
-        aria-label={`${nome}: foto ${i + 1} de ${n}. Ative para ${zoom ? "reduzir" : "ampliar"}.`}
+        aria-label={`${nome}: foto ${i + 1} de ${n}. ${zoom ? "Ative para reduzir." : "Passe o mouse ou toque para ampliar"}`}
       >
-        <img src={`/imagens/${imagens[i]}`} alt={`${nome} — foto ${i + 1}`} style={{ transformOrigin: origem }} width={720} height={720} fetchPriority="high" />
+        <Image src={`/imagens/${imagens[i]}`} alt="" style={{ transformOrigin: origem }} width={720} height={720} sizes="(max-width: 900px) 100vw, 640px" priority quality={85} />
         {!zoom && <span className="dica">Passe o mouse ou toque para ampliar</span>}
         {n > 1 && (
           <>

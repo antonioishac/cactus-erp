@@ -11,7 +11,7 @@ export function Rodape({ loja, categorias, pers, tema }: { loja: Loja; categoria
     <footer className="rodape">
       <div className="miolo">
         <div>
-          <h4>{loja.nome}</h4>
+          <h2>{loja.nome}</h2>
           <p className="suave" style={{ maxWidth: "38ch", whiteSpace: "pre-line" }}>
             {pers?.sobre ?? pers?.slogan ?? "Compre com tranquilidade: pagamento protegido, entrega acompanhada e atendimento de gente de verdade."}
           </p>
@@ -27,7 +27,7 @@ export function Rodape({ loja, categorias, pers, tema }: { loja: Loja; categoria
           </div>
         </div>
         <div>
-          <h4>Categorias</h4>
+          <h2>Categorias</h2>
           <ul>
             {raiz.map((c) => (
               <li key={c.id}><Link href={`/produtos?categoria=${c.id}`}>{c.nome}</Link></li>
@@ -36,7 +36,7 @@ export function Rodape({ loja, categorias, pers, tema }: { loja: Loja; categoria
           </ul>
           {(tema.paginas.length > 0 || tema.menuRodape.length > 0) && (
             <>
-              <h4 style={{ marginTop: 20 }}>Institucional</h4>
+              <h2 style={{ marginTop: 20 }}>Institucional</h2>
               <ul>
                 {tema.paginas.map((p) => <li key={p.slug}><Link href={`/p/${p.slug}`}>{p.titulo}</Link></li>)}
                 {tema.menuRodape.filter((m) => !tema.paginas.some((p) => m.url === `/p/${p.slug}`)).map((m) => <li key={m.rotulo + m.url}><LinkMenu item={m} /></li>)}
@@ -45,7 +45,7 @@ export function Rodape({ loja, categorias, pers, tema }: { loja: Loja; categoria
           )}
         </div>
         <div>
-          <h4>Minha conta</h4>
+          <h2>Minha conta</h2>
           <ul>
             <li><Link href="/meus-pedidos">Meus pedidos</Link></li>
             <li><Link href="/pedido">Acompanhar entrega</Link></li>
@@ -54,7 +54,7 @@ export function Rodape({ loja, categorias, pers, tema }: { loja: Loja; categoria
           </ul>
         </div>
         <div>
-          <h4>Atendimento</h4>
+          <h2>Atendimento</h2>
           <ul>
             {loja.emailContato && <li><a href={`mailto:${loja.emailContato}`}>{loja.emailContato}</a></li>}
             {loja.telefone && <li><a href={`tel:${loja.telefone.replace(/\D/g, "")}`}>{formataTelefone(loja.telefone)}</a></li>}

@@ -441,7 +441,7 @@ input[aria-invalid="true"] { border-color: var(--perigo); }
 /* ---------- rodapé ---------- */
 .rodape { background: var(--cartao); border-top: 1px solid var(--borda); margin-top: 24px; }
 .rodape .miolo { max-width: 1360px; margin: 0 auto; padding: 40px clamp(14px, 3vw, 32px) 24px; display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.2fr; gap: 32px; }
-.rodape h4 { font-size: .85rem; text-transform: uppercase; letter-spacing: .07em; color: var(--suave); margin-bottom: 12px; }
+.rodape h2 { font-size: .85rem; text-transform: uppercase; letter-spacing: .07em; color: var(--suave); margin-bottom: 12px; }
 .rodape ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: .94rem; }
 .rodape a:hover { color: var(--marca-texto); text-decoration: underline; }
 .rodape .fim { grid-column: 1 / -1; border-top: 1px solid var(--borda); padding-top: 20px; display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; color: var(--suave); font-size: .85rem; }
@@ -546,9 +546,9 @@ input[aria-invalid="true"] { border-color: var(--perigo); }
 .slide-controles { position: absolute; left: clamp(16px, 3vw, 40px); bottom: 14px; z-index: 3; display: flex; align-items: center; gap: 6px; color: #fff; }
 .slide-controles .icone-btn { color: #fff; width: 40px; height: 40px; }
 .slide-controles .icone-btn:hover { background: rgb(255 255 255 / .18); }
-.pontos { display: flex; gap: 8px; }
-.ponto { width: 10px; height: 10px; border-radius: 99px; background: rgb(255 255 255 / .45); transition: width .25s, background .25s; }
-.ponto[aria-current="true"] { width: 26px; background: #fff; }
+.pontos { display: flex; gap: 0; }
+.ponto { box-sizing: content-box; width: 10px; height: 10px; padding: 7px; border-radius: 99px; background: rgb(255 255 255 / .45) content-box; transition: width .25s, background .25s; }
+.ponto[aria-current="true"] { width: 26px; background: #fff content-box; }
 .faixas-banner { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 40px; }
 .faixa-card { position: relative; overflow: hidden; border-radius: 18px; min-height: 130px; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 20px 24px; color: #fff; background: linear-gradient(135deg, var(--marca-escura), color-mix(in srgb, var(--marca-escura) 60%, #000)); transition: transform .2s, box-shadow .2s; }
 .faixa-card:hover { transform: translateY(-2px); box-shadow: var(--sombra-2); }
