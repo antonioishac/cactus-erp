@@ -67,14 +67,15 @@ public class ReembolsoPagamentoService {
     public java.math.BigDecimal reembolsarValor(Long pedidoId, java.math.BigDecimal valor) {
         java.math.BigDecimal restante = valor;
         for (PagamentoPedido pagamento : repository.findByPedidoIdAndSituacao(pedidoId, SituacaoPagamento.APROVADO)) {
-            java.math.BigDecimal parte = restante.min(pagamento.getValor());
+            java.math.BigDecimal parte = restante.min(pagamento.saldoReembolsavel());
             if (parte.signum() <= 0) {
-                break;
+                continue;
             }
-            if (parte.compareTo(pagamento.getValor()) == 0) {
+            if (parte.compareTo(pagamento.saldoReembolsavel()) == 0) {
                 reembolsar(pagamento);
             } else {
                 noGateway(pagamento, parte);
+                pagamento.setValorReembolsado(pagamento.getValorReembolsado().add(parte));
             }
             restante = restante.subtract(parte);
         }
@@ -86,8 +87,41 @@ public class ReembolsoPagamentoService {
         if (pagamento.getSituacao() != SituacaoPagamento.APROVADO) {
             return;
         }
-        noGateway(pagamento, pagamento.getValor());
+        java.math.BigDecimal saldo = pagamento.saldoReembolsavel();
+        if (saldo.signum() > 0) {
+            noGateway(pagamento, saldo);
+        }
+        pagamento.setValorReembolsado(pagamento.getValor());
         pagamento.setSituacao(SituacaoPagamento.REEMBOLSADO);
+    }
+
+    /**
+     * Reembolso pedido pelo lojista sobre um pagamento (total ou parcial). Trava o pagamento; o parcial fica APROVADO com
+     * {@code valorReembolsado} somado, o total (ou o que zera o saldo) vira REEMBOLSADO. Não cancela o pedido.
+     */
+    @Transactional
+    public PagamentoPedido reembolsarPagamento(Long pagamentoId, java.math.BigDecimal valor) {
+        PagamentoPedido pagamento = repository.buscarParaAtualizarPorId(pagamentoId)
+                .orElseThrow(() -> br.com.cactusdigital.erp.common.exception.NotFoundException.of("Pagamento", pagamentoId));
+        if (pagamento.getSituacao() != SituacaoPagamento.APROVADO) {
+            throw new BusinessException(LojaVirtualErrorCode.PAGAMENTO_ESTADO_INVALIDO);
+        }
+        java.math.BigDecimal saldo = pagamento.saldoReembolsavel();
+        if (valor != null && (valor.signum() <= 0 || valor.compareTo(saldo) > 0)) {
+            throw new BusinessException(LojaVirtualErrorCode.PAGAMENTO_VALOR_REEMBOLSO_INVALIDO);
+        }
+        if (valor == null || valor.compareTo(saldo) == 0) {
+            reembolsar(pagamento);
+        } else {
+            noGateway(pagamento, valor);
+            pagamento.setValorReembolsado(pagamento.getValorReembolsado().add(valor));
+        }
+        return pagamento;
+    }
+
+    /** Cancela no gateway a autorização de um pagamento que não será capturado (recusado na análise). */
+    public void estornarAutorizacao(PagamentoPedido pagamento) {
+        noGateway(pagamento, pagamento.getValor());
     }
 
     private void noGateway(PagamentoPedido pagamento, java.math.BigDecimal valor) {

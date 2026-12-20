@@ -256,3 +256,54 @@ pagar ou cancelar a última vencida reativa. Aviso por e-mail ao lojista (V25, `
 Tela no ERP web: Loja Virtual > Mensalidades (filtro por loja/situação, gerar competência, dar baixa, cancelar; "Vencida" em
 vermelho). Vista no navegador em 2026-12-15 (gerar dezembro criou 2 mensalidades, vencidas em vermelho); dados de teste apagados.
 Revisão (2026-12-15): gerar só aceita o mês atual ou o próximo (422); data de pagamento futura é recusada (422); só a baixa/cancelamento de mensalidade já vencida além da carência reativa loja suspensa (mexer numa em dia não desfaz suspensão manual); a rotina diária isola cada etapa (uma falha não impede as outras); aviso de vencida só para loja ativa. NFC-e: cartão de crédito leva `tpIntegra=2`.
+
+## Checkout v2 — pagamentos, e-mails e frete (2026-12-20)
+
+Tudo no `loja-virtual-service` (8092), provedor **SIMULADOR** local; adaptadores reais (Mercado Pago, Melhor Envio) existem e ficam
+desligados até haver credenciais (`cactus.loja.pagamento.gateway`, config do frete). Migration `V30__checkout_v2.sql`.
+
+### Contrato HTTP (público, credencial = token do carrinho)
+| Método e rota | Uso |
+|---|---|
+| `POST /api/v1/carrinhos/{token}/pagamento` | Inicia o pagamento do pedido do carrinho. Cabeçalho opcional `Idempotency-Key` (≤80 chars): repetir devolve o mesmo pagamento. Sem corpo = forma escolhida no `finalizar-compra`. Corpo opcional `{formaPagamento?, cartaoToken?, parcelas?}` (`formaPagamento` troca a forma; a cobrança em aberto de outra forma é CANCELADA). Resposta 201. |
+| `GET  /api/v1/carrinhos/{token}/pagamento` | Pagamento mais recente + `situacaoPedido` (polling da tela do PIX; sugerido a cada 3–5 s). |
+| `GET  /api/v1/carrinhos/{token}/pagamento/parcelamento` | `{totalPedido, opcoes:[{parcelas, valorParcela, total, juros, semJuros}]}` conforme a config da loja. |
+| `GET  /api/v1/carrinhos/{token}/pagamento/qrcode.png` | PNG do QR do PIX (para `<img>`). |
+| `POST /api/v1/carrinhos/{token}/pagamento/simular-confirmacao` | Só SIMULADOR e fora de `prod` (`cactus.loja.pagamento.simulador.confirmacao-habilitada`): faz de conta que o banco avisou (botão "já paguei" de demonstração). |
+| `POST /api/v1/pagamentos/cartao/tokens` | Tokeniza o cartão `{numero, titular, validadeMes, validadeAno, cvv}` → `{token, bandeira, finalCartao, validadeMes, validadeAno, expiraEm}` (30 min). Número e CVV nunca são gravados nem devolvidos. 422 para Luhn/validade/CVV/bandeira inválidos. |
+| `POST /api/v1/pagamentos/webhook/{gateway}` | Webhook do provedor, HMAC-SHA256 em `X-Assinatura` (SIMULADOR: corpo `{"referencia","status":"APROVADO\|RECUSADO"}`). 401 assinatura inválida, 404 referência desconhecida. Idempotente. |
+
+**Resposta de pagamento** (`PagamentoResponse`): `id, pedidoId, gateway, referenciaExterna, formaPagamento, valor` (já com juros), `situacao`
+(`PENDENTE|EM_ANALISE|APROVADO|RECUSADO|EXPIRADO|CANCELADO|REEMBOLSADO`), `codigoPagamento` (compat. v1), `expiraEm`, `situacaoPedido`,
+`motivoRecusa`, `valorReembolsado` e **um** destes blocos conforme a forma:
+- `pix`: `{copiaECola` (BR Code EMV com CRC16), `qrCodeSvg` (markup pronto), `qrCodePngUrl}` — expira em `expiraEm` (padrão 30 min);
+- `boleto`: `{linhaDigitavel` (47 dígitos, DV válidos), `codigoBarras` (44), `vencimento}` (padrão +3 dias, 23:59 BRT);
+- `cartao`: `{bandeira, finalCartao, parcelas, valorParcela, valorJuros}`; cartão responde na hora (`APROVADO`/`RECUSADO`/`EM_ANALISE`).
+
+**Cartões de teste (SIMULADOR)**, todos com Luhn válido: `4111111111111111` (Visa, aprova), `5555555555554444` (Master, aprova),
+`4000000000000002` (final 0002 → "Cartão recusado pelo emissor"); final `0051` saldo insuficiente, `0005` bloqueado.
+
+### Regras
+- **Máquina de estados** (`SituacaoPagamento`): PENDENTE→{APROVADO,RECUSADO,EXPIRADO,CANCELADO,EM_ANALISE}; EM_ANALISE→{APROVADO,RECUSADO,CANCELADO};
+  EXPIRADO→APROVADO (PIX pago depois de expirar é aceito; se o pedido já caiu, é reembolsado); APROVADO→REEMBOLSADO.
+- **Conciliação**: aprovado com pedido AGUARDANDO_PAGAMENTO → `confirmarPagamento` (baixa a reserva de estoque); com pedido já cancelado → reembolso.
+  `iniciar` trava o pedido (`FOR UPDATE`); webhook trava o pagamento.
+- **Parcelamento**: por loja (`GET/PUT /api/v1/lojas/{id}/config-pagamento`): `parcelasMax` (12), `parcelasSemJuros` (3), `jurosMensalPercent` (1,99), `parcelaMinima` (5,00),
+  `pixExpiracaoMinutos`, `boletoVencimentoDias`, limites do antifraude. Acima das sem-juros, Tabela Price; o total cobrado é parcela×n (os juros não entram no `valorTotal` do pedido — ver pendências).
+- **Antifraude** (regras somadas em score): valor ≥ limite de análise (+40) / recusa (+80), e-mail descartável (+30), recusas seguidas no pedido, CPF inválido, parcelamento longo.
+  ≥40 → `EM_ANALISE` (lojista decide em `POST /api/v1/pagamentos/{id}/analise {aprovar, motivo?}`); ≥80 → `RECUSADO`.
+- **Webhooks**: todo recebimento (inclusive assinatura inválida) fica em `webhook_pagamento`; `GET /api/v1/pagamentos/webhooks?situacao=ERRO` e
+  `POST /api/v1/pagamentos/webhooks/{id}/reprocessar` (só plataforma).
+- **Reembolso**: `POST /api/v1/pagamentos/{id}/reembolso {valor?}` (parcial ou total; `valorReembolsado` acumulado, não cancela o pedido); cancelar/devolver segue reembolsando tudo que sobrou.
+- **Expiração**: job por minuto (`PagamentoExpiracaoService`) marca PIX/boleto vencidos como EXPIRADO.
+
+### E-mails transacionais (E3)
+HTML responsivo pt-BR (`EmailHtml`: faixa na `corPrimaria` da loja, itens, resumo, botão, versão texto): pedido recebido, pagamento confirmado, enviado (com rastreio),
+entregue, cancelado e carrinho abandonado, pela outbox `notificacao_loja`. Botões apontam para `{vitrine}/meus-pedidos` e `{vitrine}/carrinho`.
+Envio real só com `cactus.loja.email.smtp.host` (+ `port`, `security=STARTTLS|SSL|NONE`, `user`, `password`, `cactus.loja.email.from`, `from-name`); sem isso só loga.
+
+### Frete (E2)
+Provedor simulado + adaptador Melhor Envio já existentes (`MelhorEnvioProvedorFrete`, desligado até haver token); mantidos e testados (`FreteIntegrationTest`, `MelhorEnvioProvedorFreteTest`).
+
+### Pendências
+Juros do parcelamento fora do `valorTotal` do pedido/financeiro; cartão no Mercado Pago (hoje só PIX/boleto lá); aviso de "PIX expirando"; envio SMTP testado só contra servidor falso (nunca contra um provedor real).

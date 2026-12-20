@@ -14,6 +14,15 @@ public interface GatewayPagamento {
 
     Cobranca criarCobranca(Long pedidoId, FormaPagamentoLoja forma, BigDecimal valor);
 
+    /**
+     * Cobrança completa do Checkout v2 (PIX com expiração, cartão tokenizado e parcelado, boleto). O padrão delega a
+     * {@link #criarCobranca} e devolve pendente — adaptadores antigos (Mercado Pago) continuam funcionando.
+     */
+    default ResultadoCobranca cobrar(SolicitacaoCobranca solicitacao) {
+        Cobranca c = criarCobranca(solicitacao.pedidoId(), solicitacao.forma(), solicitacao.valor());
+        return ResultadoCobranca.pendente(c.referenciaExterna(), c.codigoPagamento());
+    }
+
     /** Devolve o valor ao comprador; lança exceção se o gateway recusar ou estiver indisponível. */
     void reembolsar(String referenciaExterna, BigDecimal valor);
 

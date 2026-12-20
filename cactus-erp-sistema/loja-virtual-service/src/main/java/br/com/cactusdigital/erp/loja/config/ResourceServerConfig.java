@@ -34,11 +34,12 @@ public class ResourceServerConfig {
                 .requestMatchers(org.springframework.http.HttpMethod.POST,
                         "/api/v1/vitrine/*/acesso", "/api/v1/vitrine/*/acesso/confirmar", "/api/v1/vitrine/*/sair",
                         "/api/v1/vitrine/*/meus-pedidos/*/devolucao",
-                        "/api/v1/vitrine/*/meus-pedidos/*/avaliacoes")
+                        "/api/v1/vitrine/*/meus-pedidos/*/avaliacoes", "/api/v1/vitrine/*/frete/cotacao")
                 .permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/v1/vitrine/*/minha-conta").permitAll()
                 // Webhook do gateway de pagamento: autenticado por assinatura HMAC, não por JWT.
-                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/pagamentos/webhook/**").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/pagamentos/webhook/**",
+                        "/api/v1/pagamentos/cartao/tokens").permitAll()
                 .anyRequest().authenticated());
 
         return http.build();

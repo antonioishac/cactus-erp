@@ -5,11 +5,13 @@ import br.com.cactusdigital.erp.loja.entity.Carrinho;
 import br.com.cactusdigital.erp.loja.entity.EventoNotificacao;
 import br.com.cactusdigital.erp.loja.entity.ItemCarrinho;
 import br.com.cactusdigital.erp.loja.entity.NotificacaoLoja;
+import br.com.cactusdigital.erp.common.text.Moeda;
+import br.com.cactusdigital.erp.loja.notificacao.EmailHtml;
 import br.com.cactusdigital.erp.loja.repository.CarrinhoRepository;
+import br.com.cactusdigital.erp.loja.repository.LojaRepository;
 import br.com.cactusdigital.erp.loja.repository.NotificacaoLojaRepository;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -27,6 +29,10 @@ public class LembreteCarrinhoService {
 
     private final CarrinhoRepository carrinhoRepository;
     private final NotificacaoLojaRepository notificacaoRepository;
+    private final LojaRepository lojaRepository;
+
+    @Value("${cactus.loja.vitrine.url:http://localhost:3000}")
+    private String urlVitrine;
 
     @Value("${cactus.loja.carrinho.lembrete-janela-horas:48}")
     private long janelaHoras;
@@ -40,18 +46,24 @@ public class LembreteCarrinhoService {
             if (c.getItens().isEmpty()) {
                 continue;
             }
-            String itens = c.getItens().stream()
-                    .map((ItemCarrinho i) -> "- " + i.getVarianteProdutoLoja().getProdutoLoja().getNome() + " x"
-                            + i.getQuantidade().stripTrailingZeros().toPlainString())
-                    .collect(Collectors.joining("\n"));
+            var loja = lojaRepository.findById(c.getLojaId()).orElse(null);
+            String lojaUrl = loja == null ? urlVitrine : urlVitrine.replace("{subdominio}", loja.getSubdominio());
+            var marca = new EmailHtml.Marca(loja == null ? "Loja" : loja.getNome(), loja == null ? null : loja.getCorPrimaria(), lojaUrl);
+            String html = EmailHtml.novo(marca, "Você esqueceu itens no carrinho", "Seus itens ainda estão reservados por pouco tempo.")
+                    .paragrafo("Olá! Separamos o que você escolheu — mas o estoque pode acabar. Finalize a compra quando quiser:")
+                    .itens(c.getItens().stream().map((ItemCarrinho i) -> new EmailHtml.Item(
+                            i.getVarianteProdutoLoja().getProdutoLoja().getNome(),
+                            i.getQuantidade().stripTrailingZeros().toPlainString(),
+                            Moeda.reais(i.getPrecoUnitario().multiply(i.getQuantidade())))).toList())
+                    .botao(lojaUrl + "/carrinho", "Finalizar minha compra")
+                    .construir();
             try {
                 notificacaoRepository.saveAndFlush(NotificacaoLoja.builder()
                         .carrinhoId(c.getId())
                         .evento(EventoNotificacao.CARRINHO_ABANDONADO)
                         .destinatario(c.getEmail())
                         .assunto("Você esqueceu itens no carrinho")
-                        .corpo("Olá!\n\nSeus itens ainda estão esperando por você:\n" + itens
-                                + "\n\nVolte à loja para concluir a compra.")
+                        .corpo(html)
                         .build());
                 registrados++;
             } catch (DataIntegrityViolationException jaRegistrado) {

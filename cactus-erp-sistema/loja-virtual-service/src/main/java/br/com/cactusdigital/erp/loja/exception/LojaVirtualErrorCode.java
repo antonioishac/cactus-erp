@@ -58,7 +58,16 @@ public enum LojaVirtualErrorCode implements ErrorCode {
     LOTE_SEM_ALTERACAO("Informe ao menos uma alteração para aplicar ao lote", HttpStatus.UNPROCESSABLE_ENTITY),
     LOTE_PRODUTO_INVALIDO("Algum produto do lote não existe nesta loja", HttpStatus.UNPROCESSABLE_ENTITY),
     LOTE_AJUSTE_PRECO_INVALIDO("O ajuste de preço deve ficar entre -90% e +500%", HttpStatus.UNPROCESSABLE_ENTITY),
-    PAGAMENTO_EVENTO_INVALIDO("Evento de pagamento ilegível ou de tipo não tratado", HttpStatus.BAD_REQUEST);
+    PAGAMENTO_EVENTO_INVALIDO("Evento de pagamento ilegível ou de tipo não tratado", HttpStatus.BAD_REQUEST),
+    PAGAMENTO_CARTAO_INVALIDO("Dados do cartão inválidos", HttpStatus.UNPROCESSABLE_ENTITY),
+    PAGAMENTO_CARTAO_TOKEN_INVALIDO("Token do cartão inválido ou expirado — informe o cartão novamente", HttpStatus.UNPROCESSABLE_ENTITY),
+    PAGAMENTO_PARCELAS_INVALIDAS("Número de parcelas não permitido para esta compra", HttpStatus.UNPROCESSABLE_ENTITY),
+    PAGAMENTO_ESTADO_INVALIDO("O pagamento não está em uma situação que permita esta operação", HttpStatus.CONFLICT),
+    PAGAMENTO_VALOR_REEMBOLSO_INVALIDO("Valor de reembolso inválido ou maior que o saldo do pagamento", HttpStatus.UNPROCESSABLE_ENTITY),
+    PAGAMENTO_CONFIG_INVALIDA("Configuração de pagamento inválida", HttpStatus.UNPROCESSABLE_ENTITY),
+    PAGAMENTO_SIMULACAO_INDISPONIVEL("A confirmação simulada de pagamento está desligada neste ambiente", HttpStatus.NOT_FOUND),
+    PAGAMENTO_GATEWAY_INDISPONIVEL("O provedor de pagamento não respondeu — tente novamente em instantes", HttpStatus.BAD_GATEWAY),
+    PAGAMENTO_NAO_APLICAVEL("Esta operação não se aplica à forma de pagamento do pedido", HttpStatus.UNPROCESSABLE_ENTITY);
 
     private final String mensagemPadrao;
     private final HttpStatus httpStatusPadrao;

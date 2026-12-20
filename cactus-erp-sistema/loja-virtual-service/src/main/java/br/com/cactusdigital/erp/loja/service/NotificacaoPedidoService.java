@@ -7,7 +7,10 @@ import br.com.cactusdigital.erp.loja.entity.NotificacaoLoja;
 import br.com.cactusdigital.erp.loja.entity.Pedido;
 import br.com.cactusdigital.erp.loja.entity.SituacaoNotificacao;
 import br.com.cactusdigital.erp.loja.notificacao.EnviadorEmail;
+import br.com.cactusdigital.erp.loja.repository.LojaRepository;
 import br.com.cactusdigital.erp.loja.repository.NotificacaoLojaRepository;
+import br.com.cactusdigital.erp.loja.notificacao.EmailHtml;
+import br.com.cactusdigital.erp.loja.entity.Loja;
 import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -33,9 +36,10 @@ public class NotificacaoPedidoService {
 
     private final NotificacaoLojaRepository repository;
     private final EnviadorEmail enviador;
+    private final LojaRepository lojaRepository;
 
-    @Value("${cactus.loja.notificacao.loja-nome-fallback:Loja}")
-    private String lojaNomeFallback;
+    @Value("${cactus.loja.vitrine.url:http://localhost:3000}")
+    private String urlVitrine;
 
     /** Idempotente por (pedido, evento): chamar duas vezes não duplica o aviso. */
     @Transactional
@@ -63,15 +67,7 @@ public class NotificacaoPedidoService {
             case CARRINHO_ABANDONADO, ACESSO_CONTA, MENSALIDADE_GERADA, MENSALIDADE_VENCIDA ->
                     throw new IllegalArgumentException("Evento sem pedido: " + evento);
         };
-        String corpo = "Olá, " + pedido.getClienteLoja().getNome() + "!\n\n" + assunto + ".\nTotal: "
-                + Moeda.reais(pedido.getValorTotal())
-                + (evento == EventoNotificacao.PEDIDO_ENVIADO && pedido.getCodigoRastreio() != null
-                        ? "\nRastreio" + (pedido.getTransportadora() != null ? " (" + pedido.getTransportadora() + ")" : "")
-                                + ": " + pedido.getCodigoRastreio() : "")
-                + (evento == EventoNotificacao.PEDIDO_CANCELADO && pedido.getMotivoCancelamento() != null
-                        ? "\nMotivo: " + pedido.getMotivoCancelamento() : "")
-                + (mensagem == null || mensagem.isBlank() ? "" : "\n\n" + mensagem)
-                + "\n\n" + lojaNomeFallback;
+        String corpo = montarCorpo(pedido, evento, assunto, mensagem);
         repository.save(NotificacaoLoja.builder()
                 .pedidoId(pedido.getId())
                 .evento(evento)
@@ -79,6 +75,58 @@ public class NotificacaoPedidoService {
                 .assunto(assunto)
                 .corpo(corpo)
                 .build());
+    }
+
+    /** E-mail HTML do marco do pedido: itens, totais, rastreio e botão para acompanhar na loja. */
+    private String montarCorpo(Pedido pedido, EventoNotificacao evento, String assunto, String mensagem) {
+        Loja loja = lojaRepository.findById(pedido.getLojaId()).orElse(null);
+        String lojaUrl = loja == null ? urlVitrine : urlVitrine.replace("{subdominio}", loja.getSubdominio());
+        var marca = new EmailHtml.Marca(loja == null ? "Loja" : loja.getNome(), loja == null ? null : loja.getCorPrimaria(), lojaUrl);
+        String nome = pedido.getClienteLoja().getNome().split(" ")[0];
+        String numero = "#" + pedido.getId();
+        var email = switch (evento) {
+            case PEDIDO_CRIADO -> EmailHtml.novo(marca, "Recebemos o seu pedido " + numero, "Obrigado pela compra! Falta só o pagamento.")
+                    .paragrafo("Olá, " + nome + "! Seu pedido foi recebido e está reservado para você. Assim que o pagamento for "
+                            + "confirmado, avisamos por aqui.");
+            case PEDIDO_PAGO -> EmailHtml.novo(marca, "Pagamento confirmado", "Pedido " + numero + " pago — já vamos separar.")
+                    .paragrafo("Olá, " + nome + "! Recebemos o pagamento do pedido " + numero + ". Agora é com a gente: vamos separar "
+                            + "seus itens e avisar quando saírem para entrega.");
+            case PEDIDO_ENVIADO -> EmailHtml.novo(marca, "Seu pedido foi enviado", "Pedido " + numero + " a caminho.")
+                    .paragrafo("Olá, " + nome + "! Boa notícia: o pedido " + numero + " já está a caminho.");
+            case PEDIDO_ENTREGUE -> EmailHtml.novo(marca, "Pedido entregue", "Pedido " + numero + " entregue.")
+                    .paragrafo("Olá, " + nome + "! Consta que o pedido " + numero + " foi entregue. Esperamos que você goste! "
+                            + "Se algo não saiu como esperado, é só responder este e-mail.");
+            case PEDIDO_CANCELADO -> EmailHtml.novo(marca, "Pedido " + numero + " cancelado", "Seu pedido foi cancelado.")
+                    .paragrafo("Olá, " + nome + ". O pedido " + numero + " foi cancelado."
+                            + (pedido.getMotivoCancelamento() == null ? "" : " Motivo: " + pedido.getMotivoCancelamento())
+                            + " Se você já pagou, o valor será devolvido pela mesma forma de pagamento.");
+            default -> EmailHtml.novo(marca, assunto, assunto).paragrafo("Olá, " + nome + "!");
+        };
+        if (mensagem != null && !mensagem.isBlank()) {
+            email.paragrafo(mensagem);
+        }
+        if (evento == EventoNotificacao.PEDIDO_ENVIADO && pedido.getCodigoRastreio() != null) {
+            email.codigo("Código de rastreio" + (pedido.getTransportadora() == null ? "" : " — " + pedido.getTransportadora()),
+                    pedido.getCodigoRastreio());
+        }
+        email.itens(pedido.getItens().stream()
+                .map(i -> new EmailHtml.Item(i.getNomeSnapshot(), i.getQuantidade().stripTrailingZeros().toPlainString(),
+                        Moeda.reais(i.getValorTotal())))
+                .toList());
+        var resumo = new java.util.ArrayList<EmailHtml.LinhaResumo>();
+        resumo.add(new EmailHtml.LinhaResumo("Subtotal", Moeda.reais(pedido.getValorSubtotal()), false));
+        if (pedido.getValorDesconto() != null && pedido.getValorDesconto().signum() > 0) {
+            resumo.add(new EmailHtml.LinhaResumo("Desconto", "- " + Moeda.reais(pedido.getValorDesconto()), false));
+        }
+        if (pedido.getValorFrete() != null) {
+            resumo.add(new EmailHtml.LinhaResumo("Frete", pedido.getValorFrete().signum() == 0 ? "Grátis" : Moeda.reais(pedido.getValorFrete()), false));
+        }
+        resumo.add(new EmailHtml.LinhaResumo("Total", Moeda.reais(pedido.getValorTotal()), true));
+        email.resumo(resumo);
+        if (evento != EventoNotificacao.PEDIDO_CANCELADO) {
+            email.botao(lojaUrl + "/meus-pedidos", evento == EventoNotificacao.PEDIDO_ENVIADO ? "Acompanhar entrega" : "Ver meu pedido");
+        }
+        return email.construir();
     }
 
     @TarefaUnica("notificacao-envio")

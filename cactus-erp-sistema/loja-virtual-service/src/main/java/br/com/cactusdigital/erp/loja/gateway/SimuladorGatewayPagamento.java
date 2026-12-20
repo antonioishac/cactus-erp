@@ -1,6 +1,10 @@
 package br.com.cactusdigital.erp.loja.gateway;
 
 import br.com.cactusdigital.erp.loja.entity.FormaPagamentoLoja;
+import br.com.cactusdigital.erp.loja.pagamento.boleto.BoletoBancario;
+import br.com.cactusdigital.erp.loja.pagamento.pix.PixBrCode;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
@@ -36,6 +40,13 @@ public class SimuladorGatewayPagamento implements GatewayPagamento {
 
     private final Environment ambiente;
 
+    /** Chave PIX fictícia (aleatória) do recebedor simulado — em produção vem do provedor real. */
+    @Value("${cactus.loja.pagamento.simulador.pix-chave:9f3b2a60-1c11-4a52-8b0e-5d7c2a1f3e90}")
+    private String pixChave;
+
+    @Value("${cactus.loja.pagamento.simulador.pix-cidade:SAO PAULO}")
+    private String pixCidade;
+
     @Value("${cactus.loja.pagamento.webhook-secret:" + SEGREDO_DEV + "}")
     private String segredo;
 
@@ -57,6 +68,42 @@ public class SimuladorGatewayPagamento implements GatewayPagamento {
     public Cobranca criarCobranca(Long pedidoId, FormaPagamentoLoja forma, BigDecimal valor) {
         String referencia = "SIM-" + UUID.randomUUID();
         return new Cobranca(referencia, "SIMULADO|" + forma + "|" + valor.toPlainString() + "|" + referencia);
+    }
+
+    /**
+     * PIX: payload BR Code real (CRC16 válido) com a chave simulada; boleto: linha digitável com DV válidos; cartão:
+     * aprovado na hora, salvo finais de teste ({@code 0002} recusa, {@code 0051} saldo insuficiente, {@code 0005}
+     * cartão bloqueado).
+     */
+    @Override
+    public ResultadoCobranca cobrar(SolicitacaoCobranca s) {
+        String referencia = "SIM-" + UUID.randomUUID();
+        return switch (s.forma()) {
+            case PIX -> {
+                String txid = ("CACTUS" + s.pedidoId() + referencia.substring(4).replace("-", "")).substring(0, 25);
+                yield ResultadoCobranca.pendente(referencia,
+                        PixBrCode.gerar(pixChave, s.nomeLoja(), pixCidade, s.valor(), txid));
+            }
+            case BOLETO -> {
+                LocalDate vencimento = s.expiraEm().atZone(ZoneId.of("America/Sao_Paulo")).toLocalDate();
+                String campoLivre = String.format("%04d%02d%019d", 1234, 17, s.pedidoId() % 10_000_000_000_000_000L);
+                yield ResultadoCobranca.pendente(referencia,
+                        BoletoBancario.emitir("999", campoLivre, s.valor(), vencimento).linhaDigitavel());
+            }
+            case CARTAO_CREDITO -> {
+                String final4 = s.cartaoFinal() == null ? "" : s.cartaoFinal();
+                String motivo = switch (final4) {
+                    case "0002" -> "Cartão recusado pelo emissor";
+                    case "0051" -> "Saldo ou limite insuficiente";
+                    case "0005" -> "Cartão bloqueado — contate o emissor";
+                    default -> null;
+                };
+                yield motivo == null
+                        ? new ResultadoCobranca(referencia, "SIMULADO|CARTAO|" + s.cartaoBandeira() + "|" + final4 + "|" + s.parcelas() + "x",
+                                ResultadoCobranca.Situacao.APROVADO, null)
+                        : new ResultadoCobranca(referencia, null, ResultadoCobranca.Situacao.RECUSADO, motivo);
+            }
+        };
     }
 
     /** Referências começando por {@code SIM-FALHA} simulam um gateway que recusa o reembolso (para testes). */
