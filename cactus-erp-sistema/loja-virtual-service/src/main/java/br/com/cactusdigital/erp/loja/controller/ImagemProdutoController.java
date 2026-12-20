@@ -52,6 +52,15 @@ public class ImagemProdutoController {
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(c.contentType())).body(c.arquivo());
     }
 
+    @Operation(summary = "Reordenar imagens", description = "Ids na nova ordem; a primeira vira a principal")
+    @PutMapping("/ordem")
+    @PreAuthorize("hasAuthority('LOJA_GERENCIAR')")
+    public ResponseEntity<Void> reordenar(@PathVariable Long produtoId,
+            @jakarta.validation.Valid @org.springframework.web.bind.annotation.RequestBody br.com.cactusdigital.erp.loja.dto.OrdemRequest request) {
+        service.reordenar(produtoId, request.ids());
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "Tornar a imagem principal")
     @PutMapping("/{imagemId}/principal")
     @PreAuthorize("hasAuthority('LOJA_GERENCIAR')")

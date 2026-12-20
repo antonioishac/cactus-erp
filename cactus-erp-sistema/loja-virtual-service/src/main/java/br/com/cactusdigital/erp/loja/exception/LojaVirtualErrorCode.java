@@ -53,6 +53,11 @@ public enum LojaVirtualErrorCode implements ErrorCode {
     IMAGEM_ARMAZENAMENTO("Não foi possível armazenar a imagem", HttpStatus.INTERNAL_SERVER_ERROR),
     PAGAMENTO_REEMBOLSO_FALHOU("O gateway de pagamento não conseguiu processar o reembolso — tente novamente", HttpStatus.BAD_GATEWAY),
     PAGAMENTO_ASSINATURA_INVALIDA("Assinatura do webhook de pagamento inválida", HttpStatus.UNAUTHORIZED),
+    BANNER_PERIODO_INVALIDO("O fim do agendamento não pode ser anterior ao início", HttpStatus.UNPROCESSABLE_ENTITY),
+    ORDEM_INVALIDA("A lista de ordenação deve conter exatamente os itens existentes, sem repetir", HttpStatus.UNPROCESSABLE_ENTITY),
+    LOTE_SEM_ALTERACAO("Informe ao menos uma alteração para aplicar ao lote", HttpStatus.UNPROCESSABLE_ENTITY),
+    LOTE_PRODUTO_INVALIDO("Algum produto do lote não existe nesta loja", HttpStatus.UNPROCESSABLE_ENTITY),
+    LOTE_AJUSTE_PRECO_INVALIDO("O ajuste de preço deve ficar entre -90% e +500%", HttpStatus.UNPROCESSABLE_ENTITY),
     PAGAMENTO_EVENTO_INVALIDO("Evento de pagamento ilegível ou de tipo não tratado", HttpStatus.BAD_REQUEST);
 
     private final String mensagemPadrao;

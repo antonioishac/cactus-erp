@@ -75,6 +75,20 @@ public class ImagemProdutoService {
         }
     }
 
+    /** Nova ordem das imagens; a primeira vira a principal. A lista deve ter exatamente as imagens do produto. */
+    @Transactional
+    public void reordenar(Long produtoId, List<Long> ids) {
+        produtoService.buscarEntidade(produtoId);
+        java.util.Map<Long, ImagemProdutoLoja> atuais = new java.util.HashMap<>();
+        repository.findByProdutoLojaIdOrderByOrdemAscIdAsc(produtoId).forEach(i -> atuais.put(i.getId(), i));
+        if (ids.size() != atuais.size() || new java.util.HashSet<>(ids).size() != ids.size() || !atuais.keySet().containsAll(ids)) {
+            throw new BusinessException(LojaVirtualErrorCode.ORDEM_INVALIDA);
+        }
+        for (int i = 0; i < ids.size(); i++) {
+            atuais.get(ids.get(i)).setOrdem(i);
+        }
+    }
+
     @Transactional
     public void remover(Long produtoId, Long imagemId) {
         produtoService.buscarEntidade(produtoId);
