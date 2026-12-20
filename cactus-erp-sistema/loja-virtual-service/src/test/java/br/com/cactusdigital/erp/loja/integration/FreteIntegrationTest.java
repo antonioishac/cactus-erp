@@ -91,14 +91,16 @@ class FreteIntegrationTest {
         // 2 × 0,300 kg = 0,6 kg; CEP 01310100 (região 0): ECONOMICO 15 + 4×0,6 = 17,40; EXPRESSO 25 + 6×0,6 = 28,60.
         mvc.perform(get("/api/v1/carrinhos/" + token + "/frete").param("cep", "01310-100"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(3)))
+                .andExpect(jsonPath("$", hasSize(4)))
                 .andExpect(jsonPath("$[0].servico", is("RETIRADA_NA_LOJA")))
                 .andExpect(jsonPath("$[0].valor", is(0.0)))
                 .andExpect(jsonPath("$[1].servico", is("ECONOMICO")))
                 .andExpect(jsonPath("$[1].valor", is(17.4)))
-                .andExpect(jsonPath("$[2].servico", is("EXPRESSO")))
-                .andExpect(jsonPath("$[2].valor", is(28.6)))
-                .andExpect(jsonPath("$[2].prazoDias", is(3)));
+                .andExpect(jsonPath("$[2].servico", is("PADRAO")))
+                .andExpect(jsonPath("$[2].valor", is(23.0)))
+                .andExpect(jsonPath("$[3].servico", is("EXPRESSO")))
+                .andExpect(jsonPath("$[3].valor", is(28.6)))
+                .andExpect(jsonPath("$[3].prazoDias", is(3)));
     }
 
     @Test

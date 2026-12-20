@@ -29,11 +29,20 @@ public class AvaliacaoController {
 
     private final AvaliacaoService service;
 
-    @Operation(summary = "Avaliações publicadas de um produto (público)")
+    @Operation(summary = "Avaliações publicadas de um produto (público)", description = "Filtros: nota (1-5) e ordem "
+            + "(RECENTES, MELHORES, PIORES). Paginado, até 50 por página. Para avaliar, o comprador usa POST /vitrine/{sub}/meus-pedidos/{id}/avaliacoes")
     @GetMapping("/vitrine/{subdominio}/produtos/{produtoId}/avaliacoes")
     public PageResponse<AvaliacaoVitrineResponse> daVitrine(
-            @PathVariable String subdominio, @PathVariable Long produtoId, Pageable pageable) {
-        return PageResponse.of(service.daVitrine(subdominio, produtoId, pageable));
+            @PathVariable String subdominio, @PathVariable Long produtoId, @RequestParam(required = false) Integer nota,
+            @RequestParam(defaultValue = "RECENTES") String ordem, Pageable pageable) {
+        return PageResponse.of(service.daVitrine(subdominio, produtoId, nota, ordem, pageable));
+    }
+
+    @Operation(summary = "Resumo das avaliações: média, total e distribuição por nota (público)")
+    @GetMapping("/vitrine/{subdominio}/produtos/{produtoId}/avaliacoes/resumo")
+    public br.com.cactusdigital.erp.loja.dto.AvaliacoesResumoResponse resumo(
+            @PathVariable String subdominio, @PathVariable Long produtoId) {
+        return service.resumo(subdominio, produtoId);
     }
 
     @Operation(summary = "Avaliações recebidas pela loja")

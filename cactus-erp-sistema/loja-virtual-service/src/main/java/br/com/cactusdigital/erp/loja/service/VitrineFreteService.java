@@ -1,0 +1,68 @@
+package br.com.cactusdigital.erp.loja.service;
+
+import br.com.cactusdigital.erp.common.domain.Situacao;
+import br.com.cactusdigital.erp.common.exception.BusinessException;
+import br.com.cactusdigital.erp.common.exception.NotFoundException;
+import br.com.cactusdigital.erp.loja.dto.CotacaoFreteVitrineRequest;
+import br.com.cactusdigital.erp.loja.dto.CotacaoFreteVitrineResponse;
+import br.com.cactusdigital.erp.loja.entity.Loja;
+import br.com.cactusdigital.erp.loja.entity.VarianteProdutoLoja;
+import br.com.cactusdigital.erp.loja.exception.LojaVirtualErrorCode;
+import br.com.cactusdigital.erp.loja.repository.VarianteProdutoLojaRepository;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Cotação de frete pública (sem carrinho) para a página de produto e para o "simular frete" do carrinho. */
+@Service
+@RequiredArgsConstructor
+public class VitrineFreteService {
+
+    private final VitrineService vitrine;
+    private final FreteService freteService;
+    private final VarianteProdutoLojaRepository varianteRepository;
+
+    @Transactional(readOnly = true)
+    public CotacaoFreteVitrineResponse cotar(String subdominio, CotacaoFreteVitrineRequest request) {
+        Loja loja = vitrine.lojaAtiva(subdominio);
+        List<Long> ids = request.itens().stream().map(CotacaoFreteVitrineRequest.Item::varianteId).distinct().toList();
+        Map<Long, VarianteProdutoLoja> variantes = varianteRepository.findAllById(ids).stream()
+                .filter(v -> v.getSituacao() == Situacao.ATIVO && v.getProdutoLoja().getSituacao() == Situacao.ATIVO
+                        && loja.getId().equals(v.getProdutoLoja().getLojaId()))
+                .collect(Collectors.toMap(VarianteProdutoLoja::getId, Function.identity()));
+        BigDecimal peso = BigDecimal.ZERO;
+        BigDecimal subtotal = BigDecimal.ZERO;
+        for (var item : request.itens()) {
+            VarianteProdutoLoja v = variantes.get(item.varianteId());
+            if (v == null) {
+                throw NotFoundException.of("Variante", item.varianteId());
+            }
+            BigDecimal unit = v.getPesoKg() != null ? v.getPesoKg() : FreteService.PESO_PADRAO_KG;
+            BigDecimal preco = v.getPrecoPromocional() != null && v.getPrecoPromocional().compareTo(v.getPrecoVenda()) < 0
+                    ? v.getPrecoPromocional() : v.getPrecoVenda();
+            peso = peso.add(unit.multiply(item.quantidade()));
+            subtotal = subtotal.add(preco.multiply(item.quantidade()));
+        }
+        if (subtotal.signum() <= 0) {
+            throw new BusinessException(LojaVirtualErrorCode.FRETE_CEP_INVALIDO);
+        }
+        var cotacao = freteService.consultar(loja.getId(), request.cep(), peso, subtotal);
+        List<CotacaoFreteVitrineResponse.Opcao> opcoes = new ArrayList<>();
+        var retirada = FreteService.retirada();
+        opcoes.add(new CotacaoFreteVitrineResponse.Opcao(retirada.servico(), retirada.nome(), retirada.valor(), retirada.valor(), 0, true));
+        for (var o : cotacao.doProvedor()) {
+            BigDecimal valor = cotacao.gratis() ? BigDecimal.ZERO.setScale(2) : o.valor();
+            opcoes.add(new CotacaoFreteVitrineResponse.Opcao(o.servico(), o.nome(), valor, o.valor(), o.prazoDias(), cotacao.gratis()));
+        }
+        BigDecimal limite = cotacao.limiteGratis();
+        BigDecimal falta = limite == null ? null : limite.subtract(subtotal).max(BigDecimal.ZERO);
+        return new CotacaoFreteVitrineResponse(cotacao.cep(), subtotal.setScale(2, RoundingMode.HALF_UP), limite, falta, opcoes);
+    }
+}

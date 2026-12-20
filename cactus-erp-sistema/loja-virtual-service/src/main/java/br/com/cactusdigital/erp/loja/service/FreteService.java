@@ -52,7 +52,6 @@ public class FreteService {
 
     /** Opções para o carrinho: retirada na loja (grátis) + as do provedor. Exige CEP de 8 dígitos. */
     List<OpcaoFrete> cotar(Carrinho carrinho, String cepDestino) {
-        String cep = normalizarCep(cepDestino);
         BigDecimal peso = BigDecimal.ZERO;
         BigDecimal valor = BigDecimal.ZERO;
         for (ItemCarrinho item : carrinho.getItens()) {
@@ -61,19 +60,39 @@ public class FreteService {
             peso = peso.add(pesoUnit.multiply(item.getQuantidade()));
             valor = valor.add(item.getPrecoUnitario().multiply(item.getQuantidade()));
         }
+        Cotacao cotacao = consultar(carrinho.getLojaId(), cepDestino, peso, valor);
+        List<OpcaoFrete> opcoes = new ArrayList<>();
+        opcoes.add(retirada());
+        for (OpcaoFrete o : cotacao.doProvedor()) {
+            opcoes.add(cotacao.gratis()
+                    ? new OpcaoFrete(o.servico(), o.nome() + " (frete grátis)", BigDecimal.ZERO.setScale(2), o.prazoDias()) : o);
+        }
+        return opcoes;
+    }
+
+    /**
+     * Cotação do provedor para um peso/valor, sem carrinho (vitrine pública). As regras de frete grátis são as mesmas
+     * do checkout, que recalcula tudo no servidor.
+     *
+     * @param doProvedor valores originais do provedor, sem o frete grátis aplicado
+     * @param limiteGratis limite da loja ({@code null} = sem frete grátis)
+     */
+    public Cotacao consultar(Long lojaId, String cepDestino, BigDecimal peso, BigDecimal valor) {
+        String cep = normalizarCep(cepDestino);
         ProvedorFrete provedor = provedores.get(provedorAtivo);
         if (provedor == null) {
             throw NotFoundException.of("Provedor de frete", provedorAtivo);
         }
-        List<OpcaoFrete> opcoes = new ArrayList<>();
-        opcoes.add(new OpcaoFrete(RETIRADA_NA_LOJA, "Retirada na loja", BigDecimal.ZERO.setScale(2), 0));
-        BigDecimal limiteGratis = lojaRepository.findById(carrinho.getLojaId())
-                .map(l -> l.getFreteGratisAcima()).orElse(null);
-        boolean gratis = limiteGratis != null && valor.compareTo(limiteGratis) >= 0;
-        for (OpcaoFrete o : provedor.cotar(cep, peso, valor)) {
-            opcoes.add(gratis ? new OpcaoFrete(o.servico(), o.nome() + " (frete grátis)", BigDecimal.ZERO.setScale(2), o.prazoDias()) : o);
-        }
-        return opcoes;
+        BigDecimal limite = lojaRepository.findById(lojaId).map(l -> l.getFreteGratisAcima()).orElse(null);
+        boolean gratis = limite != null && valor.compareTo(limite) >= 0;
+        return new Cotacao(cep, limite, gratis, provedor.cotar(cep, peso, valor));
+    }
+
+    public record Cotacao(String cep, BigDecimal limiteGratis, boolean gratis, List<OpcaoFrete> doProvedor) {
+    }
+
+    public static OpcaoFrete retirada() {
+        return new OpcaoFrete(RETIRADA_NA_LOJA, "Retirada na loja", BigDecimal.ZERO.setScale(2), 0);
     }
 
     /** Resolve o serviço escolhido no checkout; retirada dispensa CEP. Serviço inexistente → 422. */

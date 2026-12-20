@@ -4,6 +4,9 @@ import br.com.cactusdigital.erp.loja.dto.FacetasVitrineResponse;
 import br.com.cactusdigital.erp.loja.dto.FiltroVitrine;
 import io.swagger.v3.oas.annotations.Parameter;
 import org.springframework.util.MultiValueMap;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import org.springframework.data.web.PageableDefault;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -26,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** API pública (sem token) de leitura do catálogo, consumida pelo storefront. Só GET. */
 @Tag(name = "Vitrine (público)")
+@org.springframework.validation.annotation.Validated
 @RestController
 @RequestMapping("/api/v1/vitrine/{subdominio}")
 @RequiredArgsConstructor
@@ -51,27 +55,38 @@ public class VitrineController {
         return service.categorias(subdominio);
     }
 
-    @Operation(summary = "Produtos ativos da loja", description = "Filtros opcionais: categoriaId, busca, precoMinimo, "
-            + "precoMaximo, disponiveis, atributo=Nome:Valor (repetível) e ordem (NOME, MENOR_PRECO, MAIOR_PRECO). Paginado")
+    @Operation(summary = "Produtos ativos da loja", description = "Filtros opcionais: categoriaId (repetível; inclui subcategorias), "
+            + "busca (termos em nome/marca/categoria, sem acento/maiúscula), marca (repetível), precoMinimo, precoMaximo, notaMinima (1-5), "
+            + "promocao (ou emPromocao), freteGratis, disponiveis, atributo=Nome:Valor (repetível; ex.: atributo=Cor:Azul). Ordem: RELEVANCIA (padrão), "
+            + "NOME, MENOR_PRECO, MAIOR_PRECO, MAIS_VENDIDOS, MELHOR_AVALIADOS, LANCAMENTOS, MAIOR_DESCONTO. Paginado (page, size ≤ 100); "
+            + "totalRegistros traz o total para 'Mostrando N produtos'")
     @GetMapping("/produtos")
     public PageResponse<ProdutoVitrineResponse> produtos(
-            @PathVariable String subdominio, @RequestParam(required = false) Long categoriaId,
-            @RequestParam(required = false) String busca, @RequestParam(required = false) BigDecimal precoMinimo,
-            @RequestParam(required = false) BigDecimal precoMaximo, @RequestParam(defaultValue = "false") boolean disponiveis,
-            @RequestParam(defaultValue = "NOME") FiltroVitrine.Ordem ordem,
-            @Parameter(hidden = true) @RequestParam MultiValueMap<String, String> parametros, Pageable pageable) {
-        FiltroVitrine filtro = new FiltroVitrine(categoriaId, busca, precoMinimo, precoMaximo, disponiveis,
-                atributos(parametros.get("atributo")), ordem);
-        return PageResponse.of(service.produtos(subdominio, filtro, pageable));
+            @PathVariable String subdominio, @RequestParam(name = "categoriaId", required = false) List<Long> categorias,
+            @RequestParam(required = false) String busca, @RequestParam(name = "marca", required = false) List<String> marcas,
+            @RequestParam(required = false) BigDecimal precoMinimo, @RequestParam(required = false) BigDecimal precoMaximo,
+            @RequestParam(required = false) @Min(1) @Max(5) Integer notaMinima,
+            @RequestParam(name = "promocao", defaultValue = "false") boolean promocao,
+            @RequestParam(name = "emPromocao", defaultValue = "false") boolean emPromocao,
+            @RequestParam(name = "freteGratis", defaultValue = "false") boolean freteGratis,
+            @RequestParam(defaultValue = "false") boolean disponiveis,
+            @RequestParam(defaultValue = "RELEVANCIA") FiltroVitrine.Ordem ordem,
+            @Parameter(hidden = true) @RequestParam MultiValueMap<String, String> parametros,
+            @PageableDefault(size = 24) Pageable pageable) {
+        FiltroVitrine filtro = new FiltroVitrine(categorias, busca, precoMinimo, precoMaximo, disponiveis,
+                atributos(parametros.get("atributo")), ordem, marcas == null ? List.of() : marcas, notaMinima, promocao || emPromocao, freteGratis);
+        return PageResponse.of(service.produtos(subdominio, filtro,
+                org.springframework.data.domain.PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), 100))));
     }
 
-    @Operation(summary = "Atributos e faixa de preço disponíveis para filtrar")
+    @Operation(summary = "Facetas para os filtros", description = "Faixa de preço, contagens por categoria (com subcategorias somadas), "
+            + "marca, atributo (ex.: Cor), nota mínima (4/3/2/1 estrelas ou mais), promoção, frete grátis e disponíveis. Calculadas sobre "
+            + "categoriaId e busca; os demais filtros não escondem opções")
     @GetMapping("/facetas")
     public FacetasVitrineResponse facetas(
-            @PathVariable String subdominio, @RequestParam(required = false) Long categoriaId,
+            @PathVariable String subdominio, @RequestParam(name = "categoriaId", required = false) List<Long> categorias,
             @RequestParam(required = false) String busca) {
-        return service.facetas(subdominio,
-                new FiltroVitrine(categoriaId, busca, null, null, false, Map.of(), FiltroVitrine.Ordem.NOME));
+        return service.facetas(subdominio, FiltroVitrine.universo(categorias, busca));
     }
 
     /** {@code Nome:Valor}; no máximo 10 atributos distintos, o resto é ignorado. */

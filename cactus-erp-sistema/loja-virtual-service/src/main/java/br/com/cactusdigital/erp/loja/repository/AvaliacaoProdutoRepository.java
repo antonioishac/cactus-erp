@@ -21,6 +21,12 @@ public interface AvaliacaoProdutoRepository extends JpaRepository<AvaliacaoProdu
 
     Page<AvaliacaoProduto> findByProdutoLojaIdAndOcultaFalse(Long produtoLojaId, Pageable pageable);
 
+    Page<AvaliacaoProduto> findByProdutoLojaIdAndOcultaFalseAndNota(Long produtoLojaId, int nota, Pageable pageable);
+
+    /** Pares (nota, quantidade) das avaliações publicadas do produto. */
+    @Query("SELECT a.nota, COUNT(a) FROM AvaliacaoProduto a WHERE a.produtoLojaId = :id AND a.oculta = false GROUP BY a.nota")
+    List<Object[]> distribuicao(@Param("id") Long produtoId);
+
     List<AvaliacaoProduto> findByClienteLojaId(Long clienteLojaId);
 
     @org.springframework.data.jpa.repository.Modifying
