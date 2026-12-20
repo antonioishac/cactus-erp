@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { Alert, Card, Col, DatePicker, Empty, Flex, Progress, Row, Statistic, Table, Typography } from 'antd'
+import { App, Alert, Button, Dropdown, Card, Col, DatePicker, Empty, Flex, Progress, Row, Statistic, Table, Typography } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
+import { DownloadOutlined } from '@ant-design/icons'
 import SeletorLoja from './SeletorLoja'
+import { exportarPedidosLojaPeriodo } from './api'
 import { useAnalyticsLoja, useTodasLojas } from './queries'
 import type { AnalyticsLojaResponse } from './types'
 
@@ -10,6 +12,8 @@ const { Title, Text } = Typography
 const moeda = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
 export default function AnalyticsLojaPage() {
+  const { message } = App.useApp()
+  const [exportando, setExportando] = useState(false)
   const [escolhida, setEscolhida] = useState<number | undefined>(undefined)
   const [periodo, setPeriodo] = useState<[Dayjs, Dayjs]>([dayjs().subtract(29, 'day'), dayjs()])
   const { data: lojas } = useTodasLojas()
@@ -20,6 +24,16 @@ export default function AnalyticsLojaPage() {
     periodo[0].format('YYYY-MM-DD'),
     periodo[1].format('YYYY-MM-DD'),
   )
+  async function exportar(formato: 'pdf' | 'xlsx') {
+    setExportando(true)
+    try {
+      await exportarPedidosLojaPeriodo(periodo[0].format('YYYY-MM-DD'), periodo[1].format('YYYY-MM-DD'), lojaId, undefined, formato)
+    } catch (erro) {
+      message.error(erro instanceof Error ? erro.message : 'Falha ao exportar.')
+    } finally {
+      setExportando(false)
+    }
+  }
   const maiorDia = Math.max(...(data?.porDia.map((d) => d.faturamento) ?? []), 0)
 
   return (
@@ -36,6 +50,14 @@ export default function AnalyticsLojaPage() {
           value={periodo}
           onChange={(v) => v?.[0] && v[1] && setPeriodo([v[0], v[1]])}
         />
+        <Dropdown
+          disabled={lojaId === undefined}
+          menu={{ items: [{ key: 'pdf', label: 'PDF' }, { key: 'xlsx', label: 'Excel (XLSX)' }], onClick: ({ key }) => exportar(key as 'pdf' | 'xlsx') }}
+        >
+          <Button icon={<DownloadOutlined />} loading={exportando} disabled={lojaId === undefined}>
+            Exportar pedidos
+          </Button>
+        </Dropdown>
       </Flex>
 
       {error && <Alert type="error" title={error instanceof Error ? error.message : 'Falha ao carregar.'} />}

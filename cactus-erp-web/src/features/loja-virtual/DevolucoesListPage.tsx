@@ -1,11 +1,12 @@
 import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Card, Flex, Select, Space, Table, Tag, Typography } from 'antd'
+import { App, Button, Card, Flex, Segmented, Select, Space, Table, Tag, Typography } from 'antd'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import SeletorLoja from './SeletorLoja'
+import KanbanColunas, { type ColunaKanban } from './painel/KanbanColunas'
 import DevolucaoModal, { type AcaoDevolucao } from './modals/DevolucaoModal'
 import { useDevolucoes } from './queries'
 import { SITUACAO_DEVOLUCAO_LABEL } from './types'
@@ -13,6 +14,18 @@ import type { DevolucaoResponse, SituacaoDevolucao } from './types'
 
 const { Title } = Typography
 const TAMANHO_PAGINA = 10
+
+const COR_HEX: Record<SituacaoDevolucao, string> = {
+  SOLICITADA: '#d4a017',
+  APROVADA: '#1677ff',
+  RECUSADA: '#8a948b',
+  CONCLUIDA: '#1A8754',
+}
+const ORDEM: SituacaoDevolucao[] = ['SOLICITADA', 'APROVADA', 'RECUSADA', 'CONCLUIDA']
+const ACAO_DESTINO: Partial<Record<SituacaoDevolucao, Partial<Record<SituacaoDevolucao, AcaoDevolucao>>>> = {
+  SOLICITADA: { APROVADA: 'aprovar', RECUSADA: 'recusar' },
+  APROVADA: { CONCLUIDA: 'concluir' },
+}
 
 const COR_SITUACAO: Record<SituacaoDevolucao, string> = {
   SOLICITADA: 'gold',
@@ -23,6 +36,8 @@ const COR_SITUACAO: Record<SituacaoDevolucao, string> = {
 
 export default function DevolucoesListPage() {
   const navigate = useNavigate()
+  const { message } = App.useApp()
+  const [modo, setModo] = useState<'quadro' | 'lista'>('quadro')
   const { authorities } = useAuth()
   const podeGerenciar = hasAuthority(authorities, 'LOJA_GERENCIAR')
   const [lojaId, setLojaId] = useState<number | undefined>(undefined)
@@ -31,6 +46,23 @@ export default function DevolucoesListPage() {
   const [decisao, setDecisao] = useState<{ devolucao: DevolucaoResponse; acao: AcaoDevolucao } | null>(null)
 
   const { data, isLoading, isPlaceholderData } = useDevolucoes(lojaId, situacao, pagina, TAMANHO_PAGINA)
+  const { data: todas, isLoading: carregandoQuadro } = useDevolucoes(lojaId, undefined, 0, 200)
+
+  const colunas: ColunaKanban<DevolucaoResponse>[] = ORDEM.map((sit) => ({
+    id: sit,
+    titulo: SITUACAO_DEVOLUCAO_LABEL[sit],
+    cor: COR_HEX[sit],
+    itens: (todas?.conteudo ?? []).filter((d) => d.situacao === sit),
+  }))
+
+  function mover(d: DevolucaoResponse, de: string, para: string) {
+    const acao = ACAO_DESTINO[de as SituacaoDevolucao]?.[para as SituacaoDevolucao]
+    if (!acao) {
+      message.warning(`Uma devolução ${SITUACAO_DEVOLUCAO_LABEL[de as SituacaoDevolucao].toLowerCase()} não pode ir para ${SITUACAO_DEVOLUCAO_LABEL[para as SituacaoDevolucao].toLowerCase()}.`)
+      return
+    }
+    setDecisao({ devolucao: d, acao })
+  }
 
   return (
     <Flex vertical gap={16}>
@@ -40,6 +72,11 @@ export default function DevolucoesListPage() {
 
       <Card>
         <Flex gap={12} wrap="wrap" style={{ marginBottom: 16 }}>
+          <Segmented
+            value={modo}
+            onChange={(v) => setModo(v as 'quadro' | 'lista')}
+            options={[{ label: 'Quadro', value: 'quadro' }, { label: 'Lista', value: 'lista' }]}
+          />
           <SeletorLoja
             value={lojaId}
             onChange={(v) => {
@@ -48,7 +85,7 @@ export default function DevolucoesListPage() {
             }}
             placeholder="Todas as lojas"
           />
-          <Select
+          {modo === 'lista' && <Select
             allowClear
             style={{ width: 200 }}
             placeholder="Todas as situações"
@@ -58,9 +95,37 @@ export default function DevolucoesListPage() {
               setPagina(0)
             }}
             options={Object.entries(SITUACAO_DEVOLUCAO_LABEL).map(([value, label]) => ({ value, label }))}
-          />
+          />}
         </Flex>
 
+        {modo === 'quadro' ? (
+          <KanbanColunas
+            colunas={colunas}
+            idDe={(d) => d.id}
+            podeArrastar={podeGerenciar}
+            onMover={mover}
+            vazio={carregandoQuadro ? 'Carregando…' : 'Nenhuma devolução'}
+            renderCartao={(d) => (
+              <Card size="small" styles={{ body: { padding: 12 } }} style={{ borderLeft: `3px solid ${COR_HEX[d.situacao]}` }}>
+                <Flex justify="space-between" gap={8}>
+                  <Typography.Text strong>
+                    <a onClick={() => navigate(`/loja-virtual/pedidos/${d.pedidoId}`)} onPointerDown={(e) => e.stopPropagation()}>
+                      #{d.pedidoId}
+                    </a>{' '}
+                    <Typography.Text type="secondary">· {d.clienteNome}</Typography.Text>
+                  </Typography.Text>
+                  <Typography.Text strong style={{ whiteSpace: 'nowrap' }}>{moeda(d.valorPedido)}</Typography.Text>
+                </Flex>
+                <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0', fontSize: 12 }} ellipsis={{ rows: 2 }}>
+                  {d.motivo}
+                </Typography.Paragraph>
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  {dayjs(d.dataCriacao).format('DD/MM/YYYY HH:mm')}
+                </Typography.Text>
+              </Card>
+            )}
+          />
+        ) : (
         <Table<DevolucaoResponse>
           rowKey="id"
           loading={isLoading || isPlaceholderData}
@@ -128,6 +193,7 @@ export default function DevolucoesListPage() {
               : []),
           ]}
         />
+        )}
       </Card>
 
       {decisao && <DevolucaoModal {...decisao} onClose={() => setDecisao(null)} />}
