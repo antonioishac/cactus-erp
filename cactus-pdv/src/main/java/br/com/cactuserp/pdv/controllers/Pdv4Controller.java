@@ -1469,6 +1469,9 @@ public class Pdv4Controller implements Initializable {
      */
     public void notificarLogout() {
         recuperacaoJaVerificada = false;
+        // singleton: sem isto os itens/cliente do operador anterior reaparecem no próximo login
+        itensVenda.clear();
+        clienteAtual = null;
         LOGGER.info("Pdv4Controller notificado de logout — recuperação será re-verificada no próximo login.");
     }
 

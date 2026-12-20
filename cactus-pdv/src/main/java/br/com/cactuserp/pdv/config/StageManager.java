@@ -86,6 +86,8 @@ public class StageManager {
     }
 
     public void showLoginScene() {
+        // qualquer caminho até o login descarta a tela de venda em cache (evita vazar itens entre operadores)
+        resetarStateDoPdvParaLogin();
         quiosqueModo.retomar();
         primaryStage.setFullScreen(false);
         try {
