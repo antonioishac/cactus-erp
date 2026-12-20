@@ -473,14 +473,15 @@ public class EncerramentoVendaController implements Initializable {
 
         Label texto = new Label(forma.getDescricao());
         texto.getStyleClass().add("encv-btn-pagamento-texto");
+        texto.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE); // nome inteiro, sem reticências
 
         conteudo.getChildren().addAll(icone, texto);
 
         Button btn = new Button();
         btn.setGraphic(conteudo);
         btn.getStyleClass().add("encv-btn-pagamento");
-        btn.setPrefWidth(140);
-        btn.setMaxWidth(140);
+        btn.setMinWidth(140); // cresce para caber nomes longos ("VALE ALIMENTAÇÃO")
+        btn.setPrefWidth(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
         btn.setFocusTraversable(true);
 
         btn.setOnAction(e -> {

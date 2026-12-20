@@ -734,3 +734,9 @@ F5, F6, F8, F9, F1, F7 (pagamento), menu F12, abrir movimento, consulta de cupom
   em cache mostra os itens do cupom do operador anterior (grid com itens, contadores 0). Candidato a limpar `telaPdvCache` no logout.
 - **Não validado em janela real**: fechamento de caixa, conferência, sangria/suprimento confirmados, quiosque, salão/mesas,
   TEF, tela de licença bloqueada; telas de gerente só até o menu/sincronização/periféricos (antes do ajuste de CSS).
+
+## Validação em janela real, 2026-12-20 (2ª passada, schema `cactus_pdv_e2e`)
+- Vazamento entre operadores corrigido: `Pdv4Controller` é singleton e mantinha `itensVenda`/`clienteAtual` após o logout; `notificarLogout()` agora limpa e `showLoginScene()` sempre descarta o cache. Teste `Pdv4ControllerLogoutTest`. Troca caixa.jonas → gerente.marcos mostrou a tela limpa.
+- Validadas em janela real: abrir movimento, sangria, suprimento, conferência cega (esperado oculto até F2; 200−50+30 = 180 confere), alertas, reimprimir, pagamento, sincronização, periféricos.
+- Corrigido: alerta cortava a 2ª linha ("... nada foi"/"Será necessária autorização de") — `PopupPadrao.ajustarAlturaDaMensagem`; Conferência com cabeçalho cinza/botões cinza e colunas desalinhadas (agora azul/contorno, colunas alinhadas); botão "VALE ALIMENTAÇÃO" cortado (largura mínima 140, cresce).
+- Não validado: fechamento de caixa (F1 do menu), quiosque, salão/mesas, TEF, licença bloqueada. Menor: diálogos de Sangria/Suprimento com espaço vazio abaixo dos botões; ESC não sai da conferência após a contagem travada (usar CANCELAR).

@@ -251,6 +251,7 @@ public final class PopupPadrao {
             }
         });
         stage.addEventHandler(WindowEvent.WINDOW_SHOWN, evento -> javafx.application.Platform.runLater(() -> {
+            ajustarAlturaDaMensagem(stage, painel);
             if (temCampo) {
                 Node campo = primeiroEditavel(painel);
                 if (campo != null) {
@@ -265,6 +266,23 @@ public final class PopupPadrao {
                 }
             }
         }));
+    }
+
+    /**
+     * O JavaFX calcula a altura do Alert com a mensagem numa linha só; com quebra de linha o texto era cortado
+     * ("... nada foi"). Reservamos a altura real do texto na largura final e reajustamos a janela.
+     */
+    private static void ajustarAlturaDaMensagem(Stage stage, DialogPane painel) {
+        painel.applyCss();
+        painel.layout();
+        if (painel.lookup(".content.label") instanceof javafx.scene.control.Label msg && msg.isWrapText() && msg.getWidth() > 0) {
+            double alvo = msg.prefHeight(msg.getWidth());
+            if (alvo > msg.getHeight()) {
+                msg.setMinHeight(alvo);
+                msg.setPrefHeight(alvo);
+                stage.sizeToScene();
+            }
+        }
     }
 
     private static boolean temCampoDeTexto(Parent raiz) {

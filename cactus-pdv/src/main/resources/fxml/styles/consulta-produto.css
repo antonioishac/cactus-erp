@@ -357,7 +357,7 @@
 
 /* ----- Header preto da tabela ----- */
 .cc2-tabela-header {
-    -fx-background-color: #3F423F;
+    -fx-background-color: linear-gradient(from 0% 0% to 100% 0%, #1a4a8a, #2969c9);
     -fx-background-radius: 8 8 0 0;
 }
 
@@ -548,8 +548,10 @@
 }
 
 .cc2-btn-secundario {
-    -fx-background-color: #6a6a6a;
-    -fx-text-fill: white;
+    -fx-background-color: white;
+    -fx-border-color: #9aa0a6;
+    -fx-border-radius: 6;
+    -fx-text-fill: #333;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
     -fx-padding: 10 18 10 18;
@@ -558,11 +560,11 @@
 }
 
 .cc2-btn-secundario:hover {
-    -fx-background-color: #555;
+    -fx-background-color: #eef1f6;
 }
 
 .cc2-btn-secundario:focused {
-    -fx-effect: dropshadow(gaussian, rgba(106,106,106,0.45), 8, 0, 0, 0);
+    -fx-effect: dropshadow(gaussian, rgba(41,105,201,0.35), 8, 0, 0, 0);
 }
 
 
