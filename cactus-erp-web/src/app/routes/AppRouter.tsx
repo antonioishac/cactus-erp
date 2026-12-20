@@ -149,6 +149,10 @@ const CuponsListPage = lazy(() => import('@features/loja-virtual/CuponsListPage'
 const MensalidadesListPage = lazy(() => import('@features/loja-virtual/MensalidadesListPage'))
 const MobilePage = lazy(() => import('@features/mobile/MobilePage'))
 const DevolucoesListPage = lazy(() => import('@features/loja-virtual/DevolucoesListPage'))
+const VisaoGeralLojaPage = lazy(() => import('@features/loja-virtual/painel/VisaoGeralLojaPage'))
+const PedidosQuadroPage = lazy(() => import('@features/loja-virtual/painel/PedidosQuadroPage'))
+const BannersPage = lazy(() => import('@features/loja-virtual/painel/BannersPage'))
+const MarcaLojaPage = lazy(() => import('@features/loja-virtual/painel/MarcaLojaPage'))
 const AnalyticsLojaPage = lazy(() => import('@features/loja-virtual/AnalyticsLojaPage'))
 const AvaliacoesListPage = lazy(() => import('@features/loja-virtual/AvaliacoesListPage'))
 const PedidosListPage2 = lazy(() => import('@features/loja-virtual/PedidosListPage'))
@@ -566,7 +570,11 @@ const router = createBrowserRouter([
           </RequireAuthority>
         ),
         children: [
-          { index: true, element: <Navigate to="lojas" replace /> },
+          { index: true, element: <Navigate to="visao-geral" replace /> },
+          { path: 'visao-geral', element: <VisaoGeralLojaPage /> },
+          { path: 'banners', element: <BannersPage /> },
+          { path: 'marca', element: <MarcaLojaPage /> },
+          { path: 'pedidos/quadro', element: <PedidosQuadroPage /> },
           { path: 'lojas', element: <LojasListPage /> },
           { path: 'categorias', element: <CategoriasListPage /> },
           { path: 'atributos', element: <AtributosCategoriaListPage /> },

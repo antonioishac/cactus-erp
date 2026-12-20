@@ -664,6 +664,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
     requiredAuthorities: ['LOJA_CONSULTAR', 'LOJA_GERENCIAR'],
     children: [
       {
+        key: 'loja-virtual-visao-geral',
+        label: 'Visão geral',
+        path: '/loja-virtual/visao-geral',
+        requiredAuthorities: ['LOJA_CONSULTAR'],
+      },
+      {
         key: 'loja-virtual-lojas',
         label: 'Lojas',
         path: '/loja-virtual/lojas',
@@ -702,7 +708,19 @@ export const MODULE_NAV: ModuleNavEntry[] = [
       {
         key: 'loja-virtual-pedidos',
         label: 'Pedidos',
-        path: '/loja-virtual/pedidos',
+        path: '/loja-virtual/pedidos/quadro',
+        requiredAuthorities: ['LOJA_CONSULTAR'],
+      },
+      {
+        key: 'loja-virtual-banners',
+        label: 'Banners da home',
+        path: '/loja-virtual/banners',
+        requiredAuthorities: ['LOJA_CONSULTAR'],
+      },
+      {
+        key: 'loja-virtual-marca',
+        label: 'Marca e textos',
+        path: '/loja-virtual/marca',
         requiredAuthorities: ['LOJA_CONSULTAR'],
       },
       {

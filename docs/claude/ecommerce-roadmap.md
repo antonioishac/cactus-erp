@@ -354,3 +354,14 @@ Scripts em `tools/massa-demo/`: `loja_massa.py` (orquestrador, **idempotente**),
 - **Avaliações**: ~5.200 (notas 1–5 em distribuição realista, textos em pt-BR, produtos populares com 40–200, alguns sem nenhuma) inseridas direto no MySQL local (`avaliacao_produto`/`cliente_loja`, `criado_por='massa-demo'`) porque a API só permite avaliar com pedido entregue de cada comprador.
 - **Como rodar** (a partir de `tools/massa-demo`, serviços 8082/8092 no ar, container `cactus-mysql`): defina `CACTUS_DEMO_USER`, `CACTUS_DEMO_PW_FILE` (arquivo com a senha, fora do git) e opcionalmente `CACTUS_DEMO_CACHE` (pasta do cache de imagens); `python loja_massa.py` (todas as etapas) ou `python loja_massa.py lojas catalogo cupons pedidos avaliacoes validar`. A geração de imagens usa vários processos (~500 imagens, alguns minutos).
 - **Cuidado**: reconstruir o jar (`mvn package`) com o serviço `loja-virtual-service` no ar derruba/trava a JVM (classes carregadas de um jar trocado); reinicie com `python stack.py derrubar|subir loja-virtual-service`.
+
+## Painel do lojista (2026-12-20)
+
+Backend novo no `loja-virtual-service` (migration V31, IT `PainelLojistaIntegrationTest`, 7 casos):
+- **Banners da home** (`BannerController`, `/api/v1/banners`): CRUD, agendamento início/fim, posição HERO/FAIXA, reordenar, imagem (3 MB). Público: `GET /api/v1/vitrine/{sub}/banners` (só vigentes, HERO antes de FAIXA) e `.../banners/{id}/imagem` (`BannerVitrineController`).
+- **Marca** (`loja_personalizacao`): cor secundária/destaque, slogan, aviso do topo, sobre, WhatsApp/Instagram/Facebook, rodapé; cor primária continua em `loja`. `GET/PUT /api/v1/lojas/{id}/personalizacao`; público `GET /api/v1/vitrine/{sub}/personalizacao`.
+- **Painel**: `GET /lojas/{id}/painel` (fila de pedidos por etapa, devoluções e avaliações pendentes, estoque baixo/zerado, produtos sem foto, faturamento do período anterior); `GET /pedidos/quadro` (kanban, 30 por coluna + total real).
+- **Edição em lote**: `PATCH /produtos-loja/lote` (situação, categoria, reajuste % de preço/promoção; tudo ou nada). **Imagens**: `PUT /produtos-loja/{id}/imagens/ordem`.
+
+ERP web (`features/loja-virtual/painel/`): Visão geral (KPIs com variação, pendências clicáveis, gráfico por dia, mais vendidos), Pedidos em quadro/lista com ações (confirmar pagamento, separar, enviar com rastreio, entregar, cancelar), Banners (arrastar para ordenar, upload), Marca e textos (com prévia), edição em lote na lista de produtos, upload múltiplo por arrastar e soltar com reordenação nas imagens do produto. Validado ao vivo com a massa da Boutique Maria.
+Pendente: cupons/avaliações/devoluções já tinham telas (não refeitas); variantes seguem no form do produto; sem teste automatizado de front para as telas novas.

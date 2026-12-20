@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Card, Flex, Table, Tag, Tooltip, Typography } from 'antd'
-import { PlusOutlined } from '@ant-design/icons'
+import { EditOutlined, PlusOutlined } from '@ant-design/icons'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
+import LoteProdutosModal from './painel/LoteProdutosModal'
 import SituacaoTag from '@shared/ui/SituacaoTag'
 import SeletorLoja from './SeletorLoja'
 import { useProdutos, useUsoPlano } from './queries'
@@ -18,6 +19,8 @@ export default function ProdutosListPage() {
   const podeGerenciar = hasAuthority(authorities, 'LOJA_GERENCIAR')
   const [lojaId, setLojaId] = useState<number | undefined>(undefined)
   const [pagina, setPagina] = useState(0)
+  const [selecionados, setSelecionados] = useState<number[]>([])
+  const [emLote, setEmLote] = useState(false)
 
   const { data, isLoading, isPlaceholderData } = useProdutos(lojaId, pagina, TAMANHO_PAGINA)
   const { data: uso } = useUsoPlano(lojaId)
@@ -59,13 +62,25 @@ export default function ProdutosListPage() {
           )}
         </Flex>
 
+        {podeGerenciar && selecionados.length > 0 && (
+          <Flex align="center" gap={12} style={{ marginBottom: 12 }}>
+            <Typography.Text>{selecionados.length} selecionado(s)</Typography.Text>
+            <Button icon={<EditOutlined />} onClick={() => setEmLote(true)}>Editar em lote</Button>
+            <Button type="link" onClick={() => setSelecionados([])}>Limpar seleção</Button>
+          </Flex>
+        )}
+
         <Table<ProdutoLojaResponse>
           rowKey="id"
+          rowSelection={podeGerenciar ? { selectedRowKeys: selecionados, onChange: (k) => setSelecionados(k as number[]), preserveSelectedRowKeys: true } : undefined}
           loading={isLoading || isPlaceholderData}
           dataSource={data?.conteudo ?? []}
           onRow={(produto) => ({
             style: { cursor: 'pointer' },
-            onClick: () => navigate(`/loja-virtual/produtos/${produto.id}`),
+            onClick: (e) => {
+              if ((e.target as HTMLElement).closest('.ant-table-selection-column')) return
+              navigate(`/loja-virtual/produtos/${produto.id}`)
+            },
           })}
           locale={{ emptyText: lojaId ? 'Nenhum produto' : 'Selecione uma loja (ou veja todos)' }}
           pagination={{
@@ -84,6 +99,16 @@ export default function ProdutosListPage() {
           ]}
         />
       </Card>
+      {emLote && (
+        <LoteProdutosModal
+          lojaId={lojaId}
+          produtoIds={selecionados}
+          onClose={(aplicou) => {
+            setEmLote(false)
+            if (aplicou) setSelecionados([])
+          }}
+        />
+      )}
     </Flex>
   )
 }
