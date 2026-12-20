@@ -40,12 +40,14 @@ public class VitrineService {
     private final LogoLojaService logoService;
     private final CupomService cupomService;
     private final VitrineProdutoAssembler assembler;
+    private final ConfigPagamentoService configPagamentoService;
 
     @Transactional(readOnly = true)
     public LojaVitrineResponse loja(String subdominio) {
         Loja loja = lojaAtiva(subdominio);
+        var pagamento = configPagamentoService.da(loja.getId());
         return new LojaVitrineResponse(loja.getId(), loja.getNome(), loja.getSubdominio(), loja.getEmailContato(), loja.getTelefone(),
-                loja.getCorPrimaria(), loja.getLogoChave());
+                loja.getCorPrimaria(), loja.getLogoChave(), pagamento.getParcelasSemJuros(), pagamento.getParcelasMax());
     }
 
     @Transactional(readOnly = true)

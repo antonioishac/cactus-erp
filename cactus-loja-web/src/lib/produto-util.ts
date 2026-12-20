@@ -45,5 +45,8 @@ export const nota1 = (n: number) => n.toFixed(1).replace(".", ",");
 
 export const moeda = (valor: number) => valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-/** Padrão da config de pagamento da API (parcelasSemJuros). Só vitrine: o valor real é o do checkout. */
-export const PARCELAS_SEM_JUROS = 3;
+/** "3x de R$ 10,00 sem juros" a partir das parcelas sem juros da configuração da loja; null quando não há parcelamento sem juros. */
+export function textoParcelas(valor: number, parcelasSemJuros: number): string | null {
+  if (!Number.isFinite(parcelasSemJuros) || parcelasSemJuros < 2) return null;
+  return `${parcelasSemJuros}x de ${moeda(valor / parcelasSemJuros)} sem juros`;
+}

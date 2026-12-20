@@ -4,5 +4,9 @@ package br.com.cactusdigital.erp.loja.dto;
 public record LojaVitrineResponse(Long id, String nome, String subdominio, String emailContato, String telefone,
         String corPrimaria,
         /** muda a cada troca de logo (serve para furar cache); null sem logo */
-        String logo) {
+        String logo,
+        /** parcelas no cartão sem acréscimo, da configuração de pagamento da loja (1 = sem parcelamento sem juros) */
+        int parcelasSemJuros,
+        /** máximo de parcelas aceito no cartão */
+        int parcelasMax) {
 }

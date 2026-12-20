@@ -4,11 +4,13 @@ import { FreteCep } from "@/components/FreteCep";
 import { IcCarrinho, IcEscudo } from "@/components/Icones";
 import { alterarItem, guardarCupom, salvarContato } from "@/lib/acoes";
 import { carrinhoAtual, rascunho } from "@/lib/carrinho";
-import { PARCELAS_SEM_JUROS, moeda } from "@/lib/produto-util";
+import { vitrine } from "@/lib/api";
+import { moeda, textoParcelas } from "@/lib/produto-util";
 
 export const metadata = { title: "Carrinho", robots: { index: false } };
 
 export default async function CarrinhoPage() {
+  const lojaCfg = await vitrine.loja().catch(() => null);
   const carrinho = await carrinhoAtual();
 
   if (!carrinho || carrinho.itens.length === 0) {
@@ -68,7 +70,7 @@ export default async function CarrinhoPage() {
               <div><dt>Frete</dt><dd className="suave">calculado abaixo</dd></div>
               <div className="tot"><dt>Total</dt><dd>{moeda(subtotal)}</dd></div>
             </dl>
-            <p className="suave">No cartão: {PARCELAS_SEM_JUROS}x de {moeda(subtotal / PARCELAS_SEM_JUROS)} sem juros. Também aceitamos PIX e boleto.</p>
+            <p className="suave">{lojaCfg && textoParcelas(subtotal, lojaCfg.parcelasSemJuros) ? `No cartão: ${textoParcelas(subtotal, lojaCfg.parcelasSemJuros)}. ` : ""}Também aceitamos PIX e boleto.</p>
             <Link href="/checkout" className="botao grande bloco">Finalizar compra</Link>
             <p className="suave" style={{ display: "flex", gap: 8, alignItems: "center" }}><IcEscudo width={18} height={18} /> Pagamento protegido. Você revisa tudo antes de confirmar.</p>
           </div>

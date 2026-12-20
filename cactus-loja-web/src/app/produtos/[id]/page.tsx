@@ -10,6 +10,7 @@ import { IcCaminhao, IcEscudo, IcPix, IcTroca } from "@/components/Icones";
 import { VistosRecentemente } from "@/components/ProdutosSalvos";
 import { VistoRegistro } from "@/components/VistoRegistro";
 import { ApiError, Produto, vitrine } from "@/lib/api";
+import { origem } from "@/lib/loja-do-host";
 import { nota1 } from "@/lib/produto-util";
 
 interface Props {
@@ -28,7 +29,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: produto.nome,
       description,
       alternates: { canonical: `/produtos/${produto.id}` },
-      openGraph: { title: produto.nome, description, images },
+      openGraph: { title: produto.nome, description, images, type: "website" },
+      twitter: { card: images ? "summary_large_image" : "summary" },
     };
   } catch {
     return {};
@@ -57,7 +59,7 @@ export default async function ProdutoPage({ params, searchParams }: Props) {
     throw e;
   }
 
-  const [avaliacoes, resumo, relacionados, tambem, categorias] = await Promise.all([
+  const [avaliacoes, resumo, relacionados, tambem, categorias, lojaCfg] = await Promise.all([
     produto.totalAvaliacoes > 0
       ? vitrine.avaliacoes(produto.id, { tamanho: 10, nota: filtroNota || undefined, ordem: ordemAval }).then((r) => r.conteudo).catch(() => [])
       : Promise.resolve([]),
@@ -65,6 +67,7 @@ export default async function ProdutoPage({ params, searchParams }: Props) {
     vitrine.relacionados(produto.id).then((l) => l.slice(0, 4)).catch(() => []),
     vitrine.quemComprouTambem(produto.id).then((l) => l.slice(0, 4)).catch(() => []),
     vitrine.categorias().catch(() => []),
+    vitrine.loja().catch(() => null),
   ]);
 
   const cat = categorias.find((c) => c.id === produto.categoriaId);
@@ -84,20 +87,36 @@ export default async function ProdutoPage({ params, searchParams }: Props) {
   if (pesos.length) ficha.push(["Peso", `${Math.min(...pesos).toLocaleString("pt-BR")} kg`]);
   if (produto.variantes.length === 1) ficha.push(["Código (SKU)", produto.variantes[0].sku]);
 
+  const base = await origem();
+  const trilha = [
+    { nome: "Início", url: `${base}/` },
+    { nome: "Produtos", url: `${base}/produtos` },
+    ...(pai ? [{ nome: pai.nome, url: `${base}/produtos?categoria=${pai.id}` }] : []),
+    { nome: produto.categoriaNome, url: `${base}/produtos?categoria=${produto.categoriaId}` },
+    { nome: produto.nome, url: `${base}/produtos/${produto.id}` },
+  ];
+  const ldTrilha = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: trilha.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.nome, item: t.url })),
+  };
   const ld = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: produto.nome,
     description: produto.descricao ?? undefined,
     brand: produto.marca ? { "@type": "Brand", name: produto.marca } : undefined,
-    image: produto.imagens.map((i) => `/imagens/${i}`),
+    url: `${base}/produtos/${produto.id}`,
+    sku: produto.variantes[0]?.sku,
+    image: produto.imagens.map((i) => `${base}/imagens/${i}`),
     aggregateRating: produto.notaMedia !== null && produto.totalAvaliacoes > 0 ? { "@type": "AggregateRating", ratingValue: produto.notaMedia, reviewCount: produto.totalAvaliacoes } : undefined,
-    offers: produto.precoAPartirDe !== null ? { "@type": "Offer", priceCurrency: "BRL", price: produto.precoAPartirDe, availability: produto.disponivel ? "https://schema.org/InStock" : "https://schema.org/OutOfStock" } : undefined,
+    offers: produto.precoAPartirDe !== null ? { "@type": "Offer", url: `${base}/produtos/${produto.id}`, priceCurrency: "BRL", price: produto.precoAPartirDe, availability: produto.disponivel ? "https://schema.org/InStock" : "https://schema.org/OutOfStock" } : undefined,
   };
 
   return (
     <article>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ldTrilha).replace(/</g, "\\u003c") }} />
       <VistoRegistro id={produto.id} />
       <Breadcrumb
         trilha={[
@@ -117,7 +136,7 @@ export default async function ProdutoPage({ params, searchParams }: Props) {
               <Estrelas nota={produto.notaMedia} total={produto.totalAvaliacoes} mostrarNota />
             </a>
           </div>
-          <CompraProduto produtoId={produto.id} nome={produto.nome} variantes={produto.variantes} />
+          <CompraProduto produtoId={produto.id} nome={produto.nome} variantes={produto.variantes} parcelasSemJuros={lojaCfg?.parcelasSemJuros ?? 0} />
           <div className="garantias">
             <div><IcEscudo /> Compra protegida do pedido à entrega</div>
             <div><IcCaminhao /> Entrega acompanhada com rastreio</div>

@@ -2,13 +2,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { adicionar } from "@/lib/acoes";
 import type { Variante } from "@/lib/api";
-import { PARCELAS_SEM_JUROS, corHex, ehCor, moeda } from "@/lib/produto-util";
+import { corHex, ehCor, moeda, textoParcelas } from "@/lib/produto-util";
 import { FavoritoBotao } from "@/components/FavoritoBotao";
 import { FreteCep } from "@/components/FreteCep";
 import { IcCarrinho } from "@/components/Icones";
 
 /** Seleção de variantes (cor/tamanho…) com preço e disponibilidade ao vivo, quantidade e botões de compra. */
-export function CompraProduto({ produtoId, nome, variantes }: { produtoId: number; nome: string; variantes: Variante[] }) {
+export function CompraProduto({ produtoId, nome, variantes, parcelasSemJuros = 0 }: { produtoId: number; nome: string; variantes: Variante[]; parcelasSemJuros?: number }) {
   // grupos de atributo, na ordem em que aparecem
   const grupos = useMemo(() => {
     const m = new Map<string, string[]>();
@@ -63,7 +63,7 @@ export function CompraProduto({ produtoId, nome, variantes }: { produtoId: numbe
           {precoAtual !== null ? moeda(precoAtual) : faixa.length ? `a partir de ${moeda(Math.min(...faixa))}` : "Indisponível"}
           {desconto > 0 && <span className="selo promo" style={{ marginLeft: 10, verticalAlign: "middle" }}>-{desconto}%</span>}
         </span>
-        {precoAtual !== null && disponivel && <span className="parcela">ou {PARCELAS_SEM_JUROS}x de {moeda(precoAtual / PARCELAS_SEM_JUROS)} sem juros no cartão</span>}
+        {precoAtual !== null && disponivel && textoParcelas(precoAtual, parcelasSemJuros) && <span className="parcela">ou {textoParcelas(precoAtual, parcelasSemJuros)} no cartão</span>}
       </div>
 
       {grupos.map(([grupo, valores]) => (
@@ -105,7 +105,7 @@ export function CompraProduto({ produtoId, nome, variantes }: { produtoId: numbe
         <div className="compra-fixa">
           <div style={{ lineHeight: 1.2 }}>
             <strong style={{ fontSize: "1.15rem" }}>{moeda(precoAtual)}</strong>
-            <div className="suave" style={{ fontSize: ".78rem" }}>{PARCELAS_SEM_JUROS}x de {moeda(precoAtual / PARCELAS_SEM_JUROS)}</div>
+            {textoParcelas(precoAtual, parcelasSemJuros) && <div className="suave" style={{ fontSize: ".78rem" }}>{textoParcelas(precoAtual, parcelasSemJuros)}</div>}
           </div>
           <button type="submit" name="destino" value="mini" className="botao grande">Adicionar</button>
         </div>

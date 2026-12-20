@@ -129,11 +129,11 @@ public class PagamentoService {
     public ParcelamentoResponse parcelamento(String tokenCarrinho) {
         Pedido pedido = pedidoDoCarrinho(tokenCarrinho, false);
         LojaConfigPagamento c = configService.da(pedido.getLojaId());
-        var opcoes = Parcelamento.opcoes(pedido.getValorTotal(), c.getParcelasMax(), c.getParcelasSemJuros(),
+        var opcoes = Parcelamento.opcoes(pedido.getValorTotalSemJuros(), c.getParcelasMax(), c.getParcelasSemJuros(),
                 c.getJurosMensalPercent(), c.getParcelaMinima()).stream()
                 .map(o -> new ParcelamentoResponse.Opcao(o.parcelas(), o.valorParcela(), o.total(), o.juros(), o.semJuros()))
                 .toList();
-        return new ParcelamentoResponse(pedido.getValorTotal(), opcoes);
+        return new ParcelamentoResponse(pedido.getValorTotalSemJuros(), opcoes);
     }
 
     /** PNG do QR Code do PIX em aberto/mais recente (para {@code <img>} e e-mail). */
@@ -170,6 +170,7 @@ public class PagamentoService {
                 ? Instant.now().plus(config.getPixExpiracaoMinutos(), ChronoUnit.MINUTES)
                 : Instant.now().atZone(BRASIL).toLocalDate().plusDays(config.getBoletoVencimentoDias())
                         .atTime(LocalTime.of(23, 59, 59)).atZone(BRASIL).toInstant();
+        pedido.aplicarJuros(java.math.BigDecimal.ZERO);
         var solicitacao = new SolicitacaoCobranca(pedido.getId(), forma, pedido.getValorTotal(), 1, null, null, null, expira,
                 loja.getNome(), pedido.getClienteLoja().getEmail());
         ResultadoCobranca resultado = cobrar(solicitacao);
@@ -191,11 +192,12 @@ public class PagamentoService {
         }
         CartaoToken cartao = tokenService.exigirValido(request.cartaoToken());
         int parcelas = request.parcelas() == null ? 1 : request.parcelas();
-        var opcao = Parcelamento.opcoes(pedido.getValorTotal(), config.getParcelasMax(), config.getParcelasSemJuros(),
+        var opcao = Parcelamento.opcoes(pedido.getValorTotalSemJuros(), config.getParcelasMax(), config.getParcelasSemJuros(),
                 config.getJurosMensalPercent(), config.getParcelaMinima()).stream()
                 .filter(o -> o.parcelas() == parcelas).findFirst()
                 .orElseThrow(() -> new BusinessException(LojaVirtualErrorCode.PAGAMENTO_PARCELAS_INVALIDAS));
 
+        pedido.aplicarJuros(opcao.juros());
         long recusas = pagamentoRepository.recusasRecentesDoPedido(pedido.getId(), Instant.now().minus(10, ChronoUnit.MINUTES));
         var avaliacao = Antifraude.avaliar(new Antifraude.Contexto(pedido.getValorTotal(), config.getAntifraudeValorAnalise(),
                 config.getAntifraudeValorRecusa(), pedido.getClienteLoja().getEmail(), pedido.getClienteLoja().getCpf(),

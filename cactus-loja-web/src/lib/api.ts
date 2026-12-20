@@ -13,6 +13,9 @@ export interface Loja {
   corPrimaria: string | null;
   /** muda a cada troca de logo; null sem logo */
   logo: string | null;
+  /** parcelas no cartão sem juros, da configuração de pagamento da loja */
+  parcelasSemJuros: number;
+  parcelasMax: number;
 }
 
 export interface Categoria {
@@ -193,6 +196,9 @@ export interface Personalizacao {
 }
 
 export const vitrine = {
+  /** Contrato bruto do white label (normalizado em tema-loja.ts). */
+  tema: () => get<unknown>("/tema"),
+  pagina: (slug: string) => get<{ slug: string; titulo: string; conteudo: string; descricao?: string | null }>(`/paginas/${encodeURIComponent(slug)}`),
   banners: () => get<Banner[]>("/banners"),
   personalizacao: () => get<Personalizacao>("/personalizacao"),
   loja: () => get<Loja>(""),

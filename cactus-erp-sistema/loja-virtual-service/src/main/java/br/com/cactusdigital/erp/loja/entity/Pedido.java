@@ -99,6 +99,11 @@ public class Pedido extends BaseEntity {
     @Column(name = "valor_total", nullable = false, precision = 18, scale = 6)
     private BigDecimal valorTotal = BigDecimal.ZERO;
 
+    /** Juros do parcelamento no cartão, já embutidos em {@code valorTotal}; zero para PIX, boleto ou até as parcelas sem juros. */
+    @Builder.Default
+    @Column(name = "valor_juros", nullable = false, precision = 18, scale = 6)
+    private BigDecimal valorJuros = BigDecimal.ZERO;
+
     @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "situacao", nullable = false, length = 20)
@@ -122,4 +127,16 @@ public class Pedido extends BaseEntity {
     @Builder.Default
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<ItemPedido> itens = new ArrayList<>();
+
+    /** Total sem os juros do parcelamento: a base de cálculo das opções de parcelamento. */
+    public BigDecimal getValorTotalSemJuros() {
+        return valorTotal.subtract(valorJuros == null ? BigDecimal.ZERO : valorJuros);
+    }
+
+    /** Troca os juros embutidos no total (idempotente: recalcula a partir do total sem juros). */
+    public void aplicarJuros(BigDecimal novosJuros) {
+        BigDecimal base = getValorTotalSemJuros();
+        this.valorJuros = novosJuros;
+        this.valorTotal = base.add(novosJuros);
+    }
 }

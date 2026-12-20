@@ -1,13 +1,17 @@
+import Image from "next/image";
 import Link from "next/link";
 import { adicionar } from "@/lib/acoes";
 import type { Produto } from "@/lib/api";
-import { PARCELAS_SEM_JUROS, moeda, precoDe, variantesDisponiveis } from "@/lib/produto-util";
+import { vitrine } from "@/lib/api";
+import { moeda, precoDe, textoParcelas, variantesDisponiveis } from "@/lib/produto-util";
 import { Estrelas } from "@/components/Estrelas";
 import { FavoritoBotao } from "@/components/FavoritoBotao";
 import { IcCarrinho, IcImagem } from "@/components/Icones";
 
-export function CartaoProduto({ p, prioridade = false }: { p: Produto; prioridade?: boolean }) {
+export async function CartaoProduto({ p, prioridade = false }: { p: Produto; prioridade?: boolean }) {
   const { atual, de, desconto } = precoDe(p);
+  const loja = await vitrine.loja().catch(() => null);
+  const parcelado = atual !== null && loja ? textoParcelas(atual, loja.parcelasSemJuros) : null;
   const disp = variantesDisponiveis(p);
   const unica = disp.length === 1 ? disp[0] : null;
   return (
@@ -20,12 +24,12 @@ export function CartaoProduto({ p, prioridade = false }: { p: Produto; prioridad
           {p.disponivel && p.novo && desconto === 0 && <span className="selo novo">Novo</span>}
         </div>
         {p.imagens.length > 0 ? (
-          <img
+          <Image
             src={`/imagens/${p.imagemPrincipalId ?? p.imagens[0]}`}
             alt=""
             className="foto"
-            loading={prioridade ? "eager" : "lazy"}
-            decoding="async"
+            priority={prioridade}
+            sizes="(max-width: 640px) 50vw, (max-width: 1100px) 33vw, 290px"
             width={400}
             height={400}
           />
@@ -41,7 +45,7 @@ export function CartaoProduto({ p, prioridade = false }: { p: Produto; prioridad
         <div className="preco-bloco">
           {de && <span className="de"><span className="so-leitor">De </span>{moeda(de)}</span>}
           {atual !== null && <span className="por"><span className="so-leitor">Por </span>{moeda(atual)}</span>}
-          {atual !== null && p.disponivel && <span className="parcela">ou {PARCELAS_SEM_JUROS}x de {moeda(atual / PARCELAS_SEM_JUROS)} sem juros</span>}
+          {parcelado && p.disponivel && <span className="parcela">ou {parcelado}</span>}
         </div>
       </div>
       <div className="acao">

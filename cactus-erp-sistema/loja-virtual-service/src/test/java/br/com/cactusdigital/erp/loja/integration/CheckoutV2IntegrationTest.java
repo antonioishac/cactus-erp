@@ -189,6 +189,32 @@ class CheckoutV2IntegrationTest {
         assertThat(jdbc.queryForObject("SELECT valor FROM pagamento_pedido WHERE pedido_id = ?", java.math.BigDecimal.class, Long.parseLong(p[1])))
                 .isGreaterThan(new java.math.BigDecimal("1000.00"));
         assertThat(pedidoSituacao(p[1])).isEqualTo("PAGO");
+        // os juros entram no valor_total do pedido (= valor cobrado) e ficam registrados à parte em valor_juros
+        var pedidoRow = jdbc.queryForMap("SELECT valor_total, valor_juros FROM pedido WHERE id = ?", Long.parseLong(p[1]));
+        var cobrado = jdbc.queryForObject("SELECT valor FROM pagamento_pedido WHERE pedido_id = ?", java.math.BigDecimal.class, Long.parseLong(p[1]));
+        assertThat(((java.math.BigDecimal) pedidoRow.get("valor_total")).compareTo(cobrado)).isZero();
+        assertThat(((java.math.BigDecimal) pedidoRow.get("valor_juros")).signum()).isPositive();
+        assertThat(((java.math.BigDecimal) pedidoRow.get("valor_total")).subtract((java.math.BigDecimal) pedidoRow.get("valor_juros")))
+                .isEqualByComparingTo("1000.00");
+    }
+
+    @Test
+    void trocarParaPixDepoisDeCartaoRecusadoTiraOsJurosDoPedido() throws Exception {
+        String[] p = pedido(10, "CARTAO_CREDITO", "juros@x.com"); // R$ 1.000,00
+        String ruim = token("4000000000000002");
+        mvc.perform(post("/api/v1/carrinhos/" + p[0] + "/pagamento").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"cartaoToken\":\"" + ruim + "\",\"parcelas\":6}")).andExpect(status().isCreated());
+        assertThat(jdbc.queryForObject("SELECT valor_juros FROM pedido WHERE id = ?", java.math.BigDecimal.class, Long.parseLong(p[1])).signum())
+                .isPositive();
+        // o parcelamento continua calculado sobre o total sem juros (não compõe a cada tentativa)
+        String opcoes = mvc.perform(get("/api/v1/carrinhos/" + p[0] + "/pagamento/parcelamento")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(opcoes).contains("\"totalPedido\":1000");
+        mvc.perform(post("/api/v1/carrinhos/" + p[0] + "/pagamento").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"formaPagamento\":\"PIX\"}")).andExpect(status().isCreated());
+        var row = jdbc.queryForMap("SELECT valor_total, valor_juros FROM pedido WHERE id = ?", Long.parseLong(p[1]));
+        assertThat((java.math.BigDecimal) row.get("valor_juros")).isEqualByComparingTo("0");
+        assertThat((java.math.BigDecimal) row.get("valor_total")).isEqualByComparingTo("1000.00");
     }
 
     @Test
