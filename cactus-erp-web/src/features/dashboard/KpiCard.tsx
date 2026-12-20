@@ -85,7 +85,7 @@ export default function KpiCard({
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 8, minHeight: 36 }}>
             <div style={{ fontSize: 12.5, minWidth: 0 }}>
               {variacao != null && !falhou && (
-                <Tag color={bom ? 'success' : 'error'} bordered={false} style={{ marginInlineEnd: 6 }}>
+                <Tag color={bom ? 'success' : 'error'} variant="filled" style={{ marginInlineEnd: 6 }}>
                   {variacao >= 0 ? <ArrowUpOutlined /> : <ArrowDownOutlined />} {Math.abs(variacao).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%
                 </Tag>
               )}

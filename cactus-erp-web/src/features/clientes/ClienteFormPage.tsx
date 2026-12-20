@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { App, Breadcrumb, Button, Card, Flex, Form, Popconfirm, Segmented, Skeleton, Space, Switch, Tabs, Tooltip } from 'antd'
 import { ArrowLeftOutlined, SafetyOutlined, SaveOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
+import { useValidacaoPorAba } from '@shared/hooks/useValidacaoPorAba'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import DadosGeraisTab from './tabs/DadosGeraisTab'
@@ -38,6 +39,7 @@ export default function ClienteFormPage() {
   const navigate = useNavigate()
   const { message } = App.useApp()
   const [form] = Form.useForm<ClienteRequest>()
+  const { abaAtiva, setAbaAtiva, validar } = useValidacaoPorAba(form, 'dados-gerais')
 
   const { data: cliente, isLoading: carregando } = useCliente(clienteId)
   const criar = useCriarCliente()
@@ -82,7 +84,8 @@ export default function ClienteFormPage() {
   /* oxlint-enable react-hooks/set-state-in-effect */
 
   async function handleSalvar() {
-    const valores = await form.validateFields()
+    const valores = await validar()
+    if (!valores) return
     const request: ClienteRequest = {
       ...valores,
       tipoPessoa,
@@ -191,9 +194,12 @@ export default function ClienteFormPage() {
           </Flex>
 
           <Tabs
+            activeKey={abaAtiva}
+            onChange={setAbaAtiva}
             items={[
               {
                 key: 'dados-gerais',
+                forceRender: true,
                 label: 'Dados Gerais',
                 children: <DadosGeraisTab tipoPessoa={tipoPessoa} />,
               },
@@ -218,6 +224,7 @@ export default function ClienteFormPage() {
               },
               {
                 key: 'comercial',
+                forceRender: true,
                 label: 'Comercial & Fidelidade',
                 children: <ComercialTab form={form} />,
               },

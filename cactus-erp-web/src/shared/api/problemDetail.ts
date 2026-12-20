@@ -42,6 +42,29 @@ export interface AppError {
   kind: AppErrorKind
 }
 
+/**
+ * Implementação concreta de {@link AppError}: estende `Error` para que o padrão
+ * `erro instanceof Error ? erro.message : '<genérica>'`, usado nas telas, exiba de fato a
+ * mensagem devolvida pelo servidor (antes caía sempre na mensagem genérica).
+ */
+export class ApiError extends Error implements AppError {
+  status: number
+  codigo: string
+  traceId?: string
+  camposInvalidos?: CampoInvalido[]
+  kind: AppErrorKind
+
+  constructor(dados: AppError) {
+    super(dados.message)
+    this.name = 'ApiError'
+    this.status = dados.status
+    this.codigo = dados.codigo
+    this.traceId = dados.traceId
+    this.camposInvalidos = dados.camposInvalidos
+    this.kind = dados.kind
+  }
+}
+
 function kindFromStatus(status: number, camposInvalidos?: CampoInvalido[]): AppErrorKind {
   if (camposInvalidos && camposInvalidos.length > 0) return 'validation'
   switch (status) {
@@ -67,6 +90,10 @@ function kindFromStatus(status: number, camposInvalidos?: CampoInvalido[]): AppE
  * `AxiosError`/`error.response.data` diretamente.
  */
 export function normalizeError(error: AxiosError<ApiProblemDetail>): AppError {
+  return new ApiError(montarErro(error))
+}
+
+function montarErro(error: AxiosError<ApiProblemDetail>): AppError {
   if (!error.response) {
     return {
       status: 0,

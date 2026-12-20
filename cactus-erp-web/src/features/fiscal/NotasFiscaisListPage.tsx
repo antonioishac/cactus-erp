@@ -1,12 +1,12 @@
 import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Card, Flex, Table, Tag, Typography } from 'antd'
+import { Card, Flex, Select, Table, Tag, Typography } from 'antd'
 import dayjs from 'dayjs'
 import { ClienteResumoCell } from './ResumoCells'
 import { useNotasFiscais } from './queries'
 import { SITUACAO_NOTA_FISCAL_LABEL } from './types'
-import type { NotaFiscalEletronicaResponse } from './types'
+import type { NotaFiscalEletronicaResponse, SituacaoNotaFiscal } from './types'
 
 const { Title } = Typography
 const TAMANHO_PAGINA = 10
@@ -25,7 +25,8 @@ const COR_SITUACAO: Record<string, string> = {
 export default function NotasFiscaisListPage() {
   const navigate = useNavigate()
   const [pagina, setPagina] = useState(0)
-  const { data, isLoading, isPlaceholderData } = useNotasFiscais(pagina, TAMANHO_PAGINA)
+  const [situacao, setSituacao] = useState<SituacaoNotaFiscal | undefined>()
+  const { data, isLoading, isPlaceholderData } = useNotasFiscais(pagina, TAMANHO_PAGINA, situacao)
 
   return (
     <Flex vertical gap={16}>
@@ -34,8 +35,22 @@ export default function NotasFiscaisListPage() {
       </Title>
 
       <Card>
+        <Flex gap={12} style={{ marginBottom: 16 }}>
+          <Select
+            allowClear
+            placeholder="Todas as situações"
+            style={{ width: 220 }}
+            value={situacao}
+            onChange={(valor) => {
+              setSituacao(valor)
+              setPagina(0)
+            }}
+            options={Object.entries(SITUACAO_NOTA_FISCAL_LABEL).map(([value, label]) => ({ value, label }))}
+          />
+        </Flex>
         <Table<NotaFiscalEletronicaResponse>
           rowKey="id"
+          locale={{ emptyText: situacao ? 'Nenhuma nota nesta situação.' : 'Nenhuma nota fiscal emitida ainda.' }}
           loading={isLoading || isPlaceholderData}
           dataSource={data?.conteudo ?? []}
           onRow={(nota) => ({

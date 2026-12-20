@@ -26,9 +26,9 @@ import type {
 
 // --- NF-e ---
 
-export async function listarNotasFiscais(pagina: number, tamanho = 10): Promise<PageResponse<NotaFiscalEletronicaResponse>> {
+export async function listarNotasFiscais(pagina: number, tamanho = 10, situacao?: SituacaoNotaFiscal): Promise<PageResponse<NotaFiscalEletronicaResponse>> {
   const { data } = await fiscalApi.get<PageResponse<NotaFiscalEletronicaResponse>>('/api/v1/notas-fiscais', {
-    params: { page: pagina, size: tamanho },
+    params: { page: pagina, size: tamanho, situacao },
   })
   return data
 }

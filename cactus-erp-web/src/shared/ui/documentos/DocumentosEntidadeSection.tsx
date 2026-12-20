@@ -44,7 +44,7 @@ export default function DocumentosEntidadeSection({ entidadeTipo, entidadeId }: 
   const baixarUltima = useBaixarUltimaVersao()
 
   if (entidadeId === undefined) {
-    return <Alert type="info" showIcon message="Salve o cadastro primeiro para anexar documentos." />
+    return <Alert type="info" showIcon title="Salve o cadastro primeiro para anexar documentos." />
   }
 
   return (

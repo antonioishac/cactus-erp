@@ -49,7 +49,7 @@ export default function EnderecoModal({ open, valorInicial, onCancel, onSalvar }
       <Form form={form} layout="vertical" initialValues={VALORES_PADRAO}>
         <Row gutter={12}>
           <Col span={16}>
-            <Form.Item name="logradouro" label="Logradouro" rules={[{ max: 150 }]}>
+            <Form.Item name="logradouro" label="Logradouro" rules={[{ required: true, message: 'Informe o logradouro' }, { max: 150 }]}>
               <Input placeholder="Rua, Avenida..." />
             </Form.Item>
           </Col>
@@ -82,12 +82,12 @@ export default function EnderecoModal({ open, valorInicial, onCancel, onSalvar }
             </Form.Item>
           </Col>
           <Col span={10}>
-            <Form.Item name="municipio" label="Município">
+            <Form.Item name="municipio" label="Município" rules={[{ required: true, message: 'Informe o município' }]}>
               <Input />
             </Form.Item>
           </Col>
           <Col span={6}>
-            <Form.Item name="uf" label="UF">
+            <Form.Item name="uf" label="UF" rules={[{ required: true, message: 'Informe a UF' }]}>
               <Select
                 showSearch
                 options={UFS.map((uf) => ({ value: uf, label: uf }))}

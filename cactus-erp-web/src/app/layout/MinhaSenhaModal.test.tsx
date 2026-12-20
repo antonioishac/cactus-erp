@@ -18,7 +18,8 @@ function montar(props: { obrigatorio?: boolean; onClose?: () => void } = {}) {
   )
 }
 
-describe('MinhaSenhaModal', () => {
+// A primeira renderização do antd no jsdom é lenta (frio) e estourava os 5s padrão: timeout folgado evita o falso negativo.
+describe('MinhaSenhaModal', { timeout: 30000 }, () => {
   it('na senha provisória não oferece cancelar nem fechar', () => {
     montar({ obrigatorio: true })
     expect(screen.getByText('Troque a senha provisória para continuar')).toBeInTheDocument()

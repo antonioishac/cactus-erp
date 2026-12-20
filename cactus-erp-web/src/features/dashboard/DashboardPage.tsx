@@ -63,7 +63,7 @@ export default function DashboardPage() {
           </Title>
           <Text type="secondary">Visão geral da operação — {dayjs().locale('pt-br').format('dddd, DD [de] MMMM [de] YYYY')}</Text>
         </div>
-        <Tag color="success" bordered={false} style={{ marginInlineEnd: 0 }}>
+        <Tag color="success" variant="filled" style={{ marginInlineEnd: 0 }}>
           Indicadores do BI refletem a última carga do ETL
         </Tag>
       </Flex>

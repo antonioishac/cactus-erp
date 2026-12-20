@@ -1,3 +1,4 @@
+import { regraCnpj, regraCpf } from '@shared/lib/documentos'
 import { Col, DatePicker, Form, Input, Row } from 'antd'
 import type { TipoPessoa } from '../types'
 
@@ -30,7 +31,7 @@ export default function DadosGeraisTab({ tipoPessoa }: DadosGeraisTabProps) {
       {tipoPessoa === 'FISICA' ? (
         <Row gutter={12}>
           <Col span={8}>
-            <Form.Item name="cpf" label="CPF" rules={[{ max: 11 }]}>
+            <Form.Item name="cpf" label="CPF" rules={[{ max: 11 }, regraCpf]}>
               <Input placeholder="Somente números" maxLength={11} />
             </Form.Item>
           </Col>
@@ -49,7 +50,7 @@ export default function DadosGeraisTab({ tipoPessoa }: DadosGeraisTabProps) {
         <>
           <Row gutter={12}>
             <Col span={12}>
-              <Form.Item name="cnpj" label="CNPJ" rules={[{ max: 14 }]}>
+              <Form.Item name="cnpj" label="CNPJ" rules={[{ max: 14 }, regraCnpj]}>
                 <Input placeholder="Somente números" maxLength={14} />
               </Form.Item>
             </Col>

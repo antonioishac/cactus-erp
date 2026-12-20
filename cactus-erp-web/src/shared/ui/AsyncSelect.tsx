@@ -50,7 +50,15 @@ export default function AsyncSelect<T>({
       value={value}
       showSearch
       filterOption={false}
-      notFoundContent={digitando && carregando ? <Spin size="small" /> : null}
+      notFoundContent={
+        digitando && carregando ? (
+          <Spin size="small" />
+        ) : (termo?.length ?? 0) < 2 ? (
+          'Digite ao menos 2 caracteres para buscar'
+        ) : (
+          'Nenhum resultado encontrado'
+        )
+      }
       onSearch={(texto) => {
         setDigitando(true)
         onTermoChange(texto || undefined)

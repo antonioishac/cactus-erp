@@ -339,7 +339,7 @@ export function ReposicaoUrgente({ empresaId }: { empresaId: number }) {
             <Typography.Text ellipsis style={{ maxWidth: '65%' }} title={r.produtoNome}>
               {r.produtoNome}
             </Typography.Text>
-            <Tag color={r.diasCobertura <= 2 ? 'error' : 'warning'} bordered={false}>
+            <Tag color={r.diasCobertura <= 2 ? 'error' : 'warning'} variant="filled">
               {r.diasCobertura.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} dia(s)
             </Tag>
           </Flex>

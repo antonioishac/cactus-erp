@@ -37,6 +37,7 @@ import {
 import type { CancelarMdfeRequest, EncerrarMdfeRequest, GerarMdfeRequest, MdfeCabecalhoResponse } from './types'
 import type { GerarCteDeVendaRequest, GerarNotaServicoRequest, ListaServicoMunicipalRequest } from './types'
 import type { CancelarNotaFiscalRequest, CartaCorrecaoRequest, InutilizarNumeracaoNfeRequest } from './types'
+import type { SituacaoNotaFiscal } from './types'
 
 const QUERY_KEY_NOTAS_FISCAIS = ['fiscal-notas-fiscais'] as const
 const queryKeyNotaFiscal = (id: number) => ['fiscal-notas-fiscais', id] as const
@@ -48,10 +49,10 @@ const QUERY_KEY_LISTAS_SERVICO = ['fiscal-listas-servico'] as const
 
 // --- NF-e ---
 
-export function useNotasFiscais(pagina: number, tamanho = 10) {
+export function useNotasFiscais(pagina: number, tamanho = 10, situacao?: SituacaoNotaFiscal) {
   return useQuery({
-    queryKey: [...QUERY_KEY_NOTAS_FISCAIS, pagina, tamanho],
-    queryFn: () => listarNotasFiscais(pagina, tamanho),
+    queryKey: [...QUERY_KEY_NOTAS_FISCAIS, pagina, tamanho, situacao ?? null],
+    queryFn: () => listarNotasFiscais(pagina, tamanho, situacao),
     placeholderData: (dadosAnteriores) => dadosAnteriores,
   })
 }

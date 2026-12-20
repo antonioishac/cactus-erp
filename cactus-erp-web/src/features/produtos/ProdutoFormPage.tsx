@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { App, Breadcrumb, Button, Card, Flex, Form, Skeleton, Space, Switch, Tabs, Tooltip } from 'antd'
 import { ArrowLeftOutlined, SaveOutlined } from '@ant-design/icons'
+import { useValidacaoPorAba } from '@shared/hooks/useValidacaoPorAba'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import DocumentosEntidadeSection from '@shared/ui/documentos/DocumentosEntidadeSection'
@@ -32,6 +33,7 @@ export default function ProdutoFormPage() {
   const navigate = useNavigate()
   const { message } = App.useApp()
   const [form] = Form.useForm<ProdutoRequest>()
+  const { abaAtiva, setAbaAtiva, validar } = useValidacaoPorAba(form, 'dados-gerais')
 
   const { data: produto, isLoading: carregando } = useProduto(produtoId)
   const criar = useCriarProduto()
@@ -55,7 +57,8 @@ export default function ProdutoFormPage() {
   /* oxlint-enable react-hooks/set-state-in-effect */
 
   async function handleSalvar() {
-    const valores = await form.validateFields()
+    const valores = await validar()
+    if (!valores) return
     const request: ProdutoRequest = { ...valores, faixasPreco, imagens }
 
     try {
@@ -122,19 +125,24 @@ export default function ProdutoFormPage() {
           </Flex>
 
           <Tabs
+            activeKey={abaAtiva}
+            onChange={setAbaAtiva}
             items={[
               {
                 key: 'dados-gerais',
+                forceRender: true,
                 label: 'Dados Gerais',
                 children: <DadosGeraisTab produtoGrupoIdInicial={produto?.produtoGrupoId} />,
               },
               {
                 key: 'precos-estoque',
+                forceRender: true,
                 label: 'Preços & Estoque',
                 children: <PrecosEstoqueTab />,
               },
               {
                 key: 'tributacao',
+                forceRender: true,
                 label: 'Tributação',
                 children: <TributacaoTab produto={produto} />,
               },

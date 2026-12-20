@@ -160,10 +160,10 @@ export default function FaturamentoDimensaoPage() {
       />
 
       {dimensao === 'por-vendedor' && canal === 'PDV' && (
-        <Alert type="info" showIcon message="Venda de balcão (PDV) não tem vendedor — o ranking por vendedor considera só B2B." />
+        <Alert type="info" showIcon title="Venda de balcão (PDV) não tem vendedor — o ranking por vendedor considera só B2B." />
       )}
 
-      {isError && <Alert type="error" showIcon message={`Não foi possível carregar o faturamento por ${rotulo.toLowerCase()}.`} />}
+      {isError && <Alert type="error" showIcon title={`Não foi possível carregar o faturamento por ${rotulo.toLowerCase()}.`} />}
 
       <Card
         title={

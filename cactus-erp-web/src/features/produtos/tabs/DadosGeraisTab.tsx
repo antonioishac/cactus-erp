@@ -82,7 +82,7 @@ export default function DadosGeraisTab({ produtoGrupoIdInicial }: DadosGeraisTab
 
       <Row gutter={12}>
         <Col span={6}>
-          <Form.Item label="Unidade de medida">
+          <Form.Item label="Unidade de medida" required>
             <Flex gap={8}>
               <Form.Item name="produtoUnidadeId" rules={[{ required: true, message: 'Informe a unidade' }]} noStyle>
                 <Select
@@ -122,7 +122,7 @@ export default function DadosGeraisTab({ produtoGrupoIdInicial }: DadosGeraisTab
           </Form.Item>
         </Col>
         <Col span={6}>
-          <Form.Item label="Subgrupo">
+          <Form.Item label="Subgrupo" required>
             <Flex gap={8}>
               <Form.Item name="produtoSubgrupoId" rules={[{ required: true, message: 'Informe o subgrupo' }]} noStyle>
                 <Select

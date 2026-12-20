@@ -85,6 +85,9 @@ export function buildCactusTheme(resolved: 'light' | 'dark'): ThemeConfig {
             colorPrimary: CACTUS_GREEN_VIVO,
             colorLink: CACTUS_GREEN_CLARO,
             colorInfo: '#38BDF8',
+            // Tags/alertas de erro no escuro ficavam com contraste 4.0:1 (abaixo de 4.5:1 do WCAG AA).
+            colorError: '#FF7B72',
+            colorErrorText: '#FF8F88',
             colorBgBase: '#0A1B13',
             colorBgContainer: '#0F2A1E',
             colorBgElevated: '#143426',
