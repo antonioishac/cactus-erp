@@ -211,7 +211,10 @@
     -fx-border-width: 2;
     -fx-border-radius: 8;
     -fx-background-radius: 8;
-    -fx-padding: 12 14 12 14;
+    -fx-padding: 0 14 0 14;
+    -fx-pref-height: 46px;
+    -fx-min-height: 46px;
+    -fx-max-height: 46px;
     -fx-font-size: 16px;
     -fx-font-family: "Consolas", "Monaco", monospace;
 }
@@ -227,7 +230,10 @@
     -fx-border-width: 2;
     -fx-border-radius: 8;
     -fx-background-radius: 8;
-    -fx-padding: 12 14 12 14;
+    -fx-padding: 0 14 0 14;
+    -fx-pref-height: 46px;
+    -fx-min-height: 46px;
+    -fx-max-height: 46px;
     -fx-font-size: 16px;
     -fx-font-weight: bold;
     -fx-alignment: center-right;
