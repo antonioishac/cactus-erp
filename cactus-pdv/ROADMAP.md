@@ -663,3 +663,16 @@ removidos ao final), MySQL 8.0.22 local, `PesquisaProdutoPerfIT` (manual: `PDV_P
 - **Pendente (BACKLOG)**: `ConsultaProdutoController` (tela de consulta) ainda usa `buscarPorDescricao` sem limite
   (`LIKE` + entidades); semântica de busca por palavra (prefixo) difere do LIKE antigo só quando há resultado FULLTEXT
   parcial (ex.: "arroz 5" não acha "Arroz 5 kg" se houver "5kg" noutro produto).
+
+## Passada de design/UX da tela principal, 2026-12-19
+Avaliada por capturas (1366×768, 1280×1024, 1920×1080, 1100×700). Estrutura/hierarquia já boas (cabeçalho azul da marca,
+card TOTAL A PAGAR dominante, FINALIZAR verde como único primário, grid clara). Ajustes só em CSS (`pdv-frente-caixa.css`,
+bloco final), sem tocar em atalhos/lógica:
+- **Contraste AA**: rótulos do cabeçalho (branco 70% → 92%, ~3,9:1 → >5:1); contagens Itens/Unidades (#9a9a9a, 2,8:1 → #5C6670);
+  "de R$" no atacado (#8A7A2E → #5E4F08) e economia (#14562F) sobre o verde de seleção; rótulos de grupo do rodapé.
+- **Leitura a distância**: grid 15→16 px, campos de código/quantidade 18 px, cabeçalho/atalhos 1 ponto maior.
+- **Campo de código**: fonte de interface (Segoe UI) em vez de monoespaçada — o placeholder deixou de parecer terminal; prompt #5F6B7A.
+- **Não feito / sugestões**: Subtotal+Itens+Unidades repetem o card TOTAL (candidato a enxugar); coluna direita fica vazia em
+  telas altas (poderia mostrar último item/atalhos); telas de login, abertura de caixa e F11 **não** foram reavaliadas nesta passada.
+- **Não validado**: janela JavaFX real (apenas capturas offscreen do harness `Pdv4TelaPrincipalVisualTest`); avisos de CSS
+  pré-existentes em CactusPdv.css (`-fx-box-shadow`, `-fx-font-weight`) continuam.

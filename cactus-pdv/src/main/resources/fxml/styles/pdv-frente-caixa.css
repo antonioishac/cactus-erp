@@ -1172,3 +1172,38 @@
 .pdv-amplo .pdv-btn-atalho { -fx-font-size: 13px; -fx-min-height: 76; -fx-pref-height: 80; -fx-max-height: 84; }
 .pdv-amplo .pdv-btn-atalho-finalizar { -fx-font-size: 14.5px; }
 .pdv-amplo .pdv-tabela .table-cell { -fx-font-size: 16px; }
+
+/* ---- PASSADA DE DESIGN/UX (2026-12-19): contraste WCAG AA e leitura a distância ---- */
+/* cabeçalho: rótulos mais legíveis sobre o azul (antes ~3,9:1) */
+.pdv-header-label { -fx-text-fill: rgba(255,255,255,0.92); -fx-font-size: 12px; -fx-font-weight: bold; }
+.pdv-header-valor { -fx-font-size: 14px; }
+.pdv-header-hora { -fx-text-fill: white; -fx-font-size: 14px; }
+
+/* campo de código: fonte de interface (o placeholder não fica "de terminal") e prompt com contraste */
+.pdv-input-codigo, .pdv-input-quantidade {
+    -fx-font-family: "Segoe UI", "Roboto", "Arial", sans-serif;
+    -fx-font-size: 18px;
+    -fx-prompt-text-fill: #5F6B7A;
+    -fx-text-fill: #14213D;
+}
+.pdv-input-codigo { -fx-font-weight: bold; }
+.pdv-input-label { -fx-text-fill: #3F4A5A; -fx-font-size: 12px; }
+.pdv-input-quantidade { -fx-border-color: #9AA7B8; }
+
+/* grid: texto um ponto maior; "de R$" com contraste AA sobre o verde de seleção */
+.pdv-celula-valor-unitario, .pdv-celula-total-varejo, .pdv-celula-total-atacado { -fx-font-size: 16px; }
+.pdv-celula-de-preco { -fx-text-fill: #5E4F08; }
+.pdv-celula-economia { -fx-text-fill: #14562F; -fx-font-size: 12px; -fx-font-weight: bold; }
+
+/* resumo: contagens secundárias porém legíveis (#9a9a9a era 2,8:1) */
+.pdv-resumo-contagem-label { -fx-text-fill: #5C6670; }
+.pdv-resumo-contagem-valor { -fx-text-fill: #2B333B; }
+.pdv-resumo-label { -fx-text-fill: #3F4A5A; }
+
+/* rodapé: rótulos de grupo e teclas de atalho maiores */
+.pdv-footer-grupo-label { -fx-text-fill: #4A5B50; -fx-font-size: 11px; }
+.pdv-btn-atalho { -fx-font-size: 12px; }
+.pdv-btn-atalho-menu { -fx-text-fill: #3A4A40; }
+.pdv-compacto .pdv-btn-atalho { -fx-font-size: 10.5px; }
+.pdv-compacto .pdv-tabela .table-cell { -fx-font-size: 14px; }
+.pdv-amplo .pdv-btn-atalho { -fx-font-size: 13.5px; }
