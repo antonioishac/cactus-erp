@@ -689,6 +689,28 @@ Falta/não verificado: **fechamento cego** (a tela de conferência mostra o espe
 reimpressão de cupom de venda comum (só TEF confirmada), retomada de venda após queda de energia (existe recuperar cupom,
 não testada em cenário de queda), contingência offline com fila de NFC-e testada contra SEFAZ real (depende de certificado).
 Nenhum desses itens novos foi implementado nesta rodada.
+
+### Fechamento da auditoria (2026-12-20)
+- **Fechamento cego** (feito): `ConferenciaCega` + `ConferenciaCaixaController`/`ConferenciaCaixa.fxml`. Padrão ligado
+  (`cactus.pdv.conferencia.cega=true`, por instalação/loja — não por operador). Esperado e divergência mascarados (sem cor);
+  1º F2 trava a contagem e revela, 2º F2 grava, F3 recomeça oculto. Teste unitário `ConferenciaCegaTest`. Não validado na
+  janela real (só lógica testada).
+- **Reimpressão 2ª via** (feito): `ReimpressaoCupomService` + menu "Reimprimir". Campo vazio = última venda do movimento
+  (operador); número = qualquer venda finalizada, exige gerente/supervisor. Auditoria em `PDV_REIMPRESSAO` (migration V9:
+  quem, autorizador, venda, via nº). Papel sai marcado "2A VIA", sem abrir gaveta. Teste `ReimpressaoCupomServiceTest`
+  (mocks). Impressão **não testada em impressora física**.
+- **Retomada após queda** (já existia: cupom A é persistido item a item e `RecuperarCupomController` oferece retomar);
+  novo `RetomadaVendaIT` (schema `cactus_pdv_e2e`) prova: queda simulada → cupom/itens/total recuperados → continua
+  vendendo → finaliza.
+- **Medição de desempenho**: `MedicaoDesempenho` (marcas de startup sempre no log `desempenho`; `-Dcactus.pdv.medicao=true`
+  liga vigia da thread de UI e resumo de heap/threads; `-Dcactus.pdv.medicao.sair-apos=N` encerra sozinho).
+  Medido (e2e, `javafx:run`, máquina com ~12 serviços do ERP + builds de outros agentes competindo por CPU/MySQL, então
+  **os tempos oscilam muito**): contexto Spring pronto 50–70 s, 1ª tela +3–6 s; heap 62–93 MB, 20–21 threads
+  (javafx 4, hikari 1, scheduling 1), maior atraso da UI 405 ms (1 pico na subida). Tentativas **sem ganho mensurável**
+  (não adotadas): `hibernate.boot.allow_jdbc_metadata_access=false` (44,5 s × 43,7 s sem a opção); AppCDS
+  (`AutoCreateSharedArchive`) ficou inconclusivo — o arquivo nem foi gerado e a carga da máquina chegou a 150 s.
+  Fases da subida: ~12 s varredura de classes/beans, ~10 s Hibernate, ~9 s beans restantes. Repetir em máquina ociosa antes
+  de otimizar; sem "antes/depois" de correção porque nenhuma correção se provou.
 Sincronização ERP→PDV: `SincronizacaoPullCursorIT` (schema `cactus_pdv_e2e`, ERP simulado) prova cursor só avança após a
 última página, falha de página/registro mantém o cursor e grava o erro, retentativa converge sem duplicar, `desde` é enviado.
 

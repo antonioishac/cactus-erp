@@ -26,6 +26,7 @@ public class JavaFxApplication extends Application {
         });
         springContext = SpringApplication.run(PdvApplication.class);
         stageManager = springContext.getBean(StageManager.class);
+        MedicaoDesempenho.contextoPronto();
     }
 
     @Override
@@ -33,6 +34,7 @@ public class JavaFxApplication extends Application {
         br.com.cactuserp.pdv.config.util.PopupPadrao.instalar();
         stageManager.setPrimaryStage(primaryStage);
         stageManager.showLoginScene();
+        MedicaoDesempenho.primeiraTelaVisivel();
         //stageManager.showPdv2Scene();
     }
 
