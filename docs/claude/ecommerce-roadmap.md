@@ -397,3 +397,13 @@ Loja adaptável ao perfil de cada cliente. Migration `V34__white_label_tema_cms.
 **Validado**: `WhiteLabelIntegrationTest` (4) + `ConteudoSeguroTest` (2), MySQL 8 em Testcontainers e disco real: padrão sem registro, tema completo → `/tema` público com menus/páginas/SEO/blocos/domínio, recusas, upload/serving/remoção das 3 imagens e isolamento entre lojas.
 
 **Não feito / decisões**: editor markdown — as páginas do painel de configuração guardam texto puro (a vitrine não interpreta HTML); se o lojista digitar markdown, o storefront pode renderizá-lo com um parser que desabilite HTML bruto. Favicon `.ico` não aceito (PNG/WebP). Verificação de DNS do domínio próprio não existe (só formato e unicidade).
+
+## QA ponta a ponta do storefront (2026-12-20)
+- **Juros do parcelamento no `valorTotal`**: V33 adiciona `pedido.valor_juros`; `Pedido.aplicarJuros()` recalcula `valorTotal = total sem juros + juros`
+  (idempotente — a base do parcelamento é sempre `getValorTotalSemJuros()`, então tentar de novo não compõe juros). Cartão aplica os juros da opção
+  escolhida; PIX/boleto zeram. Testes em `CheckoutV2IntegrationTest`.
+- **"Nx sem juros" vem da config da loja**: `GET /vitrine/{sub}` devolve `parcelasSemJuros`, `parcelasMax` e `parcelaMinima`; o storefront usa `textoParcelas()`
+  (respeita a parcela mínima e some quando não há parcelamento sem juros). Antes era a constante 3 no front.
+- Achados corrigidos no front: busca do cabeçalho estourava 6 px na horizontal em 390 px; tema escuro não existia no menu mobile.
+- Pendente (white label): logo sem variante escura fica ilegível no tema escuro.
+- QA local com MySQL descartável em Docker (porta 3307) porque o MySQL local estava no limite de 151 conexões (14 serviços × 10 conexões ociosas do pool).
