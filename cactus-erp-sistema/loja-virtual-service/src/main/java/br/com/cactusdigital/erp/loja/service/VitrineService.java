@@ -47,7 +47,8 @@ public class VitrineService {
         Loja loja = lojaAtiva(subdominio);
         var pagamento = configPagamentoService.da(loja.getId());
         return new LojaVitrineResponse(loja.getId(), loja.getNome(), loja.getSubdominio(), loja.getEmailContato(), loja.getTelefone(),
-                loja.getCorPrimaria(), loja.getLogoChave(), pagamento.getParcelasSemJuros(), pagamento.getParcelasMax());
+                loja.getCorPrimaria(), loja.getLogoChave(), pagamento.getParcelasSemJuros(), pagamento.getParcelasMax(),
+                pagamento.getParcelaMinima());
     }
 
     @Transactional(readOnly = true)

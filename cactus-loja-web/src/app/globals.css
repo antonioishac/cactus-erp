@@ -222,6 +222,7 @@ input[aria-invalid="true"] { border-color: var(--perigo); }
 .stepper input { width: 46px; border: 0; border-radius: 0; text-align: center; min-height: 40px; padding: 0; -moz-appearance: textfield; }
 .stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .menu-lista a { display: flex; justify-content: space-between; padding: 14px 4px; border-bottom: 1px solid var(--borda); font-weight: 600; }
+.menu-lista button.nu { display: flex; align-items: center; gap: 10px; width: 100%; padding: 14px 4px; border-bottom: 1px solid var(--borda); font-weight: 600; font-size: inherit; text-align: left; }
 
 /* ---------- selos, estrelas, preços ---------- */
 .selos { position: absolute; top: 10px; left: 10px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; z-index: 2; }
@@ -481,7 +482,7 @@ input[aria-invalid="true"] { border-color: var(--perigo); }
   .so-desk { display: none !important; }
   .acoes-topo .conta span { display: none; }
   .topo .miolo { flex-wrap: wrap; gap: 8px 10px; padding-block: 10px; }
-  .busca-wrap { order: 5; flex-basis: 100%; max-width: none; }
+  .busca-wrap { order: 5; flex: 0 0 100%; width: 100%; min-width: 0; max-width: none; margin: 0; }
   .marca { margin-right: auto; }
   .nav-cats { display: none; }
   .painel { position: fixed; left: 0; right: 0; bottom: 0; top: auto; max-height: 86dvh; z-index: 90; border-radius: 22px 22px 0 0; transform: translateY(105%); transition: transform .28s cubic-bezier(.2, .8, .2, 1); display: flex; flex-direction: column; }

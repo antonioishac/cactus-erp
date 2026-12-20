@@ -136,7 +136,7 @@ export default async function ProdutoPage({ params, searchParams }: Props) {
               <Estrelas nota={produto.notaMedia} total={produto.totalAvaliacoes} mostrarNota />
             </a>
           </div>
-          <CompraProduto produtoId={produto.id} nome={produto.nome} variantes={produto.variantes} parcelasSemJuros={lojaCfg?.parcelasSemJuros ?? 0} />
+          <CompraProduto produtoId={produto.id} nome={produto.nome} variantes={produto.variantes} parcelasSemJuros={lojaCfg?.parcelasSemJuros ?? 0} parcelaMinima={lojaCfg?.parcelaMinima ?? 0} />
           <div className="garantias">
             <div><IcEscudo /> Compra protegida do pedido à entrega</div>
             <div><IcCaminhao /> Entrega acompanhada com rastreio</div>
@@ -179,7 +179,7 @@ export default async function ProdutoPage({ params, searchParams }: Props) {
                 </div>
                 <div style={{ display: "grid", gap: 8 }}>
                   {distribuicao.map(({ n, q }) => (
-                    <Link key={n} href={linkAval(filtroNota === n ? 0 : n, ordemAval)} className="barra-nota" aria-label={`Ver avaliações de ${n} estrelas (${q})`} aria-current={filtroNota === n || undefined}>
+                    <Link key={n} href={linkAval(filtroNota === n ? 0 : n, ordemAval)} className="barra-nota" aria-label={`${n} ★ ${q}: ver avaliações de ${n} estrelas`} aria-current={filtroNota === n || undefined}>
                       <span>{n} ★</span>
                       <span className="trilha"><i style={{ width: `${(q / baseDist) * 100}%` }} /></span>
                       <span>{q}</span>

@@ -8,5 +8,7 @@ public record LojaVitrineResponse(Long id, String nome, String subdominio, Strin
         /** parcelas no cartão sem acréscimo, da configuração de pagamento da loja (1 = sem parcelamento sem juros) */
         int parcelasSemJuros,
         /** máximo de parcelas aceito no cartão */
-        int parcelasMax) {
+        int parcelasMax,
+        /** valor mínimo de cada parcela no cartão */
+        java.math.BigDecimal parcelaMinima) {
 }

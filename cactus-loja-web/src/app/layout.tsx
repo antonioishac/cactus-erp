@@ -39,7 +39,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  let loja: Loja = { id: 0, nome: "Loja", subdominio: "", emailContato: null, telefone: null, corPrimaria: null, logo: null, parcelasSemJuros: 0, parcelasMax: 1 };
+  let loja: Loja = { id: 0, nome: "Loja", subdominio: "", emailContato: null, telefone: null, corPrimaria: null, logo: null, parcelasSemJuros: 0, parcelasMax: 1, parcelaMinima: 0 };
   let categorias: Categoria[] = [];
   let pers: Personalizacao | null = null;
   try {

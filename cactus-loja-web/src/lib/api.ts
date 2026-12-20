@@ -16,6 +16,8 @@ export interface Loja {
   /** parcelas no cartão sem juros, da configuração de pagamento da loja */
   parcelasSemJuros: number;
   parcelasMax: number;
+  /** valor mínimo de cada parcela no cartão */
+  parcelaMinima: number;
 }
 
 export interface Categoria {

@@ -46,7 +46,10 @@ export const nota1 = (n: number) => n.toFixed(1).replace(".", ",");
 export const moeda = (valor: number) => valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 /** "3x de R$ 10,00 sem juros" a partir das parcelas sem juros da configuração da loja; null quando não há parcelamento sem juros. */
-export function textoParcelas(valor: number, parcelasSemJuros: number): string | null {
-  if (!Number.isFinite(parcelasSemJuros) || parcelasSemJuros < 2) return null;
-  return `${parcelasSemJuros}x de ${moeda(valor / parcelasSemJuros)} sem juros`;
+export function textoParcelas(valor: number, parcelasSemJuros: number, parcelaMinima = 0): string | null {
+  if (!Number.isFinite(parcelasSemJuros)) return null;
+  // mesma regra do checkout: nenhuma parcela abaixo do mínimo da loja
+  const n = parcelaMinima > 0 ? Math.min(parcelasSemJuros, Math.floor(valor / parcelaMinima)) : parcelasSemJuros;
+  if (n < 2) return null;
+  return `${n}x de ${moeda(valor / n)} sem juros`;
 }

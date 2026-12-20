@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { IcFechar, IcMenu } from "@/components/Icones";
+import { TemaBotao } from "@/components/TemaBotao";
 
 export function MenuMobile({ nome, categorias }: { nome: string; categorias: { id: number; nome: string }[] }) {
   const [aberto, setAberto] = useState(false);
@@ -48,6 +49,7 @@ export function MenuMobile({ nome, categorias }: { nome: string; categorias: { i
               <p className="rotulo suave" style={{ padding: "18px 4px 4px", fontSize: ".75rem", textTransform: "uppercase", letterSpacing: ".06em", fontWeight: 700 }}>Minha conta</p>
               <Link href="/meus-pedidos" onClick={sai}>Meus pedidos</Link>
               <Link href="/favoritos" onClick={sai}>Favoritos</Link>
+              <TemaBotao className="nu" rotulo />
             </nav>
           </aside>
         </>,

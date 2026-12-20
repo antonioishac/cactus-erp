@@ -70,7 +70,7 @@ export default async function CarrinhoPage() {
               <div><dt>Frete</dt><dd className="suave">calculado abaixo</dd></div>
               <div className="tot"><dt>Total</dt><dd>{moeda(subtotal)}</dd></div>
             </dl>
-            <p className="suave">{lojaCfg && textoParcelas(subtotal, lojaCfg.parcelasSemJuros) ? `No cartão: ${textoParcelas(subtotal, lojaCfg.parcelasSemJuros)}. ` : ""}Também aceitamos PIX e boleto.</p>
+            <p className="suave">{lojaCfg && textoParcelas(subtotal, lojaCfg.parcelasSemJuros, lojaCfg.parcelaMinima) ? `No cartão: ${textoParcelas(subtotal, lojaCfg.parcelasSemJuros, lojaCfg.parcelaMinima)}. ` : ""}Também aceitamos PIX e boleto.</p>
             <Link href="/checkout" className="botao grande bloco">Finalizar compra</Link>
             <p className="suave" style={{ display: "flex", gap: 8, alignItems: "center" }}><IcEscudo width={18} height={18} /> Pagamento protegido. Você revisa tudo antes de confirmar.</p>
           </div>
