@@ -660,8 +660,10 @@ removidos ao final), MySQL 8.0.22 local, `PesquisaProdutoPerfIT` (manual: `PDV_P
   inativo, caracteres especiais, índices), `PesquisaProdutoRepositoryTest`, `ProdutoServiceTest`.
 - **Não medido**: a UI JavaFX real (sem janela/Monocle neste ambiente) — o ganho de abertura vem de a janela não
   esperar mais a consulta e da consulta ter ido de minutos a ms; o debounce/threading só foi validado por revisão.
-- **Pendente (BACKLOG)**: `ConsultaProdutoController` (tela de consulta) ainda usa `buscarPorDescricao` sem limite
-  (`LIKE` + entidades); semântica de busca por palavra (prefixo) difere do LIKE antigo só quando há resultado FULLTEXT
+- **Consulta de produto (F12)** (2026-12-19): `ConsultaProdutoController` agora usa `ProdutoService.consultar` (código exato →
+  balança → mesma busca indexada/limitada da F11, entidades carregadas em UMA `findAllById`), debounce 250 ms, thread virtual e
+  descarte de resposta velha. Testes em `ProdutoServiceTest`. Não medida na UI real.
+- **Pendente (BACKLOG)**: semântica de busca por palavra (prefixo) difere do LIKE antigo só quando há resultado FULLTEXT
   parcial (ex.: "arroz 5" não acha "Arroz 5 kg" se houver "5kg" noutro produto).
 
 ## Passada de design/UX da tela principal, 2026-12-19
@@ -676,3 +678,16 @@ bloco final), sem tocar em atalhos/lógica:
   telas altas (poderia mostrar último item/atalhos); telas de login, abertura de caixa e F11 **não** foram reavaliadas nesta passada.
 - **Não validado**: janela JavaFX real (apenas capturas offscreen do harness `Pdv4TelaPrincipalVisualTest`); avisos de CSS
   pré-existentes em CactusPdv.css (`-fx-box-shadow`, `-fx-font-weight`) continuam.
+
+## Auditoria contra PDVs de mercado e sincronização, 2026-12-19
+Existe (verificado no código): cancelamento com motivo/justificativa (`CancelamentoVendaService`), desconto/acréscimo com
+alçada gerencial, sangria/suprimento (`OperacaoCaixaService`), devolução/troca (`DevolucaoService`), recuperar cupom
+(`RecuperarCupomController`), reimpressão de comprovante TEF, múltiplos pagamentos, CPF na nota (`CpfNaNotaDialog`),
+conferência de caixa e Relatório Z, balança etiquetada + pesagem ao vivo, consulta de preço (F12), contingência fiscal
+principal→backup com reprocessamento, fila de envio ao ERP com reenvio (`SincronizacaoEnvioService`, até 5 tentativas).
+Falta/não verificado: **fechamento cego** (a tela de conferência mostra o esperado; exige mudança de FXML — fora do meu escopo),
+reimpressão de cupom de venda comum (só TEF confirmada), retomada de venda após queda de energia (existe recuperar cupom,
+não testada em cenário de queda), contingência offline com fila de NFC-e testada contra SEFAZ real (depende de certificado).
+Nenhum desses itens novos foi implementado nesta rodada.
+Sincronização ERP→PDV: `SincronizacaoPullCursorIT` (schema `cactus_pdv_e2e`, ERP simulado) prova cursor só avança após a
+última página, falha de página/registro mantém o cursor e grava o erro, retentativa converge sem duplicar, `desde` é enviado.
