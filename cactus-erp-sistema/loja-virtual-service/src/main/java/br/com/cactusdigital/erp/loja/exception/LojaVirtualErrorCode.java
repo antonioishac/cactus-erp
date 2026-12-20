@@ -45,6 +45,12 @@ public enum LojaVirtualErrorCode implements ErrorCode {
     AVALIACAO_NAO_PERMITIDA("Só é possível avaliar uma vez um produto de um pedido entregue", HttpStatus.UNPROCESSABLE_ENTITY),
     CONTA_COM_PEDIDO_EM_ANDAMENTO("Há pedido ou devolução em andamento: a conta só pode ser excluída depois de concluídos", HttpStatus.UNPROCESSABLE_ENTITY),
     LOGO_GRANDE("O logo passa do limite de 1 MB", HttpStatus.UNPROCESSABLE_ENTITY),
+    MARCA_IMAGEM_GRANDE("A imagem passa do limite de tamanho deste tipo", HttpStatus.UNPROCESSABLE_ENTITY),
+    TEMA_FONTE_INVALIDA("Fonte fora da lista permitida", HttpStatus.UNPROCESSABLE_ENTITY),
+    TEMA_CSS_INVALIDO("CSS personalizado não permitido", HttpStatus.UNPROCESSABLE_ENTITY),
+    TEMA_HOME_INVALIDA("Seções da home inválidas (repetidas)", HttpStatus.UNPROCESSABLE_ENTITY),
+    TEMA_LOCALIZACAO_INVALIDA("Moeda ou idioma não suportado", HttpStatus.UNPROCESSABLE_ENTITY),
+    MENU_LIMITE("Limite de itens excedido (menu: 12 no cabeçalho, 40 no rodapé; blocos de confiança: 8)", HttpStatus.UNPROCESSABLE_ENTITY),
     PLANO_LIMITE_PRODUTOS("O plano da loja atingiu o limite de produtos; mude de plano para cadastrar mais", HttpStatus.UNPROCESSABLE_ENTITY),
     MENSALIDADE_SITUACAO_INVALIDA("A mensalidade já foi paga ou cancelada", HttpStatus.UNPROCESSABLE_ENTITY),
     MENSALIDADE_COMPETENCIA_INVALIDA("Só é possível gerar a mensalidade do mês atual ou do próximo", HttpStatus.UNPROCESSABLE_ENTITY),
@@ -67,6 +73,12 @@ public enum LojaVirtualErrorCode implements ErrorCode {
     PAGAMENTO_CONFIG_INVALIDA("Configuração de pagamento inválida", HttpStatus.UNPROCESSABLE_ENTITY),
     PAGAMENTO_SIMULACAO_INDISPONIVEL("A confirmação simulada de pagamento está desligada neste ambiente", HttpStatus.NOT_FOUND),
     PAGAMENTO_GATEWAY_INDISPONIVEL("O provedor de pagamento não respondeu — tente novamente em instantes", HttpStatus.BAD_GATEWAY),
+    PAGINA_SLUG_JA_UTILIZADO("Já existe uma página com este endereço (slug) nesta loja", HttpStatus.CONFLICT),
+    USUARIO_LOJA_EMAIL_JA_UTILIZADO("Este e-mail já é usuário desta loja", HttpStatus.CONFLICT),
+    DOMINIO_JA_UTILIZADO("Este domínio já está ligado a outra loja", HttpStatus.CONFLICT),
+    FRETE_REGRA_INVALIDA("Regra de frete inválida: o CEP inicial não pode ser maior que o final", HttpStatus.UNPROCESSABLE_ENTITY),
+    CONFIGURACAO_LOJA_INVALIDA("Configuração da loja inválida", HttpStatus.UNPROCESSABLE_ENTITY),
+    FORMA_PAGAMENTO_DESATIVADA("Esta forma de pagamento está desativada nesta loja", HttpStatus.UNPROCESSABLE_ENTITY),
     PAGAMENTO_NAO_APLICAVEL("Esta operação não se aplica à forma de pagamento do pedido", HttpStatus.UNPROCESSABLE_ENTITY);
 
     private final String mensagemPadrao;

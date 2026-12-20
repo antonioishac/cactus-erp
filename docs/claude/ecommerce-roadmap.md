@@ -377,3 +377,23 @@ Reescrita completa do `cactus-loja-web` (Next 16 / React 19, CSS próprio sem de
 **Sem JavaScript**: busca, filtros (botão "Aplicar"), ordenação, paginação, carrinho (± e remover), adicionar ao carrinho, login por link e checkout em página única (frete por `?cep=`) continuam funcionando; o que exige JS: gaveta, autocomplete, zoom, favoritos, etapas do checkout, PIX ao vivo e cartão.
 **Validado** (Edge via Playwright, loja `cactus-tech`, 1440/1024/390 px): fluxo completo home → categoria/filtro → produto → gaveta → carrinho → checkout 4 etapas → pedido, com PIX (QR real, "já paguei") e cartão 4111… aprovado; sem overflow horizontal; modo escuro.
 **Pendências / limites**: frete "econômico/expresso" como filtro da listagem não existe na API (só frete grátis); favoritos não sincronizam entre aparelhos; imagem do carrinho/gaveta não existe (o carrinho da API não devolve produto); carrossel de banners testado só com dados simulados (sem banner cadastrado na massa); não validado em celular físico; sem testes automatizados de front.
+
+## White label (API) — 2026-12-20
+
+Loja adaptável ao perfil de cada cliente. Migration `V34__white_label_tema_cms.sql` (`loja_tema`, `loja_bloco_confianca`). Páginas institucionais, menus, SEO, GA/Pixel e **domínio próprio** (único por loja) são do painel de configuração (`loja_configuracao`, `loja_pagina`, `loja_menu_item`, V40, `ConfiguracaoLojaController` etc.); o `/tema` apenas os agrega.
+
+**Público (só GET, sem token)**
+- `GET /api/v1/vitrine/{sub}/tema` — resposta única: `loja` (com `dominioProprio`), `marca` (URLs de logo claro/escuro, favicon, imagem social; `?v=` muda a cada troca), `cores` (primária, secundária, destaque, fundo, texto, fundo/texto escuros), `estilo` (fonte + `fonteUrl` Google Fonts, `raioBorda` 0–32, `estiloBotao` ARREDONDADO/QUADRADO/PILULA, `estiloCard` PLANO/BORDA/SOMBRA, `densidade`, `modoTema` CLARO/ESCURO/AUTOMATICO, `colunasGrade` 2–6), `homeSecoes` (ordem + ativa: BANNERS, BENEFICIOS, CATEGORIAS, DESTAQUES, PROMOCOES, MARCAS, NEWSLETTER; sem registro = todas ativas; seção omitida no PUT = oculta), `cssCustomizado`, `seo`, `localizacao` (moeda, idioma), `textos` (slogan, avisoTopo/avisoLink, textoParcelamento, sobre, rodapé, parcelas), `redes`, `menuCabecalho`, `menuRodape`, `blocosConfianca`, `paginas` (publicadas; conteúdo em `/api/v1/vitrine/{sub}/pagina/{slug}` do painel de configuração). Cache público de 1 min.
+- `GET /api/v1/vitrine/{sub}/marca/{logo-escuro|favicon|imagem-social}` (cache 1 dia; logo claro segue em `/logo`).
+- `GET /api/v1/vitrine/dominio/{host}` → `{subdominio}` para o storefront resolver o tenant pelo host.
+
+**Painel** (`LOJA_CONSULTAR`/`LOJA_GERENCIAR`, isolado por `lojaId` do token)
+- `GET|PUT /api/v1/lojas/{id}/tema` — PUT substitui tudo (nulo = padrão). Cores primária/secundária/destaque e `avisoTopo` gravam nas tabelas de marca já existentes (uma fonte de verdade).
+- `PUT|GET|DELETE /api/v1/lojas/{id}/marca/{tipo}` — upload multipart `arquivo` (JPEG/PNG/WebP por assinatura; logo-escuro 1 MB, favicon 256 KB, imagem-social 2 MB; metadados removidos).
+- `GET|PUT /api/v1/lojas/{id}/blocos-confianca` — lista substitui a anterior, máx. 8, ícone `[a-z0-9-]`.
+
+**Regras de segurança**: fonte só da lista (Inter, Roboto, Open Sans, Lato, Montserrat, Poppins, Nunito, Playfair Display, Lora, Merriweather, Raleway, Oswald, DM Sans, Work Sans, Source Sans 3, Rubik, Manrope, Sistema); CSS próprio ≤ 5000 caracteres, comentários removidos, **recusado** (422) se tiver `@import`, `@charset`, `expression(`, `javascript:`, `behavior`, `-moz-binding`, `<`, `>`, `\`, `&#` ou `url()` que não seja https/caminho interno — o storefront deve injetar dentro de um escopo (`<style>` com `nonce`/CSP) e nunca como HTML; moeda (BRL, USD, EUR, GBP, ARS, CLP, COP, MXN, PEN, UYU) e idioma (pt-BR, pt-PT, en-US, en-GB, es-ES, es-MX, es-AR) por lista.
+
+**Validado**: `WhiteLabelIntegrationTest` (4) + `ConteudoSeguroTest` (2), MySQL 8 em Testcontainers e disco real: padrão sem registro, tema completo → `/tema` público com menus/páginas/SEO/blocos/domínio, recusas, upload/serving/remoção das 3 imagens e isolamento entre lojas.
+
+**Não feito / decisões**: editor markdown — as páginas do painel de configuração guardam texto puro (a vitrine não interpreta HTML); se o lojista digitar markdown, o storefront pode renderizá-lo com um parser que desabilite HTML bruto. Favicon `.ico` não aceito (PNG/WebP). Verificação de DNS do domínio próprio não existe (só formato e unicidade).
