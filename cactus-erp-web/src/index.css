@@ -164,3 +164,186 @@ h1, h2, h3, h4, .ant-typography h1, .ant-typography h2, .ant-typography h3 {
 .ant-layout-content h2.ant-typography {
   font-weight: 700;
 }
+
+
+/* ---- Passada de design do shell (2026-12-19): cabeçalho fixo, busca larga, responsivo, acessibilidade ---- */
+
+/* Cabeçalho fixo com leve vidro fosco; some o "salto" ao rolar listas longas */
+.app-header.ant-layout-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  line-height: normal;
+  background: color-mix(in srgb, var(--ant-color-bg-container, #fff) 88%, transparent) !important;
+  backdrop-filter: saturate(160%) blur(10px);
+}
+
+/* Busca global: campo largo que se parece com campo (não com botão) */
+.busca-global.ant-btn {
+  display: inline-flex;
+  align-items: center;
+  width: clamp(180px, 18vw, 360px);
+  min-width: 0;
+  overflow: hidden;
+  justify-content: flex-start;
+  gap: 8px;
+  font-weight: 400;
+  background: var(--ant-color-fill-quaternary, #f5f5f5);
+  border-color: transparent;
+}
+.busca-global.ant-btn:hover {
+  border-color: var(--ant-color-primary);
+  background: var(--ant-color-bg-container);
+}
+
+.usuario-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 4px 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.18s;
+}
+.usuario-menu:hover {
+  background: var(--ant-color-fill-tertiary);
+}
+
+/* Área de conteúdo: respiro generoso no desktop, compacto no celular; largura máxima em telas ultralargas */
+.conteudo-principal.ant-layout-content {
+  margin: 0 auto;
+  padding: 24px 28px 40px;
+  width: 100%;
+  max-width: 1680px;
+  outline: none;
+}
+@media (max-width: 991px) {
+  .conteudo-principal.ant-layout-content {
+    padding: 16px 14px 32px;
+  }
+}
+
+/* Link "pular para o conteúdo": só aparece ao navegar por teclado */
+.pular-conteudo {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 1100;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #047857;
+  color: #fff;
+  font-weight: 600;
+  transform: translateY(-200%);
+  transition: transform 0.15s;
+}
+.pular-conteudo:focus {
+  transform: none;
+}
+
+/* Foco visível e consistente (AA): anel esmeralda em tudo que recebe teclado */
+:focus-visible {
+  outline: 2px solid var(--ant-color-primary, #047857);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.ant-layout-sider :focus-visible {
+  outline-color: #6ee7b7;
+}
+
+/* Números alinhados em colunas (tabelas, KPIs, estatísticas) */
+.ant-table,
+.ant-statistic,
+.kpi-valor {
+  font-variant-numeric: tabular-nums;
+}
+
+/* KPIs: valor grande e firme, cartão que reage ao mouse sem pular o layout */
+.kpi-card.ant-card {
+  transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
+}
+.kpi-card.ant-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--ant-color-primary);
+  box-shadow: 0 2px 4px rgba(6, 42, 31, 0.05), 0 14px 32px rgba(6, 42, 31, 0.1);
+}
+.kpi-valor {
+  font-family: 'Manrope Variable', 'Manrope', 'Inter Variable', sans-serif;
+  font-size: clamp(22px, 1.9vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  margin-top: 8px;
+}
+
+/* Tabelas: linha em foco com o mesmo fundo do tema */
+.ant-table-wrapper .ant-table-tbody > tr:hover > td {
+  background: var(--ant-table-row-hover-bg);
+}
+
+/* Rolagem fina e discreta nas áreas internas */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(88, 112, 101, 0.4) transparent;
+}
+
+/* Seleção de texto na cor da marca */
+::selection {
+  background: rgba(16, 185, 129, 0.28);
+}
+
+/* Quem pede menos movimento no sistema não recebe transições/animações */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Ícone do KPI: a cor do indicador, clareada no tema escuro para manter contraste */
+.kpi-icone {
+  color: var(--kpi-cor);
+}
+:root[data-theme='dark'] .kpi-icone {
+  color: color-mix(in srgb, var(--kpi-cor) 40%, #ffffff);
+}
+
+/* Trilha de navegação numa linha só; se faltar espaço, corta com reticências em vez de quebrar o cabeçalho */
+.app-header .ant-breadcrumb {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.app-header .ant-breadcrumb ol {
+  flex-wrap: nowrap;
+}
+.busca-global.ant-btn > span:not(.ant-btn-icon) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 1439px) {
+  /* telas de notebook: o nome do usuário, o atalho e a largura da empresa cedem espaço à trilha e à busca */
+  .usuario-menu .ant-typography {
+    display: none;
+  }
+  .busca-global .ant-tag {
+    display: none;
+  }
+  .app-header .ant-select {
+    width: 200px !important;
+  }
+}

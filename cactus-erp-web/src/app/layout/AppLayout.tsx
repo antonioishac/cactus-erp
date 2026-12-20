@@ -1,7 +1,7 @@
-import { Suspense } from 'react'
-import { Flex, Layout, Spin } from 'antd'
+import { Suspense, useState } from 'react'
+import { Flex, Grid, Layout, Spin } from 'antd'
 import { Outlet } from 'react-router-dom'
-import AppSider from './AppSider'
+import AppSider, { GavetaNavegacao } from './AppSider'
 import AppHeader from './AppHeader'
 import MinhaSenhaModal from './MinhaSenhaModal'
 import { useMe } from '@features/auth/queries'
@@ -19,12 +19,18 @@ function RouteFallback() {
 
 export default function AppLayout() {
   const { data: me } = useMe()
+  const telas = Grid.useBreakpoint()
+  const compacto = telas.lg === false // < 992px: o menu vira gaveta
+  const [gaveta, setGaveta] = useState(false)
   return (
     <Layout style={{ minHeight: '100vh' }}>
-      <AppSider />
-      <Layout>
-        <AppHeader />
-        <Content style={{ margin: 24 }}>
+      <a className="pular-conteudo" href="#conteudo-principal">
+        Pular para o conteúdo
+      </a>
+      {compacto ? <GavetaNavegacao aberta={gaveta} aoFechar={() => setGaveta(false)} /> : <AppSider />}
+      <Layout style={{ minWidth: 0 }}>
+        <AppHeader compacto={compacto} aoAbrirMenu={() => setGaveta(true)} />
+        <Content id="conteudo-principal" tabIndex={-1} className="conteudo-principal">
           <Suspense fallback={<RouteFallback />}>
             <Outlet />
           </Suspense>

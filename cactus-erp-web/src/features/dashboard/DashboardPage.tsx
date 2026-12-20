@@ -57,13 +57,13 @@ export default function DashboardPage() {
     <div>
       <Flex justify="space-between" align="flex-end" wrap gap={8}>
         <div>
-          <Title level={3} style={{ margin: 0 }}>
+          <Title level={2} style={{ margin: 0, fontSize: 'clamp(20px, 2.4vw, 26px)' }}>
             {saudacao()}
             {login ? `, ${login}` : ''}
           </Title>
           <Text type="secondary">Visão geral da operação — {dayjs().locale('pt-br').format('dddd, DD [de] MMMM [de] YYYY')}</Text>
         </div>
-        <Tag color="success" bordered={false}>
+        <Tag color="success" bordered={false} style={{ marginInlineEnd: 0 }}>
           Indicadores do BI refletem a última carga do ETL
         </Tag>
       </Flex>

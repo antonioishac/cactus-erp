@@ -26,7 +26,8 @@ export const FONTE_TITULO = "'Manrope Variable', 'Manrope', 'Inter Variable', sa
 const baseToken: ThemeConfig['token'] = {
   colorPrimary: CACTUS_GREEN,
   colorLink: CACTUS_GREEN,
-  colorInfo: CACTUS_GREEN,
+  // Informação é azul (distinta de sucesso/marca): tags "em andamento" e alertas informativos não viram cinza-esverdeado.
+  colorInfo: '#0369A1',
   colorSuccess: CACTUS_GREEN_VIVO,
   borderRadius: 10,
   borderRadiusLG: 16,
@@ -36,6 +37,13 @@ const baseToken: ThemeConfig['token'] = {
   fontSize: 14,
   fontFamily: fonte,
   colorTextHeading: '#0B2A20',
+  // Textos de apoio com contraste AA (>= 4,5:1 sobre branco e sobre o papel #F2F8F5);
+  // os padrões do antd (45%/65% de preto) ficavam abaixo disso.
+  colorTextSecondary: '#44594F',
+  colorTextTertiary: '#587065',
+  colorTextDescription: '#587065',
+  colorTextPlaceholder: '#657A70',
+  colorTextQuaternary: '#7C9186',
   colorBorder: '#D3E3DA',
   colorBorderSecondary: '#E4EEE8',
   boxShadowSecondary: '0 12px 32px rgba(6,42,31,0.14)',
@@ -76,7 +84,7 @@ export function buildCactusTheme(resolved: 'light' | 'dark'): ThemeConfig {
         ? {
             colorPrimary: CACTUS_GREEN_VIVO,
             colorLink: CACTUS_GREEN_CLARO,
-            colorInfo: CACTUS_GREEN_CLARO,
+            colorInfo: '#38BDF8',
             colorBgBase: '#0A1B13',
             colorBgContainer: '#0F2A1E',
             colorBgElevated: '#143426',
@@ -84,6 +92,11 @@ export function buildCactusTheme(resolved: 'light' | 'dark'): ThemeConfig {
             colorBorder: '#25503C',
             colorBorderSecondary: '#1C3F2F',
             colorTextHeading: '#E6F4EC',
+            colorTextSecondary: '#B3CEC0',
+            colorTextTertiary: '#94B5A5',
+            colorTextDescription: '#94B5A5',
+            colorTextPlaceholder: '#7FA08F',
+            colorTextQuaternary: '#6A8B7A',
           }
         : {}),
     },

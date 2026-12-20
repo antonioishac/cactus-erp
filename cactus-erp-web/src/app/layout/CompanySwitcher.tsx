@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Select, App } from 'antd'
+import { BankOutlined } from '@ant-design/icons'
 import { useQueries } from '@tanstack/react-query'
 import { useAuth } from '@features/auth/useAuth'
 import { useEmpresasDisponiveis } from '@features/auth/queries'
@@ -15,7 +16,7 @@ import { buscarEmpresa } from '@features/empresas/api'
  * consumir o `ConfigProvider`/tema corretamente — ver AppProviders.tsx, que já
  * monta o `<App>` do antd em volta de toda a árvore.
  */
-export default function CompanySwitcher() {
+export default function CompanySwitcher({ compacto = false }: { compacto?: boolean }) {
   const { message } = App.useApp()
   const { empresaAtivaId, trocarEmpresaAtiva, lojaId } = useAuth()
   const { data: empresas, isLoading } = useEmpresasDisponiveis()
@@ -60,7 +61,9 @@ export default function CompanySwitcher() {
       value={empresaAtivaId ?? undefined}
       loading={isLoading || trocando}
       disabled={trocando}
-      style={{ width: 260 }}
+      style={{ width: compacto ? 150 : 260 }}
+      prefix={<BankOutlined aria-hidden />}
+      aria-label="Empresa ativa"
       placeholder="Selecione a empresa"
       popupMatchSelectWidth={false}
       options={(empresas ?? []).map((e, i) => {

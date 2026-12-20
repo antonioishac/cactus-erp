@@ -3,6 +3,10 @@ import { theme } from 'antd'
 
 import { PALETA, abreviar } from './paleta'
 
+/** "VALE ALIMENTACAO" (caixa-alta do cadastro) vira "Vale alimentacao"; texto já misto passa como veio. */
+const rotuloLegivel = (nome: string) =>
+  nome === nome.toUpperCase() && /[A-Z]{3}/.test(nome) ? nome.charAt(0) + nome.slice(1).toLowerCase() : nome
+
 const corDaFatia = (i: number) => PALETA[i % PALETA.length] ?? '#047857'
 
 export interface Serie {
@@ -179,8 +183,11 @@ export function GraficoRosca({ fatias, formato, rotuloCentro }: { fatias: FatiaR
       <div style={{ flex: 1, minWidth: 130, fontSize: 13 }}>
         {fatias.map((f, i) => (
           <div key={f.nome} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '2px 0' }}>
-            <span>
-              <span style={{ color: corDaFatia(i) }}>●</span> {f.nome}
+            <span style={{ minWidth: 0 }}>
+              <span style={{ color: corDaFatia(i) }} aria-hidden>
+                ●
+              </span>{' '}
+              {rotuloLegivel(f.nome)}
             </span>
             <span style={{ color: token.colorTextSecondary }} title={formato(f.valor)}>
               {total > 0 ? Math.round((f.valor / total) * 100) : 0}%
@@ -225,11 +232,11 @@ export function Sparkline({ valores, cor = '#10B981' }: { valores: number[]; cor
   const id = useId().replace(/:/g, '')
   if (valores.length < 2) return null
   const max = Math.max(...valores, 1)
-  const w = 120
-  const h = 36
+  const w = 96
+  const h = 32
   const d = valores.map((v, i) => `${(i / (valores.length - 1)) * w},${h - 3 - (v / max) * (h - 6)}`).join('L')
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden>
+    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden style={{ flexShrink: 0 }}>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={cor} stopOpacity={0.35} />

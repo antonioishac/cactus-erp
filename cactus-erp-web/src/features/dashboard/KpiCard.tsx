@@ -40,38 +40,50 @@ export default function KpiCard({
   return (
     <Card
       hoverable
+      className="kpi-card"
       onClick={() => navigate(rota)}
-      style={{ height: '100%', borderTop: `3px solid ${cor}`, overflow: 'hidden' }}
-      styles={{ body: { padding: 16 } }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          navigate(rota)
+        }
+      }}
+      role="link"
+      tabIndex={0}
+      aria-label={`${titulo}: abrir detalhes`}
+      style={{ height: '100%', overflow: 'hidden' }}
+      styles={{ body: { padding: 18 } }}
     >
       {carregando ? (
         <Skeleton active paragraph={{ rows: 2 }} title={false} />
       ) : (
         <>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+            <Typography.Text type="secondary" style={{ fontSize: 13, fontWeight: 500 }}>
               {titulo}
             </Typography.Text>
             <span
+              className="kpi-icone"
               style={{
-                width: 32,
-                height: 32,
-                borderRadius: 10,
+                ['--kpi-cor' as string]: cor,
+                width: 36,
+                height: 36,
+                borderRadius: 11,
                 display: 'grid',
                 placeItems: 'center',
-                background: `${cor}22`,
-                color: cor,
-                fontSize: 16,
+                background: `${cor}1F`,
+                fontSize: 17,
+                flexShrink: 0,
               }}
             >
               {icone}
             </span>
           </div>
-          <div style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.3, marginTop: 6, color: token.colorText }}>
+          <div className="kpi-valor" style={{ color: token.colorTextHeading }}>
             {falhou || valor === undefined ? '—' : valor}
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 8, minHeight: 36 }}>
-            <div style={{ fontSize: 12.5 }}>
+            <div style={{ fontSize: 12.5, minWidth: 0 }}>
               {variacao != null && !falhou && (
                 <Tag color={bom ? 'success' : 'error'} bordered={false} style={{ marginInlineEnd: 6 }}>
                   {variacao >= 0 ? <ArrowUpOutlined /> : <ArrowDownOutlined />} {Math.abs(variacao).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%

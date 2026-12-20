@@ -99,7 +99,7 @@ function Sino({ empresaId }: { empresaId: number }) {
   return (
     <>
       <Tooltip title="Alertas">
-        <Badge count={carregando ? 0 : naoVistos.size} overflowCount={99} size="small">
+        <Badge count={carregando ? 0 : naoVistos.size} overflowCount={99} size="small" offset={[-2, 6]}>
           <Button type="text" aria-label="Alertas" icon={<BellOutlined />} onClick={() => setAberta(true)} />
         </Badge>
       </Tooltip>

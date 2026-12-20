@@ -8,6 +8,7 @@ import { hasAnyAuthority } from '@features/auth/authority'
 import { MODULE_NAV } from '@shared/ui/NavConfig'
 import { buscarTelas, telasDe, type NavModulo, type TelaBuscavel } from '@shared/ui/navegacaoModelo'
 
+const ATALHO = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
 const CHAVE_RECENTES = 'cactus.menu.recentes'
 
 function lerRecentes(): string[] {
@@ -19,7 +20,7 @@ function lerRecentes(): string[] {
 }
 
 /** Busca global de telas (Ctrl/Cmd+K): respeita as permissões do usuário e lembra as últimas telas abertas. */
-export default function PaletaComandos() {
+export default function PaletaComandos({ compacto = false }: { compacto?: boolean }) {
   const { token } = theme.useToken()
   const { authorities } = useAuth()
   const navigate = useNavigate()
@@ -82,10 +83,14 @@ export default function PaletaComandos() {
 
   return (
     <>
-      <Button icon={<SearchOutlined />} onClick={() => setAberta(true)} aria-label="Buscar telas">
-        <span style={{ color: token.colorTextTertiary }}>Buscar telas</span>
-        <Tag style={{ marginInlineStart: 12, marginInlineEnd: 0 }}>Ctrl K</Tag>
-      </Button>
+      {compacto ? (
+        <Button type="text" icon={<SearchOutlined />} onClick={() => setAberta(true)} aria-label="Buscar telas" />
+      ) : (
+        <Button className="busca-global" icon={<SearchOutlined />} onClick={() => setAberta(true)} aria-label="Buscar telas (atalho Ctrl K)">
+          <span style={{ color: token.colorTextTertiary, flex: 1, textAlign: 'start' }}>Buscar telas, relatórios, cadastros…</span>
+          <Tag style={{ marginInlineStart: 12, marginInlineEnd: 0 }}>{ATALHO}</Tag>
+        </Button>
+      )}
       <Modal
         open={aberta}
         onCancel={() => setAberta(false)}

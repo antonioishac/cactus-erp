@@ -1,13 +1,19 @@
 import { useState } from 'react'
 import { Avatar, Dropdown, Flex, Typography } from 'antd'
-import { KeyOutlined, LogoutOutlined, MobileOutlined, UserOutlined } from '@ant-design/icons'
+import { KeyOutlined, LogoutOutlined, MobileOutlined } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@features/auth/useAuth'
+import { CACTUS_GREEN } from '@app/theme/antdTheme'
 import MinhaSenhaModal from './MinhaSenhaModal'
 
 const { Text } = Typography
 
-export default function UserMenu() {
+function iniciais(login: string | null | undefined) {
+  const partes = (login ?? '').split(/[\s._@-]+/).filter(Boolean)
+  return ((partes[0]?.[0] ?? '?') + (partes[1]?.[0] ?? '')).toUpperCase()
+}
+
+export default function UserMenu({ compacto = false }: { compacto?: boolean }) {
   const { login, empresaAtivaId, signOut } = useAuth()
   const navigate = useNavigate()
   const [trocandoSenha, setTrocandoSenha] = useState(false)
@@ -53,10 +59,14 @@ export default function UserMenu() {
           ],
         }}
       >
-        <Flex align="center" gap={8} style={{ cursor: 'pointer', padding: '0 8px' }}>
-          <Avatar icon={<UserOutlined />} />
-          <Text>{login ?? '...'}</Text>
-        </Flex>
+        <button type="button" className="usuario-menu" aria-label={`Menu do usuário ${login ?? ''}`}>
+          <Avatar style={{ background: CACTUS_GREEN, color: '#fff', fontWeight: 700 }}>{iniciais(login)}</Avatar>
+          {!compacto && (
+            <Text style={{ maxWidth: 160 }} ellipsis>
+              {login ?? '...'}
+            </Text>
+          )}
+        </button>
       </Dropdown>
       <MinhaSenhaModal open={trocandoSenha} onClose={() => setTrocandoSenha(false)} />
     </>

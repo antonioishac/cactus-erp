@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Flex, Layout, Menu } from 'antd'
+import { Drawer, Flex, Layout, Menu } from 'antd'
 import type { MenuProps } from 'antd'
 import { HomeOutlined } from '@ant-design/icons'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -12,8 +12,14 @@ import { GRADIENTE_MARCA, CACTUS_GREEN_CLARO } from '@app/theme/antdTheme'
 
 const { Sider } = Layout
 
-export default function AppSider() {
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('cactus.menu.recolhido') === '1')
+interface ConteudoProps {
+  collapsed: boolean
+  /** Chamado depois de navegar (a gaveta do celular se fecha). */
+  aoNavegar?: () => void
+}
+
+/** Logo + menu de navegação, compartilhado entre o Sider (desktop) e a gaveta (celular/tablet). */
+function ConteudoNavegacao({ collapsed, aoNavegar }: ConteudoProps) {
   const [openKeys, setOpenKeys] = useState<{ pai?: string; keys: string[] } | null>(null)
   const { authorities } = useAuth()
   const location = useLocation()
@@ -79,10 +85,7 @@ export default function AppSider() {
   )?.path
 
   return (
-    <Sider collapsible collapsed={collapsed} onCollapse={(v) => {
-        setCollapsed(v)
-        localStorage.setItem('cactus.menu.recolhido', v ? '1' : '0')
-      }} width={260} theme="dark" style={{ background: GRADIENTE_MARCA }}>
+    <>
       <div
         style={{
           display: 'flex',
@@ -119,8 +122,50 @@ export default function AppSider() {
         openKeys={openKeys && openKeys.pai === paiAberto ? openKeys.keys : paiAberto ? [paiAberto] : []}
         onOpenChange={(keys) => setOpenKeys({ pai: paiAberto, keys: keys.slice(-1) })}
         items={items}
-        onClick={({ key }) => navigate(key)}
+        onClick={({ key }) => {
+          navigate(key)
+          aoNavegar?.()
+        }}
+        style={{ paddingBottom: 56 }}
       />
+    </>
+  )
+}
+
+/** Menu fixo da lateral (>= 992px): fica parado enquanto a página rola e rola por dentro se o menu for maior que a tela. */
+export default function AppSider() {
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('cactus.menu.recolhido') === '1')
+  return (
+    <Sider
+      collapsible
+      collapsed={collapsed}
+      onCollapse={(v) => {
+        setCollapsed(v)
+        localStorage.setItem('cactus.menu.recolhido', v ? '1' : '0')
+      }}
+      width={260}
+      theme="dark"
+      aria-label="Navegação principal"
+      style={{ background: GRADIENTE_MARCA, position: 'sticky', top: 0, height: '100vh', overflow: 'auto', alignSelf: 'flex-start' }}
+    >
+      <ConteudoNavegacao collapsed={collapsed} />
     </Sider>
+  )
+}
+
+/** Mesmo menu numa gaveta, para celular e tablet (< 992px), aberta pelo botão do cabeçalho. */
+export function GavetaNavegacao({ aberta, aoFechar }: { aberta: boolean; aoFechar: () => void }) {
+  return (
+    <Drawer
+      open={aberta}
+      onClose={aoFechar}
+      placement="left"
+      size={288}
+      closable={false}
+      styles={{ body: { padding: 0, background: GRADIENTE_MARCA }, header: { display: 'none' } }}
+      aria-label="Navegação principal"
+    >
+      <ConteudoNavegacao collapsed={false} aoNavegar={aoFechar} />
+    </Drawer>
   )
 }

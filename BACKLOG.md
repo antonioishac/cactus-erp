@@ -1304,3 +1304,7 @@ outros itens deste backlog.
 - Feito (G5, 2026-12-18): incidentes do PDV sobem como `LOG_ERRO_PDV` (já mascarados) e ficam consultáveis no ERP em `GET /api/v1/sync/incidentes-pdv?lojaId=&dispositivoId=` (permissão SINCRONIZACAO_CONSULTAR). Tela no `cactus-erp-web`: Sincronização PDV > Incidentes dos PDVs (busca por protocolo, pilha expansível).
 - Feito (G6, 2026-12-18): Relatório Z lista as vendas por forma de pagamento (antes era placeholder).
 - PDV `ConsultaProdutoController` (consulta de produto): `buscarPorDescricao` ainda sem limite e hidratando entidades; migrar para `PesquisaProdutoRepository` (ver ROADMAP do PDV, "Performance da tela de pesquisa", 2026-12-19). Validar a tela F11 com janela real (debounce/thread virtual) quando houver um teste JavaFX.
+
+## ERP web — passada de design do shell (2026-12-20)
+- Feito: menu em gaveta < 992px, cabeçalho fixo com busca larga (⌘K/Ctrl K), avatar com iniciais, link "pular para o conteúdo", foco visível, tokens de texto AA, `colorInfo` azul, KPIs sem borda arco-íris + teclado, `prefers-reduced-motion`.
+- Pendente: ilustração do 404 (azul, fora da marca); tags de situação no escuro com pouco contraste; revisar telas de formulário em 390px; teste `MinhaSenhaModal` estoura 5s em carga (flaky).
