@@ -64,6 +64,15 @@ public class SincronizacaoPullService {
         this.lojaId = lojaId;
     }
 
+    /** Sem isto o PDV rodava meses sem receber nada do ERP e ninguém via por quê (padrão é desligado). */
+    @jakarta.annotation.PostConstruct
+    void avisarSeDesligado() {
+        if (!habilitado) {
+            LOGGER.warn("Sincronização ERP -> PDV DESLIGADA: produtos cadastrados no ERP NÃO chegam a este caixa. "
+                    + "Ligue com CACTUS_SYNC_HABILITADO=true e informe CACTUS_SYNC_LOJA_ID, CACTUS_SYNC_CLIENT_ID e CACTUS_SYNC_CLIENT_SECRET.");
+        }
+    }
+
     @Scheduled(initialDelayString = "${cactus.pdv.sync.atraso-inicial-ms:60000}",
             fixedDelayString = "${cactus.pdv.sync.intervalo-pull-ms:300000}")
     public void executarAgendado() {

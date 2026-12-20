@@ -105,21 +105,28 @@ public class ImportadorCadastroErp {
 
         Long subgrupoErp = subgrupoPorNome(texto(p, "produtoGrupoNome"), texto(p, "produtoSubgrupoNome"));
         Long tipoErp = tipoPorDescricao(texto(p, "produtoTipoDescricao"));
+        if (idLocal == null) {
+            // Produto cadastrado antes à mão/por massa de teste no PDV com o MESMO GTIN: adota (vincula) em vez de duplicar.
+            idLocal = adotarPorGtin(limitar(texto(p, "gtin"), 14), idErp);
+        }
         if (idLocal != null) {
             jdbc.update("UPDATE PRODUTO SET " + colunas.replace(", ", " = ?, ") + " = ? WHERE ID = ?", concat(valores, idLocal));
             // Classificação do ERP prevalece quando vem; sem ela mantém a local.
             if (subgrupoErp != null) jdbc.update("UPDATE PRODUTO SET ID_PRODUTO_SUBGRUPO = ? WHERE ID = ?", subgrupoErp, idLocal);
             if (tipoErp != null) jdbc.update("UPDATE PRODUTO SET ID_PRODUTO_TIPO = ? WHERE ID = ?", tipoErp, idLocal);
         } else {
-            Long subgrupoNovo = subgrupoErp != null ? subgrupoErp : subgrupoPadraoId;
-            Long tipoNovo = tipoErp != null ? tipoErp : tipoPadraoId;
-            if (subgrupoNovo == null || tipoNovo == null || grupoTributarioPadraoId == null) {
-                throw new IllegalStateException("Produto #" + idErp + " do ERP não existe no PDV e faltam subgrupo/tipo/"
-                        + "grupo tributário (o ERP não classificou e cactus.pdv.sync.produto.*-padrao-id não estão configurados).");
+            Long subgrupoNovo = subgrupoErp != null ? subgrupoErp : subgrupoPadraoId != null ? subgrupoPadraoId : subgrupoImportado();
+            Long tipoNovo = tipoErp != null ? tipoErp : tipoPadraoId != null ? tipoPadraoId
+                    : primeiroId("SELECT ID FROM PRODUTO_TIPO ORDER BY ID LIMIT 1");
+            Long grupoTribNovo = grupoTributarioPadraoId != null ? grupoTributarioPadraoId
+                    : primeiroId("SELECT ID FROM TRIBUT_GRUPO_TRIBUTARIO ORDER BY ID LIMIT 1");
+            if (subgrupoNovo == null || tipoNovo == null || grupoTribNovo == null) {
+                throw new IllegalStateException("Produto #" + idErp + " do ERP não existe no PDV e faltam tipo de produto/"
+                        + "grupo tributário: o banco do PDV não tem nenhum cadastrado e cactus.pdv.sync.produto.*-padrao-id não estão configurados.");
             }
             idLocal = inserir("INSERT INTO PRODUTO (" + colunas + ", ID_PRODUTO_SUBGRUPO, ID_PRODUTO_TIPO, "
                             + "ID_TRIBUT_GRUPO_TRIBUTARIO, QUANTIDADE_ESTOQUE, ID_ERP) VALUES (" + marcadores(valores.length + 5) + ")",
-                    concat(valores, subgrupoNovo, tipoNovo, grupoTributarioPadraoId,
+                    concat(valores, subgrupoNovo, tipoNovo, grupoTribNovo,
                             decimal(p, "quantidadeEstoque") != null ? decimal(p, "quantidadeEstoque") : BigDecimal.ZERO, idErp));
         }
         // Saldo: só no produto NOVO (carga inicial, soma dos depósitos da loja no ERP). Depois disso o
@@ -159,6 +166,26 @@ public class ImportadorCadastroErp {
         }
     }
 
+
+    /**
+     * Produto do PDV ainda sem vínculo ({@code ID_ERP} nulo) com o mesmo GTIN do produto do ERP: vincula (ele passa a ser
+     * o mesmo produto, mantendo o ID local que as vendas antigas referenciam). Sem isso a massa de teste do PDV e o
+     * cadastro do ERP viravam dois produtos com o mesmo código de barras e o caixa bipava o errado (sem as faixas do ERP).
+     * GTIN em branco nunca casa. Havendo mais de um candidato, vincula o de menor ID.
+     */
+    private Long adotarPorGtin(String gtin, long idErp) {
+        if (gtin == null || gtin.isBlank()) return null;
+        Long id = primeiroId("SELECT ID FROM PRODUTO WHERE GTIN = ? AND ID_ERP IS NULL ORDER BY ID LIMIT 1", gtin);
+        if (id == null) return null;
+        jdbc.update("UPDATE PRODUTO SET ID_ERP = ? WHERE ID = ?", idErp, id);
+        LOGGER.info("Produto local #{} (GTIN {}) vinculado ao produto #{} do ERP.", id, gtin, idErp);
+        return id;
+    }
+
+    /** Subgrupo de reserva para produto novo sem classificação e sem padrão configurado. */
+    private Long subgrupoImportado() {
+        return subgrupoPorNome("Importado do ERP", "Geral");
+    }
 
     /** Grupo e subgrupo vêm pelo nome: acha (sem diferenciar maiúsculas) ou cria. {@code null} se o ERP não mandou o subgrupo. */
     private Long subgrupoPorNome(String grupo, String subgrupo) {

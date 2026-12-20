@@ -20,7 +20,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import br.com.cactusdigital.erp.common.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
@@ -34,6 +36,7 @@ import org.springframework.stereotype.Service;
  * Este serviço NÃO decide regra de negócio nenhuma (não recalcula tributação, não
  * valida limite de crédito) — só traduz formato e compõe, ver seção 4.3.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class SincronizacaoPullService {
@@ -48,8 +51,7 @@ public class SincronizacaoPullService {
         UpstreamPage<ProdutoSincronizacaoResponse> upstream = cadastroBaseClient.listarProdutos(desde, pagina, TAMANHO_PAGINA_PADRAO);
 
         List<Long> produtoIds = upstream.conteudo().stream().map(ProdutoSincronizacaoResponse::id).toList();
-        Map<Long, SaldoAgregadoSincronizacaoResponse> saldosPorProduto = estoqueClient.agregarPorEmpresaEProdutos(lojaId, produtoIds).stream()
-                .collect(Collectors.toMap(SaldoAgregadoSincronizacaoResponse::produtoId, Function.identity()));
+        Map<Long, SaldoAgregadoSincronizacaoResponse> saldosPorProduto = saldosOuVazio(lojaId, produtoIds);
 
         List<ProdutoSincronizacaoResponse> comEstoque = upstream.conteudo().stream()
                 .map(produto -> {
@@ -61,6 +63,22 @@ public class SincronizacaoPullService {
         Instant proximoCursor = maiorData(upstream.conteudo().stream().map(ProdutoSincronizacaoResponse::dataAtualizacao).toList(), desde);
         return PullResponse.of(new UpstreamPage<>(comEstoque, upstream.paginaAtual(), upstream.tamanhoPagina(),
                 upstream.totalRegistros(), upstream.totalPaginas(), upstream.primeiraPagina(), upstream.ultimaPagina()), proximoCursor);
+    }
+
+    /**
+     * Estoque fora do ar NÃO pode travar o cadastro de produto no caixa (antes a página inteira respondia 502 e nenhum
+     * produto novo chegava ao PDV). Sem o saldo o produto segue com 0 e o pull {@code /saldos} (cursor próprio) corrige
+     * quando o estoque voltar; o importador do PDV só usa este saldo na carga de produto novo.
+     */
+    private Map<Long, SaldoAgregadoSincronizacaoResponse> saldosOuVazio(Long lojaId, List<Long> produtoIds) {
+        try {
+            return estoqueClient.agregarPorEmpresaEProdutos(lojaId, produtoIds).stream()
+                    .collect(Collectors.toMap(SaldoAgregadoSincronizacaoResponse::produtoId, Function.identity(), (a, b) -> a));
+        } catch (BusinessException ex) {
+            log.warn("Estoque indisponível no pull de produtos (loja {}): produtos seguem com saldo 0 até o pull de saldos — {}",
+                    lojaId, ex.getMessage());
+            return Map.of();
+        }
     }
 
     /**

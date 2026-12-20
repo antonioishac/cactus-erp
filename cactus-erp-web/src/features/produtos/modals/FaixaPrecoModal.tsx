@@ -8,6 +8,8 @@ interface FaixaPrecoModalProps {
   valorInicial?: ProdutoFaixaPrecoDTO
   onCancel: () => void
   onSalvar: (faixa: ProdutoFaixaPrecoDTO) => void
+  /** Preço de venda padrão do produto, para calcular o valor a partir de um % de desconto. */
+  valorVenda?: number
 }
 
 const VALORES_PADRAO: Partial<ProdutoFaixaPrecoDTO> = { quantidadeMinima: 1, situacao: 'ATIVO' }
@@ -20,7 +22,7 @@ const VALORES_PADRAO: Partial<ProdutoFaixaPrecoDTO> = { quantidadeMinima: 1, sit
  * permanente por atacado. Não há dois formulários/dois modos — o texto de
  * apoio abaixo do campo é o que ensina a diferença.
  */
-export default function FaixaPrecoModal({ open, valorInicial, onCancel, onSalvar }: FaixaPrecoModalProps) {
+export default function FaixaPrecoModal({ open, valorInicial, onCancel, onSalvar, valorVenda }: FaixaPrecoModalProps) {
   const [form] = Form.useForm<Record<string, unknown>>()
 
   useEffect(() => {
@@ -74,6 +76,23 @@ export default function FaixaPrecoModal({ open, valorInicial, onCancel, onSalvar
             </Form.Item>
           </Col>
           <Col span={8}>
+            <Form.Item label="ou % de desconto" tooltip="Calcula o valor unitário sobre o preço de venda do produto. O PDV recebe o valor unitário.">
+              <InputNumber<number>
+                style={{ width: '100%' }}
+                min={0}
+                max={100}
+                precision={2}
+                decimalSeparator=","
+                disabled={!valorVenda}
+                onChange={(pct) => {
+                  if (pct != null && valorVenda) form.setFieldValue('valorUnitario', Number((valorVenda * (1 - pct / 100)).toFixed(2)))
+                }}
+              />
+            </Form.Item>
+          </Col>
+        </Row>
+        <Row gutter={12}>
+          <Col span={8}>
             <Form.Item name="situacao" label="Situação">
               <Select options={[{ value: 'ATIVO', label: 'Ativo' }, { value: 'INATIVO', label: 'Inativo' }]} />
             </Form.Item>
@@ -81,8 +100,8 @@ export default function FaixaPrecoModal({ open, valorInicial, onCancel, onSalvar
         </Row>
         <Row gutter={12}>
           <Col span={24}>
-            <Form.Item name="rotulo" label="Rótulo" rules={[{ max: 50 }]} tooltip='Ex: "ATACADO", "CX FECHADA", "PROMOÇÃO"'>
-              <Input maxLength={50} />
+            <Form.Item name="rotulo" label="Rótulo" rules={[{ max: 30 }]} tooltip='Ex: "ATACADO", "CX FECHADA", "PROMOÇÃO". Até 30 caracteres: é o limite do rótulo no caixa do PDV.'>
+              <Input maxLength={30} />
             </Form.Item>
           </Col>
         </Row>

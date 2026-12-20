@@ -9,6 +9,8 @@ import type { ProdutoFaixaPrecoDTO } from '../types'
 interface FaixasPrecoTabProps {
   faixas: ProdutoFaixaPrecoDTO[]
   onChange: (faixas: ProdutoFaixaPrecoDTO[]) => void
+  /** Preço de venda padrão do produto: base do desconto mostrado e do campo "% de desconto". */
+  valorVenda?: number
   somenteLeitura?: boolean
 }
 
@@ -19,7 +21,7 @@ interface FaixasPrecoTabProps {
  * de índice em edição fica local aqui mesmo, mesmo espírito do hook
  * compartilhado, só sem o dedup de "principal".
  */
-export default function FaixasPrecoTab({ faixas, onChange, somenteLeitura }: FaixasPrecoTabProps) {
+export default function FaixasPrecoTab({ faixas, onChange, valorVenda, somenteLeitura }: FaixasPrecoTabProps) {
   const [modalAberto, setModalAberto] = useState(false)
   const [indiceEdicao, setIndiceEdicao] = useState<number | null>(null)
 
@@ -66,6 +68,13 @@ export default function FaixasPrecoTab({ faixas, onChange, somenteLeitura }: Fai
             dataIndex: 'valorUnitario',
             render: (v: number) => moeda(v),
           },
+          {
+            title: 'Desconto',
+            key: 'desconto',
+            width: 100,
+            render: (_, f) =>
+              valorVenda && valorVenda > 0 ? `${(((valorVenda - f.valorUnitario) / valorVenda) * 100).toFixed(1).replace('.', ',')}%` : '—',
+          },
           { title: 'Rótulo', dataIndex: 'rotulo', render: (v) => v || '—' },
           {
             title: 'Vigência',
@@ -110,6 +119,7 @@ export default function FaixasPrecoTab({ faixas, onChange, somenteLeitura }: Fai
           open={modalAberto}
           valorInicial={indiceEdicao !== null ? faixas[indiceEdicao] : undefined}
           onCancel={() => setModalAberto(false)}
+          valorVenda={valorVenda}
           onSalvar={salvar}
         />
       )}

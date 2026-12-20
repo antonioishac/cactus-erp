@@ -41,6 +41,7 @@ export default function ProdutoFormPage() {
   const { authorities } = useAuth()
   const podeSalvar = hasAuthority(authorities, modoEdicao ? 'CADASTRO_PRODUTO_EDITAR' : 'CADASTRO_PRODUTO_CRIAR')
 
+  const valorVenda = Form.useWatch('valorVenda', form) as number | undefined
   const [faixasPreco, setFaixasPreco] = useState<ProdutoFaixaPrecoDTO[]>([])
   const [imagens, setImagens] = useState<ProdutoImagemDTO[]>([])
 
@@ -140,7 +141,7 @@ export default function ProdutoFormPage() {
               {
                 key: 'faixas-preco',
                 label: `Faixas de Preço / Promoções (${faixasPreco.length})`,
-                children: <FaixasPrecoTab faixas={faixasPreco} onChange={setFaixasPreco} somenteLeitura={!podeSalvar} />,
+                children: <FaixasPrecoTab faixas={faixasPreco} onChange={setFaixasPreco} valorVenda={valorVenda} somenteLeitura={!podeSalvar} />,
               },
               {
                 key: 'imagens',
