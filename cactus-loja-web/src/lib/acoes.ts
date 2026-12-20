@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { vitrine } from "@/lib/api";
 import { subdominio } from "@/lib/loja-do-host";
@@ -41,10 +42,31 @@ async function tentar(destino: string, acao: () => Promise<void>) {
   }
 }
 
+/** Caminho interno seguro para voltar (nunca um endereço externo). */
+function caminhoSeguro(valor: string, padrao: string) {
+  return /^\/(?!\/)[\w\-/?=&%.,:]*$/.test(valor) ? valor : padrao;
+}
+
+/** Página de onde veio o envio (cabeçalho Referer), sem o "mini" de uma abertura anterior. */
+async function paginaDeOrigem(padrao: string) {
+  try {
+    const ref = (await headers()).get("referer");
+    if (!ref) return padrao;
+    const u = new URL(ref);
+    u.searchParams.delete("mini");
+    return caminhoSeguro(u.pathname + u.search, padrao);
+  } catch {
+    return padrao;
+  }
+}
+
+const comMini = (caminho: string) => caminho + (caminho.includes("?") ? "&" : "?") + "mini=1";
+
 export async function adicionar(form: FormData) {
   const varianteId = Number(texto(form, "varianteId"));
   const produtoId = Number(texto(form, "produtoId"));
   const quantidade = Math.max(1, Math.trunc(Number(texto(form, "quantidade")) || 1));
+  const destino = texto(form, "destino");
   await tentar(`/produtos/${produtoId}`, async () => {
     let carrinho = await carrinhoAtual();
     if (!carrinho) {
@@ -60,20 +82,36 @@ export async function adicionar(form: FormData) {
       await chamar("POST", base, { varianteProdutoLojaId: varianteId, quantidade });
     }
   });
+  if (destino === "checkout") redirect("/checkout");
+  if (destino === "mini") redirect(comMini(await paginaDeOrigem(`/produtos/${produtoId}`)));
   redirect("/carrinho");
 }
 
 export async function alterarItem(form: FormData) {
   const itemId = Number(texto(form, "itemId"));
   const quantidade = Math.trunc(Number(texto(form, "quantidade")) || 0);
-  await tentar("/carrinho", async () => {
+  const volta = texto(form, "volta") === "origem" ? await paginaDeOrigem("/carrinho") : "/carrinho";
+  await tentar(volta, async () => {
     const carrinho = await carrinhoAtual();
     if (!carrinho) return;
     const caminho = `/carrinhos/${carrinho.token}/itens/${itemId}`;
     if (quantidade > 0) await chamar("PUT", caminho, { quantidade });
     else await chamar("DELETE", caminho);
   });
-  redirect("/carrinho");
+  redirect(volta === "/carrinho" ? volta : comMini(volta));
+}
+
+/** Guarda o cupom digitado no carrinho; a API o valida ao finalizar (o rascunho é lido pelo checkout). */
+export async function guardarCupom(form: FormData) {
+  const cupom = texto(form, "cupom").slice(0, 30).toUpperCase();
+  let atual: Record<string, string> = {};
+  try {
+    atual = JSON.parse((await lerCookie(COOKIE_RASCUNHO)) ?? "{}");
+  } catch {
+    // rascunho inválido
+  }
+  await gravarCookie(COOKIE_RASCUNHO, JSON.stringify({ ...atual, cupom }), 600);
+  await avisar(cupom ? `Cupom ${cupom} guardado: ele será conferido ao confirmar o pedido.` : "Cupom removido.", "/carrinho");
 }
 
 export async function salvarContato(form: FormData) {
@@ -122,6 +160,17 @@ export async function finalizar(form: FormData) {
     await gravarCookie(COOKIE_PEDIDO, token!, 30 * DIAS);
     await apagarCookie(COOKIE_CARRINHO);
     await apagarCookie(COOKIE_RASCUNHO);
+    // PIX e boleto já saem gerados; cartão pede os dados na tela do pedido (nunca passam por este formulário).
+    const forma = texto(form, "formaPagamento");
+    await gravarCookie("formapag", forma, 2 * DIAS);
+    if (forma === "PIX" || forma === "BOLETO") {
+      try {
+        await chamar("POST", `/carrinhos/${token}/pagamento`, undefined, { "Idempotency-Key": `inicio-${token}-${forma}` });
+      } catch (e) {
+        // a tela do pedido oferece "tentar de novo"; o pedido já existe
+        if (!(e instanceof ErroApi)) throw e;
+      }
+    }
   });
   redirect("/pedido");
 }

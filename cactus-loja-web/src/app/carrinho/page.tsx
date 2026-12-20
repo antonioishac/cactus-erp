@@ -1,7 +1,10 @@
 import Link from "next/link";
-import { alterarItem, salvarContato } from "@/lib/acoes";
-import { moeda } from "@/lib/api";
-import { carrinhoAtual } from "@/lib/carrinho";
+import { Breadcrumb } from "@/components/Breadcrumb";
+import { FreteCep } from "@/components/FreteCep";
+import { IcCarrinho, IcEscudo } from "@/components/Icones";
+import { alterarItem, guardarCupom, salvarContato } from "@/lib/acoes";
+import { carrinhoAtual, rascunho } from "@/lib/carrinho";
+import { PARCELAS_SEM_JUROS, moeda } from "@/lib/produto-util";
 
 export const metadata = { title: "Carrinho", robots: { index: false } };
 
@@ -10,53 +13,87 @@ export default async function CarrinhoPage() {
 
   if (!carrinho || carrinho.itens.length === 0) {
     return (
-      <div className="vazio">
-        <p>Seu carrinho está vazio.</p>
-        <Link href="/" className="botao">Ver produtos</Link>
-      </div>
+      <>
+        <Breadcrumb trilha={[{ nome: "Carrinho" }]} />
+        <div className="vazio">
+          <span className="ilustra"><IcCarrinho /></span>
+          <h1 style={{ fontSize: "1.5rem" }}>Seu carrinho está vazio</h1>
+          <p>Explore a vitrine e adicione o que gostar. Seus itens ficam guardados aqui.</p>
+          <Link href="/produtos" className="botao grande">Ver produtos</Link>
+        </div>
+      </>
     );
   }
 
-  return (
-    <div className="detalhe">
-      <h1>Carrinho</h1>
-      <div className="variantes">
-        {carrinho.itens.map((item) => (
-          <div key={item.id} className="variante">
-            <span>
-              {item.nomeProduto} <span className="suave">{item.skuVariante}</span>
-              <br />
-              <span className="suave">{moeda(item.precoUnitario)} cada</span>
-            </span>
-            <form action={alterarItem} className="linha">
-              <input type="hidden" name="itemId" value={item.id} />
-              <input type="number" name="quantidade" min={0} defaultValue={item.quantidade} className="qtd" aria-label={`Quantidade de ${item.nomeProduto}`} />
-              <button type="submit">Atualizar</button>
-            </form>
-            <form action={alterarItem}>
-              <input type="hidden" name="itemId" value={item.id} />
-              <input type="hidden" name="quantidade" value={0} />
-              <button type="submit" className="discreto">Remover</button>
-            </form>
-            <span className="preco">{moeda(item.valorTotal)}</span>
-          </div>
-        ))}
-      </div>
-      {/* O total vem da soma dos itens: o valorTotal do carrinho só é consolidado no pedido. */}
-      <p className="preco total">Subtotal: {moeda(carrinho.itens.reduce((s, i) => s + i.valorTotal, 0))}</p>
-      <div className="linha">
-        <Link href="/">Continuar comprando</Link>
-        <Link href="/checkout" className="botao">Finalizar compra</Link>
-      </div>
+  const { cupom } = await rascunho();
+  // O total vem da soma dos itens: o valorTotal do carrinho só é consolidado no pedido.
+  const subtotal = carrinho.itens.reduce((s, i) => s + i.valorTotal, 0);
+  const unidades = carrinho.itens.reduce((s, i) => s + i.quantidade, 0);
 
-      <form action={salvarContato} className="linha">
-        <label htmlFor="email" className="suave">Quer terminar depois? Informe seu e-mail:</label>
-        <input id="email" name="email" type="email" required maxLength={120} />
-        <button type="submit" className="discreto">Salvar carrinho</button>
-        <small className="suave">
-          Usamos o e-mail só para guardar seu carrinho e enviar, no máximo, um lembrete sobre ele. Sem lista de ofertas.
-        </small>
-      </form>
-    </div>
+  return (
+    <>
+      <Breadcrumb trilha={[{ nome: "Carrinho" }]} />
+      <h1 style={{ marginBottom: 20 }}>Carrinho <span className="suave" style={{ fontSize: "1rem", fontWeight: 500 }}>({unidades} {unidades === 1 ? "item" : "itens"})</span></h1>
+      <div className="duas-col">
+        <section aria-label="Itens do carrinho" className="caixa" style={{ padding: "0 20px" }}>
+          {carrinho.itens.map((item) => (
+            <form key={item.id} action={alterarItem} className="item-carrinho">
+              <input type="hidden" name="itemId" value={item.id} />
+              <span className="thumb" aria-hidden="true">{item.nomeProduto.charAt(0).toUpperCase()}</span>
+              <div style={{ display: "grid", gap: 6, minWidth: 0 }}>
+                <strong>{item.nomeProduto}</strong>
+                <span className="suave">Código {item.skuVariante} · {moeda(item.precoUnitario)} cada</span>
+                <div className="linha">
+                  <div className="stepper" role="group" aria-label={`Quantidade de ${item.nomeProduto}`}>
+                    <button type="submit" name="quantidade" value={item.quantidade - 1} aria-label="Diminuir quantidade">−</button>
+                    <input value={item.quantidade} readOnly aria-label="Quantidade" />
+                    <button type="submit" name="quantidade" value={item.quantidade + 1} aria-label="Aumentar quantidade">+</button>
+                  </div>
+                  <button type="submit" name="quantidade" value={0} className="nu suave" style={{ textDecoration: "underline", cursor: "pointer" }}>Remover</button>
+                </div>
+              </div>
+              <div className="fim" style={{ textAlign: "right" }}><strong style={{ fontSize: "1.1rem" }}>{moeda(item.valorTotal)}</strong></div>
+            </form>
+          ))}
+          <div style={{ padding: "16px 0" }}>
+            <Link href="/produtos" className="suave" style={{ textDecoration: "underline" }}>← Continuar comprando</Link>
+          </div>
+        </section>
+
+        <aside className="resumo" aria-label="Resumo do pedido">
+          <div className="caixa">
+            <h2 style={{ fontSize: "1.15rem" }}>Resumo do pedido</h2>
+            <dl>
+              <div><dt>Subtotal ({unidades} {unidades === 1 ? "item" : "itens"})</dt><dd>{moeda(subtotal)}</dd></div>
+              <div><dt>Frete</dt><dd className="suave">calculado abaixo</dd></div>
+              <div className="tot"><dt>Total</dt><dd>{moeda(subtotal)}</dd></div>
+            </dl>
+            <p className="suave">No cartão: {PARCELAS_SEM_JUROS}x de {moeda(subtotal / PARCELAS_SEM_JUROS)} sem juros. Também aceitamos PIX e boleto.</p>
+            <Link href="/checkout" className="botao grande bloco">Finalizar compra</Link>
+            <p className="suave" style={{ display: "flex", gap: 8, alignItems: "center" }}><IcEscudo width={18} height={18} /> Pagamento protegido. Você revisa tudo antes de confirmar.</p>
+          </div>
+
+          <form action={guardarCupom} className="caixa">
+            <label htmlFor="cupom" style={{ fontWeight: 650 }}>Cupom de desconto</label>
+            <div className="cupom-form">
+              <input id="cupom" name="cupom" defaultValue={cupom} maxLength={30} placeholder="Digite o código" autoComplete="off" />
+              <button type="submit" className="botao sec">Aplicar</button>
+            </div>
+            {cupom && <p className="suave">Cupom <strong>{cupom}</strong> guardado; é conferido ao confirmar o pedido.</p>}
+          </form>
+
+          <FreteCep base="/api/frete?cep=" />
+
+          <form action={salvarContato} className="caixa">
+            <label htmlFor="email" style={{ fontWeight: 650 }}>Quer terminar depois?</label>
+            <div className="cupom-form">
+              <input id="email" name="email" type="email" required maxLength={120} placeholder="seu@email.com" autoComplete="email" style={{ textTransform: "none" }} />
+              <button type="submit" className="botao sec">Salvar</button>
+            </div>
+            <small className="suave">Usamos o e-mail só para guardar seu carrinho e enviar, no máximo, um lembrete sobre ele. Sem lista de ofertas.</small>
+          </form>
+        </aside>
+      </div>
+    </>
   );
 }

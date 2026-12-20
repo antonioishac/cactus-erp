@@ -60,6 +60,15 @@ export interface Produto {
   variantes: Variante[];
   /** ids das imagens, a principal primeiro */
   imagens: number[];
+  // Vitrine v2
+  precoDe?: number | null;
+  descontoPercentual?: number;
+  emPromocao?: boolean;
+  novo?: boolean;
+  freteGratis?: boolean;
+  vendidos?: number;
+  imagemPrincipalId?: number | null;
+  cores?: string[];
 }
 
 export interface Pagina<T> {
@@ -83,7 +92,7 @@ export class ApiError extends Error {
 }
 
 async function get<T>(caminho: string): Promise<T> {
-  const resposta = await fetch(`${API}/api/v1/vitrine/${await subdominio()}${caminho}`, { next: { revalidate: 30 } });
+  const resposta = await fetch(`${API}/api/v1/vitrine/${await subdominio()}${caminho}`, { next: { revalidate: 30 }, signal: AbortSignal.timeout(15000) });
   if (!resposta.ok) {
     throw new ApiError(resposta.status, `Vitrine respondeu ${resposta.status} em ${caminho}`);
   }
@@ -94,6 +103,43 @@ export interface Facetas {
   precoMinimo: number | null;
   precoMaximo: number | null;
   atributos: { nome: string; valores: { valor: string; total: number }[] }[];
+  // Vitrine v2
+  totalProdutos?: number;
+  marcas?: { valor: string; total: number }[];
+  categorias?: { id: number; nome: string; total: number }[];
+  notas?: { estrelasOuMais: number; total: number }[];
+  emPromocao?: number;
+  freteGratis?: number;
+  disponiveis?: number;
+}
+
+export interface Sugestoes {
+  termo: string;
+  produtos: { id: number; nome: string; marca: string | null; categoriaNome: string; preco: number | null; imagemId: number | null }[];
+  categorias: { id: number; nome: string }[];
+  marcas: (string | { valor?: string; nome?: string })[];
+}
+
+export interface ResumoAvaliacoes {
+  notaMedia: number | null;
+  total: number;
+  distribuicao: Record<string, number>;
+}
+
+export interface OpcaoCotacao {
+  servico: string;
+  nome: string;
+  valor: number;
+  valorOriginal: number;
+  prazoDias: number;
+  gratis: boolean;
+}
+
+export interface Cotacao {
+  subtotal: number;
+  freteGratisAcima: number | null;
+  faltaParaFreteGratis: number | null;
+  opcoes: OpcaoCotacao[];
 }
 
 export interface OpcoesProdutos {
@@ -107,6 +153,10 @@ export interface OpcoesProdutos {
   /** pares "Nome:Valor" */
   atributos?: string[];
   ordem?: string;
+  marca?: string[];
+  notaMinima?: number;
+  freteGratis?: boolean;
+  emPromocao?: boolean;
 }
 
 export interface Promocao {
@@ -118,7 +168,33 @@ export interface Promocao {
   escopoNome?: string;
 }
 
+export interface Banner {
+  id: number;
+  titulo: string;
+  subtitulo: string | null;
+  textoBotao: string | null;
+  link: string | null;
+  posicao: "HERO" | "FAIXA";
+  temImagem: boolean;
+  versaoImagem: string | null;
+}
+
+export interface Personalizacao {
+  corPrimaria: string | null;
+  corSecundaria: string | null;
+  corDestaque: string | null;
+  slogan: string | null;
+  textoAnuncio: string | null;
+  sobre: string | null;
+  whatsapp: string | null;
+  instagram: string | null;
+  facebook: string | null;
+  textoRodape: string | null;
+}
+
 export const vitrine = {
+  banners: () => get<Banner[]>("/banners"),
+  personalizacao: () => get<Personalizacao>("/personalizacao"),
   loja: () => get<Loja>(""),
   categorias: () => get<Categoria[]>("/categorias"),
   promocoes: () => get<Promocao[]>("/promocoes"),
@@ -131,6 +207,10 @@ export const vitrine = {
     if (opcoes.disponiveis) params.set("disponiveis", "true");
     for (const a of opcoes.atributos ?? []) params.append("atributo", a);
     if (opcoes.ordem) params.set("ordem", opcoes.ordem);
+    for (const m of opcoes.marca ?? []) params.append("marca", m);
+    if (opcoes.notaMinima) params.set("notaMinima", String(opcoes.notaMinima));
+    if (opcoes.freteGratis) params.set("freteGratis", "true");
+    if (opcoes.emPromocao) params.set("emPromocao", "true");
     return get<Pagina<Produto>>(`/produtos?${params}`);
   },
   facetas: (opcoes: { categoriaId?: number; busca?: string } = {}) => {
@@ -140,7 +220,16 @@ export const vitrine = {
     return get<Facetas>(`/facetas?${params}`);
   },
   produto: (id: number) => get<Produto>(`/produtos/${id}`),
-  avaliacoes: (id: number) => get<Pagina<Avaliacao>>(`/produtos/${id}/avaliacoes?size=10`),
+  avaliacoes: (id: number, o: { tamanho?: number; nota?: number; ordem?: string; pagina?: number } = {}) => {
+    const p = new URLSearchParams({ size: String(o.tamanho ?? 10), page: String(o.pagina ?? 0) });
+    if (o.nota) p.set("nota", String(o.nota));
+    if (o.ordem) p.set("ordem", o.ordem);
+    return get<Pagina<Avaliacao>>(`/produtos/${id}/avaliacoes?${p}`);
+  },
+  resumoAvaliacoes: (id: number) => get<ResumoAvaliacoes>(`/produtos/${id}/avaliacoes/resumo`),
+  relacionados: (id: number) => get<Produto[]>(`/produtos/${id}/relacionados`),
+  quemComprouTambem: (id: number) => get<Produto[]>(`/produtos/${id}/quem-comprou-tambem`),
+  sugestoes: (q: string) => get<Sugestoes>(`/busca/sugestoes?q=${encodeURIComponent(q)}`),
 };
 
-export const moeda = (valor: number) => valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+export { moeda } from "@/lib/produto-util";

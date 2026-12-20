@@ -1,0 +1,64 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import type { Banner } from "@/lib/api";
+import { IcSeta } from "@/components/Icones";
+
+/** Banner principal da home. Vários banners viram carrossel (troca a cada 6 s, pausa ao passar o mouse ou focar). */
+export function BannerHero({ banners }: { banners: Banner[] }) {
+  const [i, setI] = useState(0);
+  const [pausa, setPausa] = useState(false);
+  const n = banners.length;
+
+  useEffect(() => {
+    if (n < 2 || pausa || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => setI((a) => (a + 1) % n), 6000);
+    return () => clearInterval(t);
+  }, [n, pausa]);
+
+  return (
+    <div
+      className="hero-principal banner"
+      onMouseEnter={() => setPausa(true)}
+      onMouseLeave={() => setPausa(false)}
+      onFocus={() => setPausa(true)}
+      onBlur={() => setPausa(false)}
+      aria-roledescription="carrossel"
+      aria-label="Destaques da loja"
+    >
+      {banners.map((b, k) => {
+        const ativo = k === i;
+        const externo = b.link && /^https?:\/\//i.test(b.link);
+        return (
+          <div key={b.id} className={`slide${ativo ? " ativo" : ""}`} aria-hidden={!ativo} role="group" aria-label={`${k + 1} de ${n}`}>
+            {b.temImagem && (
+              <img className="slide-img" src={`/banner/${b.id}?v=${encodeURIComponent(b.versaoImagem ?? "")}`} alt="" loading={k === 0 ? "eager" : "lazy"} decoding="async" />
+            )}
+            <div className="slide-texto">
+              <h2 className="titulo-hero">{b.titulo}</h2>
+              {b.subtitulo && <p>{b.subtitulo}</p>}
+              {b.link && b.textoBotao && (
+                externo ? (
+                  <a href={b.link} className="botao grande" tabIndex={ativo ? 0 : -1} rel="noreferrer">{b.textoBotao}</a>
+                ) : (
+                  <Link href={b.link} className="botao grande" tabIndex={ativo ? 0 : -1}>{b.textoBotao}</Link>
+                )
+              )}
+            </div>
+          </div>
+        );
+      })}
+      {n > 1 && (
+        <div className="slide-controles">
+          <button type="button" className="icone-btn" aria-label="Banner anterior" onClick={() => setI((a) => (a - 1 + n) % n)}><IcSeta dir="e" /></button>
+          <span className="pontos">
+            {banners.map((b, k) => (
+              <button key={b.id} type="button" className="nu ponto" aria-label={`Ir para o banner ${k + 1}`} aria-current={k === i} onClick={() => setI(k)} />
+            ))}
+          </span>
+          <button type="button" className="icone-btn" aria-label="Próximo banner" onClick={() => setI((a) => (a + 1) % n)}><IcSeta /></button>
+        </div>
+      )}
+    </div>
+  );
+}
