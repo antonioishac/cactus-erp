@@ -307,3 +307,50 @@ Provedor simulado + adaptador Melhor Envio já existentes (`MelhorEnvioProvedorF
 
 ### Pendências
 Juros do parcelamento fora do `valorTotal` do pedido/financeiro; cartão no Mercado Pago (hoje só PIX/boleto lá); aviso de "PIX expirando"; envio SMTP testado só contra servidor falso (nunca contra um provedor real).
+
+
+## Vitrine v2 (API)
+
+API pública (sem token) do `loja-virtual-service`, base `/api/v1/vitrine/{subdominio}`. Swagger: tags "Vitrine (público)" e "Vitrine v2 (público)". Migration `V32__indices_vitrine_v2.sql` (índices por loja/situação/categoria/marca/data, preço da variante, nota, item_pedido por variante, pedido por loja/situação).
+
+### `GET /produtos` (paginado: `page`, `size` ≤ 100, padrão 24; `totalRegistros` = "Mostrando N produtos")
+Filtros (todos opcionais, combinam em E):
+- `categoriaId` (repetível) — **inclui todas as descendentes** em qualquer profundidade (raiz → folhas);
+- `busca` — termos separados por espaço, todos precisam casar em nome, marca ou nome da categoria; ignora acento e maiúscula (collation `utf8mb4_0900_ai_ci`); `%` e `_` são literais;
+- `marca` (repetível), `precoMinimo`, `precoMaximo` (preço efetivo da variante), `notaMinima` (1–5, média ≥ N), `promocao` (alias `emPromocao`), `freteGratis` (menor preço do produto ≥ limite da loja), `disponiveis`, `atributo=Nome:Valor` (repetível, ex. `atributo=Cor:Azul`).
+- `ordem`: `RELEVANCIA` (padrão: início do nome → contém → mais vendidos), `NOME`, `MENOR_PRECO`, `MAIOR_PRECO`, `MAIS_VENDIDOS`, `MELHOR_AVALIADOS`, `LANCAMENTOS`, `MAIOR_DESCONTO`.
+
+Item (`ProdutoVitrineResponse`): `id, categoriaId, categoriaNome, nome, descricao, marca, precoAPartirDe` (por), `precoDe` (cheio, só em promoção), `descontoPercentual`, `emPromocao`, `novo` (≤ 30 dias), `freteGratis`, `vendidos` (pedidos PAGO/EM_SEPARACAO/ENVIADO/ENTREGUE), `notaMedia`, `totalAvaliacoes`, `imagemPrincipalId`, `imagens`, `cores`, `atributosResumo` (nome → valores), `disponivel`, `variantes[]`.
+
+### `GET /facetas?categoriaId=&busca=`
+Sobre o universo categoria+busca (os demais filtros não escondem opções): `precoMinimo, precoMaximo, totalProdutos, categorias[{id,nome,total}]` (soma as descendentes em todos os níveis), `marcas[{valor,total}]`, `atributos[{nome,valores[{valor,total}]}]` (inclui "Cor"), `notas[{estrelasOuMais:4|3|2|1,total}]`, `emPromocao, freteGratis, disponiveis`.
+
+### Descoberta
+- `GET /busca/sugestoes?q=` — `{termo, produtos[{id,nome,marca,categoriaNome,preco,imagemId}] (6), categorias[{id,nome}] (4), marcas[] (4)}`; `q` com menos de 2 caracteres devolve listas vazias.
+- `GET /produtos/mais-vendidos?categoriaId=&limite=8`
+- `GET /produtos/{id}/relacionados?limite=8` — mesma categoria (com filhas) por mais vendidos; completa com a mesma marca.
+- `GET /produtos/{id}/quem-comprou-tambem?limite=8` — produtos dos mesmos pedidos; sem histórico cai nos relacionados.
+
+### Avaliações
+- `GET /produtos/{id}/avaliacoes?nota=&ordem=RECENTES|MELHORES|PIORES&page=&size=` (≤ 50) → `{autor (primeiro nome), nota, comentario, resposta, data}`.
+- `GET /produtos/{id}/avaliacoes/resumo` → `{notaMedia, total, distribuicao{5..1}}`.
+- Envio já existia: `POST /vitrine/{sub}/meus-pedidos/{pedidoId}/avaliacoes` (comprador logado, pedido entregue, uma por produto).
+
+### Frete sem carrinho
+`POST /frete/cotacao` `{cep, itens:[{varianteId, quantidade}]}` → `{cep, subtotal, freteGratisAcima, faltaParaFreteGratis, opcoes[{servico,nome,valor,valorOriginal,prazoDias,gratis}]}` com `RETIRADA_NA_LOJA`, `ECONOMICO`, `PADRAO`, `EXPRESSO` (simulador; Melhor Envio quando configurado). Acima do limite da loja todos os serviços do provedor saem com `valor` 0 (e `valorOriginal` do provedor), igual ao checkout, que recalcula tudo no servidor. CEP inválido → 422; variante de outra loja/inativa → 404.
+
+### Não feito / decisões
+- Favoritos: ficam no navegador do comprador (sem API).
+- "Mais vendidos" e nota são calculados por subconsulta indexada (adequado até dezenas de milhares de produtos por loja); com volume maior, denormalizar contadores em `produto_loja`.
+- Teste: `VitrineV2IntegrationTest` (Testcontainers MySQL).
+
+## Massa de demonstração (loja virtual) — 2026-12-20
+Scripts em `tools/massa-demo/`: `loja_massa.py` (orquestrador, **idempotente**), `loja_catalogo.py` (dados: marcas e produtos fictícios, GTIN EAN-13 válido prefixo 78999) e `loja_img.py` (ilustrações próprias em Pillow).
+- **Lojas**: `cactus-tech` (eletrônicos/gamer, teal `#0d9488`, 65 produtos, 13 categorias-folha sob 8 raízes, frete grátis acima de R$ 299), `boutique-maria` (moda, vinho `#9f1239`, 43 produtos, 7 categorias, frete grátis > R$ 399) e `mercadinho-cactus` (alimentos, 14 produtos, verde). Todas com logo gerado.
+- **Produtos**: 1–4 variantes (Cor/Conectividade/Capacidade/Tamanho… como atributos LISTA que geram variação), SKU, GTIN, ~25% em promoção, alguns esgotados, 3–6 imagens por produto (cores alternam entre variantes).
+- **Imagens**: ILUSTRAÇÕES DE DEMONSTRAÇÃO geradas por código (fundo cinza de estúdio, sombra suave) — **não são fotos reais; o lojista deve substituí-las**. O mercadinho **não** usa fotos do Open Food Facts (sem GTIN real nem acesso a rede nesta rodada): também ilustrações; se passar a usar OFF, registrar a atribuição CC-BY-SA.
+- **Cupons**: percentual, valor fixo, por categoria (automático `SSD15`), expirado (`BLACK2025`, `LIQUIDA25`), esgotado (`ULTIMAS5`). O tipo "frete grátis" não existe no modelo (`TipoCupom` = PERCENTUAL/VALOR_FIXO): o frete grátis vem de `freteGratisAcima` da loja.
+- **Pedidos** (via API carrinho→checkout→painel) em todos os estados, com datas espalhadas nos últimos 75 dias; e-mails `@demo.cactus`.
+- **Avaliações**: ~5.200 (notas 1–5 em distribuição realista, textos em pt-BR, produtos populares com 40–200, alguns sem nenhuma) inseridas direto no MySQL local (`avaliacao_produto`/`cliente_loja`, `criado_por='massa-demo'`) porque a API só permite avaliar com pedido entregue de cada comprador.
+- **Como rodar** (a partir de `tools/massa-demo`, serviços 8082/8092 no ar, container `cactus-mysql`): defina `CACTUS_DEMO_USER`, `CACTUS_DEMO_PW_FILE` (arquivo com a senha, fora do git) e opcionalmente `CACTUS_DEMO_CACHE` (pasta do cache de imagens); `python loja_massa.py` (todas as etapas) ou `python loja_massa.py lojas catalogo cupons pedidos avaliacoes validar`. A geração de imagens usa vários processos (~500 imagens, alguns minutos).
+- **Cuidado**: reconstruir o jar (`mvn package`) com o serviço `loja-virtual-service` no ar derruba/trava a JVM (classes carregadas de um jar trocado); reinicie com `python stack.py derrubar|subir loja-virtual-service`.
