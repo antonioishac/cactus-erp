@@ -213,7 +213,7 @@ export default function PainelSincronizacaoPage() {
                     const min = dayjs().diff(dayjs(v), 'minute')
                     return (
                       <Tooltip title={dayjs(v).format('DD/MM/YYYY HH:mm:ss')}>
-                        <Tag color={min < 60 ? 'success' : min < 1440 ? 'processing' : 'warning'} bordered={false}>
+                        <Tag color={min < 60 ? 'success' : min < 1440 ? 'processing' : 'warning'} variant="filled">
                           {tempoRelativo(v)}
                         </Tag>
                       </Tooltip>
