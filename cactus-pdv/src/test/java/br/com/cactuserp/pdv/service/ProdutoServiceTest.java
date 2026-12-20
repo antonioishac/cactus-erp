@@ -124,4 +124,37 @@ class ProdutoServiceTest {
         inativo.setSituacao("A");
         assertThat(service.buscarPorCodigo("789")).isPresent();
     }
+
+    @Test
+    @DisplayName("consultar: código exato não dispara a busca textual")
+    void consultarPorGtinExato() {
+        Produto p = banana();
+        when(produtoRepository.findByGtin("789")).thenReturn(Optional.of(p));
+        var r = service.consultar("789", 50);
+        assertThat(r.itens()).containsExactly(p);
+        verifyNoInteractions(pesquisaRepository);
+    }
+
+    @Test
+    @DisplayName("consultar: busca textual é limitada, carrega entidades em uma query e preserva a ordem")
+    void consultarTextoLimitadoSemNMaisUm() {
+        Produto a = banana(); a.setId(1L);
+        Produto b = banana(); b.setId(2L);
+        when(pesquisaRepository.pesquisar("banana", 3)).thenReturn(List.of(
+                new PesquisarProdutoDTO(2L, null, "B", "KG", BigDecimal.ONE, true),
+                new PesquisarProdutoDTO(1L, null, "A", "KG", BigDecimal.ONE, true),
+                new PesquisarProdutoDTO(9L, null, "C", "KG", BigDecimal.ONE, true)));
+        when(produtoRepository.findAllById(List.of(2L, 1L))).thenReturn(List.of(a, b));
+        var r = service.consultar("banana", 2);
+        assertThat(r.itens()).containsExactly(b, a);
+        assertThat(r.truncado()).isTrue();
+        verify(produtoRepository, org.mockito.Mockito.never()).buscarPorDescricao(org.mockito.ArgumentMatchers.anyString());
+    }
+
+    @Test
+    @DisplayName("consultar: termo vazio não consulta nada")
+    void consultarVazio() {
+        assertThat(service.consultar("  ", 50).itens()).isEmpty();
+        verifyNoInteractions(pesquisaRepository);
+    }
 }

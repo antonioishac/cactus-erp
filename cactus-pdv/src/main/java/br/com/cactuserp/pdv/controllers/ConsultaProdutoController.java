@@ -177,6 +177,8 @@ public class ConsultaProdutoController implements Initializable {
     private void configurarListeners() {
         // ENTER no campo de busca → executa pesquisa
         tfBusca.setOnAction(e -> executarBusca());
+        debounce.setOnFinished(e -> executarBusca());
+        tfBusca.textProperty().addListener((o, a, n) -> debounce.playFromStart());
 
         // Navegação ↓ do campo de busca → manda foco pra tabela
         tfBusca.setOnKeyPressed(ev -> {
@@ -217,59 +219,48 @@ public class ConsultaProdutoController implements Initializable {
         });
     }
 
+    private final javafx.animation.PauseTransition debounce =
+            new javafx.animation.PauseTransition(javafx.util.Duration.millis(250));
+    /** Só acessado na thread da UI: respostas de consultas antigas são descartadas. */
+    private long geracao;
+
+    /** Consulta em thread virtual (a UI não trava); só a última consulta pedida atualiza a tela. */
     private void executarBusca() {
+        debounce.stop();
         String termo = tfBusca.getText() != null ? tfBusca.getText().trim() : "";
+        final long minha = ++geracao;
         if (termo.isEmpty()) {
             resultados.clear();
             lblContador.setText("");
             esconderDetalhe();
             return;
         }
-
-        resultados.clear();
-
-        // Tenta como código/EAN exato primeiro
-        Optional<Produto> exato = produtoService.buscarPorCodigo(termo);
-        if (exato.isPresent()) {
-            resultados.add(exato.get());
-            atualizarContador();
-            // 1 resultado só: seleciona automaticamente
-            tabelaProdutos.getSelectionModel().selectFirst();
-            return;
-        }
-
-        // Tenta como código de balança (numérico)
-        try {
-            Optional<Produto> balanca = produtoService.buscarPorCodigoBalanca(Integer.valueOf(termo));
-            if (balanca.isPresent()) {
-                resultados.add(balanca.get());
-                atualizarContador();
-                tabelaProdutos.getSelectionModel().selectFirst();
-                return;
+        Thread.ofVirtual().name("consulta-produto").start(() -> {
+            ProdutoService.ResultadoConsultaProduto r;
+            try {
+                r = produtoService.consultar(termo, ProdutoService.LIMITE_CONSULTA);
+            } catch (Exception ex) {
+                LOGGER.error("Falha ao consultar produto", ex);
+                r = new ProdutoService.ResultadoConsultaProduto(List.of(), false);
             }
-        } catch (NumberFormatException ignored) {
-            // não é número, segue pra descrição
-        }
-
-        // Busca por descrição (LIKE)
-        try {
-            List<Produto> porDescricao = produtoService.buscarPorDescricao(termo);
-            resultados.addAll(porDescricao);
-        } catch (Exception ex) {
-            LOGGER.error("Falha ao buscar por descrição", ex);
-        }
-
-        atualizarContador();
-        if (!resultados.isEmpty()) {
-            tabelaProdutos.getSelectionModel().selectFirst();
-        } else {
-            esconderDetalhe();
-        }
+            final ProdutoService.ResultadoConsultaProduto res = r;
+            Platform.runLater(() -> {
+                if (minha != geracao) return;
+                resultados.setAll(res.itens());
+                atualizarContador(res.truncado());
+                if (!resultados.isEmpty()) {
+                    tabelaProdutos.getSelectionModel().selectFirst();
+                } else {
+                    esconderDetalhe();
+                }
+            });
+        });
     }
 
-    private void atualizarContador() {
+    private void atualizarContador(boolean truncado) {
         int n = resultados.size();
         if (n == 0) lblContador.setText("Nenhum encontrado");
+        else if (truncado) lblContador.setText("Mostrando os " + n + " primeiros — refine a busca");
         else if (n == 1) lblContador.setText("1 produto");
         else lblContador.setText(n + " produtos");
     }
