@@ -4,15 +4,14 @@ Next.js (App Router, Server Components) que o comprador final acessa. Consome s�
 `/api/v1/vitrine/{subdominio}` do `loja-virtual-service` (porta 8092, sem token). Decisão de 2026-12-13: storefront em
 Next.js dentro do monorepo (ver `docs/claude/ecommerce-roadmap.md`, fase E4).
 
-## Estado (2026-12-14)
-- Next 16.5.1 / React 19; `npm install`, `typecheck` e `build` ok; `npm audit` sem vulnerabilidades.
-- Validada ao vivo contra o `loja-virtual-service` com loja semeada: home, categorias, busca, detalhe com variantes e
-  preço promocional, indisponível, 404 e API fora (tela de erro). Capturas em desktop no Edge headless; largura de
-  celular real (< 500px) não foi vista.
+## Estado (2026-12-20)
+- Storefront reescrito no nível de marketplace (ver `docs/claude/ecommerce-roadmap.md`, seção "Storefront v2"): design system em
+  `src/app/globals.css`, componentes em `src/components/`, rotas de apoio em `src/app/api/` (sugestões, frete, CEP, pagamento).
+- Páginas: home, `/produtos` (filtros na URL), `/produtos/[id]`, `/carrinho`, `/checkout` (4 etapas), `/pedido` (PIX/boleto/cartão),
+  `/favoritos`, `/meus-pedidos`, `/entrar`. Next 16.5.1 / React 19; `npm run typecheck` e `npm run build` ok.
+- Validado ao vivo (Playwright/Edge, 1440/1024/390 px) contra o `loja-virtual-service` com a loja `cactus-tech`.
 - Todas as rotas são dinâmicas (`force-dynamic`): o build não precisa da API no ar.
-- Telas: home, produto, `/carrinho`, `/checkout` e `/pedido` (acompanhamento). Fluxo de compra validado ao vivo
-  (19 verificações: somar item, limite de estoque, cupom inválido, retirada e entrega com endereço, reserva de
-  estoque, cobrança não duplicada, rastreio). Gateway e frete usados são os locais (simulados).
+- `.env.local`: `LOJA_API_URL`, `LOJA_SUBDOMINIO`, `LOJA_PAGAMENTO_DEMO=1` (botão "já paguei" só na demo).
 
 ## Carrinho e checkout (como funciona)
 - Tudo no servidor (Server Actions em `src/lib/acoes.ts`, cliente em `src/lib/carrinho.ts`); funciona sem JavaScript.
@@ -30,7 +29,7 @@ npm install && npm run typecheck && npm run dev   # http://localhost:3000
 ```
 
 ## Próximos passos
-1. Imagens de produto (o catálogo ainda não tem).
+1. Testar em celular físico e criar testes automatizados de front.
 2. Domínio próprio de cada lojista (hoje só subdomínio de `LOJA_DOMINIO_BASE`).
    Já feito: multi-loja por host (`src/lib/loja-do-host.ts`), metadados por produto, `sitemap.xml`, `robots.txt`.
 3. Para vender de verdade: gateway (Mercado Pago, adaptador pronto e desligado), frete (Melhor Envio, idem) e SMTP.

@@ -182,7 +182,7 @@ export default async function ProdutoPage({ params, searchParams }: Props) {
                     <strong>{a.autor}</strong>
                     <span className="suave">{new Date(a.data).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}</span>
                   </div>
-                  <Estrelas nota={a.nota} total={1} />
+                  <Estrelas nota={a.nota} total={1} semTotal />
                   {a.comentario && <p>{a.comentario}</p>}
                   {a.resposta && <p className="resp"><strong>Resposta da loja:</strong> {a.resposta}</p>}
                 </div>
