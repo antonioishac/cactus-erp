@@ -621,3 +621,19 @@ reenviar (F6/F7) e sincronizar agora (F5, em thread de fundo). Detalhe: `FASE6_S
   — confirmar antes de implementar caso surja dúvida.
 - Se vale criar telas FXML de configuração para balança/impressora/TEF ou
   se a configuração via banco direto é aceitável por enquanto.
+
+## UI — tela principal (Pdv4), 2026-12-19
+- [x] **Grid de itens na paleta da marca**: cabeçalho verde-claro (#E8F1EA, texto FOREST), zebra sutil, seleção
+  verde (#CDEBD8), colunas QTD/VLR UNIT/TOTAL alinhadas à direita (`pdv-col-num`), sem divisórias verticais.
+  O Modena agora é fixado em `.pdv-tabela` (`-fx-base`, `-fx-control-inner-background`, `-fx-selection-bar`, linhas
+  `:empty`/`:filled:selected`), para a grid nunca herdar tema escuro. A causa exata da grid preta no PDV real não foi
+  reproduzida no harness (ver nota abaixo); a correção é defensiva + redesenho completo da grid (o cabeçalho escuro
+  #3F423F e o rodapé quase preto eram o que dava o aspecto "preto").
+- [x] **Rodapé responsivo**: `GridPane` com colunas que crescem por igual (hgrow), espaçadores entre grupos
+  (VENDA / CLIENTE-ITEM / CAIXA), FINALIZAR com largura própria (104–170) e **mesma altura** dos demais (antes 84 px
+  × 190 px). Hierarquia: primário verde (F7), secundários neutros, cancelar em tom avermelhado claro, Menu vazado.
+  Faixas de largura (`PdvResponsivo`, classes `pdv-compacto` <1240 e `pdv-amplo` ≥1700 na raiz) escalam fonte/altura.
+  Atalhos de teclado e `onAction` inalterados.
+- Validação visual: `Pdv4TelaPrincipalVisualTest` (`-Dtelas.saida=<pasta> [-Dtelas.itens=N]`) captura 1366×768,
+  1280×1024, 1920×1080 e 1100×700 com itens (varejo, atacado, cancelado, selecionado). Usa cell/row factories
+  replicadas do controller (sem Spring/banco).

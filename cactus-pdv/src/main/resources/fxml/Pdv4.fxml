@@ -146,9 +146,9 @@
                     <columns>
                         <TableColumn fx:id="seqColumn" prefWidth="70" minWidth="70" text="SEQ"/>
                         <TableColumn fx:id="produtoColumn" prefWidth="380" minWidth="200" text="PRODUTO"/>
-                        <TableColumn fx:id="qtdColumn" prefWidth="100" minWidth="80" text="QTD"/>
-                        <TableColumn fx:id="vlrUnidadeColumn" prefWidth="130" minWidth="100" text="VLR UNIT"/>
-                        <TableColumn fx:id="vlrTotalColumn" prefWidth="150" minWidth="120" text="TOTAL"/>
+                        <TableColumn fx:id="qtdColumn" styleClass="pdv-col-num" prefWidth="100" minWidth="80" text="QTD"/>
+                        <TableColumn fx:id="vlrUnidadeColumn" styleClass="pdv-col-num" prefWidth="130" minWidth="100" text="VLR UNIT"/>
+                        <TableColumn fx:id="vlrTotalColumn" styleClass="pdv-col-num" prefWidth="150" minWidth="120" text="TOTAL"/>
                     </columns>
                 </TableView>
 
@@ -263,89 +263,98 @@
         </GridPane>
 
         <!-- ============================================== -->
-        <!--  FOOTER — 12 ATALHOS, AGRUPADOS POR FUNÇÃO      -->
-        <!--  (proposta validada com o usuário via mockup em -->
-        <!--   cactus-pdv/_reference/rodape-proposta-v2.html) -->
+        <!--  FOOTER — atalhos em GridPane responsivo:      -->
+        <!--  colunas de botões crescem por igual (hgrow),  -->
+        <!--  FINALIZAR e MENU têm largura própria. Grupos   -->
+        <!--  (VENDA / CLIENTE-ITEM / CAIXA) separados por   -->
+        <!--  colunas-espaçador e um rótulo com filete.      -->
+        <!--  Atalhos de teclado NÃO mudam (Pdv4Controller). -->
         <!-- ============================================== -->
-        <!-- alignment=CENTER (não CENTER_LEFT) — em telas largas, centraliza o
-             conjunto de atalhos em vez de esticar um espaçador até a borda
-             direita e deixar um vão preto enorme no meio (achado real testando
-             numa janela maximizada, o mockup HTML era estreito demais pra
-             revelar isso). -->
-        <HBox styleClass="pdv-footer" alignment="CENTER"
-              VBox.vgrow="NEVER">
+        <GridPane styleClass="pdv-footer" hgap="6" vgap="4" VBox.vgrow="NEVER">
+            <columnConstraints>
+                <ColumnConstraints minWidth="58" prefWidth="88" maxWidth="130" hgrow="ALWAYS"/>
+                <ColumnConstraints minWidth="58" prefWidth="88" maxWidth="130" hgrow="ALWAYS"/>
+                <ColumnConstraints minWidth="58" prefWidth="88" maxWidth="130" hgrow="ALWAYS"/>
+                <ColumnConstraints minWidth="58" prefWidth="88" maxWidth="130" hgrow="ALWAYS"/>
+                <ColumnConstraints minWidth="58" prefWidth="88" maxWidth="130" hgrow="ALWAYS"/>
+                <ColumnConstraints minWidth="12" prefWidth="12" maxWidth="12"/>
+                <ColumnConstraints minWidth="58" prefWidth="88" maxWidth="130" hgrow="ALWAYS"/>
+                <ColumnConstraints minWidth="58" prefWidth="88" maxWidth="130" hgrow="ALWAYS"/>
+                <ColumnConstraints minWidth="12" prefWidth="12" maxWidth="12"/>
+                <ColumnConstraints minWidth="58" prefWidth="88" maxWidth="130" hgrow="ALWAYS"/>
+                <ColumnConstraints minWidth="58" prefWidth="88" maxWidth="130" hgrow="ALWAYS"/>
+                <ColumnConstraints minWidth="58" prefWidth="88" maxWidth="130" hgrow="ALWAYS"/>
+                <ColumnConstraints minWidth="58" prefWidth="88" maxWidth="130" hgrow="ALWAYS"/>
+                <ColumnConstraints minWidth="12" prefWidth="12" maxWidth="12"/>
+                <ColumnConstraints minWidth="104" prefWidth="150" maxWidth="170" hgrow="SOMETIMES"/>
+                <ColumnConstraints minWidth="64" prefWidth="76" maxWidth="90" hgrow="SOMETIMES"/>
+            </columnConstraints>
+            <rowConstraints>
+                <RowConstraints vgrow="NEVER"/>
+                <RowConstraints vgrow="ALWAYS" valignment="CENTER"/>
+            </rowConstraints>
 
-            <!-- Grupo VENDA -->
-            <VBox styleClass="pdv-footer-grupo" spacing="4" alignment="TOP_LEFT">
-                <Label text="VENDA" styleClass="pdv-footer-grupo-label"/>
-                <HBox spacing="6">
-                    <Button text="F1&#10;Canc.Item" styleClass="pdv-btn-atalho,pdv-btn-atalho-cancelar">
-                        <graphic><FontIcon iconLiteral="mdi2c-close-circle" iconSize="16" iconColor="white"/></graphic>
-                    </Button>
-                    <Button text="F2&#10;Canc.Venda" styleClass="pdv-btn-atalho,pdv-btn-atalho-cancelar">
-                        <graphic><FontIcon iconLiteral="mdi2c-cart-off" iconSize="16" iconColor="white"/></graphic>
-                    </Button>
-                    <Button text="F3&#10;Quantidade" styleClass="pdv-btn-atalho">
-                        <graphic><FontIcon iconLiteral="mdi2n-numeric" iconSize="16" iconColor="white"/></graphic>
-                    </Button>
-                    <Button text="F4&#10;Acréscimo" styleClass="pdv-btn-atalho">
-                        <graphic><FontIcon iconLiteral="mdi2p-plus-circle" iconSize="16" iconColor="white"/></graphic>
-                    </Button>
-                    <Button text="F6&#10;Desconto" styleClass="pdv-btn-atalho">
-                        <graphic><FontIcon iconLiteral="mdi2t-tag" iconSize="16" iconColor="white"/></graphic>
-                    </Button>
-                </HBox>
-            </VBox>
+            <Label text="VENDA" styleClass="pdv-footer-grupo-label" maxWidth="Infinity"
+                   GridPane.columnIndex="0" GridPane.columnSpan="5" GridPane.rowIndex="0"/>
+            <Label text="CLIENTE / ITEM" styleClass="pdv-footer-grupo-label" maxWidth="Infinity"
+                   GridPane.columnIndex="6" GridPane.columnSpan="2" GridPane.rowIndex="0"/>
+            <Label text="CAIXA" styleClass="pdv-footer-grupo-label" maxWidth="Infinity"
+                   GridPane.columnIndex="9" GridPane.columnSpan="4" GridPane.rowIndex="0"/>
 
-            <Region styleClass="pdv-footer-divisor"/>
-
-            <!-- Grupo CLIENTE / ITEM -->
-            <VBox styleClass="pdv-footer-grupo" spacing="4" alignment="TOP_LEFT">
-                <Label text="CLIENTE / ITEM" styleClass="pdv-footer-grupo-label"/>
-                <HBox spacing="6">
-                    <Button text="F5&#10;Cliente" styleClass="pdv-btn-atalho,pdv-btn-atalho-cliente">
-                        <graphic><FontIcon iconLiteral="mdi2a-account-search" iconSize="16" iconColor="white"/></graphic>
-                    </Button>
-                    <Button text="F11&#10;Loc.Item" styleClass="pdv-btn-atalho,pdv-btn-atalho-busca">
-                        <graphic><FontIcon iconLiteral="mdi2p-package-variant" iconSize="16" iconColor="white"/></graphic>
-                    </Button>
-                </HBox>
-            </VBox>
-
-            <Region styleClass="pdv-footer-divisor"/>
-
-            <!-- Grupo CAIXA -->
-            <VBox styleClass="pdv-footer-grupo" spacing="4" alignment="TOP_LEFT">
-                <Label text="CAIXA" styleClass="pdv-footer-grupo-label"/>
-                <HBox spacing="6">
-                    <Button text="F8&#10;Suprim." styleClass="pdv-btn-atalho">
-                        <graphic><FontIcon iconLiteral="mdi2c-cash-plus" iconSize="16" iconColor="white"/></graphic>
-                    </Button>
-                    <Button text="F9&#10;Sangria" styleClass="pdv-btn-atalho">
-                        <graphic><FontIcon iconLiteral="mdi2c-cash-minus" iconSize="16" iconColor="white"/></graphic>
-                    </Button>
-                    <Button text="F10&#10;Pré-Venda" styleClass="pdv-btn-atalho">
-                        <graphic><FontIcon iconLiteral="mdi2c-clock-outline" iconSize="16" iconColor="white"/></graphic>
-                    </Button>
-                    <Button text="Ctrl+T&#10;TEF" styleClass="pdv-btn-atalho" onAction="#handleTefOperacoes">
-                        <graphic><FontIcon iconLiteral="mdi2c-credit-card-outline" iconSize="16" iconColor="white"/></graphic>
-                    </Button>
-                </HBox>
-            </VBox>
-
-            <!-- Vão fixo (não elástico) antes do Finalizar — mantém ele visualmente
-                 isolado dos outros grupos sem depender de esticar até a borda da janela -->
-            <Region minWidth="36" prefWidth="36" maxWidth="36"/>
-
-            <Button text="F7&#10;FINALIZAR" styleClass="pdv-btn-atalho,pdv-btn-atalho-finalizar">
-                <graphic><FontIcon iconLiteral="mdi2c-check-circle-outline" iconSize="22" iconColor="white"/></graphic>
+            <Button text="F1&#10;Canc.Item" styleClass="pdv-btn-atalho,pdv-btn-atalho-cancelar" maxWidth="Infinity"
+                    GridPane.columnIndex="0" GridPane.rowIndex="1">
+                <graphic><FontIcon iconLiteral="mdi2c-close-circle" iconSize="16"/></graphic>
+            </Button>
+            <Button text="F2&#10;Canc.Venda" styleClass="pdv-btn-atalho,pdv-btn-atalho-cancelar" maxWidth="Infinity"
+                    GridPane.columnIndex="1" GridPane.rowIndex="1">
+                <graphic><FontIcon iconLiteral="mdi2c-cart-off" iconSize="16"/></graphic>
+            </Button>
+            <Button text="F3&#10;Quantidade" styleClass="pdv-btn-atalho" maxWidth="Infinity"
+                    GridPane.columnIndex="2" GridPane.rowIndex="1">
+                <graphic><FontIcon iconLiteral="mdi2n-numeric" iconSize="16"/></graphic>
+            </Button>
+            <Button text="F4&#10;Acréscimo" styleClass="pdv-btn-atalho" maxWidth="Infinity"
+                    GridPane.columnIndex="3" GridPane.rowIndex="1">
+                <graphic><FontIcon iconLiteral="mdi2p-plus-circle" iconSize="16"/></graphic>
+            </Button>
+            <Button text="F6&#10;Desconto" styleClass="pdv-btn-atalho" maxWidth="Infinity"
+                    GridPane.columnIndex="4" GridPane.rowIndex="1">
+                <graphic><FontIcon iconLiteral="mdi2t-tag" iconSize="16"/></graphic>
+            </Button>
+            <Button text="F5&#10;Cliente" styleClass="pdv-btn-atalho" maxWidth="Infinity"
+                    GridPane.columnIndex="6" GridPane.rowIndex="1">
+                <graphic><FontIcon iconLiteral="mdi2a-account-search" iconSize="16"/></graphic>
+            </Button>
+            <Button text="F11&#10;Loc.Item" styleClass="pdv-btn-atalho" maxWidth="Infinity"
+                    GridPane.columnIndex="7" GridPane.rowIndex="1">
+                <graphic><FontIcon iconLiteral="mdi2p-package-variant" iconSize="16"/></graphic>
+            </Button>
+            <Button text="F8&#10;Suprim." styleClass="pdv-btn-atalho" maxWidth="Infinity"
+                    GridPane.columnIndex="9" GridPane.rowIndex="1">
+                <graphic><FontIcon iconLiteral="mdi2c-cash-plus" iconSize="16"/></graphic>
+            </Button>
+            <Button text="F9&#10;Sangria" styleClass="pdv-btn-atalho" maxWidth="Infinity"
+                    GridPane.columnIndex="10" GridPane.rowIndex="1">
+                <graphic><FontIcon iconLiteral="mdi2c-cash-minus" iconSize="16"/></graphic>
+            </Button>
+            <Button text="F10&#10;Pré-Venda" styleClass="pdv-btn-atalho" maxWidth="Infinity"
+                    GridPane.columnIndex="11" GridPane.rowIndex="1">
+                <graphic><FontIcon iconLiteral="mdi2c-clock-outline" iconSize="16"/></graphic>
+            </Button>
+            <Button text="Ctrl+T&#10;TEF" styleClass="pdv-btn-atalho" maxWidth="Infinity" onAction="#handleTefOperacoes"
+                    GridPane.columnIndex="12" GridPane.rowIndex="1">
+                <graphic><FontIcon iconLiteral="mdi2c-credit-card-outline" iconSize="16"/></graphic>
             </Button>
 
-            <Region styleClass="pdv-footer-divisor"/>
-
-            <Button text="F12&#10;Menu" styleClass="pdv-btn-atalho,pdv-btn-atalho-menu">
-                <graphic><FontIcon iconLiteral="mdi2m-menu" iconSize="16" iconColor="white"/></graphic>
+            <Button text="F7&#10;FINALIZAR" styleClass="pdv-btn-atalho,pdv-btn-atalho-finalizar" maxWidth="Infinity"
+                    GridPane.columnIndex="14" GridPane.rowIndex="1">
+                <graphic><FontIcon iconLiteral="mdi2c-check-circle-outline" iconSize="16"/></graphic>
             </Button>
-        </HBox>
+
+            <Button text="F12&#10;Menu" styleClass="pdv-btn-atalho,pdv-btn-atalho-menu" maxWidth="Infinity"
+                    GridPane.columnIndex="15" GridPane.rowIndex="1">
+                <graphic><FontIcon iconLiteral="mdi2m-menu" iconSize="16"/></graphic>
+            </Button>
+        </GridPane>
     </VBox>
 </AnchorPane>

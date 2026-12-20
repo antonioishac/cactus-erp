@@ -178,6 +178,8 @@ public class Pdv4Controller implements Initializable {
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
 
+        br.com.cactuserp.pdv.config.util.PdvResponsivo.instalar(root);
+
         Platform.runLater(() -> {
             Scene scene = root.getScene();
             if (scene != null) {

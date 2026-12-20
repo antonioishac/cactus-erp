@@ -413,125 +413,6 @@
 }
 
 /* ============================================================
-   FOOTER COM 12 ATALHOS — agrupados por função (VENDA / CLIENTE-ITEM /
-   CAIXA), com FINALIZAR isolado como "botão herói". Proposta validada com
-   o usuário via mockup em cactus-pdv/_reference/rodape-proposta-v2.html
-   antes de implementar aqui — ver esse arquivo pra referência visual.
-   ============================================================ */
-.pdv-footer {
-    -fx-background-color: linear-gradient(from 0% 0% to 0% 100%, #1c1e22, #101114);
-    -fx-padding: 16 16 14 16;
-}
-
-/* Rótulo pequeno acima de cada grupo de botões (VENDA / CLIENTE-ITEM / CAIXA) */
-.pdv-footer-grupo-label {
-    -fx-text-fill: #6e7480;
-    -fx-font-size: 9.5px;
-    -fx-font-weight: bold;
-}
-
-/* Linha vertical fina separando os grupos. Achado real: -fx-padding não tem
-   efeito nenhum no retângulo desenhado de um Region puro (padding é conceito
-   de área de conteúdo, e Region não tem conteúdo) — por isso a linha não
-   aparecia. A técnica certa é dar uma caixa mais larga e "recortar" o fundo
-   pra dentro com -fx-background-insets, deixando só uma linha fina visível
-   com respiro dos dois lados. */
-.pdv-footer-divisor {
-    -fx-min-width: 17;
-    -fx-max-width: 17;
-    -fx-background-color: rgba(255,255,255,0.22);
-    -fx-background-insets: 6 8 6 8;
-}
-
-/* Botão base de atalho — gradiente + sombra, parece uma tecla elevada
-   em vez de cor chapada.
-   Achado real (2026-09-27): 10.5px + cor levemente tingida (não branco puro)
-   ficava ilegível na tela real numa janela grande/redimensionada — corrigido
-   com fonte maior (12.5px) e branco puro em todo botão (antes cada variação
-   semântica tingia o texto — vermelho-claro, azul-claro etc. —, o que
-   reduzia contraste sem necessidade; a cor de fundo já basta pra distinguir
-   a categoria). Rodapé cresceu de 108→120 pra dar espaço a essa fonte maior
-   sem cortar a segunda linha do texto. */
-.pdv-btn-atalho {
-    -fx-background-color: linear-gradient(from 0% 0% to 0% 100%, #35373c, #26272b);
-    -fx-text-fill: white;
-    -fx-font-size: 12.5px;
-    -fx-font-weight: bold;
-    -fx-background-radius: 14;
-    -fx-padding: 9 8 7 8;
-    -fx-cursor: hand;
-    -fx-min-width: 96;
-    -fx-min-height: 72;
-    -fx-pref-height: 72;
-    -fx-content-display: top;
-    -fx-graphic-text-gap: 5;
-    -fx-alignment: center;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.35), 6, 0.0, 0, 3);
-}
-
-.pdv-btn-atalho:hover {
-    -fx-background-color: linear-gradient(from 0% 0% to 0% 100%, #3f4147, #2e3035);
-}
-
-/* Variações por cor semântica — só 4 significados fixos:
-   vermelho = cancelar, cinza (base) = ajuste/operacional,
-   azul = cliente/busca, verde = só o Finalizar. */
-.pdv-btn-atalho-cancelar {
-    -fx-background-color: linear-gradient(from 0% 0% to 0% 100%, #a3372f, #7d2620);
-}
-.pdv-btn-atalho-cancelar:hover {
-    -fx-background-color: linear-gradient(from 0% 0% to 0% 100%, #b23d34, #8a2b24);
-}
-
-.pdv-btn-atalho-cliente,
-.pdv-btn-atalho-busca {
-    -fx-background-color: linear-gradient(from 0% 0% to 0% 100%, #2f5c94, #204873);
-}
-.pdv-btn-atalho-cliente:hover,
-.pdv-btn-atalho-busca:hover {
-    -fx-background-color: linear-gradient(from 0% 0% to 0% 100%, #35659f, #26507f);
-}
-
-/* F12 Menu — mesma base cinza, um pouco mais estreito (ação rara), mas texto
-   branco puro igual aos outros — de-ênfase vem só do tamanho, não de deixar
-   o texto quase ilegível. */
-.pdv-btn-atalho-menu {
-    -fx-background-color: linear-gradient(from 0% 0% to 0% 100%, #2c2e33, #1e1f23);
-    -fx-min-width: 76;
-}
-.pdv-btn-atalho-menu:hover {
-    -fx-background-color: linear-gradient(from 0% 0% to 0% 100%, #34363c, #26272b);
-}
-
-/* F7 FINALIZAR — botão herói: maior, mais arredondado, brilho ao redor.
-   Achado real: herdava min-height:64 do .pdv-btn-atalho base, insuficiente
-   pro ícone maior (22px) + 2 linhas de texto em fonte maior (12px) — o texto
-   "FINALIZAR" ficava cortado/invisível, sobrando só o ícone. Os botões sem
-   rótulo de grupo acima (Finalizar/Menu) têm o footer inteiro (~82px) de
-   sobra vertical, diferente dos agrupados (que dividem esse espaço com o
-   rótulo do grupo) — por isso dá pra deixar mais alto sem mudar a altura
-   total do rodapé. */
-.pdv-btn-atalho-finalizar {
-    -fx-min-width: 190;
-    -fx-min-height: 84;
-    -fx-pref-height: 84;
-    -fx-background-radius: 16;
-    -fx-background-color: linear-gradient(from 0% 0% to 0% 100%, #3fbf52, #249137);
-    -fx-text-fill: white;
-    -fx-font-size: 13.5px;
-    -fx-font-weight: bold;
-    -fx-effect: dropshadow(gaussian, rgba(47,175,70,0.55), 16, 0.35, 0, 3);
-}
-.pdv-btn-atalho-finalizar:hover {
-    -fx-background-color: linear-gradient(from 0% 0% to 0% 100%, #49cc5d, #2aa03e);
-}
-
-/* Ícones dentro dos botões de atalho */
-.pdv-btn-atalho-icone {
-    -fx-icon-color: white;
-}
-
-/* ============================================================
    BANNER MODO RESTRITO (sem movimento aberto)
    ============================================================ */
 .pdv-banner-restrito {
@@ -780,14 +661,6 @@
 /* ===== Aumenta altura das linhas pra caber 2 textos ===== */
 .pdv-tabela .table-row-cell {
     -fx-cell-size: 56px;            /* antes era 42px */
-}
-
-/* Altura ajustada pro rodapé agrupado (rótulo de grupo + botão maior, fonte
-   12.5px) — ver bloco de estilo principal do rodapé mais acima no arquivo. */
-.pdv-footer {
-    -fx-min-height: 120;
-    -fx-pref-height: 120;
-    -fx-max-height: 120;
 }
 
 .bloqueio-root {
@@ -1039,3 +912,257 @@
 .bloqueio-root .bloqueio-rodape-icone { -fx-icon-color: #888888; }
 .bloqueio-root .bloqueio-relogio { -fx-text-fill: #888888; -fx-font-family: "System"; }
 .bloqueio-root .bloqueio-card { -fx-max-height: 600; }
+
+
+/* =====================================================================
+   TELA PRINCIPAL v2 (2026-12-19) — grid clara na paleta da marca +
+   rodapé responsivo. Este bloco substitui as regras antigas de
+   .pdv-tabela acima (mesmo seletor, vence pela ordem) e é a única
+   definição do rodapé. Tudo escopado em .pdv-root / .pdv-tabela /
+   .pdv-footer: não afeta outras telas.
+   Paleta: FOREST #0E3B2B, GREEN #1A8754, VIVO #2FA36B, CLARO #74C68A,
+   PAPEL #F5F7F2.
+   ===================================================================== */
+.pdv-root {
+    -fx-background-color: #F5F7F2;
+}
+
+/* ---- GRID DE ITENS ------------------------------------------------
+   Variáveis do Modena fixadas aqui: a grid NUNCA herda tema escuro/base
+   do sistema e o fundo preenchido pelo Modena (inner-background) fica
+   claro mesmo nas linhas vazias e em estados selecionado/foco. */
+.pdv-tabela {
+    -fx-base: #FFFFFF;
+    -fx-background: #FFFFFF;
+    -fx-control-inner-background: #FFFFFF;
+    -fx-control-inner-background-alt: #F6F8F4;
+    -fx-selection-bar: #CDEBD8;
+    -fx-selection-bar-non-focused: #DCEFE3;
+    -fx-table-cell-border-color: transparent;
+    -fx-table-header-border-color: transparent;
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 10;
+    -fx-border-color: #DDE5DD;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-effect: dropshadow(gaussian, rgba(14,59,43,0.07), 8, 0.0, 0, 2);
+}
+
+.pdv-tabela .column-header-background {
+    -fx-background-color: #E8F1EA;
+    -fx-background-radius: 9 9 0 0;
+    -fx-border-color: transparent transparent #C9DCCF transparent;
+}
+
+.pdv-tabela .column-header,
+.pdv-tabela .column-header .filler,
+.pdv-tabela .filler,
+.pdv-tabela .corner {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 9 14 9 14;
+}
+
+.pdv-tabela .column-header .label {
+    -fx-text-fill: #0E3B2B;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-alignment: center-left;
+}
+
+.pdv-tabela .column-header.pdv-col-num .label {
+    -fx-alignment: center-right;
+}
+
+.pdv-tabela .table-row-cell {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: transparent transparent #EDF1EC transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 0;
+    -fx-cell-size: 56px;
+}
+
+.pdv-tabela .table-row-cell:odd {
+    -fx-background-color: #F6F8F4;
+}
+
+.pdv-tabela .table-row-cell:hover {
+    -fx-background-color: #EEF5EF;
+}
+
+/* seleção (com ou sem foco): verde da marca */
+.pdv-tabela .table-row-cell:filled:selected,
+.pdv-tabela:focused .table-row-cell:filled:selected,
+.pdv-tabela .table-row-cell:filled:selected:hover {
+    -fx-background-color: #CDEBD8;
+    -fx-border-color: transparent transparent #B5D9C3 transparent;
+}
+
+.pdv-tabela .table-row-cell:filled:selected .table-cell,
+.pdv-tabela .table-row-cell:filled:selected .text {
+    -fx-text-fill: #0E3B2B;
+}
+
+.pdv-tabela .table-row-cell:empty,
+.pdv-tabela .table-row-cell:empty:odd,
+.pdv-tabela .table-row-cell:empty:hover {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: transparent;
+}
+
+.pdv-tabela .table-cell,
+.pdv-tabela .table-cell:selected,
+.pdv-tabela .table-cell:focused {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-text-fill: #1F2A24;
+    -fx-font-size: 15px;
+    -fx-padding: 0 14 0 14;
+    -fx-alignment: center-left;
+}
+
+.pdv-tabela .table-cell.pdv-col-num {
+    -fx-alignment: center-right;
+}
+
+/* atacado: tom suave (a seleção ainda se distingue pelo verde mais forte) */
+.pdv-tabela-linha-atacado {
+    -fx-background-color: #F1F8EE;
+}
+.pdv-tabela-linha-atacado .table-cell {
+    -fx-text-fill: #1A6B43;
+    -fx-font-weight: bold;
+}
+.pdv-tabela .table-row-cell:filled:selected.pdv-tabela-linha-atacado {
+    -fx-background-color: #BFE4CD;
+}
+
+.pdv-tabela-linha-cancelada {
+    -fx-background-color: #FDF1F0;
+}
+.pdv-tabela-linha-cancelada .table-cell {
+    -fx-text-fill: #B3402E;
+    -fx-strikethrough: true;
+}
+.pdv-tabela .table-row-cell:filled:selected.pdv-tabela-linha-cancelada {
+    -fx-background-color: #F8DAD6;
+}
+
+/* scrollbar discreta */
+.pdv-tabela .scroll-bar {
+    -fx-background-color: transparent;
+}
+.pdv-tabela .scroll-bar .thumb {
+    -fx-background-color: #C5D3C8;
+    -fx-background-radius: 6;
+}
+.pdv-tabela .scroll-bar .track,
+.pdv-tabela .scroll-bar .increment-button,
+.pdv-tabela .scroll-bar .decrement-button {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.pdv-celula-valor-unitario,
+.pdv-celula-total-varejo {
+    -fx-text-fill: #1F2A24;
+}
+.pdv-celula-total-varejo {
+    -fx-font-weight: bold;
+}
+.pdv-celula-de-preco { -fx-text-fill: #8A7A2E; }
+.pdv-celula-por-preco, .pdv-celula-total-atacado, .pdv-celula-economia { -fx-text-fill: #1A6B43; }
+
+/* ---- RODAPÉ RESPONSIVO ------------------------------------------- */
+.pdv-footer {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #DDE5DD transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+    -fx-padding: 8 16 10 16;
+    -fx-min-height: 112;
+    -fx-pref-height: 112;
+    -fx-max-height: 112;
+}
+
+.pdv-footer-grupo-label {
+    -fx-text-fill: #6B7A70;
+    -fx-font-size: 9.5px;
+    -fx-font-weight: bold;
+    -fx-border-color: transparent transparent #DDE5DD transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 0 0 2 2;
+}
+
+/* secundário: neutro */
+.pdv-btn-atalho {
+    -fx-background-color: #EEF2EE;
+    -fx-background-radius: 10;
+    -fx-border-color: #D6DFD7;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-text-fill: #1F2A24;
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+    -fx-padding: 5 4 5 4;
+    -fx-cursor: hand;
+    -fx-min-height: 68;
+    -fx-pref-height: 72;
+    -fx-max-height: 76;
+    -fx-content-display: top;
+    -fx-graphic-text-gap: 3;
+    -fx-alignment: center;
+    -fx-text-alignment: center;
+    -fx-effect: null;
+}
+.pdv-btn-atalho .ikonli-font-icon { -fx-icon-color: #3C5A49; }
+.pdv-btn-atalho:hover {
+    -fx-background-color: #E1EBE3;
+    -fx-border-color: #B9CDBE;
+}
+.pdv-btn-atalho:pressed { -fx-background-color: #D2E2D6; }
+
+/* perigoso: discreto (tom avermelhado claro, sem bloco vermelho sólido) */
+.pdv-btn-atalho-cancelar {
+    -fx-background-color: #FBEFEE;
+    -fx-border-color: #EBC9C5;
+    -fx-text-fill: #8F2F26;
+}
+.pdv-btn-atalho-cancelar .ikonli-font-icon { -fx-icon-color: #B3402E; }
+.pdv-btn-atalho-cancelar:hover {
+    -fx-background-color: #F7E0DD;
+    -fx-border-color: #E0AFA9;
+}
+
+/* menu: ação rara, mais apagado */
+.pdv-btn-atalho-menu {
+    -fx-background-color: transparent;
+    -fx-border-color: #D6DFD7;
+}
+
+/* primário: FINALIZAR — verde da marca, mesma altura dos demais, só mais largo */
+.pdv-btn-atalho-finalizar {
+    -fx-background-color: linear-gradient(from 0% 0% to 0% 100%, #2FA36B, #1A8754);
+    -fx-border-color: #146B43;
+    -fx-text-fill: white;
+    -fx-font-size: 12.5px;
+    -fx-effect: dropshadow(gaussian, rgba(26,135,84,0.35), 8, 0.2, 0, 2);
+}
+.pdv-btn-atalho-finalizar .ikonli-font-icon { -fx-icon-color: white; }
+.pdv-btn-atalho-finalizar:hover {
+    -fx-background-color: linear-gradient(from 0% 0% to 0% 100%, #36B277, #1E9A5F);
+    -fx-border-color: #146B43;
+}
+
+/* faixas de largura (classe aplicada na raiz por PdvResponsivo) */
+.pdv-compacto .pdv-footer { -fx-padding: 6 8 8 8; -fx-min-height: 100; -fx-pref-height: 100; -fx-max-height: 100; }
+.pdv-compacto .pdv-btn-atalho { -fx-font-size: 10px; -fx-min-height: 62; -fx-pref-height: 64; -fx-max-height: 66; -fx-padding: 3 2 3 2; }
+.pdv-compacto .pdv-btn-atalho-finalizar { -fx-font-size: 11px; }
+.pdv-compacto .pdv-tabela .table-cell { -fx-font-size: 13px; -fx-padding: 0 8 0 8; }
+.pdv-compacto .pdv-tabela .table-row-cell { -fx-cell-size: 48px; }
+
+.pdv-amplo .pdv-footer { -fx-min-height: 122; -fx-pref-height: 122; -fx-max-height: 122; -fx-padding: 10 24 12 24; }
+.pdv-amplo .pdv-btn-atalho { -fx-font-size: 13px; -fx-min-height: 76; -fx-pref-height: 80; -fx-max-height: 84; }
+.pdv-amplo .pdv-btn-atalho-finalizar { -fx-font-size: 14.5px; }
+.pdv-amplo .pdv-tabela .table-cell { -fx-font-size: 16px; }
