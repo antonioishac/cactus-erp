@@ -47,6 +47,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import br.com.cactusdigital.erp.vendas.entity.SituacaoComissao;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
@@ -250,11 +251,11 @@ public class VendaService {
         return mapper.toResponse(freteRepository.save(frete));
     }
 
+    /** Vazio quando a venda existe mas não tem frete; {@link NotFoundException} quando a venda não existe. */
     @Transactional(readOnly = true)
-    public VendaFreteResponse buscarFrete(Long vendaId) {
-        return freteRepository.findByVendaId(vendaId)
-                .map(mapper::toResponse)
-                .orElseThrow(() -> NotFoundException.of("Frete da venda", vendaId));
+    public Optional<VendaFreteResponse> buscarFrete(Long vendaId) {
+        buscarEntidade(vendaId);
+        return freteRepository.findByVendaId(vendaId).map(mapper::toResponse);
     }
 
     /**

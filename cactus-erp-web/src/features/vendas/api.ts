@@ -1,7 +1,6 @@
 import { cadastroBaseApi, estoqueApi, vendasApi } from '@shared/api/httpClients'
 import { baixarArquivo, type FormatoRelatorio } from '@shared/api/download'
 import type { PageResponse } from '@shared/api/pageResponse'
-import type { AppError } from '@shared/api/problemDetail'
 import type {
   CanalVenda,
   ComissaoVendedorPeriodoResponse,
@@ -332,14 +331,11 @@ export async function definirFreteVenda(vendaId: number, request: VendaFreteRequ
   return data
 }
 
+/** 204 (No Content) = venda existe sem frete definido → null. 404 (venda inexistente) segue como erro. */
 export async function buscarFreteVenda(vendaId: number): Promise<VendaFreteResponse | null> {
-  try {
-    const { data } = await vendasApi.get<VendaFreteResponse>(`/api/v1/vendas/${vendaId}/frete`)
-    return data
-  } catch (erro) {
-    if ((erro as AppError).status === 404) return null
-    throw erro
-  }
+  const { status, data } = await vendasApi.get<VendaFreteResponse | ''>(`/api/v1/vendas/${vendaId}/frete`)
+  if (status === 204 || !data) return null
+  return data
 }
 
 export async function confirmarVenda(id: number): Promise<VendaResponse> {

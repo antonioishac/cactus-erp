@@ -6,7 +6,6 @@ import br.com.cactusdigital.erp.fiscal.client.dto.VendaFreteClienteDTO;
 import br.com.cactusdigital.erp.fiscal.exception.FiscalErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -29,15 +28,13 @@ public class VendaClient {
         }
     }
 
-    /** {@code null} quando a venda não tem frete definido (404) — distinto de falha de comunicação de verdade. */
+    /** {@code null} quando a venda não tem frete definido (204 No Content) — distinto de falha de comunicação de verdade. */
     public VendaFreteClienteDTO buscarFrete(Long vendaId) {
         try {
             return vendasRestClient.get()
                     .uri("/api/v1/vendas/{id}/frete", vendaId)
                     .retrieve()
                     .body(VendaFreteClienteDTO.class);
-        } catch (HttpClientErrorException.NotFound ex) {
-            return null;
         } catch (RestClientException ex) {
             throw new BusinessException(FiscalErrorCode.FALHA_INTEGRACAO_VENDAS,
                     "Falha ao consultar o frete da venda #" + vendaId + " no vendas-service: " + ex.getMessage());

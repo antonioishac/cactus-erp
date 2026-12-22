@@ -119,15 +119,18 @@ public class VendaController {
         return service.definirFrete(id, request);
     }
 
-    @Operation(summary = "Buscar o frete da venda", description = "Consumido pelo fiscal-service (Fase 11) ao compor um CT-e a partir da venda")
+    @Operation(summary = "Buscar o frete da venda", description = "Consumido pelo fiscal-service (Fase 11) ao compor um CT-e a partir da venda. Venda sem frete definido devolve 204 (sem corpo), não erro")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Frete encontrado"),
-            @ApiResponse(responseCode = "404", description = "Venda não tem frete definido", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+            @ApiResponse(responseCode = "204", description = "Venda existe, mas não tem frete definido"),
+            @ApiResponse(responseCode = "404", description = "Venda não encontrada", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
     @GetMapping("/{id}/frete")
     @PreAuthorize("hasAuthority('VENDAS_CONSULTAR')")
-    public VendaFreteResponse buscarFrete(@PathVariable Long id) {
-        return service.buscarFrete(id);
+    public ResponseEntity<VendaFreteResponse> buscarFrete(@PathVariable Long id) {
+        return service.buscarFrete(id)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @Operation(summary = "Confirmar venda", description = "RASCUNHO → CONFIRMADA: gera VendaComissao e chama o controle-estoque-service (SAIDA) uma vez por item — exige depositoId em todo item")
