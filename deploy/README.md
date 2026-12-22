@@ -69,6 +69,14 @@ Variáveis de ambiente do `loja-virtual-service` (nome do `application.yml` em m
 | `CACTUS_LOJA_MENSALIDADE_INADIMPLENCIA_DIAS` | 0 | dias de atraso até suspender a loja sozinho (0 = nunca; suspensa, a vitrine sai do ar) |
 | `CACTUS_LOJA_DEVOLUCAO_VALE_VALIDADE_DIAS` | 90 | validade do vale-troca |
 
+### Pagamento e importação de fotos da loja (exigem configuração)
+
+- **`CACTUS_LOJA_PAGAMENTO_GATEWAY`** (sem padrão no compose; hoje o único gateway real implementado é `MERCADO_PAGO`): aponte para um gateway real. O padrão do código é `SIMULADOR`, que aprova qualquer cobrança e **só sobe nos profiles `dev` e `test`**: em `prod` o `loja-virtual-service` recusa iniciar com ele. Em branco, o serviço sobe mas o checkout não consegue cobrar (erro "gateway não encontrado") até a variável ser definida. Para `MERCADO_PAGO` também é preciso `cactus.loja.pagamento.mercado-pago.*` (`enabled=true`, `access-token`, `webhook-secret`), por variável de ambiente `CACTUS_LOJA_PAGAMENTO_MERCADO_PAGO_*`, incluídas no `environment:` do serviço.
+- **`CACTUS_LOJA_IMPORTACAO_HOSTS_IMAGEM_PERMITIDOS`** (propriedade `cactus.loja.importacao.hosts-imagem-permitidos`): lista de hosts, separados por vírgula, de onde a importação pode baixar fotos. Em `prod` é obrigatória para baixar qualquer foto; vazia, a importação segue sem fotos externas.
+- **`CACTUS_AGENTES_IMAGEM_HOSTS_PERMITIDOS`** (propriedade `cactus.agentes.imagem.hosts-permitidos`): o mesmo para o `agentes-service` ao baixar imagens de produto; vazia em `prod`, nenhuma imagem externa é baixada.
+
+Os valores ficam no `deploy/.env` (modelo sem valores reais em `deploy/.env.example`). Nenhum deles tem padrão inseguro no compose.
+
 ## Aviso por push com o sistema fechado (opcional)
 
 O histórico de alertas funciona sem configurar nada. Para o ERP avisar o celular/navegador mesmo fechado:
@@ -80,8 +88,8 @@ Quem sincronizou o alerta não recebe o aviso dele; os demais aparelhos da empre
 assinaturas existentes (cada usuário liga de novo).
 
 ## O que ainda depende de contratação ou decisão
-- Pagamento online, frete e e-mail: a loja sobe com os provedores **simulados** (nenhum dinheiro é cobrado e nenhum
-  e-mail sai).
+- Pagamento online: **não há mais simulador em produção** — defina `CACTUS_LOJA_PAGAMENTO_GATEWAY` com um gateway real (ver acima); sem isso a cobrança falha.
+- Frete e e-mail: continuam com provedores **simulados** (nenhum e-mail sai).
 - Documentos fiscais: emissão em **homologação**; produção exige certificado A1 e `CACTUS_FISCAL_PERMITIR_PRODUCAO`.
 - Mudou o endereço do servidor: altere `CACTUS_HOST` no `.env` e rode `docker compose up -d --build`.
 

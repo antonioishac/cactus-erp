@@ -172,6 +172,8 @@ services:
       # Modelo de NUVEM (opcional, nunca versionar): só com a chave o perfil NUVEM fica disponível.
       CACTUS_AGENTES_ANTHROPIC_API_KEY: ${CACTUS_AGENTES_ANTHROPIC_API_KEY:-}
       CACTUS_AGENTES_COSMOS_TOKEN: ${CACTUS_AGENTES_COSMOS_TOKEN:-}
+      # hosts (separados por vírgula) de onde o agente pode baixar fotos de produto; vazio = nenhuma foto baixada
+      CACTUS_AGENTES_IMAGEM_HOSTS_PERMITIDOS: ${CACTUS_AGENTES_IMAGEM_HOSTS_PERMITIDOS:-}
   # Servidor de modelos locais (só sobe com --profile ia). Em máquina com GPU NVIDIA, habilite o bloco "deploy".
   ollama:
     image: ollama/ollama:latest
@@ -187,6 +189,10 @@ services:
       CACTUS_LOJA_IMAGENS_PATH: /dados/loja
       CACTUS_LOJA_VITRINE_URL: https://${CACTUS_HOST}:3000
       CACTUS_LOJA_PAGAMENTO_WEBHOOK_SECRET: ${CACTUS_LOJA_WEBHOOK_SECRET:?rode gerar-env.sh}
+      # gateway de pagamento REAL (ex.: MERCADO_PAGO) — sem default: o SIMULADOR não sobe em prod. Ver deploy/README.md
+      CACTUS_LOJA_PAGAMENTO_GATEWAY: ${CACTUS_LOJA_PAGAMENTO_GATEWAY:-}
+      # hosts (separados por vírgula) de onde a loja pode baixar fotos ao importar; vazio = nenhuma foto baixada
+      CACTUS_LOJA_IMPORTACAO_HOSTS_IMAGEM_PERMITIDOS: ${CACTUS_LOJA_IMPORTACAO_HOSTS_IMAGEM_PERMITIDOS:-}
     volumes:
       - loja-imagens:/dados/loja
 

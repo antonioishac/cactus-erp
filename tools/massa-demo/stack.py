@@ -18,6 +18,9 @@ SERVICOS = {  # porta: módulo
 # Pool Hikari pequeno só neste ambiente local: ~15 JVMs com pool 10 estouravam as 151 conexões
 # do cactus-mysql. Não vale para produção (application.yml e deploy/ ficam como estão).
 POOL_LOCAL = {'SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE': '3', 'SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE': '1'}
+# Profile por serviço. A loja usa o gateway SIMULADOR (padrão), que só sobe com dev/test; fora disso o serviço
+# recusa iniciar. Os demais serviços continuam sem profile, como antes.
+ENV_POR_SERVICO = {'loja-virtual-service': {'SPRING_PROFILES_ACTIVE': 'dev'}}
 
 
 def aberta(porta):
@@ -42,7 +45,7 @@ def subir(nomes):
         jar = os.path.join(RAIZ, nome, 'target', f'{nome}-0.1.0-SNAPSHOT.jar')
         log = open(os.path.join(LOGS, nome + '.log'), 'w', encoding='utf-8', errors='replace')
         subprocess.Popen(['java', '-jar', jar], stdout=log, stderr=subprocess.STDOUT,
-                         env={**os.environ, **POOL_LOCAL},
+                         env={**os.environ, **POOL_LOCAL, **ENV_POR_SERVICO.get(nome, {})},
                          creationflags=0x00000008 | 0x00000200)  # destacado, não morre com o shell
         pendentes.append((porta, nome))
         if nome == 'seguranca-service':  # os demais baixam as chaves dele ao subir
