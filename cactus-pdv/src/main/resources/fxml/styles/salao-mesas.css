@@ -203,6 +203,10 @@
 }
 
 .sm-tabela-itens {
+    -fx-selection-bar: #dbe8fa;
+    -fx-selection-bar-non-focused: #e8f0fb;
+    -fx-selection-bar-text: #1a3a6e;
+    -fx-control-inner-background-alt: #f6f9fe;
     -fx-background-color: white;
     -fx-border-color: #e9eef5;
     -fx-border-width: 1;
@@ -213,7 +217,7 @@
 .sm-tabela-itens .column-header-background,
 .sm-tabela-itens > .column-header-background,
 .sm-tabela-itens .column-header-background .filler {
-    -fx-background-color: #3F423F;
+    -fx-background-color: #1f4f9e;
     -fx-background-radius: 6 6 0 0;
 }
 
@@ -240,7 +244,7 @@
 
 /* Filler (espaço à direita das colunas) também preto */
 .sm-tabela-itens .column-header-background > .filler {
-    -fx-background-color: #3F423F;
+    -fx-background-color: #1f4f9e;
 }
 
 .sm-tabela-itens .table-cell {
@@ -271,7 +275,7 @@
 
 /* Rodapé com total + botões */
 .sm-rodape-acao {
-    -fx-background-color: #f0f3f7;
+    -fx-background-color: #eef3fb;
     -fx-border-color: #d0d4dc transparent transparent transparent;
     -fx-border-width: 2 0 0 0;
 }
@@ -292,7 +296,7 @@
 
 /* Botões */
 .sm-btn-primario {
-    -fx-background-color: #2d7a3e;
+    -fx-background-color: #2969c9;
     -fx-text-fill: white;
     -fx-font-size: 13px;
     -fx-font-weight: bold;
@@ -302,12 +306,15 @@
 }
 
 .sm-btn-primario:hover {
-    -fx-background-color: #246330;
+    -fx-background-color: #1f4f9e;
 }
 
 .sm-btn-secundario {
-    -fx-background-color: #6a6a6a;
-    -fx-text-fill: white;
+    -fx-background-color: white;
+    -fx-border-color: #2969c9;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 6;
+    -fx-text-fill: #1a4a8a;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
     -fx-padding: 10 18 10 18;
@@ -316,7 +323,11 @@
 }
 
 .sm-btn-secundario:hover {
-    -fx-background-color: #555;
+    -fx-background-color: #eaf1fc;
+}
+
+.sm-btn-secundario:focused {
+    -fx-border-width: 2.5;
 }
 
 /* Comanda — código (texto alfanumérico, fonte menor que número) */
