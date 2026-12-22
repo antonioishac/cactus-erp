@@ -3,11 +3,11 @@ import { subdominio } from "@/lib/loja-do-host";
 const API = process.env.LOJA_API_URL ?? "http://localhost:8092";
 
 /** Repassa a imagem da API: o navegador só conversa com o site. */
-export async function GET(_requisicao: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(requisicao: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^\d+$/.test(id)) return new Response(null, { status: 404 });
 
-  const resposta = await fetch(`${API}/api/v1/vitrine/${await subdominio()}/imagens/${id}`, { cache: "no-store" });
+  const resposta = await fetch(`${API}/api/v1/vitrine/${await subdominio(new URL(requisicao.url).searchParams.get("l"))}/imagens/${id}`, { cache: "no-store" });
   if (!resposta.ok) return new Response(null, { status: resposta.status === 404 ? 404 : 502 });
 
   return new Response(resposta.body, {

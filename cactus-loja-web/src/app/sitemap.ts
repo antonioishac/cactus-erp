@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { vitrine } from "@/lib/api";
-import { origem } from "@/lib/loja-do-host";
+import { origemPublica } from "@/lib/tema-loja";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +9,7 @@ const POR_PAGINA = 500;
 const MAXIMO_PAGINAS = 100;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = await origem();
+  const base = await origemPublica();
   const urls: MetadataRoute.Sitemap = [{ url: `${base}/` }];
   for (let pagina = 0; pagina < MAXIMO_PAGINAS; pagina++) {
     const resultado = await vitrine.produtos({ pagina, tamanho: POR_PAGINA });

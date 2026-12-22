@@ -1,8 +1,8 @@
 // Identidade da loja (white label). Fonte: GET /api/v1/vitrine/{sub}/tema. Enquanto o endpoint não existe (ou se cair),
-// o tema é montado de /personalizacao + a loja, e `LOJA_TEMA_DEMO=1` ativa os temas de demonstração de tema-demo.ts.
+// o tema é montado de /personalizacao + a loja.
 import { cache } from "react";
 import { Loja, Personalizacao, vitrine } from "@/lib/api";
-import { TEMAS_DEMO } from "@/lib/tema-demo";
+import { origem } from "@/lib/loja-do-host";
 
 export const FONTES = ["Inter", "Poppins", "Montserrat", "Playfair Display", "Lora", "Roboto", "Nunito", "DM Sans"] as const;
 export type Fonte = (typeof FONTES)[number];
@@ -83,6 +83,8 @@ export const TEMA_PADRAO: TemaLoja = {
 /** Aceita o contrato do backend com tolerância (chaves em português, planas ou agrupadas) e devolve o tema validado. */
 export function normalizarTema(raw: any, base: TemaLoja = TEMA_PADRAO): TemaLoja {
   if (!raw || typeof raw !== "object") return base;
+  // contrato do backend agrupa fonte/raio/estilos/colunas em `estilo`: achata para a leitura abaixo
+  if (raw.estilo && typeof raw.estilo === "object") raw = { ...raw.estilo, ...raw };
   const c = raw.cores ?? {};
   const colunas = Number(raw.colunasGrade ?? raw.colunas ?? base.colunas);
   let secoes = base.secoes;
@@ -93,7 +95,7 @@ export function normalizarTema(raw: any, base: TemaLoja = TEMA_PADRAO): TemaLoja
     const dadas = [...lista]
       .sort((a: any, b: any) => (Number(a?.ordem) || 0) - (Number(b?.ordem) || 0))
       .flatMap((s: any) => {
-        const id = ALIAS[(typeof s === "string" ? s : String(s?.id ?? s?.tipo ?? s?.chave ?? "")).toLowerCase()] ?? ("" as SecaoId);
+        const id = ALIAS[(typeof s === "string" ? s : String(s?.secao ?? s?.id ?? s?.tipo ?? s?.chave ?? "")).toLowerCase()] ?? ("" as SecaoId);
         if (!SECOES_HOME.includes(id) || vistas.has(id)) return [];
         vistas.add(id);
         return [{ id, ativa: typeof s === "string" ? true : s?.ativa !== false && s?.ativo !== false }];
@@ -162,7 +164,21 @@ export const temaLoja = cache(async (): Promise<TemaLoja> => {
     // endpoint ainda inexistente (404) ou API fora do ar: monta pelo que já existe
     const [loja, pers] = await Promise.all([vitrine.loja().catch(() => null), vitrine.personalizacao().catch(() => null)]);
     const base = dePersonalizacao(loja, pers);
-    if (process.env.LOJA_TEMA_DEMO === "1" && loja && TEMAS_DEMO[loja.subdominio]) return normalizarTema(TEMAS_DEMO[loja.subdominio], base);
     return base;
   }
 });
+
+const HOST_OK = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i;
+
+/** Endereço público do site para URLs absolutas (canonical, sitemap, robots): o domínio próprio da loja (vindo da API) quando
+ *  houver; senão o host desta requisição. O domínio próprio é o endereço canônico mesmo se a visita veio pelo subdomínio. */
+export async function origemPublica(): Promise<string> {
+  const atual = await origem();
+  try {
+    const d = (await temaLoja()).dominio?.toLowerCase();
+    if (d && HOST_OK.test(d) && !/^[\d.]+$/.test(d)) return `https://${d}`;
+  } catch {
+    // sem tema: usa o host da requisição
+  }
+  return atual;
+}

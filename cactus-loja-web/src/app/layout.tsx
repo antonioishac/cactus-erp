@@ -2,13 +2,13 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Cabecalho } from "@/components/Cabecalho";
 import { Rodape } from "@/components/Rodape";
+import { LojaProvider } from "@/components/ImagemLoja";
 import { Rastreio } from "@/components/Rastreio";
 import { scriptTema } from "@/lib/script-tema";
 import { fonteDaLoja } from "@/lib/fontes";
-import { temaLoja } from "@/lib/tema-loja";
+import { origemPublica, temaLoja } from "@/lib/tema-loja";
 import { COOKIE_AVISO, carrinhoAtual, lerCookie } from "@/lib/carrinho";
 import { Categoria, Loja, Personalizacao, vitrine } from "@/lib/api";
-import { origem } from "@/lib/loja-do-host";
 import { cssDoTema } from "@/lib/tema";
 import "./globals.css";
 
@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0f766e" };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const metadataBase = new URL(await origem());
+  const metadataBase = new URL(await origemPublica());
   try {
     const [{ nome }, t] = await Promise.all([vitrine.loja(), temaLoja()]);
     const titulo = t.seo.titulo ?? nome;
@@ -58,6 +58,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <style dangerouslySetInnerHTML={{ __html: cssDoTema(t) }} />
       </head>
       <body>
+        <LojaProvider subdominio={loja.subdominio}>
         <Cabecalho loja={loja} categorias={categorias} carrinho={carrinho} pers={pers} tema={t} />
         <main className="conteudo" id="conteudo" tabIndex={-1}>
           {aviso && <p className="aviso" role="status">{aviso}</p>}
@@ -65,6 +66,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         </main>
         <Rodape loja={loja} categorias={categorias} pers={pers} tema={t} />
         <Rastreio analyticsId={t.analyticsId} pixelId={t.pixelId} />
+        </LojaProvider>
       </body>
     </html>
   );

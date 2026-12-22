@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { ImagemLoja } from "@/components/ImagemLoja";
 import Link from "next/link";
 import { adicionar } from "@/lib/acoes";
 import type { Produto } from "@/lib/api";
@@ -23,7 +23,7 @@ export function CartaoProdutoVista({ p, prioridade = false, parcelasSemJuros = 0
           {p.disponivel && p.novo && desconto === 0 && <span className="selo novo">Novo</span>}
         </div>
         {p.imagens.length > 0 ? (
-          <Image
+          <ImagemLoja
             src={`/imagens/${p.imagemPrincipalId ?? p.imagens[0]}`}
             alt=""
             className="foto"

@@ -37,17 +37,25 @@ async function porDominioProprio(host: string): Promise<string | null> {
   return sub;
 }
 
-/** Loja desta requisição: domínio próprio > subdomínio da base (LOJA_DOMINIO_BASE) > LOJA_SUBDOMINIO. */
-export async function subdominio(): Promise<string> {
+/** Loja desta requisição: domínio próprio > subdomínio da base (LOJA_DOMINIO_BASE) > `dica` > LOJA_SUBDOMINIO.
+ *  `dica` (?l=) existe porque o otimizador de imagens do Next busca /imagens/N internamente SEM o cabeçalho Host: sem ela,
+ *  toda loja além da padrão receberia 404 nas fotos. Só vale quando o host não identifica a loja (nunca sobrepõe o host). */
+export async function subdominio(dica?: string | null): Promise<string> {
+  const porHost = await subdominioDoHost();
+  if (porHost) return porHost;
+  return dica && SUB.test(dica) ? dica : PADRAO;
+}
+
+async function subdominioDoHost(): Promise<string | null> {
   // O Host vem do cliente e vira parte da URL da API: só passa o formato esperado.
   const host = ((await headers()).get("host") ?? "").toLowerCase().split(":")[0];
-  if (!/^[a-z0-9.-]+$/.test(host)) return PADRAO;
+  if (!/^[a-z0-9.-]+$/.test(host)) return null;
   if (BASE && host.endsWith(`.${BASE}`)) {
     const rotulo = host.slice(0, -(BASE.length + 1));
     return SUB.test(rotulo) ? rotulo : PADRAO;
   }
-  if (host === "localhost" || host === BASE || /^[\d.]+$/.test(host)) return PADRAO;
-  return (await porDominioProprio(host)) ?? PADRAO;
+  if (host === "localhost" || host === BASE || /^[\d.]+$/.test(host)) return null;
+  return porDominioProprio(host);
 }
 
 /** Endereço público do site nesta requisição, para URLs absolutas (SEO). */

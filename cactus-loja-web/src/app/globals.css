@@ -605,7 +605,7 @@ html[data-botao="contorno"] .botao:not(.contorno):not(.sec):hover, html[data-bot
 html[data-card="borda"] .cartao { box-shadow: none; border-color: var(--marca-borda); }
 html[data-card="plano"] .cartao { box-shadow: none; border-color: transparent; background: transparent; }
 .tag-destaque { background: var(--destaque, var(--marca)); color: var(--texto-destaque, var(--texto-marca)); }
-.logo-escuro { display: none; }
+.marca .logo.logo-escuro { display: none; }
 html[data-tema="escuro"] .marca .logo-claro.tem-escuro { display: none; }
 html[data-tema="escuro"] .marca .logo-escuro { display: block; }
 .pagina-inst { max-width: 820px; margin: 0 auto; padding: 8px 0 32px; }

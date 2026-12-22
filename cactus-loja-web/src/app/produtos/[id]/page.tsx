@@ -10,7 +10,7 @@ import { IcCaminhao, IcEscudo, IcPix, IcTroca } from "@/components/Icones";
 import { VistosRecentemente } from "@/components/ProdutosSalvos";
 import { VistoRegistro } from "@/components/VistoRegistro";
 import { ApiError, Produto, vitrine } from "@/lib/api";
-import { origem } from "@/lib/loja-do-host";
+import { origemPublica } from "@/lib/tema-loja";
 import { nota1 } from "@/lib/produto-util";
 
 interface Props {
@@ -87,7 +87,7 @@ export default async function ProdutoPage({ params, searchParams }: Props) {
   if (pesos.length) ficha.push(["Peso", `${Math.min(...pesos).toLocaleString("pt-BR")} kg`]);
   if (produto.variantes.length === 1) ficha.push(["Código (SKU)", produto.variantes[0].sku]);
 
-  const base = await origem();
+  const base = await origemPublica();
   const trilha = [
     { nome: "Início", url: `${base}/` },
     { nome: "Produtos", url: `${base}/produtos` },

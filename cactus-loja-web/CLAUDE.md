@@ -43,7 +43,8 @@ npm install && npm run typecheck && npm run dev   # http://localhost:3000
 
 ## White label (2026-12-20)
 - Tema por loja: `src/lib/tema-loja.ts` (`temaLoja()`, `normalizarTema`) consome `GET /vitrine/{sub}/tema`; sem o endpoint cai em
-  `/personalizacao` (+ `LOJA_TEMA_DEMO=1` usa `tema-demo.ts`, TEMPORÁRIO: remover quando o backend publicar o `/tema`).
+  `/personalizacao`. `tema-demo.ts`/`LOJA_TEMA_DEMO` foram removidos (o `/tema` real cobre); os temas das 3 lojas da massa vêm de
+  `tools/massa-demo/loja_temas.py`. `origemPublica()` usa o domínio próprio da API (canonical/sitemap/robots) e cai no host da requisição.
   O normalizador já entende os enums do backend (`EstiloBotao`, `EstiloCard`, `ModoTema`, `Densidade`, `homeSecoes` CSV, `menus` por posição);
   ao sair o contrato real, ajustar só `normalizarTema`.
 - CSS: `cssDoTema` (`src/lib/tema.ts`) injeta variáveis no `<head>` (contraste AA em marca/secundária/destaque; fundo/texto próprios só com AA).

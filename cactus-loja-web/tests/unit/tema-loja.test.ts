@@ -20,6 +20,24 @@ describe("tema da loja (white label)", () => {
     expect(t.menuCabecalho).toEqual([]); // url javascript: descartada
   });
 
+  it("entende o contrato real do GET /tema (estilo aninhado, homeSecoes {secao, ativa}, logo escuro, domínio próprio)", () => {
+    const t = normalizarTema({
+      logoClaro: "/api/v1/vitrine/x/logo?v=1", logoEscuroUrl: "/api/v1/vitrine/x/marca/logo-escuro?v=2", faviconUrl: "/api/v1/vitrine/x/marca/favicon?v=3",
+      dominioProprio: "www.x.com.br", cores: { primaria: "#7f1d3a", fundoEscuro: "#1a0e12" },
+      estilo: { fonte: "Playfair Display", raioBorda: 0, estiloBotao: "QUADRADO", estiloCard: "PLANO", densidade: "ESPACOSA", modoTema: "AUTOMATICO", colunasGrade: 3 },
+      homeSecoes: [{ secao: "BANNERS", ativa: true }, { secao: "DESTAQUES", ativa: true }, { secao: "MARCAS", ativa: false }, { secao: "NEWSLETTER", ativa: false }],
+      menuCabecalho: [{ rotulo: "Sobre", link: "/p/sobre" }],
+    });
+    expect(t.fonte).toBe("Playfair Display");
+    expect(t.estiloBotao).toBe("quadrado");
+    expect(t.raio).toBe(0);
+    expect(t.colunas).toBe(3);
+    expect(t.secoes).toEqual([{ id: "banners", ativa: true }, { id: "destaques", ativa: true }, { id: "marcas", ativa: false }]);
+    expect(t.logoEscuro).toContain("logo-escuro");
+    expect(t.dominio).toBe("www.x.com.br");
+    expect(t.menuCabecalho).toEqual([{ rotulo: "Sobre", url: "/p/sobre" }]);
+  });
+
   it("descarta ids de rastreio e fonte fora do formato", () => {
     const t = normalizarTema({ googleAnalyticsId: "'; alert(1)//", metaPixelId: "abc", fonte: "Comic Sans" });
     expect(t.analyticsId).toBeNull();
