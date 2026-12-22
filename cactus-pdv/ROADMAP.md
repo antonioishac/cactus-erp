@@ -740,3 +740,16 @@ F5, F6, F8, F9, F1, F7 (pagamento), menu F12, abrir movimento, consulta de cupom
 - Validadas em janela real: abrir movimento, sangria, suprimento, conferência cega (esperado oculto até F2; 200−50+30 = 180 confere), alertas, reimprimir, pagamento, sincronização, periféricos.
 - Corrigido: alerta cortava a 2ª linha ("... nada foi"/"Será necessária autorização de") — `PopupPadrao.ajustarAlturaDaMensagem`; Conferência com cabeçalho cinza/botões cinza e colunas desalinhadas (agora azul/contorno, colunas alinhadas); botão "VALE ALIMENTAÇÃO" cortado (largura mínima 140, cresce).
 - Não validado: fechamento de caixa (F1 do menu), quiosque, salão/mesas, TEF, licença bloqueada. Menor: diálogos de Sangria/Suprimento com espaço vazio abaixo dos botões; ESC não sai da conferência após a contagem travada (usar CANCELAR).
+
+## Validação em janela real, 2026-12-22 (3ª passada, schema `cactus_pdv_e2e`, jar via `java -jar`)
+- Corrigido: diálogos de Sangria/Suprimento com espaço vazio (cena agora de altura calculada, `USE_COMPUTED_SIZE`); ESC na Conferência de Caixa
+  não saía depois da contagem travada (campo não editável consumia o ESC) — agora filtro no root, sai direto e pede confirmação ("descarta sem gravar")
+  se a contagem já estava travada; Salão de Mesas SEM mesas cadastradas não registrava ESC/F5 (retorno antecipado antes de `registrarAtalhosGlobais`) e o F5
+  caía no atalho de cliente do PDV por baixo — corrigido; popups altos (Menu 750, Relatório Z 780→740, Periféricos 720, Devolução 620) passam por
+  `StageManager.cenaAjustadaAoMonitor` (limita à área útil do monitor com rolagem vertical; antes cortavam em tela 1366×768); quiosque: itens com fonte 22px e
+  sem zebra nas linhas vazias.
+- Validadas em janela real: fechamento de caixa/Relatório Z (autorização do gerente, "Caixa fechado", bloqueio com cupom aberto), salão/mesas (cards por setor, abrir mesa,
+  lançamento; erro "loja sem mesas habilitadas"), quiosque (modo `quiosque.habilitado=true` + TEF simulado), licença bloqueada (cache `B/F` → alerta no abrir movimento), tela sem movimento.
+- Não validado: TEF real (só simulado), polimento visual do Salão (tabela/botões cinza-escuro próprios de `salao-mesas.css`, fora do tema azul de `pdv-controles.css`).
+- Operacional: no e2e a senha do `gerente.marcos` foi redefinida (descartável); MySQL local estava no limite de conexões (15 JVMs × pool 10) — subir o PDV de teste com
+  `-Dspring.datasource.hikari.maximum-pool-size=3`. Dados de teste (mesas 901-904, cache de licença B, PERMITE_MESAS) foram revertidos.

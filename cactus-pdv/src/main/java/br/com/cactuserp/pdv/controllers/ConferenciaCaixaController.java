@@ -108,15 +108,19 @@ public class ConferenciaCaixaController implements Initializable {
 
     @Override
     public void initialize(URL url, ResourceBundle rb) {
+        // ESC em filtro no root: campo travado (não editável) consome o ESC antes do handler da cena.
+        root.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, ev -> {
+            if (ev.getCode() == KeyCode.ESCAPE) {
+                ev.consume();
+                Platform.runLater(this::sairComConfirmacaoSeTravada);
+            }
+        });
         Platform.runLater(() -> {
             Scene scene = root.getScene();
             if (scene != null) {
                 // Atalhos GLOBAIS
                 scene.setOnKeyPressed(ev -> {
-                    if (ev.getCode() == KeyCode.ESCAPE) {
-                        aoClicarCancelar();
-                        ev.consume();
-                    } else if (ev.getCode() == KeyCode.F2) {
+                    if (ev.getCode() == KeyCode.F2) {
                         aoClicarConfirmar();
                         ev.consume();
                     } else if (ev.getCode() == KeyCode.F3) {
@@ -396,6 +400,21 @@ public class ConferenciaCaixaController implements Initializable {
             TextField primeiro = camposContado.values().iterator().next();
             primeiro.requestFocus();
         }
+    }
+
+    /** ESC: sai direto; com a contagem já travada pede confirmação (descarta a contagem). */
+    private void sairComConfirmacaoSeTravada() {
+        if (cega.ativa() && cega.valoresVisiveis()) {
+            Alert a = new Alert(Alert.AlertType.CONFIRMATION,
+                    "A contagem já foi travada. Sair descarta a conferência sem gravar. Sair mesmo?",
+                    javafx.scene.control.ButtonType.YES, javafx.scene.control.ButtonType.NO);
+            a.setHeaderText(null);
+            a.setTitle("Sair da conferência");
+            if (a.showAndWait().orElse(javafx.scene.control.ButtonType.NO) != javafx.scene.control.ButtonType.YES) {
+                return;
+            }
+        }
+        aoClicarCancelar();
     }
 
     @FXML

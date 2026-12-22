@@ -14,6 +14,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.control.Alert;
+import javafx.scene.layout.Region;
 import javafx.scene.control.TextField;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -296,7 +297,7 @@ public class StageManager {
             popup.setTitle("Menu Principal");
             popup.setResizable(false);
 
-            Scene scene = new Scene(root, 900.0, 750);
+            Scene scene = cenaAjustadaAoMonitor(root, 900.0, 750);
             popup.setScene(scene);
 
             controller.setStage(popup);
@@ -539,7 +540,7 @@ public class StageManager {
             popup.setTitle(tipo.getRotulo());
             popup.setResizable(false);
 
-            Scene scene = new Scene(root, 520.0, 500);
+            Scene scene = new Scene(root, 520.0, Region.USE_COMPUTED_SIZE);
             popup.setScene(scene);
 
             controller.setStage(popup);
@@ -722,7 +723,7 @@ public class StageManager {
             popup.setTitle("Fechamento de Caixa — Relatório Z");
             popup.setResizable(false);
 
-            Scene scene = new Scene(root, 650.0, 780);
+            Scene scene = cenaAjustadaAoMonitor(root, 650.0, 740);
             popup.setScene(scene);
 
             controller.setStage(popup);
@@ -1390,7 +1391,7 @@ public class StageManager {
             popup.setTitle("Devolução de Item");
             popup.setResizable(false);
 
-            Scene scene = new Scene(root, 460.0, 620);
+            Scene scene = cenaAjustadaAoMonitor(root, 460.0, 620);
             popup.setScene(scene);
 
             controller.setStage(popup);
@@ -1422,7 +1423,7 @@ public class StageManager {
             popup.setTitle("Configuração de Periféricos");
             popup.setResizable(true);
 
-            Scene scene = new Scene(root, 820.0, 720);
+            Scene scene = cenaAjustadaAoMonitor(root, 820.0, 720);
             popup.setScene(scene);
 
             controller.setStage(popup);
@@ -1463,6 +1464,22 @@ public class StageManager {
      * Falha ao montar/abrir uma tela: registra incidente (log + PDV_INCIDENTE) e mostra ao operador o protocolo, em vez de
      * deixar a janela simplesmente não abrir. O nome da tela vem do método {@code showXxx} que chamou.
      */
+    /**
+     * Cena de popup com a altura desejada, limitada à área útil do monitor (PDV em tela 1366x768 cortava
+     * o rodapé dos diálogos altos). Quando precisa encolher, o conteúdo ganha barra de rolagem vertical.
+     */
+    private Scene cenaAjustadaAoMonitor(Parent root, double largura, double altura) {
+        double util = javafx.stage.Screen.getPrimary().getVisualBounds().getHeight() - 70;
+        if (altura <= util) {
+            return new Scene(root, largura, altura);
+        }
+        javafx.scene.control.ScrollPane rolagem = new javafx.scene.control.ScrollPane(root);
+        rolagem.setFitToWidth(true);
+        rolagem.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
+        rolagem.setStyle("-fx-background-color: transparent; -fx-background: transparent; -fx-padding: 0;");
+        return new Scene(rolagem, largura, util);
+    }
+
     private void falhaAoAbrirTela(Exception e) {
         String tela = StackWalker.getInstance().walk(frames -> frames.skip(1).findFirst())
                 .map(StackWalker.StackFrame::getMethodName).orElse("tela");

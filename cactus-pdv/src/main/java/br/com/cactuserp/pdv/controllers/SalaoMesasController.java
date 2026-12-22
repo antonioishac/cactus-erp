@@ -112,6 +112,11 @@ public class SalaoMesasController implements Initializable {
             lblOperador.setText("Operador: " + op.getColaborador().getNome());
         }
 
+        // Atalhos (ESC/F5) antes do retorno antecipado: sem mesas cadastradas o salão não fechava com ESC
+        // e o F5 caía no atalho de cliente do PDV por baixo.
+        registrarAtalhosGlobais();
+        Platform.runLater(tfBusca::requestFocus);
+
         List<Mesa> mesas = contaService.listarMesasAtivas();
         if (mesas.isEmpty()) {
             Label vazio = new Label("Nenhuma mesa cadastrada. "
@@ -140,10 +145,6 @@ public class SalaoMesasController implements Initializable {
             containerSetores.getChildren().add(bloco);
         }
 
-        Platform.runLater(tfBusca::requestFocus);
-
-        // Registra atalhos (no ROOT, não na Scene)
-        registrarAtalhosGlobais();
     }
 
     // ====================================================================

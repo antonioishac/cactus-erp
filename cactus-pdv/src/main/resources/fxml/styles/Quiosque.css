@@ -40,7 +40,8 @@
 .quiosque .text-field:focused { -fx-border-color: #2969c9; -fx-border-width: 2; }
 
 .quiosque .list-view { -fx-background-color: transparent; -fx-border-color: transparent; }
-.quiosque .list-cell { -fx-padding: 14 12; -fx-text-fill: #333333; }
+.quiosque .list-cell { -fx-padding: 14 12; -fx-text-fill: #333333; -fx-font-size: 22px; -fx-background-color: #f4f6f9; -fx-border-color: transparent transparent #ffffff transparent; }
+.quiosque .list-cell:empty { -fx-background-color: transparent; -fx-border-color: transparent; }
 .quiosque .list-cell:filled:selected { -fx-background-color: #f0f7e8; -fx-text-fill: #333333; }
 
 .quiosque-acoes {
