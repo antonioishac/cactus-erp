@@ -48,7 +48,9 @@ export async function subdominio(dica?: string | null): Promise<string> {
 
 async function subdominioDoHost(): Promise<string | null> {
   // O Host vem do cliente e vira parte da URL da API: só passa o formato esperado.
-  const host = ((await headers()).get("host") ?? "").toLowerCase().split(":")[0];
+  // x-forwarded-host primeiro: em Server Actions o Host chega como localhost (sem ele a loja cairia na padrão).
+  const h = await headers();
+  const host = (h.get("x-forwarded-host") ?? h.get("host") ?? "").split(",")[0].trim().toLowerCase().split(":")[0];
   if (!/^[a-z0-9.-]+$/.test(host)) return null;
   if (BASE && host.endsWith(`.${BASE}`)) {
     const rotulo = host.slice(0, -(BASE.length + 1));
