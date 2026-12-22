@@ -50,6 +50,7 @@ exceto a obrigação legal marcada com 🔴.
 - Parado de propósito: registro `ESTOQUE_MOVIMENTO` antigo em ERRO (limpar só por reprocessamento pela API, com usuário de gestão); vendas de demonstração com data passada para o dashboard (decisão de dados de demo).
 
 ### 🛠 Operacional
+- Massa local: `tools/massa-demo/stack.py subir` limita o Hikari a 3 conexões (mín. 1) por serviço, para o `cactus-mysql` (151 conexões) não estourar com ~15 JVMs; só no script local, produção não muda (2026-12-22).
 - `npm audit` do ERP web e da vitrine: 0 vulnerabilidades (2026-12-18). Rodar de tempos em tempos.
 - CST de ICMS com ST/redução de base/diferimento e CSOSN com crédito na NF-e: o builder recusa de propósito (o motor tributário não calcula); só entra depois de modelar o cálculo com o contador.
 - Processos Java em background não sobrevivem a reinício de sessão (usar scripts/`deploy`).
