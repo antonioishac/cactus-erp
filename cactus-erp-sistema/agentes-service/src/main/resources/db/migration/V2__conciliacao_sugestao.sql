@@ -1,0 +1,36 @@
+-- Conciliação bancária assistida: pares extrato x movimento sugeridos pelo agente. O agente só PROPÕE; quem concilia
+-- (via API do financeiro-service) é a decisão humana de aceitar. Fica em tabela própria, com pontuação por critério.
+
+CREATE TABLE conciliacao_sugestao (
+    id                    BIGINT        NOT NULL AUTO_INCREMENT,
+    empresa_id            BIGINT        NOT NULL,
+    execucao_id           BIGINT        NULL,
+    conta_bancaria_id     BIGINT        NOT NULL,
+    extrato_item_id       BIGINT        NOT NULL,
+    movimento_id          BIGINT        NOT NULL,
+    data_extrato          DATE          NOT NULL,
+    historico_extrato     VARCHAR(255)  NULL,
+    valor_extrato         DECIMAL(15,2) NOT NULL,
+    data_movimento        DATE          NOT NULL,
+    historico_movimento   VARCHAR(255)  NULL,
+    valor_movimento       DECIMAL(15,2) NOT NULL,
+    pontuacao             DECIMAL(4,3)  NOT NULL,
+    pontuacao_valor       DECIMAL(4,3)  NOT NULL,
+    pontuacao_data        DECIMAL(4,3)  NOT NULL,
+    pontuacao_texto       DECIMAL(4,3)  NOT NULL,
+    justificativa         VARCHAR(500)  NOT NULL,
+    desempate_modelo      BOOLEAN       NOT NULL DEFAULT FALSE,
+    situacao              VARCHAR(12)   NOT NULL,
+    decidido_por          VARCHAR(100)  NULL,
+    decidido_em           DATETIME(6)   NULL,
+    motivo                VARCHAR(500)  NULL,
+    erro_aplicacao        VARCHAR(500)  NULL,
+    data_criacao          DATETIME(6)   NOT NULL,
+    data_atualizacao      DATETIME(6)   NOT NULL,
+    criado_por            VARCHAR(100)  NULL,
+    atualizado_por        VARCHAR(100)  NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_concilia_sugestao_par (empresa_id, extrato_item_id, movimento_id),
+    KEY idx_concilia_sugestao_lista (empresa_id, conta_bancaria_id, situacao, pontuacao),
+    CONSTRAINT fk_concilia_sugestao_execucao FOREIGN KEY (execucao_id) REFERENCES agente_execucao (id) ON DELETE SET NULL
+) ENGINE = InnoDB;

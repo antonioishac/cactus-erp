@@ -97,6 +97,15 @@ cactus:
         # Vazio = perfil NUVEM indisponível. Nunca versionar a chave.
         api-key: ${CACTUS_AGENTES_ANTHROPIC_API_KEY:}
         modelo: ${CACTUS_AGENTES_MODELO_NUVEM:claude-sonnet-5-5}
+    conciliacao:
+      # Pontuação mínima (0-1) para virar sugestão; empate = duas opções dentro desta margem de pontos.
+      pontuacao-minima: ${CACTUS_AGENTES_CONCILIA_MINIMA:0.60}
+      margem-empate: ${CACTUS_AGENTES_CONCILIA_EMPATE:0.05}
+      # Tolerância de data (dias) entre extrato e lançamento.
+      tolerancia-dias: ${CACTUS_AGENTES_CONCILIA_DIAS:5}
+      # Teto de custo: chamadas ao modelo (só para desempate) e tokens por rodada. 0 = nunca chama o modelo.
+      max-chamadas-modelo: ${CACTUS_AGENTES_CONCILIA_CHAMADAS:20}
+      max-tokens-rodada: ${CACTUS_AGENTES_CONCILIA_TOKENS:8000}
     agendamento:
       # Todo dia às 3h (fuso do servidor); "-" desliga.
       cron: ${CACTUS_AGENTES_CRON:0 0 3 * * *}

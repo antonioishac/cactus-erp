@@ -8,6 +8,8 @@ public enum AgentesErrorCode implements ErrorCode {
 
     TOKEN_SEM_EMPRESA("O token não traz a empresa ativa", HttpStatus.UNPROCESSABLE_ENTITY),
     AGENTE_DESCONHECIDO("Agente desconhecido", HttpStatus.NOT_FOUND),
+    SUGESTAO_NAO_ENCONTRADA("Sugestão de conciliação não encontrada", HttpStatus.NOT_FOUND),
+    SUGESTAO_SITUACAO_INVALIDA("A sugestão já foi decidida", HttpStatus.UNPROCESSABLE_ENTITY),
     PROPOSTA_NAO_ENCONTRADA("Proposta não encontrada", HttpStatus.NOT_FOUND),
     PROPOSTA_SITUACAO_INVALIDA("A proposta não está numa situação que permita esta ação", HttpStatus.UNPROCESSABLE_ENTITY),
     PROPOSTA_NAO_APLICAVEL("Esta proposta é só informativa, não há o que aplicar", HttpStatus.UNPROCESSABLE_ENTITY),
