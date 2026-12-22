@@ -54,3 +54,10 @@ npm install && npm run typecheck && npm run dev   # http://localhost:3000
 - Loja por host: domínio próprio (`LOJA_DOMINIOS="host=sub"` ou `GET /vitrine/dominio/{host}` → `{subdominio}`), subdomínio de `LOJA_DOMINIO_BASE`, senão `LOJA_SUBDOMINIO`.
   Teste local: `LOJA_DOMINIO_BASE=localhost` e abrir `boutique-maria.localhost:3000`.
 - `CartaoProduto` (async, busca parcelas) agora está em `CartaoProdutoLoja.tsx`; `CartaoProdutoVista` é pura (usada no client `ProdutosSalvos`).
+
+## Segurança de host e cabeçalhos (2026-12-22)
+- `next.config.mjs` envia CSP (funcional: `'unsafe-inline'` até migrar para nonce; GA/GTM/Pixel liberados), `X-Frame-Options: DENY`, `frame-ancestors 'none'`, nosniff, Referrer-Policy e Permissions-Policy mínima.
+- `loja-do-host.ts`/`host-loja.ts`: `x-forwarded-host` só vale com `LOJA_CONFIAR_PROXY=1` (atrás do Caddy) ou quando aponta para loja conhecida
+  (subdomínio de `LOJA_DOMINIO_BASE` ou `LOJA_DOMINIOS`; é o caso das Server Actions, que chegam com Host localhost). Senão usa `Host`.
+  Consulta de domínio próprio à API: cache LRU de 500 hosts, positivo 60 s, negativo 15 s (5 s se a API falhar).
+- Rotas `/logo`, `/imagens`, `/banner`, `/favicon-loja`, `/icones`: sem `?l=` respondem `private` + `Vary: Host, X-Forwarded-Host`; com `?l=` seguem `public`.

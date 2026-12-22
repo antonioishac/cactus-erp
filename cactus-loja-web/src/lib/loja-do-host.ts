@@ -1,11 +1,11 @@
 // Qual loja atende esta requisição. Com LOJA_DOMINIO_BASE, "azul.lojas.com.br" é a loja "azul"; sem ele, a
 // instalação é de uma loja só (LOJA_SUBDOMINIO).
 import { headers } from "next/headers";
+import { CacheLru, SUB, hostEfetivo, resolverLocal, type ConfigHost } from "./host-loja";
 
 const PADRAO = process.env.LOJA_SUBDOMINIO ?? "demo";
 const BASE = process.env.LOJA_DOMINIO_BASE?.toLowerCase();
 const API = process.env.LOJA_API_URL ?? "http://localhost:8092";
-const SUB = /^[a-z0-9][a-z0-9-]*$/;
 
 // Domínios próprios fixos por ambiente: LOJA_DOMINIOS="www.azul.com.br=azul,loja.verde.com=verde"
 const FIXOS = new Map(
@@ -14,17 +14,19 @@ const FIXOS = new Map(
     return h && sub && SUB.test(sub) ? [[h, sub] as const] : [];
   }),
 );
-// Resultado da consulta de domínio próprio à API (positivo ou negativo), guardado por 60 s para não consultar a cada requisição.
-const consultados = new Map<string, { sub: string | null; ate: number }>();
+// Consulta de domínio próprio à API: positivo 60 s, negativo 15 s; no máximo 500 hosts, despejando o menos recente.
+const consultados = new CacheLru<string | null>(500);
+
+const CONFIG: ConfigHost = { padrao: PADRAO, base: BASE, fixos: FIXOS, confiarProxy: process.env.LOJA_CONFIAR_PROXY === "1" };
 
 async function porDominioProprio(host: string): Promise<string | null> {
-  const fixo = FIXOS.get(host);
-  if (fixo) return fixo;
   const c = consultados.get(host);
-  if (c && c.ate > Date.now()) return c.sub;
+  if (c) return c.v;
   let sub: string | null = null;
+  let ok = false;
   try {
     const r = await fetch(`${API}/api/v1/vitrine/dominio/${encodeURIComponent(host)}`, { signal: AbortSignal.timeout(3000), cache: "no-store" });
+    ok = r.ok || r.status === 404;
     if (r.ok) {
       const j = (await r.json()) as { subdominio?: string };
       sub = j.subdominio && SUB.test(j.subdominio) ? j.subdominio : null;
@@ -32,8 +34,7 @@ async function porDominioProprio(host: string): Promise<string | null> {
   } catch {
     // API fora do ar: cai no padrão
   }
-  if (consultados.size > 500) consultados.clear();
-  consultados.set(host, { sub, ate: Date.now() + 60_000 });
+  consultados.set(host, sub, sub ? 60_000 : ok ? 15_000 : 5_000);
   return sub;
 }
 
@@ -47,17 +48,12 @@ export async function subdominio(dica?: string | null): Promise<string> {
 }
 
 async function subdominioDoHost(): Promise<string | null> {
-  // O Host vem do cliente e vira parte da URL da API: só passa o formato esperado.
-  // x-forwarded-host primeiro: em Server Actions o Host chega como localhost (sem ele a loja cairia na padrão).
   const h = await headers();
-  const host = (h.get("x-forwarded-host") ?? h.get("host") ?? "").split(",")[0].trim().toLowerCase().split(":")[0];
-  if (!/^[a-z0-9.-]+$/.test(host)) return null;
-  if (BASE && host.endsWith(`.${BASE}`)) {
-    const rotulo = host.slice(0, -(BASE.length + 1));
-    return SUB.test(rotulo) ? rotulo : PADRAO;
-  }
-  if (host === "localhost" || host === BASE || /^[\d.]+$/.test(host)) return null;
-  return porDominioProprio(host);
+  const host = hostEfetivo(h.get("host"), h.get("x-forwarded-host"), CONFIG);
+  if (!host) return null;
+  const r = resolverLocal(host, CONFIG);
+  if (r === "consultar") return porDominioProprio(host);
+  return r?.sub ?? null;
 }
 
 /** Endereço público do site nesta requisição, para URLs absolutas (SEO). */

@@ -1,3 +1,4 @@
+import { cacheDaImagem } from "@/lib/host-loja";
 import { subdominio } from "@/lib/loja-do-host";
 
 const API = process.env.LOJA_API_URL ?? "http://localhost:8092";
@@ -12,7 +13,7 @@ export async function GET(requisicao: Request, { params }: { params: Promise<{ i
     headers: {
       "Content-Type": resposta.headers.get("Content-Type") ?? "application/octet-stream",
       // a URL carrega a versão (?v=), então pode ser cacheada por muito tempo
-      "Cache-Control": "public, max-age=604800, immutable",
+      ...cacheDaImagem(new URL(requisicao.url).searchParams.has("l"), 604800, true),
       "X-Content-Type-Options": "nosniff",
     },
   });

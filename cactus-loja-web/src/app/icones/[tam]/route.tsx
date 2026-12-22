@@ -1,3 +1,4 @@
+import { cacheDaImagem } from "@/lib/host-loja";
 import { ImageResponse } from "next/og";
 import { vitrine } from "@/lib/api";
 
@@ -24,6 +25,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ tam: st
         {inicial}
       </div>
     ),
-    { width: lado, height: lado, headers: { "Cache-Control": "public, max-age=3600" } },
+    { width: lado, height: lado, headers: cacheDaImagem(false, 3600) },
   );
 }
