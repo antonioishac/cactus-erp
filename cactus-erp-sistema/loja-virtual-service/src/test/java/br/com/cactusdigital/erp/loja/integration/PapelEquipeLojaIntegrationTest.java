@@ -118,7 +118,19 @@ class PapelEquipeLojaIntegrationTest {
 
     @Test
     void grafiaCodificadaDoCaminhoNaoContornaOPapel() throws Exception {
-        mvc.perform(put("/api/v1/lojas/" + loja + "/%74ema").with(como("op@x.com")).contentType(MediaType.APPLICATION_JSON).content("{}"))
+        String base = "/api/v1/lojas/" + loja + "/";
+        // Usa URI pronta: com String o MockMvc recodifica o '%' (vira %25) e o firewall recusaria por motivo alheio ao teste.
+        // %74ema = "tema" com 't' codificado: o servlet decodifica e a requisicao CHEGA ao interceptor -> deve ser 403.
+        mvc.perform(put(java.net.URI.create(base + "%74ema")).with(como("op@x.com")).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
+        mvc.perform(put(java.net.URI.create(base + "%74%65ma")).with(como("mkt@x.com")).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+        // Grafias que o firewall HTTP pode recusar antes do interceptor (defesa em profundidade): 400 ou 403, nunca 2xx.
+        for (String grafia : new String[] {"%2e/tema", "./tema", "x/../tema", ";x=1/tema", "%2ftema", "/tema", "%3Btema", "tema/"}) {
+            int status = mvc.perform(put(java.net.URI.create(base + grafia)).with(como("op@x.com"))
+                            .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                    .andReturn().getResponse().getStatus();
+            org.assertj.core.api.Assertions.assertThat(status).as("grafia %s", grafia).isIn(400, 403, 404);
+        }
     }
 }
