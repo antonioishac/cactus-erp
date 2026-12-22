@@ -192,6 +192,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['ESTOQUE_CONSULTAR'],
       },
       {
+        key: 'estoque-preco-margem',
+        label: 'Preço e margem',
+        path: '/estoque/preco-margem',
+        requiredAuthorities: ['AGENTES_CONSULTAR'],
+      },
+      {
         key: 'estoque-curva-abc',
         label: 'Curva ABC',
         path: '/estoque/curva-abc',

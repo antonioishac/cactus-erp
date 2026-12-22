@@ -168,6 +168,7 @@ const AvaliacoesListPage = lazy(() => import('@features/loja-virtual/AvaliacoesL
 const PedidosListPage2 = lazy(() => import('@features/loja-virtual/PedidosListPage'))
 const PedidoLojaDetailPage = lazy(() => import('@features/loja-virtual/PedidoDetailPage'))
 const ConciliacaoAssistidaPage = lazy(() => import('@features/agentes/ConciliacaoAssistidaPage'))
+const PrecoMargemPage = lazy(() => import('@features/agentes/PrecoMargemPage'))
 const CentralAgentesPage = lazy(() => import('@features/agentes/CentralAgentesPage'))
 const PainelSincronizacaoPage = lazy(() => import('@features/sincronizacao/PainelSincronizacaoPage'))
 const IncidentesPdvListPage = lazy(() => import('@features/sincronizacao/IncidentesPdvListPage'))
@@ -343,6 +344,7 @@ const router = createBrowserRouter([
           { path: 'ficha-movimentacao', element: <FichaMovimentacaoPage /> },
           { path: 'curva-abc', element: <CurvaAbcPage /> },
           { path: 'reposicao', element: <InsightsPage /> },
+          { path: 'preco-margem', element: <PrecoMargemPage /> },
           { path: 'configuracao', element: <ConfiguracaoEstoquePage /> },
         ],
       },

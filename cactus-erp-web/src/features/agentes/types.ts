@@ -122,3 +122,37 @@ export interface ConciliacaoRodadaResponse {
   tokensSaida: number
   sugestoes: ConciliacaoSugestaoResponse[]
 }
+
+export type TipoSugestaoPreco = 'MARGEM_BAIXA' | 'CUSTO_SUBIU' | 'ESTOQUE_PARADO'
+
+export interface PrecoSugestaoResponse {
+  id: number
+  produtoId: number
+  produtoNome: string | null
+  tipo: TipoSugestaoPreco
+  custoEfetivo: number
+  precoAtual: number
+  precoSugerido: number
+  /** fração decimal: 0,25 = 25% */
+  margemAtual: number
+  margemSugerida: number
+  quantidadeParada: number | null
+  justificativa: string | null
+  comentarioModelo: string | null
+  situacao: SituacaoSugestao
+  decididoPor: string | null
+  decididoEm: string | null
+  motivo: string | null
+  erroAplicacao: string | null
+}
+
+export interface PrecoRodadaResponse {
+  execucaoId: number
+  produtosAnalisados: number
+  produtosSemCustoOuPreco: number
+  sugestoesGeradas: number
+  comentariosModelo: number
+  tokensEntrada: number
+  tokensSaida: number
+  sugestoes: PrecoSugestaoResponse[]
+}

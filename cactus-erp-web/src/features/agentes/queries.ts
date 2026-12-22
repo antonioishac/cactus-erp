@@ -2,6 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ajustarAgente,
   aceitarSugestaoConciliacao,
+  aceitarSugestaoPreco,
+  gerarSugestoesPreco,
+  listarSugestoesPreco,
+  rejeitarSugestaoPreco,
   aprovarLote,
   aprovarProposta,
   atualizarEmpresa,
@@ -18,7 +22,7 @@ import {
   rejeitarProposta,
   reverterProposta,
 } from './api'
-import type { AgenteConfigRequest, AgenteEmpresaRequest, SituacaoProposta, SituacaoSugestao } from './types'
+import type { AgenteConfigRequest, AgenteEmpresaRequest, SituacaoProposta, SituacaoSugestao, TipoSugestaoPreco } from './types'
 
 const CHAVE = ['agentes'] as const
 
@@ -86,3 +90,22 @@ export const useGerarSugestoesConciliacao = () => useInvalidandoConciliacao((con
 export const useAceitarSugestaoConciliacao = () => useInvalidandoConciliacao((id: number) => aceitarSugestaoConciliacao(id))
 export const useRejeitarSugestaoConciliacao = () =>
   useInvalidandoConciliacao((a: { id: number; motivo?: string }) => rejeitarSugestaoConciliacao(a.id, a.motivo))
+
+export function useSugestoesPreco(situacao: SituacaoSugestao | undefined, tipo: TipoSugestaoPreco | undefined, pagina: number) {
+  return useQuery({
+    queryKey: [...CHAVE, 'preco', situacao, tipo, pagina],
+    queryFn: () => listarSugestoesPreco(situacao, tipo, pagina),
+    placeholderData: (anterior) => anterior,
+  })
+}
+
+function useInvalidandoPreco<A, R>(fn: (a: A) => Promise<R>) {
+  const qc = useQueryClient()
+  // invalida também no erro: o 502 deixa a sugestão PROPOSTA com `erroAplicacao` preenchido
+  return useMutation({ mutationFn: fn, onSettled: () => qc.invalidateQueries({ queryKey: [...CHAVE, 'preco'] }) })
+}
+
+export const useGerarSugestoesPreco = () => useInvalidandoPreco(() => gerarSugestoesPreco())
+export const useAceitarSugestaoPreco = () => useInvalidandoPreco((id: number) => aceitarSugestaoPreco(id))
+export const useRejeitarSugestaoPreco = () =>
+  useInvalidandoPreco((a: { id: number; motivo?: string }) => rejeitarSugestaoPreco(a.id, a.motivo))

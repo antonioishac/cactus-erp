@@ -7,7 +7,10 @@ import type {
   AgenteResponse,
   ConciliacaoRodadaResponse,
   ConciliacaoSugestaoResponse,
+  PrecoRodadaResponse,
+  PrecoSugestaoResponse,
   SituacaoSugestao,
+  TipoSugestaoPreco,
   ExecucaoResponse,
   LoteResultado,
   PropostaResponse,
@@ -107,4 +110,31 @@ export async function aceitarSugestaoConciliacao(id: number): Promise<Conciliaca
 
 export async function rejeitarSugestaoConciliacao(id: number, motivo?: string): Promise<ConciliacaoSugestaoResponse> {
   return (await agentesApi.post<ConciliacaoSugestaoResponse>(`${CONCILIACAO}/${id}/rejeitar`, { motivo })).data
+}
+
+const PRECO = `${BASE}/preco/sugestoes`
+
+export async function gerarSugestoesPreco(): Promise<PrecoRodadaResponse> {
+  // o comentário do modelo local pode demorar: sem o limite padrão de tempo
+  return (await agentesApi.post<PrecoRodadaResponse>(`${PRECO}/gerar`, {}, { timeout: 0 })).data
+}
+
+export async function listarSugestoesPreco(
+  situacao: SituacaoSugestao | undefined,
+  tipo: TipoSugestaoPreco | undefined,
+  pagina: number,
+  tamanho = 20,
+): Promise<PageResponse<PrecoSugestaoResponse>> {
+  const { data } = await agentesApi.get<PageResponse<PrecoSugestaoResponse>>(PRECO, {
+    params: { situacao, tipo, page: pagina, size: tamanho },
+  })
+  return data
+}
+
+export async function aceitarSugestaoPreco(id: number): Promise<PrecoSugestaoResponse> {
+  return (await agentesApi.post<PrecoSugestaoResponse>(`${PRECO}/${id}/aceitar`, {})).data
+}
+
+export async function rejeitarSugestaoPreco(id: number, motivo?: string): Promise<PrecoSugestaoResponse> {
+  return (await agentesApi.post<PrecoSugestaoResponse>(`${PRECO}/${id}/rejeitar`, { motivo })).data
 }
