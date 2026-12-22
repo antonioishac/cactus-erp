@@ -592,6 +592,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['CAIXA_CONSULTAR'],
       },
       {
+        key: 'financeiro-conciliacao-assistida',
+        label: 'Conciliação assistida',
+        path: '/financeiro/conciliacao-assistida',
+        requiredAuthorities: ['AGENTES_CONSULTAR'],
+      },
+      {
         key: 'financeiro-edi',
         label: 'EDI Bancário',
         path: '/financeiro/edi-bancario',

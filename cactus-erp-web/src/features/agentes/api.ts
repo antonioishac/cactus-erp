@@ -5,6 +5,9 @@ import type {
   AgenteEmpresaRequest,
   AgenteEmpresaResponse,
   AgenteResponse,
+  ConciliacaoRodadaResponse,
+  ConciliacaoSugestaoResponse,
+  SituacaoSugestao,
   ExecucaoResponse,
   LoteResultado,
   PropostaResponse,
@@ -77,4 +80,31 @@ export async function perguntarAoErp(pergunta: string): Promise<RespostaPergunta
 /** A imagem proposta exige o token: baixa como blob e o chamador cria o object URL. */
 export async function baixarAnexo(id: number): Promise<Blob> {
   return (await agentesApi.get<Blob>(`${BASE}/propostas/${id}/anexo`, { responseType: 'blob' })).data
+}
+
+const CONCILIACAO = `${BASE}/conciliacao/sugestoes`
+
+export async function gerarSugestoesConciliacao(contaBancariaId: number): Promise<ConciliacaoRodadaResponse> {
+  // o desempate pelo modelo local pode demorar: sem o limite padrão de tempo
+  return (await agentesApi.post<ConciliacaoRodadaResponse>(`${CONCILIACAO}/gerar`, {}, { params: { contaBancariaId }, timeout: 0 })).data
+}
+
+export async function listarSugestoesConciliacao(
+  contaBancariaId: number,
+  situacao: SituacaoSugestao | undefined,
+  pagina: number,
+  tamanho = 20,
+): Promise<PageResponse<ConciliacaoSugestaoResponse>> {
+  const { data } = await agentesApi.get<PageResponse<ConciliacaoSugestaoResponse>>(CONCILIACAO, {
+    params: { contaBancariaId, situacao, page: pagina, size: tamanho },
+  })
+  return data
+}
+
+export async function aceitarSugestaoConciliacao(id: number): Promise<ConciliacaoSugestaoResponse> {
+  return (await agentesApi.post<ConciliacaoSugestaoResponse>(`${CONCILIACAO}/${id}/aceitar`, {})).data
+}
+
+export async function rejeitarSugestaoConciliacao(id: number, motivo?: string): Promise<ConciliacaoSugestaoResponse> {
+  return (await agentesApi.post<ConciliacaoSugestaoResponse>(`${CONCILIACAO}/${id}/rejeitar`, { motivo })).data
 }

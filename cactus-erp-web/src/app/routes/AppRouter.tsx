@@ -167,6 +167,7 @@ const EquipeLojaPage = lazy(() => import('@features/loja-virtual/admin/EquipeLoj
 const AvaliacoesListPage = lazy(() => import('@features/loja-virtual/AvaliacoesListPage'))
 const PedidosListPage2 = lazy(() => import('@features/loja-virtual/PedidosListPage'))
 const PedidoLojaDetailPage = lazy(() => import('@features/loja-virtual/PedidoDetailPage'))
+const ConciliacaoAssistidaPage = lazy(() => import('@features/agentes/ConciliacaoAssistidaPage'))
 const CentralAgentesPage = lazy(() => import('@features/agentes/CentralAgentesPage'))
 const PainelSincronizacaoPage = lazy(() => import('@features/sincronizacao/PainelSincronizacaoPage'))
 const IncidentesPdvListPage = lazy(() => import('@features/sincronizacao/IncidentesPdvListPage'))
@@ -548,6 +549,7 @@ const router = createBrowserRouter([
           { path: 'fluxo-caixa', element: <FluxoCaixaPage /> },
           { path: 'titulos-em-aberto', element: <TitulosEmAbertoPage /> },
           { path: 'conciliacao-bancaria', element: <ConciliacaoBancariaPage /> },
+          { path: 'conciliacao-assistida', element: <ConciliacaoAssistidaPage /> },
           { path: 'edi-bancario', element: <EdiBancarioPage /> },
           { path: 'recebiveis-cartao', element: <RecebiveisCartaoListPage /> },
           { path: 'taxas-adquirencia', element: <TaxasAdquirenciaListPage /> },

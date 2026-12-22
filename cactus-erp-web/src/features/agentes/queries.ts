@@ -1,11 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ajustarAgente,
+  aceitarSugestaoConciliacao,
   aprovarLote,
   aprovarProposta,
   atualizarEmpresa,
   baixarAnexo,
   executarAgente,
+  gerarSugestoesConciliacao,
+  listarSugestoesConciliacao,
+  rejeitarSugestaoConciliacao,
   listarAgentes,
   listarExecucoes,
   listarPropostas,
@@ -14,7 +18,7 @@ import {
   rejeitarProposta,
   reverterProposta,
 } from './api'
-import type { AgenteConfigRequest, AgenteEmpresaRequest, SituacaoProposta } from './types'
+import type { AgenteConfigRequest, AgenteEmpresaRequest, SituacaoProposta, SituacaoSugestao } from './types'
 
 const CHAVE = ['agentes'] as const
 
@@ -62,3 +66,23 @@ export const useRejeitarProposta = () => useInvalidando((a: { id: number; motivo
 export const useReverterProposta = () => useInvalidando((a: { id: number; motivo?: string }) => reverterProposta(a.id, a.motivo))
 export const useAprovarLote = () => useInvalidando((ids: number[]) => aprovarLote(ids))
 export const usePerguntarAoErp = () => useInvalidando((pergunta: string) => perguntarAoErp(pergunta))
+
+export function useSugestoesConciliacao(contaBancariaId: number | undefined, situacao: SituacaoSugestao | undefined, pagina: number) {
+  return useQuery({
+    queryKey: [...CHAVE, 'conciliacao', contaBancariaId, situacao, pagina],
+    queryFn: () => listarSugestoesConciliacao(contaBancariaId as number, situacao, pagina),
+    enabled: contaBancariaId !== undefined,
+    placeholderData: (anterior) => anterior,
+  })
+}
+
+function useInvalidandoConciliacao<A, R>(fn: (a: A) => Promise<R>) {
+  const qc = useQueryClient()
+  // invalida também no erro: o 502 deixa a sugestão PROPOSTA com `erroAplicacao` preenchido
+  return useMutation({ mutationFn: fn, onSettled: () => qc.invalidateQueries({ queryKey: [...CHAVE, 'conciliacao'] }) })
+}
+
+export const useGerarSugestoesConciliacao = () => useInvalidandoConciliacao((contaId: number) => gerarSugestoesConciliacao(contaId))
+export const useAceitarSugestaoConciliacao = () => useInvalidandoConciliacao((id: number) => aceitarSugestaoConciliacao(id))
+export const useRejeitarSugestaoConciliacao = () =>
+  useInvalidandoConciliacao((a: { id: number; motivo?: string }) => rejeitarSugestaoConciliacao(a.id, a.motivo))

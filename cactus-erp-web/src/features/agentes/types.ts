@@ -86,3 +86,39 @@ export interface LoteResultado {
   falhas: number
   propostas: PropostaResponse[]
 }
+
+export type SituacaoSugestao = 'PROPOSTA' | 'ACEITA' | 'REJEITADA'
+
+export interface ConciliacaoSugestaoResponse {
+  id: number
+  contaBancariaId: number
+  extratoItemId: number
+  movimentoId: number
+  dataExtrato: string
+  historicoExtrato: string | null
+  valorExtrato: number
+  dataMovimento: string
+  historicoMovimento: string | null
+  valorMovimento: number
+  pontuacao: number
+  pontuacaoValor: number
+  pontuacaoData: number
+  pontuacaoTexto: number
+  justificativa: string | null
+  desempateModelo: boolean
+  situacao: SituacaoSugestao
+  decididoPor: string | null
+  decididoEm: string | null
+  motivo: string | null
+  erroAplicacao: string | null
+}
+
+export interface ConciliacaoRodadaResponse {
+  execucaoId: number
+  itensExtratoAnalisados: number
+  sugestoesGeradas: number
+  desempatesModelo: number
+  tokensEntrada: number
+  tokensSaida: number
+  sugestoes: ConciliacaoSugestaoResponse[]
+}
