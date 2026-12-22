@@ -50,12 +50,16 @@ public class SimuladorGatewayPagamento implements GatewayPagamento {
     @Value("${cactus.loja.pagamento.webhook-secret:" + SEGREDO_DEV + "}")
     private String segredo;
 
-    /** Com o segredo do repositório, qualquer comprador assinaria o aviso de "pago" do próprio pedido. */
+    /**
+     * Com o segredo do repositório (ou um curto), qualquer comprador assinaria o aviso de "pago" do próprio pedido. Só
+     * os profiles dev e test dispensam segredo próprio; o endpoint de webhook do simulador existe mesmo com outro
+     * gateway ativo.
+     */
     @PostConstruct
     void recusarSegredoDeDesenvolvimentoEmProducao() {
-        if (ambiente.acceptsProfiles(Profiles.of("prod")) && (SEGREDO_DEV.equals(segredo) || segredo.length() < 24)) {
+        if (!ambiente.acceptsProfiles(Profiles.of("dev", "test")) && (SEGREDO_DEV.equals(segredo) || segredo.length() < 24)) {
             throw new IllegalStateException(
-                    "Perfil prod: defina CACTUS_LOJA_PAGAMENTO_WEBHOOK_SECRET com pelo menos 24 caracteres.");
+                    "Fora de dev/test: defina CACTUS_LOJA_PAGAMENTO_WEBHOOK_SECRET com pelo menos 24 caracteres.");
         }
     }
 

@@ -24,6 +24,14 @@ class SimuladorEmProducaoTest {
     }
 
     @Test
+    void semProfileDeDesenvolvimentoTambemRecusaOSegredoDoRepositorio() {
+        assertThatThrownBy(() -> simulador("homolog", SimuladorGatewayPagamento.SEGREDO_DEV)
+                .recusarSegredoDeDesenvolvimentoEmProducao()).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> simulador("prod", "curto").recusarSegredoDeDesenvolvimentoEmProducao())
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
     void desenvolvimentoSegueComOPadraoEProducaoAceitaSegredoProprio() {
         assertThatCode(() -> {
             simulador("dev", SimuladorGatewayPagamento.SEGREDO_DEV).recusarSegredoDeDesenvolvimentoEmProducao();
