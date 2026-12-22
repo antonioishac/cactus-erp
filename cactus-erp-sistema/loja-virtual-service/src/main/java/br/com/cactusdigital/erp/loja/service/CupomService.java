@@ -107,8 +107,10 @@ public class CupomService {
                 .orElse(null);
         if (codigoInformado != null && !codigoInformado.isBlank()) {
             CupomLoja informado = repository.buscarParaAtualizar(lojaId, codigoInformado.trim().toUpperCase(Locale.ROOT))
-                    .filter(c -> c.valePara(c.base(subtotal, subtotalPorCategoria, subtotalPorProduto), hoje))
-                    .orElseThrow(() -> new BusinessException(LojaVirtualErrorCode.CUPOM_INVALIDO));
+                    .orElseThrow(() -> new BusinessException(LojaVirtualErrorCode.CUPOM_INVALIDO, "Cupom não encontrado: confira o código digitado."));
+            informado.motivoRecusa(subtotal, subtotalPorCategoria, subtotalPorProduto, hoje).ifPresent(motivo -> {
+                throw new BusinessException(LojaVirtualErrorCode.CUPOM_INVALIDO, motivo);
+            });
             if (escolhido == null || informado.calcularDesconto(informado.base(subtotal, subtotalPorCategoria, subtotalPorProduto))
                     .compareTo(escolhido.calcularDesconto(escolhido.base(subtotal, subtotalPorCategoria, subtotalPorProduto))) >= 0) {
                 escolhido = informado;

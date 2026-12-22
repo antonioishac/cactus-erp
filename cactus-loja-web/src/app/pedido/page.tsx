@@ -5,7 +5,7 @@ import { PagamentoPedido } from "@/components/PagamentoPedido";
 import { moeda } from "@/lib/api";
 import { Acompanhamento, COOKIE_PEDIDO, ErroApi, chamar, lerCookie } from "@/lib/carrinho";
 import type { PagamentoResposta } from "@/lib/pagamento";
-import { SITUACAO } from "@/lib/situacao";
+import { SituacaoPedido } from "@/components/SituacaoPedido";
 
 export const metadata = { title: "Meu pedido", robots: { index: false } };
 
@@ -59,7 +59,7 @@ export default async function PedidoPage() {
           <div>
             <h1>Pedido #{pedido.pedidoId}</h1>
             <p className="suave">
-              Situação: <strong style={{ color: "var(--texto)" }}>{SITUACAO[pedido.situacao] ?? pedido.situacao}</strong>. Enviamos as atualizações para o seu e-mail.
+              Situação: <SituacaoPedido situacao={pedido.situacao} pagamento={pagamento?.situacao} />. Enviamos as atualizações para o seu e-mail.
             </p>
           </div>
 

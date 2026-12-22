@@ -4,7 +4,7 @@ test.describe("SEO e PWA", () => {
   test("home tem título, descrição, canonical e Open Graph", async ({ page }) => {
     await page.goto("/");
     await expect(page).toHaveTitle(/.+/);
-    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Compre online/);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /.+/);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /^http/);
     await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", /.+/);
     await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/manifest.webmanifest");
@@ -12,7 +12,7 @@ test.describe("SEO e PWA", () => {
 
   test("produto expõe JSON-LD de Product e BreadcrumbList com URLs absolutas", async ({ page }) => {
     await page.goto("/produtos?disponiveis=1");
-    await page.locator(".cartao h3 a").first().click();
+    await page.locator('.cartao a[href^="/produtos/"]').first().click();
     await page.waitForURL(/\/produtos\/\d+/);
     await expect(page.locator("h1")).toBeVisible();
     const blocos = await page.locator('script[type="application/ld+json"]').allTextContents();

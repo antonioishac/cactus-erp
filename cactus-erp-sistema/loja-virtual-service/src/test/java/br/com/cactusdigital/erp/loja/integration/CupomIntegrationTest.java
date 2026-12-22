@@ -204,8 +204,11 @@ class CupomIntegrationTest {
                 .andExpect(status().isOk());
 
         String token = carrinho(1);
-        for (String codigo : new String[] {"VENCIDO", "MINIMO", "INATIVO", "NAOEXISTE"}) {
-            finalizar(token, codigo, null).andExpect(status().isUnprocessableEntity());
+        String[][] casos = {{"VENCIDO", "venceu em 01/01/2020"}, {"MINIMO", "Faltam R$ 150,00"},
+                {"INATIVO", "inativo"}, {"NAOEXISTE", "não encontrado"}};
+        for (String[] c : casos) {
+            finalizar(token, c[0], null).andExpect(status().isUnprocessableEntity())
+                    .andExpect(jsonPath("$.detail", org.hamcrest.Matchers.containsString(c[1])));
         }
         finalizar(token, null, null).andExpect(status().isCreated()).andExpect(jsonPath("$.valorTotal", is(50.0)));
     }

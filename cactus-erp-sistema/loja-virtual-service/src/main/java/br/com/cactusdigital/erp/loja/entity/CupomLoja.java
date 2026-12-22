@@ -85,6 +85,30 @@ public class CupomLoja extends BaseEntity {
                 && (valorMinimo == null || subtotal.compareTo(valorMinimo) >= 0);
     }
 
+    /** Motivo específico pelo qual o cupom não vale para o pedido; vazio quando vale. */
+    public java.util.Optional<String> motivoRecusa(BigDecimal subtotal, java.util.Map<Long, BigDecimal> porCategoria,
+                                                   java.util.Map<Long, BigDecimal> porProduto, LocalDate hoje) {
+        if (situacao != Situacao.ATIVO) {
+            return java.util.Optional.of("Este cupom está inativo.");
+        }
+        if (validoAte != null && validoAte.isBefore(hoje)) {
+            return java.util.Optional.of("Este cupom venceu em " + validoAte.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ".");
+        }
+        if (usosMaximos != null && usosRealizados >= usosMaximos) {
+            return java.util.Optional.of("Este cupom esgotou: todos os usos disponíveis já foram aproveitados.");
+        }
+        BigDecimal base = base(subtotal, porCategoria, porProduto);
+        if (base.signum() <= 0) {
+            return java.util.Optional.of("Este cupom não vale para os itens do seu carrinho.");
+        }
+        if (valorMinimo != null && base.compareTo(valorMinimo) < 0) {
+            BigDecimal falta = valorMinimo.subtract(base).setScale(2, RoundingMode.HALF_UP);
+            return java.util.Optional.of("Faltam R$ " + falta.toPlainString().replace('.', ',') + " para usar este cupom (pedido mínimo de R$ "
+                    + valorMinimo.setScale(2, RoundingMode.HALF_UP).toPlainString().replace('.', ',') + ").");
+        }
+        return java.util.Optional.empty();
+    }
+
     /** Desconto sobre o subtotal, nunca maior que ele e arredondado a centavos. */
     public BigDecimal calcularDesconto(BigDecimal subtotal) {
         BigDecimal bruto = tipo == TipoCupom.PERCENTUAL

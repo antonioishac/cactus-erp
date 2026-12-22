@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { IcCartao, IcCheck, IcEscudo, IcPix } from "@/components/Icones";
 import type { OpcaoParcela, PagamentoResposta } from "@/lib/pagamento";
 import { moeda } from "@/lib/produto-util";
+import { EVENTO_PAGAMENTO } from "@/lib/situacao";
 
 const FORMAS = [
   { id: "PIX", nome: "PIX", Icone: IcPix },
@@ -87,6 +88,11 @@ export function PagamentoPedido({ inicial, total, formaEscolhida, demo }: {
   const [cartao, setCartao] = useState({ numero: "", titular: "", validade: "", cvv: "" });
   const [errosCartao, setErrosCartao] = useState<Record<string, string>>({});
   const chave = useRef(crypto.randomUUID?.() ?? String(Date.now()));
+
+  // avisa o cabeçalho do pedido (fora deste componente) assim que a cobrança muda de situação
+  useEffect(() => {
+    if (pg?.situacao) window.dispatchEvent(new CustomEvent(EVENTO_PAGAMENTO, { detail: pg.situacao }));
+  }, [pg?.situacao]);
 
   const restantePix = useSegundosRestantes(pg?.pix ? pg.expiraEm : null);
   const pixVencido = !!pg?.pix && pg.situacao === "PENDENTE" && restantePix === 0;
