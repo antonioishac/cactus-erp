@@ -3,6 +3,8 @@ package br.com.cactusdigital.erp.loja.config;
 import static br.com.cactusdigital.erp.loja.entity.PapelUsuarioLoja.*;
 
 import br.com.cactusdigital.erp.loja.entity.PapelUsuarioLoja;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -61,8 +63,43 @@ public final class PoliticaPapelLoja {
 
     private PoliticaPapelLoja() {}
 
+    /**
+     * Caminho como o roteador o enxerga: sem parâmetros de caminho ({@code ;x=y}), com percent-encoding decodificado,
+     * sem barras repetidas, sem {@code .}/{@code ..} e sem barra final. A política precisa casar o mesmo caminho que o
+     * Spring roteia, senão uma grafia alternativa chega ao controller sem passar pela regra.
+     */
+    static String normalizar(String bruto) {
+        if (bruto == null || bruto.isEmpty()) {
+            return "/";
+        }
+        StringBuilder semParametros = new StringBuilder();
+        for (String segmento : bruto.split("/", -1)) {
+            int ponto = segmento.indexOf(';');
+            semParametros.append('/').append(ponto >= 0 ? segmento.substring(0, ponto) : segmento);
+        }
+        String decodificado;
+        try {
+            decodificado = URLDecoder.decode(semParametros.toString().replace("+", "%2B"), StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException e) {
+            decodificado = semParametros.toString();
+        }
+        java.util.Deque<String> pilha = new java.util.ArrayDeque<>();
+        for (String segmento : decodificado.split("[/\\\\]")) {
+            if (segmento.isEmpty() || ".".equals(segmento)) {
+                continue;
+            }
+            if ("..".equals(segmento)) {
+                pilha.pollLast();
+            } else {
+                pilha.addLast(segmento);
+            }
+        }
+        return "/" + String.join("/", pilha);
+    }
+
     /** Papéis aceitos para a requisição, ou {@code null} se o caminho não é restringido por papel. */
-    public static Set<PapelUsuarioLoja> permitidos(String metodo, String caminho) {
+    public static Set<PapelUsuarioLoja> permitidos(String metodo, String caminhoBruto) {
+        String caminho = normalizar(caminhoBruto);
         boolean leitura = HttpMethod.GET.matches(metodo) || HttpMethod.HEAD.matches(metodo) || HttpMethod.OPTIONS.matches(metodo);
         for (Regra r : REGRAS) {
             if (!MATCHER.match(r.padrao(), caminho)) {

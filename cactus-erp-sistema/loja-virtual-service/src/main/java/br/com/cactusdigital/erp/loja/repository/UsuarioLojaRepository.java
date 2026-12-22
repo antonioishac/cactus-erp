@@ -12,5 +12,7 @@ public interface UsuarioLojaRepository extends JpaRepository<UsuarioLoja, Long> 
 
     Optional<UsuarioLoja> findByLojaIdAndEmail(Long lojaId, String email);
 
+    boolean existsByLojaId(Long lojaId);
+
     boolean existsByLojaIdAndEmail(Long lojaId, String email);
 }

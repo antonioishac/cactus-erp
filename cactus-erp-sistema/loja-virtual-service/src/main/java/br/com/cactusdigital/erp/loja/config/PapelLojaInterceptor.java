@@ -19,8 +19,8 @@ import org.springframework.web.servlet.HandlerInterceptor;
 
 /**
  * Aplica o papel da equipe (loja_usuario) no painel do lojista. Só atua com token de lojista (claim lojaId) e
- * usuário cadastrado na equipe (claim login, ou sub, = e-mail); sem registro mantém o comportamento anterior
- * (só authorities). Cadastro inativo é negado.
+ * usuário cadastrado na equipe (claim login, ou sub, = e-mail). Loja com ao menos um membro nega quem não está na
+ * equipe; loja sem equipe mantém o comportamento anterior (só authorities). Cadastro inativo é negado.
  */
 @Component
 @RequiredArgsConstructor
@@ -40,6 +40,10 @@ public class PapelLojaInterceptor implements HandlerInterceptor {
         }
         Optional<UsuarioLoja> membro = identificar(jwt).flatMap(email -> repository.findByLojaIdAndEmail(loja.longValue(), email));
         if (membro.isEmpty()) {
+            // Loja com equipe cadastrada: quem não está nela não opera (fail-closed). Loja sem equipe segue como antes.
+            if (repository.existsByLojaId(loja.longValue())) {
+                throw new AccessDeniedException("Usuário fora da equipe da loja");
+            }
             return true;
         }
         if (membro.get().getSituacao() != Situacao.ATIVO || !permitidos.contains(membro.get().getPapel())) {

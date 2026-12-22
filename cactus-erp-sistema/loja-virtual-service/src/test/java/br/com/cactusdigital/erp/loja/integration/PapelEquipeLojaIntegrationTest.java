@@ -102,10 +102,23 @@ class PapelEquipeLojaIntegrationTest {
     }
 
     @Test
-    void semRegistroMantemComportamentoAnterior() throws Exception {
-        mvc.perform(get("/api/v1/pedidos").with(como("naoexiste@x.com"))).andExpect(status().isOk());
-        mvc.perform(get("/api/v1/categorias-loja").with(como("naoexiste@x.com"))).andExpect(status().isOk());
+    void foraDaEquipeEhNegadoQuandoALojaTemEquipe() throws Exception {
+        mvc.perform(get("/api/v1/pedidos").with(como("naoexiste@x.com"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/categorias-loja").with(como("naoexiste@x.com"))).andExpect(status().isForbidden());
         // staff (sem claim lojaId) não é afetado
         mvc.perform(get("/api/v1/pedidos").with(jwt().authorities(new SimpleGrantedAuthority("LOJA_CONSULTAR")))).andExpect(status().isOk());
+    }
+
+    @Test
+    void lojaSemEquipeMantemComportamentoAnterior() throws Exception {
+        jdbc.update("DELETE FROM loja_usuario WHERE loja_id = ?", loja);
+        mvc.perform(get("/api/v1/pedidos").with(como("naoexiste@x.com"))).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/categorias-loja").with(como("naoexiste@x.com"))).andExpect(status().isOk());
+    }
+
+    @Test
+    void grafiaCodificadaDoCaminhoNaoContornaOPapel() throws Exception {
+        mvc.perform(put("/api/v1/lojas/" + loja + "/%74ema").with(como("op@x.com")).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
     }
 }
