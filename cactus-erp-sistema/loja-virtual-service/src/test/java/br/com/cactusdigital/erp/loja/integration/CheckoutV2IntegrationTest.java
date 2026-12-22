@@ -150,7 +150,7 @@ class CheckoutV2IntegrationTest {
         assertThat(jdbc.queryForObject("SELECT estoque_quantidade FROM variante_produto_loja WHERE id = ?", Integer.class, varianteId)).isEqualTo(48);
 
         assertThat(jdbc.queryForList("SELECT situacao FROM webhook_pagamento WHERE referencia_externa = ? OR referencia_externa IS NULL ORDER BY id",
-                String.class, ref)).contains("PROCESSADO", "REJEITADO");
+                String.class, ref)).contains("PROCESSADO").doesNotContain("REJEITADO"); // assinatura inválida não grava nada
     }
 
     @Test
