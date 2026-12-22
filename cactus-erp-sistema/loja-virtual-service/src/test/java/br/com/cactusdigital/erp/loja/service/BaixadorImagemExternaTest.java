@@ -53,4 +53,42 @@ class BaixadorImagemExternaTest {
         assertThat(baixador.baixar("não é url")).isEmpty();
         assertThat(baixador.baixar("https://127.0.0.1/a.jpg")).isEmpty();
     }
+
+    @Test
+    void emProducaoSemListaDeHostsNadaEhBaixado() {
+        boolean[] conectou = {false};
+        BaixadorImagemExterna prod = new BaixadorImagemExterna("", true, n -> new java.net.InetAddress[0], (h, p, i, m) -> {
+            conectou[0] = true;
+            throw new java.io.IOException("não deveria conectar");
+        });
+        assertThat(prod.baixar("https://8.8.8.8/a.jpg")).isEmpty();
+        assertThat(conectou[0]).isFalse();
+    }
+
+    @Test
+    void conectaNoIpJaValidadoSemNovaConsultaDeDns() {
+        int[] consultas = {0};
+        java.util.List<java.net.InetAddress> conectados = new java.util.ArrayList<>();
+        BaixadorImagemExterna b = new BaixadorImagemExterna("", false, n -> {
+            consultas[0]++;
+            try {
+                return new java.net.InetAddress[] {java.net.InetAddress.getByAddress(new byte[] {8, 8, 8, 8})};
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+        }, (h, p, i, m) -> {
+            conectados.add(i);
+            return new java.net.Socket() {
+                @Override public java.io.InputStream getInputStream() {
+                    return new java.io.ByteArrayInputStream("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nab".getBytes());
+                }
+                @Override public java.io.OutputStream getOutputStream() { return new java.io.ByteArrayOutputStream(); }
+                @Override public void setSoTimeout(int t) { }
+            };
+        });
+        assertThat(b.baixar("https://cdn.exemplo.com/a.jpg")).isPresent();
+        assertThat(consultas[0]).isEqualTo(1);
+        assertThat(conectados).hasSize(1);
+        assertThat(conectados.get(0).getHostAddress()).isEqualTo("8.8.8.8");
+    }
 }

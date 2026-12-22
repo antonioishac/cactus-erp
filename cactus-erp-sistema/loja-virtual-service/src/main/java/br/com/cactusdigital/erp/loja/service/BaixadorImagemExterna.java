@@ -1,32 +1,31 @@
 package br.com.cactusdigital.erp.loja.service;
 
+import br.com.cactusdigital.erp.common.net.DestinoExterno;
+import br.com.cactusdigital.erp.common.net.HttpsFixoNoIp;
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.Inet4Address;
-import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Component;
 
 /**
  * Baixa a foto de uma URL guardada no cadastro do ERP. A URL é dado digitado por usuário, então o servidor só a
- * acessa com cuidado (SSRF): só {@code https}, host que resolve apenas para endereço público (nada de loopback,
- * rede privada, link-local, metadata de nuvem), sem seguir redirecionamento, com prazo e tamanho máximo. Falha
- * devolve vazio: a foto é acessória, nunca derruba a importação.
- *
- * <p>Limite conhecido: o endereço é conferido antes da conexão, não fixado nela (a API HTTP do JDK não permite);
- * quem controla o DNS do host poderia trocar a resposta entre os dois momentos. {@code hosts-imagem-permitidos}
- * (lista separada por vírgula) fecha esse furo para quem quiser: só esses hosts são aceitos.
+ * acessa com cuidado (SSRF): só {@code https} na porta 443, host que resolve apenas para endereço público (nada de
+ * loopback, rede privada, link-local, metadata de nuvem), sem seguir redirecionamento, com prazo e tamanho máximo.
+ * A conexão é feita direto no IP já validado (o DNS é consultado uma vez só), com SNI e {@code Host} do nome original,
+ * o que impede DNS rebinding. Com o profile {@code prod}, {@code hosts-imagem-permitidos} é obrigatório: vazio, nada
+ * é baixado. Falha devolve vazio: a foto é acessória, nunca derruba a importação.
  */
 @Slf4j
 @Component
@@ -35,76 +34,65 @@ public class BaixadorImagemExterna {
     static final long TAMANHO_MAXIMO = ImagemProdutoService.TAMANHO_MAXIMO;
 
     private final Set<String> hostsPermitidos;
-    private final HttpClient http = HttpClient.newBuilder()
-            .followRedirects(HttpClient.Redirect.NEVER)
-            .connectTimeout(Duration.ofSeconds(5))
-            .build();
+    private final boolean listaObrigatoria;
+    private final Function<String, InetAddress[]> resolvedor;
+    private final HttpsFixoNoIp.Transporte transporte;
 
-    public BaixadorImagemExterna(@Value("${cactus.loja.importacao.hosts-imagem-permitidos:}") String hostsPermitidos) {
+    @Autowired
+    public BaixadorImagemExterna(@Value("${cactus.loja.importacao.hosts-imagem-permitidos:}") String hostsPermitidos, Environment ambiente) {
+        this(hostsPermitidos, ambiente.acceptsProfiles(Profiles.of("prod")), DestinoExterno.resolvedorDns(), HttpsFixoNoIp.tls());
+    }
+
+    BaixadorImagemExterna(String hostsPermitidos) {
+        this(hostsPermitidos, false, DestinoExterno.resolvedorDns(), HttpsFixoNoIp.tls());
+    }
+
+    BaixadorImagemExterna(String hostsPermitidos, boolean listaObrigatoria, Function<String, InetAddress[]> resolvedor,
+            HttpsFixoNoIp.Transporte transporte) {
         this.hostsPermitidos = Arrays.stream(hostsPermitidos.split(","))
                 .map(String::trim).filter(h -> !h.isEmpty()).map(String::toLowerCase).collect(Collectors.toSet());
+        this.listaObrigatoria = listaObrigatoria;
+        this.resolvedor = resolvedor;
+        this.transporte = transporte;
+        if (listaObrigatoria && this.hostsPermitidos.isEmpty()) {
+            log.warn("Perfil prod sem cactus.loja.importacao.hosts-imagem-permitidos: fotos do ERP não serão baixadas.");
+        }
     }
 
     public Optional<byte[]> baixar(String url) {
         try {
             URI uri = URI.create(url == null ? "" : url.trim());
-            if (!aceita(uri)) {
+            Optional<DestinoExterno.Validado> destino = validar(uri);
+            if (destino.isEmpty()) {
                 log.warn("Foto do ERP ignorada (URL não permitida): {}", uri.getHost());
                 return Optional.empty();
             }
-            HttpResponse<InputStream> resposta = http.send(
-                    HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(10)).GET().build(),
-                    HttpResponse.BodyHandlers.ofInputStream());
-            try (InputStream corpo = resposta.body()) {
-                if (resposta.statusCode() != 200) {
-                    log.warn("Foto do ERP ignorada: {} respondeu {}", uri.getHost(), resposta.statusCode());
-                    return Optional.empty();
-                }
-                byte[] bytes = corpo.readNBytes((int) TAMANHO_MAXIMO + 1);
-                if (bytes.length > TAMANHO_MAXIMO) {
-                    log.warn("Foto do ERP ignorada: maior que {} bytes", TAMANHO_MAXIMO);
-                    return Optional.empty();
-                }
-                return Optional.of(bytes);
+            DestinoExterno.Validado d = destino.get();
+            HttpsFixoNoIp.Resposta resposta = HttpsFixoNoIp.obter(transporte, d.host(), d.porta(), d.caminhoEQuery(), d.ip(),
+                    Duration.ofSeconds(10), TAMANHO_MAXIMO, Map.of());
+            if (resposta.status() != 200) {
+                log.warn("Foto do ERP ignorada: {} respondeu {}", uri.getHost(), resposta.status());
+                return Optional.empty();
             }
+            if (resposta.excedeuLimite()) {
+                log.warn("Foto do ERP ignorada: maior que {} bytes", TAMANHO_MAXIMO);
+                return Optional.empty();
+            }
+            return Optional.of(resposta.corpo());
         } catch (IOException | RuntimeException e) {
             log.warn("Foto do ERP não baixada: {}", e.getMessage());
-            return Optional.empty();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
             return Optional.empty();
         }
     }
 
     boolean aceita(URI uri) throws IOException {
-        if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null) {
-            return false;
-        }
-        if (!hostsPermitidos.isEmpty() && !hostsPermitidos.contains(uri.getHost().toLowerCase())) {
-            return false;
-        }
-        for (InetAddress endereco : InetAddress.getAllByName(uri.getHost())) {
-            if (!publico(endereco)) {
-                return false;
-            }
-        }
-        return true;
+        return validar(uri).isPresent();
     }
 
-    static boolean publico(InetAddress a) {
-        if (a.isAnyLocalAddress() || a.isLoopbackAddress() || a.isLinkLocalAddress() || a.isSiteLocalAddress() || a.isMulticastAddress()) {
-            return false;
+    private Optional<DestinoExterno.Validado> validar(URI uri) {
+        if (listaObrigatoria && hostsPermitidos.isEmpty()) {
+            return Optional.empty();
         }
-        byte[] b = a.getAddress();
-        if (a instanceof Inet4Address) {
-            int primeiro = b[0] & 0xff;
-            int segundo = b[1] & 0xff;
-            return !(primeiro == 0 || (primeiro == 100 && segundo >= 64 && segundo <= 127) // CGNAT
-                    || (primeiro == 192 && segundo == 0) || (primeiro == 198 && (segundo == 18 || segundo == 19)) || primeiro >= 224);
-        }
-        if (a instanceof Inet6Address) {
-            return (b[0] & 0xfe) != 0xfc; // fc00::/7 (ULA)
-        }
-        return true;
+        return DestinoExterno.validar(uri, hostsPermitidos, resolvedor);
     }
 }
