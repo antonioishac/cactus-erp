@@ -262,7 +262,7 @@ export default async function Produtos({ searchParams }: Props) {
             </div>
           ) : (
             <div className="grade tres">
-              {produtos.conteudo.map((p, i) => <CartaoProduto key={p.id} p={p} prioridade={i < 4} />)}
+              {produtos.conteudo.map((p, i) => <CartaoProduto key={p.id} p={p} prioridade={i < 4} nivel={2} />)}
             </div>
           )}
 

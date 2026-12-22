@@ -8,7 +8,8 @@ import { FavoritoBotao } from "@/components/FavoritoBotao";
 import { IcCarrinho, IcImagem } from "@/components/Icones";
 
 /** Vista pura (sem busca de dados): serve a Server e a Client Components. Quem tem a loja passa `parcelasSemJuros`. */
-export function CartaoProdutoVista({ p, prioridade = false, parcelasSemJuros = 0, parcelaMinima = 0 }: { p: Produto; prioridade?: boolean; parcelasSemJuros?: number; parcelaMinima?: number }) {
+export function CartaoProdutoVista({ p, prioridade = false, parcelasSemJuros = 0, parcelaMinima = 0, nivel = 3 }: { p: Produto; prioridade?: boolean; parcelasSemJuros?: number; parcelaMinima?: number; nivel?: 2 | 3 }) {
+  const Titulo = nivel === 2 ? "h2" : "h3";
   const { atual, de, desconto } = precoDe(p);
   const parcelado = atual !== null && parcelasSemJuros > 0 ? textoParcelas(atual, parcelasSemJuros, parcelaMinima) : null;
   const disp = variantesDisponiveis(p);
@@ -39,7 +40,7 @@ export function CartaoProdutoVista({ p, prioridade = false, parcelasSemJuros = 0
       <FavoritoBotao id={p.id} nome={p.nome} />
       <div className="info">
         {p.marca && <span className="marca-p">{p.marca}</span>}
-        <h3><Link href={`/produtos/${p.id}`}>{p.nome}</Link></h3>
+        <Titulo><Link href={`/produtos/${p.id}`}>{p.nome}</Link></Titulo>
         <Estrelas nota={p.notaMedia} total={p.totalAvaliacoes} />
         <div className="preco-bloco">
           {de && <span className="de"><span className="so-leitor">De </span>{moeda(de)}</span>}

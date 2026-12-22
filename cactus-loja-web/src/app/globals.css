@@ -256,8 +256,8 @@ input[aria-invalid="true"] { border-color: var(--perigo); }
 .cartao .fav svg { width: 20px; height: 20px; }
 .cartao .info { display: flex; flex-direction: column; gap: 6px; padding: 14px 14px 6px; flex: 1; }
 .cartao .marca-p { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
-.cartao h3 { font-size: .98rem; font-weight: 600; letter-spacing: -.005em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.5em; }
-.cartao h3 a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.cartao h3, .cartao h2 { font-size: .98rem; font-weight: 600; letter-spacing: -.005em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.5em; }
+.cartao h3 a::after, .cartao h2 a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
 .cartao .acao { padding: 8px 14px 14px; position: relative; z-index: 2; }
 .cartao .acao .botao { width: 100%; min-height: 42px; font-size: .92rem; }
 .cartao.indisp .foto { filter: grayscale(.7); opacity: .75; }
@@ -535,7 +535,8 @@ input[aria-invalid="true"] { border-color: var(--perigo); }
 /* ---------- banners (carrossel da home) ---------- */
 .hero-principal.banner { display: block; padding: 0; min-height: 380px; }
 .hero-principal.banner::after { display: none; }
-.slide { position: absolute; inset: 0; opacity: 0; transition: opacity .6s ease; pointer-events: none; display: flex; }
+.slide { position: absolute; inset: 0; opacity: 0; pointer-events: none; display: flex; }
+.banner.anima .slide { transition: opacity .6s ease; }
 .slide.ativo { opacity: 1; pointer-events: auto; }
 .slide-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .slide::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, color-mix(in srgb, var(--marca-escura) 94%, transparent) 0%, color-mix(in srgb, var(--marca-escura) 70%, transparent) 45%, transparent 85%); }
