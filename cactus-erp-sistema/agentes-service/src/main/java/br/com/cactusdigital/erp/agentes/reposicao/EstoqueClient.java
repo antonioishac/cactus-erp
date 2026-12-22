@@ -19,6 +19,10 @@ public class EstoqueClient {
             BigDecimal diasCobertura, BigDecimal quantidadeSugerida, String urgencia) {
     }
 
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
+    public record Parado(Long produtoId, String produtoNome, BigDecimal quantidade, BigDecimal valorImobilizado) {
+    }
+
     private final RestClient http;
 
     @Autowired
@@ -37,5 +41,11 @@ public class EstoqueClient {
     public List<Sugestao> reposicao(Long empresaId) {
         return http.get().uri("/api/v1/insights/reposicao?empresaId={e}&limite=100", empresaId)
                 .retrieve().body(new ParameterizedTypeReference<List<Sugestao>>() { });
+    }
+
+    /** Produtos com saldo e sem saída nos últimos {@code dias} (maior valor imobilizado primeiro). */
+    public List<Parado> parados(Long empresaId, int dias, int limite) {
+        return http.get().uri("/api/v1/insights/estoque-parado?empresaId={e}&dias={d}&limite={l}", empresaId, dias, limite)
+                .retrieve().body(new ParameterizedTypeReference<List<Parado>>() { });
     }
 }

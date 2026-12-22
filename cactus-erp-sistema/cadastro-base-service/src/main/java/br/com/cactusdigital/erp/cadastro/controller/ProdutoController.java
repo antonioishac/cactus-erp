@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.cadastro.controller;
 
+import br.com.cactusdigital.erp.cadastro.dto.PrecoVendaRequest;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoImagemDTO;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoRequest;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoResponse;
@@ -25,6 +26,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -145,5 +147,12 @@ public class ProdutoController {
     @PreAuthorize("hasAuthority('CADASTRO_PRODUTO_EDITAR')")
     public ProdutoResponse removerImagem(@PathVariable Long id, @RequestParam String url) {
         return produtoService.removerImagem(id, url);
+    }
+
+    @Operation(summary = "Atualizar só o preço de venda", description = "Carimba o produto (dataAtualizacao), então o PDV recebe o novo preço pelo cursor de sincronização")
+    @PatchMapping("/{id}/preco-venda")
+    @PreAuthorize("hasAuthority('CADASTRO_PRODUTO_EDITAR')")
+    public ProdutoResponse atualizarPrecoVenda(@PathVariable Long id, @Valid @RequestBody PrecoVendaRequest request) {
+        return produtoService.atualizarPrecoVenda(id, request);
     }
 }

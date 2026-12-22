@@ -41,6 +41,12 @@ public class CadastroBaseClient {
                 .retrieve().body(new ParameterizedTypeReference<PageResponse<ProdutoCadastro>>() { });
     }
 
+    /** Produtos ativos com custo/compra/preço (agente de preço), paginados e ordenados por id para a varredura ser estável. */
+    public PageResponse<ProdutoPreco> produtosAtivos(int pagina, int tamanho) {
+        return http.get().uri("/api/v1/produtos?situacao=ATIVO&page={p}&size={s}&sort=id,asc", pagina, tamanho)
+                .retrieve().body(new ParameterizedTypeReference<PageResponse<ProdutoPreco>>() { });
+    }
+
     private record NomeCliente(String nome) {
     }
 

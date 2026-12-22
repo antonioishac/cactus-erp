@@ -106,6 +106,22 @@ cactus:
       # Teto de custo: chamadas ao modelo (só para desempate) e tokens por rodada. 0 = nunca chama o modelo.
       max-chamadas-modelo: ${CACTUS_AGENTES_CONCILIA_CHAMADAS:20}
       max-tokens-rodada: ${CACTUS_AGENTES_CONCILIA_TOKENS:8000}
+    preco:
+      # Margens são fração do PREÇO (0.15 = 15%). Piso/teto: promoção nunca abaixo da margem-piso; aumento nunca acima do reajuste-maximo.
+      margem-minima: ${CACTUS_AGENTES_PRECO_MARGEM_MINIMA:0.15}
+      margem-alvo: ${CACTUS_AGENTES_PRECO_MARGEM_ALVO:0.25}
+      margem-piso-promocao: ${CACTUS_AGENTES_PRECO_PISO_PROMOCAO:0.05}
+      reajuste-maximo: ${CACTUS_AGENTES_PRECO_REAJUSTE_MAXIMO:0.30}
+      desconto-promocao: ${CACTUS_AGENTES_PRECO_DESCONTO:0.10}
+      tolerancia-custo: 0.01
+      # NENHUM | FINAL_90 | FINAL_99 (preço psicológico)
+      arredondamento: ${CACTUS_AGENTES_PRECO_ARREDONDAMENTO:FINAL_90}
+      dias-estoque-parado: ${CACTUS_AGENTES_PRECO_DIAS_PARADO:60}
+      max-produtos: ${CACTUS_AGENTES_PRECO_MAX_PRODUTOS:2000}
+      max-sugestoes: ${CACTUS_AGENTES_PRECO_MAX_SUGESTOES:200}
+      # Teto de custo do modelo (só comenta): chamadas e tokens por rodada. 0 = nunca chama o modelo.
+      max-chamadas-modelo: ${CACTUS_AGENTES_PRECO_CHAMADAS:10}
+      max-tokens-rodada: ${CACTUS_AGENTES_PRECO_TOKENS:4000}
     agendamento:
       # Todo dia às 3h (fuso do servidor); "-" desliga.
       cron: ${CACTUS_AGENTES_CRON:0 0 3 * * *}

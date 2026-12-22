@@ -1,6 +1,7 @@
 package br.com.cactusdigital.erp.cadastro.service.impl;
 
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoFaixaPrecoDTO;
+import br.com.cactusdigital.erp.cadastro.dto.PrecoVendaRequest;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoImagemDTO;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoRequest;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoResponse;
@@ -184,6 +185,15 @@ class ProdutoServiceImpl implements ProdutoService {
             produto.getImagens().forEach(existente -> existente.setPrincipal(false));
         }
         produto.getImagens().add(imagem);
+        produto.setDataAtualizacao(Instant.now());
+        return mapper.toResponse(produto);
+    }
+
+    @Override
+    @Transactional
+    public ProdutoResponse atualizarPrecoVenda(Long id, PrecoVendaRequest request) {
+        Produto produto = buscarEntidade(id);
+        produto.setValorVenda(request.valorVenda());
         produto.setDataAtualizacao(Instant.now());
         return mapper.toResponse(produto);
     }

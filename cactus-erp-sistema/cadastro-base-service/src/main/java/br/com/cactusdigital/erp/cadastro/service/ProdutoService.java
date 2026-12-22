@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.cadastro.service;
 
+import br.com.cactusdigital.erp.cadastro.dto.PrecoVendaRequest;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoImagemDTO;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoRequest;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoResponse;
@@ -34,6 +35,9 @@ public interface ProdutoService {
 
     /** Remove a foto pela URL (desfazer do agente). Carimba o produto. */
     ProdutoResponse removerImagem(Long id, String url);
+
+    /** Troca só o preço de venda e carimba o produto, para o PDV puxar a mudança pelo cursor de alteração. */
+    ProdutoResponse atualizarPrecoVenda(Long id, PrecoVendaRequest request);
 
     /** Resolve a tributação (grupo tributário do produto x operação x UF) e cacheia o resultado nos campos {@code *Padrao}. */
     ProdutoResponse recalcularTributacaoPadrao(Long id, RecalcularTributacaoPadraoRequest request);
