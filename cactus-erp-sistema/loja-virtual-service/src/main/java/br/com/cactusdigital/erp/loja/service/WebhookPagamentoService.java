@@ -12,35 +12,49 @@ import br.com.cactusdigital.erp.loja.gateway.GatewaysPagamento;
 import br.com.cactusdigital.erp.loja.gateway.WebhookRequest;
 import br.com.cactusdigital.erp.loja.repository.WebhookPagamentoRepository;
 import java.util.Map;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Entrada dos webhooks de pagamento: confere a assinatura (HMAC no simulador), registra o corpo bruto — também o
- * rejeitado — e manda aplicar. Falha ao aplicar deixa o registro em ERRO e pode ser reprocessada pelo lojista. Esta
+ * Entrada dos webhooks de pagamento: confere o tamanho do corpo e a assinatura (HMAC no simulador) ANTES de gravar
+ * qualquer coisa (quem não é o provedor não escreve no banco), registra o corpo bruto e manda aplicar. Falha ao aplicar deixa o registro em ERRO e pode ser reprocessada pelo lojista. Esta
  * classe não é transacional de propósito: o registro precisa ser gravado mesmo quando o processamento reverte.
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class WebhookPagamentoService {
 
     private final GatewaysPagamento gateways;
     private final WebhookRegistroService registro;
     private final ConciliacaoPagamentoService conciliacao;
     private final WebhookPagamentoRepository repository;
+    private final int tamanhoMaximoCorpo;
+
+    public WebhookPagamentoService(GatewaysPagamento gateways, WebhookRegistroService registro, ConciliacaoPagamentoService conciliacao,
+            WebhookPagamentoRepository repository, @Value("${cactus.loja.pagamento.webhook-tamanho-maximo:65536}") int tamanhoMaximoCorpo) {
+        this.gateways = gateways;
+        this.registro = registro;
+        this.conciliacao = conciliacao;
+        this.repository = repository;
+        this.tamanhoMaximoCorpo = tamanhoMaximoCorpo;
+    }
 
     public void receber(String nomeGateway, WebhookRequest requisicao) {
         GatewayPagamento gateway = gateways.por(nomeGateway);
-        boolean valida = gateway.assinaturaValida(requisicao);
-        Long id = registro.registrar(gateway.nome(), requisicao.corpo(), valida);
-        if (!valida) {
+        String corpo = requisicao.corpo();
+        if (corpo != null && corpo.length() > tamanhoMaximoCorpo) {
+            log.warn("Webhook de {} descartado: corpo acima de {} caracteres", gateway.nome(), tamanhoMaximoCorpo);
+            throw new BusinessException(LojaVirtualErrorCode.PAGAMENTO_EVENTO_INVALIDO, "Corpo do webhook grande demais");
+        }
+        if (!gateway.assinaturaValida(requisicao)) {
+            log.warn("Webhook de {} descartado: assinatura inválida", gateway.nome());
             throw new BusinessException(LojaVirtualErrorCode.PAGAMENTO_ASSINATURA_INVALIDA);
         }
+        Long id = registro.registrar(gateway.nome(), corpo, true);
         aplicar(id, gateway, requisicao);
     }
 
