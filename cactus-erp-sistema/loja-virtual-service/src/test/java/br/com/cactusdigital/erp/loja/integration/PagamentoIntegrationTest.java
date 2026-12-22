@@ -137,6 +137,23 @@ class PagamentoIntegrationTest {
     }
 
     @Test
+    void pixVencidoPeloRelogioAntesDoJobGeraNovoPixAoReiniciar() throws Exception {
+        String[] p = pedidoAguardando();
+        String r1 = mvc.perform(post("/api/v1/carrinhos/" + p[0] + "/pagamento")).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String referencia = texto(r1, "referenciaExterna");
+        // vence o PIX sem esperar o job por minuto (ainda PENDENTE no banco)
+        jdbc.update("UPDATE pagamento_pedido SET expira_em = DATE_SUB(NOW(6), INTERVAL 1 MINUTE) WHERE referencia_externa = ?", referencia);
+
+        String r2 = mvc.perform(post("/api/v1/carrinhos/" + p[0] + "/pagamento")).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(texto(r2, "referenciaExterna")).as("novo PIX, não o vencido").isNotEqualTo(referencia);
+        assertThat(texto(r2, "situacao")).isEqualTo("PENDENTE");
+        assertThat(jdbc.queryForObject("SELECT situacao FROM pagamento_pedido WHERE referencia_externa = ?", String.class, referencia))
+                .isEqualTo("EXPIRADO");
+    }
+
+    @Test
     void webhookComAssinaturaInvalidaOuAusenteRetorna401SemAlterarNada() throws Exception {
         String[] p = pedidoAguardando();
         String r = mvc.perform(post("/api/v1/carrinhos/" + p[0] + "/pagamento")).andReturn().getResponse().getContentAsString();

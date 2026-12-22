@@ -55,17 +55,21 @@ function Copiar({ texto, rotulo }: { texto: string; rotulo: string }) {
   );
 }
 
-function Contagem({ ate }: { ate: string }) {
+/** Segundos restantes até `ate`; `null` antes da hidratação (evita divergência servidor/cliente). */
+function useSegundosRestantes(ate: string | null | undefined): number | null {
   const [agora, setAgora] = useState<number | null>(null);
   useEffect(() => {
     setAgora(Date.now());
     const t = setInterval(() => setAgora(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
-  if (agora === null) return null;
-  const s = Math.max(0, Math.floor((new Date(ate).getTime() - agora) / 1000));
-  return <span aria-live="off">{String(Math.floor(s / 60)).padStart(2, "0")}:{String(s % 60).padStart(2, "0")}</span>;
+  if (agora === null || !ate) return null;
+  return Math.max(0, Math.floor((new Date(ate).getTime() - agora) / 1000));
 }
+
+export const formatarContagem = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+/** Últimos minutos em que o aviso "PIX expirando" aparece. */
+export const LIMITE_AVISO_PIX_SEGUNDOS = 5 * 60;
 
 export function PagamentoPedido({ inicial, total, formaEscolhida, demo }: {
   inicial: PagamentoResposta | null;
@@ -84,8 +88,10 @@ export function PagamentoPedido({ inicial, total, formaEscolhida, demo }: {
   const [errosCartao, setErrosCartao] = useState<Record<string, string>>({});
   const chave = useRef(crypto.randomUUID?.() ?? String(Date.now()));
 
-  const ativo = pg && ["PENDENTE", "EM_ANALISE"].includes(pg.situacao);
-  const precisaPagar = !pg || ["RECUSADO", "EXPIRADO", "CANCELADO"].includes(pg.situacao);
+  const restantePix = useSegundosRestantes(pg?.pix ? pg.expiraEm : null);
+  const pixVencido = !!pg?.pix && pg.situacao === "PENDENTE" && restantePix === 0;
+  const ativo = pg && ["PENDENTE", "EM_ANALISE"].includes(pg.situacao) && !pixVencido;
+  const precisaPagar = !pg || pixVencido || ["RECUSADO", "EXPIRADO", "CANCELADO"].includes(pg.situacao);
 
   // polling enquanto aguarda: confirma sozinho quando o banco avisa
   useEffect(() => {
@@ -171,6 +177,20 @@ export function PagamentoPedido({ inicial, total, formaEscolhida, demo }: {
     }
   }
 
+  const pixExpirado = pixVencido || (pg?.pix && pg.situacao === "EXPIRADO");
+  if (pixExpirado) {
+    return (
+      <section className="caixa" aria-labelledby="pix-exp-t">
+        <h2 id="pix-exp-t" style={{ display: "flex", gap: 8, alignItems: "center" }}><IcPix width={24} height={24} /> PIX expirado</h2>
+        <p className="aviso" style={{ margin: 0 }} role="alert">O prazo deste código PIX terminou. Não pague por ele: gere um novo para concluir o pedido.</p>
+        <button type="button" className="botao grande bloco" onClick={() => iniciar({ forma: "PIX" })} disabled={enviando}>
+          {enviando ? "Gerando…" : "Gerar novo PIX"}
+        </button>
+        {erro && <p className="erro-campo" role="alert">{erro}</p>}
+      </section>
+    );
+  }
+
   if (pg?.situacao === "APROVADO") {
     return (
       <section className="caixa" aria-live="polite" style={{ justifyItems: "center", textAlign: "center", padding: 32 }}>
@@ -207,7 +227,16 @@ export function PagamentoPedido({ inicial, total, formaEscolhida, demo }: {
             </ol>
             <code className="codigo" style={{ maxHeight: 84, overflow: "auto" }}>{pg.pix.copiaECola}</code>
             <Copiar texto={pg.pix.copiaECola} rotulo="Copiar código PIX" />
-            {pg.expiraEm && <p className="suave">O código expira em <strong><Contagem ate={pg.expiraEm} /></strong>. Aguardando o pagamento…</p>}
+            {pg.expiraEm && restantePix !== null && (
+              <>
+                {restantePix <= LIMITE_AVISO_PIX_SEGUNDOS && (
+                  <p className="aviso" style={{ margin: 0 }} role="alert" data-testid="aviso-pix-expirando">
+                    PIX expirando: pague nos próximos <strong>{formatarContagem(restantePix)}</strong> ou gere um novo código.
+                  </p>
+                )}
+                <p className="suave">O código expira em <strong data-testid="contagem-pix">{formatarContagem(restantePix)}</strong>. Aguardando o pagamento…</p>
+              </>
+            )}
           </div>
         </div>
         {demo && <button type="button" className="botao sec" onClick={simular} disabled={enviando}>Já paguei (demonstração)</button>}

@@ -107,6 +107,12 @@ public class PagamentoService {
         PagamentoPedido aberto = pagamentoRepository
                 .findFirstByPedidoIdAndSituacaoInOrderByIdDesc(pedido.getId(), List.of(SituacaoPagamento.PENDENTE, SituacaoPagamento.EM_ANALISE))
                 .orElse(null);
+        if (aberto != null && aberto.getSituacao() == SituacaoPagamento.PENDENTE && aberto.getExpiraEm() != null
+                && aberto.getExpiraEm().isBefore(Instant.now())) {
+            // Vencido pelo relógio antes do job de expiração rodar: expira agora e gera uma nova cobrança.
+            aberto.transitar(SituacaoPagamento.EXPIRADO);
+            aberto = null;
+        }
         if (aberto != null) {
             if (aberto.getFormaPagamento() == forma) {
                 return montar(aberto, pedido, tokenCarrinho);

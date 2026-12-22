@@ -306,7 +306,7 @@ Envio real só com `cactus.loja.email.smtp.host` (+ `port`, `security=STARTTLS|S
 Provedor simulado + adaptador Melhor Envio já existentes (`MelhorEnvioProvedorFrete`, desligado até haver token); mantidos e testados (`FreteIntegrationTest`, `MelhorEnvioProvedorFreteTest`).
 
 ### Pendências
-Juros do parcelamento fora do `valorTotal` do pedido/financeiro; cartão no Mercado Pago (hoje só PIX/boleto lá); aviso de "PIX expirando"; envio SMTP testado só contra servidor falso (nunca contra um provedor real).
+Juros do parcelamento fora do `valorTotal` do pedido/financeiro; cartão no Mercado Pago (hoje só PIX/boleto lá — ver abaixo); envio SMTP testado só contra servidor falso (nunca contra um provedor real).
 
 
 ## Vitrine v2 (API)
@@ -419,3 +419,18 @@ Levantamento x Shopify/Nuvemshop/Tray: já havia pedidos (kanban), produtos/vari
 - `PapelLojaInterceptor` + `PoliticaPapelLoja` (loja-virtual-service, `config/`): token de lojista (claim `lojaId`) cujo `login` (ou `sub`) casa com o e-mail de um `loja_usuario` passa a ser limitado pelo papel. ADMINISTRADOR: tudo (único que altera equipe, tema/marca, config de pagamento, configuração, integração ERP, reembolso); GERENTE: tudo menos o que é só do ADMINISTRADOR (consulta equipe); PEDIDOS: pedidos, devoluções, clientes, carrinhos abandonados, relatórios + leitura de estoque; CATALOGO: produtos, categorias, variantes, estoque; MARKETING: avaliações, banners, cupons, páginas, menus.
 - Compatível: sem registro na equipe, token sem `lojaId` (staff) ou caminho sem regra = comportamento anterior (só authorities). Cadastro inativo é negado (403). Fluxo OAuth do seguranca-service não foi alterado. Testes: `PapelEquipeLojaIntegrationTest`.
 - **Próximo passo — convite por e-mail:** ao criar o membro, gerar token de convite (hash + validade) e enviar e-mail com link; o aceite cria/vincula o usuário no seguranca-service (com claim `lojaId`) e define a senha. Hoje o usuário de login ainda é criado à parte, com e-mail igual ao cadastrado na equipe.
+
+
+### PIX expirando e cartão no Mercado Pago (2026-12-22)
+- **Feito (PIX)**: a tela `/pedido` (`PagamentoPedido.tsx`) mostra contagem regressiva, aviso "PIX expirando" nos últimos 5 min e, ao zerar,
+  troca para "PIX expirado" com botão **Gerar novo PIX** (usa o `POST /carrinhos/{token}/pagamento` existente). Ajuste no backend:
+  `PagamentoService.iniciar` agora expira na hora um PIX/boleto PENDENTE já vencido pelo relógio (o job roda só 1x/min) e gera cobrança nova,
+  em vez de devolver o código vencido (teste `pixVencidoPeloRelogioAntesDoJobGeraNovoPixAoReiniciar`).
+- **Cartão no Mercado Pago — NÃO implementado; o que falta** (nada disso é viável sem conta/sandbox do MP):
+  1. Chave pública (`public-key`) do MP exposta por um endpoint da loja e o **MP.js** no storefront para tokenizar no navegador
+     (hoje o `/api/pagamento` recebe número/CVV e tokeniza na API local — aceitável só com o SIMULADOR; com MP real o número nunca pode passar pelo servidor).
+  2. `PagamentoService.cobrarCartao` valida o token com o `CartaoTokenService` local; com MP o token é do MP e precisa de um caminho que o aceite
+     sem validação local, mais `payment_method_id` (bandeira) e `issuer_id` vindos do MP.js e `installments`.
+  3. `MercadoPagoGatewayPagamento.cobrar(SolicitacaoCobranca)`: `POST /v1/payments` com `token`, `installments`, `payment_method_id`, `payer.email`, tratando
+     `status` approved/rejected/in_process (+ `status_detail` → `motivoRecusa`), testável com `MockRestServiceServer` como o PIX.
+  4. Validar no sandbox (cartões de teste do MP, webhook assinado) antes de ligar `cactus.loja.pagamento.mercado-pago.enabled`.
