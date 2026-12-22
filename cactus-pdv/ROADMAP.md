@@ -711,6 +711,17 @@ Nenhum desses itens novos foi implementado nesta rodada.
   (`AutoCreateSharedArchive`) ficou inconclusivo — o arquivo nem foi gerado e a carga da máquina chegou a 150 s.
   Fases da subida: ~12 s varredura de classes/beans, ~10 s Hibernate, ~9 s beans restantes. Repetir em máquina ociosa antes
   de otimizar; sem "antes/depois" de correção porque nenhuma correção se provou.
+- **Startup, antes/depois (2026-12-22, e2e, pool 3, máquina com ~14 JVMs de outros serviços)**. Antes: 27–30 s até a tela de
+  login (contexto Spring ~23 s + 4 s do FXML de login). Linha do tempo: ~3 s varredura, 2,4 s até o Hikari, ~4 s Hibernate,
+  ~7 s beans/validação das 30 queries HQL dos repositórios (ANTLR) e carga de classes do jar aninhado, 4 s tela de login.
+  Mudanças adotadas: (1) JVM `-XX:TieredStopAtLevel=1 -XX:+UseSerialGC` (só C1; ~-8 s sozinho) via novo `executar-pdv.cmd`
+  (opções extras em `PDV_JAVA_OPTS`); (2) `spring.data.jpa.repositories.bootstrap-mode=deferred` (repositórios em thread de fundo).
+  **Depois: 16,4–17,4 s (6 de 6 subidas, ~-40%), meta < 20 s atingida.** Testes: 123 ok, jar reconstruído.
+  Descartados: `spring.main.lazy-initialization` (sem ganho, 28,6 s); `bootstrap-mode=lazy` (17,6 s mas **deadlock** em 2 de 5
+  subidas: `getBean` na init × inicialização do repositório em outra thread — não usar); jar extraído (sem ganho);
+  AppCDS dinâmico (`AutoCreateSharedArchive`) travou/lentidão de 100 s — não usar. Pré-carga de produtos/sync: não há na
+  subida (sync desligado por padrão; imagem padrão leva <1 s). Sobra ~4 s de FXML do login e ~3 s de varredura — próximo
+  passo seria AOT do Spring (não tentado).
 Sincronização ERP→PDV: `SincronizacaoPullCursorIT` (schema `cactus_pdv_e2e`, ERP simulado) prova cursor só avança após a
 última página, falha de página/registro mantém o cursor e grava o erro, retentativa converge sem duplicar, `desde` é enviado.
 
