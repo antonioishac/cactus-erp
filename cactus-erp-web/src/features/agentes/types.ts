@@ -156,3 +156,47 @@ export interface PrecoRodadaResponse {
   tokensSaida: number
   sugestoes: PrecoSugestaoResponse[]
 }
+
+export type TipoProblemaQualidade =
+  | 'NCM_INVALIDO'
+  | 'GTIN_INVALIDO'
+  | 'DESCRICAO_FORA_PADRAO'
+  | 'UNIDADE_INCOERENTE'
+  | 'DUPLICADO_PROVAVEL'
+  | 'SEM_CATEGORIA'
+  | 'SEM_MARCA'
+
+export type CampoQualidade = 'NCM' | 'GTIN' | 'NOME' | 'UNIDADE' | 'MARCA' | 'SUBGRUPO'
+
+export interface QualidadeSugestaoResponse {
+  id: number
+  produtoId: number
+  produtoNome: string | null
+  tipo: TipoProblemaQualidade
+  /** campo do cadastro que a correção altera; nulo quando só há alerta (duplicados, GTIN sem conserto) */
+  campo: CampoQualidade | null
+  valorAtual: string | null
+  valorSugerido: string | null
+  /** REGRA = determinístico; MODELO = escolhido/reescrito pelo modelo (conferir antes de aceitar) */
+  origem: 'REGRA' | 'MODELO'
+  /** ids de produtos parecidos (duplicados), separados por vírgula */
+  relacionados: string | null
+  justificativa: string | null
+  /** há correção para aplicar no cadastro; falso = só dá para dispensar */
+  aplicavel: boolean
+  situacao: SituacaoSugestao
+  decididoPor: string | null
+  decididoEm: string | null
+  motivo: string | null
+  erroAplicacao: string | null
+}
+
+export interface QualidadeRodadaResponse {
+  execucaoId: number
+  produtosAnalisados: number
+  sugestoesGeradas: number
+  resolvidasPeloModelo: number
+  tokensEntrada: number
+  tokensSaida: number
+  sugestoes: QualidadeSugestaoResponse[]
+}

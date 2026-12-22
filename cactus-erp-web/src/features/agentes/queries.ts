@@ -3,6 +3,10 @@ import {
   ajustarAgente,
   aceitarSugestaoConciliacao,
   aceitarSugestaoPreco,
+  aceitarSugestaoQualidade,
+  gerarSugestoesQualidade,
+  listarSugestoesQualidade,
+  rejeitarSugestaoQualidade,
   gerarSugestoesPreco,
   listarSugestoesPreco,
   rejeitarSugestaoPreco,
@@ -22,7 +26,7 @@ import {
   rejeitarProposta,
   reverterProposta,
 } from './api'
-import type { AgenteConfigRequest, AgenteEmpresaRequest, SituacaoProposta, SituacaoSugestao, TipoSugestaoPreco } from './types'
+import type { AgenteConfigRequest, AgenteEmpresaRequest, SituacaoProposta, SituacaoSugestao, TipoProblemaQualidade, TipoSugestaoPreco } from './types'
 
 const CHAVE = ['agentes'] as const
 
@@ -109,3 +113,22 @@ export const useGerarSugestoesPreco = () => useInvalidandoPreco(() => gerarSuges
 export const useAceitarSugestaoPreco = () => useInvalidandoPreco((id: number) => aceitarSugestaoPreco(id))
 export const useRejeitarSugestaoPreco = () =>
   useInvalidandoPreco((a: { id: number; motivo?: string }) => rejeitarSugestaoPreco(a.id, a.motivo))
+
+export function useSugestoesQualidade(situacao: SituacaoSugestao | undefined, tipo: TipoProblemaQualidade | undefined, pagina: number) {
+  return useQuery({
+    queryKey: [...CHAVE, 'qualidade', situacao, tipo, pagina],
+    queryFn: () => listarSugestoesQualidade(situacao, tipo, pagina),
+    placeholderData: (anterior) => anterior,
+  })
+}
+
+function useInvalidandoQualidade<A, R>(fn: (a: A) => Promise<R>) {
+  const qc = useQueryClient()
+  // invalida também no erro: o 502 deixa a sugestão PROPOSTA com `erroAplicacao` preenchido
+  return useMutation({ mutationFn: fn, onSettled: () => qc.invalidateQueries({ queryKey: [...CHAVE, 'qualidade'] }) })
+}
+
+export const useGerarSugestoesQualidade = () => useInvalidandoQualidade(() => gerarSugestoesQualidade())
+export const useAceitarSugestaoQualidade = () => useInvalidandoQualidade((id: number) => aceitarSugestaoQualidade(id))
+export const useRejeitarSugestaoQualidade = () =>
+  useInvalidandoQualidade((a: { id: number; motivo?: string }) => rejeitarSugestaoQualidade(a.id, a.motivo))

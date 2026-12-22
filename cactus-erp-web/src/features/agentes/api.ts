@@ -9,6 +9,9 @@ import type {
   ConciliacaoSugestaoResponse,
   PrecoRodadaResponse,
   PrecoSugestaoResponse,
+  QualidadeRodadaResponse,
+  QualidadeSugestaoResponse,
+  TipoProblemaQualidade,
   SituacaoSugestao,
   TipoSugestaoPreco,
   ExecucaoResponse,
@@ -137,4 +140,31 @@ export async function aceitarSugestaoPreco(id: number): Promise<PrecoSugestaoRes
 
 export async function rejeitarSugestaoPreco(id: number, motivo?: string): Promise<PrecoSugestaoResponse> {
   return (await agentesApi.post<PrecoSugestaoResponse>(`${PRECO}/${id}/rejeitar`, { motivo })).data
+}
+
+const QUALIDADE = `${BASE}/qualidade-cadastro/sugestoes`
+
+export async function gerarSugestoesQualidade(): Promise<QualidadeRodadaResponse> {
+  // varredura do catálogo e perguntas ao modelo local podem demorar: sem o limite padrão de tempo
+  return (await agentesApi.post<QualidadeRodadaResponse>(`${QUALIDADE}/gerar`, {}, { timeout: 0 })).data
+}
+
+export async function listarSugestoesQualidade(
+  situacao: SituacaoSugestao | undefined,
+  tipo: TipoProblemaQualidade | undefined,
+  pagina: number,
+  tamanho = 20,
+): Promise<PageResponse<QualidadeSugestaoResponse>> {
+  const { data } = await agentesApi.get<PageResponse<QualidadeSugestaoResponse>>(QUALIDADE, {
+    params: { situacao, tipo, page: pagina, size: tamanho },
+  })
+  return data
+}
+
+export async function aceitarSugestaoQualidade(id: number): Promise<QualidadeSugestaoResponse> {
+  return (await agentesApi.post<QualidadeSugestaoResponse>(`${QUALIDADE}/${id}/aceitar`, {})).data
+}
+
+export async function rejeitarSugestaoQualidade(id: number, motivo?: string): Promise<QualidadeSugestaoResponse> {
+  return (await agentesApi.post<QualidadeSugestaoResponse>(`${QUALIDADE}/${id}/rejeitar`, { motivo })).data
 }

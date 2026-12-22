@@ -4,6 +4,7 @@ import br.com.cactusdigital.erp.cadastro.dto.PrecoVendaRequest;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoImagemDTO;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoRequest;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoResponse;
+import br.com.cactusdigital.erp.cadastro.dto.QualidadeProdutoRequest;
 import br.com.cactusdigital.erp.cadastro.dto.RecalcularTributacaoPadraoRequest;
 import br.com.cactusdigital.erp.common.domain.Situacao;
 import java.time.Instant;
@@ -38,6 +39,9 @@ public interface ProdutoService {
 
     /** Troca só o preço de venda e carimba o produto, para o PDV puxar a mudança pelo cursor de alteração. */
     ProdutoResponse atualizarPrecoVenda(Long id, PrecoVendaRequest request);
+
+    /** Corrige só os campos informados (NCM, GTIN, nome, unidade, marca, subgrupo) e carimba o produto para o PDV. */
+    ProdutoResponse corrigirQualidade(Long id, QualidadeProdutoRequest request);
 
     /** Resolve a tributação (grupo tributário do produto x operação x UF) e cacheia o resultado nos campos {@code *Padrao}. */
     ProdutoResponse recalcularTributacaoPadrao(Long id, RecalcularTributacaoPadraoRequest request);

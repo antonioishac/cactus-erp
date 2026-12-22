@@ -4,6 +4,7 @@ import br.com.cactusdigital.erp.cadastro.dto.PrecoVendaRequest;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoImagemDTO;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoRequest;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoResponse;
+import br.com.cactusdigital.erp.cadastro.dto.QualidadeProdutoRequest;
 import br.com.cactusdigital.erp.cadastro.dto.RecalcularTributacaoPadraoRequest;
 import br.com.cactusdigital.erp.cadastro.service.ProdutoService;
 import br.com.cactusdigital.erp.common.domain.Situacao;
@@ -154,5 +155,12 @@ public class ProdutoController {
     @PreAuthorize("hasAuthority('CADASTRO_PRODUTO_EDITAR')")
     public ProdutoResponse atualizarPrecoVenda(@PathVariable Long id, @Valid @RequestBody PrecoVendaRequest request) {
         return produtoService.atualizarPrecoVenda(id, request);
+    }
+
+    @Operation(summary = "Corrigir campos de qualidade do cadastro", description = "Atualização parcial (NCM, GTIN, nome, unidade, marca, subgrupo): só muda o que vier no corpo. Carimba o produto para o PDV puxar a mudança")
+    @PatchMapping("/{id}/qualidade")
+    @PreAuthorize("hasAuthority('CADASTRO_PRODUTO_EDITAR')")
+    public ProdutoResponse corrigirQualidade(@PathVariable Long id, @Valid @RequestBody QualidadeProdutoRequest request) {
+        return produtoService.corrigirQualidade(id, request);
     }
 }

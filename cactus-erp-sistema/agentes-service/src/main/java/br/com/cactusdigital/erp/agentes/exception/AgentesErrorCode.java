@@ -11,6 +11,8 @@ public enum AgentesErrorCode implements ErrorCode {
     SUGESTAO_NAO_ENCONTRADA("Sugestão de conciliação não encontrada", HttpStatus.NOT_FOUND),
     SUGESTAO_SITUACAO_INVALIDA("A sugestão já foi decidida", HttpStatus.UNPROCESSABLE_ENTITY),
     PRECO_SUGESTAO_NAO_ENCONTRADA("Sugestão de preço não encontrada", HttpStatus.NOT_FOUND),
+    QUALIDADE_SUGESTAO_NAO_ENCONTRADA("Sugestão de qualidade de cadastro não encontrada", HttpStatus.NOT_FOUND),
+    QUALIDADE_SEM_CORRECAO("Esta sugestão é só um alerta: não há correção automática para aplicar", HttpStatus.UNPROCESSABLE_ENTITY),
     PROPOSTA_NAO_ENCONTRADA("Proposta não encontrada", HttpStatus.NOT_FOUND),
     PROPOSTA_SITUACAO_INVALIDA("A proposta não está numa situação que permita esta ação", HttpStatus.UNPROCESSABLE_ENTITY),
     PROPOSTA_NAO_APLICAVEL("Esta proposta é só informativa, não há o que aplicar", HttpStatus.UNPROCESSABLE_ENTITY),

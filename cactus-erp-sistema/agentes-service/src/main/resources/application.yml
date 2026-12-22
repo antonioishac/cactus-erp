@@ -122,6 +122,15 @@ cactus:
       # Teto de custo do modelo (só comenta): chamadas e tokens por rodada. 0 = nunca chama o modelo.
       max-chamadas-modelo: ${CACTUS_AGENTES_PRECO_CHAMADAS:10}
       max-tokens-rodada: ${CACTUS_AGENTES_PRECO_TOKENS:4000}
+    qualidade:
+      max-produtos: ${CACTUS_AGENTES_QUALIDADE_MAX_PRODUTOS:5000}
+      max-sugestoes: ${CACTUS_AGENTES_QUALIDADE_MAX_SUGESTOES:300}
+      max-relacionados: 10
+      # Opções (categorias/marcas) enviadas ao modelo por pergunta.
+      max-opcoes-modelo: ${CACTUS_AGENTES_QUALIDADE_OPCOES:60}
+      # Teto de custo do modelo (só categoria, marca e descrição ilegível): chamadas e tokens por rodada. 0 = nunca chama o modelo.
+      max-chamadas-modelo: ${CACTUS_AGENTES_QUALIDADE_CHAMADAS:20}
+      max-tokens-rodada: ${CACTUS_AGENTES_QUALIDADE_TOKENS:6000}
     agendamento:
       # Todo dia às 3h (fuso do servidor); "-" desliga.
       cron: ${CACTUS_AGENTES_CRON:0 0 3 * * *}

@@ -2,6 +2,7 @@ package br.com.cactusdigital.erp.cadastro.service.impl;
 
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoFaixaPrecoDTO;
 import br.com.cactusdigital.erp.cadastro.dto.PrecoVendaRequest;
+import br.com.cactusdigital.erp.cadastro.dto.QualidadeProdutoRequest;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoImagemDTO;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoRequest;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoResponse;
@@ -194,6 +195,32 @@ class ProdutoServiceImpl implements ProdutoService {
     public ProdutoResponse atualizarPrecoVenda(Long id, PrecoVendaRequest request) {
         Produto produto = buscarEntidade(id);
         produto.setValorVenda(request.valorVenda());
+        produto.setDataAtualizacao(Instant.now());
+        return mapper.toResponse(produto);
+    }
+
+    @Override
+    @Transactional
+    public ProdutoResponse corrigirQualidade(Long id, QualidadeProdutoRequest request) {
+        Produto produto = buscarEntidade(id);
+        if (request.ncmId() != null) {
+            produto.setNcm(buscarNcm(request.ncmId()));
+        }
+        if (request.gtin() != null) {
+            produto.setGtin(request.gtin());
+        }
+        if (request.nome() != null) {
+            produto.setNome(request.nome());
+        }
+        if (request.produtoUnidadeId() != null) {
+            produto.setProdutoUnidade(buscarUnidade(request.produtoUnidadeId()));
+        }
+        if (request.produtoMarcaId() != null) {
+            produto.setProdutoMarca(buscarMarca(request.produtoMarcaId()));
+        }
+        if (request.produtoSubgrupoId() != null) {
+            produto.setProdutoSubgrupo(buscarSubgrupo(request.produtoSubgrupoId()));
+        }
         produto.setDataAtualizacao(Instant.now());
         return mapper.toResponse(produto);
     }

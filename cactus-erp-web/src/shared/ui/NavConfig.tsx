@@ -99,6 +99,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['CADASTRO_PRODUTO_CONSULTAR'],
       },
       {
+        key: 'cadastro-base-qualidade',
+        label: 'Qualidade do cadastro',
+        path: '/cadastro-base/qualidade',
+        requiredAuthorities: ['AGENTES_CONSULTAR'],
+      },
+      {
         key: 'cadastro-base-tabelas-preco',
         label: 'Tabelas de Preço',
         path: '/cadastro-base/tabelas-preco',

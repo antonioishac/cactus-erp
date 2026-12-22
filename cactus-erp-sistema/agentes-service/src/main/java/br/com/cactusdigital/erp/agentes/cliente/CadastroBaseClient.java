@@ -2,7 +2,9 @@ package br.com.cactusdigital.erp.agentes.cliente;
 
 import br.com.cactusdigital.erp.common.client.ServiceOAuth2ClientSupport;
 import br.com.cactusdigital.erp.common.rest.PageResponse;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -45,6 +47,36 @@ public class CadastroBaseClient {
     public PageResponse<ProdutoPreco> produtosAtivos(int pagina, int tamanho) {
         return http.get().uri("/api/v1/produtos?situacao=ATIVO&page={p}&size={s}&sort=id,asc", pagina, tamanho)
                 .retrieve().body(new ParameterizedTypeReference<PageResponse<ProdutoPreco>>() { });
+    }
+
+    /** Produtos ativos com NCM, GTIN, unidade, marca e subgrupo (agente de qualidade), ordenados por id. */
+    public PageResponse<ProdutoQualidade> produtosParaQualidade(int pagina, int tamanho) {
+        return http.get().uri("/api/v1/produtos?situacao=ATIVO&page={p}&size={s}&sort=id,asc", pagina, tamanho)
+                .retrieve().body(new ParameterizedTypeReference<PageResponse<ProdutoQualidade>>() { });
+    }
+
+    public List<ReferenciaCadastro> unidades() {
+        return referencias("/api/v1/produtos-unidade?page=0&size=200&sort=sigla,asc");
+    }
+
+    public List<ReferenciaCadastro> marcas() {
+        return referencias("/api/v1/produtos-marca?page=0&size=200&sort=nome,asc");
+    }
+
+    public List<ReferenciaCadastro> subgrupos() {
+        return referencias("/api/v1/produtos-subgrupo?page=0&size=200&sort=nome,asc");
+    }
+
+    /** NCM pelo código exato de 8 dígitos; vazio se a tabela não tem esse código. */
+    public Optional<ReferenciaCadastro> ncmPorCodigo(String codigo) {
+        return referencias("/api/v1/ncm?busca=" + codigo + "&page=0&size=20").stream()
+                .filter(n -> codigo.equals(n.codigo())).findFirst();
+    }
+
+    private List<ReferenciaCadastro> referencias(String uri) {
+        PageResponse<ReferenciaCadastro> pagina = http.get().uri(uri).retrieve()
+                .body(new ParameterizedTypeReference<PageResponse<ReferenciaCadastro>>() { });
+        return pagina == null || pagina.conteudo() == null ? List.of() : pagina.conteudo();
     }
 
     private record NomeCliente(String nome) {
