@@ -19,7 +19,8 @@ import javax.imageio.stream.ImageInputStream;
 /**
  * Regrava JPEG e PNG antes de publicar: reduz ao lado máximo e descarta os metadados (foto de celular costuma
  * levar a localização GPS). A rotação indicada no EXIF é aplicada antes, senão a foto sairia deitada. WebP não
- * tem leitor no Java e passa como veio.
+ * tem leitor no Java, então não é regravado: os blocos EXIF e XMP do contêiner RIFF são removidos (e os bits
+ * correspondentes do VP8X apagados), sem tocar nos dados da imagem.
  */
 final class ProcessadorImagem {
 
@@ -32,7 +33,7 @@ final class ProcessadorImagem {
 
     static byte[] processar(byte[] original, String contentType) {
         if ("image/webp".equals(contentType)) {
-            return original;
+            return semMetadadosWebp(original);
         }
         boolean jpeg = "image/jpeg".equals(contentType);
         BufferedImage imagem = ler(original);
@@ -43,6 +44,40 @@ final class ProcessadorImagem {
         } catch (IOException e) {
             throw new BusinessException(LojaVirtualErrorCode.IMAGEM_ARMAZENAMENTO);
         }
+    }
+
+    /** Reescreve o RIFF do WebP sem os blocos EXIF e XMP. Contêiner malformado é recusado. */
+    static byte[] semMetadadosWebp(byte[] webp) {
+        if (webp.length < 12 || webp[0] != 'R' || webp[1] != 'I' || webp[2] != 'F' || webp[3] != 'F'
+                || webp[8] != 'W' || webp[9] != 'E' || webp[10] != 'B' || webp[11] != 'P') {
+            throw new BusinessException(LojaVirtualErrorCode.IMAGEM_FORMATO_INVALIDO);
+        }
+        ByteBuffer entrada = ByteBuffer.wrap(webp).order(ByteOrder.LITTLE_ENDIAN);
+        long declarado = entrada.getInt(4) & 0xFFFFFFFFL;
+        int fim = (int) Math.min(webp.length, declarado + 8);
+        ByteArrayOutputStream saida = new ByteArrayOutputStream(webp.length);
+        saida.writeBytes(new byte[] {'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'E', 'B', 'P'});
+        int pos = 12;
+        while (pos + 8 <= fim) {
+            String tipo = new String(webp, pos, 4, java.nio.charset.StandardCharsets.US_ASCII);
+            long tamanho = entrada.getInt(pos + 4) & 0xFFFFFFFFL;
+            long total = 8 + tamanho + (tamanho & 1);
+            if (pos + 8 + tamanho > fim) {
+                throw new BusinessException(LojaVirtualErrorCode.IMAGEM_FORMATO_INVALIDO);
+            }
+            int proximo = (int) Math.min(fim, pos + total);
+            if (!"EXIF".equals(tipo) && !"XMP ".equals(tipo)) {
+                byte[] bloco = java.util.Arrays.copyOfRange(webp, pos, proximo);
+                if ("VP8X".equals(tipo) && bloco.length > 8) {
+                    bloco[8] = (byte) (bloco[8] & ~0x0C); // bits "tem EXIF" (0x08) e "tem XMP" (0x04)
+                }
+                saida.writeBytes(bloco);
+            }
+            pos = proximo;
+        }
+        byte[] resultado = saida.toByteArray();
+        ByteBuffer.wrap(resultado).order(ByteOrder.LITTLE_ENDIAN).putInt(4, resultado.length - 8);
+        return resultado;
     }
 
     private static BufferedImage ler(byte[] bytes) {

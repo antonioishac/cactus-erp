@@ -81,4 +81,47 @@ class ProcessadorImagemTest {
         ByteBuffer.wrap(bomba).putInt(16, 20_000).putInt(20, 20_000); // largura e altura no cabeçalho IHDR
         assertThatThrownBy(() -> ProcessadorImagem.processar(bomba, "image/png")).isInstanceOf(BusinessException.class);
     }
+
+    private static byte[] bloco(String tipo, byte[] dados) {
+        ByteBuffer b = ByteBuffer.allocate(8 + dados.length + (dados.length & 1)).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        b.put(tipo.getBytes(java.nio.charset.StandardCharsets.US_ASCII)).putInt(dados.length).put(dados);
+        return b.array();
+    }
+
+    private static byte[] webp(byte[]... blocos) {
+        ByteArrayOutputStream corpo = new ByteArrayOutputStream();
+        corpo.writeBytes("WEBP".getBytes());
+        for (byte[] b : blocos) {
+            corpo.writeBytes(b);
+        }
+        ByteBuffer cab = ByteBuffer.allocate(8).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        cab.put("RIFF".getBytes()).putInt(corpo.size());
+        ByteArrayOutputStream tudo = new ByteArrayOutputStream();
+        tudo.writeBytes(cab.array());
+        tudo.writeBytes(corpo.toByteArray());
+        return tudo.toByteArray();
+    }
+
+    @Test
+    void webpPerdeExifEXmpMasMantemOsDadosDaImagem() {
+        byte[] vp8x = new byte[10];
+        vp8x[0] = 0x08 | 0x04 | 0x10; // EXIF + XMP + alfa
+        byte[] imagem = new byte[] {1, 2, 3, 4, 5};
+        byte[] original = webp(bloco("VP8X", vp8x), bloco("VP8 ", imagem), bloco("EXIF", "GPS-latitude-secreta".getBytes()),
+                bloco("XMP ", "<x:xmpmeta/>".getBytes()));
+        byte[] limpo = ProcessadorImagem.processar(original, "image/webp");
+        String texto = new String(limpo, java.nio.charset.StandardCharsets.ISO_8859_1);
+        assertThat(texto).doesNotContain("EXIF").doesNotContain("XMP ").doesNotContain("GPS").contains("VP8 ");
+        assertThat(ByteBuffer.wrap(limpo).order(java.nio.ByteOrder.LITTLE_ENDIAN).getInt(4)).isEqualTo(limpo.length - 8);
+        assertThat(limpo[20] & 0x0C).isZero(); // bits de EXIF/XMP do VP8X apagados
+        assertThat(limpo[20] & 0x10).isEqualTo(0x10); // alfa preservado
+    }
+
+    @Test
+    void webpMalformadoEhRecusado() {
+        assertThatThrownBy(() -> ProcessadorImagem.processar("RIFFxxxxWAVE".getBytes(), "image/webp")).isInstanceOf(BusinessException.class);
+        byte[] truncado = webp(bloco("VP8 ", new byte[40]));
+        byte[] cortado = java.util.Arrays.copyOf(truncado, truncado.length - 20);
+        assertThatThrownBy(() -> ProcessadorImagem.processar(cortado, "image/webp")).isInstanceOf(BusinessException.class);
+    }
 }
