@@ -175,7 +175,9 @@ class FreteDimensoesCupomIntegrationTest {
                 .andExpect(jsonPath("$.opcoes[1].valor", is(30.0)));
         mvc.perform(post("/api/v1/vitrine/" + subdominio + "/frete/cotacao").contentType(MediaType.APPLICATION_JSON).content(cotacaoJson(1, "FRETEFREE")))
                 .andExpect(jsonPath("$.opcoes[1].valor", is(0.0))).andExpect(jsonPath("$.opcoes[1].valorOriginal", is(30.0)))
-                .andExpect(jsonPath("$.opcoes[1].gratis", is(true)));
+                .andExpect(jsonPath("$.opcoes[1].gratis", is(true)))
+                .andExpect(jsonPath("$.opcoes[1].gratisPorCupom", is(true)))
+                .andExpect(jsonPath("$.opcoes[0].gratisPorCupom", is(false))); // retirada nunca é "por cupom"
         assertThat(usos("FRETEFREE")).isZero(); // simular não gasta uso
 
         String token = carrinho(1);
@@ -196,6 +198,24 @@ class FreteDimensoesCupomIntegrationTest {
         mvc.perform(post("/api/v1/carrinhos/" + outro + "/finalizar-compra").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"nome\":\"C\",\"email\":\"c@x.com\",\"formaPagamento\":\"PIX\",\"cepEntrega\":\"01310100\",\"servicoFrete\":\"ME_1\",\"cupom\":\"FRETEFREE\"}"))
                 .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void freteGratisPorValorMinimoDaLojaNaoEhMarcadoComoCupom() throws Exception {
+        jdbc.update("UPDATE loja SET frete_gratis_acima = 50.00 WHERE id = ?", lojaId);
+        // Sem cupom: 1 unidade (R$ 50) atinge o limite da loja -> grátis pelo valor, gratisPorCupom falso.
+        mvc.perform(post("/api/v1/vitrine/" + subdominio + "/frete/cotacao").contentType(MediaType.APPLICATION_JSON).content(cotacaoJson(1, null)))
+                .andExpect(jsonPath("$.opcoes[1].valor", is(0.0)))
+                .andExpect(jsonPath("$.opcoes[1].gratis", is(true)))
+                .andExpect(jsonPath("$.opcoes[1].gratisPorCupom", is(false)));
+
+        // Com cupom FRETE_GRATIS, mas o valor mínimo já zera o frete: o motivo continua sendo o valor, não o cupom.
+        mvc.perform(post("/api/v1/cupons").with(lojista()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"lojaId\":" + lojaId + ",\"codigo\":\"FRETEVAL\",\"tipo\":\"FRETE_GRATIS\",\"valor\":0}"))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/api/v1/vitrine/" + subdominio + "/frete/cotacao").contentType(MediaType.APPLICATION_JSON).content(cotacaoJson(1, "FRETEVAL")))
+                .andExpect(jsonPath("$.opcoes[1].gratis", is(true)))
+                .andExpect(jsonPath("$.opcoes[1].gratisPorCupom", is(false)));
     }
 
     @Test

@@ -58,11 +58,11 @@ public class VitrineFreteService {
         List<CotacaoFreteVitrineResponse.Opcao> opcoes = new ArrayList<>();
         var retirada = FreteService.retirada();
         if (cotacao.retiradaAtiva()) {
-            opcoes.add(new CotacaoFreteVitrineResponse.Opcao(retirada.servico(), retirada.nome(), retirada.valor(), retirada.valor(), 0, true));
+            opcoes.add(new CotacaoFreteVitrineResponse.Opcao(retirada.servico(), retirada.nome(), retirada.valor(), retirada.valor(), 0, true, false));
         }
         for (var o : cotacao.doProvedor()) {
             BigDecimal valor = cotacao.gratis() ? BigDecimal.ZERO.setScale(2) : o.valor();
-            opcoes.add(new CotacaoFreteVitrineResponse.Opcao(o.servico(), o.nome(), valor, o.valor(), o.prazoDias(), cotacao.gratis()));
+            opcoes.add(new CotacaoFreteVitrineResponse.Opcao(o.servico(), o.nome(), valor, o.valor(), o.prazoDias(), cotacao.gratis(), cotacao.gratisPorCupom()));
         }
         BigDecimal limite = cotacao.limiteGratis();
         BigDecimal falta = limite == null ? null : limite.subtract(subtotal).max(BigDecimal.ZERO);

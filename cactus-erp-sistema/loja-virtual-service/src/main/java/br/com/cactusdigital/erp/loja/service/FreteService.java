@@ -116,7 +116,9 @@ public class FreteService {
         BigDecimal pesoCobravel = volumes.stream().map(VolumeFrete::pesoCobravelKg).reduce(BigDecimal.ZERO, BigDecimal::add);
         List<OpcaoFrete> todas = new ArrayList<>(provedor.cotarVolumes(cep, volumes));
         todas.addAll(regras.opcoes(loja.getId(), cep, pesoCobravel, valor));
-        return new Cotacao(cep, limite, porValor || porCupom, porCupom, todas, configuracao.da(loja.getId()).isRetiradaAtiva());
+        // gratisPorCupom: o cupom foi o motivo; se o valor mínimo já zera o frete, o cupom não é contado como causa.
+        boolean gratisPorCupom = porCupom && !porValor;
+        return new Cotacao(cep, limite, porValor || porCupom, gratisPorCupom, todas, configuracao.da(loja.getId()).isRetiradaAtiva());
     }
 
     /** Peso/dimensões unitários do item: variante → produto → padrão da loja → padrão global, campo a campo. */
@@ -141,7 +143,8 @@ public class FreteService {
 
     /**
      * {@code doProvedor} inclui as regras de frete próprias da loja; {@code retiradaAtiva} vem da configuração da loja;
-     * {@code gratis} vale por valor mínimo OU cupom ({@code gratisPorCupom}).
+     * {@code gratis} vale por valor mínimo OU cupom; {@code gratisPorCupom} só quando o cupom FRETE_GRATIS foi o motivo
+     * (falso quando o valor mínimo já zera o frete).
      */
     public record Cotacao(String cep, BigDecimal limiteGratis, boolean gratis, boolean gratisPorCupom, List<OpcaoFrete> doProvedor,
             boolean retiradaAtiva) {
