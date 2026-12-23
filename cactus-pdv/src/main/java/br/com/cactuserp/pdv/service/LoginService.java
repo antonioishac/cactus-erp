@@ -3,6 +3,7 @@ package br.com.cactuserp.pdv.service;
 import br.com.cactuserp.pdv.entity.*;
 import br.com.cactuserp.pdv.repository.PdvMovimentoRepository;
 import br.com.cactuserp.pdv.repository.PdvOperadorRepository;
+import br.com.cactuserp.pdv.service.autorizacao.AutorizacaoGerencialService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,13 +17,16 @@ public class LoginService {
     private final PdvOperadorRepository operadorRepository;
     private final PdvMovimentoRepository movimentoRepository;
     private final BCryptPasswordEncoder passwordEncoder;
+    private final AutorizacaoGerencialService autorizacaoGerencialService;
 
     public LoginService(PdvOperadorRepository operadorRepository,
                         PdvMovimentoRepository movimentoRepository,
-                        BCryptPasswordEncoder passwordEncoder) {
+                        BCryptPasswordEncoder passwordEncoder,
+                        AutorizacaoGerencialService autorizacaoGerencialService) {
         this.operadorRepository = operadorRepository;
         this.movimentoRepository = movimentoRepository;
         this.passwordEncoder = passwordEncoder;
+        this.autorizacaoGerencialService = autorizacaoGerencialService;
     }
 
     /**
@@ -55,6 +59,16 @@ public class LoginService {
                     "Usuário não tem permissão. Necessário Gerente ou Supervisor.");
         }
         return op;
+    }
+
+    /** Autorização gerencial por usuário + senha (com limite de tentativas e auditoria da {@code acao}). */
+    public PdvOperador autorizarGerentePorLogin(String login, String senha, String acao) {
+        return autorizacaoGerencialService.autorizarPorLogin(login, senha, acao);
+    }
+
+    /** Autorização gerencial por cartão de identificação (crachá) + senha. */
+    public PdvOperador autorizarGerentePorCracha(String codigoCracha, String senha, String acao) {
+        return autorizacaoGerencialService.autorizarPorCracha(codigoCracha, senha, acao);
     }
 
     /**

@@ -30,4 +30,6 @@ public interface PdvOperadorRepository extends JpaRepository<PdvOperador, Long> 
     List<PdvOperador> findByNiveis(@Param("niveis") List<NivelAutorizacao> niveis);
 
     Optional<PdvOperador> findByLogin(String login);
+
+    Optional<PdvOperador> findByCrachaHash(String crachaHash);
 }

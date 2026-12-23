@@ -278,7 +278,7 @@ public class LoginController implements Initializable {
             return;
         }
 
-        Optional<PdvOperador> gerente = pedirAutorizacaoGerente();
+        Optional<PdvOperador> gerente = pedirAutorizacaoGerente("Trocar operador do caixa — exige autorização de Gerente/Supervisor.");
         if (gerente.isEmpty()) return;
 
         try {
@@ -317,7 +317,7 @@ public class LoginController implements Initializable {
         Optional<ButtonType> resp = info.showAndWait();
         if (resp.isEmpty() || resp.get() != ButtonType.YES) return;
 
-        Optional<PdvOperador> gerente = pedirAutorizacaoGerente();
+        Optional<PdvOperador> gerente = pedirAutorizacaoGerente("Retomar caixa bloqueado temporariamente — exige autorização de Gerente/Supervisor.");
         if (gerente.isEmpty()) return;
 
         try {
@@ -333,33 +333,8 @@ public class LoginController implements Initializable {
      * Dialog simples para coletar login/senha de um gerente ou supervisor.
      * Retorna vazio se cancelar ou se a validação falhar.
      */
-    private Optional<PdvOperador> pedirAutorizacaoGerente() {
-        Dialog<PdvOperador> dialog = new Dialog<>();
-        dialog.setTitle("Autorização");
-        dialog.setHeaderText("Login do Gerente ou Supervisor");
-
-        TextField tfLog = new TextField();
-        tfLog.setPromptText("Login");
-        PasswordField pfSen = new PasswordField();
-        pfSen.setPromptText("Senha");
-
-        VBoxHelper vbox = new VBoxHelper(tfLog, pfSen);
-        dialog.getDialogPane().setContent(vbox.build());
-        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
-
-        Platform.runLater(tfLog::requestFocus);
-
-        dialog.setResultConverter(btn -> {
-            if (btn != ButtonType.OK) return null;
-            try {
-                return loginService.autenticarGerenteSupervisor(tfLog.getText(), pfSen.getText());
-            } catch (Exception ex) {
-                new Alert(Alert.AlertType.WARNING, ex.getMessage()).showAndWait();
-                return null;
-            }
-        });
-
-        return dialog.showAndWait();
+    private Optional<PdvOperador> pedirAutorizacaoGerente(String acao) {
+        return br.com.cactuserp.pdv.config.util.AutorizacaoGerencialDialog.pedir(loginService, acao);
     }
 
     private void mostrarErro(String msg) {

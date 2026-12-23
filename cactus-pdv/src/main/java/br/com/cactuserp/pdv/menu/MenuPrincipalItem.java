@@ -85,6 +85,12 @@ public enum MenuPrincipalItem {
             EnumSet.of(NivelAutorizacao.G, NivelAutorizacao.S),
             false
     ),
+    /** Vincula/remove o cartão de identificação usado para autorizar ações gerenciais (cartão + senha). */
+    CARTAO_AUTORIZACAO(
+            Secao.SISTEMA, "Cartão Autoriz.", "mdi2c-card-account-details", "#cecbf6", 'K',
+            EnumSet.of(NivelAutorizacao.G, NivelAutorizacao.S),
+            false
+    ),
     CONFIGURACOES(
             Secao.SISTEMA, "Configurações", "mdi2c-cog", "#b5d4f4", 'C',
             EnumSet.of(NivelAutorizacao.G),

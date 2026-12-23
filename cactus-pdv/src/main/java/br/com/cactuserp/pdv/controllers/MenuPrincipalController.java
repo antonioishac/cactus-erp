@@ -50,6 +50,7 @@ public class MenuPrincipalController {
 
     @Autowired private SessaoPdv sessaoPdv;
     @Autowired private LoginService loginService;
+    @Autowired private br.com.cactuserp.pdv.service.autorizacao.AutorizacaoGerencialService autorizacaoGerencialService;
     @Autowired private StageManager stageManager;
     @Autowired private br.com.cactuserp.pdv.service.ReimpressaoCupomService reimpressaoCupomService;
     @Autowired private PdvMovimentoService pdvMovimentoService;
@@ -287,6 +288,7 @@ public class MenuPrincipalController {
             case CONSULTA_PRODUTO:        handleConsultaProduto();        break;
             case BLOQUEAR:                handleBloquear();               break;
             case SINCRONIZACAO_ERP:       handleSincronizacaoErp();       break;
+            case CARTAO_AUTORIZACAO:      handleCartaoAutorizacao();      break;
             case CONFIGURACOES:           handleConfiguracoes();          break;
             case SAIR:                    handleSair();                   break;
             default:
@@ -624,6 +626,10 @@ public class MenuPrincipalController {
         stageManager.showSincronizacaoErp();
     }
 
+    private void handleCartaoAutorizacao() {
+        br.com.cactuserp.pdv.config.util.CrachaGerencialDialog.abrir(autorizacaoGerencialService, sessaoPdv.getOperadorAtual());
+    }
+
     private void handleConfiguracoes() {
         LOGGER.info("Abrindo Configuração de Periféricos");
         fecharMenu();
@@ -711,6 +717,7 @@ public class MenuPrincipalController {
             case CONSULTA_PRODUTO:
             case BLOQUEAR:
             case SINCRONIZACAO_ERP:
+            case CARTAO_AUTORIZACAO:
             case CONFIGURACOES:
             case SAIR:
                 return true; // sempre disponíveis enquanto houver operador logado

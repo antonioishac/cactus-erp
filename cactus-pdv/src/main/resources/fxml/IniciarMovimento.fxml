@@ -16,17 +16,8 @@
 
     <VBox styleClass="pp-card">
         <Label styleClass="pp-card-titulo" text="AUTORIZAÇÃO (GERENTE / SUPERVISOR)" />
-        <HBox spacing="10.0" alignment="BOTTOM_LEFT">
-            <VBox spacing="4.0" HBox.hgrow="ALWAYS">
-                <Label styleClass="pp-rotulo" text="Login" />
-                <TextField fx:id="tfLoginGerente" prefHeight="34.0" />
-            </VBox>
-            <VBox spacing="4.0" HBox.hgrow="ALWAYS">
-                <Label styleClass="pp-rotulo" text="Senha" />
-                <PasswordField fx:id="pfSenhaGerente" prefHeight="34.0" />
-            </VBox>
-            <Button fx:id="btnValidar" mnemonicParsing="false" prefHeight="34.0" styleClass="pp-btn-confirmar" text="Validar" />
-        </HBox>
+        <Label styleClass="pp-rotulo" text="Informe o usuário + senha ou passe o cartão de identificação." />
+        <Button fx:id="btnValidar" mnemonicParsing="false" prefHeight="34.0" styleClass="pp-btn-confirmar" text="Autorizar (F2)" />
         <Label fx:id="lblGerenteValidado" text="" />
     </VBox>
 

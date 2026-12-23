@@ -25,6 +25,10 @@ public class PdvOperador {
     @Column(name = "SENHA", length = 100)
     private String senha;
 
+    /** HMAC-SHA256 (hex) do código do crachá de autorização gerencial — nunca o código em claro. */
+    @Column(name = "CRACHA_HASH", length = 64)
+    private String crachaHash;
+
     public PdvOperador() {}
 
     public void setColaborador(Colaborador c) { this.colaborador = c; }

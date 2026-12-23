@@ -3,6 +3,7 @@ package br.com.cactuserp.pdv.controllers;
 import br.com.cactuserp.pdv.entity.PdvCaixa;
 import br.com.cactuserp.pdv.entity.PdvMovimento;
 import br.com.cactuserp.pdv.entity.PdvOperador;
+import br.com.cactuserp.pdv.service.LoginService;
 import br.com.cactuserp.pdv.service.PdvMovimentoService;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -30,9 +31,8 @@ public class IniciarMovimentoController implements Initializable {
     private static final Logger LOGGER = LoggerFactory.getLogger(IniciarMovimentoController.class);
 
     private final PdvMovimentoService movimentoService;
+    private final LoginService loginService;
 
-    @FXML private TextField tfLoginGerente;
-    @FXML private PasswordField pfSenhaGerente;
     @FXML private Button btnValidar;
     @FXML private Label lblGerenteValidado;
 
@@ -47,7 +47,8 @@ public class IniciarMovimentoController implements Initializable {
     private PdvOperador gerenteValidado;
     private Consumer<PdvMovimento> onMovimentoAberto;
 
-    public IniciarMovimentoController(PdvMovimentoService movimentoService) {
+    public IniciarMovimentoController(PdvMovimentoService movimentoService, LoginService loginService) {
+        this.loginService = loginService;
         this.movimentoService = movimentoService;
     }
 
@@ -61,15 +62,11 @@ public class IniciarMovimentoController implements Initializable {
         btnConfirmar.setOnAction(e -> confirmar());
         btnCancelar.setOnAction(e -> cancelar());
 
-        // Enter no campo de senha valida automaticamente
-        pfSenhaGerente.setOnKeyPressed(e -> {
-            if (e.getCode() == KeyCode.ENTER) validarGerente();
-        });
 
         // Bloqueia operador/caixa/suprimento até validar gerente
         travarCampos(true);
 
-        Platform.runLater(tfLoginGerente::requestFocus);
+        Platform.runLater(btnValidar::requestFocus);
     }
 
     public void setStage(Stage stage) {
@@ -125,25 +122,20 @@ public class IniciarMovimentoController implements Initializable {
     }
 
     private void validarGerente() {
-        try {
-            gerenteValidado = movimentoService.autenticarGerenteSupervisor(
-                    tfLoginGerente.getText(), pfSenhaGerente.getText());
-            lblGerenteValidado.setText(
-                    "✔ Autorizado: " + gerenteValidado.getColaborador().getNome() +
-                            " (" + gerenteValidado.getColaborador().getNivelAutorizacao() + ")");
-            lblGerenteValidado.setStyle("-fx-text-fill: #1f7a1f; -fx-font-weight: bold;");
-            travarCampos(false);
-            tfLoginGerente.setDisable(true);
-            pfSenhaGerente.setDisable(true);
-            btnValidar.setDisable(true);
-            Platform.runLater(cbOperador::requestFocus);
-        } catch (Exception ex) {
-            gerenteValidado = null;
-            lblGerenteValidado.setText("");
-            alerta(Alert.AlertType.WARNING, ex.getMessage());
-            tfLoginGerente.requestFocus();
-            tfLoginGerente.selectAll();
+        var autorizado = br.com.cactuserp.pdv.config.util.AutorizacaoGerencialDialog.pedir(loginService,
+                "Abertura de movimento — exige autorização de Gerente/Supervisor.");
+        if (autorizado.isEmpty()) {
+            btnValidar.requestFocus();
+            return;
         }
+        gerenteValidado = autorizado.get();
+        lblGerenteValidado.setText(
+                "✔ Autorizado: " + gerenteValidado.getColaborador().getNome() +
+                        " (" + gerenteValidado.getColaborador().getNivelAutorizacao() + ")");
+        lblGerenteValidado.setStyle("-fx-text-fill: #1f7a1f; -fx-font-weight: bold;");
+        travarCampos(false);
+        btnValidar.setDisable(true);
+        Platform.runLater(cbOperador::requestFocus);
     }
 
     private void confirmar() {
