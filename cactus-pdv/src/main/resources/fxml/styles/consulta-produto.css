@@ -591,3 +591,11 @@
 .cc-total-valor { -fx-text-fill: #1f3d2b; -fx-font-size: 16px; -fx-font-weight: bold; }
 .cc-btn-buscar { -fx-background-color: #538649; -fx-border-color: #538649; -fx-text-fill: white; }
 .cc-btn-buscar:hover { -fx-background-color: #467138; }
+
+/* Consulta de Cupom: cabeçalho alinhado à esquerda, igual às células (antes: título centralizado sobre células à esquerda) */
+.table-view.cp-tabela .column-header .label,
+.table-view.cc-tabela-itens .column-header .label {
+    -fx-alignment: center-left;
+    -fx-text-alignment: left;
+    -fx-content-display: left;
+}

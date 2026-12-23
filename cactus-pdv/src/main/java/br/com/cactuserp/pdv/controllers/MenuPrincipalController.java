@@ -187,8 +187,10 @@ public class MenuPrincipalController {
         Label atalho = new Label(montarTextoAtalho(item));
         atalho.getStyleClass().add("menu-item-atalho");
 
-        VBox conteudo = new VBox(2, icone, titulo, atalho);
-        conteudo.setAlignment(Pos.CENTER);
+        VBox textos = new VBox(1, titulo, atalho);
+        textos.setAlignment(Pos.CENTER_LEFT);
+        javafx.scene.layout.HBox conteudo = new javafx.scene.layout.HBox(12, icone, textos);
+        conteudo.setAlignment(Pos.CENTER_LEFT);
         conteudo.setMouseTransparent(true);
 
         Button btn = new Button();

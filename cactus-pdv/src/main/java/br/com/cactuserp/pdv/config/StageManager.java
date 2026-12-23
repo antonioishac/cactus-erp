@@ -297,7 +297,7 @@ public class StageManager {
             popup.setTitle("Menu Principal");
             popup.setResizable(false);
 
-            Scene scene = cenaAjustadaAoMonitor(root, 900.0, 750);
+            Scene scene = cenaAjustadaAoMonitor(root, 900.0, 620);
             popup.setScene(scene);
 
             controller.setStage(popup);

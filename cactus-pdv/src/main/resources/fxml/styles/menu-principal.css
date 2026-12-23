@@ -134,7 +134,7 @@
 
 /* Compacto: as 5 linhas de botões + cabeçalho cabem em 1366x768 sem rolagem */
 .menu-root { -fx-padding: 10; }
-.menu-root .menu-item-btn { -fx-padding: 6 8 6 8; -fx-min-height: 72; -fx-pref-height: 72; }
-.menu-root .menu-item-reservado { -fx-min-height: 72; -fx-pref-height: 72; }
+.menu-root .menu-item-btn { -fx-padding: 4 14 4 14; -fx-alignment: center-left; -fx-min-height: 56; -fx-pref-height: 56; }
+.menu-root .menu-item-reservado { -fx-min-height: 56; -fx-pref-height: 56; }
 .menu-root .menu-header { -fx-padding: 10 20 10 20; }
 .menu-root .menu-rodape { -fx-padding: 6 16 6 16; }
