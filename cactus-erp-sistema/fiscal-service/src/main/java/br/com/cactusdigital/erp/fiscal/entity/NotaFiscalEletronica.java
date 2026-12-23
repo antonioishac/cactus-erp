@@ -105,6 +105,15 @@ public class NotaFiscalEletronica extends BaseEntity {
     @Column(name = "valor_cbs", precision = 15, scale = 2)
     private BigDecimal valorCbs;
 
+    @Column(name = "valor_diferimento_ibs_uf", precision = 15, scale = 2)
+    private BigDecimal valorDiferimentoIbsUf;
+
+    @Column(name = "valor_diferimento_ibs_municipio", precision = 15, scale = 2)
+    private BigDecimal valorDiferimentoIbsMunicipio;
+
+    @Column(name = "valor_diferimento_cbs", precision = 15, scale = 2)
+    private BigDecimal valorDiferimentoCbs;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "situacao", nullable = false, length = 15)
     private SituacaoNotaFiscal situacao;

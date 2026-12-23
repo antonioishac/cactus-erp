@@ -162,4 +162,41 @@ public class NotaFiscalEletronicaItem extends BaseEntity {
 
     @Column(name = "valor_cbs", precision = 15, scale = 2)
     private BigDecimal valorCbs;
+
+    // ---- IBS/CBS: diferimento (CST 510/515, gDif) e tributação regular (gTribRegular) — ver RegrasEmissaoIbsCbs ----
+    @Column(name = "percentual_diferimento", precision = 7, scale = 4)
+    private BigDecimal percentualDiferimento;
+
+    @Column(name = "valor_diferimento_ibs_uf", precision = 15, scale = 2)
+    private BigDecimal valorDiferimentoIbsUf;
+
+    @Column(name = "valor_diferimento_ibs_municipio", precision = 15, scale = 2)
+    private BigDecimal valorDiferimentoIbsMunicipio;
+
+    @Column(name = "valor_diferimento_cbs", precision = 15, scale = 2)
+    private BigDecimal valorDiferimentoCbs;
+
+    @Column(name = "cst_regular_ibs_cbs", length = 3)
+    private String cstRegularIbsCbs;
+
+    @Column(name = "classificacao_regular_ibs_cbs", length = 6)
+    private String classificacaoRegularIbsCbs;
+
+    @Column(name = "aliquota_efetiva_reg_ibs_uf", precision = 7, scale = 4)
+    private BigDecimal aliquotaEfetivaRegIbsUf;
+
+    @Column(name = "valor_tributo_reg_ibs_uf", precision = 15, scale = 2)
+    private BigDecimal valorTributoRegIbsUf;
+
+    @Column(name = "aliquota_efetiva_reg_ibs_municipio", precision = 7, scale = 4)
+    private BigDecimal aliquotaEfetivaRegIbsMunicipio;
+
+    @Column(name = "valor_tributo_reg_ibs_municipio", precision = 15, scale = 2)
+    private BigDecimal valorTributoRegIbsMunicipio;
+
+    @Column(name = "aliquota_efetiva_reg_cbs", precision = 7, scale = 4)
+    private BigDecimal aliquotaEfetivaRegCbs;
+
+    @Column(name = "valor_tributo_reg_cbs", precision = 15, scale = 2)
+    private BigDecimal valorTributoRegCbs;
 }

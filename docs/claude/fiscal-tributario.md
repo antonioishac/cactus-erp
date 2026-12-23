@@ -221,8 +221,32 @@ Fonte: `docs/fiscal-referencias/NT2025002_v1.61.pdf` (baixado de nfe.fazenda.gov
 - **Loja Virtual**: `NfceIniBuilder` NÃO foi alterado — só Simples e recusa CRT 3, sem cClassTrib no item da nota, e o INI ACBr de NFC-e com IBS/CBS não está confirmado no repo. Ver BACKLOG.
 - Nunca transmitido à SEFAZ (sem certificado).
 
+## CST com grupos próprios na NF-e (2026-12-23) — NT 2025.002 v1.61, schema PL_010i
+Escopo: o que a NT e o XSD oficial definem de forma clara foi implementado; o que depende de dado que o ERP não tem fica recusado (422) ou atrás de flag. Código: `RegrasEmissaoIbsCbs` (decide), `CalculadoraIbsCbs` (calcula), `NfeDocumentoBuilder` (monta o XML), migration `V16__ibs_cbs_nfe_diferimento_regular.sql`.
+
+| CST / grupo | Situação | Regra usada (NT v1.61) |
+|---|---|---|
+| 000, 010, 011, 200 (`gIBSCBS` + `gRed`) | **Suportado sempre** | UB35/54/67-10; `pAliqEfet = alíq × (1 − pRedAliq/100)`. 200 coberto em: 60%, 100% (efetiva 0, `gRed` presente), IBS ≠ CBS (200025: 60/100) |
+| 400, 410 (só CST + cClassTrib) | **Suportado sempre** | sem valores |
+| 510, 515 (`gDif` em gIBSUF/gIBSMun/gCBS; `vDif` nos totais W03) | **Atrás de flag** + `pDif` | UB23-10/UB42-10/UB61-10: `vDif = vBC × pAliqEfet × pDif`; `vIBSUF = vBC × pAliqEfet − vDif` (idem Mun/CBS). 515 usa a alíquota efetiva do `gRed` |
+| `ind_gTribRegular=1` (todo CST 550 e 200022/200024; `gTribRegular`) | **Atrás de flag** + classificação regular | UB26-20/UB56-10 (exceção 1): `pIBSUF = pIBSMun = pCBS = 0` e valores 0 no grupo principal; UB68-UB72d: `vTribReg = vBC × pAliqEfetReg`, com as alíquotas (e reduções) da classificação regular |
+| CST × cClassTrib incoerente | **Recusado 422** | o cClassTrib começa pelo CST (tabela oficial); divergência = "combinação inválida" |
+| cClassTrib com `aceitaNfe=false` | **Recusado 422** | tabela oficial (`IndNfe`); inclui todos de 220/221/222 |
+| 620 monofásica, 800, 810, 811, 820, 830 | **Recusado 422** | exigem dados que o ERP não tem (ver abaixo) |
+
+**Flags** (desligadas/ausentes por padrão): `cactus.fiscal.ibs-cbs.cst-estendidos-habilitado` (liga 510/515 e tributação regular), `cactus.fiscal.ibs-cbs.percentual-diferimento` (`pDif`, % maior que 0 até 100) e `cactus.fiscal.ibs-cbs.classificacao-regular` (cClassTrib de `cClassTribReg`, validado: tem de ser CST 000/010/011/200, sem diferimento, sem regular, aceito em NF-e). No `cadastro-base-service`, `cactus.cadastro.ibs-cbs.cst-estendidos-habilitado` libera a seleção desses CST na configuração tributária (ligar nos dois). Sem o parâmetro, o 422 diz qual propriedade falta. A emissão revalida no `emitir` (rascunho composto com a flag ligada e emitido com ela desligada é recusado, sem transmitir).
+
+**Dúvidas que impedem ligar em produção (não inventadas):**
+1. **`pDif`**: a NT (UB22/UB41/UB60) diz só "preencher de acordo com a tabela de alíquotas do IBS e CBS" e a tabela oficial de cClassTrib (V13) não traz o percentual. Só existem 510001 e 515001. Hoje é um valor único configurado, aplicado a todo item 510/515.
+2. **`cClassTribReg`**: UB68 diz "informar como seria a tributação caso não cumprida a condição resolutória/suspensiva"; a NT só valida que o CST/cClassTrib regulares existam (UB69-10/UB70-10) e não diz qual usar por operação. Hoje é um valor único configurado (ex.: 000001), o que só serve a quem tem uma única situação de suspensão. O correto é guardar a classificação regular por configuração tributária — pendência.
+3. Não emitidos: `gRedBC`/`vRedBCIBS` (bem móvel usado/capital, UB16b), `gDevTrib` (energia, água etc.; UB62-10 proíbe em NFC-e), `gTribCompraGov`, `gCredPresOper` (crédito presumido: a tabela só *permite*; exige cCredPres/vBCCredPres/pCredPres do documento do fornecedor e a declaração `xDecPag`), `gEstornoCred`, `gTransfCred`/`gAjusteCompet`/`gCredPresIBSZFM` (valores informados pelo usuário, sem fonte), `gIBSCBSMono` (quantidades e alíquotas ad rem por combustível). Todos continuam fora do XML.
+
+**Validação**: `CalculadoraIbsCbsExtensoesTest` (12 testes, valores à mão: 510 com pDif 60% sobre 1000,00 → vDif IBS-UF 0,60 / vIBSUF 0,40 / vDif CBS 5,40 / vCBS 3,60; 515 com redução 60% e pDif 50% → 0,20 e 1,80; 550 → principal zerado + `vTribRegIBSUF` 1,00 / `vTribRegCBS` 9,00; 200022 → `gRed` 100%/efetiva 0 + regular), `RegrasEmissaoIbsCbsTest` (9, matriz de recusas e mensagens), `NfeDocumentoBuilderTest` (nota com 510, 515, 550 e 200022 assinada e **validada no XSD PL_010i**, incl. `vDif` dos totais), `IbsCbsCstEstendidosIntegrationTest` (Testcontainers MySQL: binding das propriedades, migration V16 com `ddl-auto=validate`, composição a partir da venda, recálculo no `emitir`, recusa de 620 e de classificação regular inválida antes de reservar número) e `RegrasClassificacaoIbsCbsTest` (cadastro-base). Nunca transmitido à SEFAZ.
+
+**PDV**: não alterado. O sync leva só `cst_ibs_cbs_padrao`/`classificacao_ibs_cbs_padrao`; CST 200 (e os demais) exigiriam sincronizar `percentualReducao*`, pDif e classificação regular + migration do PDV + `IbsCbsNfce` — mudança maior, registrada no BACKLOG.
+
 ## Fora desta fase (BACKLOG)
-NFC-e (fiscal-service da Loja Virtual e cactus-pdv), Simples/MEI (aguardam NT), CST com diferimento/suspensão/monofásica/tributação regular/crédito presumido, Imposto Seletivo, `vNFTot`/`vItem`, alíquotas de 2027 em diante (inserir quando definidas), SPED com IBS/CBS, emissão contra o ACBr/SEFAZ reais.
+NFC-e (fiscal-service da Loja Virtual e cactus-pdv), Simples/MEI (aguardam NT), CST monofásica/crédito presumido/transferência de crédito/ajustes (ver "CST com grupos próprios na NF-e"), Imposto Seletivo, `vNFTot`/`vItem`, alíquotas de 2027 em diante (inserir quando definidas), SPED com IBS/CBS, emissão contra o ACBr/SEFAZ reais.
 
 # EMISSÃO DIRETA À SEFAZ — NF-e sem ACBr Monitor (2026-10-31)
 

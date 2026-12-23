@@ -80,6 +80,12 @@ cactus:
       contato: ${CACTUS_FISCAL_RESP_TEC_CONTATO:}
       email: ${CACTUS_FISCAL_RESP_TEC_EMAIL:}
       telefone: ${CACTUS_FISCAL_RESP_TEC_TELEFONE:}
+    # IBS/CBS além do grupo padrão (CST 510/515 com gDif; tributação regular/gTribRegular, ex. CST 550). Desligado por
+    # padrão: a NT 2025.002 v1.61 não fixa o pDif nem a classificação regular por cClassTrib (ver sefaz.IbsCbsProperties).
+    ibs-cbs:
+      cst-estendidos-habilitado: ${CACTUS_FISCAL_IBS_CBS_CST_ESTENDIDOS:false}
+      percentual-diferimento: ${CACTUS_FISCAL_IBS_CBS_PERCENTUAL_DIFERIMENTO:}
+      classificacao-regular: ${CACTUS_FISCAL_IBS_CBS_CLASSIFICACAO_REGULAR:}
   # Endereço do ACBr Monitor (processo local, protocolo TCP) — ainda usado por NFC-e, NFS-e, CT-e e MDF-e
   # (a NF-e já é transmitida direto, ver acima). Ver common.fiscal.AcbrMonitorClient.
   acbr:

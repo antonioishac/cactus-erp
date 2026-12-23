@@ -440,12 +440,14 @@ class NfeDocumentoBuilder {
 
         NFNotaInfoItemImpostoIBSCBSTIBS.GIBSUF uf = new NFNotaInfoItemImpostoIBSCBSTIBS.GIBSUF();
         uf.setPIBSUF(percentual(item.getAliquotaIbsUf()));
+        diferimento(item.getPercentualDiferimento(), item.getValorDiferimentoIbsUf()).ifPresent(uf::setGDif);
         reducao(item.getPercentualReducaoIbs(), item.getAliquotaEfetivaIbsUf()).ifPresent(uf::setGRed);
         uf.setVIBSUF(dinheiro(item.getValorIbsUf()));
         grupo.setGIBSUF(uf);
 
         NFNotaInfoItemImpostoIBSCBSTIBS.GIBSMun municipio = new NFNotaInfoItemImpostoIBSCBSTIBS.GIBSMun();
         municipio.setPIBSMun(percentual(item.getAliquotaIbsMunicipio()));
+        diferimento(item.getPercentualDiferimento(), item.getValorDiferimentoIbsMunicipio()).ifPresent(municipio::setGDif);
         reducao(item.getPercentualReducaoIbs(), item.getAliquotaEfetivaIbsMunicipio()).ifPresent(municipio::setGRed);
         municipio.setVIBSMun(dinheiro(item.getValorIbsMunicipio()));
         grupo.setGIBSMun(municipio);
@@ -454,12 +456,42 @@ class NfeDocumentoBuilder {
 
         NFNotaInfoItemImpostoIBSCBSTIBS.GCBS cbs = new NFNotaInfoItemImpostoIBSCBSTIBS.GCBS();
         cbs.setPCBS(percentual(item.getAliquotaCbs()));
+        diferimento(item.getPercentualDiferimento(), item.getValorDiferimentoCbs()).ifPresent(cbs::setGDif);
         reducao(item.getPercentualReducaoCbs(), item.getAliquotaEfetivaCbs()).ifPresent(cbs::setGRed);
         cbs.setVCBS(dinheiro(item.getValorCbs()));
         grupo.setGCBS(cbs);
+        tributacaoRegular(item).ifPresent(grupo::setGTribRegular);
 
         ibsCbs.setGIBSCBS(grupo);
         return Optional.of(ibsCbs);
+    }
+
+    /** gDif (UB21/UB40/UB59) dos CST 510/515: pDif e vDif já calculados por {@code CalculadoraIbsCbs}. */
+    private Optional<NFNotaInfoItemImpostoIBSCBSTIBS.GDif> diferimento(BigDecimal percentual, BigDecimal valor) {
+        if (percentual == null) {
+            return Optional.empty();
+        }
+        NFNotaInfoItemImpostoIBSCBSTIBS.GDif diferimento = new NFNotaInfoItemImpostoIBSCBSTIBS.GDif();
+        diferimento.setPDif(percentual(percentual));
+        diferimento.setVDif(dinheiro(valor));
+        return Optional.of(diferimento);
+    }
+
+    /** gTribRegular (UB68-UB72d): tributo que seria devido sem a suspensão/condição, pela classificação regular. */
+    private Optional<NFNotaInfoItemImpostoIBSCBSTIBS.GTribRegular> tributacaoRegular(NotaFiscalEletronicaItem item) {
+        if (item.getClassificacaoRegularIbsCbs() == null) {
+            return Optional.empty();
+        }
+        NFNotaInfoItemImpostoIBSCBSTIBS.GTribRegular regular = new NFNotaInfoItemImpostoIBSCBSTIBS.GTribRegular();
+        regular.setCstReg(NFNotaInfoImpostoTributacaoIBSCBS.valueOfCodigo(item.getCstRegularIbsCbs()));
+        regular.setCClassTribReg(item.getClassificacaoRegularIbsCbs());
+        regular.setPAliqEfetRegIBSUF(percentual(item.getAliquotaEfetivaRegIbsUf()));
+        regular.setVTribRegIBSUF(dinheiro(item.getValorTributoRegIbsUf()));
+        regular.setPAliqEfetRegIBSMun(percentual(item.getAliquotaEfetivaRegIbsMunicipio()));
+        regular.setVTribRegIBSMun(dinheiro(item.getValorTributoRegIbsMunicipio()));
+        regular.setPAliqEfetRegCBS(percentual(item.getAliquotaEfetivaRegCbs()));
+        regular.setVTribRegCBS(dinheiro(item.getValorTributoRegCbs()));
+        return Optional.of(regular);
     }
 
     private Optional<NFNotaInfoItemImpostoIBSCBSTIBS.GRed> reducao(BigDecimal percentualReducao, BigDecimal aliquotaEfetiva) {
@@ -546,15 +578,15 @@ class NfeDocumentoBuilder {
         return total;
     }
 
-    /** Grupo W03. Sem diferimento, devolução de tributo nem crédito presumido nesta fase: zeros. */
+    /** Grupo W03. O diferimento vem dos itens; devolução de tributo e crédito presumido não são emitidos: zeros. */
     private NFNotaInfoIBSCBSTot totalIbsCbs(NotaFiscalEletronica nota) {
         NFNotaInfoIBSCBSTot.GIBS.GIBSUF uf = new NFNotaInfoIBSCBSTot.GIBS.GIBSUF();
-        uf.setVDif(BigDecimal.ZERO);
+        uf.setVDif(dinheiro(nota.getValorDiferimentoIbsUf()));
         uf.setVDevTrib(BigDecimal.ZERO);
         uf.setVIBSUF(dinheiro(nota.getValorIbsUf()));
 
         NFNotaInfoIBSCBSTot.GIBS.GIBSMun municipio = new NFNotaInfoIBSCBSTot.GIBS.GIBSMun();
-        municipio.setVDif(BigDecimal.ZERO);
+        municipio.setVDif(dinheiro(nota.getValorDiferimentoIbsMunicipio()));
         municipio.setVDevTrib(BigDecimal.ZERO);
         municipio.setVIBSMun(dinheiro(nota.getValorIbsMunicipio()));
 
@@ -566,7 +598,7 @@ class NfeDocumentoBuilder {
         ibs.setVCredPresCondSus(BigDecimal.ZERO);
 
         NFNotaInfoIBSCBSTot.GCBS cbs = new NFNotaInfoIBSCBSTot.GCBS();
-        cbs.setVDif(BigDecimal.ZERO);
+        cbs.setVDif(dinheiro(nota.getValorDiferimentoCbs()));
         cbs.setVDevTrib(BigDecimal.ZERO);
         cbs.setVCBS(dinheiro(nota.getValorCbs()));
         cbs.setVCredPres(BigDecimal.ZERO);

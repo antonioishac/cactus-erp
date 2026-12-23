@@ -13,6 +13,7 @@ import br.com.cactusdigital.erp.fiscal.entity.AmbienteFiscal;
 import br.com.cactusdigital.erp.fiscal.entity.NotaFiscalEletronica;
 import br.com.cactusdigital.erp.fiscal.entity.NotaFiscalEletronicaItem;
 import br.com.cactusdigital.erp.fiscal.service.CalculadoraIbsCbs;
+import br.com.cactusdigital.erp.fiscal.service.ExtensoesIbsCbs;
 import com.fincatto.documentofiscal.DFAmbiente;
 import com.fincatto.documentofiscal.DFUnidadeFederativa;
 import com.fincatto.documentofiscal.nfe400.classes.lote.envio.NFLoteEnvio;
@@ -56,6 +57,14 @@ class NfeDocumentoBuilderTest {
             new ClassificacaoIbsCbsDTO("000001", "000", true, false, BigDecimal.ZERO, BigDecimal.ZERO, null);
     private static final ClassificacaoIbsCbsDTO REDUCAO_60 =
             new ClassificacaoIbsCbsDTO("011001", "011", true, true, new BigDecimal("60.0000"), new BigDecimal("60.0000"), null);
+    private static final ClassificacaoIbsCbsDTO DIFERIMENTO =
+            new ClassificacaoIbsCbsDTO("510001", "510", true, false, BigDecimal.ZERO, BigDecimal.ZERO, null, false, true);
+    private static final ClassificacaoIbsCbsDTO DIFERIMENTO_REDUZIDO =
+            new ClassificacaoIbsCbsDTO("515001", "515", true, true, new BigDecimal("60"), new BigDecimal("60"), null, false, true);
+    private static final ClassificacaoIbsCbsDTO SUSPENSAO =
+            new ClassificacaoIbsCbsDTO("550001", "550", true, false, BigDecimal.ZERO, BigDecimal.ZERO, null, true, true);
+    private static final ClassificacaoIbsCbsDTO ZONA_FRANCA =
+            new ClassificacaoIbsCbsDTO("200022", "200", true, true, new BigDecimal("100"), new BigDecimal("100"), null, true, true);
     private static final ClassificacaoIbsCbsDTO IMUNIDADE =
             new ClassificacaoIbsCbsDTO("410001", "410", false, false, BigDecimal.ZERO, BigDecimal.ZERO, null);
 
@@ -115,6 +124,51 @@ class NfeDocumentoBuilderTest {
                 // vProd = 100 + 1000 + 50; vDesc = 10; vNF = 1140
                 .contains("<vProd>1150.00</vProd>", "<vDesc>10.00</vDesc>", "<vNF>1140.00</vNF>", "<vPag>1140.00</vPag>")
                 .contains("<modFrete>9</modFrete>");
+    }
+
+    /**
+     * CST com grupos próprios no schema oficial PL_010i: gDif (510/515), gTribRegular (550 e 200022) e totais W03 com vDif.
+     * Valores conferidos à mão: base 1000,00 por item; alíquotas de 2026 (IBS-UF 0,1%, IBS-Mun 0%, CBS 0,9%).
+     */
+    @Test
+    void cstComGruposProprios_diferimentoETributacaoRegular_passamNoXsdOficial() throws Exception {
+        NotaFiscalEletronica nota = nota();
+        NotaFiscalEletronicaItem diferido = item(1, "1", "1000.00", "0", "40");
+        NotaFiscalEletronicaItem diferidoReduzido = item(2, "1", "1000.00", "0", "40");
+        NotaFiscalEletronicaItem suspenso = item(3, "1", "1000.00", "0", "40");
+        NotaFiscalEletronicaItem zonaFranca = item(4, "1", "1000.00", "0", "40");
+        ExtensoesIbsCbs diferimento60 = new ExtensoesIbsCbs(new BigDecimal("60"), null);
+        ExtensoesIbsCbs regular = new ExtensoesIbsCbs(null, INTEGRAL);
+        calculadora.calcularItem(diferido, DIFERIMENTO, ALIQUOTAS_2026, diferimento60);
+        calculadora.calcularItem(diferidoReduzido, DIFERIMENTO_REDUZIDO, ALIQUOTAS_2026, diferimento60);
+        calculadora.calcularItem(suspenso, SUSPENSAO, ALIQUOTAS_2026, regular);
+        calculadora.calcularItem(zonaFranca, ZONA_FRANCA, ALIQUOTAS_2026, regular);
+        nota.getItens().addAll(List.of(diferido, diferidoReduzido, suspenso, zonaFranca));
+        calculadora.totalizar(nota);
+
+        String xml = assinarEValidar(builder.construir(nota, emitente("3"), destinatario("SP", "123456789012"), null, null));
+
+        assertThat(xml)
+                // 510: UF 1000 × 0,1% = 1,00 − vDif 0,60 = 0,40; CBS 9,00 − 5,40 = 3,60
+                .contains("<CST>510</CST><cClassTrib>510001</cClassTrib><gIBSCBS><vBC>1000.00</vBC>")
+                .contains("<gIBSUF><pIBSUF>0.10</pIBSUF><gDif><pDif>60.00</pDif><vDif>0.60</vDif></gDif><vIBSUF>0.40</vIBSUF></gIBSUF>")
+                .contains("<gCBS><pCBS>0.90</pCBS><gDif><pDif>60.00</pDif><vDif>5.40</vDif></gDif><vCBS>3.60</vCBS></gCBS>")
+                // 515 (redução 60%): pAliqEfet 0,04%/0,36% → UF 0,40 − 0,24 = 0,16; CBS 3,60 − 2,16 = 1,44
+                .contains("<CST>515</CST><cClassTrib>515001</cClassTrib>")
+                .contains("<gDif><pDif>60.00</pDif><vDif>0.24</vDif></gDif><gRed><pRedAliq>60.00</pRedAliq><pAliqEfet>0.04</pAliqEfet></gRed><vIBSUF>0.16</vIBSUF>")
+                .contains("<gDif><pDif>60.00</pDif><vDif>2.16</vDif></gDif><gRed><pRedAliq>60.00</pRedAliq><pAliqEfet>0.36</pAliqEfet></gRed><vCBS>1.44</vCBS>")
+                // 550: grupo principal zerado + gTribRegular (000001: UF 1,00; CBS 9,00)
+                .contains("<CST>550</CST><cClassTrib>550001</cClassTrib><gIBSCBS><vBC>1000.00</vBC><gIBSUF><pIBSUF>0.00</pIBSUF><vIBSUF>0.00</vIBSUF></gIBSUF>")
+                .contains("<gTribRegular><CSTReg>000</CSTReg><cClassTribReg>000001</cClassTribReg><pAliqEfetRegIBSUF>0.10</pAliqEfetRegIBSUF>"
+                        + "<vTribRegIBSUF>1.00</vTribRegIBSUF><pAliqEfetRegIBSMun>0.00</pAliqEfetRegIBSMun><vTribRegIBSMun>0.00</vTribRegIBSMun>"
+                        + "<pAliqEfetRegCBS>0.90</pAliqEfetRegCBS><vTribRegCBS>9.00</vTribRegCBS></gTribRegular>")
+                // 200022: gRed 100% / pAliqEfet 0 + gTribRegular
+                .contains("<CST>200</CST><cClassTrib>200022</cClassTrib>")
+                .contains("<gRed><pRedAliq>100.00</pRedAliq><pAliqEfet>0.00</pAliqEfet></gRed><vIBSUF>0.00</vIBSUF>")
+                // W03: vDif UF 0,60 + 0,24; CBS 5,40 + 2,16; vIBSUF 0,40 + 0,16; vCBS 3,60 + 1,44
+                .contains("<vBCIBSCBS>4000.00</vBCIBSCBS>")
+                .contains("<gIBSUF><vDif>0.84</vDif><vDevTrib>0.00</vDevTrib><vIBSUF>0.56</vIBSUF></gIBSUF>")
+                .contains("<gCBS><vDif>7.56</vDif><vDevTrib>0.00</vDevTrib><vCBS>5.04</vCBS>");
     }
 
     @Test

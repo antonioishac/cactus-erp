@@ -97,6 +97,7 @@ public class NotaFiscalEletronicaService {
     private final SagaAuditoriaService sagaAuditoriaService;
     private final FiscalMapper mapper;
     private final CalculadoraIbsCbs calculadoraIbsCbs;
+    private final RegrasEmissaoIbsCbs regrasEmissaoIbsCbs;
 
     /** CRT do emitente que exige IBS/CBS na NF-e hoje (NT 2025.002-RTC: obrigatório para o Regime Normal desde
      * 03/08/2026; Simples Nacional/MEI aguardam NT futura e seguem sem o grupo). */
@@ -159,6 +160,7 @@ public class NotaFiscalEletronicaService {
         boolean regimeNormal = CRT_REGIME_NORMAL.equals(cadastroClient.buscarEmpresa(venda.empresaId()).crt());
         Map<String, ClassificacaoIbsCbsDTO> classificacoes = regimeNormal ? validarIbsCbs(produtos.values()) : Map.of();
         AliquotaIbsCbsDTO aliquotas = regimeNormal ? cadastroClient.buscarAliquotasIbsCbs(LocalDate.now(FUSO_BRASILIA)) : null;
+        ExtensoesIbsCbs extensoes = regimeNormal ? extensoesIbsCbs(classificacoes.values()) : ExtensoesIbsCbs.NENHUMA;
 
         NotaFiscalEletronica nota = NotaFiscalEletronica.builder()
                 .vendaId(venda.id())
@@ -170,14 +172,15 @@ public class NotaFiscalEletronicaService {
                 .build();
 
         sagaOrchestrator.executar("GERAR_NOTA_FISCAL_ELETRONICA", nota,
-                construirPassosComposicao(nota, venda, produtos, classificacoes, aliquotas), new NotaFiscalSagaAuditor(sagaAuditoriaService));
+                construirPassosComposicao(nota, venda, produtos, classificacoes, aliquotas, extensoes), new NotaFiscalSagaAuditor(sagaAuditoriaService));
         calculadoraIbsCbs.totalizar(nota);
 
         return mapper.toResponse(repository.save(nota));
     }
 
     private List<SagaStep<NotaFiscalEletronica>> construirPassosComposicao(NotaFiscalEletronica nota, VendaClienteDTO venda,
-            Map<Long, ProdutoFiscalDTO> produtos, Map<String, ClassificacaoIbsCbsDTO> classificacoes, AliquotaIbsCbsDTO aliquotas) {
+            Map<Long, ProdutoFiscalDTO> produtos, Map<String, ClassificacaoIbsCbsDTO> classificacoes, AliquotaIbsCbsDTO aliquotas,
+            ExtensoesIbsCbs extensoes) {
         List<SagaStep<NotaFiscalEletronica>> passos = new ArrayList<>();
         passos.add(new SagaStep<NotaFiscalEletronica>() {
             @Override
@@ -214,7 +217,7 @@ public class NotaFiscalEletronicaService {
                     ProdutoFiscalDTO produto = produtos.get(itemVenda.produtoId());
                     NotaFiscalEletronicaItem item = montarItem(n, numeroItemFinal, itemVenda, produto);
                     if (aliquotas != null) {
-                        calculadoraIbsCbs.calcularItem(item, classificacoes.get(produto.classificacaoIbsCbsPadrao()), aliquotas);
+                        calculadoraIbsCbs.calcularItem(item, classificacoes.get(produto.classificacaoIbsCbsPadrao()), aliquotas, extensoes);
                     }
                     n.getItens().add(item);
                 }
@@ -375,12 +378,27 @@ public class NotaFiscalEletronicaService {
                                 + "configuração tributária do grupo do produto e recalcule a tributação padrão dele");
             }
             ClassificacaoIbsCbsDTO classificacao = classificacoes.computeIfAbsent(codigo, cadastroClient::buscarClassificacaoIbsCbs);
-            if (classificacao.motivoNaoSuportada() != null) {
+            regrasEmissaoIbsCbs.motivoRecusa(classificacao).ifPresent(motivo -> {
                 throw new BusinessException(FiscalErrorCode.CLASSIFICACAO_IBS_CBS_NAO_SUPORTADA,
-                        "Produto #" + produto.id() + ", cClassTrib " + codigo + ": " + classificacao.motivoNaoSuportada());
-            }
+                        "Produto #" + produto.id() + ", cClassTrib " + codigo + ": " + motivo);
+            });
         }
         return classificacoes;
+    }
+
+    /** Parâmetros dos CST com grupos próprios: a classificação do gTribRegular (buscada e validada) e o pDif configurado. */
+    private ExtensoesIbsCbs extensoesIbsCbs(Iterable<ClassificacaoIbsCbsDTO> classificacoes) {
+        ClassificacaoIbsCbsDTO regular = null;
+        for (ClassificacaoIbsCbsDTO classificacao : classificacoes) {
+            if (classificacao.tributacaoRegular()) {
+                regular = cadastroClient.buscarClassificacaoIbsCbs(regrasEmissaoIbsCbs.codigoClassificacaoRegular());
+                regrasEmissaoIbsCbs.motivoRecusaRegular(regular).ifPresent(motivo -> {
+                    throw new BusinessException(FiscalErrorCode.CLASSIFICACAO_IBS_CBS_NAO_SUPORTADA, motivo);
+                });
+                break;
+            }
+        }
+        return regrasEmissaoIbsCbs.extensoes(regular);
     }
 
     /** Refaz o IBS/CBS com as alíquotas do ano da emissão (um rascunho composto em dezembro pode ser emitido em janeiro). */
@@ -393,8 +411,16 @@ public class NotaFiscalEletronicaService {
                         "Item " + item.getNumeroItem() + " da NF-e sem classificação de IBS/CBS (rascunho composto antes da obrigatoriedade): "
                                 + "gere a NF-e de novo a partir da venda");
             }
-            calculadoraIbsCbs.calcularItem(item,
-                    classificacoes.computeIfAbsent(item.getClassificacaoIbsCbs(), cadastroClient::buscarClassificacaoIbsCbs), aliquotas);
+            ClassificacaoIbsCbsDTO classificacao = classificacoes.computeIfAbsent(item.getClassificacaoIbsCbs(), cadastroClient::buscarClassificacaoIbsCbs);
+            // As regras podem ter mudado entre compor o rascunho e emitir (ex.: CST estendidos desligados): revalida aqui.
+            regrasEmissaoIbsCbs.motivoRecusa(classificacao).ifPresent(motivo -> {
+                throw new BusinessException(FiscalErrorCode.CLASSIFICACAO_IBS_CBS_NAO_SUPORTADA,
+                        "Item " + item.getNumeroItem() + ", cClassTrib " + classificacao.codigo() + ": " + motivo);
+            });
+        }
+        ExtensoesIbsCbs extensoes = extensoesIbsCbs(classificacoes.values());
+        for (NotaFiscalEletronicaItem item : nota.getItens()) {
+            calculadoraIbsCbs.calcularItem(item, classificacoes.get(item.getClassificacaoIbsCbs()), aliquotas, extensoes);
         }
         calculadoraIbsCbs.totalizar(nota);
     }

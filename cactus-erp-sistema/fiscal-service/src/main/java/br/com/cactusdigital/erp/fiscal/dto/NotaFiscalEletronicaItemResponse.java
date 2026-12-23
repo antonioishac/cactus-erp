@@ -39,5 +39,17 @@ public record NotaFiscalEletronicaItemResponse(
         BigDecimal aliquotaCbs,
         BigDecimal percentualReducaoCbs,
         BigDecimal aliquotaEfetivaCbs,
-        BigDecimal valorCbs) {
+        BigDecimal valorCbs,
+        BigDecimal percentualDiferimento,
+        BigDecimal valorDiferimentoIbsUf,
+        BigDecimal valorDiferimentoIbsMunicipio,
+        BigDecimal valorDiferimentoCbs,
+        String cstRegularIbsCbs,
+        String classificacaoRegularIbsCbs,
+        BigDecimal aliquotaEfetivaRegIbsUf,
+        BigDecimal valorTributoRegIbsUf,
+        BigDecimal aliquotaEfetivaRegIbsMunicipio,
+        BigDecimal valorTributoRegIbsMunicipio,
+        BigDecimal aliquotaEfetivaRegCbs,
+        BigDecimal valorTributoRegCbs) {
 }
