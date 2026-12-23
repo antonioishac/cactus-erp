@@ -178,7 +178,7 @@ public class MenuPrincipalController {
 
     private Button construirBotao(MenuPrincipalItem item) {
         FontIcon icone = new FontIcon(item.getIconLiteral());
-        icone.setIconSize(28);
+        icone.setIconSize(24);
         icone.setIconColor(javafx.scene.paint.Color.web(item.getCorIcone()));
 
         Label titulo = new Label(item.getRotulo());
@@ -187,7 +187,7 @@ public class MenuPrincipalController {
         Label atalho = new Label(montarTextoAtalho(item));
         atalho.getStyleClass().add("menu-item-atalho");
 
-        VBox conteudo = new VBox(6, icone, titulo, atalho);
+        VBox conteudo = new VBox(2, icone, titulo, atalho);
         conteudo.setAlignment(Pos.CENTER);
         conteudo.setMouseTransparent(true);
 

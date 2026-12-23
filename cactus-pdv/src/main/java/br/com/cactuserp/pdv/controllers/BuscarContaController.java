@@ -71,6 +71,7 @@ public class BuscarContaController implements Initializable {
     private final StageManager stageManager;
     private final ContaAbertaService contaService;
     private final IntegracaoContaPdvService integracaoService;
+    private final br.com.cactuserp.pdv.service.DivisaoContaService divisaoService;
 
     @FXML private AnchorPane root;
     @FXML private FontIcon iconeHeader;
@@ -108,7 +109,9 @@ public class BuscarContaController implements Initializable {
 
     public BuscarContaController(StageManager stageManager,
                                  ContaAbertaService contaService,
-                                 IntegracaoContaPdvService integracaoService) {
+                                 IntegracaoContaPdvService integracaoService,
+                                 br.com.cactuserp.pdv.service.DivisaoContaService divisaoService) {
+        this.divisaoService = divisaoService;
         this.stageManager = stageManager;
         this.contaService = contaService;
         this.integracaoService = integracaoService;
@@ -341,7 +344,8 @@ public class BuscarContaController implements Initializable {
         // Filtra ATIVOS
         List<ContaAbertaItem> ativos = new ArrayList<>();
         for (ContaAbertaItem it : conta.getItens()) {
-            if (it.getSituacao() == SituacaoItemConta.A) {
+            // só o que ainda será cobrado no cupom (itens de partes por itens já saíram em cupom próprio)
+            if (it.estaAtivoELivre()) {
                 ativos.add(it);
             }
         }
@@ -367,8 +371,9 @@ public class BuscarContaController implements Initializable {
 
         itens.setAll(ativos);
 
+        // restante a cobrar = total da conta − partes já pagas/reservadas (igual ao cupom que será importado)
         BigDecimal total = conta.getValorTotal() != null
-                ? conta.getValorTotal() : BigDecimal.ZERO;
+                ? divisaoService.saldoADividir(conta) : BigDecimal.ZERO;
         lblTotal.setText(formatarMoeda(total));
         btnImportar.setDisable(false);
         mostrarMensagem("F8 pra importar pro cupom", false);

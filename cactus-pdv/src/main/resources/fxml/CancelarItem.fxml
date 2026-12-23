@@ -16,7 +16,7 @@
 
     <VBox styleClass="pp-card" VBox.vgrow="ALWAYS">
         <Label styleClass="pp-card-titulo" text="SELECIONE O ITEM PARA CANCELAR" />
-        <TableView fx:id="tabelaItens" VBox.vgrow="ALWAYS">
+        <TableView fx:id="tabelaItens" columnResizePolicy="$TableView.CONSTRAINED_RESIZE_POLICY" VBox.vgrow="ALWAYS">
             <columns>
                 <TableColumn fx:id="colSeq"     prefWidth="80.0"  text="Seq" />
                 <TableColumn fx:id="colProduto" prefWidth="430.0" text="Produto" />

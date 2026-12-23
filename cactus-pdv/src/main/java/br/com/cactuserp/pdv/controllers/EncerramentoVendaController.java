@@ -483,15 +483,28 @@ public class EncerramentoVendaController implements Initializable {
         return "mdi2c-cash";
     }
 
+    /** Ícone cadastrado se existir e for um literal Ikonli válido; senão o padrão (evita o glifo "▯" de literal inválido). */
+    private static String iconeDaForma(TipoPagamentoDTO forma) {
+        String lit = forma.getIcone();
+        if (lit != null && !lit.isBlank()) {
+            try {
+                for (org.kordamp.ikonli.IkonHandler h : org.kordamp.ikonli.AbstractIkonResolver.resolveServiceLoader()) {
+                    if (h.supports(lit.trim()) && h.resolve(lit.trim()) != null) return lit.trim();
+                }
+                LOGGER.warn("Ícone '{}' da forma '{}' não existe; usando o padrão.", lit, forma.getDescricao());
+            } catch (RuntimeException e) {
+                LOGGER.warn("Ícone '{}' da forma '{}' inválido; usando o padrão.", lit, forma.getDescricao());
+            }
+        }
+        return iconePadraoDaForma(forma);
+    }
+
     private Button construirBotaoDePagamento(TipoPagamentoDTO forma) {
         VBox conteudo = new VBox(4);
         conteudo.setMouseTransparent(true);
         conteudo.setStyle("-fx-alignment: center;");
 
-        String iconLiteral = forma.getIcone();
-        if (iconLiteral == null || iconLiteral.isBlank()) {
-            iconLiteral = iconePadraoDaForma(forma);
-        }
+        String iconLiteral = iconeDaForma(forma);
 
         FontIcon icone = new FontIcon(iconLiteral);
         icone.setIconSize(28);
@@ -823,7 +836,7 @@ public class EncerramentoVendaController implements Initializable {
 
         // Ícone da forma de pagamento
         FontIcon icone = new FontIcon(
-                p.forma.getIcone() != null && !p.forma.getIcone().isBlank() ? p.forma.getIcone() : iconePadraoDaForma(p.forma));
+                iconeDaForma(p.forma));
         icone.setIconSize(18);
         icone.setIconColor(javafx.scene.paint.Color.web("#555555"));
 

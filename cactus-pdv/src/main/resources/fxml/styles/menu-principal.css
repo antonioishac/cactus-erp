@@ -131,3 +131,10 @@
 .menu-root .menu-item-titulo { -fx-text-fill: #333333; }
 .menu-root .menu-item-atalho { -fx-text-fill: #777777; }
 .menu-root .menu-rodape { -fx-background-color: white; -fx-background-radius: 10; -fx-border-width: 0; -fx-padding: 10 16 10 16; -fx-text-fill: #555555; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 8, 0, 0, 2); }
+
+/* Compacto: as 5 linhas de botões + cabeçalho cabem em 1366x768 sem rolagem */
+.menu-root { -fx-padding: 10; }
+.menu-root .menu-item-btn { -fx-padding: 6 8 6 8; -fx-min-height: 72; -fx-pref-height: 72; }
+.menu-root .menu-item-reservado { -fx-min-height: 72; -fx-pref-height: 72; }
+.menu-root .menu-header { -fx-padding: 10 20 10 20; }
+.menu-root .menu-rodape { -fx-padding: 6 16 6 16; }

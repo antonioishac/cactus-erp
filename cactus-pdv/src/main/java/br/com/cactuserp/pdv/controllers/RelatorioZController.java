@@ -62,6 +62,8 @@ public class RelatorioZController {
     private final FechamentoMovimentoService fechamentoService;
     private final LoginService loginService;
     private final SessaoPdv sessaoPdv;
+    /** Fechamento cego (padrão): saldo esperado e divergência só aparecem depois de gravar a contagem. */
+    private final boolean modoCego;
 
     private Stage stage;
     private RelatorioZ relatorioZ;
@@ -69,7 +71,9 @@ public class RelatorioZController {
 
     public RelatorioZController(FechamentoMovimentoService fechamentoService,
                                 LoginService loginService,
-                                SessaoPdv sessaoPdv) {
+                                SessaoPdv sessaoPdv,
+                                @org.springframework.beans.factory.annotation.Value("${cactus.pdv.conferencia.cega:true}") boolean modoCego) {
+        this.modoCego = modoCego;
         this.fechamentoService = fechamentoService;
         this.loginService = loginService;
         this.sessaoPdv = sessaoPdv;
@@ -118,7 +122,8 @@ public class RelatorioZController {
         lblFundoInicial.setText("R$ " + FormaterCurrency.fieldFormated(z.valorFundoInicial()));
         lblSuprimentos.setText("R$ " + FormaterCurrency.fieldFormated(z.totalSuprimento()));
         lblSangrias.setText("R$ " + FormaterCurrency.fieldFormated(z.totalSangria()));
-        lblSaldoEsperado.setText("R$ " + FormaterCurrency.fieldFormated(z.saldoEsperadoEmCaixa()));
+        lblSaldoEsperado.setText(modoCego ? br.com.cactuserp.pdv.service.ConferenciaCega.MASCARA
+                : "R$ " + FormaterCurrency.fieldFormated(z.saldoEsperadoEmCaixa()));
 
         // Listener no campo de valor físico — atualiza divergência ao vivo
         tfValorFisico.textProperty().addListener((obs, old, novo) -> atualizarDivergencia());
@@ -137,6 +142,10 @@ public class RelatorioZController {
 
     private void atualizarDivergencia() {
         BigDecimal valorFisico = parseValorSilencioso();
+        if (modoCego) {
+            lblDivergencia.setText("conferência cega: revelada após fechar");
+            return;
+        }
 
         lblDivergencia.getStyleClass().removeIf(c ->
                 c.equals("relz-divergencia-valor-aguardando")
@@ -207,8 +216,14 @@ public class RelatorioZController {
                 movimento.getId(),
                 autorizador.get().getColaborador().getNome());
 
+        String detalhe = "";
+        if (modoCego && relatorioZ != null) {
+            BigDecimal div = relatorioZ.calcularDivergencia(valorFisico);
+            detalhe = "\n\nSaldo esperado: R$ " + FormaterCurrency.fieldFormated(relatorioZ.saldoEsperadoEmCaixa())
+                    + "\nDivergência: R$ " + FormaterCurrency.fieldFormated(div);
+        }
         Alert ok = new Alert(Alert.AlertType.INFORMATION,
-                "Movimento #" + movimento.getId() + " fechado com sucesso.");
+                "Movimento #" + movimento.getId() + " fechado com sucesso." + detalhe);
         ok.setHeaderText("Caixa fechado");
         ok.showAndWait();
 
