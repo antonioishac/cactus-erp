@@ -1046,6 +1046,20 @@ public class StageManager {
     /**
      * Fecha o Salão de Mesas e volta pra cena anterior (PDV principal).
      */
+    /**
+     * Depois de enviar uma parte da conta ao caixa: desempilha lançamento/salão/comandas e recarrega o cupom
+     * importado na tela do PDV.
+     */
+    public void voltarAoPdvComCupomImportado() {
+        fecharLancamentoMesa();
+        fecharLancamentoComanda();
+        fecharComandasAbertas();
+        fecharSalaoMesas();
+        if (pdv4ControllerCache != null) {
+            Platform.runLater(() -> pdv4ControllerCache.recarregarCupomAposImportacao());
+        }
+    }
+
     public void fecharSalaoMesas() {
         if (cenaQueAbriuSalao != null && cenaAnteriorSalao != null) {
             cenaQueAbriuSalao.setRoot(cenaAnteriorSalao);

@@ -66,6 +66,7 @@ public class LancamentoComandaController implements Initializable {
     private final SessaoPdv sessaoPdv;
     private final ContaAbertaService contaService;
     private final ProdutoService produtoService;
+    private final ContaSalaoAcoes acoes;
 
     @FXML private AnchorPane root;
     @FXML private Label lblTitulo;
@@ -97,7 +98,9 @@ public class LancamentoComandaController implements Initializable {
     public LancamentoComandaController(StageManager stageManager,
                                         SessaoPdv sessaoPdv,
                                         ContaAbertaService contaService,
-                                        ProdutoService produtoService) {
+                                        ProdutoService produtoService,
+                                    ContaSalaoAcoes acoes) {
+        this.acoes = acoes;
         this.stageManager = stageManager;
         this.sessaoPdv = sessaoPdv;
         this.contaService = contaService;
@@ -169,6 +172,9 @@ public class LancamentoComandaController implements Initializable {
                 ev.consume();
             } else if (ev.getCode() == KeyCode.F1) {
                 aoCancelarItem();
+                ev.consume();
+            } else if (ev.getCode() == KeyCode.F2) {
+                aoAcoesConta();
                 ev.consume();
             } else if (ev.getCode() == KeyCode.F3) {
                 tfQuantidade.requestFocus();
@@ -345,6 +351,14 @@ public class LancamentoComandaController implements Initializable {
     }
 
     @FXML
+    private void aoAcoesConta() {
+        acoes.abrirMenu(idConta, () -> {
+            recarregarConta();
+            tfCodigo.requestFocus();
+        });
+    }
+
+    @FXML
     private void aoCancelarItem() {
         ContaAbertaItem sel = tabelaItens.getSelectionModel().getSelectedItem();
         if (sel == null) {
@@ -356,6 +370,11 @@ public class LancamentoComandaController implements Initializable {
             return;
         }
 
+        // cancelar item já lançado exige gerente/supervisor (diálogo existente de autorização)
+        Optional<br.com.cactuserp.pdv.entity.PdvOperador> autorizador =
+                acoes.autorizar("Cancelar item lançado exige autorização de Gerente ou Supervisor.");
+        if (autorizador.isEmpty()) return;
+
         TextInputDialog dlg = new TextInputDialog();
         dlg.setTitle("Cancelar item");
         dlg.setHeaderText("Cancelar: " + sel.getDescricao());
@@ -365,7 +384,7 @@ public class LancamentoComandaController implements Initializable {
 
         try {
             contaService.cancelarItem(sel, sessaoPdv.getOperadorAtual(),
-                    motivoOpt.get());
+                    "[Aut: " + autorizador.get().getColaborador().getNome() + "] " + motivoOpt.get());
             mostrarMensagem("Item cancelado", false);
             recarregarConta();
             tfCodigo.requestFocus();

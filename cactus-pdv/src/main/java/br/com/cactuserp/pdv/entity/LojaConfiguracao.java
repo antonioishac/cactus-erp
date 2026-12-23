@@ -102,6 +102,19 @@ public class LojaConfiguracao {
     @Column(name = "PERMITE_MESA_AVULSA", length = 1, nullable = false)
     private String permiteMesaAvulsa;
 
+    /** Percentual padrão da taxa de serviço (gorjeta do garçom), ex.: 10.0000. */
+    @Column(name = "TAXA_SERVICO_PERCENTUAL", precision = 7, scale = 4, nullable = false)
+    private java.math.BigDecimal taxaServicoPercentual = new java.math.BigDecimal("10");
+
+    /** S = a conta nova já nasce cobrando taxa de serviço (o garçom pode desligar por conta). */
+    @Column(name = "TAXA_SERVICO_PADRAO", length = 1, nullable = false, columnDefinition = "CHAR(1)")
+    private String taxaServicoPadrao = "S";
+
+    public java.math.BigDecimal getTaxaServicoPercentual() { return taxaServicoPercentual; }
+    public void setTaxaServicoPercentual(java.math.BigDecimal v) { this.taxaServicoPercentual = v; }
+    public boolean isTaxaServicoPadrao() { return "S".equals(taxaServicoPadrao); }
+    public void setTaxaServicoPadrao(String v) { this.taxaServicoPadrao = v; }
+
     public LojaConfiguracao() {}
 
     // ====== Helpers booleanos ======

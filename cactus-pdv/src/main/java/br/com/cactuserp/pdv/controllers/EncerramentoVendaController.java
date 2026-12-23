@@ -177,6 +177,8 @@ public class EncerramentoVendaController implements Initializable {
      * índice do último botão encontrado, pra permitir ciclar entre
      * múltiplas formas que começam com a mesma letra.
      */
+    private final br.com.cactuserp.pdv.service.DivisaoContaService divisaoContaService;
+
     private String ultimaLetraBuscada = null;
     private int ultimoIndiceEncontrado = -1;
 
@@ -192,7 +194,9 @@ public class EncerramentoVendaController implements Initializable {
                                        ImpressaoService impressaoService,
                                        VendaTefOrquestrador vendaTefOrquestrador,
                                        TefComprovanteService tefComprovanteService,
-                                       TefParcelamentoPolicy tefParcelamentoPolicy) {
+                                       TefParcelamentoPolicy tefParcelamentoPolicy,
+                                       br.com.cactuserp.pdv.service.DivisaoContaService divisaoContaService) {
+        this.divisaoContaService = divisaoContaService;
         this.tipoPagamentoService = tipoPagamentoService;
         this.stageManager = stageManager;
         this.sessaoPdv = sessaoPdv;
@@ -236,7 +240,28 @@ public class EncerramentoVendaController implements Initializable {
 
     public void totalVendaInitialize() {
         recarregarDescontoAcrescimoDoBanco();
+        preCarregarPagamentosDasPartes();
         atualizarTela();
+    }
+
+    /**
+     * Conta de mesa/comanda dividida em partes iguais/valor: cada parte já recebida (forma + valor, troco dado na
+     * mesa) entra como linha de pagamento deste cupom, que então só precisa ser confirmado.
+     */
+    private void preCarregarPagamentosDasPartes() {
+        PdvVendaCabecalho cupom = sessaoPdv.getCupomAtivoOuNulo();
+        if (cupom == null || cupom.getContaAberta() == null || !pagamentosAdicionados.isEmpty()) {
+            return;
+        }
+        for (var parte : divisaoContaService.pagamentosParciais(cupom.getContaAberta().getId())) {
+            for (Button b : botoesDePagamento) {
+                TipoPagamentoDTO f = (TipoPagamentoDTO) b.getUserData();
+                if (f != null && f.getId().equals(parte.getIdTipoPagamento())) {
+                    pagamentosAdicionados.add(new PagamentoAdicionado(f, parte.getValorTotal(), null));
+                    break;
+                }
+            }
+        }
     }
 
     public void setValorTotal(BigDecimal valorTotal) {

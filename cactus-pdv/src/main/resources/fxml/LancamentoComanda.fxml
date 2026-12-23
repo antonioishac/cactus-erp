@@ -101,6 +101,8 @@
 
             <Region HBox.hgrow="ALWAYS"/>
 
+            <Button fx:id="btnAcoes" text="CONTA: PRÉ-CONTA / DIVIDIR (F2)"
+                    styleClass="sm-btn-primario" onAction="#aoAcoesConta"/>
             <Button fx:id="btnCancelarItem" text="CANCELAR ITEM (F1)"
                     styleClass="sm-btn-secundario" onAction="#aoCancelarItem"/>
             <Button fx:id="btnVoltar" text="VOLTAR ÀS COMANDAS (ESC)"
@@ -112,7 +114,7 @@
             <padding>
                 <Insets top="10" right="20" bottom="10" left="20"/>
             </padding>
-            <Label text="ENTER Lança item  ·  F1 Cancelar item  ·  F3 Editar qtd  ·  F11 Buscar produto  ·  ESC Voltar"
+            <Label text="ENTER Lança item  ·  F1 Cancelar item  ·  F2 Conta (pré-conta, taxa, dividir, transferir, juntar)  ·  F3 Editar qtd  ·  F11 Buscar produto  ·  ESC Voltar"
                    styleClass="cp-rodape-texto"/>
         </HBox>
     </VBox>

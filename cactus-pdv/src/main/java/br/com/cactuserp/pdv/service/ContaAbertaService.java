@@ -37,10 +37,13 @@ public class ContaAbertaService {
     private final ContaAbertaRepository contaRepository;
     private final MesaRepository mesaRepository;
     private final LojaConfiguracaoRepository lojaConfigRepository;
+    private final br.com.cactuserp.pdv.repository.ContaAbertaParteRepository parteRepository;
 
     public ContaAbertaService(ContaAbertaRepository contaRepository,
                               MesaRepository mesaRepository,
-                              LojaConfiguracaoRepository lojaConfigRepository) {
+                              LojaConfiguracaoRepository lojaConfigRepository,
+                              br.com.cactuserp.pdv.repository.ContaAbertaParteRepository parteRepository) {
+        this.parteRepository = parteRepository;
         this.contaRepository = contaRepository;
         this.mesaRepository = mesaRepository;
         this.lojaConfigRepository = lojaConfigRepository;
@@ -150,6 +153,7 @@ public class ContaAbertaService {
                     + " (não cadastrada)");
         }
 
+        aplicarPadraoTaxaServico(conta, conf);
         ContaAberta salva = contaRepository.save(conta);
         LOGGER.info("Conta de mesa #{} aberta (id={}, operador={})",
                 numeroMesa, salva.getId(),
@@ -202,6 +206,7 @@ public class ContaAbertaService {
         conta.setDataAbertura(LocalDate.now());
         conta.setHoraAbertura(LocalTime.now().format(HORA_FMT));
 
+        aplicarPadraoTaxaServico(conta, conf);
         ContaAberta salva = contaRepository.save(conta);
         LOGGER.info("Comanda '{}' aberta (id={}, operador={})",
                 codigoFinal, salva.getId(),
@@ -314,7 +319,8 @@ public class ContaAbertaService {
                 .setScale(2, RoundingMode.HALF_UP);
 
         // Sequência: próximo item da conta
-        int proximo = conta.getItens().size() + 1;
+        int proximo = conta.getItens().stream()
+                .mapToInt(i -> i.getItem() != null ? i.getItem() : 0).max().orElse(0) + 1;
 
         ContaAbertaItem item = new ContaAbertaItem();
         item.setProduto(produto);
@@ -356,6 +362,10 @@ public class ContaAbertaService {
             throw new IllegalStateException("Item já está cancelado.");
         }
 
+        if (item.getIdContaAbertaParte() != null) {
+            throw new IllegalStateException("Item já faz parte de uma divisão da conta. "
+                    + "Estorne a parte antes de cancelar o item.");
+        }
         item.setSituacao(SituacaoItemConta.C);
         item.setOperadorCancelamento(operadorCancelamento);
         item.setDataCancelamento(LocalDate.now());
@@ -404,6 +414,141 @@ public class ContaAbertaService {
     }
 
     // ====================================================================
+    //  Taxa de serviço, transferência e junção
+    // ====================================================================
+
+    private void aplicarPadraoTaxaServico(ContaAberta conta, LojaConfiguracao conf) {
+        BigDecimal pct = conf.getTaxaServicoPercentual() != null
+                ? conf.getTaxaServicoPercentual() : BigDecimal.ZERO;
+        conta.setTaxaServicoPercentual(pct);
+        conta.setAplicaTaxaServico(conf.isTaxaServicoPadrao() && pct.signum() > 0 ? "S" : "N");
+    }
+
+    /** Liga/desliga a taxa de serviço da conta (opcional por conta). Bloqueado com divisão em andamento. */
+    @Transactional
+    public ContaAberta definirTaxaServico(Long idConta, boolean aplicar) {
+        ContaAberta conta = contaRepository.buscarComItens(idConta)
+                .orElseThrow(() -> new IllegalArgumentException("Conta não encontrada."));
+        if (conta.getStatus() != StatusContaAberta.A) {
+            throw new IllegalStateException("Só conta aberta aceita alteração da taxa de serviço.");
+        }
+        if (!parteRepository.listarAtivas(idConta).isEmpty()) {
+            throw new IllegalStateException("A conta já foi dividida; a taxa de serviço não pode mais mudar.");
+        }
+        if (aplicar && (conta.getTaxaServicoPercentual() == null || conta.getTaxaServicoPercentual().signum() <= 0)) {
+            conta.setTaxaServicoPercentual(obterConfiguracao().getTaxaServicoPercentual());
+        }
+        conta.setAplicaTaxaServico(aplicar ? "S" : "N");
+        recalcularTotais(conta);
+        return contaRepository.save(conta);
+    }
+
+    /** Move itens ativos e livres de uma conta para outra (mesa/comanda para mesa/comanda). */
+    @Transactional
+    public void transferirItens(Long idOrigem, java.util.Collection<Long> idsItens, Long idDestino) {
+        if (idOrigem.equals(idDestino)) throw new IllegalArgumentException("Origem e destino são a mesma conta.");
+        if (idsItens == null || idsItens.isEmpty()) throw new IllegalArgumentException("Selecione ao menos um item.");
+        ContaAberta origem = contaRepository.buscarComItens(idOrigem)
+                .orElseThrow(() -> new IllegalArgumentException("Conta de origem não encontrada."));
+        ContaAberta destino = contaRepository.buscarComItens(idDestino)
+                .orElseThrow(() -> new IllegalArgumentException("Conta de destino não encontrada."));
+        exigirAberta(origem);
+        exigirAberta(destino);
+        int proximo = destino.getItens().stream()
+                .mapToInt(i -> i.getItem() != null ? i.getItem() : 0).max().orElse(0);
+        int movidos = 0;
+        for (ContaAbertaItem it : new java.util.ArrayList<>(origem.getItens())) {
+            if (!idsItens.contains(it.getId())) continue;
+            if (!it.estaAtivoELivre()) {
+                throw new IllegalStateException("Item '" + it.getDescricao() + "' não pode ser transferido "
+                        + "(cancelado ou já alocado a uma divisão).");
+            }
+            origem.getItens().remove(it);
+            it.setItem(++proximo);
+            destino.adicionarItem(it);
+            movidos++;
+        }
+        if (movidos != idsItens.size()) throw new IllegalArgumentException("Item não pertence à conta de origem.");
+        recalcularTotais(origem);
+        recalcularTotais(destino);
+        contaRepository.save(origem);
+        contaRepository.save(destino);
+        LOGGER.info("{} item(ns) transferidos da conta #{} para #{}", movidos, idOrigem, idDestino);
+    }
+
+    /** Junta a conta de origem na de destino (duas mesas viram uma); a origem é cancelada e libera a mesa. */
+    @Transactional
+    public ContaAberta juntarContas(Long idDestino, Long idOrigem, PdvOperador operador) {
+        if (idOrigem.equals(idDestino)) throw new IllegalArgumentException("Origem e destino são a mesma conta.");
+        ContaAberta destino = contaRepository.buscarComItens(idDestino)
+                .orElseThrow(() -> new IllegalArgumentException("Conta de destino não encontrada."));
+        ContaAberta origem = contaRepository.buscarComItens(idOrigem)
+                .orElseThrow(() -> new IllegalArgumentException("Conta de origem não encontrada."));
+        exigirAberta(destino);
+        exigirAberta(origem);
+        if (!parteRepository.listarAtivas(idOrigem).isEmpty() || !parteRepository.listarAtivas(idDestino).isEmpty()) {
+            throw new IllegalStateException("Não é possível juntar contas com divisão em andamento.");
+        }
+        int proximo = destino.getItens().stream()
+                .mapToInt(i -> i.getItem() != null ? i.getItem() : 0).max().orElse(0);
+        for (ContaAbertaItem it : new java.util.ArrayList<>(origem.getItens())) {
+            origem.getItens().remove(it);
+            it.setItem(++proximo);
+            destino.adicionarItem(it);
+        }
+        String rotuloOrigem = origem.getMesa() != null ? "mesa " + origem.getMesa().getNumero()
+                : "comanda " + origem.getCodigoComanda();
+        destino.setObservacao((destino.getObservacao() != null ? destino.getObservacao() + " | " : "")
+                + "Junta com " + rotuloOrigem);
+        origem.setStatus(StatusContaAberta.X);
+        origem.setOperadorFechamento(operador);
+        origem.setDataFechamento(LocalDate.now());
+        origem.setHoraFechamento(LocalTime.now().format(HORA_FMT));
+        origem.setObservacao("Juntada na conta #" + idDestino);
+        recalcularTotais(origem);
+        recalcularTotais(destino);
+        contaRepository.save(origem);
+        LOGGER.info("Conta #{} juntada na conta #{}", idOrigem, idDestino);
+        return contaRepository.save(destino);
+    }
+
+    private void exigirAberta(ContaAberta c) {
+        if (c.getStatus() != StatusContaAberta.A) {
+            throw new IllegalStateException("A conta #" + c.getId() + " não está aberta (status "
+                    + c.getStatus() + ").");
+        }
+    }
+
+    /** Fecha a conta quando a última parte foi faturada (sem passar por E). */
+    @Transactional
+    public ContaAberta fecharPorPartes(ContaAberta conta, Long idUltimaVenda, PdvOperador operador) {
+        conta.setStatus(StatusContaAberta.F);
+        conta.setIdPdvVendaCabecalho(idUltimaVenda);
+        conta.setOperadorFechamento(operador);
+        conta.setDataFechamento(LocalDate.now());
+        conta.setHoraFechamento(LocalTime.now().format(HORA_FMT));
+        return contaRepository.save(conta);
+    }
+
+    /** Reabre uma conta fechada por partes quando uma parte faturada é estornada. */
+    @Transactional
+    public ContaAberta reabrir(ContaAberta conta) {
+        conta.setStatus(StatusContaAberta.A);
+        conta.setIdPdvVendaCabecalho(null);
+        conta.setDataFechamento(null);
+        conta.setHoraFechamento(null);
+        conta.setOperadorFechamento(null);
+        return contaRepository.save(conta);
+    }
+
+    /** Recalcula e persiste os totais (itens mudam por fora, ex.: estorno de parte). */
+    @Transactional
+    public ContaAberta recalcular(ContaAberta conta) {
+        recalcularTotais(conta);
+        return contaRepository.save(conta);
+    }
+
+    // ====================================================================
     //  Helpers internos
     // ====================================================================
 
@@ -419,6 +564,12 @@ public class ContaAbertaService {
                 total = total.add(it.getValorTotal());
             }
         }
+        // Taxa de serviço sobre os itens ativos (opcional por conta)
+        BigDecimal taxa = conta.cobraTaxaServico()
+                ? DivisaoContaCalculador.taxaServico(total, conta.getTaxaServicoPercentual())
+                : BigDecimal.ZERO.setScale(2);
+        conta.setValorTaxaServico(taxa);
+        total = total.add(taxa);
         // Aplica desconto/acréscimo se houver
         if (conta.getValorDesconto() != null) total = total.subtract(conta.getValorDesconto());
         if (conta.getValorAcrescimo() != null) total = total.add(conta.getValorAcrescimo());

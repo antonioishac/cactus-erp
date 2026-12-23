@@ -98,6 +98,24 @@ public class ContaAberta {
     @Column(name = "VALOR_TAXA_ENTREGA", precision = 18, scale = 6, nullable = false)
     private BigDecimal valorTaxaEntrega = BigDecimal.ZERO;
 
+    // ===== Taxa de serviço (opcional por conta) =====
+    @Column(name = "APLICA_TAXA_SERVICO", length = 1, nullable = false, columnDefinition = "CHAR(1)")
+    private String aplicaTaxaServico = "N";
+
+    /** Snapshot do percentual vigente quando a conta foi aberta. */
+    @Column(name = "TAXA_SERVICO_PERCENTUAL", precision = 7, scale = 4, nullable = false)
+    private BigDecimal taxaServicoPercentual = BigDecimal.ZERO;
+
+    @Column(name = "VALOR_TAXA_SERVICO", precision = 18, scale = 6, nullable = false)
+    private BigDecimal valorTaxaServico = BigDecimal.ZERO;
+
+    @Column(name = "NUMERO_PESSOAS")
+    private Integer numeroPessoas;
+
+    public boolean cobraTaxaServico() {
+        return "S".equals(aplicaTaxaServico);
+    }
+
     // ===== Vínculo com a venda quando fechada =====
     @Column(name = "ID_PDV_VENDA_CABECALHO")
     private Long idPdvVendaCabecalho;

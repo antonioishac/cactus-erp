@@ -29,6 +29,14 @@ public class ContaAbertaItem {
     @JoinColumn(name = "ID_CONTA_ABERTA", nullable = false)
     private ContaAberta contaAberta;
 
+    /** Parte (divisão por itens) a que o item foi alocado; nulo = ainda livre. Um item pertence a no máximo uma parte. */
+    @Column(name = "ID_CONTA_ABERTA_PARTE")
+    private Long idContaAbertaParte;
+
+    public boolean estaAtivoELivre() {
+        return situacao == SituacaoItemConta.A && idContaAbertaParte == null;
+    }
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "ID_PRODUTO", nullable = false)
     private Produto produto;

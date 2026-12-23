@@ -3,6 +3,12 @@ package br.com.cactuserp.pdv.service;
 import br.com.cactuserp.pdv.config.SessaoPdv;
 import br.com.cactuserp.pdv.entity.ContaAberta;
 import br.com.cactuserp.pdv.entity.ContaAbertaItem;
+import br.com.cactuserp.pdv.entity.ContaAbertaParte;
+import br.com.cactuserp.pdv.entity.StatusParteConta;
+import br.com.cactuserp.pdv.entity.TipoEntradaValor;
+import br.com.cactuserp.pdv.entity.TipoOperacaoDescontoAcrescimo;
+import br.com.cactuserp.pdv.repository.ContaAbertaParteRepository;
+import java.math.BigDecimal;
 import br.com.cactuserp.pdv.entity.OrigemVenda;
 import br.com.cactuserp.pdv.entity.PdvVendaCabecalho;
 import br.com.cactuserp.pdv.entity.PdvVendaDetalhe;
@@ -60,12 +66,21 @@ public class IntegracaoContaPdvService {
     private final SessaoPdv sessaoPdv;
     private final PdvVendaCabecalhoRepository cabecalhoRepository;
     private final PdvVendaDetalheRepository detalheRepository;
+    private final DivisaoContaService divisaoService;
+    private final DescontoAcrescimoService descontoAcrescimoService;
+    private final ContaAbertaParteRepository parteRepository;
 
     public IntegracaoContaPdvService(VendaService vendaService,
                                      ContaAbertaService contaService,
                                      SessaoPdv sessaoPdv,
                                      PdvVendaCabecalhoRepository cabecalhoRepository,
-                                     PdvVendaDetalheRepository detalheRepository) {
+                                     PdvVendaDetalheRepository detalheRepository,
+                                     DivisaoContaService divisaoService,
+                                     DescontoAcrescimoService descontoAcrescimoService,
+                                     ContaAbertaParteRepository parteRepository) {
+        this.divisaoService = divisaoService;
+        this.descontoAcrescimoService = descontoAcrescimoService;
+        this.parteRepository = parteRepository;
         this.vendaService = vendaService;
         this.contaService = contaService;
         this.sessaoPdv = sessaoPdv;
@@ -94,7 +109,6 @@ public class IntegracaoContaPdvService {
      */
     @Transactional
     public PdvVendaCabecalho importarParaCupom(Long contaId) {
-        // 1. Carrega a conta com itens
         ContaAberta conta = contaService.buscarComItens(contaId)
                 .orElseThrow(() -> new IllegalStateException(
                         "Conta #" + contaId + " não encontrada."));
@@ -104,34 +118,70 @@ public class IntegracaoContaPdvService {
                     "Conta #" + contaId + " não está aberta (status: "
                             + conta.getStatus() + ").");
         }
+        // partes E/V recebidas precisam fechar exatamente com o restante; parte em atendimento bloqueia
+        divisaoService.validarFechamento(conta);
 
-        // 2. Filtra itens ativos
+        // só itens ativos e ainda livres (os alocados a partes por itens já saíram em cupom próprio)
         List<ContaAbertaItem> itensAtivos = new ArrayList<>();
         for (ContaAbertaItem it : conta.getItens()) {
-            if (it.getSituacao() == SituacaoItemConta.A) {
+            if (it.estaAtivoELivre()) {
                 itensAtivos.add(it);
             }
         }
-
         if (itensAtivos.isEmpty()) {
             throw new IllegalStateException(
                     "Conta #" + contaId + " não possui itens ativos para importar.");
         }
 
-        // 3. Garante cupom aberto no PDV
+        PdvVendaCabecalho cupom = montarCupom(conta, itensAtivos, divisaoService.servicoDoCupomFinal(conta));
+        contaService.marcarEmAtendimento(conta);
+        LOGGER.info("Conta #{} ({}) importada para cupom #{} — {} item(ns)",
+                conta.getId(), conta.getTipo(), cupom.getId(), itensAtivos.size());
+        return cupom;
+    }
+
+    /**
+     * Importa só os itens de UMA parte (divisão por itens) para um cupom próprio. A conta continua aberta; a parte
+     * fica em atendimento até o cupom finalizar (faturada) ou ser cancelado (volta a pendente).
+     */
+    @Transactional
+    public PdvVendaCabecalho importarParteParaCupom(Long parteId) {
+        ContaAbertaParte parte = parteRepository.findById(parteId)
+                .orElseThrow(() -> new IllegalStateException("Parte #" + parteId + " não encontrada."));
+        ContaAberta conta = contaService.buscarComItens(parte.getContaAberta().getId()).orElseThrow();
+        if (!conta.estaAberta()) {
+            throw new IllegalStateException("A conta não está aberta (status: " + conta.getStatus() + ").");
+        }
+        if (!parte.ehPorItens() || parte.getStatus() != StatusParteConta.P) {
+            throw new IllegalStateException("A parte não está pendente para ir ao caixa.");
+        }
+        List<ContaAbertaItem> itens = new ArrayList<>();
+        for (ContaAbertaItem it : conta.getItens()) {
+            if (parte.getId().equals(it.getIdContaAbertaParte()) && it.getSituacao() == SituacaoItemConta.A) {
+                itens.add(it);
+            }
+        }
+        if (itens.isEmpty()) {
+            throw new IllegalStateException("A parte não possui itens ativos.");
+        }
+        PdvVendaCabecalho cupom = montarCupom(conta, itens, parte.getValorServico());
+        divisaoService.marcarEmAtendimento(parte, cupom.getId());
+        LOGGER.info("Parte #{} da conta #{} importada para cupom #{} — {} item(ns)",
+                parte.getId(), conta.getId(), cupom.getId(), itens.size());
+        return cupom;
+    }
+
+    /** Núcleo comum: abre/reusa o cupom, vincula a conta, lança os itens e a taxa de serviço. */
+    private PdvVendaCabecalho montarCupom(ContaAberta conta, List<ContaAbertaItem> itens, BigDecimal servico) {
         if (!sessaoPdv.movimentoEstaAberto()) {
             throw new IllegalStateException(
                     "Não há movimento de caixa aberto. Abra o movimento antes de importar.");
         }
-
         PdvVendaCabecalho cupom = sessaoPdv.getCupomAtivoOuNulo();
         if (cupom == null) {
             cupom = vendaService.abrirCupomSeNaoExistir(sessaoPdv.getMovimentoAtivo());
             sessaoPdv.setCupomAtivo(cupom);
         }
-
-        // 4. Marca origem + vincula conta no cupom (recarrega do banco
-        //    pra evitar entity desatualizado)
         Long cupomId = cupom.getId();
         cupom = cabecalhoRepository.findById(cupomId)
                 .orElseThrow(() -> new IllegalStateException("Cupom #" + cupomId + " sumiu."));
@@ -139,33 +189,24 @@ public class IntegracaoContaPdvService {
         cupom.setContaAberta(conta);
         cupom = cabecalhoRepository.save(cupom);
 
-        // 5. Adiciona itens via VendaService (reusa toda a lógica:
-        //    snapshot, agrupamento, faixa, hash, histórico)
-        for (ContaAbertaItem itemOrigem : itensAtivos) {
+        for (ContaAbertaItem itemOrigem : itens) {
             VendaService.ResultadoAdicaoItem result = vendaService.adicionarItem(
                     cupom, itemOrigem.getProduto(), itemOrigem.getQuantidade());
-
-            // 6. Enriquece o PdvVendaDetalhe com o vínculo ao item original
             PdvVendaDetalhe detalhe = result.getDetalhe();
             if (detalhe.getContaAbertaItem() == null) {
-                // Recarrega pra evitar conflito de versão e atualiza só o vínculo
-                PdvVendaDetalhe gerenciado = detalheRepository.findById(detalhe.getId())
-                        .orElse(null);
+                PdvVendaDetalhe gerenciado = detalheRepository.findById(detalhe.getId()).orElse(null);
                 if (gerenciado != null) {
                     gerenciado.setContaAbertaItem(itemOrigem);
                     detalheRepository.save(gerenciado);
                 }
             }
         }
-
-        // 7. Muda conta pra E (em atendimento) — bloqueia novos lançamentos no salão
-        contaService.marcarEmAtendimento(conta);
-
-        // Atualiza referência na sessão (cupom agora tem origem + contaAberta)
+        // taxa de serviço entra como acréscimo rateado nos itens (mantém total do cupom = total da conta/parte)
+        if (servico != null && servico.signum() > 0) {
+            descontoAcrescimoService.aplicarEmVendaTotal(cupom, TipoOperacaoDescontoAcrescimo.ACRESCIMO,
+                    servico, TipoEntradaValor.VALOR_RS, null);
+        }
         sessaoPdv.setCupomAtivo(cupom);
-
-        LOGGER.info("Conta #{} ({}) importada para cupom #{} — {} item(ns)",
-                conta.getId(), conta.getTipo(), cupom.getId(), itensAtivos.size());
         return cupom;
     }
 
@@ -185,7 +226,11 @@ public class IntegracaoContaPdvService {
         if (cupom == null) return;
         ContaAberta conta = cupom.getContaAberta();
         if (conta == null) return;
-        contaService.liberarConta(conta);
+        if (divisaoService.liberarParteDoCupom(cupom.getId())) {
+            LOGGER.info("Parte da conta #{} voltou a pendente (cupom #{} cancelado)", conta.getId(), cupom.getId());
+            return;
+        }
+        contaService.liberarConta(contaService.buscarComItens(conta.getId()).orElseThrow());
         LOGGER.info("Conta #{} liberada (cupom #{} cancelado)",
                 conta.getId(), cupom.getId());
     }
@@ -201,6 +246,12 @@ public class IntegracaoContaPdvService {
         if (cupom == null) return;
         ContaAberta conta = cupom.getContaAberta();
         if (conta == null) return;
+        if (divisaoService.faturarParteDoCupom(cupom.getId(), sessaoPdv.getOperadorAtual())) {
+            return;
+        }
+        divisaoService.faturarPartesParciais(conta.getId(), cupom.getId());
+        // o cupom pode vir desanexado (conta é proxy preguiçoso): recarrega a conta pelo id
+        conta = contaService.buscarComItens(conta.getId()).orElseThrow();
         contaService.vincularVendaConcluida(conta, cupom.getId(),
                 sessaoPdv.getOperadorAtual());
         LOGGER.info("Conta #{} fechada (vinculada à venda #{})",
