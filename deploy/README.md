@@ -101,3 +101,10 @@ O `agentes-service` sobe junto com os demais, mas **a IA vem desligada**: cada e
 - **Modelo de nuvem (opcional):** defina `CACTUS_AGENTES_ANTHROPIC_API_KEY` no `.env` (nunca no repositório). Sem a chave o perfil "Nuvem" fica indisponível.
 - **Fonte de fotos com catálogo brasileiro (opcional):** `CACTUS_AGENTES_COSMOS_TOKEN`. Sem ele o agente usa só o Open Food Facts.
 - A rodada automática roda todo dia às 3h (`CACTUS_AGENTES_CRON`); só empresas com a IA ligada e agentes ativos. Tudo que o agente propõe passa pela fila de aprovação por padrão.
+
+### BYOK (chave própria de IA)
+
+Opcional: a empresa pode trazer a própria chave de IA em nuvem, guardada **cifrada** no banco e nunca devolvida pela API. Vem desligada (`CACTUS_AGENTES_BYOK_HABILITADO=false`).
+- `CACTUS_AGENTES_BYOK_CHAVE_MESTRA`: chave AES-256 em Base64 de 32 bytes. Gere com `openssl rand -base64 32`, guarde só no `deploy/.env` do servidor e **nunca commite**. Rotação ainda não é suportada: trocar a chave invalida as credenciais já salvas.
+- Em produção o `agentes-service` não sobe com o BYOK ligado sem a chave mestra.
+- `CACTUS_AGENTES_BYOK_HOSTS`: hosts permitidos para provedores compatíveis com OpenAI (separados por vírgula, sem `https://`); obrigatório em produção com o BYOK ligado.

@@ -174,6 +174,10 @@ services:
       CACTUS_AGENTES_COSMOS_TOKEN: ${CACTUS_AGENTES_COSMOS_TOKEN:-}
       # hosts (separados por vírgula) de onde o agente pode baixar fotos de produto; vazio = nenhuma foto baixada
       CACTUS_AGENTES_IMAGEM_HOSTS_PERMITIDOS: ${CACTUS_AGENTES_IMAGEM_HOSTS_PERMITIDOS:-}
+      # BYOK (chave própria de IA da empresa): desligado por padrão; sem default inseguro. Ver deploy/README.md
+      CACTUS_AGENTES_BYOK_HABILITADO: ${CACTUS_AGENTES_BYOK_HABILITADO:-false}
+      CACTUS_AGENTES_BYOK_CHAVE_MESTRA: ${CACTUS_AGENTES_BYOK_CHAVE_MESTRA:-}
+      CACTUS_AGENTES_BYOK_HOSTS: ${CACTUS_AGENTES_BYOK_HOSTS:-}
   # Servidor de modelos locais (só sobe com --profile ia). Em máquina com GPU NVIDIA, habilite o bloco "deploy".
   ollama:
     image: ollama/ollama:latest
