@@ -11,16 +11,26 @@ import br.com.cactusdigital.erp.fiscal.client.dto.EmpresaConfiguracaoFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.EmpresaFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.VendaClienteDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.VendaFreteClienteDTO;
+import br.com.cactusdigital.erp.fiscal.dto.CancelarCteRequest;
 import br.com.cactusdigital.erp.fiscal.dto.CteCabecalhoResponse;
+import br.com.cactusdigital.erp.fiscal.dto.GerarCteDocumentoRequest;
 import br.com.cactusdigital.erp.fiscal.dto.GerarCteDeVendaRequest;
 import br.com.cactusdigital.erp.fiscal.entity.AmbienteFiscal;
 import br.com.cactusdigital.erp.fiscal.entity.CteCabecalho;
 import br.com.cactusdigital.erp.fiscal.entity.CteComponente;
+import br.com.cactusdigital.erp.fiscal.entity.CteDocumentoTransportado;
+import br.com.cactusdigital.erp.fiscal.entity.NotaFiscalEletronica;
+import br.com.cactusdigital.erp.fiscal.entity.TipoDocumentoTransportado;
 import br.com.cactusdigital.erp.fiscal.entity.SituacaoNotaFiscal;
 import br.com.cactusdigital.erp.fiscal.entity.TipoTomadorCte;
 import br.com.cactusdigital.erp.fiscal.exception.FiscalErrorCode;
 import br.com.cactusdigital.erp.fiscal.mapper.FiscalMapper;
 import br.com.cactusdigital.erp.fiscal.repository.CteCabecalhoRepository;
+import br.com.cactusdigital.erp.fiscal.repository.MdfeCabecalhoRepository;
+import br.com.cactusdigital.erp.fiscal.repository.NotaFiscalEletronicaRepository;
+import java.time.Duration;
+import java.util.List;
+import br.com.cactusdigital.erp.fiscal.sefaz.RetornoEventoSefaz;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -40,7 +50,7 @@ import org.springframework.transaction.annotation.Transactional;
  * {@code NotaFiscalEletronicaService}: {@code RASCUNHO} → (emitir) → {@code ENVIADA} →
  * {@code AUTORIZADA}/{@code REJEITADA} ou {@code ERRO}.
  * <p>
- * <b>Cancelamento fica fora de escopo</b>, mesmo critério de NF-e/NFS-e. Ver Javadoc de
+ * Cancelamento (evento 110111): ver {@link #cancelar}. Ver Javadoc de
  * {@link br.com.cactusdigital.erp.fiscal.entity.CteCabecalho} pro detalhamento completo
  * do que está fora de escopo nesta fase (modais não-rodoviários, expedidor/recebedor,
  * cobrança/duplicata, carga perigosa, vínculo com NF-e transportada).
@@ -52,6 +62,8 @@ public class CteCabecalhoService {
     private final CteCabecalhoRepository repository;
     private final VendaClient vendaClient;
     private final CadastroClient cadastroClient;
+    private final NotaFiscalEletronicaRepository nfeRepository;
+    private final MdfeCabecalhoRepository mdfeRepository;
     private final EmissorCte emissor;
     private final FiscalMapper mapper;
 
@@ -59,7 +71,10 @@ public class CteCabecalhoService {
     public Page<CteCabecalhoResponse> listar(Pageable pageable) {
         Page<CteCabecalho> pagina = repository.findAll(pageable);
         return PaginatedFetchSupport.comColecoesCarregadas(
-                pagina, CteCabecalho::getId, repository::buscarComComponentes, mapper::toResponse);
+                pagina, CteCabecalho::getId, ids -> {
+                    repository.buscarComDocumentos(ids); // hidrata a 2ª coleção no mesmo contexto
+                    return repository.buscarComComponentes(ids);
+                }, mapper::toResponse);
     }
 
     @Transactional(readOnly = true)
@@ -136,7 +151,42 @@ public class CteCabecalhoService {
                     CteComponente.builder().cteCabecalho(cte).nome(c.nome()).valor(c.valor()).build()));
         }
 
+        documentosDe(vendaId, request).forEach(d -> {
+            d.setCteCabecalho(cte);
+            cte.getDocumentos().add(d);
+        });
+
         return mapper.toResponse(repository.save(cte));
+    }
+
+    /** Documentos informados; sem nenhum, a NF-e AUTORIZADA da própria venda (a carga que o frete transporta). */
+    private List<CteDocumentoTransportado> documentosDe(Long vendaId, GerarCteDeVendaRequest request) {
+        if (request.documentos() != null && !request.documentos().isEmpty()) {
+            return request.documentos().stream().map(this::documento).toList();
+        }
+        return nfeRepository.findFirstByVendaIdAndSituacao(vendaId, SituacaoNotaFiscal.AUTORIZADA)
+                .map(NotaFiscalEletronica::getChaveAcesso)
+                .filter(chave -> chave != null && !chave.isBlank())
+                .map(chave -> List.of(CteDocumentoTransportado.builder().tipo(TipoDocumentoTransportado.NFE).chaveNfe(chave).build()))
+                .orElse(List.of());
+    }
+
+    private CteDocumentoTransportado documento(GerarCteDocumentoRequest r) {
+        boolean nfe = r.tipo() == TipoDocumentoTransportado.NFE;
+        if (nfe && (r.chaveNfe() == null || r.chaveNfe().isBlank())) {
+            throw new BusinessException(FiscalErrorCode.CTE_DOCUMENTO_INVALIDO, "NF-e transportada exige chaveNfe");
+        }
+        if (!nfe && (r.tipoDocumento() == null || r.tipoDocumento().isBlank())) {
+            throw new BusinessException(FiscalErrorCode.CTE_DOCUMENTO_INVALIDO, "Documento 'outros' exige tipoDocumento");
+        }
+        if (!nfe && "99".equals(r.tipoDocumento()) && (r.descricao() == null || r.descricao().isBlank())) {
+            throw new BusinessException(FiscalErrorCode.CTE_DOCUMENTO_INVALIDO, "Documento tipo 99 exige descrição");
+        }
+        return CteDocumentoTransportado.builder().tipo(r.tipo())
+                .chaveNfe(nfe ? r.chaveNfe() : null)
+                .tipoDocumento(nfe ? null : r.tipoDocumento())
+                .descricao(r.descricao()).numero(r.numero()).valor(r.valor()).dataEmissao(r.dataEmissao())
+                .build();
     }
 
     /**
@@ -179,6 +229,45 @@ public class CteCabecalhoService {
         cte.setChaveAcesso(retorno.chaveAcesso());
         cte.setProtocoloAutorizacao(retorno.protocolo());
         cte.setMensagemSefaz("Autorizado.");
+        return mapper.toResponse(cte);
+    }
+
+    /**
+     * Evento de Cancelamento (110111). Só CT-e AUTORIZADA, em até 7 dias da autorização e sem MDF-e ativo vinculado
+     * (cancele o manifesto antes). Rejeição vira 422 e falha de comunicação 502; nos dois casos a situação não muda.
+     */
+    @Transactional
+    public CteCabecalhoResponse cancelar(Long id, CancelarCteRequest request) {
+        repository.buscarParaAtualizar(id); // segundo clique espera e encontra a nova situação
+        CteCabecalho cte = buscarEntidade(id);
+        if (cte.getSituacao() != SituacaoNotaFiscal.AUTORIZADA) {
+            throw new ConflictException(FiscalErrorCode.CTE_EVENTO_SITUACAO_INVALIDA,
+                    "CT-e #" + id + " está " + cte.getSituacao() + " — o cancelamento só vale para CT-e AUTORIZADA");
+        }
+        if (cte.getDataEmissao() == null || cte.getDataEmissao().plus(Duration.ofDays(7)).isBefore(Instant.now())) {
+            throw new BusinessException(FiscalErrorCode.CTE_PRAZO_CANCELAMENTO_EXPIRADO);
+        }
+        if (!mdfeRepository.buscarCteIdsJaVinculados(List.of(id)).isEmpty()) {
+            throw new ConflictException(FiscalErrorCode.CTE_VINCULADO_A_MDFE);
+        }
+        EmpresaConfiguracaoFiscalDTO configuracao = cadastroClient.buscarConfiguracaoFiscal(cte.getEmpresaId());
+        EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(cte.getEmpresaId());
+
+        cte.setJustificativaCancelamento(request.justificativa().strip());
+        RetornoEventoSefaz retorno;
+        try {
+            retorno = emissor.cancelar(cte, emitente, configuracao);
+        } catch (FalhaComunicacaoSefazException ex) {
+            throw new BusinessException(FiscalErrorCode.FALHA_COMUNICACAO_SEFAZ, ex.getMessage());
+        }
+        if (!retorno.homologado()) {
+            throw new BusinessException(FiscalErrorCode.SEFAZ_REJEITOU_DOCUMENTO,
+                    truncar(retorno.motivo() != null ? "SEFAZ: " + retorno.motivo() : "Evento não registrado pela SEFAZ", 500));
+        }
+        cte.setDataCancelamento(Instant.now());
+        cte.setProtocoloCancelamento(truncar(retorno.protocolo(), 30));
+        cte.setMensagemSefaz(truncar(retorno.motivo(), 500));
+        cte.setSituacao(SituacaoNotaFiscal.CANCELADA);
         return mapper.toResponse(cte);
     }
 

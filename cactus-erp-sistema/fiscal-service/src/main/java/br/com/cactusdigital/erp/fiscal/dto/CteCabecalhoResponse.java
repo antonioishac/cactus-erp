@@ -44,5 +44,9 @@ public record CteCabecalhoResponse(
         BigDecimal valorIcms,
         SituacaoNotaFiscal situacao,
         String mensagemSefaz,
-        List<CteComponenteResponse> componentes) {
+        Instant dataCancelamento,
+        String justificativaCancelamento,
+        String protocoloCancelamento,
+        List<CteComponenteResponse> componentes,
+        List<CteDocumentoTransportadoResponse> documentos) {
 }

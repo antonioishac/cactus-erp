@@ -18,6 +18,9 @@ public interface NotaFiscalEletronicaRepository extends JpaRepository<NotaFiscal
     /** Existe NF-e da venda em situação que impede uma nova (qualquer uma fora de {@code situacoesLiberadas}). */
     boolean existsByVendaIdAndSituacaoNotIn(Long vendaId, Collection<SituacaoNotaFiscal> situacoesLiberadas);
 
+    /** NF-e AUTORIZADA da venda (a "nova emissão após cancelamento" deixa no máximo uma ativa). */
+    java.util.Optional<NotaFiscalEletronica> findFirstByVendaIdAndSituacao(Long vendaId, SituacaoNotaFiscal situacao);
+
     /** Alguma NF-e do ERP (em qualquer situação) usa um número da faixa? Usa o índice empresa/série/número. */
     boolean existsByEmpresaIdAndSerieAndNumeroBetween(Long empresaId, String serie, Long numeroInicial, Long numeroFinal);
 

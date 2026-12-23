@@ -53,6 +53,12 @@ class AcbrEmissorCte implements EmissorCte {
                 extrair(resposta, "NProt", 30), "100", "Autorizado.");
     }
 
+    @Override
+    public RetornoEventoSefaz cancelar(CteCabecalho cte, EmpresaFiscalDTO emitente, EmpresaConfiguracaoFiscalDTO configuracao) {
+        throw new br.com.cactusdigital.erp.common.exception.BusinessException(
+                br.com.cactusdigital.erp.fiscal.exception.FiscalErrorCode.CANCELAMENTO_CTE_INDISPONIVEL_NO_PROVEDOR);
+    }
+
     private static String truncar(String texto, int max) {
         return texto == null || texto.length() <= max ? texto : texto.substring(0, max);
     }

@@ -24,5 +24,7 @@ public record GerarCteDeVendaRequest(
         @Size(max = 1) String indicadorLotacao,
         LocalDate dataPrevistaEntrega,
         String ciot,
-        @Valid List<GerarCteComponenteRequest> componentes) {
+        @Valid List<GerarCteComponenteRequest> componentes,
+        /** Documentos transportados (infDoc). Vazio: usa a NF-e AUTORIZADA da própria venda, se existir. */
+        @Valid List<GerarCteDocumentoRequest> documentos) {
 }

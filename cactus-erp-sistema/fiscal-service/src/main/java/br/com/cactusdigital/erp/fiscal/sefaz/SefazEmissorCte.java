@@ -6,12 +6,16 @@ import br.com.cactusdigital.erp.fiscal.client.dto.EmpresaConfiguracaoFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.EmpresaFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.entity.CteCabecalho;
 import br.com.cactusdigital.erp.fiscal.exception.FiscalErrorCode;
+import com.fincatto.documentofiscal.DFConfig;
 import com.fincatto.documentofiscal.cte.CTeConfig;
+import com.fincatto.documentofiscal.cte400.classes.evento.CTeEventoRetorno;
+import com.fincatto.documentofiscal.cte400.classes.evento.CTeInfoEventoRetorno;
 import com.fincatto.documentofiscal.cte400.classes.envio.CTeEnvioRetorno;
 import com.fincatto.documentofiscal.cte400.classes.envio.CTeProtocoloInfo;
 import com.fincatto.documentofiscal.cte400.classes.nota.CTeNota;
 import com.fincatto.documentofiscal.cte400.classes.nota.consulta.CTeNotaConsultaRetorno;
 import com.fincatto.documentofiscal.cte400.webservices.WSFacade;
+import java.time.Instant;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -33,6 +37,7 @@ class SefazEmissorCte implements EmissorCte {
     private static final Logger log = LoggerFactory.getLogger(SefazEmissorCte.class);
     private static final String AUTORIZADO = "100";
     private static final String DUPLICIDADE = "204";
+    private static final String EVENTO_REGISTRADO = "135";
 
     private final NfeConfigFactory configFactory;
     private final CteDocumentoBuilder documentoBuilder;
@@ -75,6 +80,40 @@ class SefazEmissorCte implements EmissorCte {
             log.warn("CT-e {}: SEFAZ sem resposta utilizável", chave, ex);
             throw new FalhaComunicacaoSefazException(chave, ex);
         }
+    }
+
+    @Override
+    public RetornoEventoSefaz cancelar(CteCabecalho cte, EmpresaFiscalDTO emitente, EmpresaConfiguracaoFiscalDTO configuracao) {
+        CTeConfig config = configFactory.criarCte(cte.getAmbiente(), emitente, configuracao);
+        WSFacade facade;
+        try {
+            facade = criarFacade(config);
+        } catch (Exception ex) {
+            throw new BusinessException(FiscalErrorCode.CERTIFICADO_INVALIDO, "Não foi possível preparar a conexão com a SEFAZ: " + ex.getMessage());
+        }
+        try (facade) {
+            return interpretar(facade.cancelaNota(cte.getChaveAcesso(), cte.getProtocoloAutorizacao(), cte.getJustificativaCancelamento()));
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            throw new BusinessException(FiscalErrorCode.DOCUMENTO_FISCAL_INVALIDO, ex.getMessage());
+        } catch (SAXException ex) {
+            throw new BusinessException(FiscalErrorCode.DOCUMENTO_FISCAL_INVALIDO, "XSD: " + ex.getMessage());
+        } catch (Exception ex) {
+            log.warn("CT-e {}: SEFAZ sem resposta utilizável no cancelamento", cte.getChaveAcesso(), ex);
+            throw new FalhaComunicacaoSefazException(cte.getChaveAcesso(), ex);
+        }
+    }
+
+    static RetornoEventoSefaz interpretar(CTeEventoRetorno retorno) {
+        CTeInfoEventoRetorno info = retorno == null ? null : retorno.getInfoEventoRetorno();
+        if (info == null) {
+            return new RetornoEventoSefaz(false, null, "Resposta da SEFAZ sem retorno do evento", null, null, null);
+        }
+        String status = String.valueOf(info.getCodigoStatus());
+        boolean registrado = EVENTO_REGISTRADO.equals(status);
+        Instant registro = info.getDataHoraRegistro() != null
+                ? info.getDataHoraRegistro().atZone(DFConfig.getTimezoneSP().toZoneId()).toInstant()
+                : (registrado ? Instant.now() : null);
+        return new RetornoEventoSefaz(registrado, status, info.getMotivo(), info.getNumeroProtocolo(), registro, null);
     }
 
     private RetornoCte reconciliarDuplicidade(WSFacade facade, String chave, String status, String motivo) throws Exception {

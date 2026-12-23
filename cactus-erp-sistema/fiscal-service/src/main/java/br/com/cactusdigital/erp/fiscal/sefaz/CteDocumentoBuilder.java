@@ -7,6 +7,8 @@ import br.com.cactusdigital.erp.fiscal.client.dto.EnderecoClienteDTO;
 import br.com.cactusdigital.erp.fiscal.entity.AmbienteFiscal;
 import br.com.cactusdigital.erp.fiscal.entity.CteCabecalho;
 import br.com.cactusdigital.erp.fiscal.entity.CteComponente;
+import br.com.cactusdigital.erp.fiscal.entity.CteDocumentoTransportado;
+import br.com.cactusdigital.erp.fiscal.entity.TipoDocumentoTransportado;
 import br.com.cactusdigital.erp.fiscal.entity.TipoTomadorCte;
 import br.com.cactusdigital.erp.fiscal.exception.FiscalErrorCode;
 import com.fincatto.documentofiscal.DFAmbiente;
@@ -20,6 +22,7 @@ import com.fincatto.documentofiscal.cte400.classes.CTIndicadorTomador;
 import com.fincatto.documentofiscal.cte400.classes.CTModal;
 import com.fincatto.documentofiscal.cte400.classes.CTProcessoEmissao;
 import com.fincatto.documentofiscal.cte400.classes.CTRetirada;
+import com.fincatto.documentofiscal.cte400.classes.CTTipoDocumento;
 import com.fincatto.documentofiscal.cte400.classes.CTTipoImpressao;
 import com.fincatto.documentofiscal.cte400.classes.CTTipoServico;
 import com.fincatto.documentofiscal.cte400.classes.CTTipoRegimeTributario;
@@ -32,6 +35,9 @@ import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfo;
 import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoCTeNormal;
 import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoCTeNormalInfoCarga;
 import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoCTeNormalInfoCargaInformacoesQuantidadeCarga;
+import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoCTeNormalInfoDocumentos;
+import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoCTeNormalInfoDocumentosInfoNFe;
+import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoCTeNormalInfoDocumentosInfoOutros;
 import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoCTeNormalInfoModal;
 import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoCTeNormalInfoModalRodoviario;
 import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoDadosComplementares;
@@ -59,8 +65,9 @@ import org.springframework.stereotype.Component;
 /**
  * Monta o {@link CTeNota} (modelo 57, leiaute 4.00, modal rodoviário, CT-e normal) a partir do {@link CteCabecalho}.
  * Mesmo escopo do {@code CteIniBuilder}: remetente = o próprio emitente, destinatário = cliente da venda, tomador
- * REMETENTE ou DESTINATARIO ({@code toma3}), só rodoviário, sem expedidor/recebedor, cobrança, documentos
- * transportados (infDoc) nem carga perigosa.
+ * REMETENTE ou DESTINATARIO ({@code toma3}), só rodoviário, sem expedidor/recebedor, cobrança nem carga perigosa.
+ * Documentos transportados ({@code infDoc}): NF-e por chave e "outros"; sem nenhum o CT-e é recusado com 422 (a SEFAZ
+ * rejeitaria).
  *
  * <p><b>ICMS</b>: emitente Simples Nacional (CRT 1 ou 4) → grupo {@code ICMSSN} (CST 90, indSN=1). Regime normal →
  * {@code ICMS00} (CST 00), {@code ICMS45} (40/41/51) ou {@code ICMS90} (90); sem CST informado, vale 00 se há alíquota
@@ -319,8 +326,62 @@ public class CteDocumentoBuilder {
 
         CTeNotaInfoCTeNormal normal = new CTeNotaInfoCTeNormal();
         normal.setInfoCarga(carga);
+        normal.setInfoDocumentos(documentos(cte));
         normal.setInfoModal(modal);
         return normal;
+    }
+
+    private static CTeNotaInfoCTeNormalInfoDocumentos documentos(CteCabecalho cte) {
+        if (cte.getDocumentos().isEmpty()) {
+            throw new BusinessException(FiscalErrorCode.CTE_SEM_DOCUMENTOS);
+        }
+        List<CTeNotaInfoCTeNormalInfoDocumentosInfoNFe> nfes = new ArrayList<>();
+        List<CTeNotaInfoCTeNormalInfoDocumentosInfoOutros> outros = new ArrayList<>();
+        for (CteDocumentoTransportado d : cte.getDocumentos()) {
+            if (d.getTipo() == TipoDocumentoTransportado.NFE) {
+                if (!temTexto(d.getChaveNfe())) {
+                    throw new BusinessException(FiscalErrorCode.CTE_DOCUMENTO_INVALIDO, "NF-e transportada sem chave de acesso");
+                }
+                var nfe = new CTeNotaInfoCTeNormalInfoDocumentosInfoNFe();
+                nfe.setChave(d.getChaveNfe());
+                nfes.add(nfe);
+            } else {
+                CTTipoDocumento tipo = temTexto(d.getTipoDocumento()) ? CTTipoDocumento.valueOfCodigo(d.getTipoDocumento()) : null;
+                if (tipo == null) {
+                    throw new BusinessException(FiscalErrorCode.CTE_DOCUMENTO_INVALIDO, "Documento 'outros' sem tipo válido (00, 10, 59, 65 ou 99)");
+                }
+                if (tipo == CTTipoDocumento.OUTROS && !temTexto(d.getDescricao())) {
+                    throw new BusinessException(FiscalErrorCode.CTE_DOCUMENTO_INVALIDO, "Documento tipo 99 exige descrição");
+                }
+                var o = new CTeNotaInfoCTeNormalInfoDocumentosInfoOutros();
+                o.setTipoDocumento(tipo);
+                if (temTexto(d.getDescricao())) {
+                    o.setDescricao(d.getDescricao());
+                }
+                if (temTexto(d.getNumero())) {
+                    o.setNumero(d.getNumero());
+                }
+                if (d.getDataEmissao() != null) {
+                    o.setDataEmissao(d.getDataEmissao());
+                }
+                if (d.getValor() != null) {
+                    o.setValorDocumentoFiscal(escala(d.getValor(), 2));
+                }
+                outros.add(o);
+            }
+        }
+        if (!nfes.isEmpty() && !outros.isEmpty()) {
+            // O XSD do infDoc é uma escolha: NF-e por chave OU documentos diversos, nunca os dois no mesmo CT-e.
+            throw new BusinessException(FiscalErrorCode.CTE_DOCUMENTO_INVALIDO, "Um CT-e leva NF-e por chave ou documentos 'outros', não os dois");
+        }
+        var infoDocumentos = new CTeNotaInfoCTeNormalInfoDocumentos();
+        if (!nfes.isEmpty()) {
+            infoDocumentos.setInfoNFe(nfes);
+        }
+        if (!outros.isEmpty()) {
+            infoDocumentos.setInfoOutros(outros);
+        }
+        return infoDocumentos;
     }
 
     private static CTeNotaInfoCTeNormalInfoCargaInformacoesQuantidadeCarga quantidade(CTUnidadeMedida unidade, String tipo, BigDecimal valor) {

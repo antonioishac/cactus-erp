@@ -1,6 +1,7 @@
 package br.com.cactusdigital.erp.fiscal.controller;
 
 import br.com.cactusdigital.erp.common.rest.PageResponse;
+import br.com.cactusdigital.erp.fiscal.dto.CancelarCteRequest;
 import br.com.cactusdigital.erp.fiscal.dto.CteCabecalhoResponse;
 import br.com.cactusdigital.erp.fiscal.dto.GerarCteDeVendaRequest;
 import br.com.cactusdigital.erp.fiscal.service.CteCabecalhoService;
@@ -82,5 +83,21 @@ public class CteCabecalhoController {
     @PreAuthorize("hasAuthority('FISCAL_EMITIR')")
     public CteCabecalhoResponse emitir(@PathVariable Long id) {
         return service.emitir(id);
+    }
+
+    @Operation(summary = "Cancelar o CT-e",
+            description = "Evento 110111 direto na SEFAZ (provedor sefaz). Só CT-e AUTORIZADA, em até 7 dias da autorização e sem MDF-e ativo vinculado. Falha não muda a situação")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Evento registrado — CT-e CANCELADA"),
+            @ApiResponse(responseCode = "400", description = "Justificativa ausente ou fora de 15 a 255 caracteres", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "CT-e não encontrado", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "409", description = "CT-e não está AUTORIZADA ou está vinculado a MDF-e ativo", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "422", description = "Prazo de 7 dias expirado, ambiente recusado ou SEFAZ rejeitou o evento", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "502", description = "Falha de comunicação com a SEFAZ ou o cadastro-base-service", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    @PostMapping("/{id}/cancelar")
+    @PreAuthorize("hasAuthority('FISCAL_GERENCIAR')")
+    public CteCabecalhoResponse cancelar(@PathVariable Long id, @Valid @RequestBody CancelarCteRequest request) {
+        return service.cancelar(id, request);
     }
 }

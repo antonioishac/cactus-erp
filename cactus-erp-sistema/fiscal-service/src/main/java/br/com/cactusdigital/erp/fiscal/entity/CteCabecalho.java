@@ -40,7 +40,8 @@ import lombok.experimental.SuperBuilder;
  * CTE_PERIGOSO/CTE_VEICULO_NOVO/CTE_DOCUMENTO_ANTERIOR/CTE_INFORMACAO_NF_* (vínculo
  * com a(s) NF-e(s) transportada(s) — relevante, mas outro corte de escopo); cancelamento/
  * CT-e complementar/anulação/substituto ({@code tipoCte} sempre Normal); EPEC/
- * contingência.
+ * contingência. Documentos transportados (infDoc) cobrem NF-e por chave e "outros"; cancelamento (110111)
+ * está coberto.
  * <p>
  * {@code vendaId}/{@code empresaId}/{@code clienteId}/{@code transportadoraId} são
  * referências SOLTAS pro {@code vendas-service}/{@code cadastro-base-service}. Campos de
@@ -174,7 +175,22 @@ public class CteCabecalho extends BaseEntity {
     @Column(name = "mensagem_sefaz", length = 500)
     private String mensagemSefaz;
 
+    // --- Evento de Cancelamento (110111) ---
+    @Column(name = "data_cancelamento")
+    private Instant dataCancelamento;
+
+    @Column(name = "justificativa_cancelamento", length = 255)
+    private String justificativaCancelamento;
+
+    @Column(name = "protocolo_cancelamento", length = 30)
+    private String protocoloCancelamento;
+
     @Builder.Default
     @OneToMany(mappedBy = "cteCabecalho", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<CteComponente> componentes = new ArrayList<>();
+
+    /** Documentos transportados (infDoc) — ver {@link CteDocumentoTransportado}. */
+    @Builder.Default
+    @OneToMany(mappedBy = "cteCabecalho", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private List<CteDocumentoTransportado> documentos = new ArrayList<>();
 }
