@@ -138,7 +138,7 @@ Caminho: **Loja Virtual → Promoções**
 Caminho: **Loja Virtual → Frete e entrega → card "Frete grátis"**
 - Informe o valor em **Grátis acima de (R$)**. Deixe vazio para não oferecer frete grátis.
 
-> **Ainda não existe:** cupom de frete grátis por código. Para frete grátis, use o valor acima.
+> **Cupom de frete grátis:** em **Loja Virtual → Cupons**, crie um cupom do tipo **Frete grátis** (vale para o pedido todo; mínimo e validade continuam valendo). O frete só zera no checkout se o cupom for o maior benefício do pedido.
 
 ---
 
