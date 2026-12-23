@@ -60,6 +60,7 @@ class TravaSomenteHomologacaoIntegrationTest {
 
     @Autowired JdbcTemplate jdbc;
     @Autowired NotaFiscalEletronicaService service;
+    @Autowired br.com.cactusdigital.erp.fiscal.service.MdfeCabecalhoService mdfeService;
     @Autowired FiscalProperties properties;
 
     @Test
@@ -92,6 +93,29 @@ class TravaSomenteHomologacaoIntegrationTest {
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(FiscalErrorCode.CERTIFICADO_SOMENTE_HOMOLOGACAO));
         verify(eventosNfe, never()).cancelar(any(), any(), any(), any());
+    }
+
+    /** A3-06: o MDF-e direto na SEFAZ (provedor padrão) passa pela mesma trava, antes de abrir token ou rede. */
+    @Test
+    void mdfeEmitirEEncerrarEmProducaoComAliasA3SaoRecusados() {
+        prepararCadastro();
+        long rascunho = inserirMdfe("RASCUNHO");
+        long autorizada = inserirMdfe("AUTORIZADA");
+
+        for (Runnable acao : java.util.List.<Runnable>of(
+                () -> mdfeService.emitir(rascunho),
+                () -> mdfeService.encerrar(autorizada, new br.com.cactusdigital.erp.fiscal.dto.EncerrarMdfeRequest(null, 3550308)),
+                () -> mdfeService.cancelar(autorizada, new br.com.cactusdigital.erp.fiscal.dto.CancelarMdfeRequest("justificativa com mais de quinze caracteres")))) {
+            assertThatThrownBy(acao::run).isInstanceOfSatisfying(BusinessException.class,
+                    e -> assertThat(e.getErrorCode()).isEqualTo(FiscalErrorCode.CERTIFICADO_SOMENTE_HOMOLOGACAO));
+        }
+    }
+
+    private long inserirMdfe(String situacao) {
+        jdbc.update("""
+                INSERT INTO mdfe_cabecalho (empresa_id, uf, situacao, ambiente, data_emissao, data_criacao, data_atualizacao)
+                VALUES (1, 'SP', ?, 'PRODUCAO', NOW(6), NOW(6), NOW(6))""", situacao);
+        return jdbc.queryForObject("SELECT MAX(id) FROM mdfe_cabecalho", Long.class);
     }
 
     private void prepararCadastro() {

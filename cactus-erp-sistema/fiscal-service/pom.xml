@@ -28,7 +28,7 @@
     <java.version>25</java.version>
     <mapstruct.version>1.6.3</mapstruct.version>
     <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
-    <wmixvideo-nfe.version>5.1.11</wmixvideo-nfe.version>
+    <wmixvideo-nfe.version>5.1.17</wmixvideo-nfe.version>
   </properties>
 
   <dependencies>

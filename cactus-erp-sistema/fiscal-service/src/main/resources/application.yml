@@ -80,6 +80,10 @@ cactus:
       contato: ${CACTUS_FISCAL_RESP_TEC_CONTATO:}
       email: ${CACTUS_FISCAL_RESP_TEC_EMAIL:}
       telefone: ${CACTUS_FISCAL_RESP_TEC_TELEFONE:}
+    # MDF-e (A3-06): `sefaz` (padrão) transmite direto pela biblioteca Java; `acbr` volta ao ACBr Monitor (fallback,
+    # layout MDFe.INI nunca confirmado contra um ACBr real). Ambos ficam atrás da trava somente-homologacao.
+    mdfe:
+      provedor: ${CACTUS_FISCAL_MDFE_PROVEDOR:sefaz}
     # IBS/CBS além do grupo padrão (CST 510/515 com gDif; tributação regular/gTribRegular, ex. CST 550). Desligado por
     # padrão: a NT 2025.002 v1.61 não fixa o pDif nem a classificação regular por cClassTrib (ver sefaz.IbsCbsProperties).
     ibs-cbs:

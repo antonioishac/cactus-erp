@@ -7,6 +7,7 @@ import br.com.cactusdigital.erp.fiscal.entity.AmbienteFiscal;
 import br.com.cactusdigital.erp.fiscal.exception.FiscalErrorCode;
 import com.fincatto.documentofiscal.DFAmbiente;
 import com.fincatto.documentofiscal.DFUnidadeFederativa;
+import com.fincatto.documentofiscal.mdfe3.MDFeConfig;
 import com.fincatto.documentofiscal.nfe.NFeConfig;
 import org.springframework.stereotype.Component;
 
@@ -31,15 +32,29 @@ class NfeConfigFactory {
     }
 
     NFeConfig criar(AmbienteFiscal ambiente, EmpresaFiscalDTO emitente, EmpresaConfiguracaoFiscalDTO configuracao) {
-        // Primeiro a trava do alias: recusa antes de abrir token/PIN ou montar o cliente SEFAZ (defesa em profundidade).
-        travaHomologacao.verificar(configuracao, ambiente);
-        if (ambiente == AmbienteFiscal.PRODUCAO && !properties.permitirProducao()) {
-            throw new BusinessException(FiscalErrorCode.EMISSAO_PRODUCAO_DESABILITADA);
-        }
+        validar(ambiente, configuracao);
         return new CactusNFeConfig(
                 DFUnidadeFederativa.valueOfCodigo(emitente.uf()),
                 ambiente == AmbienteFiscal.PRODUCAO ? DFAmbiente.PRODUCAO : DFAmbiente.HOMOLOGACAO,
                 certificadoProvider.obter(configuracao),
                 cadeiaProvider.obter(ambiente));
+    }
+
+    /** Mesma regra e mesmo certificado, para o MDF-e (A3-06). */
+    MDFeConfig criarMdfe(AmbienteFiscal ambiente, EmpresaFiscalDTO emitente, EmpresaConfiguracaoFiscalDTO configuracao) {
+        validar(ambiente, configuracao);
+        return new CactusMDFeConfig(
+                DFUnidadeFederativa.valueOfCodigo(emitente.uf()),
+                ambiente == AmbienteFiscal.PRODUCAO ? DFAmbiente.PRODUCAO : DFAmbiente.HOMOLOGACAO,
+                certificadoProvider.obter(configuracao),
+                cadeiaProvider.obter(ambiente));
+    }
+
+    private void validar(AmbienteFiscal ambiente, EmpresaConfiguracaoFiscalDTO configuracao) {
+        // Primeiro a trava do alias: recusa antes de abrir token/PIN ou montar o cliente SEFAZ (defesa em profundidade).
+        travaHomologacao.verificar(configuracao, ambiente);
+        if (ambiente == AmbienteFiscal.PRODUCAO && !properties.permitirProducao()) {
+            throw new BusinessException(FiscalErrorCode.EMISSAO_PRODUCAO_DESABILITADA);
+        }
     }
 }

@@ -62,6 +62,7 @@ class TravaSomenteHomologacaoAcbrIntegrationTest {
         registry.add("spring.datasource.password", MYSQL::getPassword);
         registry.add("cactus.fiscal.certificados.a3teste.tipo", () -> "WINDOWS_MY");
         registry.add("cactus.fiscal.certificados.a3teste.cn", () -> "EMPRESA FICTICIA");
+        registry.add("cactus.fiscal.mdfe.provedor", () -> "acbr");
     }
 
     private static final String OK_EVENTO = "OK: \nCStat=135\nXMotivo=Evento registrado\nNProt=123456789012345";

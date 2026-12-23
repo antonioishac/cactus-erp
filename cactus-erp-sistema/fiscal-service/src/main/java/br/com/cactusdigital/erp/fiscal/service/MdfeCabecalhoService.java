@@ -3,7 +3,6 @@ package br.com.cactusdigital.erp.fiscal.service;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
-import br.com.cactusdigital.erp.common.fiscal.AcbrMonitorClient;
 import br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport;
 import br.com.cactusdigital.erp.fiscal.client.CadastroClient;
 import br.com.cactusdigital.erp.fiscal.client.dto.ClienteFiscalDTO;
@@ -25,7 +24,6 @@ import br.com.cactusdigital.erp.fiscal.exception.FiscalErrorCode;
 import br.com.cactusdigital.erp.fiscal.mapper.FiscalMapper;
 import br.com.cactusdigital.erp.fiscal.repository.CteCabecalhoRepository;
 import br.com.cactusdigital.erp.fiscal.repository.MdfeCabecalhoRepository;
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -34,9 +32,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import br.com.cactusdigital.erp.fiscal.sefaz.TravaSomenteHomologacao;
+import br.com.cactusdigital.erp.fiscal.sefaz.EmissorMdfe;
+import br.com.cactusdigital.erp.fiscal.sefaz.FalhaComunicacaoSefazException;
+import br.com.cactusdigital.erp.fiscal.sefaz.RetornoEventoSefaz;
+import br.com.cactusdigital.erp.fiscal.sefaz.RetornoMdfe;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -62,16 +62,8 @@ public class MdfeCabecalhoService {
     private final MdfeCabecalhoRepository repository;
     private final CteCabecalhoRepository cteRepository;
     private final CadastroClient cadastroClient;
-    private final TravaSomenteHomologacao travaHomologacao;
-    private final AcbrMonitorClient acbrMonitorClient;
-    private final MdfeIniBuilder iniBuilder;
+    private final EmissorMdfe emissor;
     private final FiscalMapper mapper;
-
-    @Value("${cactus.acbr.host}")
-    private String acbrHost;
-
-    @Value("${cactus.acbr.porta}")
-    private int acbrPorta;
 
     @Transactional(readOnly = true)
     public Page<MdfeCabecalhoResponse> listar(Pageable pageable) {
@@ -175,7 +167,11 @@ public class MdfeCabecalhoService {
         return mapper.toResponse(repository.save(mdfe));
     }
 
-    /** Monta o comando {@code MDFE.CriarEnviarMDFe} e chama o ACBr Monitor. Nunca invocado ao vivo — ver Javadoc de {@link MdfeIniBuilder}. */
+    /**
+     * Transmite o MDF-e pelo {@link EmissorMdfe} (SEFAZ direto por padrão; ACBr como fallback por propriedade). A trava
+     * somente-homologação é aplicada pelo emissor antes de qualquer trabalho. Falha de comunicação deixa o MDF-e em
+     * {@code ERRO} (retransmissível: a data de emissão é mantida e a chave se repete).
+     */
     @Transactional
     public MdfeCabecalhoResponse emitir(Long id) {
         repository.buscarParaAtualizar(id); // segundo clique espera e encontra a nova situação
@@ -183,30 +179,32 @@ public class MdfeCabecalhoService {
         if (mdfe.getSituacao() != SituacaoNotaFiscal.RASCUNHO && mdfe.getSituacao() != SituacaoNotaFiscal.ERRO) {
             throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA);
         }
-        travaHomologacao.verificarViaAcbr(cadastroClient.buscarConfiguracaoFiscal(mdfe.getEmpresaId()), mdfe.getAmbiente());
+        EmpresaConfiguracaoFiscalDTO configuracao = cadastroClient.buscarConfiguracaoFiscal(mdfe.getEmpresaId());
         EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(mdfe.getEmpresaId());
 
-        mdfe.setDataEmissao(Instant.now());
-        String comando = iniBuilder.construirComando(mdfe, emitente, 1);
-
+        // Em ERRO a data é mantida: a mesma chave faz a SEFAZ responder duplicidade, reconciliada por consulta.
+        if (mdfe.getSituacao() != SituacaoNotaFiscal.ERRO || mdfe.getDataEmissao() == null) {
+            mdfe.setDataEmissao(Instant.now());
+        }
         mdfe.setSituacao(SituacaoNotaFiscal.ENVIADA);
+        RetornoMdfe retorno;
         try {
-            String resposta = acbrMonitorClient.enviarComando(acbrHost, acbrPorta, comando);
-            if (acbrMonitorClient.respostaComErro(resposta)) {
-                mdfe.setSituacao(SituacaoNotaFiscal.REJEITADA);
-                mdfe.setMensagemSefaz(truncar(resposta, 500));
-                return mapper.toResponse(mdfe);
-            }
-            mdfe.setSituacao(SituacaoNotaFiscal.AUTORIZADA);
-            mdfe.setChaveAcesso(extrair(resposta, "ChMDFe", 44));
-            mdfe.setProtocoloAutorizacao(extrair(resposta, "NProt", 30));
-            mdfe.setMensagemSefaz("Autorizado.");
-            return mapper.toResponse(mdfe);
-        } catch (IOException ex) {
+            retorno = emissor.autorizar(mdfe, emitente, configuracao);
+        } catch (FalhaComunicacaoSefazException ex) {
             mdfe.setSituacao(SituacaoNotaFiscal.ERRO);
-            mdfe.setMensagemSefaz(truncar("Falha de comunicação com o ACBr Monitor: " + ex.getMessage(), 500));
+            mdfe.setMensagemSefaz(truncar(ex.getMessage(), 500));
             return mapper.toResponse(mdfe);
         }
+        if (retorno.resultado() == RetornoMdfe.Resultado.REJEITADO) {
+            mdfe.setSituacao(SituacaoNotaFiscal.REJEITADA);
+            mdfe.setMensagemSefaz(truncar(retorno.codigoStatus() != null ? retorno.codigoStatus() + " - " + retorno.motivo() : retorno.motivo(), 500));
+            return mapper.toResponse(mdfe);
+        }
+        mdfe.setSituacao(SituacaoNotaFiscal.AUTORIZADA);
+        mdfe.setChaveAcesso(retorno.chaveAcesso());
+        mdfe.setProtocoloAutorizacao(retorno.protocolo());
+        mdfe.setMensagemSefaz("Autorizado.");
+        return mapper.toResponse(mdfe);
     }
 
     /**
@@ -220,7 +218,7 @@ public class MdfeCabecalhoService {
         repository.buscarParaAtualizar(id); // segundo clique espera e encontra a nova situação
         MdfeCabecalho mdfe = buscarComDocumentos(id);
         exigirAutorizada(mdfe);
-        travaHomologacao.verificarViaAcbr(cadastroClient.buscarConfiguracaoFiscal(mdfe.getEmpresaId()), mdfe.getAmbiente());
+        EmpresaConfiguracaoFiscalDTO configuracao = cadastroClient.buscarConfiguracaoFiscal(mdfe.getEmpresaId());
 
         LocalDate data = request != null && request.dataEncerramento() != null ? request.dataEncerramento() : LocalDate.now();
         if (data.isAfter(LocalDate.now())
@@ -233,11 +231,10 @@ public class MdfeCabecalhoService {
 
         mdfe.setDataEncerramento(data);
         mdfe.setMunicipioEncerramentoCodigoIbge(municipio);
-        String cnpj = cadastroClient.buscarEmpresa(mdfe.getEmpresaId()).cnpj();
-        String resposta = enviarEvento(iniBuilder.construirComandoEncerramento(mdfe, cnpj));
+        RetornoEventoSefaz retorno = enviarEvento(() -> emissor.encerrar(mdfe, cadastroClient.buscarEmpresa(mdfe.getEmpresaId()), configuracao));
 
-        mdfe.setProtocoloEncerramento(extrair(resposta, "NProt", 30));
-        mdfe.setMensagemSefaz(truncar(extrair(resposta, "XMotivo", 500), 500));
+        mdfe.setProtocoloEncerramento(truncar(retorno.protocolo(), 30));
+        mdfe.setMensagemSefaz(truncar(retorno.motivo(), 500));
         mdfe.setSituacao(SituacaoNotaFiscal.ENCERRADA);
         return mapper.toResponse(mdfe);
     }
@@ -253,18 +250,17 @@ public class MdfeCabecalhoService {
         repository.buscarParaAtualizar(id); // segundo clique espera e encontra a nova situação
         MdfeCabecalho mdfe = buscarComDocumentos(id);
         exigirAutorizada(mdfe);
-        travaHomologacao.verificarViaAcbr(cadastroClient.buscarConfiguracaoFiscal(mdfe.getEmpresaId()), mdfe.getAmbiente());
+        EmpresaConfiguracaoFiscalDTO configuracao = cadastroClient.buscarConfiguracaoFiscal(mdfe.getEmpresaId());
         if (mdfe.getDataEmissao() == null || mdfe.getDataEmissao().plus(Duration.ofHours(24)).isBefore(Instant.now())) {
             throw new BusinessException(FiscalErrorCode.MDFE_PRAZO_CANCELAMENTO_EXPIRADO);
         }
 
         mdfe.setJustificativaCancelamento(request.justificativa().strip());
-        String cnpj = cadastroClient.buscarEmpresa(mdfe.getEmpresaId()).cnpj();
-        String resposta = enviarEvento(iniBuilder.construirComandoCancelamento(mdfe, cnpj));
+        RetornoEventoSefaz retorno = enviarEvento(() -> emissor.cancelar(mdfe, cadastroClient.buscarEmpresa(mdfe.getEmpresaId()), configuracao));
 
         mdfe.setDataCancelamento(Instant.now());
-        mdfe.setProtocoloCancelamento(extrair(resposta, "NProt", 30));
-        mdfe.setMensagemSefaz(truncar(extrair(resposta, "XMotivo", 500), 500));
+        mdfe.setProtocoloCancelamento(truncar(retorno.protocolo(), 30));
+        mdfe.setMensagemSefaz(truncar(retorno.motivo(), 500));
         mdfe.setSituacao(SituacaoNotaFiscal.CANCELADA);
         return mapper.toResponse(mdfe);
     }
@@ -277,24 +273,21 @@ public class MdfeCabecalhoService {
     }
 
     /**
-     * Evento só é aceito com {@code CStat=135} ("Evento registrado e vinculado ao MDF-e"). Um {@code OK:}
-     * do ACBr com outro {@code CStat} ainda é rejeição da SEFAZ — o ACBr responde OK quando a comunicação
-     * funcionou, não quando o evento foi aceito.
+     * Evento só vale quando a SEFAZ o registrou (cStat 135). Rejeição vira 422 e falha de comunicação 502; nos dois
+     * casos a situação do MDF-e não muda.
      */
-    private String enviarEvento(String comando) {
-        String resposta;
+    private RetornoEventoSefaz enviarEvento(java.util.function.Supplier<RetornoEventoSefaz> chamada) {
+        RetornoEventoSefaz retorno;
         try {
-            resposta = acbrMonitorClient.enviarComando(acbrHost, acbrPorta, comando);
-        } catch (IOException ex) {
-            throw new BusinessException(FiscalErrorCode.FALHA_COMUNICACAO_ACBR,
-                    "Falha de comunicação com o ACBr Monitor: " + ex.getMessage());
+            retorno = chamada.get();
+        } catch (FalhaComunicacaoSefazException ex) {
+            throw new BusinessException(FiscalErrorCode.FALHA_COMUNICACAO_SEFAZ, ex.getMessage());
         }
-        if (acbrMonitorClient.respostaComErro(resposta) || !"135".equals(extrair(resposta, "CStat", 3))) {
-            String motivo = extrair(resposta, "XMotivo", 400);
+        if (!retorno.homologado()) {
             throw new BusinessException(FiscalErrorCode.SEFAZ_REJEITOU_DOCUMENTO,
-                    truncar(motivo != null ? "SEFAZ: " + motivo : "Resposta do ACBr: " + resposta, 500));
+                    truncar(retorno.motivo() != null ? "SEFAZ: " + retorno.motivo() : "Evento não registrado pela SEFAZ", 500));
         }
-        return resposta;
+        return retorno;
     }
 
     private EnderecoClienteDTO enderecoDescarga(Long clienteId) {
@@ -316,13 +309,5 @@ public class MdfeCabecalhoService {
             return null;
         }
         return texto.length() <= max ? texto : texto.substring(0, max);
-    }
-
-    private String extrair(String texto, String chave, int maxLength) {
-        if (texto == null) {
-            return null;
-        }
-        var matcher = java.util.regex.Pattern.compile("(?im)^\\s*" + chave + "\\s*=\\s*(.+?)\\s*$").matcher(texto);
-        return matcher.find() ? truncar(matcher.group(1), maxLength) : null;
     }
 }
