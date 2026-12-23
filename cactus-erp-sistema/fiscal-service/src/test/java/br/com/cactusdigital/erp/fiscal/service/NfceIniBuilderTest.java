@@ -59,13 +59,19 @@ class NfceIniBuilderTest {
     }
 
     @Test
-    void regimeNormalEhRecusadoEmVezDeEmitirTributoErrado() {
+    void regimeNormalComItemSoDeSimplesEhRecusadoEmVezDeEmitirTributoErrado() {
         EmpresaFiscalDTO normal = mock(EmpresaFiscalDTO.class);
         org.mockito.Mockito.when(normal.crt()).thenReturn("3");
         PedidoLojaClienteDTO pedido = new PedidoLojaClienteDTO(3L, 1L, 1L, "Carla", null, null, null, null, null, null,
                 null, null, null, "PIX", null, null, BigDecimal.TEN, "PAGO", List.of());
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> builder.construirIniNfce(new NotaFiscalConsumidor(), normal, pedido))
+        NotaFiscalConsumidor soSimples = new NotaFiscalConsumidor();
+        NotaFiscalConsumidorItem item = new NotaFiscalConsumidorItem();
+        item.setNumeroItem(1);
+        item.setCsosn("102");
+        soSimples.getItens().add(item);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> builder.construirIniNfce(soSimples, normal, pedido))
                 .isInstanceOf(br.com.cactusdigital.erp.common.exception.BusinessException.class);
     }
 }

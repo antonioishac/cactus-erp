@@ -9,6 +9,13 @@ public record NotaFiscalConsumidorItemResponse(
         String descricao,
         String ncm,
         String csosn,
+        String cstIcms,
+        String cstPis,
+        String cstCofins,
+        String cstIbsCbs,
+        String classificacaoIbsCbs,
+        BigDecimal valorIbs,
+        BigDecimal valorCbs,
         BigDecimal quantidade,
         BigDecimal valorUnitario,
         BigDecimal valorTotal) {

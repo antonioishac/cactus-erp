@@ -49,6 +49,10 @@ public class ItemPedido extends BaseEntity {
     @Column(name = "csosn_snapshot", length = 3)
     private String csosnSnapshot;
 
+    /** Produto do ERP da variante (modo canal) no momento da compra: o fiscal-service busca nele a tributação de Regime Normal da NFC-e. */
+    @Column(name = "produto_erp_id_snapshot")
+    private Long produtoErpIdSnapshot;
+
     @Column(name = "quantidade", nullable = false, precision = 18, scale = 6)
     private BigDecimal quantidade;
 

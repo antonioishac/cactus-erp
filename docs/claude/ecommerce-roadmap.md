@@ -81,7 +81,7 @@ Princípios:
   trocar para NF-e 55 (o `fiscal-service` já emite). Tratar como item de backlog de prioridade alta, não como detalhe.
 - **R2 — Antifraude/chargeback:** cartão online exige antifraude do provedor e política de contestação.
 - **R3 — LGPD:** consentimento, política de privacidade, exclusão/anonimização de cliente, base legal de marketing.
-- **R4 — Reforma tributária (IBS/CBS)** vale para a NF-e do e-commerce (já tratada no `fiscal-service`; NFC-e/Simples pendentes).
+- **R4 — Reforma tributária (IBS/CBS)** vale para a NF-e do e-commerce (já tratada no `fiscal-service`; NFC-e Regime Normal com IBS/CBS feita em 2026-12-23 — layout do INI IBS/CBS atrás de flag, não confirmado no ACBr; Simples segue pendente da NT).
 - **R5 — Estoque concorrente:** reserva por carrinho já existe; falta teste de carga em corrida de checkout.
 - **R6 — Provedores reais não exercitados:** sem credenciais/sandbox não se prova gateway, frete nem NF-e em produção.
 

@@ -16,8 +16,8 @@ import lombok.experimental.SuperBuilder;
 
 /**
  * Item da NFC-e — copiado do snapshot já congelado em {@code ItemPedido}
- * (loja-virtual-service), não recalculado. Só {@code csosn} (Simples Nacional) — ver
- * Javadoc de {@link NotaFiscalConsumidor} pro porquê de não haver CST de regime normal.
+ * (loja-virtual-service). Simples Nacional usa só {@code csosn}; Regime Normal (CRT 3) preenche
+ * CST/alíquotas/valores de ICMS, PIS e COFINS (do cadastro do produto no ERP) e o IBS/CBS.
  */
 @Getter
 @Setter
@@ -46,6 +46,74 @@ public class NotaFiscalConsumidorItem extends BaseEntity {
 
     @Column(name = "csosn", length = 3)
     private String csosn;
+
+    // ---- Regime Normal (CRT 3): tudo nulo numa nota do Simples Nacional ----
+
+    @Column(name = "produto_erp_id")
+    private Long produtoErpId;
+
+    @Column(name = "cst_icms", length = 3)
+    private String cstIcms;
+
+    @Column(name = "aliquota_icms", precision = 9, scale = 4)
+    private BigDecimal aliquotaIcms;
+
+    @Column(name = "valor_base_icms", precision = 18, scale = 6)
+    private BigDecimal valorBaseIcms;
+
+    @Column(name = "valor_icms", precision = 18, scale = 6)
+    private BigDecimal valorIcms;
+
+    @Column(name = "cst_pis", length = 2)
+    private String cstPis;
+
+    @Column(name = "aliquota_pis", precision = 9, scale = 4)
+    private BigDecimal aliquotaPis;
+
+    @Column(name = "valor_pis", precision = 18, scale = 6)
+    private BigDecimal valorPis;
+
+    @Column(name = "cst_cofins", length = 2)
+    private String cstCofins;
+
+    @Column(name = "aliquota_cofins", precision = 9, scale = 4)
+    private BigDecimal aliquotaCofins;
+
+    @Column(name = "valor_cofins", precision = 18, scale = 6)
+    private BigDecimal valorCofins;
+
+    // ---- IBS/CBS (Reforma Tributária): nulos quando o produto não tem classificação ----
+
+    @Column(name = "cst_ibs_cbs", length = 3)
+    private String cstIbsCbs;
+
+    @Column(name = "classificacao_ibs_cbs", length = 6)
+    private String classificacaoIbsCbs;
+
+    /** Nulo quando a classificação não exige grupo de tributação (isenção/imunidade): o item leva só CST e cClassTrib. */
+    @Column(name = "valor_base_ibs_cbs", precision = 18, scale = 2)
+    private BigDecimal valorBaseIbsCbs;
+
+    @Column(name = "aliquota_ibs_uf", precision = 9, scale = 4)
+    private BigDecimal aliquotaIbsUf;
+
+    @Column(name = "valor_ibs_uf", precision = 18, scale = 2)
+    private BigDecimal valorIbsUf;
+
+    @Column(name = "aliquota_ibs_municipio", precision = 9, scale = 4)
+    private BigDecimal aliquotaIbsMunicipio;
+
+    @Column(name = "valor_ibs_municipio", precision = 18, scale = 2)
+    private BigDecimal valorIbsMunicipio;
+
+    @Column(name = "valor_ibs", precision = 18, scale = 2)
+    private BigDecimal valorIbs;
+
+    @Column(name = "aliquota_cbs", precision = 9, scale = 4)
+    private BigDecimal aliquotaCbs;
+
+    @Column(name = "valor_cbs", precision = 18, scale = 2)
+    private BigDecimal valorCbs;
 
     @Column(name = "quantidade", nullable = false, precision = 18, scale = 6)
     private BigDecimal quantidade;

@@ -9,6 +9,7 @@ public record ItemPedidoResponse(
         String nomeSnapshot,
         String ncmSnapshot,
         String csosnSnapshot,
+        Long produtoErpIdSnapshot,
         BigDecimal quantidade,
         BigDecimal precoUnitario,
         BigDecimal valorTotal) {

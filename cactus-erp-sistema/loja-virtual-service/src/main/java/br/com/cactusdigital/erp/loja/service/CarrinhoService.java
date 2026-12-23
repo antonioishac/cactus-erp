@@ -168,6 +168,7 @@ public class CarrinhoService {
                     .nomeSnapshot(itemCarrinho.getVarianteProdutoLoja().getProdutoLoja().getNome())
                     .ncmSnapshot(itemCarrinho.getVarianteProdutoLoja().getNcm())
                     .csosnSnapshot(itemCarrinho.getVarianteProdutoLoja().getCsosn())
+                    .produtoErpIdSnapshot(itemCarrinho.getVarianteProdutoLoja().getProdutoErpId())
                     .quantidade(itemCarrinho.getQuantidade())
                     .precoUnitario(itemCarrinho.getPrecoUnitario())
                     .valorTotal(valorTotalItem)

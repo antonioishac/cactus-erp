@@ -21,7 +21,18 @@ import br.com.cactusdigital.erp.fiscal.exception.FiscalErrorCode;
 import br.com.cactusdigital.erp.fiscal.mapper.FiscalMapper;
 import br.com.cactusdigital.erp.fiscal.repository.NotaFiscalConsumidorRepository;
 import java.io.IOException;
+import br.com.cactusdigital.erp.fiscal.client.dto.AliquotaIbsCbsDTO;
+import br.com.cactusdigital.erp.fiscal.client.dto.ClassificacaoIbsCbsDTO;
+import br.com.cactusdigital.erp.fiscal.client.dto.ProdutoFiscalDTO;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import br.com.cactusdigital.erp.fiscal.sefaz.TravaSomenteHomologacao;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -45,7 +56,12 @@ public class NotaFiscalConsumidorService {
     private final TravaSomenteHomologacao travaHomologacao;
     private final AcbrMonitorClient acbrMonitorClient;
     private final NfceIniBuilder iniBuilder;
+    private final TributacaoNfceRegimeNormal tributacao;
     private final FiscalMapper mapper;
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(NotaFiscalConsumidorService.class);
+    private static final String CRT_REGIME_NORMAL = "3";
+    private static final ZoneId FUSO_BRASILIA = ZoneId.of("America/Sao_Paulo");
 
     @Value("${cactus.acbr.host}")
     private String acbrHost;
@@ -87,11 +103,10 @@ public class NotaFiscalConsumidorService {
             throw new BusinessException(FiscalErrorCode.LOJA_SEM_EMPRESA_VINCULADA);
         }
 
-        for (ItemPedidoLojaClienteDTO itemPedido : pedido.itens()) {
-            if (itemPedido.ncmSnapshot() == null || itemPedido.csosnSnapshot() == null) {
-                throw new BusinessException(FiscalErrorCode.ITEM_SEM_TRIBUTACAO_CONFIGURADA);
-            }
-        }
+        boolean regimeNormal = CRT_REGIME_NORMAL.equals(cadastroClient.buscarEmpresa(loja.empresaId()).crt());
+        // Itens (e a tributação deles) são montados ANTES de reservar o número: dado faltante ou CST não suportado
+        // recusa sem queimar numeração de NFC-e.
+        List<NotaFiscalConsumidorItem> itens = regimeNormal ? montarItensRegimeNormal(pedido) : montarItensSimples(pedido);
 
         EmpresaConfiguracaoFiscalDTO configFiscal = cadastroClient.reservarProximoNumeroNfce(loja.empresaId());
 
@@ -107,19 +122,9 @@ public class NotaFiscalConsumidorService {
                 .situacao(SituacaoNotaFiscal.RASCUNHO)
                 .build();
 
-        int numeroItem = 1;
-        for (ItemPedidoLojaClienteDTO itemPedido : pedido.itens()) {
-            nota.getItens().add(NotaFiscalConsumidorItem.builder()
-                    .notaFiscalConsumidor(nota)
-                    .numeroItem(numeroItem++)
-                    .varianteProdutoLojaId(itemPedido.varianteProdutoLojaId())
-                    .descricao(itemPedido.nomeSnapshot())
-                    .ncm(itemPedido.ncmSnapshot())
-                    .csosn(itemPedido.csosnSnapshot())
-                    .quantidade(itemPedido.quantidade())
-                    .valorUnitario(itemPedido.precoUnitario())
-                    .valorTotal(itemPedido.valorTotal())
-                    .build());
+        for (NotaFiscalConsumidorItem item : itens) {
+            item.setNotaFiscalConsumidor(nota);
+            nota.getItens().add(item);
         }
 
         return mapper.toResponse(repository.save(nota));
@@ -139,6 +144,10 @@ public class NotaFiscalConsumidorService {
         PedidoLojaClienteDTO pedido = lojaVirtualClient.buscarPedido(nota.getPedidoId());
 
         nota.setDataEmissao(Instant.now());
+        if (CRT_REGIME_NORMAL.equals(emitente.crt())) {
+            // rascunho composto em dezembro pode ser emitido em janeiro: alíquotas do ano da emissão
+            calcularIbsCbs(nota.getItens(), LocalDate.ofInstant(nota.getDataEmissao(), FUSO_BRASILIA));
+        }
         String comando = iniBuilder.construirComando(nota, emitente, pedido, 1);
 
         nota.setSituacao(SituacaoNotaFiscal.ENVIADA);
@@ -158,6 +167,95 @@ public class NotaFiscalConsumidorService {
             nota.setSituacao(SituacaoNotaFiscal.ERRO);
             nota.setMensagemSefaz(truncar("Falha de comunicação com o ACBr Monitor: " + ex.getMessage(), 500));
             return mapper.toResponse(nota);
+        }
+    }
+
+    private List<NotaFiscalConsumidorItem> montarItensSimples(PedidoLojaClienteDTO pedido) {
+        List<NotaFiscalConsumidorItem> itens = new ArrayList<>();
+        int numeroItem = 1;
+        for (ItemPedidoLojaClienteDTO itemPedido : pedido.itens()) {
+            if (itemPedido.ncmSnapshot() == null || itemPedido.csosnSnapshot() == null) {
+                throw new BusinessException(FiscalErrorCode.ITEM_SEM_TRIBUTACAO_CONFIGURADA);
+            }
+            itens.add(itemBase(itemPedido, numeroItem++).ncm(itemPedido.ncmSnapshot()).csosn(itemPedido.csosnSnapshot()).build());
+        }
+        return itens;
+    }
+
+    /**
+     * Regime Normal: a tributação vem do cadastro do produto do ERP (snapshot {@code produtoErpIdSnapshot} do item do
+     * pedido) — ICMS/PIS/COFINS obrigatórios; IBS/CBS quando o produto está classificado (sem dado = aviso, nunca bloqueio).
+     */
+    private List<NotaFiscalConsumidorItem> montarItensRegimeNormal(PedidoLojaClienteDTO pedido) {
+        List<NotaFiscalConsumidorItem> itens = new ArrayList<>();
+        Map<Long, ProdutoFiscalDTO> produtos = new HashMap<>();
+        int numeroItem = 1;
+        for (ItemPedidoLojaClienteDTO itemPedido : pedido.itens()) {
+            if (itemPedido.produtoErpIdSnapshot() == null) {
+                throw new BusinessException(FiscalErrorCode.ITEM_SEM_TRIBUTACAO_CONFIGURADA,
+                        "Item '" + itemPedido.nomeSnapshot() + "' sem produto do ERP vinculado: a NFC-e do Regime Normal "
+                                + "busca ICMS/PIS/COFINS no cadastro do produto");
+            }
+            ProdutoFiscalDTO produto = produtos.computeIfAbsent(itemPedido.produtoErpIdSnapshot(), cadastroClient::buscarProduto);
+            String ncm = itemPedido.ncmSnapshot() != null ? itemPedido.ncmSnapshot() : produto.ncmCodigo();
+            if (ncm == null) {
+                throw new BusinessException(FiscalErrorCode.ITEM_SEM_TRIBUTACAO_CONFIGURADA,
+                        "Produto #" + produto.id() + " sem NCM no cadastro nem na variante");
+            }
+            NotaFiscalConsumidorItem item = itemBase(itemPedido, numeroItem++).ncm(ncm).build();
+            tributacao.aplicarTributosTradicionais(item, produto);
+            classificarIbsCbs(item, produto);
+            itens.add(item);
+        }
+        calcularIbsCbs(itens, LocalDate.now(FUSO_BRASILIA));
+        return itens;
+    }
+
+    private static NotaFiscalConsumidorItem.NotaFiscalConsumidorItemBuilder<?, ?> itemBase(ItemPedidoLojaClienteDTO itemPedido, int numeroItem) {
+        return NotaFiscalConsumidorItem.builder()
+                .numeroItem(numeroItem)
+                .varianteProdutoLojaId(itemPedido.varianteProdutoLojaId())
+                .descricao(itemPedido.nomeSnapshot())
+                .quantidade(itemPedido.quantidade())
+                .valorUnitario(itemPedido.precoUnitario())
+                .valorTotal(itemPedido.valorTotal());
+    }
+
+    /** Grava CST/cClassTrib do produto no item; sem classificação (ou que o ERP não emite) = aviso, o item sai sem IBS/CBS. */
+    private void classificarIbsCbs(NotaFiscalConsumidorItem item, ProdutoFiscalDTO produto) {
+        String codigo = produto.classificacaoIbsCbsPadrao();
+        if (codigo == null || codigo.isBlank() || produto.cstIbsCbsPadrao() == null || produto.cstIbsCbsPadrao().isBlank()) {
+            LOGGER.warn("NFC-e: item {} (produto #{}) sem CST/cClassTrib de IBS/CBS no cadastro; grupo IBS/CBS não gerado "
+                    + "(obrigação legal desde 2026, a SEFAZ não rejeita a falta). Classifique o produto no ERP.", item.getNumeroItem(), produto.id());
+            return;
+        }
+        ClassificacaoIbsCbsDTO classificacao = cadastroClient.buscarClassificacaoIbsCbs(codigo);
+        if (!TributacaoNfceRegimeNormal.classificacaoEmitivel(classificacao)) {
+            LOGGER.warn("NFC-e: item {} (produto #{}) com cClassTrib {} que a NFC-e ainda não emite ({}); grupo IBS/CBS não gerado.",
+                    item.getNumeroItem(), produto.id(), codigo,
+                    classificacao.motivoNaoSuportada() != null ? classificacao.motivoNaoSuportada() : "redução de alíquota");
+            return;
+        }
+        item.setCstIbsCbs(classificacao.cst());
+        item.setClassificacaoIbsCbs(classificacao.codigo());
+    }
+
+    /**
+     * (Re)calcula o IBS/CBS dos itens classificados com as alíquotas do ano de {@code data}. Ano sem alíquota oficial
+     * (2027+): o cadastro responde 422 e a emissão é recusada — nunca alíquota inventada (mesmo critério da NF-e).
+     */
+    private void calcularIbsCbs(List<NotaFiscalConsumidorItem> itens, LocalDate data) {
+        Map<String, ClassificacaoIbsCbsDTO> classificacoes = new HashMap<>();
+        AliquotaIbsCbsDTO aliquotas = null;
+        for (NotaFiscalConsumidorItem item : itens) {
+            if (item.getClassificacaoIbsCbs() == null) {
+                continue;
+            }
+            ClassificacaoIbsCbsDTO classificacao = classificacoes.computeIfAbsent(item.getClassificacaoIbsCbs(), cadastroClient::buscarClassificacaoIbsCbs);
+            if (classificacao.exigeGrupoTributacao() && aliquotas == null) {
+                aliquotas = cadastroClient.buscarAliquotasIbsCbs(data);
+            }
+            tributacao.calcularIbsCbs(item, classificacao, aliquotas);
         }
     }
 
