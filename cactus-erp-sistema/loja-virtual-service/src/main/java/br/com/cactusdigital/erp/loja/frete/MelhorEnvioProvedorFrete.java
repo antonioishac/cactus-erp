@@ -18,6 +18,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -31,8 +34,9 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <p>Desligado por padrão; ligue com {@code cactus.loja.frete.melhor-envio.enabled=true} e selecione-o com
  * {@code cactus.loja.frete.provedor=MELHOR_ENVIO}. O token vem de propriedade/variável de ambiente, nunca de arquivo.
- * As variantes não têm dimensões, então a cotação usa uma única caixa com as dimensões padrão configuradas e o peso
- * total do carrinho. Falha de rede/HTTP/parse vira {@link LojaVirtualErrorCode#FRETE_PROVEDOR_INDISPONIVEL} (502).
+ * A cotação é por volumes ({@link AgrupadorVolumes}): cada volume vai como um item do payload, com peso real, dimensões
+ * e valor declarado. Rede, 5xx e 429 têm retry com backoff exponencial ({@code max-tentativas}, {@code backoff-ms});
+ * timeouts configuráveis ({@code connect-timeout-ms}, {@code read-timeout-ms}). Falha de rede/HTTP/parse vira {@link LojaVirtualErrorCode#FRETE_PROVEDOR_INDISPONIVEL} (502).
  */
 @Component
 @ConditionalOnProperty(name = "cactus.loja.frete.melhor-envio.enabled", havingValue = "true")
@@ -45,9 +49,8 @@ public class MelhorEnvioProvedorFrete implements ProvedorFrete {
 
     private final RestClient restClient;
     private final String cepOrigem;
-    private final int altura;
-    private final int largura;
-    private final int comprimento;
+    private final int maxTentativas;
+    private final long backoffMs;
 
     @Autowired
     public MelhorEnvioProvedorFrete(
@@ -56,15 +59,16 @@ public class MelhorEnvioProvedorFrete implements ProvedorFrete {
             @Value("${cactus.loja.frete.melhor-envio.token:}") String token,
             @Value("${cactus.loja.frete.melhor-envio.cep-origem:}") String cepOrigem,
             @Value("${cactus.loja.frete.melhor-envio.user-agent:CactusERP-LojaVirtual}") String userAgent,
-            @Value("${cactus.loja.frete.melhor-envio.altura-cm:10}") int altura,
-            @Value("${cactus.loja.frete.melhor-envio.largura-cm:15}") int largura,
-            @Value("${cactus.loja.frete.melhor-envio.comprimento-cm:20}") int comprimento) {
-        this(comTimeouts(builder), baseUrl, token, cepOrigem, userAgent, altura, largura, comprimento, true);
+            @Value("${cactus.loja.frete.melhor-envio.connect-timeout-ms:3000}") long connectTimeoutMs,
+            @Value("${cactus.loja.frete.melhor-envio.read-timeout-ms:6000}") long readTimeoutMs,
+            @Value("${cactus.loja.frete.melhor-envio.max-tentativas:3}") int maxTentativas,
+            @Value("${cactus.loja.frete.melhor-envio.backoff-ms:300}") long backoffMs) {
+        this(comTimeouts(builder, connectTimeoutMs, readTimeoutMs), baseUrl, token, cepOrigem, userAgent, maxTentativas, backoffMs);
     }
 
     /** Usado nos testes: o builder já vem com a factory do mock, que não pode ser sobrescrita. */
     MelhorEnvioProvedorFrete(RestClient.Builder builder, String baseUrl, String token, String cepOrigem,
-            String userAgent, int altura, int largura, int comprimento, boolean ignorado) {
+            String userAgent, int maxTentativas, long backoffMs) {
         this.restClient = builder
                 .baseUrl(baseUrl)
                 .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + token)
@@ -72,15 +76,14 @@ public class MelhorEnvioProvedorFrete implements ProvedorFrete {
                 .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
                 .build();
         this.cepOrigem = somenteDigitos(cepOrigem);
-        this.altura = altura;
-        this.largura = largura;
-        this.comprimento = comprimento;
+        this.maxTentativas = Math.max(1, maxTentativas);
+        this.backoffMs = Math.max(0, backoffMs);
     }
 
-    private static RestClient.Builder comTimeouts(RestClient.Builder builder) {
+    private static RestClient.Builder comTimeouts(RestClient.Builder builder, long connectMs, long readMs) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(Duration.ofSeconds(3));
-        factory.setReadTimeout(Duration.ofSeconds(8));
+        factory.setConnectTimeout(Duration.ofMillis(connectMs));
+        factory.setReadTimeout(Duration.ofMillis(readMs));
         return builder.requestFactory(factory);
     }
 
@@ -89,39 +92,75 @@ public class MelhorEnvioProvedorFrete implements ProvedorFrete {
         return NOME;
     }
 
+    /** Sem dimensões: uma caixa mínima com o peso informado (o fluxo normal usa {@link #cotarVolumes}). */
     @Override
     public List<OpcaoFrete> cotar(String cepDestino, BigDecimal pesoKgTotal, BigDecimal valorDeclarado) {
-        try {
-            String resposta = restClient.post()
-                    .uri(PATH_COTACAO)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(montarRequisicao(cepDestino, pesoKgTotal, valorDeclarado))
-                    .retrieve()
-                    .body(String.class);
-            return interpretar(resposta);
-        } catch (BusinessException e) {
-            throw e;
-        } catch (Exception e) {
-            // Não loga corpo/headers (token). Só a classe e a mensagem da falha.
-            log.warn("Falha ao cotar frete no Melhor Envio: {}: {}", e.getClass().getSimpleName(), e.getMessage());
-            throw new BusinessException(LojaVirtualErrorCode.FRETE_PROVEDOR_INDISPONIVEL);
+        return cotarVolumes(cepDestino, List.of(new VolumeFrete(pesoKgTotal, 20, 15, 10, valorDeclarado)));
+    }
+
+    @Override
+    public List<OpcaoFrete> cotarVolumes(String cepDestino, List<VolumeFrete> volumes) {
+        Map<String, Object> corpo = montarRequisicao(cepDestino, volumes);
+        for (int tentativa = 1; ; tentativa++) {
+            try {
+                String resposta = restClient.post()
+                        .uri(PATH_COTACAO)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(corpo)
+                        .retrieve()
+                        .body(String.class);
+                return interpretar(resposta);
+            } catch (BusinessException e) {
+                throw e;
+            } catch (Exception e) {
+                // Não loga corpo/headers (token). Só a classe e a mensagem da falha.
+                log.warn("Falha ao cotar frete no Melhor Envio (tentativa {}/{}): {}: {}", tentativa, maxTentativas,
+                        e.getClass().getSimpleName(), e.getMessage());
+                if (tentativa >= maxTentativas || !transitoria(e)) {
+                    throw new BusinessException(LojaVirtualErrorCode.FRETE_PROVEDOR_INDISPONIVEL);
+                }
+                esperar(backoffMs << (tentativa - 1));
+            }
         }
     }
 
-    private Map<String, Object> montarRequisicao(String cepDestino, BigDecimal peso, BigDecimal valor) {
-        Map<String, Object> produto = new LinkedHashMap<>();
-        produto.put("id", "1");
-        produto.put("width", largura);
-        produto.put("height", altura);
-        produto.put("length", comprimento);
-        produto.put("weight", peso.setScale(3, RoundingMode.HALF_UP));
-        produto.put("insurance_value", valor.setScale(2, RoundingMode.HALF_UP));
-        produto.put("quantity", 1);
+    /** Rede, 5xx e 429 valem nova tentativa; demais 4xx (token, payload) e respostas ilegíveis não. */
+    private static boolean transitoria(Exception e) {
+        if (e instanceof ResourceAccessException || e instanceof HttpServerErrorException) {
+            return true;
+        }
+        return e instanceof HttpClientErrorException c && c.getStatusCode().value() == 429;
+    }
 
+    private static void esperar(long ms) {
+        if (ms <= 0) {
+            return;
+        }
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private Map<String, Object> montarRequisicao(String cepDestino, List<VolumeFrete> volumes) {
+        List<Map<String, Object>> produtos = new ArrayList<>();
+        int i = 1;
+        for (VolumeFrete v : volumes) {
+            Map<String, Object> produto = new LinkedHashMap<>();
+            produto.put("id", String.valueOf(i++));
+            produto.put("width", v.larguraCm());
+            produto.put("height", v.alturaCm());
+            produto.put("length", v.comprimentoCm());
+            produto.put("weight", v.pesoKg().setScale(3, RoundingMode.HALF_UP));
+            produto.put("insurance_value", v.valorDeclarado().setScale(2, RoundingMode.HALF_UP));
+            produto.put("quantity", 1);
+            produtos.add(produto);
+        }
         Map<String, Object> corpo = new LinkedHashMap<>();
         corpo.put("from", Map.of("postal_code", cepOrigem));
         corpo.put("to", Map.of("postal_code", somenteDigitos(cepDestino)));
-        corpo.put("products", List.of(produto));
+        corpo.put("products", produtos);
         corpo.put("options", Map.of("receipt", false, "own_hand", false));
         return corpo;
     }

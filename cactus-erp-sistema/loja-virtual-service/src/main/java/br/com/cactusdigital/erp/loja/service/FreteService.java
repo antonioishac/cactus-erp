@@ -4,9 +4,15 @@ import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.loja.entity.Carrinho;
 import br.com.cactusdigital.erp.loja.entity.ItemCarrinho;
+import br.com.cactusdigital.erp.loja.entity.Loja;
+import br.com.cactusdigital.erp.loja.entity.ProdutoLoja;
+import br.com.cactusdigital.erp.loja.entity.VarianteProdutoLoja;
 import br.com.cactusdigital.erp.loja.exception.LojaVirtualErrorCode;
+import br.com.cactusdigital.erp.loja.frete.AgrupadorVolumes;
+import br.com.cactusdigital.erp.loja.frete.ItemFrete;
 import br.com.cactusdigital.erp.loja.frete.ProvedorFrete;
 import br.com.cactusdigital.erp.loja.frete.ProvedorFrete.OpcaoFrete;
+import br.com.cactusdigital.erp.loja.frete.VolumeFrete;
 import br.com.cactusdigital.erp.loja.repository.CarrinhoRepository;
 import br.com.cactusdigital.erp.loja.repository.LojaRepository;
 import java.math.BigDecimal;
@@ -21,14 +27,19 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Cotação e validação de frete. O valor do frete do pedido é SEMPRE recalculado aqui no servidor a partir do CEP e
- * do peso do carrinho — o cliente só escolhe o código do serviço, nunca informa preço.
+ * dos ITENS do carrinho (peso e dimensões → volumes) — o cliente só escolhe o código do serviço, nunca informa preço.
+ *
+ * <p>Peso e dimensões de cada item vêm de, na ordem, variante → produto → padrão da loja → padrão global (campo a campo).
  */
 @Service
 public class FreteService {
 
     public static final String RETIRADA_NA_LOJA = "RETIRADA_NA_LOJA";
-    /** Peso assumido para variante sem {@code pesoKg} cadastrado. */
+    /** Padrões globais (último fallback): 0,300 kg e caixa de 16 × 11 × 5 cm (cubagem menor que o peso). */
     static final BigDecimal PESO_PADRAO_KG = new BigDecimal("0.300");
+    static final BigDecimal COMPRIMENTO_PADRAO_CM = new BigDecimal("16");
+    static final BigDecimal LARGURA_PADRAO_CM = new BigDecimal("11");
+    static final BigDecimal ALTURA_PADRAO_CM = new BigDecimal("5");
 
     private final CarrinhoRepository carrinhoRepository;
     private final LojaRepository lojaRepository;
@@ -36,12 +47,14 @@ public class FreteService {
     private final String provedorAtivo;
     private final FreteRegraService regras;
     private final ConfiguracaoLojaService configuracao;
+    private final CupomService cupomService;
 
     public FreteService(CarrinhoRepository carrinhoRepository, LojaRepository lojaRepository, List<ProvedorFrete> provedores,
             @Value("${cactus.loja.frete.provedor:SIMULADOR}") String provedorAtivo, FreteRegraService regras,
-            ConfiguracaoLojaService configuracao) {
+            ConfiguracaoLojaService configuracao, CupomService cupomService) {
         this.regras = regras;
         this.configuracao = configuracao;
+        this.cupomService = cupomService;
         this.carrinhoRepository = carrinhoRepository;
         this.lojaRepository = lojaRepository;
         this.provedores = provedores.stream().collect(Collectors.toMap(ProvedorFrete::nome, Function.identity()));
@@ -50,22 +63,30 @@ public class FreteService {
 
     @Transactional(readOnly = true)
     public List<OpcaoFrete> cotar(String tokenCarrinho, String cepDestino) {
+        return cotar(tokenCarrinho, cepDestino, null);
+    }
+
+    /** {@code cupom}: código de cupom FRETE_GRATIS a simular (sem consumir uso); inválido ou de outro tipo é ignorado. */
+    @Transactional(readOnly = true)
+    public List<OpcaoFrete> cotar(String tokenCarrinho, String cepDestino, String cupom) {
         Carrinho carrinho = carrinhoRepository.findByToken(tokenCarrinho)
                 .orElseThrow(() -> NotFoundException.of("Carrinho", tokenCarrinho));
-        return cotar(carrinho, cepDestino);
+        return cotar(carrinho, cepDestino, cupom);
+    }
+
+    List<OpcaoFrete> cotar(Carrinho carrinho, String cepDestino) {
+        return cotar(carrinho, cepDestino, null);
     }
 
     /** Opções para o carrinho: retirada na loja (grátis) + as do provedor. Exige CEP de 8 dígitos. */
-    List<OpcaoFrete> cotar(Carrinho carrinho, String cepDestino) {
-        BigDecimal peso = BigDecimal.ZERO;
-        BigDecimal valor = BigDecimal.ZERO;
+    List<OpcaoFrete> cotar(Carrinho carrinho, String cepDestino, String cupom) {
+        Loja loja = lojaRepository.findById(carrinho.getLojaId()).orElseThrow(() -> NotFoundException.of("Loja", carrinho.getLojaId()));
+        List<ItemFrete> itens = new ArrayList<>();
         for (ItemCarrinho item : carrinho.getItens()) {
-            BigDecimal pesoUnit = item.getVarianteProdutoLoja().getPesoKg() != null
-                    ? item.getVarianteProdutoLoja().getPesoKg() : PESO_PADRAO_KG;
-            peso = peso.add(pesoUnit.multiply(item.getQuantidade()));
-            valor = valor.add(item.getPrecoUnitario().multiply(item.getQuantidade()));
+            itens.add(itemFrete(item.getVarianteProdutoLoja(), loja, item.getQuantidade(),
+                    item.getPrecoUnitario().multiply(item.getQuantidade())));
         }
-        Cotacao cotacao = consultar(carrinho.getLojaId(), cepDestino, peso, valor);
+        Cotacao cotacao = consultar(loja, cepDestino, itens, cupom);
         List<OpcaoFrete> opcoes = new ArrayList<>();
         if (cotacao.retiradaAtiva()) {
             opcoes.add(retirada());
@@ -78,27 +99,52 @@ public class FreteService {
     }
 
     /**
-     * Cotação do provedor para um peso/valor, sem carrinho (vitrine pública). As regras de frete grátis são as mesmas
+     * Cotação do provedor para os itens, sem carrinho (vitrine pública). As regras de frete grátis são as mesmas
      * do checkout, que recalcula tudo no servidor.
-     *
-     * @param doProvedor valores originais do provedor, sem o frete grátis aplicado
-     * @param limiteGratis limite da loja ({@code null} = sem frete grátis)
      */
-    public Cotacao consultar(Long lojaId, String cepDestino, BigDecimal peso, BigDecimal valor) {
+    public Cotacao consultar(Loja loja, String cepDestino, List<ItemFrete> itens, String cupom) {
         String cep = normalizarCep(cepDestino);
         ProvedorFrete provedor = provedores.get(provedorAtivo);
         if (provedor == null) {
             throw NotFoundException.of("Provedor de frete", provedorAtivo);
         }
-        BigDecimal limite = lojaRepository.findById(lojaId).map(l -> l.getFreteGratisAcima()).orElse(null);
-        boolean gratis = limite != null && valor.compareTo(limite) >= 0;
-        List<OpcaoFrete> todas = new ArrayList<>(provedor.cotar(cep, peso, valor));
-        todas.addAll(regras.opcoes(lojaId, cep, peso, valor));
-        return new Cotacao(cep, limite, gratis, todas, configuracao.da(lojaId).isRetiradaAtiva());
+        BigDecimal valor = itens.stream().map(ItemFrete::valorTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal limite = loja.getFreteGratisAcima();
+        boolean porValor = limite != null && valor.compareTo(limite) >= 0;
+        boolean porCupom = cupomService.concedeFreteGratis(loja.getId(), cupom, valor);
+        List<VolumeFrete> volumes = AgrupadorVolumes.agrupar(itens);
+        BigDecimal pesoCobravel = volumes.stream().map(VolumeFrete::pesoCobravelKg).reduce(BigDecimal.ZERO, BigDecimal::add);
+        List<OpcaoFrete> todas = new ArrayList<>(provedor.cotarVolumes(cep, volumes));
+        todas.addAll(regras.opcoes(loja.getId(), cep, pesoCobravel, valor));
+        return new Cotacao(cep, limite, porValor || porCupom, porCupom, todas, configuracao.da(loja.getId()).isRetiradaAtiva());
     }
 
-    /** {@code doProvedor} inclui as regras de frete próprias da loja; {@code retiradaAtiva} vem da configuração da loja. */
-    public record Cotacao(String cep, BigDecimal limiteGratis, boolean gratis, List<OpcaoFrete> doProvedor, boolean retiradaAtiva) {
+    /** Peso/dimensões unitários do item: variante → produto → padrão da loja → padrão global, campo a campo. */
+    public static ItemFrete itemFrete(VarianteProdutoLoja v, Loja loja, BigDecimal quantidade, BigDecimal valorTotal) {
+        ProdutoLoja p = v.getProdutoLoja();
+        return new ItemFrete(
+                primeiro(v.getPesoKg(), p.getPesoKg(), loja.getPesoPadraoKg(), PESO_PADRAO_KG),
+                primeiro(v.getComprimentoCm(), p.getComprimentoCm(), loja.getComprimentoPadraoCm(), COMPRIMENTO_PADRAO_CM),
+                primeiro(v.getLarguraCm(), p.getLarguraCm(), loja.getLarguraPadraoCm(), LARGURA_PADRAO_CM),
+                primeiro(v.getAlturaCm(), p.getAlturaCm(), loja.getAlturaPadraoCm(), ALTURA_PADRAO_CM),
+                quantidade, valorTotal);
+    }
+
+    private static BigDecimal primeiro(BigDecimal... candidatos) {
+        for (BigDecimal c : candidatos) {
+            if (c != null && c.signum() > 0) {
+                return c;
+            }
+        }
+        throw new IllegalStateException("padrão global ausente");
+    }
+
+    /**
+     * {@code doProvedor} inclui as regras de frete próprias da loja; {@code retiradaAtiva} vem da configuração da loja;
+     * {@code gratis} vale por valor mínimo OU cupom ({@code gratisPorCupom}).
+     */
+    public record Cotacao(String cep, BigDecimal limiteGratis, boolean gratis, boolean gratisPorCupom, List<OpcaoFrete> doProvedor,
+            boolean retiradaAtiva) {
     }
 
     public static OpcaoFrete retirada() {

@@ -187,12 +187,16 @@ public class CarrinhoService {
             pedido.setPrazoFreteDias(opcao.prazoDias());
         }
         BigDecimal desconto = BigDecimal.ZERO;
-        var aplicado = cupomService.aplicar(carrinho.getLojaId(), request.cupom(), subtotal, subtotalPorCategoria, subtotalPorProduto);
+        var aplicado = cupomService.aplicar(carrinho.getLojaId(), request.cupom(), subtotal, subtotalPorCategoria, subtotalPorProduto, frete);
         if (aplicado.isPresent()) {
             var resgate = aplicado.get();
             desconto = resgate.desconto();
             pedido.setValorDesconto(desconto);
             pedido.setCupomCodigo(resgate.codigo());
+            if (resgate.freteGratis()) {
+                frete = BigDecimal.ZERO.setScale(2);
+                pedido.setValorFrete(frete);
+            }
         }
         pedido.setValorTotal(subtotal.subtract(desconto).add(frete));
 

@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { App, Form, Input, InputNumber, Modal, Select } from 'antd'
+import { App, Form, Input, InputNumber, Modal, Select, Space } from 'antd'
 import { useAuth } from '@features/auth/useAuth'
 import { criarUsuario } from '@features/seguranca/api'
 import LogoLoja from '../LogoLoja'
@@ -161,6 +161,24 @@ export default function LojaModal({ open, valorInicial, onClose }: Props) {
         >
           <InputNumber style={{ width: '100%' }} min={0} step={10} precision={2} />
         </Form.Item>
+        <Form.Item
+          name="pesoPadraoKg"
+          label="Peso padrão por item (kg)"
+          tooltip="Usado no frete quando nem a variante nem o produto informam peso. Vazio = 0,300 kg."
+        >
+          <InputNumber style={{ width: '100%' }} min={0} precision={3} />
+        </Form.Item>
+        <Space.Compact block style={{ marginBottom: 24 }}>
+          <Form.Item name="comprimentoPadraoCm" noStyle>
+            <InputNumber style={{ width: '33%' }} min={0} precision={1} placeholder="Compr. padrão (cm)" />
+          </Form.Item>
+          <Form.Item name="larguraPadraoCm" noStyle>
+            <InputNumber style={{ width: '33%' }} min={0} precision={1} placeholder="Larg. padrão (cm)" />
+          </Form.Item>
+          <Form.Item name="alturaPadraoCm" noStyle>
+            <InputNumber style={{ width: '34%' }} min={0} precision={1} placeholder="Alt. padrão (cm)" />
+          </Form.Item>
+        </Space.Compact>
       </Form>
     </Modal>
   )

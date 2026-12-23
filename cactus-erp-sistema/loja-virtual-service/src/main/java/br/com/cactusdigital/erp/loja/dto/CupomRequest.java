@@ -14,7 +14,7 @@ public record CupomRequest(
         @NotNull Long lojaId,
         @NotBlank @Size(max = 30) @Pattern(regexp = "^[A-Za-z0-9_-]+$", message = "deve conter só letras, números, hífen e sublinhado") String codigo,
         @NotNull TipoCupom tipo,
-        @NotNull @DecimalMin(value = "0.01") BigDecimal valor,
+        @NotNull @DecimalMin(value = "0", message = "não pode ser negativo") BigDecimal valor,
         @DecimalMin("0") BigDecimal valorMinimo,
         LocalDate validoAte,
         @Min(1) Integer usosMaximos,

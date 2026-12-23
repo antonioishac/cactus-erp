@@ -7,6 +7,7 @@ import br.com.cactusdigital.erp.loja.dto.CotacaoFreteVitrineRequest;
 import br.com.cactusdigital.erp.loja.dto.CotacaoFreteVitrineResponse;
 import br.com.cactusdigital.erp.loja.entity.Loja;
 import br.com.cactusdigital.erp.loja.entity.VarianteProdutoLoja;
+import br.com.cactusdigital.erp.loja.frete.ItemFrete;
 import br.com.cactusdigital.erp.loja.exception.LojaVirtualErrorCode;
 import br.com.cactusdigital.erp.loja.repository.VarianteProdutoLojaRepository;
 import java.math.BigDecimal;
@@ -37,23 +38,23 @@ public class VitrineFreteService {
                 .filter(v -> v.getSituacao() == Situacao.ATIVO && v.getProdutoLoja().getSituacao() == Situacao.ATIVO
                         && loja.getId().equals(v.getProdutoLoja().getLojaId()))
                 .collect(Collectors.toMap(VarianteProdutoLoja::getId, Function.identity()));
-        BigDecimal peso = BigDecimal.ZERO;
         BigDecimal subtotal = BigDecimal.ZERO;
+        List<ItemFrete> itens = new ArrayList<>();
         for (var item : request.itens()) {
             VarianteProdutoLoja v = variantes.get(item.varianteId());
             if (v == null) {
                 throw NotFoundException.of("Variante", item.varianteId());
             }
-            BigDecimal unit = v.getPesoKg() != null ? v.getPesoKg() : FreteService.PESO_PADRAO_KG;
             BigDecimal preco = v.getPrecoPromocional() != null && v.getPrecoPromocional().compareTo(v.getPrecoVenda()) < 0
                     ? v.getPrecoPromocional() : v.getPrecoVenda();
-            peso = peso.add(unit.multiply(item.quantidade()));
-            subtotal = subtotal.add(preco.multiply(item.quantidade()));
+            BigDecimal valorLinha = preco.multiply(item.quantidade());
+            subtotal = subtotal.add(valorLinha);
+            itens.add(FreteService.itemFrete(v, loja, item.quantidade(), valorLinha));
         }
         if (subtotal.signum() <= 0) {
             throw new BusinessException(LojaVirtualErrorCode.FRETE_CEP_INVALIDO);
         }
-        var cotacao = freteService.consultar(loja.getId(), request.cep(), peso, subtotal);
+        var cotacao = freteService.consultar(loja, request.cep(), itens, request.cupom());
         List<CotacaoFreteVitrineResponse.Opcao> opcoes = new ArrayList<>();
         var retirada = FreteService.retirada();
         if (cotacao.retiradaAtiva()) {

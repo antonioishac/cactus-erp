@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { App, Form, Input, InputNumber, Modal, Select, Typography } from 'antd'
+import { App, Form, Input, InputNumber, Modal, Select, Space, Typography } from 'antd'
 import { useAtualizarVariante, useCriarVariante } from '../queries'
 import type { AtributoCategoriaResponse, VarianteProdutoLojaRequest, VarianteProdutoLojaResponse } from '../types'
 
@@ -21,6 +21,9 @@ interface FormValues {
   precoPromocional?: number
   estoqueQuantidade?: number
   pesoKg?: number
+  comprimentoCm?: number
+  larguraCm?: number
+  alturaCm?: number
   ncm?: string
   csosn?: string
   valoresAtributos?: Record<number, string>
@@ -48,6 +51,9 @@ export default function VarianteModal({ open, produtoId, atributosVariacao, valo
           precoPromocional: valorInicial.precoPromocional,
           estoqueQuantidade: valorInicial.estoqueQuantidade,
           pesoKg: valorInicial.pesoKg,
+          comprimentoCm: valorInicial.comprimentoCm,
+          larguraCm: valorInicial.larguraCm,
+          alturaCm: valorInicial.alturaCm,
           ncm: valorInicial.ncm,
           csosn: valorInicial.csosn,
         })
@@ -67,6 +73,9 @@ export default function VarianteModal({ open, produtoId, atributosVariacao, valo
           precoPromocional: valores.precoPromocional,
           estoqueQuantidade: valores.estoqueQuantidade,
           pesoKg: valores.pesoKg,
+          comprimentoCm: valores.comprimentoCm,
+          larguraCm: valores.larguraCm,
+          alturaCm: valores.alturaCm,
           ncm: valores.ncm,
           csosn: valores.csosn,
           ...(valorInicial
@@ -121,9 +130,20 @@ export default function VarianteModal({ open, produtoId, atributosVariacao, valo
         <Form.Item name="estoqueQuantidade" label="Estoque inicial" tooltip={valorInicial ? 'Mude o estoque pelos pedidos/ajustes, não aqui depois de criada' : undefined}>
           <InputNumber style={{ width: '100%' }} min={0} disabled={!!valorInicial} />
         </Form.Item>
-        <Form.Item name="pesoKg" label="Peso (kg)">
+        <Form.Item name="pesoKg" label="Peso (kg)" tooltip="Vazio = usa o peso do produto, depois o padrão da loja (frete).">
           <InputNumber style={{ width: '100%' }} min={0} precision={3} />
         </Form.Item>
+        <Space.Compact block style={{ marginBottom: 24 }}>
+          <Form.Item name="comprimentoCm" label="Comprimento (cm)" tooltip="Vazio = herda do produto/loja." noStyle>
+            <InputNumber style={{ width: '33%' }} min={0} precision={1} placeholder="Compr. (cm)" />
+          </Form.Item>
+          <Form.Item name="larguraCm" noStyle>
+            <InputNumber style={{ width: '33%' }} min={0} precision={1} placeholder="Larg. (cm)" />
+          </Form.Item>
+          <Form.Item name="alturaCm" noStyle>
+            <InputNumber style={{ width: '34%' }} min={0} precision={1} placeholder="Alt. (cm)" />
+          </Form.Item>
+        </Space.Compact>
         <Form.Item name="ncm" label="NCM" rules={[{ max: 8 }]}>
           <Input />
         </Form.Item>

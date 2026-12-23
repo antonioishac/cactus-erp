@@ -12,7 +12,9 @@ import java.util.List;
 /** Cotação de frete sem carrinho: CEP + itens (variante e quantidade). */
 public record CotacaoFreteVitrineRequest(
         @NotBlank String cep,
-        @NotEmpty @Size(max = 50) List<@Valid Item> itens) {
+        @NotEmpty @Size(max = 50) List<@Valid Item> itens,
+        /** Opcional: código de cupom FRETE_GRATIS a simular (nenhum uso é consumido). */
+        @Size(max = 30) String cupom) {
 
     public record Item(@NotNull Long varianteId, @NotNull @DecimalMin("0.001") BigDecimal quantidade) {
     }

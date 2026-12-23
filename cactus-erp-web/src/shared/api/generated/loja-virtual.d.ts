@@ -1479,6 +1479,9 @@ export interface components {
             precoPromocional?: number;
             estoqueQuantidade?: number;
             pesoKg?: number;
+            comprimentoCm?: number;
+            larguraCm?: number;
+            alturaCm?: number;
             ncm?: string;
             csosn?: string;
             valoresAtributos?: components["schemas"]["ValorAtributoRequest"][];
@@ -1517,6 +1520,9 @@ export interface components {
             /** Format: int64 */
             produtoErpId?: number;
             pesoKg?: number;
+            comprimentoCm?: number;
+            larguraCm?: number;
+            alturaCm?: number;
             ncm?: string;
             csosn?: string;
             /** @enum {string} */
@@ -1531,6 +1537,10 @@ export interface components {
             nome: string;
             descricao?: string;
             marca?: string;
+            pesoKg?: number;
+            comprimentoCm?: number;
+            larguraCm?: number;
+            alturaCm?: number;
         };
         ProdutoLojaResponse: {
             /** Format: int64 */
@@ -1543,6 +1553,10 @@ export interface components {
             nome?: string;
             descricao?: string;
             marca?: string;
+            pesoKg?: number;
+            comprimentoCm?: number;
+            larguraCm?: number;
+            alturaCm?: number;
             /** @enum {string} */
             situacao?: "ATIVO" | "INATIVO";
             variantes?: components["schemas"]["VarianteProdutoLojaResponse"][];
@@ -1568,6 +1582,10 @@ export interface components {
             /** @enum {string} */
             planoAssinatura?: "BASICO" | "INTERMEDIARIO" | "PREMIUM";
             freteGratisAcima?: number;
+            pesoPadraoKg?: number;
+            comprimentoPadraoCm?: number;
+            larguraPadraoCm?: number;
+            alturaPadraoCm?: number;
             corPrimaria?: string;
         };
         LojaResponse: {
@@ -1588,6 +1606,10 @@ export interface components {
             /** Format: date */
             dataInicioAssinatura?: string;
             freteGratisAcima?: number;
+            pesoPadraoKg?: number;
+            comprimentoPadraoCm?: number;
+            larguraPadraoCm?: number;
+            alturaPadraoCm?: number;
             /** @enum {string} */
             situacao?: "ATIVO" | "INATIVO";
             corPrimaria?: string;
@@ -1982,7 +2004,7 @@ export interface components {
             lojaId: number;
             codigo: string;
             /** @enum {string} */
-            tipo: "PERCENTUAL" | "VALOR_FIXO";
+            tipo: "PERCENTUAL" | "VALOR_FIXO" | "FRETE_GRATIS";
             valor: number;
             valorMinimo?: number;
             /** Format: date */
@@ -2002,7 +2024,7 @@ export interface components {
             lojaId?: number;
             codigo?: string;
             /** @enum {string} */
-            tipo?: "PERCENTUAL" | "VALOR_FIXO";
+            tipo?: "PERCENTUAL" | "VALOR_FIXO" | "FRETE_GRATIS";
             valor?: number;
             valorMinimo?: number;
             /** Format: date */
@@ -2099,7 +2121,7 @@ export interface components {
         };
         PromocaoVitrineResponse: {
             /** @enum {string} */
-            tipo?: "PERCENTUAL" | "VALOR_FIXO";
+            tipo?: "PERCENTUAL" | "VALOR_FIXO" | "FRETE_GRATIS";
             valor?: number;
             valorMinimo?: number;
             /** Format: date */

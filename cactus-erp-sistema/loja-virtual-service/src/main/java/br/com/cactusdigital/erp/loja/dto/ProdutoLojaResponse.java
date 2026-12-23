@@ -11,6 +11,10 @@ public record ProdutoLojaResponse(
         String nome,
         String descricao,
         String marca,
+        java.math.BigDecimal pesoKg,
+        java.math.BigDecimal comprimentoCm,
+        java.math.BigDecimal larguraCm,
+        java.math.BigDecimal alturaCm,
         Situacao situacao,
         List<VarianteProdutoLojaResponse> variantes) {
 }

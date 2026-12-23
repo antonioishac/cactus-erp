@@ -67,6 +67,9 @@ public class VarianteProdutoLojaService {
                 .precoPromocional(request.precoPromocional())
                 .estoqueQuantidade(request.estoqueQuantidade() != null ? request.estoqueQuantidade() : BigDecimal.ZERO)
                 .pesoKg(request.pesoKg())
+                .comprimentoCm(request.comprimentoCm())
+                .larguraCm(request.larguraCm())
+                .alturaCm(request.alturaCm())
                 .ncm(request.ncm())
                 .csosn(request.csosn())
                 .build();
@@ -126,6 +129,9 @@ public class VarianteProdutoLojaService {
             variante.setEstoqueQuantidade(request.estoqueQuantidade());
         }
         variante.setPesoKg(request.pesoKg());
+        variante.setComprimentoCm(request.comprimentoCm());
+        variante.setLarguraCm(request.larguraCm());
+        variante.setAlturaCm(request.alturaCm());
         variante.setNcm(request.ncm());
         variante.setCsosn(request.csosn());
         return mapper.toResponse(variante);

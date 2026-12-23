@@ -15,6 +15,8 @@ public interface CupomLojaRepository extends JpaRepository<CupomLoja, Long> {
 
     Page<CupomLoja> findByLojaId(Long lojaId, Pageable pageable);
 
+    Optional<CupomLoja> findByLojaIdAndCodigo(Long lojaId, String codigo);
+
     boolean existsByLojaIdAndCodigo(Long lojaId, String codigo);
 
     /** Promoções automáticas da loja, travadas em ordem fixa para o checkout escolher a melhor. */

@@ -35,6 +35,8 @@ export default function CupomModal({ open, lojaId, onClose }: Props) {
       try {
         const request: CupomRequest = {
           ...valores,
+          valor: valores.tipo === 'FRETE_GRATIS' ? 0 : valores.valor,
+          ...(valores.tipo === 'FRETE_GRATIS' ? { categoriaLojaId: undefined, produtoLojaId: undefined } : {}),
           codigo: valores.codigo.trim().toUpperCase(),
           lojaId,
           validoAte: valores.validoAte?.format('YYYY-MM-DD'),
@@ -81,9 +83,10 @@ export default function CupomModal({ open, lojaId, onClose }: Props) {
         >
           <Switch />
         </Form.Item>
-        <Form.Item name="tipo" label="Tipo de desconto" rules={[{ required: true, message: 'Informe o tipo' }]}>
+        <Form.Item name="tipo" label="Tipo de desconto" tooltip="Frete grátis zera o frete do pedido (vale para o pedido todo; o mínimo e a validade continuam valendo)." rules={[{ required: true, message: 'Informe o tipo' }]}>
           <Select options={Object.entries(TIPO_CUPOM_LABEL).map(([value, label]) => ({ value, label }))} />
         </Form.Item>
+        {tipo !== 'FRETE_GRATIS' && (<>
         <Form.Item
           name="valor"
           label={tipo === 'VALOR_FIXO' ? 'Valor do desconto (R$)' : 'Percentual de desconto (%)'}
@@ -125,6 +128,7 @@ export default function CupomModal({ open, lojaId, onClose }: Props) {
             options={(produtos?.conteudo ?? []).map((p) => ({ value: p.id, label: p.nome }))}
           />
         </Form.Item>
+        </>)}
         <Form.Item name="valorMinimo" label="Subtotal mínimo do pedido (R$)" tooltip="Opcional. Vazio = sem mínimo.">
           <InputNumber style={{ width: '100%' }} min={0} precision={2} />
         </Form.Item>

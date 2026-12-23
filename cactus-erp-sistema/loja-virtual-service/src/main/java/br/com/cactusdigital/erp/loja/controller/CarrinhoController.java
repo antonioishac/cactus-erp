@@ -55,8 +55,9 @@ public class CarrinhoController {
     @Operation(summary = "Cotar frete do carrinho", description = "Retirada na loja (grátis) + opções do provedor para o CEP. O preço é sempre recalculado no checkout")
     @GetMapping("/{token}/frete")
     public java.util.List<br.com.cactusdigital.erp.loja.frete.ProvedorFrete.OpcaoFrete> cotarFrete(
-            @PathVariable String token, @org.springframework.web.bind.annotation.RequestParam String cep) {
-        return freteService.cotar(token, cep);
+            @PathVariable String token, @org.springframework.web.bind.annotation.RequestParam String cep,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) String cupom) {
+        return freteService.cotar(token, cep, cupom);
     }
 
     @Operation(summary = "Buscar carrinho pelo token")

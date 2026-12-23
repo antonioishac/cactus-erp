@@ -15,7 +15,10 @@ public record VarianteProdutoLojaRequest(
         @NotNull @DecimalMin(value = "0.000001") BigDecimal precoVenda,
         BigDecimal precoPromocional,
         BigDecimal estoqueQuantidade,
-        BigDecimal pesoKg,
+        @jakarta.validation.constraints.DecimalMin("0.001") @jakarta.validation.constraints.DecimalMax("99999") java.math.BigDecimal pesoKg,
+        @jakarta.validation.constraints.DecimalMin("0.1") @jakarta.validation.constraints.DecimalMax("999") java.math.BigDecimal comprimentoCm,
+        @jakarta.validation.constraints.DecimalMin("0.1") @jakarta.validation.constraints.DecimalMax("999") java.math.BigDecimal larguraCm,
+        @jakarta.validation.constraints.DecimalMin("0.1") @jakarta.validation.constraints.DecimalMax("999") java.math.BigDecimal alturaCm,
         @Size(max = 8) String ncm,
         @Size(max = 3) String csosn,
         @Valid List<ValorAtributoRequest> valoresAtributos) {

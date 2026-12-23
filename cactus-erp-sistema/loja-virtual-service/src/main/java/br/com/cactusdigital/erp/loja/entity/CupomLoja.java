@@ -109,8 +109,20 @@ public class CupomLoja extends BaseEntity {
         return java.util.Optional.empty();
     }
 
-    /** Desconto sobre o subtotal, nunca maior que ele e arredondado a centavos. */
+    public boolean isFreteGratis() {
+        return tipo == TipoCupom.FRETE_GRATIS;
+    }
+
+    /** Vantagem para o comprador: o frete que deixa de pagar (FRETE_GRATIS) ou o desconto nos itens. */
+    public BigDecimal beneficio(BigDecimal base, BigDecimal frete) {
+        return isFreteGratis() ? frete : calcularDesconto(base);
+    }
+
+    /** Desconto sobre o subtotal, nunca maior que ele e arredondado a centavos; FRETE_GRATIS não desconta itens. */
     public BigDecimal calcularDesconto(BigDecimal subtotal) {
+        if (tipo == TipoCupom.FRETE_GRATIS) {
+            return BigDecimal.ZERO.setScale(2);
+        }
         BigDecimal bruto = tipo == TipoCupom.PERCENTUAL
                 ? subtotal.multiply(valor).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
                 : valor;

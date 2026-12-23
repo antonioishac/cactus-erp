@@ -93,6 +93,10 @@ export interface LojaRequest {
   telefone?: string
   planoAssinatura?: PlanoAssinatura
   freteGratisAcima?: number
+  pesoPadraoKg?: number
+  comprimentoPadraoCm?: number
+  larguraPadraoCm?: number
+  alturaPadraoCm?: number
   corPrimaria?: string
 }
 
@@ -157,6 +161,10 @@ export interface LojaResponse {
   situacaoAssinatura: SituacaoAssinatura
   dataInicioAssinatura?: string
   freteGratisAcima?: number
+  pesoPadraoKg?: number
+  comprimentoPadraoCm?: number
+  larguraPadraoCm?: number
+  alturaPadraoCm?: number
   corPrimaria?: string
   situacao: Situacao
 }
@@ -221,6 +229,11 @@ export interface ProdutoLojaRequest {
   nome: string
   descricao?: string
   marca?: string
+  /** Peso/dimensões unitários (frete); a variante pode sobrescrever. */
+  pesoKg?: number
+  comprimentoCm?: number
+  larguraCm?: number
+  alturaCm?: number
 }
 
 export interface ProdutoLojaResponse {
@@ -231,6 +244,10 @@ export interface ProdutoLojaResponse {
   nome: string
   descricao?: string
   marca?: string
+  pesoKg?: number
+  comprimentoCm?: number
+  larguraCm?: number
+  alturaCm?: number
   situacao: Situacao
   variantes: VarianteProdutoLojaResponse[]
 }
@@ -255,6 +272,9 @@ export interface VarianteProdutoLojaRequest {
   precoPromocional?: number
   estoqueQuantidade?: number
   pesoKg?: number
+  comprimentoCm?: number
+  larguraCm?: number
+  alturaCm?: number
   ncm?: string
   csosn?: string
   valoresAtributos?: ValorAtributoRequest[]
@@ -272,6 +292,9 @@ export interface VarianteProdutoLojaResponse {
   estoqueReservado: number
   estoqueDisponivel: number
   pesoKg?: number
+  comprimentoCm?: number
+  larguraCm?: number
+  alturaCm?: number
   ncm?: string
   csosn?: string
   situacao: Situacao
@@ -344,10 +367,11 @@ export interface PedidosFiltro {
 
 // --- Cupom ---
 
-export type TipoCupom = 'PERCENTUAL' | 'VALOR_FIXO'
+export type TipoCupom = 'PERCENTUAL' | 'VALOR_FIXO' | 'FRETE_GRATIS'
 export const TIPO_CUPOM_LABEL: Record<TipoCupom, string> = {
   PERCENTUAL: 'Percentual (%)',
   VALOR_FIXO: 'Valor fixo (R$)',
+  FRETE_GRATIS: 'Frete grátis',
 }
 
 export interface CupomRequest {

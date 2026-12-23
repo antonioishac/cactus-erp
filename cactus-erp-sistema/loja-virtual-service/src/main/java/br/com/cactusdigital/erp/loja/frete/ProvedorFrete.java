@@ -15,6 +15,16 @@ public interface ProvedorFrete {
     List<OpcaoFrete> cotar(String cepDestino, BigDecimal pesoKgTotal, BigDecimal valorDeclarado);
 
     /**
+     * Cotação por volumes (peso e dimensões reais dos itens). O padrão reduz a um peso único — o cobrável (maior entre
+     * real e cubado) somado dos volumes — e delega a {@link #cotar}; provedores que cotam por caixa (Melhor Envio) sobrescrevem.
+     */
+    default List<OpcaoFrete> cotarVolumes(String cepDestino, List<VolumeFrete> volumes) {
+        BigDecimal peso = volumes.stream().map(VolumeFrete::pesoCobravelKg).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal valor = volumes.stream().map(VolumeFrete::valorDeclarado).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return cotar(cepDestino, peso, valor);
+    }
+
+    /**
      * @param servico código estável do serviço (ex.: {@code ECONOMICO}); é o que o checkout envia de volta
      */
     record OpcaoFrete(String servico, String nome, BigDecimal valor, int prazoDias) {

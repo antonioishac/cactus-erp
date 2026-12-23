@@ -50,6 +50,13 @@ public class CupomService {
         if (repository.existsByLojaIdAndCodigo(request.lojaId(), codigo)) {
             throw new ConflictException(LojaVirtualErrorCode.CUPOM_CODIGO_JA_UTILIZADO);
         }
+        if (request.tipo() == TipoCupom.FRETE_GRATIS) {
+            if (request.categoriaLojaId() != null || request.produtoLojaId() != null) {
+                throw new BusinessException(LojaVirtualErrorCode.CUPOM_INVALIDO, "Cupom de frete grátis vale para o pedido todo: não informe produto nem categoria.");
+            }
+        } else if (request.valor().compareTo(new BigDecimal("0.01")) < 0) {
+            throw new BusinessException(LojaVirtualErrorCode.CUPOM_INVALIDO, "Informe um valor maior que zero.");
+        }
         if (request.tipo() == TipoCupom.PERCENTUAL && request.valor().compareTo(BigDecimal.valueOf(100)) > 0) {
             throw new BusinessException(LojaVirtualErrorCode.CUPOM_PERCENTUAL_INVALIDO);
         }
@@ -62,7 +69,8 @@ public class CupomService {
             throw NotFoundException.of("Produto", request.produtoLojaId());
         }
         return paraResposta(repository.save(CupomLoja.builder()
-                .lojaId(request.lojaId()).codigo(codigo).tipo(request.tipo()).valor(request.valor())
+                .lojaId(request.lojaId()).codigo(codigo).tipo(request.tipo())
+                .valor(request.tipo() == TipoCupom.FRETE_GRATIS ? BigDecimal.ZERO.setScale(2) : request.valor())
                 .valorMinimo(request.valorMinimo()).validoAte(request.validoAte()).usosMaximos(request.usosMaximos())
                 .automatico(Boolean.TRUE.equals(request.automatico())).categoriaLojaId(request.categoriaLojaId()).produtoLojaId(request.produtoLojaId())
                 .build()));
@@ -91,19 +99,20 @@ public class CupomService {
     }
 
     /**
-     * Desconto do pedido, sem acumular: o cupom informado ou a melhor promoção automática, o que der mais ao comprador.
+     * Vantagem do pedido, sem acumular: o cupom informado ou a melhor promoção automática, o que der mais ao comprador
+     * (desconto nos itens, ou o valor do {@code frete} no caso de FRETE_GRATIS).
      * Cupom informado e inválido (inexistente, inativo, vencido, esgotado, abaixo do mínimo) → 422 e nada é consumido.
      * Consome um uso só do escolhido, com as linhas travadas e dentro da transação do checkout.
      */
     @Transactional
     public Optional<Resgate> aplicar(Long lojaId, String codigoInformado, BigDecimal subtotal,
                                      java.util.Map<Long, BigDecimal> subtotalPorCategoria,
-                                     java.util.Map<Long, BigDecimal> subtotalPorProduto) {
+                                     java.util.Map<Long, BigDecimal> subtotalPorProduto, BigDecimal frete) {
         LocalDate hoje = LocalDate.now();
         // Promoções travadas antes do cupom digitado: mesma ordem em todo checkout.
         CupomLoja escolhido = repository.promocoesParaAtualizar(lojaId).stream()
                 .filter(c -> c.valePara(c.base(subtotal, subtotalPorCategoria, subtotalPorProduto), hoje))
-                .max(Comparator.comparing((CupomLoja c) -> c.calcularDesconto(c.base(subtotal, subtotalPorCategoria, subtotalPorProduto))))
+                .max(Comparator.comparing((CupomLoja c) -> c.beneficio(c.base(subtotal, subtotalPorCategoria, subtotalPorProduto), frete)))
                 .orElse(null);
         if (codigoInformado != null && !codigoInformado.isBlank()) {
             CupomLoja informado = repository.buscarParaAtualizar(lojaId, codigoInformado.trim().toUpperCase(Locale.ROOT))
@@ -111,16 +120,18 @@ public class CupomService {
             informado.motivoRecusa(subtotal, subtotalPorCategoria, subtotalPorProduto, hoje).ifPresent(motivo -> {
                 throw new BusinessException(LojaVirtualErrorCode.CUPOM_INVALIDO, motivo);
             });
-            if (escolhido == null || informado.calcularDesconto(informado.base(subtotal, subtotalPorCategoria, subtotalPorProduto))
-                    .compareTo(escolhido.calcularDesconto(escolhido.base(subtotal, subtotalPorCategoria, subtotalPorProduto))) >= 0) {
+            if (escolhido == null || informado.beneficio(informado.base(subtotal, subtotalPorCategoria, subtotalPorProduto), frete)
+                    .compareTo(escolhido.beneficio(escolhido.base(subtotal, subtotalPorCategoria, subtotalPorProduto), frete)) >= 0) {
                 escolhido = informado;
             }
         }
-        if (escolhido == null) {
+        if (escolhido == null || (escolhido.isFreteGratis() && frete.signum() <= 0)) {
+            // Frete grátis sem frete a abater (retirada, ou já grátis por valor): não gasta um uso do cupom.
             return Optional.empty();
         }
         escolhido.setUsosRealizados(escolhido.getUsosRealizados() + 1);
-        return Optional.of(new Resgate(escolhido.getCodigo(), escolhido.calcularDesconto(escolhido.base(subtotal, subtotalPorCategoria, subtotalPorProduto))));
+        return Optional.of(new Resgate(escolhido.getCodigo(), escolhido.calcularDesconto(escolhido.base(subtotal, subtotalPorCategoria, subtotalPorProduto)),
+                escolhido.isFreteGratis()));
     }
 
     /** Promoções automáticas em vigor, para a vitrine anunciar. */
@@ -128,6 +139,7 @@ public class CupomService {
     public List<PromocaoVitrineResponse> promocoesAtivas(Long lojaId) {
         LocalDate hoje = LocalDate.now();
         return repository.findByLojaIdAndAutomaticoTrueOrderById(lojaId).stream()
+                .filter(c -> !c.isFreteGratis())
                 // O mínimo é uma condição a anunciar, não um motivo para esconder a promoção.
                 .filter(c -> c.valePara(c.getValorMinimo() != null && c.getValorMinimo().signum() > 0 ? c.getValorMinimo() : new BigDecimal("0.01"), hoje))
                 .map(c -> new PromocaoVitrineResponse(c.getTipo(), c.getValor(), c.getValorMinimo(), c.getValidoAte(), c.getCategoriaLojaId(), c.getProdutoLojaId(), nomeDoEscopo(c)))
@@ -151,7 +163,24 @@ public class CupomService {
         repository.buscarParaAtualizar(lojaId, codigo).ifPresent(c -> c.setUsosRealizados(Math.max(0, c.getUsosRealizados() - 1)));
     }
 
-    public record Resgate(String codigo, BigDecimal desconto) {
+    /**
+     * Simulação (sem consumir uso): o comprador tem frete grátis por cupom? Vale o código informado do tipo FRETE_GRATIS
+     * ou uma promoção automática FRETE_GRATIS em vigor. Código inexistente/inválido não gera erro — só não concede.
+     */
+    @Transactional(readOnly = true)
+    public boolean concedeFreteGratis(Long lojaId, String codigoInformado, BigDecimal subtotal) {
+        LocalDate hoje = LocalDate.now();
+        if (codigoInformado != null && !codigoInformado.isBlank()
+                && repository.findByLojaIdAndCodigo(lojaId, codigoInformado.trim().toUpperCase(Locale.ROOT))
+                        .filter(c -> c.isFreteGratis() && c.valePara(subtotal, hoje)).isPresent()) {
+            return true;
+        }
+        return repository.findByLojaIdAndAutomaticoTrueOrderById(lojaId).stream()
+                .anyMatch(c -> c.isFreteGratis() && c.valePara(subtotal, hoje));
+    }
+
+    /** {@code freteGratis}: o cupom escolhido zera o frete (e {@code desconto} é zero). */
+    public record Resgate(String codigo, BigDecimal desconto, boolean freteGratis) {
     }
 
     private CupomResponse paraResposta(CupomLoja c) {

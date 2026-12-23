@@ -1,7 +1,7 @@
 import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { App, Breadcrumb, Button, Card, Col, Flex, Form, Input, Popconfirm, Row, Select, Skeleton, Space, Table, Tooltip, Typography } from 'antd'
+import { App, Breadcrumb, Button, Card, Col, Flex, Form, Input, InputNumber, Popconfirm, Row, Select, Skeleton, Space, Table, Tooltip, Typography } from 'antd'
 import { ArrowLeftOutlined, PlusOutlined, SaveOutlined } from '@ant-design/icons'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
@@ -140,6 +140,28 @@ export default function ProdutoLojaFormPage() {
             <Col span={24}>
               <Form.Item name="nome" label="Nome" rules={[{ required: true, message: 'Informe o nome' }, { max: 150 }]}>
                 <Input />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Row gutter={12}>
+            <Col span={6}>
+              <Form.Item name="pesoKg" label="Peso (kg)" tooltip="Peso unitário para o frete. Cada variante pode sobrescrever; vazio = padrão da loja.">
+                <InputNumber style={{ width: '100%' }} min={0} precision={3} />
+              </Form.Item>
+            </Col>
+            <Col span={6}>
+              <Form.Item name="comprimentoCm" label="Comprimento (cm)">
+                <InputNumber style={{ width: '100%' }} min={0} precision={1} />
+              </Form.Item>
+            </Col>
+            <Col span={6}>
+              <Form.Item name="larguraCm" label="Largura (cm)">
+                <InputNumber style={{ width: '100%' }} min={0} precision={1} />
+              </Form.Item>
+            </Col>
+            <Col span={6}>
+              <Form.Item name="alturaCm" label="Altura (cm)">
+                <InputNumber style={{ width: '100%' }} min={0} precision={1} />
               </Form.Item>
             </Col>
           </Row>

@@ -89,6 +89,19 @@ public class Loja extends BaseEntity {
     @Column(name = "frete_gratis_acima", precision = 18, scale = 2)
     private java.math.BigDecimal freteGratisAcima;
 
+    /** Padrões de embalagem (frete) para item sem peso/dimensões no produto e na variante. */
+    @Column(name = "peso_padrao_kg", precision = 10, scale = 3)
+    private java.math.BigDecimal pesoPadraoKg;
+
+    @Column(name = "comprimento_padrao_cm", precision = 7, scale = 1)
+    private java.math.BigDecimal comprimentoPadraoCm;
+
+    @Column(name = "largura_padrao_cm", precision = 7, scale = 1)
+    private java.math.BigDecimal larguraPadraoCm;
+
+    @Column(name = "altura_padrao_cm", precision = 7, scale = 1)
+    private java.math.BigDecimal alturaPadraoCm;
+
     /** Modo canal: depósito do ERP de onde saem as vendas online; nulo = loja independente. Definido pela plataforma. */
     @Column(name = "deposito_erp_id")
     private Long depositoErpId;

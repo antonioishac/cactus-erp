@@ -18,5 +18,10 @@ public record LojaRequest(
         PlanoAssinatura planoAssinatura,
         /** Subtotal a partir do qual os serviços de frete do provedor saem grátis (opcional). */
         @jakarta.validation.constraints.DecimalMin("0") java.math.BigDecimal freteGratisAcima,
+        /** Padrões de embalagem para o frete (item sem peso/dimensões no produto e na variante). */
+        @jakarta.validation.constraints.DecimalMin("0.001") @jakarta.validation.constraints.DecimalMax("99999") java.math.BigDecimal pesoPadraoKg,
+        @jakarta.validation.constraints.DecimalMin("0.1") @jakarta.validation.constraints.DecimalMax("999") java.math.BigDecimal comprimentoPadraoCm,
+        @jakarta.validation.constraints.DecimalMin("0.1") @jakarta.validation.constraints.DecimalMax("999") java.math.BigDecimal larguraPadraoCm,
+        @jakarta.validation.constraints.DecimalMin("0.1") @jakarta.validation.constraints.DecimalMax("999") java.math.BigDecimal alturaPadraoCm,
         @Pattern(regexp = "^#[0-9a-fA-F]{6}$", message = "use o formato #rrggbb") String corPrimaria) {
 }

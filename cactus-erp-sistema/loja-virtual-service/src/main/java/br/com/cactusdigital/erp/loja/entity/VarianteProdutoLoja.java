@@ -85,6 +85,15 @@ public class VarianteProdutoLoja extends BaseEntity {
     @Column(name = "peso_kg", precision = 10, scale = 3)
     private BigDecimal pesoKg;
 
+    @Column(name = "comprimento_cm", precision = 7, scale = 1)
+    private java.math.BigDecimal comprimentoCm;
+
+    @Column(name = "largura_cm", precision = 7, scale = 1)
+    private java.math.BigDecimal larguraCm;
+
+    @Column(name = "altura_cm", precision = 7, scale = 1)
+    private java.math.BigDecimal alturaCm;
+
     /**
      * Campos fiscais mínimos pra emitir NFC-e (Fase 13, sub-fase 3) — deliberadamente
      * rasos comparado ao motor tributário completo do {@code cadastro-base-service}
