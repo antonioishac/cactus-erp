@@ -57,6 +57,7 @@ class InutilizacaoNumeracaoNfeServiceTest {
     @Mock private NotaFiscalEletronicaRepository notaRepository;
     @Mock private CadastroClient cadastroClient;
     @Mock private EventosNfe eventosNfe;
+    @Mock private br.com.cactusdigital.erp.fiscal.sefaz.TravaSomenteHomologacao travaHomologacao;
     @Mock private FiscalMapper mapper;
     @InjectMocks private InutilizacaoNumeracaoNfeService service;
 

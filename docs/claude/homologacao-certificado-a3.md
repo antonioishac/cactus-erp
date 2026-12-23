@@ -3,7 +3,22 @@
 > ## ⚠️ USO AUTORIZADO SOMENTE EM HOMOLOGAÇÃO (tpAmb=2). Produção proibida sem nova autorização expressa do titular.
 > O titular do certificado A3 (token USB) autorizou o uso **apenas** no ambiente de homologação da SEFAZ, para fechar as pendências fiscais que dependem de certificado. Nada neste plano autoriza emitir, cancelar, inutilizar ou consultar em produção (tpAmb=1). A empresa é tratada aqui como **"empresa de teste (certificado A3 de familiar)"**.
 
-Este documento é só plano: nenhum código foi alterado, nenhum certificado foi usado e nenhuma conexão com a SEFAZ foi feita ao escrevê-lo.
+Este documento é o plano; nenhum certificado real foi usado e nenhuma conexão com a SEFAZ foi feita ao escrevê-lo.
+
+## 0. Status de implementação (2026-12-23)
+
+| Feature | Status | Observação |
+|---|---|---|
+| A3-01 | **Código+testes prontos; falta validação com token real** | `ProvedorCertificado` (`A1_ARQUIVO`, `WINDOWS_MY`, `PKCS11`), `CertificadoDigitalProvider` como despachante por alias, integração em `NfeConfigFactory`/`CactusNFeConfig` (KeyStore + alias, senha vazia para A3). |
+| A3-02 | **Feito (NF-e direta)** | `TravaSomenteHomologacao` chamada nos serviços e em `NfeConfigFactory`. HML-SEG-01 automatizado. NFC-e/CT-e/MDF-e/NFS-e (ACBr Monitor) ainda **não** passam pela trava — cobrir quando migrarem. |
+
+**Configuração por alias** (`cactus.fiscal.certificados.<alias>.*`, env `CACTUS_FISCAL_CERTIFICADOS_<ALIAS>_*`): `tipo` (`A1_ARQUIVO` padrão | `WINDOWS_MY` | `PKCS11`), `thumbprint` (SHA-1 hex) ou `cn` para escolher o certificado, `pkcs11-biblioteca`/`pkcs11-slot`, `somente-homologacao` (padrão `true` para A3, `false` para A1) e `justificativa-liberacao-producao`. **Não existe campo de PIN**: no `WINDOWS_MY` o driver do Windows pede o PIN na hora de usar a chave; no `PKCS11` o PIN só é lido do console do processo local (sem console → erro `CERTIFICADO_PIN_INDISPONIVEL`). O `certificadoAlias` da empresa aponta para o alias e `tipoCertificado` (`A1`/`A3`) precisa combinar com ele.
+
+**Segurança do token:** uma tentativa por operação; PIN recusado → `FISCAL_CERTIFICADO_PIN_INVALIDO` e o alias fica bloqueado no processo (nenhuma nova abertura até reiniciar), para nunca insistir; token ausente → `FISCAL_CERTIFICADO_TOKEN_INDISPONIVEL` (sem retry automático); vencido → `FISCAL_CERTIFICADO_INVALIDO`. Logs só trazem alias e tipo da exceção, nunca PIN nem mensagem do driver. A3 não é cacheado (reabre a cada operação). Desligar a trava num A3 exige `justificativa-liberacao-producao`; sem ela a trava continua e cada uso com a trava desligada gera um WARN `AUDITORIA FISCAL`.
+
+**Testes** (`CertificadoA3Test`, `TravaSomenteHomologacaoIntegrationTest` com Testcontainers MySQL): KeyStore PKCS12 falso gerado em tempo de teste (nada commitado), A1 intacto, alias inexistente, tipo divergente, seleção por thumbprint/CN, vencido, PIN errado sem retry e com bloqueio, token ausente, PKCS11 sem console/biblioteca, trava em emissão/cancelamento/CC-e/consulta/inutilização, homologação passando pela trava, binding real das propriedades.
+
+**Ainda não validado (precisa do token, só homologação):** assinatura e mTLS da biblioteca `wmixvideo/nfe` sobre KeyStore `Windows-MY` (SunMSCAPI) e `PKCS11`; o PIN com `WINDOWS_MY` só aparece no momento da assinatura, então um PIN errado ali surge como falha de assinatura/conexão (`CERTIFICADO_INVALIDO`), sem retry nosso.
 
 ## 1. Regras de uso e segurança
 

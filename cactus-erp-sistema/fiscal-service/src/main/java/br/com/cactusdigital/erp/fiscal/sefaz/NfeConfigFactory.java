@@ -20,15 +20,19 @@ class NfeConfigFactory {
     private final FiscalProperties properties;
     private final CertificadoDigitalProvider certificadoProvider;
     private final CadeiaCertificadosProvider cadeiaProvider;
+    private final TravaSomenteHomologacao travaHomologacao;
 
     NfeConfigFactory(FiscalProperties properties, CertificadoDigitalProvider certificadoProvider,
-                     CadeiaCertificadosProvider cadeiaProvider) {
+                     CadeiaCertificadosProvider cadeiaProvider, TravaSomenteHomologacao travaHomologacao) {
+        this.travaHomologacao = travaHomologacao;
         this.properties = properties;
         this.certificadoProvider = certificadoProvider;
         this.cadeiaProvider = cadeiaProvider;
     }
 
     NFeConfig criar(AmbienteFiscal ambiente, EmpresaFiscalDTO emitente, EmpresaConfiguracaoFiscalDTO configuracao) {
+        // Primeiro a trava do alias: recusa antes de abrir token/PIN ou montar o cliente SEFAZ (defesa em profundidade).
+        travaHomologacao.verificar(configuracao, ambiente);
         if (ambiente == AmbienteFiscal.PRODUCAO && !properties.permitirProducao()) {
             throw new BusinessException(FiscalErrorCode.EMISSAO_PRODUCAO_DESABILITADA);
         }

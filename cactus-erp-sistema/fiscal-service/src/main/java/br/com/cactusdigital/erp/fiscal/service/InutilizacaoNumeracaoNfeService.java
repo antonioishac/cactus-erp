@@ -16,6 +16,7 @@ import br.com.cactusdigital.erp.fiscal.mapper.FiscalMapper;
 import br.com.cactusdigital.erp.fiscal.repository.InutilizacaoNumeracaoNfeRepository;
 import br.com.cactusdigital.erp.fiscal.repository.NotaFiscalEletronicaRepository;
 import br.com.cactusdigital.erp.fiscal.sefaz.EventosNfe;
+import br.com.cactusdigital.erp.fiscal.sefaz.TravaSomenteHomologacao;
 import br.com.cactusdigital.erp.fiscal.sefaz.FalhaComunicacaoSefazException;
 import br.com.cactusdigital.erp.fiscal.sefaz.RetornoEventoSefaz;
 import java.time.LocalDate;
@@ -65,6 +66,7 @@ public class InutilizacaoNumeracaoNfeService {
     private final NotaFiscalEletronicaRepository notaRepository;
     private final CadastroClient cadastroClient;
     private final EventosNfe eventosNfe;
+    private final TravaSomenteHomologacao travaHomologacao;
     private final FiscalMapper mapper;
 
     @Transactional(readOnly = true)
@@ -116,6 +118,7 @@ public class InutilizacaoNumeracaoNfeService {
         EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(empresaId);
         AmbienteFiscal ambiente = "PRODUCAO".equalsIgnoreCase(configuracao.ambienteFiscal()) ? AmbienteFiscal.PRODUCAO : AmbienteFiscal.HOMOLOGACAO;
         short ano = (short) (Year.now(FUSO_BRASILIA).getValue() % 100);
+        travaHomologacao.verificar(configuracao, ambiente);
 
         if (dispensaInutilizacao(emitente.uf(), LocalDate.now(FUSO_BRASILIA))) {
             InutilizacaoNumeracaoNfe dispensada = repository.save(InutilizacaoNumeracaoNfe.builder()

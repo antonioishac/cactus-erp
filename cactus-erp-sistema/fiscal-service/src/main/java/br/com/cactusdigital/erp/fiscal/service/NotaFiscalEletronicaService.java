@@ -29,6 +29,7 @@ import br.com.cactusdigital.erp.fiscal.repository.NotaFiscalEletronicaRepository
 import br.com.cactusdigital.erp.fiscal.repository.NotaFiscalEletronicaXmlRepository;
 import br.com.cactusdigital.erp.fiscal.sefaz.EmissorNfe;
 import br.com.cactusdigital.erp.fiscal.sefaz.EventosNfe;
+import br.com.cactusdigital.erp.fiscal.sefaz.TravaSomenteHomologacao;
 import br.com.cactusdigital.erp.fiscal.sefaz.RetornoEventoSefaz;
 import br.com.cactusdigital.erp.fiscal.sefaz.FalhaComunicacaoSefazException;
 import br.com.cactusdigital.erp.fiscal.sefaz.RetornoSefazNfe;
@@ -89,6 +90,7 @@ public class NotaFiscalEletronicaService {
     private final NotaFiscalEletronicaXmlRepository xmlRepository;
     private final EmissorNfe emissorNfe;
     private final EventosNfe eventosNfe;
+    private final TravaSomenteHomologacao travaHomologacao;
 
     private static final Logger log = LoggerFactory.getLogger(NotaFiscalEletronicaService.class);
     private final SagaOrchestrator sagaOrchestrator;
@@ -253,6 +255,7 @@ public class NotaFiscalEletronicaService {
             recalcularIbsCbs(nota);
         }
 
+        travaHomologacao.verificar(configuracao, nota.getAmbiente());
         try {
             aplicarRetorno(nota, emissorNfe.autorizar(nota, emitente, destinatario, transportadora, configuracao,
                     codigoMeioPagamento(nota)));
@@ -290,6 +293,7 @@ public class NotaFiscalEletronicaService {
         EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(nota.getEmpresaId());
         EmpresaConfiguracaoFiscalDTO configuracao = cadastroClient.buscarConfiguracaoFiscal(nota.getEmpresaId());
 
+        travaHomologacao.verificar(configuracao, nota.getAmbiente());
         RetornoEventoSefaz retorno;
         try {
             retorno = eventosNfe.cancelar(nota, emitente, configuracao, request.justificativa());

@@ -31,8 +31,32 @@ public record FiscalProperties(
         cadeiaCertificados = cadeiaCertificados == null ? new CadeiasCertificados(null, null) : cadeiaCertificados;
     }
 
-    /** @param arquivo recurso Spring ({@code file:/run/secrets/empresa.pfx}, {@code classpath:...}). */
-    public record Certificado(String arquivo, String senha) {
+    /**
+     * Um certificado por alias.
+     *
+     * @param arquivo recurso Spring ({@code file:/run/secrets/empresa.pfx}) — só {@code A1_ARQUIVO}.
+     * @param senha senha do arquivo A1. <b>Nunca</b> usada para A3: o PIN do token jamais vem de configuração.
+     * @param tipo {@code A1_ARQUIVO} (padrão), {@code WINDOWS_MY} ou {@code PKCS11}.
+     * @param somenteHomologacao trava A3-02: recusa qualquer operação com tpAmb=1 usando este alias. Padrão {@code true}
+     *        para A3 e {@code false} para A1. Desligar num A3 exige {@code justificativaLiberacaoProducao}.
+     * @param justificativaLiberacaoProducao registro auditável de por que a trava foi desligada (vai para o log em cada uso).
+     * @param thumbprint SHA-1 (hex) do certificado a usar no repositório/token (A3).
+     * @param cn trecho do CN do titular (A3), alternativa ao thumbprint; sem ambos o token precisa ter exatamente um
+     *        certificado com chave privada.
+     * @param pkcs11Biblioteca caminho da biblioteca PKCS#11 do driver (só {@code PKCS11}).
+     * @param pkcs11Slot slot do token (opcional).
+     */
+    public record Certificado(String arquivo, String senha, String tipo, Boolean somenteHomologacao,
+                              String justificativaLiberacaoProducao, String thumbprint, String cn,
+                              String pkcs11Biblioteca, Integer pkcs11Slot) {
+
+        public TipoCertificado tipoEfetivo() {
+            return TipoCertificado.de(tipo);
+        }
+
+        public boolean somenteHomologacaoEfetivo() {
+            return somenteHomologacao != null ? somenteHomologacao : tipoEfetivo().isA3();
+        }
     }
 
     public record CadeiasCertificados(Cadeia homologacao, Cadeia producao) {

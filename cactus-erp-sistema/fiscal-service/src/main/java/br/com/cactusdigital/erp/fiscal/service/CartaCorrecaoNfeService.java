@@ -15,6 +15,7 @@ import br.com.cactusdigital.erp.fiscal.mapper.FiscalMapper;
 import br.com.cactusdigital.erp.fiscal.repository.CartaCorrecaoNfeRepository;
 import br.com.cactusdigital.erp.fiscal.repository.NotaFiscalEletronicaRepository;
 import br.com.cactusdigital.erp.fiscal.sefaz.EventosNfe;
+import br.com.cactusdigital.erp.fiscal.sefaz.TravaSomenteHomologacao;
 import br.com.cactusdigital.erp.fiscal.sefaz.FalhaComunicacaoSefazException;
 import br.com.cactusdigital.erp.fiscal.sefaz.RetornoEventoSefaz;
 import java.util.List;
@@ -38,6 +39,7 @@ public class CartaCorrecaoNfeService {
     private final CartaCorrecaoNfeRepository repository;
     private final CadastroClient cadastroClient;
     private final EventosNfe eventosNfe;
+    private final TravaSomenteHomologacao travaHomologacao;
     private final FiscalMapper mapper;
 
     @Transactional
@@ -55,10 +57,11 @@ public class CartaCorrecaoNfeService {
         int sequencia = (int) homologadas + 1;
         String texto = request.texto().trim();
 
+        var configuracao = cadastroClient.buscarConfiguracaoFiscal(nota.getEmpresaId());
+        travaHomologacao.verificar(configuracao, nota.getAmbiente());
         RetornoEventoSefaz retorno;
         try {
-            retorno = eventosNfe.corrigir(nota, cadastroClient.buscarEmpresa(nota.getEmpresaId()),
-                    cadastroClient.buscarConfiguracaoFiscal(nota.getEmpresaId()), texto, sequencia);
+            retorno = eventosNfe.corrigir(nota, cadastroClient.buscarEmpresa(nota.getEmpresaId()), configuracao, texto, sequencia);
         } catch (FalhaComunicacaoSefazException ex) {
             throw new BusinessException(FiscalErrorCode.FALHA_COMUNICACAO_SEFAZ, ex.getMessage());
         }

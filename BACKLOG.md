@@ -1314,8 +1314,8 @@ Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identifi
 
 > **USO AUTORIZADO SOMENTE EM HOMOLOGAÇÃO (tpAmb=2). Produção proibida sem nova autorização expressa do titular.** Empresa de teste (certificado A3 de familiar); sem dados do titular nem PIN no repositório. Plano completo, pré-requisitos e matriz de cenários HML-*: `docs/claude/homologacao-certificado-a3.md`.
 
-- [ ] A3-01 Suporte a A3 no `fiscal-service` (provider Windows-MY/PKCS#11 por alias, mantendo A1; PIN só pelo humano, sem retry). Aceite: A1 intacto, assina e abre mTLS em homologação, erro claro para token ausente/PIN errado/vencido.
-- [ ] A3-02 Trava "somente homologação" por alias/perfil (`tpAmb=1` → 422 antes de abrir o token). Aceite: teste prova que nenhum caminho chega à produção. Roda sem token (HML-SEG-01).
+- [~] A3-01 Suporte a A3 no `fiscal-service` — **código e testes prontos (2026-12-23)**: `ProvedorCertificado` (A1_ARQUIVO, WINDOWS_MY, PKCS11) por alias, PIN nunca em config, 1 tentativa/operação, PIN recusado bloqueia o alias no processo. **Falta** validar com token real em homologação (assinatura/mTLS via SunMSCAPI e driver; depende do humano com o token).
+- [x] A3-02 Trava "somente homologação" por alias — feito (2026-12-23): `somente-homologacao` (padrão true p/ A3), 422 `FISCAL_CERTIFICADO_SOMENTE_HOMOLOGACAO` na camada de serviço (emitir/cancelar/CC-e/inutilizar) e em `NfeConfigFactory` (antes de abrir o token); desligar exige `justificativa-liberacao-producao` + log de auditoria. HML-SEG-01 coberto por teste. **Escopo: só NF-e direta** (NFC-e/CT-e/MDF-e/NFS-e passam por ACBr Monitor e ainda não consultam a trava).
 - [ ] A3-03 Seed da empresa de teste + configuração fiscal em banco LOCAL (valores por env, nada real no git).
 - [ ] A3-04 NF-e: autorização, consulta, duplicidade 204, cancelamento (no prazo/155), inutilização, CC-e, contingência (HML-NFE-01..09).
 - [ ] A3-05 NFC-e com CSC no PDV e na Loja: emissão, cancelamento, rejeição por CSC (HML-NFC-10..12). Fecha "cancelamento NFC-e PDV" pendente de certificado.
