@@ -84,6 +84,9 @@ cactus:
     # layout MDFe.INI nunca confirmado contra um ACBr real). Ambos ficam atrás da trava somente-homologacao.
     mdfe:
       provedor: ${CACTUS_FISCAL_MDFE_PROVEDOR:sefaz}
+    # CT-e (A3-06): mesma flag, `sefaz` (padrão) ou `acbr` (fallback, CTe.INI nunca confirmado).
+    cte:
+      provedor: ${CACTUS_FISCAL_CTE_PROVEDOR:sefaz}
     # IBS/CBS além do grupo padrão (CST 510/515 com gDif; tributação regular/gTribRegular, ex. CST 550). Desligado por
     # padrão: a NT 2025.002 v1.61 não fixa o pDif nem a classificação regular por cClassTrib (ver sefaz.IbsCbsProperties).
     ibs-cbs:

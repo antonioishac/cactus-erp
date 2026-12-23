@@ -7,6 +7,7 @@ import br.com.cactusdigital.erp.fiscal.entity.AmbienteFiscal;
 import br.com.cactusdigital.erp.fiscal.exception.FiscalErrorCode;
 import com.fincatto.documentofiscal.DFAmbiente;
 import com.fincatto.documentofiscal.DFUnidadeFederativa;
+import com.fincatto.documentofiscal.cte.CTeConfig;
 import com.fincatto.documentofiscal.mdfe3.MDFeConfig;
 import com.fincatto.documentofiscal.nfe.NFeConfig;
 import org.springframework.stereotype.Component;
@@ -44,6 +45,16 @@ class NfeConfigFactory {
     MDFeConfig criarMdfe(AmbienteFiscal ambiente, EmpresaFiscalDTO emitente, EmpresaConfiguracaoFiscalDTO configuracao) {
         validar(ambiente, configuracao);
         return new CactusMDFeConfig(
+                DFUnidadeFederativa.valueOfCodigo(emitente.uf()),
+                ambiente == AmbienteFiscal.PRODUCAO ? DFAmbiente.PRODUCAO : DFAmbiente.HOMOLOGACAO,
+                certificadoProvider.obter(configuracao),
+                cadeiaProvider.obter(ambiente));
+    }
+
+    /** Mesma regra e mesmo certificado, para o CT-e (A3-06). */
+    CTeConfig criarCte(AmbienteFiscal ambiente, EmpresaFiscalDTO emitente, EmpresaConfiguracaoFiscalDTO configuracao) {
+        validar(ambiente, configuracao);
+        return new CactusCTeConfig(
                 DFUnidadeFederativa.valueOfCodigo(emitente.uf()),
                 ambiente == AmbienteFiscal.PRODUCAO ? DFAmbiente.PRODUCAO : DFAmbiente.HOMOLOGACAO,
                 certificadoProvider.obter(configuracao),

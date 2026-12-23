@@ -61,6 +61,7 @@ class TravaSomenteHomologacaoIntegrationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired NotaFiscalEletronicaService service;
     @Autowired br.com.cactusdigital.erp.fiscal.service.MdfeCabecalhoService mdfeService;
+    @Autowired br.com.cactusdigital.erp.fiscal.service.CteCabecalhoService cteService;
     @Autowired FiscalProperties properties;
 
     @Test
@@ -109,6 +110,19 @@ class TravaSomenteHomologacaoIntegrationTest {
             assertThatThrownBy(acao::run).isInstanceOfSatisfying(BusinessException.class,
                     e -> assertThat(e.getErrorCode()).isEqualTo(FiscalErrorCode.CERTIFICADO_SOMENTE_HOMOLOGACAO));
         }
+    }
+
+    /** A3-06: o CT-e direto na SEFAZ (provedor padrão) passa pela mesma trava, antes de abrir token ou rede. */
+    @Test
+    void cteEmitirEmProducaoComAliasA3EhRecusado() {
+        prepararCadastro();
+        jdbc.update("""
+                INSERT INTO cte_cabecalho (venda_id, empresa_id, cliente_id, transportadora_id, tomador, situacao, ambiente, data_criacao, data_atualizacao)
+                VALUES (?, 1, 1, 1, 'REMETENTE', 'RASCUNHO', 'PRODUCAO', NOW(6), NOW(6))""", System.nanoTime());
+        long id = jdbc.queryForObject("SELECT MAX(id) FROM cte_cabecalho", Long.class);
+
+        assertThatThrownBy(() -> cteService.emitir(id)).isInstanceOfSatisfying(BusinessException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(FiscalErrorCode.CERTIFICADO_SOMENTE_HOMOLOGACAO));
     }
 
     private long inserirMdfe(String situacao) {

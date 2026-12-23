@@ -3,7 +3,6 @@ package br.com.cactusdigital.erp.fiscal.service;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
-import br.com.cactusdigital.erp.common.fiscal.AcbrMonitorClient;
 import br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport;
 import br.com.cactusdigital.erp.fiscal.client.CadastroClient;
 import br.com.cactusdigital.erp.fiscal.client.VendaClient;
@@ -22,13 +21,13 @@ import br.com.cactusdigital.erp.fiscal.entity.TipoTomadorCte;
 import br.com.cactusdigital.erp.fiscal.exception.FiscalErrorCode;
 import br.com.cactusdigital.erp.fiscal.mapper.FiscalMapper;
 import br.com.cactusdigital.erp.fiscal.repository.CteCabecalhoRepository;
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
-import br.com.cactusdigital.erp.fiscal.sefaz.TravaSomenteHomologacao;
+import br.com.cactusdigital.erp.fiscal.sefaz.EmissorCte;
+import br.com.cactusdigital.erp.fiscal.sefaz.FalhaComunicacaoSefazException;
+import br.com.cactusdigital.erp.fiscal.sefaz.RetornoCte;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -53,16 +52,8 @@ public class CteCabecalhoService {
     private final CteCabecalhoRepository repository;
     private final VendaClient vendaClient;
     private final CadastroClient cadastroClient;
-    private final TravaSomenteHomologacao travaHomologacao;
-    private final AcbrMonitorClient acbrMonitorClient;
-    private final CteIniBuilder iniBuilder;
+    private final EmissorCte emissor;
     private final FiscalMapper mapper;
-
-    @Value("${cactus.acbr.host}")
-    private String acbrHost;
-
-    @Value("${cactus.acbr.porta}")
-    private int acbrPorta;
 
     @Transactional(readOnly = true)
     public Page<CteCabecalhoResponse> listar(Pageable pageable) {
@@ -149,9 +140,9 @@ public class CteCabecalhoService {
     }
 
     /**
-     * Monta o comando {@code CTE.CriarEnviarCTe} (via {@link CteIniBuilder}) e chama o
-     * ACBr Monitor. Nunca invocado ao vivo nesta sessão — ver Javadoc de
-     * {@link CteIniBuilder}.
+     * Transmite o CT-e pelo {@link EmissorCte} (SEFAZ direto por padrão; ACBr como fallback por propriedade). A trava
+     * somente-homologação é aplicada pelo emissor antes de qualquer trabalho. Falha de comunicação deixa o CT-e em
+     * {@code ERRO} (retransmissível: a data de emissão é mantida e a chave se repete).
      */
     @Transactional
     public CteCabecalhoResponse emitir(Long id) {
@@ -161,32 +152,34 @@ public class CteCabecalhoService {
             throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA);
         }
 
-        travaHomologacao.verificarViaAcbr(cadastroClient.buscarConfiguracaoFiscal(cte.getEmpresaId()), cte.getAmbiente());
+        EmpresaConfiguracaoFiscalDTO configuracao = cadastroClient.buscarConfiguracaoFiscal(cte.getEmpresaId());
         EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(cte.getEmpresaId());
         ClienteFiscalDTO destinatario = cadastroClient.buscarCliente(cte.getClienteId());
         ClienteFiscalDTO transportadora = cadastroClient.buscarTransportadora(cte.getTransportadoraId());
 
-        cte.setDataEmissao(Instant.now());
-        String comando = iniBuilder.construirComando(cte, emitente, destinatario, transportadora, 1);
-
+        // Em ERRO a data é mantida: a mesma chave faz a SEFAZ responder duplicidade, reconciliada por consulta.
+        if (cte.getSituacao() != SituacaoNotaFiscal.ERRO || cte.getDataEmissao() == null) {
+            cte.setDataEmissao(Instant.now());
+        }
         cte.setSituacao(SituacaoNotaFiscal.ENVIADA);
+        RetornoCte retorno;
         try {
-            String resposta = acbrMonitorClient.enviarComando(acbrHost, acbrPorta, comando);
-            if (acbrMonitorClient.respostaComErro(resposta)) {
-                cte.setSituacao(SituacaoNotaFiscal.REJEITADA);
-                cte.setMensagemSefaz(truncar(resposta, 500));
-                return mapper.toResponse(cte);
-            }
-            cte.setSituacao(SituacaoNotaFiscal.AUTORIZADA);
-            cte.setChaveAcesso(extrair(resposta, "ChCTe", 44));
-            cte.setProtocoloAutorizacao(extrair(resposta, "NProt", 30));
-            cte.setMensagemSefaz(truncar("Autorizado.", 500));
-            return mapper.toResponse(cte);
-        } catch (IOException ex) {
+            retorno = emissor.autorizar(cte, emitente, destinatario, transportadora, configuracao);
+        } catch (FalhaComunicacaoSefazException ex) {
             cte.setSituacao(SituacaoNotaFiscal.ERRO);
-            cte.setMensagemSefaz(truncar("Falha de comunicação com o ACBr Monitor: " + ex.getMessage(), 500));
+            cte.setMensagemSefaz(truncar(ex.getMessage(), 500));
             return mapper.toResponse(cte);
         }
+        if (retorno.resultado() == RetornoCte.Resultado.REJEITADO) {
+            cte.setSituacao(SituacaoNotaFiscal.REJEITADA);
+            cte.setMensagemSefaz(truncar(retorno.codigoStatus() != null ? retorno.codigoStatus() + " - " + retorno.motivo() : retorno.motivo(), 500));
+            return mapper.toResponse(cte);
+        }
+        cte.setSituacao(SituacaoNotaFiscal.AUTORIZADA);
+        cte.setChaveAcesso(retorno.chaveAcesso());
+        cte.setProtocoloAutorizacao(retorno.protocolo());
+        cte.setMensagemSefaz("Autorizado.");
+        return mapper.toResponse(cte);
     }
 
     private String truncar(String texto, int max) {
@@ -194,14 +187,6 @@ public class CteCabecalhoService {
             return null;
         }
         return texto.length() <= max ? texto : texto.substring(0, max);
-    }
-
-    private String extrair(String texto, String chave, int maxLength) {
-        if (texto == null) {
-            return null;
-        }
-        var matcher = java.util.regex.Pattern.compile("(?im)^\\s*" + chave + "\\s*=\\s*(.+?)\\s*$").matcher(texto);
-        return matcher.find() ? truncar(matcher.group(1), maxLength) : null;
     }
 
     CteCabecalho buscarEntidade(Long id) {
