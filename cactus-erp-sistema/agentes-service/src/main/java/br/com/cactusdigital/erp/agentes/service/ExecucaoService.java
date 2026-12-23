@@ -75,7 +75,7 @@ public class ExecucaoService {
         try {
             Agente agente = registro.agente(execucao.getAgente());
             AgenteConfig config = configuracao.config(execucao.getEmpresaId(), agente);
-            modelo = new ModeloMedido(roteador.para(execucao.getPerfilModelo()));
+            modelo = new ModeloMedido(roteador.para(execucao.getEmpresaId(), execucao.getPerfilModelo()));
             ResultadoAgente resultado = agente.executar(new ContextoAgente(execucao.getEmpresaId(), config, modelo));
             int geradas = 0;
             for (NovaProposta nova : resultado.propostas()) {

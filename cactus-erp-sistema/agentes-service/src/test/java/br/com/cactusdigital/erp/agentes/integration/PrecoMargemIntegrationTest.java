@@ -111,7 +111,7 @@ class PrecoMargemIntegrationTest {
             }
             @Override public RespostaModelo responderComImagem(String s, String u, byte[] i, String c) { throw new UnsupportedOperationException(); }
         };
-        when(roteador.para(any())).thenReturn(modelo);
+        when(roteador.para(any(), any())).thenReturn(modelo);
         when(estoque.parados(anyLong(), anyInt(), anyInt())).thenReturn(List.of());
     }
 
@@ -195,7 +195,7 @@ class PrecoMargemIntegrationTest {
     @Test
     void semModeloAindaSugerePelasRegras() throws Exception {
         ligar(1);
-        when(roteador.para(any())).thenThrow(new br.com.cactusdigital.erp.common.exception.BusinessException(
+        when(roteador.para(any(), any())).thenThrow(new br.com.cactusdigital.erp.common.exception.BusinessException(
                 br.com.cactusdigital.erp.agentes.exception.AgentesErrorCode.MODELO_INDISPONIVEL));
         catalogo(produto(1, "A", "10.00", null, "11.00"));
 

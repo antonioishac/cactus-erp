@@ -64,18 +64,39 @@ public final class HttpsFixoNoIp {
 
     public static Resposta obter(Transporte transporte, String host, int porta, String caminhoEQuery, InetAddress ip,
             Duration timeout, long limiteCorpo, Map<String, String> cabecalhosExtras) throws IOException {
+        return enviar(transporte, "GET", host, porta, caminhoEQuery, ip, timeout, limiteCorpo, cabecalhosExtras, null);
+    }
+
+    /** POST de um corpo JSON no IP já validado (mesmas defesas do GET: sem redirecionamento, limite de corpo, fecha a conexão). */
+    public static Resposta postarJson(Transporte transporte, String host, int porta, String caminhoEQuery, InetAddress ip,
+            Duration timeout, long limiteCorpo, Map<String, String> cabecalhosExtras, byte[] corpoJson) throws IOException {
+        Map<String, String> cabecalhos = new HashMap<>(cabecalhosExtras != null ? cabecalhosExtras : Map.of());
+        cabecalhos.put("Content-Type", "application/json");
+        return enviar(transporte, "POST", host, porta, caminhoEQuery, ip, timeout, limiteCorpo, cabecalhos, corpoJson);
+    }
+
+    private static Resposta enviar(Transporte transporte, String metodo, String host, int porta, String caminhoEQuery,
+            InetAddress ip, Duration timeout, long limiteCorpo, Map<String, String> cabecalhosExtras, byte[] corpo)
+            throws IOException {
         int timeoutMs = (int) timeout.toMillis();
         try (Socket socket = transporte.abrir(host, porta, ip, timeoutMs)) {
             socket.setSoTimeout(timeoutMs);
-            StringBuilder pedido = new StringBuilder("GET ").append(caminhoEQuery == null || caminhoEQuery.isEmpty() ? "/" : caminhoEQuery)
+            StringBuilder pedido = new StringBuilder(metodo).append(' ')
+                    .append(caminhoEQuery == null || caminhoEQuery.isEmpty() ? "/" : caminhoEQuery)
                     .append(" HTTP/1.1\r\nHost: ").append(host).append(porta == 443 ? "" : ":" + porta)
                     .append("\r\nAccept: */*\r\nAccept-Encoding: identity\r\nConnection: close\r\n");
             if (cabecalhosExtras != null) {
                 cabecalhosExtras.forEach((k, v) -> pedido.append(k.replaceAll("[\\r\\n:]", "")).append(": ")
                         .append(v.replaceAll("[\\r\\n]", "")).append("\r\n"));
             }
+            if (corpo != null) {
+                pedido.append("Content-Length: ").append(corpo.length).append("\r\n");
+            }
             pedido.append("\r\n");
             socket.getOutputStream().write(pedido.toString().getBytes(StandardCharsets.US_ASCII));
+            if (corpo != null) {
+                socket.getOutputStream().write(corpo);
+            }
             socket.getOutputStream().flush();
             return ler(socket.getInputStream(), limiteCorpo);
         }

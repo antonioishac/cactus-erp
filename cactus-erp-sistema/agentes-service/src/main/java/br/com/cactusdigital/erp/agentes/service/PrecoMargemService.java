@@ -210,7 +210,7 @@ public class PrecoMargemService {
             return null;
         }
         try {
-            return new ModeloMedido(roteador.para(rodada.getPerfilModelo()));
+            return new ModeloMedido(roteador.para(rodada.getEmpresaId(), rodada.getPerfilModelo()));
         } catch (RuntimeException e) {
             log.info("Agente de preço segue sem modelo: {}", e.getMessage());
             return null;

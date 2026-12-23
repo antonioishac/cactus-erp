@@ -879,6 +879,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         path: '/agentes/central',
         requiredAuthorities: ['AGENTES_CONSULTAR'],
       },
+      {
+        key: 'agentes-credenciais',
+        label: 'Chave própria de IA',
+        path: '/agentes/credenciais',
+        requiredAuthorities: ['AGENTES_GERENCIAR'],
+      },
     ],
   },
   {

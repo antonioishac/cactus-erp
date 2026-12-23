@@ -37,6 +37,7 @@ public class ConfiguracaoAgentesService {
     private final RegistroAgentes registro;
     private final AgentesProperties propriedades;
     private final ConsumoService consumo;
+    private final CredencialService credenciais;
 
     @Transactional
     public AgenteEmpresa empresa(Long empresaId) {
@@ -44,9 +45,13 @@ public class ConfiguracaoAgentesService {
                 .empresaId(empresaId).iaHabilitada(false).perfilPadrao(PerfilModelo.LOCAL).build()));
     }
 
+    private boolean nuvemDisponivel(Long empresaId) {
+        return propriedades.modelos().nuvem().disponivel() || credenciais.temCredencialAtiva(empresaId);
+    }
+
     @Transactional
     public AgenteEmpresaResponse empresaResponse(Long empresaId) {
-        return AgenteEmpresaResponse.de(empresa(empresaId), consumo.tokensNoMes(empresaId), propriedades.modelos().nuvem().disponivel());
+        return AgenteEmpresaResponse.de(empresa(empresaId), consumo.tokensNoMes(empresaId), nuvemDisponivel(empresaId));
     }
 
     @Transactional
@@ -55,7 +60,7 @@ public class ConfiguracaoAgentesService {
         e.setIaHabilitada(Boolean.TRUE.equals(pedido.iaHabilitada()));
         e.setPerfilPadrao(pedido.perfilPadrao());
         e.setLimiteMensalTokens(pedido.limiteMensalTokens());
-        return AgenteEmpresaResponse.de(empresas.save(e), consumo.tokensNoMes(empresaId), propriedades.modelos().nuvem().disponivel());
+        return AgenteEmpresaResponse.de(empresas.save(e), consumo.tokensNoMes(empresaId), nuvemDisponivel(empresaId));
     }
 
     /** Ajuste do agente; cria o padrão (desligado, REVISAO) na primeira consulta. */

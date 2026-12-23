@@ -92,4 +92,19 @@ class HttpsFixoNoIpTest {
         assertThat(DestinoExterno.validar(URI.create("https://cdn.exemplo.com/a"), List.of(), n -> new InetAddress[] {PUBLICO, ip(10, 0, 0, 1)})).isEmpty();
         assertThat(DestinoExterno.validar(URI.create("https://cdn.exemplo.com/a"), List.of("outro.com"), n -> new InetAddress[] {PUBLICO})).isEmpty();
     }
+
+    @Test
+    void postaJsonNoIpValidadoComContentLength() throws Exception {
+        ByteArrayOutputStream pedido = new ByteArrayOutputStream();
+        HttpsFixoNoIp.Transporte t = (host, porta, ip, ms) -> socketFalso(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{}", pedido);
+        byte[] corpo = "{\"a\":1}".getBytes(StandardCharsets.UTF_8);
+        var r = HttpsFixoNoIp.postarJson(t, "api.exemplo.com", 443, "/v1/chat", PUBLICO, Duration.ofSeconds(2), 100,
+                Map.of("Authorization", "Bearer x"), corpo);
+        String enviado = pedido.toString(StandardCharsets.UTF_8);
+        assertThat(enviado).startsWith("POST /v1/chat HTTP/1.1\r\nHost: api.exemplo.com\r\n")
+                .contains("Content-Type: application/json").contains("Content-Length: " + corpo.length).endsWith("{\"a\":1}");
+        assertThat(r.status()).isEqualTo(200);
+        assertThat(new String(r.corpo())).isEqualTo("{}");
+    }
 }

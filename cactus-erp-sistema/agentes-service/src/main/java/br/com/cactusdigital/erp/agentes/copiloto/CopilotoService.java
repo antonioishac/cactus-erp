@@ -81,7 +81,7 @@ public class CopilotoService {
         if (empresa.getLimiteMensalTokens() != null && consumo.tokensNoMes(empresaId) >= empresa.getLimiteMensalTokens()) {
             throw new BusinessException(AgentesErrorCode.LIMITE_MENSAL_ATINGIDO);
         }
-        ModeloLinguagem modelo = roteador.para(perfil);
+        ModeloLinguagem modelo = roteador.para(empresaId, perfil);
         FerramentasErp ferramentas = new FerramentasErp(clienteDoUsuario(), empresaId);
         AgenteExecucao execucao = AgenteExecucao.builder().empresaId(empresaId).agente(CODIGO).origem(OrigemExecucao.MANUAL)
                 .perfilModelo(perfil).situacao(SituacaoExecucao.EXECUTANDO).inicio(Instant.now()).build();

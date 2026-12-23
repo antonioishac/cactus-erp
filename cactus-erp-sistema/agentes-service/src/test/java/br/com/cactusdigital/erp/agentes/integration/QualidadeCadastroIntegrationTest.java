@@ -113,7 +113,7 @@ class QualidadeCadastroIntegrationTest {
             }
             @Override public RespostaModelo responderComImagem(String s, String u, byte[] i, String c) { throw new UnsupportedOperationException(); }
         };
-        when(roteador.para(any())).thenReturn(modelo);
+        when(roteador.para(any(), any())).thenReturn(modelo);
         when(cadastro.unidades()).thenReturn(List.of(new ReferenciaCadastro(1L, null, "UN", null), new ReferenciaCadastro(2L, null, "KG", null)));
         when(cadastro.marcas()).thenReturn(List.of(new ReferenciaCadastro(10L, "Melitta", null, null)));
         when(cadastro.subgrupos()).thenReturn(List.of(new ReferenciaCadastro(20L, "Bebidas", null, null), new ReferenciaCadastro(21L, "Mercearia", null, null)));
@@ -228,7 +228,7 @@ class QualidadeCadastroIntegrationTest {
     @Test
     void semModeloSugerePelasRegrasEIgnoraOQueDependiaDele() throws Exception {
         ligar(1);
-        when(roteador.para(any())).thenThrow(new br.com.cactusdigital.erp.common.exception.BusinessException(
+        when(roteador.para(any(), any())).thenThrow(new br.com.cactusdigital.erp.common.exception.BusinessException(
                 br.com.cactusdigital.erp.agentes.exception.AgentesErrorCode.MODELO_INDISPONIVEL));
         catalogoDeExemplo();
 

@@ -117,7 +117,7 @@ class AgentesIntegrationTest {
                 return new RespostaModelo(respostaVisao.get(), 100, 20);
             }
         };
-        when(roteador.para(any())).thenReturn(modelo);
+        when(roteador.para(any(), any())).thenReturn(modelo);
 
         when(cadastro.produtosSemImagem(anyInt(), anyInt())).thenReturn(new PageResponse<>(
                 List.of(new ProdutoCadastro(11L, "Refrigerante Cola 2L", "REFRI COLA 2L", "7891000100103", "RC2", "Cactus Cola", "UN", "Bebidas", "Refrigerantes")),
@@ -278,7 +278,7 @@ class AgentesIntegrationTest {
             @Override public RespostaModelo responder(String s, String u) { throw new IllegalStateException("sem ollama"); }
             @Override public RespostaModelo responderComImagem(String s, String u, byte[] i, String c) { throw new IllegalStateException("sem ollama"); }
         };
-        when(roteador.para(any())).thenReturn(quebrado);
+        when(roteador.para(any(), any())).thenReturn(quebrado);
         ligarIaEAgente(1, "AUTO", "0.10");
         rodar(1);
         verify(cadastro, never()).anexarImagem(anyLong(), any(), any());

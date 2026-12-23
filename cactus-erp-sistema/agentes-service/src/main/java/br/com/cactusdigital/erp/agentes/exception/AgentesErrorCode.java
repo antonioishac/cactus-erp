@@ -21,6 +21,11 @@ public enum AgentesErrorCode implements ErrorCode {
     LIMITE_MENSAL_ATINGIDO("O limite mensal de tokens da empresa foi atingido", HttpStatus.UNPROCESSABLE_ENTITY),
     MODELO_INDISPONIVEL("O modelo de IA configurado não está disponível", HttpStatus.SERVICE_UNAVAILABLE),
     PERGUNTA_INVALIDA("Escreva a pergunta (até 1000 caracteres)", HttpStatus.BAD_REQUEST),
+    BYOK_DESABILITADO("A chave própria de IA (BYOK) não está habilitada neste ambiente", HttpStatus.UNPROCESSABLE_ENTITY),
+    CHAVE_OBRIGATORIA("Informe a chave do provedor", HttpStatus.BAD_REQUEST),
+    CREDENCIAL_NAO_ENCONTRADA("Credencial de IA não encontrada", HttpStatus.NOT_FOUND),
+    CREDENCIAL_JA_EXISTE("A empresa já tem uma credencial de IA: altere ou remova a atual", HttpStatus.CONFLICT),
+    URL_PROVEDOR_INVALIDA("URL do provedor recusada: use https público e um host permitido", HttpStatus.UNPROCESSABLE_ENTITY),
     FALHA_APLICAR("Não foi possível aplicar a proposta no serviço de destino", HttpStatus.BAD_GATEWAY);
 
     private final String mensagemPadrao;

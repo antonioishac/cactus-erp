@@ -114,7 +114,7 @@ class ConciliacaoAssistidaIntegrationTest {
             }
             @Override public RespostaModelo responderComImagem(String s, String u, byte[] i, String c) { throw new UnsupportedOperationException(); }
         };
-        when(roteador.para(any())).thenReturn(modelo);
+        when(roteador.para(any(), any())).thenReturn(modelo);
     }
 
     private void ligar(long empresaId) throws Exception {
@@ -200,7 +200,7 @@ class ConciliacaoAssistidaIntegrationTest {
     @Test
     void semModeloDisponivelAindaSugerePelasRegras() throws Exception {
         ligar(1);
-        when(roteador.para(any())).thenThrow(new BusinessException(AgentesErrorCode.MODELO_INDISPONIVEL));
+        when(roteador.para(any(), any())).thenThrow(new BusinessException(AgentesErrorCode.MODELO_INDISPONIVEL));
         pendencias(List.of(item(1, "AAA", "100.00")), List.of(mov(10, "AAA", "100.00"), mov(11, "AAA", "100.00")));
 
         mvc.perform(post("/api/v1/agentes/conciliacao/sugestoes/gerar?contaBancariaId=3").with(admin(1)))

@@ -284,7 +284,7 @@ public class QualidadeCadastroService {
             return null;
         }
         try {
-            return new ModeloMedido(roteador.para(rodada.getPerfilModelo()));
+            return new ModeloMedido(roteador.para(rodada.getEmpresaId(), rodada.getPerfilModelo()));
         } catch (RuntimeException e) {
             log.info("Agente de qualidade segue sem modelo: {}", e.getMessage());
             return null;

@@ -170,6 +170,7 @@ const PedidoLojaDetailPage = lazy(() => import('@features/loja-virtual/PedidoDet
 const ConciliacaoAssistidaPage = lazy(() => import('@features/agentes/ConciliacaoAssistidaPage'))
 const PrecoMargemPage = lazy(() => import('@features/agentes/PrecoMargemPage'))
 const QualidadeCadastroPage = lazy(() => import('@features/agentes/QualidadeCadastroPage'))
+const CredenciaisIaPage = lazy(() => import('@features/agentes/CredenciaisIaPage'))
 const CentralAgentesPage = lazy(() => import('@features/agentes/CentralAgentesPage'))
 const PainelSincronizacaoPage = lazy(() => import('@features/sincronizacao/PainelSincronizacaoPage'))
 const IncidentesPdvListPage = lazy(() => import('@features/sincronizacao/IncidentesPdvListPage'))
@@ -643,6 +644,14 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <Navigate to="central" replace /> },
           { path: 'central', element: <CentralAgentesPage /> },
+          {
+            path: 'credenciais',
+            element: (
+              <RequireAuthority anyOf={['AGENTES_GERENCIAR']}>
+                <CredenciaisIaPage />
+              </RequireAuthority>
+            ),
+          },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

@@ -21,6 +21,7 @@ exceto a obrigação legal marcada com 🔴.
 - Servidor Linux real com domínio público (certificado automático) + agendar o backup (`deploy/agendar-backup.sh`). Já validado localmente em 2026-12-15: `docker compose config` válido e imagens construídas: `contabilidade-service` (`Dockerfile.java`), vitrine (`Dockerfile.loja`) e proxy com o ERP web (`Dockerfile.proxy`); falta subir a pilha inteira num servidor real.
 
 ### ▶ Pode ser feito agora (ordem sugerida)
+- **BYOK de IA (feito 2026-12-23)**: chave de nuvem por empresa cifrada (AES-GCM), CRUD `/api/v1/agentes/credenciais`, roteador e tela "Chave própria de IA". Pendente: custo em R$ por modelo; rotação da chave mestra; definir `CACTUS_AGENTES_BYOK_CHAVE_MESTRA` e `..._HOSTS` no `deploy/` antes de ligar em prod. Detalhe em `docs/claude/agentes-ia.md`.
 - **Agentes de IA (`agentes-service`, Spring AI)** — análise pronta em `docs/claude/agentes-ia.md`; próximo passo AG0 (fundação + Central de Agentes) e AG1 (agente de imagens de produto). Verificar antes se o PDV cacheia imagem de produto offline.
 1. CI no GitHub: verde no commit `40a9312` (run 58, 2026-12-17, inclui o job do PDV com Java 25); os runs anteriores foram cancelados pelo cancelamento de runs concorrentes, não por falha. Consulta sem login: `curl https://api.github.com/repos/antonioishac/cactus-erp/actions/runs`.
 2. Marca nova: conferida em claro/escuro; o PDV rodando com as imagens novas foi visto em 2026-12-18 (`TelasReaisIT`, tela de login com o logo novo e menu principal). Resolvido.
@@ -1241,8 +1242,11 @@ outros itens deste backlog.
       gateway simulado e webhook assinado/idempotente já funcionam e estão testados (ver `docs/claude/ecommerce-roadmap.md`,
       seção 6). Aprovação tardia e cancelamento de pedido pago já reembolsam automaticamente (gateway simulado).
 
-- [ ] **E2 (e-commerce) — falta Melhor Envio real, etiqueta/rastreio, dimensões e regras de frete (2026-12-13).** Cotação e
-      cobrança de frete com provedor simulado já funcionam e estão testadas (ver `docs/claude/ecommerce-roadmap.md`, seção 6).
+- [ ] **E2 (e-commerce) — falta validar Melhor Envio no sandbox (credenciais) e etiqueta/rastreio automáticos (2026-12-13).** Cotação e
+      cobrança de frete com provedor simulado funcionam e estão testadas (ver `docs/claude/ecommerce-roadmap.md`, seção 6).
+      **Feito em 2026-12-23**: peso/dimensões por produto e variante com fallback variante→produto→padrão da loja→global (V41), cotação por itens
+      (volumes/peso cubado, `AgrupadorVolumes`), repasse por volume ao Melhor Envio, retry com backoff + timeouts configuráveis, cupom `FRETE_GRATIS`
+      (cotação simula com `cupom`; checkout consome 1 uso e zera o frete) e campos no ERP web (produto, variante, loja, cupom).
 
 - [ ] **E3 (e-commerce) — falta enviador de e-mail real (SMTP/SES), templates por loja e WhatsApp (2026-12-13).** Outbox e
       despachante prontos e testados com enviador simulado (ver `docs/claude/ecommerce-roadmap.md`, seção 6). Ruído conhecido
@@ -1250,7 +1254,7 @@ outros itens deste backlog.
       MySQL do Testcontainers já foi derrubado — não afeta os resultados.
 
 - [x] 2026-12-14: cancelar venda CONFIRMADA (vendas-service): saga CANCELAR_VENDA devolve estoque, cancela contas (estrito: 409 se título com baixa/renegociado), comissões CANCELADO, estorno contábil. Estorno de recebível já recebido segue pendente (decisão do usuário).
-- [ ] 2026-12-14 Mercado Pago (`MercadoPagoGatewayPagamento`) e Melhor Envio (`MelhorEnvioProvedorFrete`) implementados e mesclados, desligados por padrão (`cactus.loja.pagamento.mercado-pago.enabled`, `cactus.loja.frete.melhor-envio.enabled`), testados só com mock. Pendente: validar no sandbox com credenciais; MP: cartão (token do SDK JS), boleto (CPF/endereço), janela de tolerância do `ts` do webhook; ME: dimensões por variante, cálculo por itens, retry. Web: rodar `npm run gen:api loja-virtual` (paths de /cupons faltam no .d.ts editado à mão) e validar telas de cupons no navegador.
+- [ ] 2026-12-14 Mercado Pago (`MercadoPagoGatewayPagamento`) e Melhor Envio (`MelhorEnvioProvedorFrete`) implementados e mesclados, desligados por padrão (`cactus.loja.pagamento.mercado-pago.enabled`, `cactus.loja.frete.melhor-envio.enabled`), testados só com mock. Pendente: validar no sandbox com credenciais; MP: cartão (token do SDK JS), boleto (CPF/endereço), janela de tolerância do `ts` do webhook; ME: ~~dimensões por variante, cálculo por itens, retry~~ (feito 2026-12-23, só com mock). Web: rodar `npm run gen:api loja-virtual` (paths de /cupons faltam no .d.ts editado à mão) e validar telas de cupons no navegador.
 - [x] 2026-12-14 **Carrinho, checkout, pagamento e acompanhamento na vitrine** (`cactus-loja-web`), validados ao vivo. Dados preservados após erro (resolvido no mesmo dia). Pendências: conta do comprador (hoje só o último pedido do navegador); validar em celular real.
 - [x] 2026-12-14 Carrinho abandonado (E3): `PUT /api/v1/carrinhos/{token}/contato` + `LembreteCarrinhoService` (1 aviso por carrinho, janela 48h, outbox existente; V11). Pendente: storefront chamar /contato no checkout; SMTP real (hoje LogEnviadorEmail).
 - [x] 2026-12-14 Rastreio (E2): `marcar-enviado` aceita `{transportadora, codigoRastreio}` (corpo opcional), vai no e-mail de envio; `GET /api/v1/carrinhos/{token}/acompanhamento` público sem dados pessoais (V12). Pendente: storefront (página de acompanhamento) e etiqueta/rastreio automático via Melhor Envio; regenerar contratos web (`gen:api`) para PedidoResponse.codigoRastreio.

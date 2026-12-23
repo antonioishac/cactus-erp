@@ -97,6 +97,13 @@ cactus:
         # Vazio = perfil NUVEM indisponível. Nunca versionar a chave.
         api-key: ${CACTUS_AGENTES_ANTHROPIC_API_KEY:}
         modelo: ${CACTUS_AGENTES_MODELO_NUVEM:claude-sonnet-5-5}
+    byok:
+      # Chave de IA em nuvem trazida pela empresa (cifrada no banco). Desligado por padrão.
+      habilitado: ${CACTUS_AGENTES_BYOK_HABILITADO:false}
+      # Base64 de 32 bytes (ex.: openssl rand -base64 32). Obrigatória em prod quando habilitado. Nunca versionar.
+      chave-mestra: ${CACTUS_AGENTES_BYOK_CHAVE_MESTRA:}
+      # Hosts permitidos para provedor OPENAI_COMPATIVEL (vírgula). Obrigatória em prod.
+      hosts-permitidos: ${CACTUS_AGENTES_BYOK_HOSTS:}
     conciliacao:
       # Pontuação mínima (0-1) para virar sugestão; empate = duas opções dentro desta margem de pontos.
       pontuacao-minima: ${CACTUS_AGENTES_CONCILIA_MINIMA:0.60}
