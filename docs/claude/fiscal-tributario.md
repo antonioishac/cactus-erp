@@ -212,6 +212,15 @@ Fonte: `docs/fiscal-referencias/NT2025002_v1.61.pdf` (baixado de nfe.fazenda.gov
   - **Base de cálculo:** a RV UB16-10 (fórmula da base) foi removida pela NT 2026.008 e a SEFAZ não a valida mais; a fórmula da `CalculadoraIbsCbs` permanece (legislação). A NT 2026.008 v1.02 (`docs/fiscal-referencias/`) cria `vProdLiq`/`vUnComLiq` (valor líquido, "sequência obrigatória futuramente", implantação futura) e diz que **a partir de 2027 IBS/CBS/IS compõem o `vProd`** — a tratar quando a data de produção sair.
   - **Alíquotas de 2027 (NT, UB18-10/UB37-10):** IBS-UF 0,05% e IBS-município 0,05% em 2027 e 2028 (art. 344 LC 214/25). **CBS 2027 não consta da NT** ("alíquota vigente conforme a legislação", UB56-20). Notícias de 09/12/2026 dizem que o Senado fixou 10,5% (TCU calculou 11,3%); a resolução publicada não foi localizada. O ERP continua recusando 2027 (422) até o valor oficial ser confirmado — **não inserir alíquota a partir de notícia**.
 
+## NFC-e do cactus-pdv com IBS/CBS (2026-12-23)
+- **Base normativa**: a NT 2025.002 v1.61 vale para NF-e **e** NFC-e (grupos UB/W03 aplicáveis a modelo 55/65; RV UB56a-20 proíbe só `indTransicao408` na NFC-e e UB62-10 o `gDevTrib`, que não emitimos). Produção: preenchimento "não exigido por regra de validação, porém obrigatório pela legislação"; Simples/MEI aguardam NT.
+- **Sincronização**: `cadastro-base` já guardava `cst_ibs_cbs_padrao`/`classificacao_ibs_cbs_padrao`; `ProdutoSincronizacaoResponse` (sincronizacao-service) passou a repassá-los; PDV `V12__produto_ibs_cbs.sql` (colunas nulas) + `Produto` + `ImportadorCadastroErp`.
+- **Emissão** (`cactus-pdv`, `IbsCbsNfce` chamado por `NfceDocumentoBuilder`): mesma biblioteca e mesmas fórmulas da `CalculadoraIbsCbs` (base = vProd − vDesc + vOutro − PIS − COFINS − ICMS, termos a 2 casas; valor = base × alíquota/100). Alíquotas fixas de 2025/2026 (0,1% / 0% / 0,9%) espelhando `aliquota_ibs_cbs_vigencia`; ano sem alíquota + produto classificado = `NfceConfiguracaoException` (equivale ao 422 da NF-e). CST 000/010/011 → `gIBSCBS` integral; 400/410 → só CST + cClassTrib; demais (200 etc.) → sem grupo + aviso. Totais W03 só com itens que têm valores.
+- **Política "nunca bloquear em 2026"**: CRT 1/2/4, produto sem classificação ou CST não suportado → NFC-e sai sem o grupo, com `WARN` no log do PDV. Kill-switch `cactus.pdv.fiscal.ibs-cbs.habilitado`.
+- **Testes**: `NfceDocumentoBuilderTest` (+4: grupo UB e W03 validados no XSD com valores conferidos à mão — base 13,83 → IBS 0,01 / CBS 0,12; Simples/sem dado/CST 200 sem grupo; flag desligada; 2027 recusado).
+- **Loja Virtual**: `NfceIniBuilder` NÃO foi alterado — só Simples e recusa CRT 3, sem cClassTrib no item da nota, e o INI ACBr de NFC-e com IBS/CBS não está confirmado no repo. Ver BACKLOG.
+- Nunca transmitido à SEFAZ (sem certificado).
+
 ## Fora desta fase (BACKLOG)
 NFC-e (fiscal-service da Loja Virtual e cactus-pdv), Simples/MEI (aguardam NT), CST com diferimento/suspensão/monofásica/tributação regular/crédito presumido, Imposto Seletivo, `vNFTot`/`vItem`, alíquotas de 2027 em diante (inserir quando definidas), SPED com IBS/CBS, emissão contra o ACBr/SEFAZ reais.
 
