@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { moeda } from "@/lib/produto-util";
+import { avisoFreteCupom, freteGratisPorCupom } from "@/lib/frete-cupom";
 
 interface Opcao { servico: string; nome: string; valor: number; valorOriginal?: number; prazoDias: number; gratis?: boolean }
 
@@ -10,7 +11,7 @@ export const mascaraCep = (v: string) => {
 };
 
 /** Cálculo de frete por CEP. `url` recebe o CEP (só dígitos) e devolve as opções ou {erro}. */
-export function FreteCep({ base, titulo = "Calcular frete e prazo", extra = "" }: { base: string; titulo?: string; extra?: string }) {
+export function FreteCep({ base, titulo = "Calcular frete e prazo", extra = "", cupom = "" }: { base: string; titulo?: string; extra?: string; cupom?: string }) {
   const [cep, setCep] = useState("");
   const [estado, setEstado] = useState<"parado" | "carregando">("parado");
   const [opcoes, setOpcoes] = useState<Opcao[] | null>(null);
@@ -24,7 +25,7 @@ export function FreteCep({ base, titulo = "Calcular frete e prazo", extra = "" }
     setErro("");
     setEstado("carregando");
     try {
-      const r = await fetch(`${base}${d}${extra}`);
+      const r = await fetch(`${base}${d}${extra}${cupom ? `&cupom=${encodeURIComponent(cupom)}` : ""}`);
       const corpo = await r.json();
       if (!r.ok) {
         setOpcoes(null);
@@ -53,9 +54,10 @@ export function FreteCep({ base, titulo = "Calcular frete e prazo", extra = "" }
         {opcoes?.map((o) => (
           <div key={o.servico} className="opcao-frete">
             <span>{o.nome}{o.prazoDias > 0 && <span className="suave"> · até {o.prazoDias} {o.prazoDias === 1 ? "dia útil" : "dias úteis"}</span>}</span>
-            <strong style={o.valor === 0 ? { color: "var(--ok)" } : undefined}>{o.gratis && o.valorOriginal ? <span className="riscado">{moeda(o.valorOriginal)}</span> : null}{o.valor === 0 ? "Grátis" : moeda(o.valor)}</strong>
+            <strong style={o.valor === 0 ? { color: "var(--ok)" } : undefined}>{(o.gratis || freteGratisPorCupom(o, cupom)) && o.valorOriginal ? <span className="riscado">{moeda(o.valorOriginal)}</span> : null}{o.valor === 0 ? "Grátis" : moeda(o.valor)}</strong>
           </div>
         ))}
+        {opcoes && avisoFreteCupom(opcoes, cupom) && <p style={{ marginTop: 6, color: "var(--ok)" }}><strong>{avisoFreteCupom(opcoes, cupom)}</strong></p>}
         {opcoes && falta && <p className="suave" style={{ marginTop: 6 }}>Faltam <strong>{moeda(falta.falta)}</strong> para frete grátis (compras acima de {moeda(falta.acima)}).</p>}
         {opcoes?.length === 0 && <p className="suave">Nenhuma opção de entrega para este CEP.</p>}
       </div>

@@ -84,7 +84,7 @@ export default async function CarrinhoPage() {
             {cupom && <p className="suave">Cupom <strong>{cupom}</strong> guardado; é conferido ao confirmar o pedido.</p>}
           </form>
 
-          <FreteCep base="/api/frete?cep=" />
+          <FreteCep base="/api/frete?cep=" cupom={cupom} />
 
           <form action={salvarContato} className="caixa">
             <label htmlFor="email" style={{ fontWeight: 650 }}>Quer terminar depois?</label>

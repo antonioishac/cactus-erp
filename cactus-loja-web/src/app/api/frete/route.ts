@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { Cotacao } from "@/lib/api";
-import { ErroApi, carrinhoAtual, chamar } from "@/lib/carrinho";
+import { ErroApi, carrinhoAtual, chamar, rascunho } from "@/lib/carrinho";
+import { cupomNormalizado } from "@/lib/frete-cupom";
 import { subdominio } from "@/lib/loja-do-host";
 
 /**
@@ -21,8 +22,10 @@ export async function GET(req: Request) {
     if (!carrinho || carrinho.itens.length === 0) return NextResponse.json({ erro: "Seu carrinho está vazio." }, { status: 409 });
     itens = carrinho.itens.map((i) => ({ varianteId: i.varianteProdutoLojaId, quantidade: i.quantidade }));
   }
+  // Cupom: o do parâmetro (campo do checkout) ou o guardado no carrinho; a API só simula, não consome uso.
+  const cupom = cupomNormalizado(u.get("cupom") ?? (await rascunho().catch(() => ({}) as Record<string, string>)).cupom);
   try {
-    const r = await chamar<Cotacao>("POST", `/vitrine/${await subdominio()}/frete/cotacao`, { cep, itens });
+    const r = await chamar<Cotacao>("POST", `/vitrine/${await subdominio()}/frete/cotacao`, { cep, itens, ...(cupom ? { cupom } : {}) });
     return NextResponse.json(r, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     if (e instanceof ErroApi) return NextResponse.json({ erro: e.message }, { status: 422 });

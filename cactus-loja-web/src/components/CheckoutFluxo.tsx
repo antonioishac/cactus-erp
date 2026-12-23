@@ -3,10 +3,11 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { finalizar } from "@/lib/acoes";
 import { moeda } from "@/lib/produto-util";
+import { avisoFreteCupom, cupomNormalizado, freteGratisPorCupom } from "@/lib/frete-cupom";
 import { cepValido, cpfValido, emailValido, mascaraCep, mascaraCpf, mascaraTelefone, soDigitos, telefoneValido } from "@/lib/validacao";
 import { IcCartao, IcCheck, IcEscudo, IcPix } from "@/components/Icones";
 
-interface Opcao { servico: string; nome: string; valor: number; prazoDias: number }
+interface Opcao { servico: string; nome: string; valor: number; valorOriginal?: number; prazoDias: number }
 interface Item { id: number; nome: string; sku: string; quantidade: number; valorTotal: number }
 type Dados = Record<string, string>;
 
@@ -48,6 +49,19 @@ export function CheckoutFluxo({ itens, subtotal, digitado, cepInicial, opcoesIni
   const escolhida = opcoes.find((o) => o.servico === d.servicoFrete);
   const frete = escolhida?.valor ?? 0;
 
+  const cupomAtual = cupomNormalizado(d.cupom);
+  const ultimoCupom = useRef(cupomAtual);
+  // Cupom alterado com CEP já calculado: recota o frete (a API só simula, não consome o cupom).
+  useEffect(() => {
+    if (ultimoCupom.current === cupomAtual) return;
+    const t = setTimeout(() => {
+      ultimoCupom.current = cupomAtual;
+      if (cepValido(d.cep ?? "")) { ultimoCep.current = ""; void buscarCep(d.cep ?? ""); }
+    }, 600);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cupomAtual]);
+
   async function buscarCep(valor: string) {
     const dig = soDigitos(valor);
     if (dig.length !== 8 || dig === ultimoCep.current) return;
@@ -55,7 +69,7 @@ export function CheckoutFluxo({ itens, subtotal, digitado, cepInicial, opcoesIni
     setCarregandoFrete(true);
     setFreteErro("");
     const [fr, end] = await Promise.all([
-      fetch(`/api/frete?cep=${dig}`).then(async (r) => ({ ok: r.ok, corpo: await r.json() })).catch(() => null),
+      fetch(`/api/frete?cep=${dig}${cupomAtual ? `&cupom=${encodeURIComponent(cupomAtual)}` : ""}`).then(async (r) => ({ ok: r.ok, corpo: await r.json() })).catch(() => null),
       fetch(`/api/cep?cep=${dig}`).then((r) => r.json()).catch(() => ({})),
     ]);
     setCarregandoFrete(false);
@@ -163,6 +177,7 @@ export function CheckoutFluxo({ itens, subtotal, digitado, cepInicial, opcoesIni
           </div>
           {carregandoFrete && <p className="suave" role="status">Calculando opções de entrega…</p>}
           {freteErro && <p className="erro-campo" role="alert">{freteErro}</p>}
+          {avisoFreteCupom(opcoes, cupomAtual) && <p role="status" style={{ color: "var(--ok)" }}><strong>{avisoFreteCupom(opcoes, cupomAtual)}</strong></p>}
           {opcoes.length > 0 && (
             <fieldset style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: 10 }}>
               <legend style={{ fontWeight: 650, marginBottom: 8 }}>Como você quer receber?</legend>
@@ -173,7 +188,7 @@ export function CheckoutFluxo({ itens, subtotal, digitado, cepInicial, opcoesIni
                     <strong>{o.nome}</strong>
                     <span className="suave">{o.prazoDias > 0 ? `Chega em até ${o.prazoDias} ${o.prazoDias === 1 ? "dia útil" : "dias úteis"}` : "Sem prazo de entrega"}</span>
                   </span>
-                  <span className="valor" style={o.valor === 0 ? { color: "var(--ok)" } : undefined}>{o.valor === 0 ? "Grátis" : moeda(o.valor)}</span>
+                  <span className="valor" style={o.valor === 0 ? { color: "var(--ok)" } : undefined}>{freteGratisPorCupom(o, cupomAtual) && o.valorOriginal ? <span className="riscado">{moeda(o.valorOriginal)}</span> : null}{o.valor === 0 ? "Grátis" : moeda(o.valor)}</span>
                 </label>
               ))}
               {erros.servicoFrete && <span className="erro-campo" role="alert">{erros.servicoFrete}</span>}
@@ -252,7 +267,7 @@ export function CheckoutFluxo({ itens, subtotal, digitado, cepInicial, opcoesIni
           </ul>
           <dl>
             <div><dt>Subtotal</dt><dd>{moeda(subtotal)}</dd></div>
-            <div><dt>Frete</dt><dd>{escolhida ? (frete === 0 ? "Grátis" : moeda(frete)) : "a calcular"}</dd></div>
+            <div><dt>Frete</dt><dd>{escolhida ? (frete === 0 ? "Grátis" : moeda(frete)) : "a calcular"}{escolhida && freteGratisPorCupom(escolhida, cupomAtual) && escolhida.valorOriginal ? <span className="riscado" style={{ marginLeft: 6, marginRight: 0 }}>{moeda(escolhida.valorOriginal)}</span> : null}</dd></div>
             <div className="tot"><dt>Total</dt><dd>{moeda(subtotal + frete)}</dd></div>
           </dl>
           <p className="suave">Valor final confirmado pelo servidor, com promoções e cupom.</p>

@@ -1,7 +1,10 @@
 import { redirect } from "next/navigation";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { CheckoutFluxo } from "@/components/CheckoutFluxo";
-import { ErroApi, OpcaoFrete, carrinhoAtual, chamar, rascunho } from "@/lib/carrinho";
+import { ErroApi, carrinhoAtual, chamar, rascunho } from "@/lib/carrinho";
+import type { Cotacao, OpcaoCotacao } from "@/lib/api";
+import { cupomNormalizado } from "@/lib/frete-cupom";
+import { subdominio } from "@/lib/loja-do-host";
 
 interface Props {
   searchParams: Promise<{ cep?: string }>;
@@ -14,11 +17,12 @@ export default async function CheckoutPage({ searchParams }: Props) {
   if (!carrinho || carrinho.itens.length === 0) redirect("/carrinho");
 
   const cep = ((await searchParams).cep ?? "").replace(/\D/g, "");
-  let opcoes: OpcaoFrete[] = [];
+  const cupomInicial = cupomNormalizado((await rascunho()).cupom);
+  let opcoes: OpcaoCotacao[] = [];
   let erroFrete = "";
   if (cep) {
     try {
-      opcoes = await chamar<OpcaoFrete[]>("GET", `/carrinhos/${carrinho.token}/frete?cep=${cep}`);
+      opcoes = (await chamar<Cotacao>("POST", `/vitrine/${await subdominio()}/frete/cotacao`, { cep, itens: carrinho.itens.map((i) => ({ varianteId: i.varianteProdutoLojaId, quantidade: i.quantidade })), ...(cupomInicial ? { cupom: cupomInicial } : {}) })).opcoes;
     } catch (e) {
       if (!(e instanceof ErroApi)) throw e;
       erroFrete = e.message;
