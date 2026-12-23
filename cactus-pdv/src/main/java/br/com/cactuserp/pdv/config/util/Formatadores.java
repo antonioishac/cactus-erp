@@ -18,6 +18,17 @@ public final class Formatadores {
         return doc;
     }
 
+    /**
+     * Quantidade para exibição em pt-BR, sem zeros inúteis: 1,000000 → "1", 2,500 → "2,5".
+     */
+    public static String quantidade(java.math.BigDecimal qtd) {
+        if (qtd == null) return "0";
+        java.math.BigDecimal limpo = qtd.stripTrailingZeros();
+        return limpo.scale() <= 0
+                ? limpo.toBigInteger().toString()
+                : limpo.toPlainString().replace(".", ",");
+    }
+
     public static String telefone(String fone) {
         if (fone == null || fone.isBlank()) return "";
         String n = fone.replaceAll("\\D", "");

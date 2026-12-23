@@ -1,5 +1,6 @@
 package br.com.cactuserp.pdv.controllers;
 
+import br.com.cactuserp.pdv.config.util.Formatadores;
 import br.com.cactuserp.pdv.service.dto.ProdutoVenda;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
@@ -54,7 +55,7 @@ public class CancelarItemController implements Initializable {
         colProduto.setCellValueFactory(c ->
                 new SimpleStringProperty(c.getValue().getDescricao()));
         colQtde.setCellValueFactory(c ->
-                new SimpleStringProperty(c.getValue().getQtde().toPlainString()));
+                new SimpleStringProperty(Formatadores.quantidade(c.getValue().getQtde())));
         colValor.setCellValueFactory(c ->
                 new SimpleStringProperty(currencyFormat.format(c.getValue().getValorTotal())));
         colStatus.setCellValueFactory(c ->
@@ -148,7 +149,7 @@ public class CancelarItemController implements Initializable {
         confirma.setHeaderText("Item " + selecionado.getItem() + " - " + selecionado.getDescricao());
         confirma.setContentText(String.format(
                 "Quantidade: %s%nValor: %s%n%nConfirma o cancelamento?",
-                selecionado.getQtde().toPlainString(),
+                Formatadores.quantidade(selecionado.getQtde()),
                 currencyFormat.format(selecionado.getValorTotal())
         ));
         aplicarEstiloPdv(confirma.getDialogPane());
