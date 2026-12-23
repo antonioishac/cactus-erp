@@ -362,6 +362,7 @@ Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identifi
       (sincronização de catálogo com um `cadastro-base-service` de cliente que
       já tem o Cactus ERP completo). (2026-09-04, root `CLAUDE.md`, Fase 13;
       atualizado 2026-10-12)
+      - [x] 2026-12-20 Admin self-service do lojista (d309300): painel com tema e prévia, páginas/menus, promoções e frete. Bloco acima segue aberto pelo restante (gateway, NF-e/devoluções, SaaS).
 
 - [ ] **E-COMMERCE completo integrado ao ERP (Fase 13 em diante)** (2026-12-13) — análise e roadmap em
       `docs/claude/ecommerce-roadmap.md`. O backend base existe (catálogo/carrinho/pedido/reserva/NFC-e), mas
@@ -370,7 +371,7 @@ Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identifi
       - [ ] E1 Pagamentos: `GatewayPagamento` + simulador + Mercado Pago (PIX/cartão/boleto), webhook assinado/idempotente, reembolso.
       - [ ] E2 Frete: `ProvedorFrete` + simulador + Melhor Envio (cotação/etiqueta/rastreio), regras próprias, retirada na loja, peso/dimensão por variante.
       - [ ] E3 Notificações transacionais por e-mail (depois WhatsApp), templates por loja.
-      - [ ] E4 Storefront Next.js (`cactus-loja-web`): home, categoria+facetas, produto, carrinho, checkout, conta, rastreio, tema white label, domínio.
+      - [x] E4 Storefront Next.js (`cactus-loja-web`): home, categoria+facetas, produto, carrinho, checkout, conta, rastreio, tema white label, domínio. Feito em 2026-12-22 (commits 4010c9e, c49d6d1, 6b2c6ec): tema por loja, `/tema` público, domínio próprio canônico; DNS/TLS no deploy segue pendente.
       - [x] E5 Painel do lojista self-service (login por loja).
       - [ ] E6 Modo canal: sync ERP↔loja (catálogo/preço/estoque; pedido → Venda via saga; financeiro/fiscal/contábil).
       - [x] 2026-12-14 E7 devolução do pedido inteiro + estorno (ver linhas abaixo; troca e parcial pendentes).
@@ -1230,12 +1231,14 @@ Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identifi
 - [ ] **E1 (e-commerce) — falta o adaptador real do Mercado Pago, reembolso e expiração de PIX (2026-12-13).** Pagamento com
       gateway simulado e webhook assinado/idempotente já funcionam e estão testados (ver `docs/claude/ecommerce-roadmap.md`,
       seção 6). Aprovação tardia e cancelamento de pedido pago já reembolsam automaticamente (gateway simulado).
+- [x] 2026-12-22 PIX expirando (3eea880): contagem, aviso e novo PIX ao expirar; backend expira PIX vencido ao reiniciar. E1 segue aberto (adaptador Mercado Pago e reembolso).
 
 - [ ] **E2 (e-commerce) — falta validar Melhor Envio no sandbox (credenciais) e etiqueta/rastreio automáticos (2026-12-13).** Cotação e
       cobrança de frete com provedor simulado funcionam e estão testadas (ver `docs/claude/ecommerce-roadmap.md`, seção 6).
       **Feito em 2026-12-23**: peso/dimensões por produto e variante com fallback variante→produto→padrão da loja→global (V41), cotação por itens
       (volumes/peso cubado, `AgrupadorVolumes`), repasse por volume ao Melhor Envio, retry com backoff + timeouts configuráveis, cupom `FRETE_GRATIS`
       (cotação simula com `cupom`; checkout consome 1 uso e zera o frete) e campos no ERP web (produto, variante, loja, cupom).
+- [x] 2026-12-23 Frete por itens e cupom FRETE_GRATIS (84e928c, b0d0795). E2 segue aberto (Melhor Envio no sandbox, etiqueta/rastreio automáticos).
 
 - [ ] **E3 (e-commerce) — falta enviador de e-mail real (SMTP/SES), templates por loja e WhatsApp (2026-12-13).** Outbox e
       despachante prontos e testados com enviador simulado (ver `docs/claude/ecommerce-roadmap.md`, seção 6). Ruído conhecido
