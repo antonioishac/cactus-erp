@@ -7,7 +7,8 @@ import java.util.Map;
 
 /**
  * Payload achatado de produto pro PDV — campo a campo contra a tabela {@code PRODUTO} do
- * `MAPA DE SINCRONIZAÇÃO CAMPO A CAMPO` no CLAUDE.md. Tributação já vem resolvida
+ * `MAPA DE SINCRONIZAÇÃO CAMPO A CAMPO` no CLAUDE.md. {@code cstIbsCbsPadrao}/{@code classificacaoIbsCbsPadrao}
+ * (Reforma Tributária) alimentam o grupo IBS/CBS da NFC-e do PDV. Tributação já vem resolvida
  * ({@code cstIcmsPadrao}/{@code aliquota*Padrao}, cacheados no {@code Produto} do
  * cadastro-base-service) — o PDV nunca recalcula nada, só imprime.
  * <p>
@@ -50,6 +51,8 @@ public record ProdutoSincronizacaoResponse(
         BigDecimal aliquotaPisPadrao,
         BigDecimal aliquotaCofinsPadrao,
         BigDecimal aliquotaIssqnPadrao,
+        String cstIbsCbsPadrao,
+        String classificacaoIbsCbsPadrao,
         String situacao,
         BigDecimal quantidadeEstoque,
         List<Map<String, Object>> faixasPreco,
@@ -63,6 +66,6 @@ public record ProdutoSincronizacaoResponse(
                 id, gtin, codigoInterno, produtoUnidadeSigla, produtoGrupoNome, produtoSubgrupoNome, produtoTipoDescricao, nome, descricao, descricaoPdv, ncmCodigo, cestCodigo, tipoItemSped, iat, ippt, exigeVerificacaoIdade,
                 totalizadorParcial, codigoBalanca, pafPSt, valorCusto, valorCompra, valorVenda, estoqueMinimo, estoqueMaximo,
                 cstIcmsPadrao, csosnPadrao, aliquotaIcmsPadrao, aliquotaIpiPadrao, aliquotaPisPadrao, aliquotaCofinsPadrao,
-                aliquotaIssqnPadrao, situacao, quantidadeEstoque, faixasPreco, imagens, dataAtualizacao);
+                aliquotaIssqnPadrao, cstIbsCbsPadrao, classificacaoIbsCbsPadrao, situacao, quantidadeEstoque, faixasPreco, imagens, dataAtualizacao);
     }
 }
