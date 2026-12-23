@@ -56,6 +56,8 @@ import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoTotal;
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoTransporte;
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFOperacaoConsumidorFinal;
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFTipoIntegracaoPagamento;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -87,14 +89,25 @@ import java.util.regex.Pattern;
  *
  * <h3>Limitações conscientes (BACKLOG)</h3>
  * <ul>
- *   <li><b>IBS/CBS (grupo UB)</b>: o cadastro do PDV ainda não recebe o cClassTrib do ERP. Emitente CRT 3 tem o grupo
- *       obrigatório desde 03/08/2026 — enquanto a sincronização não trouxer a classificação, a SEFAZ vai rejeitar.</li>
+ *   <li><b>IBS/CBS (grupo UB)</b>: ver {@link IbsCbsNfce}. CST/cClassTrib vêm do ERP no produto (V12); só CRT 3, só com
+ *       dado, nunca bloqueia a venda em 2026 (aviso no log). CST com redução/grupos próprios ainda não são emitidos.</li>
  *   <li>PIS/COFINS: o PDV não guarda o CST; alíquota maior que zero vai como CST 01, zero (ou Simples) como 49.</li>
  *   <li>Origem da mercadoria fixa em 0 (o produto do PDV não guarda a origem).</li>
  * </ul>
  */
 @Component
 public class NfceDocumentoBuilder {
+
+    private final IbsCbsNfce ibsCbs;
+
+    public NfceDocumentoBuilder() {
+        this(true);
+    }
+
+    @Autowired
+    public NfceDocumentoBuilder(@Value("${cactus.pdv.fiscal.ibs-cbs.habilitado:true}") boolean ibsCbsHabilitado) {
+        this.ibsCbs = new IbsCbsNfce(ibsCbsHabilitado);
+    }
 
     /** Exigido pela SEFAZ no nome do destinatário em homologação (rejeição 598). */
     public static final String NOME_HOMOLOGACAO = "NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL";
@@ -140,9 +153,10 @@ public class NfceDocumentoBuilder {
         boolean simples = ehSimples(loja.getCrt());
 
         List<NFNotaInfoItem> itens = new ArrayList<>();
+        List<IbsCbsNfce.ItemIbsCbs> itensIbsCbs = new ArrayList<>();
         int numeroItem = 1;
         for (PdvVendaDetalhe detalhe : dados.itens()) {
-            itens.add(item(dados, detalhe, numeroItem, simples));
+            itens.add(item(dados, detalhe, numeroItem, simples, itensIbsCbs));
             numeroItem++;
         }
         NFNotaInfoICMSTotal totalIcms = totalIcms(itens);
@@ -155,6 +169,7 @@ public class NfceDocumentoBuilder {
         info.setItens(itens);
         NFNotaInfoTotal total = new NFNotaInfoTotal();
         total.setIcmsTotal(totalIcms);
+        ibsCbs.total(itensIbsCbs).ifPresent(total::setIbscbsTot);
         info.setTotal(total);
         NFNotaInfoTransporte transporte = new NFNotaInfoTransporte();
         transporte.setModalidadeFrete(NFModalidadeFrete.SEM_OCORRENCIA_TRANSPORTE);
@@ -274,7 +289,8 @@ public class NfceDocumentoBuilder {
         return java.util.Optional.of(destinatario);
     }
 
-    private NFNotaInfoItem item(DadosNfce dados, PdvVendaDetalhe detalhe, int numeroItem, boolean simples) {
+    private NFNotaInfoItem item(DadosNfce dados, PdvVendaDetalhe detalhe, int numeroItem, boolean simples,
+                                List<IbsCbsNfce.ItemIbsCbs> itensIbsCbs) {
         if (detalhe.getProduto() == null) {
             throw new NfceConfiguracaoException("Item " + numeroItem + " do cupom sem produto vinculado.");
         }
@@ -323,12 +339,29 @@ public class NfceDocumentoBuilder {
         imposto.setIcms(icms);
         imposto.setPis(pis(detalhe, simples));
         imposto.setCofins(cofins(detalhe, simples));
+        ibsCbs.item(!simples, detalhe.getProduto(), numeroItem, dados.dataHoraEmissao(), bruto, desconto, acrescimo,
+                valorIcms(imposto.getIcms()), valorPis(imposto.getPis()), valorCofins(imposto.getCofins())).ifPresent(r -> {
+            imposto.setIbsCbs(r.grupo());
+            itensIbsCbs.add(r);
+        });
 
         NFNotaInfoItem item = new NFNotaInfoItem();
         item.setNumeroItem(numeroItem);
         item.setProduto(produto);
         item.setImposto(imposto);
         return item;
+    }
+
+    private static BigDecimal valorIcms(NFNotaInfoItemImpostoICMS icms) {
+        return icms.getIcms00() != null ? new BigDecimal(icms.getIcms00().getValorTributo()) : BigDecimal.ZERO;
+    }
+
+    private static BigDecimal valorPis(NFNotaInfoItemImpostoPIS pis) {
+        return new BigDecimal(pis.getAliquota() != null ? pis.getAliquota().getValorTributo() : pis.getOutrasOperacoes().getValorTributo());
+    }
+
+    private static BigDecimal valorCofins(NFNotaInfoItemImpostoCOFINS cofins) {
+        return new BigDecimal(cofins.getAliquota() != null ? cofins.getAliquota().getValor() : cofins.getOutrasOperacoes().getValorCOFINS());
     }
 
     private static NFNotaInfoItemImpostoICMS icms(PdvVendaDetalhe detalhe, boolean simples, int numeroItem) {

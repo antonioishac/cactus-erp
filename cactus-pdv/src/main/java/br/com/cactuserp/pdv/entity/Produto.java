@@ -80,6 +80,13 @@ public class Produto {
         return "S".equals(exigeVerificacaoIdade);
     }
 
+    // Reforma Tributária (IBS/CBS): CST e cClassTrib padrão do produto, vindos do ERP (nulos = sem classificação)
+    @Column(name = "CST_IBS_CBS", length = 3, columnDefinition = "CHAR(3)")
+    private String cstIbsCbs;
+
+    @Column(name = "CLASSIFICACAO_IBS_CBS", length = 6, columnDefinition = "CHAR(6)")
+    private String classificacaoIbsCbs;
+
     @Column(name = "TIPO_ITEM_SPED", length = 2)
     private String tipoItemSped;
 

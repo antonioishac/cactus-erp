@@ -150,6 +150,76 @@ class NfceDocumentoBuilderTest {
         assertThat(NfceDocumentoBuilder.codigoNumerico(41L, 123L, NFTipoEmissao.CONTIGENCIA_OFFLINE)).isNotEqualTo(normal);
     }
 
+    // ================================================================ IBS/CBS (Reforma Tributária)
+
+    @Test
+    void ibsCbsRegimeNormalGeraGrupoUbETotalW03EPassaNoXsd() {
+        PdvVendaDetalhe integral = item(1L, "2", "10.00", "1.00", "0", "00", "18.00", "1.65", "7.60");
+        integral.getProduto().setCstIbsCbs("000");
+        integral.getProduto().setClassificacaoIbsCbs("000001");
+        PdvVendaDetalhe isento = item(2L, "1", "8.00", "0", "0", "40", null, null, null);
+        isento.getProduto().setCstIbsCbs("410");
+        isento.getProduto().setClassificacaoIbsCbs("410999");
+        PdvVendaDetalhe semDado = item(3L, "1", "5.00", "0", "0", "40", null, null, null);
+
+        AssinadorNfce.DocumentoNfceAssinado doc = assinar(dados(cupom(60L, null), loja("3"), List.of(integral, isento, semDado),
+                List.of(pagamento("01", "Dinheiro", "100.00")), NFTipoEmissao.EMISSAO_NORMAL));
+
+        // base = 20 - 1 - PIS 0,31 - COFINS 1,44 - ICMS 3,42 = 13,83 -> IBS UF 0,01 (0,1%), CBS 0,12 (0,9%)
+        assertThat(doc.xmlLote())
+                .contains("<IBSCBS><CST>000</CST><cClassTrib>000001</cClassTrib><gIBSCBS><vBC>13.83</vBC>",
+                        "<pIBSUF>0.10</pIBSUF><vIBSUF>0.01</vIBSUF>", "<pCBS>0.90</pCBS><vCBS>0.12</vCBS>")
+                .contains("<IBSCBS><CST>410</CST><cClassTrib>410999</cClassTrib></IBSCBS>")
+                .contains("<IBSCBSTot><vBCIBSCBS>13.83</vBCIBSCBS>");
+        assertThat(count(doc.xmlLote(), "<IBSCBS>")).as("item sem classificação não leva o grupo").isEqualTo(2);
+    }
+
+    @Test
+    void ibsCbsNaoGeraGrupoParaSimplesNemSemClassificacaoNemComCstNaoSuportado() {
+        PdvVendaDetalhe simples = item(1L, "1", "5.00", "0", "0", null, null, null, null);
+        simples.getProduto().setCsosn("102");
+        simples.getProduto().setCstIbsCbs("000");
+        simples.getProduto().setClassificacaoIbsCbs("000001");
+        assertThat(assinar(dados(cupom(61L, null), loja("1"), List.of(simples), List.of(pagamento("17", "PIX", "5.00")),
+                NFTipoEmissao.EMISSAO_NORMAL)).xmlLote()).doesNotContain("<IBSCBS");
+
+        PdvVendaDetalhe reducao = item(1L, "1", "5.00", "0", "0", "40", null, null, null);
+        reducao.getProduto().setCstIbsCbs("200");
+        reducao.getProduto().setClassificacaoIbsCbs("200001");
+        PdvVendaDetalhe semDado = item(2L, "1", "5.00", "0", "0", "40", null, null, null);
+        assertThat(assinar(dados(cupom(62L, null), loja("3"), List.of(reducao, semDado), List.of(pagamento("01", "Dinheiro", "10.00")),
+                NFTipoEmissao.EMISSAO_NORMAL)).xmlLote()).doesNotContain("<IBSCBS");
+    }
+
+    @Test
+    void ibsCbsDesligadoPorFlagNaoGeraGrupo() {
+        PdvVendaDetalhe item = item(1L, "1", "5.00", "0", "0", "40", null, null, null);
+        item.getProduto().setCstIbsCbs("000");
+        item.getProduto().setClassificacaoIbsCbs("000001");
+        NFNota nota = new NfceDocumentoBuilder(false).construir(dados(cupom(63L, null), loja("3"), List.of(item),
+                List.of(pagamento("01", "Dinheiro", "5.00")), NFTipoEmissao.EMISSAO_NORMAL));
+        assertThat(nota.getInfo().getItens().get(0).getImposto().getIbsCbs()).isNull();
+    }
+
+    @Test
+    void ibsCbsEm2027SemAliquotaOficialERecusado() {
+        PdvVendaDetalhe item = item(1L, "1", "5.00", "0", "0", "40", null, null, null);
+        item.getProduto().setCstIbsCbs("000");
+        item.getProduto().setClassificacaoIbsCbs("000001");
+        NfceDocumentoBuilder.DadosNfce em2026 = dados(cupom(64L, null), loja("3"), List.of(item),
+                List.of(pagamento("01", "Dinheiro", "5.00")), NFTipoEmissao.EMISSAO_NORMAL);
+        NfceDocumentoBuilder.DadosNfce em2027 = new NfceDocumentoBuilder.DadosNfce(em2026.cupom(), em2026.loja(), em2026.itens(),
+                em2026.pagamentos(), em2026.siglasUnidade(), em2026.serie(), em2026.numero(), LocalDateTime.of(2027, 1, 5, 10, 0, 0),
+                false, NFTipoEmissao.EMISSAO_NORMAL, null, null, null);
+
+        assertThatThrownBy(() -> builder.construir(em2027)).isInstanceOf(NfceConfiguracaoException.class)
+                .hasMessageContaining("alíquota oficial").hasMessageContaining("2027");
+    }
+
+    private static int count(String texto, String trecho) {
+        return texto.split(java.util.regex.Pattern.quote(trecho), -1).length - 1;
+    }
+
     // ================================================================ montagem
 
     private AssinadorNfce.DocumentoNfceAssinado assinar(NfceDocumentoBuilder.DadosNfce dados) {
