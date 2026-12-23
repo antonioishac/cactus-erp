@@ -9,9 +9,9 @@ exceto a obrigação legal marcada com 🔴.
 ## Painel
 
 ### 🔴 Obrigação legal (depende de certificado/NT, não de código só)
-- Reforma Tributária IBS/CBS na NF-e/NFC-e: fase 1 feita; faltam NFC-e (Loja e PDV), CST com grupos
-  próprios (diferimento, suspensão, monofásica, crédito presumido…), Imposto Seletivo, alíquotas 2027+,
-  Simples/MEI (NT ainda não publicada), SPED com IBS/CBS, atualização do catálogo cClassTrib.
+- Reforma Tributária IBS/CBS: fase 1 da NF-e entregue e auditada (v1.61, 12/12/2026) e NFC-e do PDV feita (23/12/2026).
+  Abertas: CBS 2027, NT do Simples (obrigatório 04/01/2027), modo Regime Normal da Loja, CST com grupos próprios,
+  Imposto Seletivo, SPED e validação real (depende do certificado — ver "Certificado A3 em homologação").
   → seção "Reforma Tributária — IBS/CBS" no histórico.
 
 ### ⏸ Bloqueado por terceiros (parado de propósito)
@@ -65,24 +65,11 @@ Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identifi
 
 ## 🔴 CRÍTICO — Reforma Tributária (IBS/CBS/Imposto Seletivo)
 
-Diferente de todo o resto deste arquivo, **este item não é um débito técnico
-nem uma melhoria — é obrigação legal já VENCIDA**: a Nota Técnica 2025.002
-tornou os campos de IBS/CBS obrigatórios em produção na NF-e/NFC-e desde
-03/ago/2026 pro Regime Normal (Simples Nacional/MEI entra em 04/jan/2027). O
-motor tributário atual (`cadastro-base-service`, Fase 1b) não modela nada
-disso — só cobre ICMS/IPI/PIS/COFINS/ISS no formato pré-reforma. Qualquer
-emissão fiscal real feita por este sistema a partir dessas datas, sem o
-subsistema IBS/CBS, está **fora de conformidade com a SEFAZ**. Mitigante
-atual: nenhuma emissão real foi feita ainda (bloqueio de certificado de
-homologação, ver seção Fiscal abaixo) — mas isso deixa de proteger o sistema
-no momento em que o certificado existir e a emissão real for liberada.
-Detalhamento completo (estrutura do Grupo `UB`, subgrupos `IBSUF`/`IBSMun`/
-`CBS`, decisão confirmada com o usuário de tratar como fase própria) na seção
-"Backend" abaixo e no root `CLAUDE.md`, ANÁLISE: MÓDULO CONTÁBIL E FISCAL.
-**Ação recomendada**: priorizar uma rodada de pesquisa dedicada (campo-a-campo
-de cada subgrupo, antes de qualquer código — não modelar tributo real "no
-chute") assim que a capacidade de trabalho permitir, independente da ordem dos
-outros itens deste backlog.
+**Estado real (atualizado 2026-12-23).** Obrigação legal (NT 2025.002: CRT 3 em produção desde 03/08/2026; Simples/MEI previsto para 04/01/2027). Já feito:
+- **Fase 1 da NF-e entregue e auditada na v1.61 (12/12/2026)**: grupo UB/W03, catálogo CST/cClassTrib (18/173, conferido em 15/12), alíquotas 2025/2026, recusa antes de reservar número.
+- **NFC-e do PDV com IBS/CBS feita (23/12/2026)**, política "nunca bloquear em 2026" e kill-switch.
+
+**Pendências abertas:** CBS de 2027 (alíquota não confirmada; hoje 2027 → 422); NT do Simples Nacional/MEI (obrigatório 04/01/2027, regra oficial ainda não publicada); modo Regime Normal da Loja Virtual (hoje recusa CRT 3); CST com grupos próprios (diferimento, suspensão, monofásica, crédito presumido…); Imposto Seletivo e `vNFTot`/`vItem`; SPED com IBS/CBS; e **validação real contra a SEFAZ, que depende do certificado** (plano: `docs/claude/homologacao-certificado-a3.md`, seção "Certificado A3 em homologação" no fim deste arquivo; uso só em homologação). Detalhamento: seção "Reforma Tributária — IBS/CBS" abaixo e `docs/claude/fiscal-tributario.md`.
 
 ## Frontend (cactus-erp-web)
 
@@ -1322,3 +1309,19 @@ outros itens deste backlog.
 - [x] 2026-12-22 Pedido recém-confirmado por PIX (demo "Já paguei"): o cabeçalho ainda mostra "Situação: Aguardando pagamento" ao lado do painel "Pagamento confirmado!" (visto em screenshot logo após a confirmação, desktop e mobile). Provavelmente o `router.refresh()` ainda não terminou; conferir se persiste depois de alguns segundos e, se persistir, atualizar a situação no próprio painel. **Feito (2026-12-22):** `SituacaoPedido` (client) escuta o evento do `PagamentoPedido` e mostra "Pagamento confirmado" na hora; teste `situacao-pedido.test.ts`.
 - [x] 2026-12-22 `tests/e2e/ajudas.ts` procura `.cartao h3 a`, seletor que não existe mais na listagem (o link do produto está em `.cartao a[href^="/produtos/"]`). Os testes e2e de carrinho/checkout que usam o helper quebram por isso; trocar o seletor e rodar `npm run test:e2e`. **Feito:** seletor trocado também em `seo.spec.ts`; expectativa da meta description relaxada (tagline da loja); `npm run test:e2e` verde.
 - [x] 2026-12-22 Cupom recusado no checkout: a mensagem única "Cupom inválido, vencido, esgotado ou abaixo do valor mínimo do pedido" não diz qual é o motivo. Separar os motivos na API (`detail`) para o cliente entender o que fazer (ex.: "faltam R$ X para o cupom"). **Feito:** `CupomLoja.motivoRecusa` + `detail` específico (inexistente, inativo, vencido, esgotado, não vale p/ itens, "Faltam R$ X"); `CupomIntegrationTest` cobre; storefront já exibe o `detail`.
+
+## Certificado A3 em homologação (2026-12-23)
+
+> **USO AUTORIZADO SOMENTE EM HOMOLOGAÇÃO (tpAmb=2). Produção proibida sem nova autorização expressa do titular.** Empresa de teste (certificado A3 de familiar); sem dados do titular nem PIN no repositório. Plano completo, pré-requisitos e matriz de cenários HML-*: `docs/claude/homologacao-certificado-a3.md`.
+
+- [ ] A3-01 Suporte a A3 no `fiscal-service` (provider Windows-MY/PKCS#11 por alias, mantendo A1; PIN só pelo humano, sem retry). Aceite: A1 intacto, assina e abre mTLS em homologação, erro claro para token ausente/PIN errado/vencido.
+- [ ] A3-02 Trava "somente homologação" por alias/perfil (`tpAmb=1` → 422 antes de abrir o token). Aceite: teste prova que nenhum caminho chega à produção. Roda sem token (HML-SEG-01).
+- [ ] A3-03 Seed da empresa de teste + configuração fiscal em banco LOCAL (valores por env, nada real no git).
+- [ ] A3-04 NF-e: autorização, consulta, duplicidade 204, cancelamento (no prazo/155), inutilização, CC-e, contingência (HML-NFE-01..09).
+- [ ] A3-05 NFC-e com CSC no PDV e na Loja: emissão, cancelamento, rejeição por CSC (HML-NFC-10..12). Fecha "cancelamento NFC-e PDV" pendente de certificado.
+- [ ] A3-06 CT-e e MDF-e: decidir ACBr/INI (não confirmado) × biblioteca Java; validar emissão e encerramento ou registrar "empresa não credenciada".
+- [ ] A3-07 Manifestação do destinatário e distribuição DFe por NSU (HML-DFE-01/02).
+- [ ] A3-08 Catálogo de rejeições cStat com mensagens amigáveis.
+- [ ] A3-09 Validação IBS/CBS contra SEFAZ homologação (HML-IBS-01/02) — exige CRT 3; empresa ME/Simples limita (ver doc, seção 2).
+- [ ] A3-10 DANF-E/DANFCE oficial conferido em homologação.
+- [ ] A3-11 Evidências de teste anexadas sem dados reais (chave mascarada, XML sem dados do titular).

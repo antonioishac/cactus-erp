@@ -1,0 +1,124 @@
+# Certificado A3 em HOMOLOGAÇÃO — plano, backlog e cenários de teste (2026-12-23)
+
+> ## ⚠️ USO AUTORIZADO SOMENTE EM HOMOLOGAÇÃO (tpAmb=2). Produção proibida sem nova autorização expressa do titular.
+> O titular do certificado A3 (token USB) autorizou o uso **apenas** no ambiente de homologação da SEFAZ, para fechar as pendências fiscais que dependem de certificado. Nada neste plano autoriza emitir, cancelar, inutilizar ou consultar em produção (tpAmb=1). A empresa é tratada aqui como **"empresa de teste (certificado A3 de familiar)"**.
+
+Este documento é só plano: nenhum código foi alterado, nenhum certificado foi usado e nenhuma conexão com a SEFAZ foi feita ao escrevê-lo.
+
+## 1. Regras de uso e segurança
+
+1. **Dados do titular fora do repositório.** Nome, CNPJ, IE, endereço e qualquer dado pessoal da empresa/familiar não entram em código, seed versionado, testes, docs, commits, issues ou logs. Use sempre "empresa de teste (certificado A3 de familiar)". O seed (A3-03) roda só em banco LOCAL, com dados lidos de variáveis de ambiente do operador.
+2. **PIN/senha nunca persistem.** O PIN do token é digitado **só pelo humano**, no diálogo do driver/Windows. Nunca em arquivo, `application.yml`, variável de ambiente, argumento de linha de comando, log, commit, chat com o agente ou teste. Nada de PIN em configuração PKCS#11. O agente não pede nem recebe o PIN.
+3. **No máximo 2 tentativas de PIN.** Tokens A3 bloqueiam após poucas tentativas erradas (geralmente 3). Se a segunda falhar, parar e deixar o humano conferir o PIN no utilitário do fabricante. Nenhum retry automático de PIN no código; falha de PIN vira erro explícito e **não** repete.
+4. **Trava de ambiente.** O alias/perfil do certificado A3 só aceita `tpAmb=2`. Qualquer tentativa de `tpAmb=1` é recusada antes de abrir sessão com o token (A3-02). `CACTUS_FISCAL_PERMITIR_PRODUCAO` continua `false`.
+5. **XMLs e evidências mascarados.** Não commitar XML com dados reais. Evidência = cStat, xMotivo, nProt/chave **mascarados** (ex.: UF + modelo + série + 6 primeiros e 4 últimos dígitos) e, quando preciso, XML com CNPJ/IE/razão/endereço/destinatário trocados por placeholders. XMLs brutos ficam fora do git (pasta local ignorada).
+6. **Token em uso exclusivo.** Um processo por vez usa o token; ele fica fisicamente com o humano e é removido ao fim da sessão de teste.
+7. **Homologação não vale nada fiscalmente**, mas o certificado é real: tratar o token como credencial de produção (sem emprestar, sem deixar plugado sem necessidade, sem tentar acesso fora dos webservices de homologação).
+8. **Rastreabilidade.** Cada sessão de teste registra data, cenário, cStat e resultado em `BACKLOG.md`/doc, sem dados reais.
+
+## 2. Checklist de pré-requisitos (o usuário fornece)
+
+| # | Item | Observação |
+|---|------|-----------|
+| 1 | UF e código IBGE do município do estabelecimento | Define o webservice de homologação e `cMunFG`. |
+| 2 | IE habilitada para NF-e e NFC-e (credenciamento na SEFAZ da UF) | Sem credenciamento NFC-e a rejeição é esperada (útil p/ HML-NFCE-03, mas bloqueia o caso feliz). |
+| 3 | Regime/CRT | **Empresa ME provavelmente Simples Nacional (CRT 1/2).** Ver limitação abaixo. |
+| 4 | CSC e idCSC **de homologação** da NFC-e | Emitidos no portal da SEFAZ da UF. Só entram em variável de ambiente/cofre local, nunca no git. |
+| 5 | Série e faixa de numeração de homologação | Série dedicada (ex.: 900+), para não colidir com produção real da empresa. |
+| 6 | Fabricante/modelo do token e driver instalado | Ex.: SafeNet/Gemalto, Watchdata, Certisign etc. Driver (CSP/minidriver ou biblioteca PKCS#11) precisa estar instalado e o token reconhecido. |
+| 7 | Certificado visível no repositório do Windows (`certmgr.msc` → Pessoal) | Necessário para o provider `Windows-MY`; o PIN é pedido no uso da chave. |
+| 8 | Validade e cadeia ICP-Brasil | Conferir validade, AC emissora e cadeia confiável na máquina. |
+| 9 | Cadeia TLS dos webservices de homologação da UF | Gerar via `GeradorCadeiaCertificados` (ferramenta de operador; a cadeia nunca é baixada em tempo de execução) e configurar `CACTUS_FISCAL_CADEIA_HOMOLOGACAO_ARQUIVO/_SENHA`. |
+| 10 | Conectividade | Saída HTTPS para os webservices de homologação da UF e da SVRS/AN (DFe distribuição, manifestação). |
+| 11 | Dados fiscais de teste do destinatário | Destinatário **fictício** aceito pela homologação (nome padrão "NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL"). |
+| 12 | Responsável técnico (CNPJ/contato/e-mail/telefone) | `cactus.fiscal.responsavel-tecnico.*`; usar os da Cactus Digital, não os do titular. |
+
+### Limitação: regime Simples Nacional × IBS/CBS
+Hoje o `fiscal-service` só preenche o grupo IBS/CBS (UB/W03) para **CRT 3**. A NT 2025.002-RTC diz que as regras para CRT 1/2/4 sairão em NT futura; empresa ME no Simples não exercita esse caminho. **Alternativas:** (a) validar IBS/CBS só contra uma empresa de teste CRT 3 — para isso é preciso outro certificado/IE de Regime Normal em homologação, ou emitir com o certificado A3 declarando CRT 3 apenas no ambiente de homologação **se a SEFAZ da UF aceitar** (confirmar antes; é só homologação, sem valor fiscal, mas o emitente fica inconsistente com o cadastro — registrar como risco); (b) deixar a validação IBS/CBS (A3-09) bloqueada até haver NT do Simples (obrigatório 04/01/2027 segundo a agenda divulgada, texto da NT ainda a confirmar) ou certificado de Regime Normal. Os demais cenários (autorização, cancelamento, inutilização, NFC-e, DFe) independem do regime.
+
+## 3. Features de backlog (A3-xx)
+
+Todas: **USO AUTORIZADO SOMENTE EM HOMOLOGAÇÃO (tpAmb=2). Produção proibida sem nova autorização expressa do titular.**
+
+### A3-01 — Suporte a certificado A3 no `fiscal-service` (mantendo A1)
+- **Escopo:** novo provider de certificado por alias: `A1_ARQUIVO` (atual, `CACTUS_FISCAL_CERTIFICADOS_<ALIAS>_ARQUIVO/_SENHA`), `WINDOWS_MY` (KeyStore `Windows-MY`, certificado por thumbprint/CN no alias) e `PKCS11` (opcional, biblioteca do driver). A chave privada nunca sai do token; PIN pedido pelo driver (diálogo do SO), jamais lido pela aplicação.
+- **Aceite:** alias A1 continua funcionando (testes existentes verdes); alias A3 assina e abre mTLS com a SEFAZ de homologação; sem PIN/senha em config/log/dump; token ausente/PIN errado/certificado vencido → erro de domínio claro, sem retry de PIN e sem travar o token.
+- **Dependências:** pré-requisitos 6–8; biblioteca de NF-e (`wmixvideo/nfe`) aceitando `KeyStore`/`PrivateKey` externos (verificar; senão adaptador de `SSLContext`/assinatura).
+- **Risco:** alto — provider `Windows-MY` só existe no Windows; operação headless/servidor Linux não suporta A3 desse modo (documentar). Assinatura com chave A3 é lenta (pool/concorrência 1).
+
+### A3-02 — Trava "somente homologação" por alias/perfil
+- **Escopo:** propriedade por alias (`ambienteMaximo=HOMOLOGACAO`) e/ou perfil `a3-homologacao`; validação central antes de qualquer chamada SEFAZ e antes de abrir o token: `tpAmb=1` → 422 `FISCAL_CERTIFICADO_SOMENTE_HOMOLOGACAO`. Também recusa URLs de produção.
+- **Aceite:** teste automatizado prova que nenhum caminho (NF-e, NFC-e, CT-e, MDF-e, DFe, eventos, inutilização) chega a produção com esse alias; teste da trava falha se alguém remover a checagem.
+- **Dependências:** A3-01. **Risco:** médio — esquecer um caminho (ex.: ACBr) deixaria a trava furada; cobrir por teste de arquitetura/varredura.
+
+### A3-03 — Seed da empresa de teste e configuração fiscal (banco LOCAL)
+- **Escopo:** script/runner **não versionado com dados reais** (valores via env do operador) que cria no MySQL local a empresa "empresa de teste (certificado A3 de familiar)", filial, configuração fiscal (UF, IBGE, IE, CRT, série de homologação, CSC/idCSC por env, `certificadoAlias` A3, ambiente=2), produto/destinatário fictícios. Segue o padrão de usuário temporário E2E: criar, usar, apagar.
+- **Aceite:** reexecutável (idempotente) e removível; nenhum dado real no git; `git grep` por CNPJ/IE da empresa não acha nada.
+- **Dependências:** pré-requisitos 1–5. **Risco:** baixo; vazamento de dado real por commit acidental → `.gitignore` do arquivo de valores.
+
+### A3-04 — NF-e (modelo 55): autorização, consulta, duplicidade 204, cancelamento, inutilização, CC-e
+- **Aceite:** cenários HML-NFE-01 a 08 executados e registrados; consulta por chave após timeout recupera a nota sem reemitir; duplicidade 204 tratada como sucesso idempotente; numeração só avança em caso de uso real.
+- **Dependências:** A3-01, A3-02, A3-03, cadeia TLS (item 9). **Risco:** médio — rejeições dependem de regras da UF.
+
+### A3-05 — NFC-e (modelo 65) com CSC: PDV e Loja
+- **Escopo:** emissão e cancelamento da NFC-e do PDV (hoje via ACBr/INI no PDV) e da Loja Virtual; QR-Code com CSC/idCSC de homologação; decidir se migra para biblioteca Java como a NF-e.
+- **Aceite:** HML-NFCE-01 a 04; QR-Code consultável na URL de homologação da UF; cancelamento do PDV funcionando (hoje pendente de certificado).
+- **Dependências:** A3-01..03, pré-requisito 4. **Risco:** médio-alto — regra de NFC-e varia por UF; Loja só emite Simples (recusa CRT 3).
+
+### A3-06 — CT-e e MDF-e (decidir ACBr × biblioteca Java)
+- **Escopo:** hoje usam ACBr Monitor (CT-e com layout `CTe.INI` não confirmado). Decisão a registrar: migrar para biblioteca Java (como NF-e) ou validar o INI com ACBr real. Empresa de teste precisa estar credenciada para CT-e/MDF-e na UF (pode **não** estar → cenário bloqueado, registrar).
+- **Aceite:** HML-MDFE-01/02, HML-CTE-01/02 (autorização e encerramento/cancelamento) ou registro formal de "empresa não credenciada".
+- **Dependências:** A3-01..03, credenciamento. **Risco:** alto — layout CT-e INI desconhecido; credenciamento fora do nosso controle.
+
+### A3-07 — Manifestação do destinatário e distribuição DFe (NSU)
+- **Aceite:** HML-DFE-01/02: consulta por NSU/último NSU sem repetir faixa nem estourar o limite de consumo indevido (cStat 656); manifestação (ciência/confirmação/desconhecimento) sobre nota de teste.
+- **Dependências:** A3-01..03, AN/SVRS acessível. **Risco:** médio — bloqueio por consumo indevido; guardar `ultNSU`.
+
+### A3-08 — Catálogo de rejeições cStat com mensagens amigáveis
+- **Escopo:** tabela cStat → causa provável, ação sugerida, se é reprocessável. Alimentada pelos cStat reais observados nos cenários.
+- **Aceite:** ≥ cStat dos cenários HML-* mapeados; tela/API devolve mensagem amigável + cStat/xMotivo original; teste unitário de cada mapeamento.
+- **Dependências:** A3-04/05. **Risco:** baixo.
+
+### A3-09 — Validação IBS/CBS (grupo UB/W03) contra SEFAZ homologação
+- **Aceite:** HML-IBS-01 (aceito) e HML-IBS-02 (rejeição proposital, ex.: cClassTrib inválido) com regime que permita (CRT 3). Se só houver certificado Simples: item **bloqueado** com a limitação da seção 2.
+- **Dependências:** A3-04/05, regime CRT 3 em homologação. **Risco:** alto — NT do Simples não publicada; CBS 2027 sem alíquota confirmada.
+
+### A3-10 — DANF-E/DANFCE oficial
+- **Aceite:** PDF gerado a partir do XML autorizado em homologação, conferido visualmente (chave, protocolo, QR-Code, marca "SEM VALOR FISCAL"); sem dados reais no repositório.
+- **Dependências:** A3-04/05. **Risco:** baixo-médio (biblioteca de DANFE × geração própria).
+
+### A3-11 — Evidências de teste sem dados reais
+- **Escopo:** modelo de relatório por sessão (cenário, data, cStat, xMotivo, chave mascarada, resultado) e rotina de máscara de XML.
+- **Aceite:** todas as evidências do doc usam o modelo; revisão antes de commit confirma ausência de CNPJ/IE/nome/PIN. **Dependências:** nenhuma. **Risco:** baixo.
+
+## 4. Matriz de cenários de teste
+
+Pré-condições comuns (**PC**): token plugado e reconhecido; certificado válido no Windows-MY; alias A3 com `tpAmb=2`; empresa de teste semeada em banco local; cadeia TLS de homologação configurada; webservice de homologação disponível. A evidência de todo cenário segue A3-11 (cStat/xMotivo/chave mascarados).
+
+| ID | Cenário | Pré-condição (além de PC) | Passos | Resultado esperado | Evidência |
+|----|---------|---------------------------|--------|--------------------|-----------|
+| HML-NFE-01 | Autorização feliz | Produto/destinatário fictícios; série HML | Emitir NF-e → assinar → autorizar | cStat 100, protocolo, XML com protNFe | cStat, chave mascarada, XML mascarado |
+| HML-NFE-02 | Rejeição por IE | IE do destinatário/emitente propositalmente inválida | Emitir | cStat de rejeição de IE (ex.: 209/230 conforme caso); nota não autorizada, número não perdido indevidamente; mensagem amigável | cStat, xMotivo, mensagem exibida |
+| HML-NFE-03 | Duplicidade 204 + consulta | NF-e já autorizada (01) | Reenviar mesma nota / simular timeout | cStat 204 tratado como sucesso idempotente; consulta por chave devolve 100 e o sistema reconcilia sem emitir de novo | cStat 204 e 100, chave mascarada |
+| HML-NFE-04 | Cancelamento no prazo | NF-e autorizada recente | Cancelar com justificativa ≥ 15 caracteres | Evento 110111 aceito (cStat 135); situação "cancelada" | cStat, protocolo do evento mascarado |
+| HML-NFE-05 | Cancelamento fora do prazo | NF-e autorizada além do prazo da UF (ou prazo ajustado em teste) | Cancelar | Rejeição cStat 155 (ou equivalente); sistema orienta alternativa (devolução/NF complementar) | cStat 155, mensagem |
+| HML-NFE-06 | Inutilização de faixa | Faixa não utilizada na série HML | Inutilizar N–M com justificativa | cStat 102; numeração marcada inutilizada; reemissão não reutiliza | cStat, faixa |
+| HML-NFE-07 | Carta de correção (CC-e) | NF-e autorizada | Enviar CC-e (≥ 15 caracteres, sem alterar campos vedados) | Evento 110110 aceito (135); sequência incrementa; segunda CC-e usa nSeqEvento 2 | cStat, nSeqEvento |
+| HML-NFE-08 | Contingência/indisponibilidade SEFAZ | Simular indisponibilidade (WS inacessível/timeout) | Emitir | Erro tratado, sem perder a nota nem duplicar número; consulta posterior reconcilia; contingência (se implementada) marca tpEmis correto | log sem PIN, estado da nota |
+| HML-NFE-09 | Certificado vencido / PIN errado / token ausente | Variações: (a) token removido, (b) **PIN errado no máx. 1 vez, pelo humano**, (c) certificado vencido (usar cópia/certificado de teste vencido, não o do titular) | Tentar emitir | Erro de domínio claro para cada caso; **sem retry de PIN**; token não bloqueado (contador de tentativas conferido pelo humano ao fim); nenhum PIN em log | mensagem de erro, confirmação do humano |
+| HML-NFC-10 | NFC-e autorização com CSC | CSC/idCSC de homologação; credenciamento NFC-e | Emitir NFC-e no PDV/Loja | cStat 100; QR-Code com hash do CSC correto e consultável | cStat, URL do QR mascarada |
+| HML-NFC-11 | NFC-e cancelamento | NFC-e autorizada | Cancelar no PDV | Evento aceito (135); PDV marca cancelada | cStat, estado no PDV |
+| HML-NFC-12 | NFC-e rejeição por CSC inválido | CSC propositalmente errado | Emitir | Rejeição de QR-Code/CSC (ex.: cStat 395/464); mensagem amigável apontando configuração do CSC | cStat, mensagem |
+| HML-MDFE-01 | MDF-e feliz + encerramento | Credenciamento MDF-e; CT-e/NF-e vinculada | Emitir → autorizar → encerrar | cStat 100; encerramento 135; sem MDF-e aberto | cStat, chave mascarada |
+| HML-CTE-01 | CT-e feliz | Credenciamento CT-e; decisão A3-06 | Emitir → autorizar | cStat 100 | cStat, chave mascarada |
+| HML-CTE-02 | CT-e cancelamento | CT-e autorizado | Cancelar | Evento aceito | cStat |
+| HML-DFE-01 | Distribuição DFe por NSU | `ultNSU` persistido | Consultar a partir do último NSU | cStat 138 com documentos ou 137 sem; `ultNSU` avança; sem repetir faixa | cStat, NSU inicial/final |
+| HML-DFE-02 | Manifestação do destinatário | NF-e de teste destinada à empresa | Registrar ciência/confirmação | Evento aceito (135) | cStat |
+| HML-IBS-01 | IBS/CBS grupo UB aceito | Empresa CRT 3 em homologação (ver limitação), produto com cClassTrib válido | Emitir NF-e com IBS/CBS | cStat 100; totais W03 coerentes | cStat, totais |
+| HML-IBS-02 | IBS/CBS rejeitado | Mesmo regime; dado inválido proposital | Emitir | Rejeição com regra RV/UB específica e mensagem amigável | cStat, regra |
+| HML-SEG-01 | Trava de homologação | Alias A3 | Tentar `tpAmb=1` (sem chamar SEFAZ real) | 422 `FISCAL_CERTIFICADO_SOMENTE_HOMOLOGACAO`, token nem é aberto | resposta da API, teste automatizado |
+
+> HML-SEG-01 é puramente local e roda mesmo sem token.
+
+## 5. Ordem sugerida
+A3-11 → A3-02 → A3-01 → A3-03 → A3-04 → A3-08 → A3-05 → A3-07 → A3-10 → A3-06 → A3-09. Itens independentes de certificado (A3-02, A3-08 parcial, A3-11) podem avançar já.

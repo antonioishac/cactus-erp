@@ -66,6 +66,7 @@ Para manter este arquivo leve (ele é carregado em TODA conversa), as análises,
 - `docs/claude/mobile-e-autoatendimento.md`: ANÁLISE: MOBILE (PWA + `mobile-bff-service`), módulo inteligente "Cactus Insights" (alertas, sugestão de compra, anomalias) e PDV de AUTOATENDIMENTO (quiosque e Scan & Go): reaproveitamento, roadmap M1-M4/A1-A4, decisões pendentes e riscos (2026-12-13, só análise).
 - `docs/claude/ecommerce-roadmap.md`: E-COMMERCE completo integrado ao ERP (Fase 13 em diante): estado real verificado, lacunas (vitrine, gateway, frete, notificações, sync ERP), arquitetura, riscos (NFC-e × NF-e na venda online), decisões e roadmap E0-E10 (2026-12-13, análise).
 - `docs/claude/agentes-ia.md`: AGENTES DE IA (`agentes-service`, Spring AI): princípios (agente propõe, regra dispõe), arquitetura, Agente de Imagens de Produto (GTIN-first, visão, tratamento, sync PDV), agentes financeiros/cobrança/fluxo de caixa/anomalias, "Pergunte ao ERP", roadmap AG0-AG4 e riscos (direitos de imagem, LGPD, custo) (2026-12-19, análise).
+- `docs/claude/homologacao-certificado-a3.md`: certificado A3 de familiar para a empresa de teste, USO SÓ EM HOMOLOGAÇÃO (tpAmb=2): regras de segurança (PIN), pré-requisitos, features A3-01..11 e matriz de cenários HML-* (2026-12-23).
 
 Instalação em servidor (Docker Compose, backup e restauração): `deploy/README.md`. Serviço novo precisa entrar no `deploy/docker-compose.yml`, no `Caddyfile`, no `Dockerfile.proxy` (URL do web) e no `mysql-init.sh`.
 
