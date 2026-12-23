@@ -399,6 +399,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['FISCAL_CONSULTAR'],
       },
       {
+        key: 'fiscal-dfe',
+        label: 'NF-e Recebidas (DF-e)',
+        path: '/fiscal/dfe',
+        requiredAuthorities: ['FISCAL_CONSULTAR'],
+      },
+      {
         key: 'fiscal-ctes',
         label: 'CT-e',
         path: '/fiscal/ctes',

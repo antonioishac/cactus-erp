@@ -86,6 +86,16 @@ cactus:
       cst-estendidos-habilitado: ${CACTUS_FISCAL_IBS_CBS_CST_ESTENDIDOS:false}
       percentual-diferimento: ${CACTUS_FISCAL_IBS_CBS_PERCENTUAL_DIFERIMENTO:}
       classificacao-regular: ${CACTUS_FISCAL_IBS_CBS_CLASSIFICACAO_REGULAR:}
+    # Distribuição DF-e (NF-e recebidas) e manifestação do destinatário. O intervalo mínimo nunca fica abaixo de 1h
+    # (a SEFAZ bloqueia por consumo indevido, cStat 656). O job agendado nasce DESLIGADO e ainda exige cada empresa
+    # marcada (PUT /api/v1/dfe/controle/agendamento).
+    dfe:
+      intervalo-minimo-consulta: ${CACTUS_FISCAL_DFE_INTERVALO_MINIMO:PT1H}
+      espera-apos-falha: ${CACTUS_FISCAL_DFE_ESPERA_APOS_FALHA:PT10M}
+      max-lotes-por-consulta: ${CACTUS_FISCAL_DFE_MAX_LOTES:5}
+      agendamento:
+        habilitado: ${CACTUS_FISCAL_DFE_AGENDAMENTO:false}
+        cron: ${CACTUS_FISCAL_DFE_CRON:0 15 * * * *}
   # Endereço do ACBr Monitor (processo local, protocolo TCP) — ainda usado por NFC-e, NFS-e, CT-e e MDF-e
   # (a NF-e já é transmitida direto, ver acima). Ver common.fiscal.AcbrMonitorClient.
   acbr:

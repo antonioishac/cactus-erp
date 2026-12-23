@@ -15,7 +15,8 @@ import org.springframework.boot.persistence.autoconfigure.EntityScan;
  */
 @SpringBootApplication(scanBasePackages = "br.com.cactusdigital.erp")
 @EntityScan(basePackages = "br.com.cactusdigital.erp")
-@EnableConfigurationProperties({FiscalProperties.class, br.com.cactusdigital.erp.fiscal.sefaz.IbsCbsProperties.class})
+@EnableConfigurationProperties({FiscalProperties.class, br.com.cactusdigital.erp.fiscal.sefaz.IbsCbsProperties.class,
+        br.com.cactusdigital.erp.fiscal.sefaz.DfeProperties.class})
 public class CactusFiscalApplication {
 
     public static void main(String[] args) {

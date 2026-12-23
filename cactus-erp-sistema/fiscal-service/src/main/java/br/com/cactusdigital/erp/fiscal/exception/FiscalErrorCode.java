@@ -68,7 +68,11 @@ public enum FiscalErrorCode implements ErrorCode {
     MDFE_PRAZO_CANCELAMENTO_EXPIRADO("O MDF-e só pode ser cancelado em até 24 horas após a autorização — passado isso, encerre-o", HttpStatus.UNPROCESSABLE_ENTITY),
     MDFE_DATA_ENCERRAMENTO_INVALIDA("A data de encerramento não pode ser anterior ao início da viagem nem futura", HttpStatus.UNPROCESSABLE_ENTITY),
     MDFE_EMITENTE_SEM_ENDERECO("A empresa emitente não tem UF e código IBGE de município cadastrados — necessários para UF da viagem e município de carregamento", HttpStatus.UNPROCESSABLE_ENTITY),
-    MDFE_DESTINATARIO_SEM_ENDERECO("O destinatário de um CT-e vinculado não tem endereço com código IBGE de município — necessário para o município de descarga", HttpStatus.UNPROCESSABLE_ENTITY);
+    MDFE_DESTINATARIO_SEM_ENDERECO("O destinatário de um CT-e vinculado não tem endereço com código IBGE de município — necessário para o município de descarga", HttpStatus.UNPROCESSABLE_ENTITY),
+    DFE_CONSULTA_AGUARDAR("A SEFAZ só aceita nova consulta de distribuição DF-e depois do intervalo mínimo (1 hora após 137/656)", HttpStatus.TOO_MANY_REQUESTS),
+    DFE_DOCUMENTO_INVALIDO("Documento da distribuição DF-e inválido ou ilegível", HttpStatus.BAD_GATEWAY),
+    DFE_MANIFESTACAO_JUSTIFICATIVA("A operação não realizada (210240) exige justificativa de 15 a 255 caracteres", HttpStatus.UNPROCESSABLE_ENTITY),
+    DFE_MANIFESTACAO_CONFLITO("Esta NF-e já tem uma manifestação conclusiva diferente da pedida", HttpStatus.CONFLICT);
 
     private final String mensagemPadrao;
     private final HttpStatus httpStatusPadrao;

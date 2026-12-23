@@ -89,6 +89,7 @@ const VendasPdvListPage = lazy(() => import('@features/vendas/VendasPdvListPage'
 const NotasFiscaisListPage = lazy(() => import('@features/fiscal/NotasFiscaisListPage'))
 const NotaFiscalDetailPage = lazy(() => import('@features/fiscal/NotaFiscalDetailPage'))
 const InutilizacoesNfeListPage = lazy(() => import('@features/fiscal/InutilizacoesNfeListPage'))
+const DfeDocumentosListPage = lazy(() => import('@features/fiscal/DfeDocumentosListPage'))
 const CtesListPage = lazy(() => import('@features/fiscal/CtesListPage'))
 const CteDetailPage = lazy(() => import('@features/fiscal/CteDetailPage'))
 const MdfesListPage = lazy(() => import('@features/fiscal/MdfesListPage'))
@@ -475,6 +476,7 @@ const router = createBrowserRouter([
           { path: 'notas-fiscais', element: <NotasFiscaisListPage /> },
           { path: 'notas-fiscais/:id', element: <NotaFiscalDetailPage /> },
           { path: 'inutilizacoes-nfe', element: <InutilizacoesNfeListPage /> },
+          { path: 'dfe', element: <DfeDocumentosListPage /> },
           { path: 'ctes', element: <CtesListPage /> },
           { path: 'ctes/:id', element: <CteDetailPage /> },
           { path: 'mdfes', element: <MdfesListPage /> },
