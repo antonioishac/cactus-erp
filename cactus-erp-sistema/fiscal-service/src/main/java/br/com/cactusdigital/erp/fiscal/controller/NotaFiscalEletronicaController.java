@@ -123,7 +123,7 @@ public class NotaFiscalEletronicaController {
                 .body(service.buscarXmlProcessado(id));
     }
 
-    @Operation(summary = "Baixar o DANFE simplificado (PDF)", description = "Espelho impresso para conferência, sem o leiaute oficial do Manual do DANFE (sem código de barras). Só NF-e AUTORIZADA ou CANCELADA")
+    @Operation(summary = "Baixar o DANFE (PDF)", description = "DANFE com canhoto, chave formatada, código de barras Code 128C, quadro de impostos e transportador. Só NF-e AUTORIZADA ou CANCELADA")
     @GetMapping(value = "/{id}/danfe", produces = MediaType.APPLICATION_PDF_VALUE)
     @PreAuthorize("hasAuthority('FISCAL_CONSULTAR')")
     public ResponseEntity<byte[]> baixarDanfe(@PathVariable Long id) {

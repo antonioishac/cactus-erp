@@ -24,8 +24,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Espelho impresso (PDF) de uma NF-e já autorizada ou cancelada — <b>DANFE simplificado</b>, não o leiaute oficial do
- * Manual do DANFE (sem código de barras da chave nem canhoto). Existe para consulta e conferência; a nota válida
+ * DANFE (PDF) de uma NF-e já autorizada ou cancelada: canhoto, chave formatada com código de barras Code 128C, emitente,
+ * destinatário, itens, quadro de impostos, transportador e protocolo. NF-e não leva QR Code (só a NFC-e). A nota válida
  * continua sendo o XML. Emitente e destinatário vêm do cadastro-base-service; se o destinatário não puder ser
  * resolvido, o PDF sai com o id em vez de falhar.
  */
@@ -55,17 +55,31 @@ public class DanfeNfeService {
         p.put("P_EMITENTE_END", endereco(emitente));
         String destinatario = "Cliente #" + nota.clienteId();
         String destinatarioDoc = "";
+        String destinatarioIe = "";
+        String destinatarioEnd = "";
         if (nota.clienteId() != null) {
             try {
                 ClienteFiscalDTO cliente = cadastroClient.buscarCliente(nota.clienteId());
                 destinatario = cliente.nome();
                 destinatarioDoc = (cliente.tipoPessoa() != null && cliente.tipoPessoa().startsWith("J") ? "CNPJ " : "CPF ") + cliente.documento();
+                destinatarioIe = cliente.inscricaoEstadual() == null || cliente.inscricaoEstadual().isBlank() ? "" : "IE " + cliente.inscricaoEstadual();
+                if (cliente.enderecos() != null && !cliente.enderecos().isEmpty()) {
+                    var e = cliente.enderecos().get(0);
+                    destinatarioEnd = String.join(", ", partes(e.logradouro(), e.numero(), e.bairro(),
+                            e.municipio() == null ? null : e.municipio() + "/" + e.uf(), e.cep()));
+                }
             } catch (RuntimeException ex) {
                 // destinatário não resolvido: imprime o id, não derruba o PDF
             }
         }
         p.put("P_DESTINATARIO", destinatario);
         p.put("P_DESTINATARIO_DOC", destinatarioDoc);
+        p.put("P_DESTINATARIO_IE", destinatarioIe);
+        p.put("P_DESTINATARIO_END", destinatarioEnd);
+        p.put("P_EMITENTE_IE", emitente.inscricaoEstadual() == null ? "—" : emitente.inscricaoEstadual());
+        p.put("P_CHAVE_FORMATADA", formatarChave(nota.chaveAcesso()));
+        p.put("P_IBS", moeda(nota.valorIbs()));
+        p.put("P_CBS", moeda(nota.valorCbs()));
         p.put("P_NUMERO_SERIE", nota.numero() + " / série " + nota.serie());
         p.put("P_EMISSAO", nota.dataEmissao() == null ? "—" : DATA_HORA.format(nota.dataEmissao()));
         p.put("P_CHAVE", nota.chaveAcesso());
@@ -112,6 +126,14 @@ public class DanfeNfeService {
             return null;
         }
         return Code128C.imagem(chave, 3, 60);
+    }
+
+    /** Chave de acesso em grupos de 4 dígitos, como no DANFE; fora do padrão de 44 dígitos sai como veio. */
+    static String formatarChave(String chave) {
+        if (chave == null || !chave.matches("\\d{44}")) {
+            return chave == null ? "—" : chave;
+        }
+        return chave.replaceAll("(\\d{4})(?=\\d)", "$1 ");
     }
 
     private static String endereco(EmpresaFiscalDTO e) {

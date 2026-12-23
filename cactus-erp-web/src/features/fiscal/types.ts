@@ -53,7 +53,18 @@ export interface NotaFiscalEletronicaItemResponse {
   valorCofins?: number
 }
 
+/** Orientação amigável por cStat (catálogo de rejeições do fiscal-service). */
+export interface OrientacaoSefaz {
+  codigo?: string
+  descricaoOficial?: string | null
+  categoria?: 'SUCESSO' | 'CORRIGIR_DADOS' | 'AGUARDAR' | 'CONTINGENCIA' | 'DEFINITIVA'
+  mensagemAmigavel?: string
+  acaoSugerida?: string
+  reprocessavel?: boolean
+}
+
 export interface NotaFiscalEletronicaResponse {
+  orientacao?: OrientacaoSefaz | null
   id: number
   vendaId: number
   empresaId: number

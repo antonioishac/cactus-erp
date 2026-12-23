@@ -11,6 +11,7 @@ import { ClienteResumoCell, TransportadoraResumoCell } from './ResumoCells'
 import { baixarDanfeNotaFiscal, baixarXmlCartaCorrecao, baixarXmlNotaFiscal } from './api'
 import CancelarNotaFiscalModal from './modals/CancelarNotaFiscalModal'
 import CartaCorrecaoModal from './modals/CartaCorrecaoModal'
+import OrientacaoSefazAviso from './OrientacaoSefazAviso'
 import { useCartasCorrecao, useEmitirNotaFiscal, useNotaFiscal } from './queries'
 import { AMBIENTE_FISCAL_LABEL, SITUACAO_NOTA_FISCAL_LABEL } from './types'
 import type { CartaCorrecaoResponse, NotaFiscalEletronicaItemResponse } from './types'
@@ -104,7 +105,7 @@ export default function NotaFiscalDetailPage() {
               </Tooltip>
             )}
             {(nota.situacao === 'AUTORIZADA' || nota.situacao === 'CANCELADA') && (
-              <Tooltip title="Espelho em PDF para conferência (não é o DANFE oficial)">
+              <Tooltip title="DANFE em PDF (canhoto, código de barras da chave e quadro de impostos)">
                 <Button icon={<FilePdfOutlined />} onClick={() => baixarDanfeNotaFiscal(nota.id)}>
                   DANFE (PDF)
                 </Button>
@@ -130,7 +131,12 @@ export default function NotaFiscalDetailPage() {
             style={{ marginTop: 16 }}
             type={nota.situacao === 'AUTORIZADA' ? 'success' : nota.situacao === 'ERRO' || nota.situacao === 'DENEGADA' ? 'error' : 'warning'}
             title={nota.codigoStatusSefaz ? `Retorno da SEFAZ (cStat ${nota.codigoStatusSefaz})` : 'Retorno da SEFAZ'}
-            description={nota.mensagemSefaz}
+            description={
+              <>
+                {nota.mensagemSefaz}
+                {nota.situacao !== 'AUTORIZADA' && <OrientacaoSefazAviso orientacao={nota.orientacao} />}
+              </>
+            }
             showIcon
           />
         )}

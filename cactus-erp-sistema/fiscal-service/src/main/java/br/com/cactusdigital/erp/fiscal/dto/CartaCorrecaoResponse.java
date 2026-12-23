@@ -14,5 +14,6 @@ public record CartaCorrecaoResponse(
         String codigoStatusSefaz,
         String mensagemSefaz,
         Instant dataRegistro,
-        Instant dataCriacao) {
+        Instant dataCriacao,
+        OrientacaoSefaz orientacao) {
 }

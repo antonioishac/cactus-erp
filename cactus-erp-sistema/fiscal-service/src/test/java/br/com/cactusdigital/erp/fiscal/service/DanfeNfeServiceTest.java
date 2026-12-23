@@ -40,7 +40,7 @@ class DanfeNfeServiceTest {
                 null, null, null, null, null, null, null, null, null, null, null, null);
         return new NotaFiscalEletronicaResponse(7L, 3L, 1L, 9L, null, "55", "1", 10L, "35261011222333000181550010000000101234567890",
                 "135260000000010", null, null, null, Instant.parse("2026-12-15T13:00:00Z"), AmbienteFiscal.HOMOLOGACAO, new BigDecimal("17.00"),
-                null, null, null, null, null, null, null, null, situacao, null, null, "100", List.of(item));
+                null, null, null, null, null, null, null, null, situacao, null, null, "100", List.of(item), null);
     }
 
     private DanfeNfeService servico() {
@@ -59,6 +59,32 @@ class DanfeNfeServiceTest {
         java.nio.file.Files.write(java.nio.file.Path.of("target", "danfe-exemplo.pdf"), pdf);
         assertThat(pdf.length).isGreaterThan(1000);
         assertThat(new String(pdf, 0, 5, StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
+    }
+
+    @Test
+    void pdfContemChaveFormatadaEDadosDoDanfe() throws Exception {
+        when(notaService.buscarPorId(7L)).thenReturn(nota(SituacaoNotaFiscal.AUTORIZADA));
+
+        byte[] pdf = servico().gerar(7L);
+
+        com.lowagie.text.pdf.PdfReader reader = new com.lowagie.text.pdf.PdfReader(pdf);
+        StringBuilder sb = new StringBuilder();
+        com.lowagie.text.pdf.parser.PdfTextExtractor extrator = new com.lowagie.text.pdf.parser.PdfTextExtractor(reader);
+        for (int i = 1; i <= reader.getNumberOfPages(); i++) {
+            sb.append(extrator.getTextFromPage(i)).append(' ');
+        }
+        assertThat(sb.toString().replaceAll("\\s+", " "))
+                .contains("3526 1011 2223 3300 0181 5500 1000 0000 1012 3456 7890")
+                .contains("DANFE")
+                .contains("RECEBEMOS DE Cactus Digital LTDA")
+                .contains("Maria da Silva");
+    }
+
+    @Test
+    void formataChaveEmGruposDeQuatro() {
+        assertThat(DanfeNfeService.formatarChave("35261011222333000181550010000000101234567890"))
+                .isEqualTo("3526 1011 2223 3300 0181 5500 1000 0000 1012 3456 7890");
+        assertThat(DanfeNfeService.formatarChave("123")).isEqualTo("123");
     }
 
     @Test

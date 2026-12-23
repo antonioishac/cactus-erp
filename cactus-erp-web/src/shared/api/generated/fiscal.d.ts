@@ -958,6 +958,17 @@ export interface components {
             avisoSefaz?: string;
             codigoStatusSefaz?: string;
             itens?: components["schemas"]["NotaFiscalEletronicaItemResponse"][];
+            orientacao?: components["schemas"]["OrientacaoSefaz"];
+        };
+        /** @description Orientação amigável por cStat da SEFAZ (catálogo de rejeições) */
+        OrientacaoSefaz: {
+            codigo?: string;
+            descricaoOficial?: string;
+            /** @enum {string} */
+            categoria?: "SUCESSO" | "CORRIGIR_DADOS" | "AGUARDAR" | "CONTINGENCIA" | "DEFINITIVA";
+            mensagemAmigavel?: string;
+            acaoSugerida?: string;
+            reprocessavel?: boolean;
         };
         CancelarNotaFiscalRequest: {
             justificativa: string;

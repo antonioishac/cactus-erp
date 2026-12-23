@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Espelho impresso (DANFE simplificado) de uma NF-e do ERP. NÃO é o leiaute oficial do Manual do DANFE (sem canhoto e sem
-  os grupos de transporte/tributos do manual; tem o código de barras Code 128 da chave): serve para consulta e conferência. A nota válida é o XML (nfeProc).
+  DANFE da NF-e do ERP (retrato): canhoto, emitente, chave formatada e código de barras Code 128C, protocolo,
+  destinatário, itens, quadro de impostos e transportador. A nota válida é o XML (nfeProc). NF-e não tem QR Code (só a NFC-e).
   Parâmetros P_* trazem o cabeçalho; as linhas são os itens (NotaFiscalEletronicaItemResponse).
 -->
 <jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
@@ -33,6 +33,12 @@
     <parameter name="P_IPI" class="java.lang.String"/>
     <parameter name="P_PIS" class="java.lang.String"/>
     <parameter name="P_COFINS" class="java.lang.String"/>
+    <parameter name="P_CHAVE_FORMATADA" class="java.lang.String"/>
+    <parameter name="P_EMITENTE_IE" class="java.lang.String"/>
+    <parameter name="P_DESTINATARIO_IE" class="java.lang.String"/>
+    <parameter name="P_DESTINATARIO_END" class="java.lang.String"/>
+    <parameter name="P_IBS" class="java.lang.String"/>
+    <parameter name="P_CBS" class="java.lang.String"/>
 
     <field name="numeroItem" class="java.lang.Integer"/>
     <field name="descricao" class="java.lang.String"/>
@@ -46,100 +52,120 @@
     <field name="valorTotal" class="java.math.BigDecimal"/>
 
     <title>
-        <band height="196">
+        <band height="242">
+            <rectangle>
+                <reportElement x="0" y="0" width="535" height="38"/>
+                <graphicElement><pen lineWidth="0.5"/></graphicElement>
+            </rectangle>
+            <textField>
+                <reportElement x="4" y="2" width="400" height="20"/>
+                <textElement><font size="7"/></textElement>
+                <textFieldExpression><![CDATA["RECEBEMOS DE " + $P{P_EMITENTE} + " OS PRODUTOS E/OU SERVIÇOS CONSTANTES DA NOTA FISCAL ELETRÔNICA INDICADA AO LADO"]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="410" y="2" width="121" height="12"/>
+                <textElement textAlignment="Right"><font size="9" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA["NF-e Nº " + $P{P_NUMERO_SERIE}]]></textFieldExpression>
+            </textField>
+            <staticText><reportElement x="4" y="26" width="120" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[DATA DE RECEBIMENTO]]></text></staticText>
+            <staticText><reportElement x="150" y="26" width="300" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[IDENTIFICAÇÃO E ASSINATURA DO RECEBEDOR]]></text></staticText>
+            <line><reportElement x="145" y="24" width="1" height="14"/></line>
+            <line><reportElement x="0" y="24" width="535" height="1"/><graphicElement><pen lineWidth="0.5"/></graphicElement></line>
+            <line><reportElement x="0" y="42" width="535" height="1"/><graphicElement><pen lineWidth="0.5" lineStyle="Dashed"/></graphicElement></line>
+
             <staticText>
-                <reportElement x="0" y="0" width="360" height="20"/>
+                <reportElement x="0" y="46" width="400" height="20"/>
                 <textElement><font size="14" isBold="true"/></textElement>
-                <text><![CDATA[DANFE — espelho da NF-e (simplificado)]]></text>
+                <text><![CDATA[DANFE — Documento Auxiliar da Nota Fiscal Eletrônica]]></text>
             </staticText>
             <textField>
-                <reportElement x="360" y="0" width="175" height="20"/>
+                <reportElement x="360" y="46" width="175" height="20"/>
                 <textElement textAlignment="Right"><font size="11" isBold="true"/></textElement>
                 <textFieldExpression><![CDATA[$P{P_SITUACAO}]]></textFieldExpression>
             </textField>
             <rectangle>
-                <reportElement x="0" y="26" width="535" height="52"/>
+                <reportElement x="0" y="72" width="535" height="52"/>
                 <graphicElement><pen lineWidth="0.5"/></graphicElement>
             </rectangle>
             <staticText>
-                <reportElement x="4" y="28" width="200" height="11"/>
+                <reportElement x="4" y="74" width="200" height="11"/>
                 <textElement><font size="7"/></textElement>
                 <text><![CDATA[EMITENTE]]></text>
             </staticText>
             <textField>
-                <reportElement x="4" y="39" width="527" height="14"/>
+                <reportElement x="4" y="85" width="527" height="14"/>
                 <textElement><font size="10" isBold="true"/></textElement>
                 <textFieldExpression><![CDATA[$P{P_EMITENTE}]]></textFieldExpression>
             </textField>
             <textField>
-                <reportElement x="4" y="53" width="527" height="11"/>
+                <reportElement x="4" y="99" width="527" height="11"/>
                 <textElement><font size="8"/></textElement>
-                <textFieldExpression><![CDATA["CNPJ " + $P{P_EMITENTE_DOC}]]></textFieldExpression>
+                <textFieldExpression><![CDATA["CNPJ " + $P{P_EMITENTE_DOC} + "   |   IE " + $P{P_EMITENTE_IE}]]></textFieldExpression>
             </textField>
             <textField>
-                <reportElement x="4" y="64" width="527" height="11"/>
+                <reportElement x="4" y="110" width="527" height="11"/>
                 <textElement><font size="8"/></textElement>
                 <textFieldExpression><![CDATA[$P{P_EMITENTE_END}]]></textFieldExpression>
             </textField>
             <rectangle>
-                <reportElement x="0" y="82" width="535" height="52"/>
+                <reportElement x="0" y="128" width="535" height="52"/>
                 <graphicElement><pen lineWidth="0.5"/></graphicElement>
             </rectangle>
             <textField>
-                <reportElement x="4" y="85" width="260" height="12"/>
+                <reportElement x="4" y="131" width="260" height="12"/>
                 <textElement><font size="9" isBold="true"/></textElement>
                 <textFieldExpression><![CDATA["NF-e " + $P{P_NUMERO_SERIE}]]></textFieldExpression>
             </textField>
             <textField>
-                <reportElement x="270" y="85" width="261" height="12"/>
+                <reportElement x="270" y="131" width="261" height="12"/>
                 <textElement textAlignment="Right"><font size="9"/></textElement>
                 <textFieldExpression><![CDATA["Emissão: " + $P{P_EMISSAO}]]></textFieldExpression>
             </textField>
             <staticText>
-                <reportElement x="4" y="99" width="200" height="10"/>
+                <reportElement x="4" y="145" width="200" height="10"/>
                 <textElement><font size="7"/></textElement>
                 <text><![CDATA[CHAVE DE ACESSO]]></text>
             </staticText>
             <textField>
-                <reportElement x="4" y="108" width="262" height="14"/>
-                <textElement><font size="10" isBold="true"/></textElement>
-                <textFieldExpression><![CDATA[$P{P_CHAVE}]]></textFieldExpression>
+                <reportElement x="4" y="154" width="262" height="14"/>
+                <textElement><font size="8" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$P{P_CHAVE_FORMATADA}]]></textFieldExpression>
             </textField>
             <image scaleImage="FillFrame">
-                <reportElement x="270" y="97" width="261" height="24"/>
+                <reportElement x="270" y="143" width="261" height="24"/>
                 <imageExpression><![CDATA[$P{P_CODIGO_BARRAS}]]></imageExpression>
             </image>
             <textField>
-                <reportElement x="4" y="122" width="300" height="11"/>
+                <reportElement x="4" y="168" width="300" height="11"/>
                 <textElement><font size="8"/></textElement>
                 <textFieldExpression><![CDATA["Protocolo de autorização: " + $P{P_PROTOCOLO}]]></textFieldExpression>
             </textField>
             <textField>
-                <reportElement x="304" y="122" width="227" height="11"/>
+                <reportElement x="304" y="168" width="227" height="11"/>
                 <textElement textAlignment="Right"><font size="8" isBold="true"/></textElement>
                 <textFieldExpression><![CDATA[$P{P_AMBIENTE}]]></textFieldExpression>
             </textField>
             <rectangle>
-                <reportElement x="0" y="138" width="535" height="40"/>
+                <reportElement x="0" y="184" width="535" height="40"/>
                 <graphicElement><pen lineWidth="0.5"/></graphicElement>
             </rectangle>
             <staticText>
-                <reportElement x="4" y="140" width="200" height="11"/>
+                <reportElement x="4" y="186" width="200" height="11"/>
                 <textElement><font size="7"/></textElement>
                 <text><![CDATA[DESTINATÁRIO]]></text>
             </staticText>
             <textField>
-                <reportElement x="4" y="151" width="527" height="14"/>
+                <reportElement x="4" y="197" width="527" height="14"/>
                 <textElement><font size="10" isBold="true"/></textElement>
                 <textFieldExpression><![CDATA[$P{P_DESTINATARIO}]]></textFieldExpression>
             </textField>
             <textField>
-                <reportElement x="4" y="165" width="527" height="11"/>
+                <reportElement x="4" y="211" width="527" height="11"/>
                 <textElement><font size="8"/></textElement>
-                <textFieldExpression><![CDATA[$P{P_DESTINATARIO_DOC}]]></textFieldExpression>
+                <textFieldExpression><![CDATA[$P{P_DESTINATARIO_DOC} + "   " + $P{P_DESTINATARIO_IE} + "   " + $P{P_DESTINATARIO_END}]]></textFieldExpression>
             </textField>
             <staticText>
-                <reportElement x="0" y="182" width="535" height="12"/>
+                <reportElement x="0" y="228" width="535" height="12"/>
                 <textElement><font size="9" isBold="true"/></textElement>
                 <text><![CDATA[Itens]]></text>
             </staticText>
@@ -215,7 +241,7 @@
     </detail>
 
     <summary>
-        <band height="170">
+        <band height="130">
             <rectangle>
                 <reportElement x="0" y="4" width="535" height="30"/>
                 <graphicElement><pen lineWidth="0.5"/></graphicElement>
@@ -255,28 +281,10 @@
                 <textFieldExpression><![CDATA[$P{P_IBS_CBS}]]></textFieldExpression>
             </textField>
             <textField>
-                <reportElement x="0" y="108" width="535" height="11"/>
+                <reportElement x="0" y="108" width="535" height="18"/>
                 <textElement><font size="7" isItalic="true"/></textElement>
-                <textFieldExpression><![CDATA["Documento auxiliar simplificado, sem validade fiscal; a nota válida é o XML autorizado. Gerado em " + $P{P_DATA_GERACAO}]]></textFieldExpression>
+                <textFieldExpression><![CDATA["Consulta de autenticidade no portal nacional da NF-e (www.nfe.fazenda.gov.br/portal) ou no site da SEFAZ autorizadora. A nota válida é o XML autorizado. Gerado em " + $P{P_DATA_GERACAO}]]></textFieldExpression>
             </textField>
-            <line><reportElement x="0" y="126" width="535" height="1"/><graphicElement><pen lineWidth="0.5" lineStyle="Dashed"/></graphicElement></line>
-            <rectangle>
-                <reportElement x="0" y="130" width="535" height="36"/>
-                <graphicElement><pen lineWidth="0.5"/></graphicElement>
-            </rectangle>
-            <textField>
-                <reportElement x="4" y="132" width="330" height="20"/>
-                <textElement><font size="7"/></textElement>
-                <textFieldExpression><![CDATA["CANHOTO — Recebemos de " + $P{P_EMITENTE} + " os produtos constantes da NF-e indicada ao lado."]]></textFieldExpression>
-            </textField>
-            <textField>
-                <reportElement x="340" y="132" width="191" height="12"/>
-                <textElement textAlignment="Right"><font size="8" isBold="true"/></textElement>
-                <textFieldExpression><![CDATA["NF-e " + $P{P_NUMERO_SERIE}]]></textFieldExpression>
-            </textField>
-            <staticText><reportElement x="4" y="150" width="120" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[DATA DE RECEBIMENTO]]></text></staticText>
-            <staticText><reportElement x="150" y="150" width="300" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[IDENTIFICAÇÃO E ASSINATURA DO RECEBEDOR]]></text></staticText>
-            <line><reportElement x="145" y="148" width="1" height="18"/></line>
-        </band>
+            </band>
     </summary>
 </jasperReport>

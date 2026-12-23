@@ -35,5 +35,6 @@ public record NotaFiscalEletronicaResponse(
         String mensagemSefaz,
         String avisoSefaz,
         String codigoStatusSefaz,
-        List<NotaFiscalEletronicaItemResponse> itens) {
+        List<NotaFiscalEletronicaItemResponse> itens,
+        OrientacaoSefaz orientacao) {
 }

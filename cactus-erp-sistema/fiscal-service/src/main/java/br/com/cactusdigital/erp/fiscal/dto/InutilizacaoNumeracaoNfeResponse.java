@@ -20,5 +20,6 @@ public record InutilizacaoNumeracaoNfeResponse(
         String codigoStatusSefaz,
         String mensagemSefaz,
         Instant dataHomologacao,
-        Instant dataCriacao) {
+        Instant dataCriacao,
+        OrientacaoSefaz orientacao) {
 }

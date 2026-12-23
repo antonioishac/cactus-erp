@@ -34,10 +34,13 @@ import org.mapstruct.MappingTarget;
 @Mapper(componentModel = "spring")
 public interface FiscalMapper {
 
+    @Mapping(target = "orientacao", expression = "java(br.com.cactusdigital.erp.fiscal.service.CatalogoRejeicoesSefaz.orientar(notaFiscal.getCodigoStatusSefaz()))")
     NotaFiscalEletronicaResponse toResponse(NotaFiscalEletronica notaFiscal);
 
+    @Mapping(target = "orientacao", expression = "java(br.com.cactusdigital.erp.fiscal.service.CatalogoRejeicoesSefaz.orientar(inutilizacao.getCodigoStatusSefaz()))")
     InutilizacaoNumeracaoNfeResponse toResponse(InutilizacaoNumeracaoNfe inutilizacao);
 
+    @Mapping(target = "orientacao", expression = "java(br.com.cactusdigital.erp.fiscal.service.CatalogoRejeicoesSefaz.orientar(carta.getCodigoStatusSefaz()))")
     CartaCorrecaoResponse toResponse(CartaCorrecaoNfe carta);
 
     NotaFiscalEletronicaItemResponse toResponse(NotaFiscalEletronicaItem item);
