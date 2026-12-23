@@ -1,6 +1,7 @@
 package br.com.cactusdigital.erp.seguranca.service;
 
 import br.com.cactusdigital.erp.common.exception.ConflictException;
+import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.seguranca.dto.ClienteLojaRequest;
 import br.com.cactusdigital.erp.seguranca.dto.ClienteLojaResponse;
 import br.com.cactusdigital.erp.seguranca.dto.ClienteLojaResumoResponse;
@@ -73,6 +74,21 @@ public class ClienteLojaService {
         registeredClientRepository.save(client);
 
         return new ClienteLojaResponse(clientId, segredo, request.empresaId(), request.descricao());
+    }
+
+    /** Gera novo secret para o client da loja; só o hash bcrypt é persistido e o secret volta uma única vez. */
+    public ClienteLojaResponse rotacionarSecret(Long lojaId) {
+        String clientId = PREFIXO_CLIENT_ID + lojaId;
+        RegisteredClient atual = registeredClientRepository.findByClientId(clientId);
+        if (atual == null || atual.getClientSettings().<String>getSetting("lojaId") == null) {
+            throw NotFoundException.of("Client de sincronização da loja", lojaId);
+        }
+        String segredo = gerarSegredo();
+        registeredClientRepository.save(RegisteredClient.from(atual)
+                .clientSecret(passwordEncoder.encode(segredo))
+                .build());
+        return new ClienteLojaResponse(clientId, segredo, lojaId,
+                atual.getClientSettings().<String>getSetting("descricao"));
     }
 
     /** Sem paginação de propósito: volume esperado é "algumas centenas de lojas", mesma ordem de grandeza já assumida em toda a Fase 6. */

@@ -18,6 +18,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -57,5 +58,18 @@ public class ClienteLojaController {
     @PreAuthorize("hasAuthority('SEGURANCA_GERENCIAR')")
     public List<ClienteLojaResumoResponse> listar() {
         return service.listar();
+    }
+
+    @Operation(summary = "Rotacionar o secret do client de uma loja",
+            description = "Gera novo secret (só o hash fica persistido); o valor aparece apenas nesta resposta e o anterior deixa de valer")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Secret rotacionado"),
+            @ApiResponse(responseCode = "404", description = "Loja sem client provisionado",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    @PostMapping("/{lojaId}/rotacionar-secret")
+    @PreAuthorize("hasAuthority('SEGURANCA_GERENCIAR')")
+    public ClienteLojaResponse rotacionarSecret(@PathVariable Long lojaId) {
+        return service.rotacionarSecret(lojaId);
     }
 }
