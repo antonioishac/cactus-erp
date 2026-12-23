@@ -26,6 +26,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import br.com.cactusdigital.erp.fiscal.sefaz.TravaSomenteHomologacao;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -52,6 +53,7 @@ public class CteCabecalhoService {
     private final CteCabecalhoRepository repository;
     private final VendaClient vendaClient;
     private final CadastroClient cadastroClient;
+    private final TravaSomenteHomologacao travaHomologacao;
     private final AcbrMonitorClient acbrMonitorClient;
     private final CteIniBuilder iniBuilder;
     private final FiscalMapper mapper;
@@ -159,6 +161,7 @@ public class CteCabecalhoService {
             throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA);
         }
 
+        travaHomologacao.verificarViaAcbr(cadastroClient.buscarConfiguracaoFiscal(cte.getEmpresaId()), cte.getAmbiente());
         EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(cte.getEmpresaId());
         ClienteFiscalDTO destinatario = cadastroClient.buscarCliente(cte.getClienteId());
         ClienteFiscalDTO transportadora = cadastroClient.buscarTransportadora(cte.getTransportadoraId());

@@ -34,6 +34,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import br.com.cactusdigital.erp.fiscal.sefaz.TravaSomenteHomologacao;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -61,6 +62,7 @@ public class MdfeCabecalhoService {
     private final MdfeCabecalhoRepository repository;
     private final CteCabecalhoRepository cteRepository;
     private final CadastroClient cadastroClient;
+    private final TravaSomenteHomologacao travaHomologacao;
     private final AcbrMonitorClient acbrMonitorClient;
     private final MdfeIniBuilder iniBuilder;
     private final FiscalMapper mapper;
@@ -181,6 +183,7 @@ public class MdfeCabecalhoService {
         if (mdfe.getSituacao() != SituacaoNotaFiscal.RASCUNHO && mdfe.getSituacao() != SituacaoNotaFiscal.ERRO) {
             throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA);
         }
+        travaHomologacao.verificarViaAcbr(cadastroClient.buscarConfiguracaoFiscal(mdfe.getEmpresaId()), mdfe.getAmbiente());
         EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(mdfe.getEmpresaId());
 
         mdfe.setDataEmissao(Instant.now());
@@ -217,6 +220,7 @@ public class MdfeCabecalhoService {
         repository.buscarParaAtualizar(id); // segundo clique espera e encontra a nova situação
         MdfeCabecalho mdfe = buscarComDocumentos(id);
         exigirAutorizada(mdfe);
+        travaHomologacao.verificarViaAcbr(cadastroClient.buscarConfiguracaoFiscal(mdfe.getEmpresaId()), mdfe.getAmbiente());
 
         LocalDate data = request != null && request.dataEncerramento() != null ? request.dataEncerramento() : LocalDate.now();
         if (data.isAfter(LocalDate.now())
@@ -249,6 +253,7 @@ public class MdfeCabecalhoService {
         repository.buscarParaAtualizar(id); // segundo clique espera e encontra a nova situação
         MdfeCabecalho mdfe = buscarComDocumentos(id);
         exigirAutorizada(mdfe);
+        travaHomologacao.verificarViaAcbr(cadastroClient.buscarConfiguracaoFiscal(mdfe.getEmpresaId()), mdfe.getAmbiente());
         if (mdfe.getDataEmissao() == null || mdfe.getDataEmissao().plus(Duration.ofHours(24)).isBefore(Instant.now())) {
             throw new BusinessException(FiscalErrorCode.MDFE_PRAZO_CANCELAMENTO_EXPIRADO);
         }

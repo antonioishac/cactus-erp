@@ -27,6 +27,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.List;
+import br.com.cactusdigital.erp.fiscal.sefaz.TravaSomenteHomologacao;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -54,6 +55,7 @@ public class NotaFiscalServicoService {
     private final OsClient osClient;
     private final CadastroClient cadastroClient;
     private final ListaServicoMunicipalService listaServicoMunicipalService;
+    private final TravaSomenteHomologacao travaHomologacao;
     private final AcbrMonitorClient acbrMonitorClient;
     private final NfseIniBuilder iniBuilder;
     private final FiscalMapper mapper;
@@ -189,6 +191,7 @@ public class NotaFiscalServicoService {
             throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA);
         }
 
+        travaHomologacao.verificarViaAcbr(cadastroClient.buscarConfiguracaoFiscal(nota.getEmpresaId()), nota.getAmbiente());
         EmpresaFiscalDTO prestador = cadastroClient.buscarEmpresa(nota.getEmpresaId());
         ClienteFiscalDTO tomador = cadastroClient.buscarCliente(nota.getClienteId());
 

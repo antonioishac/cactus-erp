@@ -52,6 +52,31 @@ public class TravaSomenteHomologacao {
         }
     }
 
+    /**
+     * Variante para os caminhos que passam pelo ACBr Monitor (NFC-e, CT-e, MDF-e, NFS-e): o certificado efetivamente
+     * usado fica no {@code ACBrMonitor.ini}, que o fiscal-service não enxerga. Por isso, além da regra de
+     * {@link #verificar}, <b>toda</b> empresa configurada com certificado A3 (tipo {@code A3} ou alias A3) é recusada em
+     * produção, mesmo que a trava do alias tenha sido liberada. Vale tanto para o ambiente do documento quanto para o
+     * ambiente corrente da configuração fiscal da empresa (é ele que o ACBr tende a usar).
+     */
+    public void verificarViaAcbr(EmpresaConfiguracaoFiscalDTO configuracao, AmbienteFiscal ambiente) {
+        if (configuracao == null) {
+            return;
+        }
+        boolean producao = ambiente == AmbienteFiscal.PRODUCAO || "PRODUCAO".equalsIgnoreCase(configuracao.ambienteFiscal());
+        if (!producao) {
+            return;
+        }
+        String alias = configuracao.certificadoAlias();
+        FiscalProperties.Certificado entrada = alias == null ? null : properties.certificados().get(alias);
+        boolean a3 = TIPO_A3.equals(configuracao.tipoCertificado()) || (entrada != null && entrada.tipoEfetivo().isA3());
+        if (a3) {
+            throw new BusinessException(FiscalErrorCode.CERTIFICADO_SOMENTE_HOMOLOGACAO,
+                    "Certificado A3 só é permitido em homologação; o caminho ACBr Monitor não controla o certificado usado, por isso produção é recusada");
+        }
+        verificar(configuracao, AmbienteFiscal.PRODUCAO);
+    }
+
     private void registrarLiberacao(String alias, FiscalProperties.Certificado entrada) {
         String justificativa = entrada.justificativaLiberacaoProducao();
         if (justificativa == null || justificativa.isBlank()) {

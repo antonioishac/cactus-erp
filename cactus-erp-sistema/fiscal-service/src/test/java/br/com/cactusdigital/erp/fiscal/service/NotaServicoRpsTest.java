@@ -34,7 +34,7 @@ class NotaServicoRpsTest {
     private final OsClient os = mock(OsClient.class);
     private final ListaServicoMunicipalService listas = mock(ListaServicoMunicipalService.class);
     private final NotaFiscalServicoService service = new NotaFiscalServicoService(
-            repository, os, cadastro, listas, null, null, mock(FiscalMapper.class));
+            repository, os, cadastro, listas, mock(br.com.cactusdigital.erp.fiscal.sefaz.TravaSomenteHomologacao.class), null, null, mock(FiscalMapper.class));
 
     @BeforeEach
     void preparar() {

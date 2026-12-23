@@ -22,6 +22,7 @@ import br.com.cactusdigital.erp.fiscal.mapper.FiscalMapper;
 import br.com.cactusdigital.erp.fiscal.repository.NotaFiscalConsumidorRepository;
 import java.io.IOException;
 import java.time.Instant;
+import br.com.cactusdigital.erp.fiscal.sefaz.TravaSomenteHomologacao;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -41,6 +42,7 @@ public class NotaFiscalConsumidorService {
     private final NotaFiscalConsumidorRepository repository;
     private final LojaVirtualClient lojaVirtualClient;
     private final CadastroClient cadastroClient;
+    private final TravaSomenteHomologacao travaHomologacao;
     private final AcbrMonitorClient acbrMonitorClient;
     private final NfceIniBuilder iniBuilder;
     private final FiscalMapper mapper;
@@ -132,6 +134,7 @@ public class NotaFiscalConsumidorService {
             throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA);
         }
 
+        travaHomologacao.verificarViaAcbr(cadastroClient.buscarConfiguracaoFiscal(nota.getEmpresaId()), nota.getAmbiente());
         EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(nota.getEmpresaId());
         PedidoLojaClienteDTO pedido = lojaVirtualClient.buscarPedido(nota.getPedidoId());
 
