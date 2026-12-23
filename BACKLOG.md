@@ -1327,7 +1327,7 @@ Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identifi
 - [ ] A3-05 NFC-e com CSC no PDV e na Loja: emissão, cancelamento, rejeição por CSC (HML-NFC-10..12). Fecha "cancelamento NFC-e PDV" pendente de certificado.
 - [ ] A3-06 CT-e e MDF-e: decidir ACBr/INI (não confirmado) × biblioteca Java; validar emissão e encerramento ou registrar "empresa não credenciada".
 - [~] A3-07 Manifestação do destinatário e distribuição DFe por NSU (HML-DFE-01/02) — **código, testes e tela prontos (2026-12-23)**, sem certificado e sem SEFAZ: `/api/v1/dfe/*`, migration V17, controle de NSU por empresa+ambiente com intervalo mínimo de 1h após 137/656, manifestação 210200/210210/210220/210240 idempotente, job agendado DESLIGADO por padrão, tela `/fiscal/dfe`. **Falta** executar HML-DFE-01/02 contra a SEFAZ de homologação com o token (humano). Detalhes em `docs/claude/homologacao-certificado-a3.md`.
-- [ ] A3-08 Catálogo de rejeições cStat com mensagens amigáveis.
+- [x] A3-08 Catálogo de rejeições cStat com mensagens amigáveis — feito (2026-12-23, 5aa180d): `CatalogoRejeicoesSefaz` (~65 cStat), campo `orientacao`, `GET /api/v1/catalogo-rejeicoes-sefaz`.
 - [ ] A3-09 Validação IBS/CBS contra SEFAZ homologação (HML-IBS-01/02) — exige CRT 3; empresa ME/Simples limita (ver doc, seção 2).
 - [ ] A3-10 DANF-E/DANFCE oficial conferido em homologação.
 - [ ] A3-11 Evidências de teste anexadas sem dados reais (chave mascarada, XML sem dados do titular).
