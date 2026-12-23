@@ -7,7 +7,7 @@ import { avisoFreteCupom, cupomNormalizado, freteGratisPorCupom } from "@/lib/fr
 import { cepValido, cpfValido, emailValido, mascaraCep, mascaraCpf, mascaraTelefone, soDigitos, telefoneValido } from "@/lib/validacao";
 import { IcCartao, IcCheck, IcEscudo, IcPix } from "@/components/Icones";
 
-interface Opcao { servico: string; nome: string; valor: number; valorOriginal?: number; prazoDias: number }
+interface Opcao { servico: string; nome: string; valor: number; valorOriginal?: number; prazoDias: number; gratisPorCupom?: boolean }
 interface Item { id: number; nome: string; sku: string; quantidade: number; valorTotal: number }
 type Dados = Record<string, string>;
 

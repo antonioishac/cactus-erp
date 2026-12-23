@@ -3,7 +3,7 @@ import { useState } from "react";
 import { moeda } from "@/lib/produto-util";
 import { avisoFreteCupom, freteGratisPorCupom } from "@/lib/frete-cupom";
 
-interface Opcao { servico: string; nome: string; valor: number; valorOriginal?: number; prazoDias: number; gratis?: boolean }
+interface Opcao { servico: string; nome: string; valor: number; valorOriginal?: number; prazoDias: number; gratis?: boolean; gratisPorCupom?: boolean }
 
 export const mascaraCep = (v: string) => {
   const d = v.replace(/\D/g, "").slice(0, 8);

@@ -138,6 +138,8 @@ export interface OpcaoCotacao {
   valorOriginal: number;
   prazoDias: number;
   gratis: boolean;
+  /** true só quando o cupom FRETE_GRATIS foi o motivo do frete grátis (ausente em respostas antigas). */
+  gratisPorCupom?: boolean;
 }
 
 export interface Cotacao {
