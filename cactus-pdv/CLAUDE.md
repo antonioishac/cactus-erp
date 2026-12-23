@@ -74,6 +74,10 @@ Esse sistema iniciou-se com as ferramentas, Java 21, Spring Boot (hoje Java 25, 
   **Mudança de schema = nova migration `V4__...sql`; nunca editar uma já publicada.** Substituiu a pasta `sql/` e o
   `VerificadorSchema`. Teste: `FlywayMigracaoIT` (banco novo × banco antigo, mesmo schema) e `ContextoFlywayIT`,
   ambos só no schema `cactus_pdv_e2e` (precisam de `DB_PASSWORD`; fora do `mvn test` padrão).
+  **Trava de schema (2026-12-23)**: teste NUNCA toca `cactus_pdv`. `GuardaSchemaTeste` (`ApplicationContextInitializer` em
+  `src/test/resources/META-INF/spring.factories`) falha o contexto antes do Flyway se a URL não for H2/Testcontainers/MySQL
+  `cactus_pdv_e2e`; `src/test/resources/config/application.properties` aponta para o e2e por padrão. Motivo: ITs sem URL própria
+  aplicaram V9–V11 no schema real. IT novo não precisa configurar nada; não remova a trava nem sobrescreva a URL para o real.
 - **Ikonli (Material Design 2) + FontAwesomeFX** para ícones
 - **jSerialComm** (leitura serial de balança, fase 7 — `BalancaSerialService`)
 - **jackson-databind** (JSON — `RetaguardaLicencaClient`, `TefHiperlinkClient`)

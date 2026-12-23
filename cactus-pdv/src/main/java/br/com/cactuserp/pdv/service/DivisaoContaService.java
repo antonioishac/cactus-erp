@@ -80,6 +80,12 @@ public class DivisaoContaService {
         return conta.getValorTotal().subtract(usado).setScale(2, RoundingMode.HALF_UP);
     }
 
+    /** O cupom é o de uma parte por itens em atendimento no caixa (paga só o que é dela, sem as partes E/V da mesa). */
+    public boolean cupomEhDeParteEmAtendimento(Long idCupom) {
+        return idCupom != null && parteRepository
+                .findFirstByIdPdvVendaCabecalhoAndStatus(idCupom, StatusParteConta.A).isPresent();
+    }
+
     /** Partes E/V já recebidas, na ordem — viram as linhas de pagamento do cupom de fechamento. */
     public List<ContaAbertaParte> pagamentosParciais(Long idConta) {
         List<ContaAbertaParte> r = new ArrayList<>();

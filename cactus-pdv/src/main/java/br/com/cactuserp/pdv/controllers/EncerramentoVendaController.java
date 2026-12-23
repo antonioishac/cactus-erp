@@ -250,7 +250,8 @@ public class EncerramentoVendaController implements Initializable {
      */
     private void preCarregarPagamentosDasPartes() {
         PdvVendaCabecalho cupom = sessaoPdv.getCupomAtivoOuNulo();
-        if (cupom == null || cupom.getContaAberta() == null || !pagamentosAdicionados.isEmpty()) {
+        if (cupom == null || cupom.getContaAberta() == null || !pagamentosAdicionados.isEmpty()
+                || divisaoContaService.cupomEhDeParteEmAtendimento(cupom.getId())) {
             return;
         }
         for (var parte : divisaoContaService.pagamentosParciais(cupom.getContaAberta().getId())) {
@@ -822,9 +823,9 @@ public class EncerramentoVendaController implements Initializable {
 
         // Ícone da forma de pagamento
         FontIcon icone = new FontIcon(
-                p.forma.getIcone() != null ? p.forma.getIcone() : "mdi2c-cash");
+                p.forma.getIcone() != null && !p.forma.getIcone().isBlank() ? p.forma.getIcone() : iconePadraoDaForma(p.forma));
         icone.setIconSize(18);
-        icone.setStyle("-fx-icon-color: #555;");
+        icone.setIconColor(javafx.scene.paint.Color.web("#555555"));
 
         Label desc = new Label(p.forma.getDescricao() + (p.parcelas != null && p.parcelas > 1 ? " (" + p.parcelas + "x)" : ""));
         desc.setStyle("-fx-text-fill: #333; -fx-font-size: 15px; -fx-font-weight: 600;");

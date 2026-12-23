@@ -21,6 +21,7 @@ class MontadorPayloadErpBancoRealTest {
 
     @Test
     void montaPayloadDaVendaComTefContraMySqlReal() throws Exception {
+        br.com.cactuserp.pdv.config.GuardaSchemaTeste.validar("jdbc:mysql://localhost:3306/" + System.getenv("PDV_E2E_SCHEMA"));
         var ds = new DriverManagerDataSource("jdbc:mysql://localhost:3306/" + System.getenv("PDV_E2E_SCHEMA"),
                 "root", System.getenv("DB_PASSWORD"));
         Map<String, Object> payload = new MontadorPayloadErp(new JdbcTemplate(ds), null).venda(1L);

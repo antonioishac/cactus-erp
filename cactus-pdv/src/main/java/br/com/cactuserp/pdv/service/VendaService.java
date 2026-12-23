@@ -406,7 +406,7 @@ public class VendaService {
         historicoRepository.save(h);
 
         // Atualiza cabeçalho: subtrai valor do item e acumula em valorCancelado
-        subtrairItemDoCabecalho(cupom, valorItem);
+        subtrairItemDoCabecalho(cupom, gerenciado);
 
         LOGGER.info("Item cancelado: detalhe={}, valor={}, cupom={}",
                 gerenciado.getId(), valorItem, cupom.getId());
@@ -776,19 +776,34 @@ public class VendaService {
 
         cupom.setValorTotalProdutos(totalProdutos);
         cupom.setValorVenda(totalProdutos);
-        cupom.setValorTotalDocumento(totalProdutos);
+        cupom.setValorTotalDocumento(documentoLiquido(cupom, totalProdutos));
 
         cupom.setHashRegistro(HashCalculator.hashDoCabecalho(cupom));
         cabecalhoRepository.save(cupom);
     }
 
     /**
+     * Total do documento = produtos - desconto + acréscimo já gravados no cabeçalho. Antes era só o total de
+     * produtos: lançar/cancelar item DEPOIS de um desconto zerava o desconto no total e cobrava a mais (achado em
+     * janela real, 2026-12-23: R$ 21,59 em vez de R$ 21,09 depois de cancelar um item).
+     */
+    private BigDecimal documentoLiquido(PdvVendaCabecalho cupom, BigDecimal totalProdutos) {
+        BigDecimal liquido = totalProdutos.subtract(nullSafe(cupom.getValorDesconto())).add(nullSafe(cupom.getValorAcrescimo()));
+        return liquido.compareTo(BigDecimal.ZERO) < 0 ? BigDecimal.ZERO : liquido;
+    }
+
+    /**
      * Subtrai o valor do item cancelado dos totais do cabeçalho e
      * acumula em VALOR_CANCELADO. Recalcula o hash.
      */
-    private void subtrairItemDoCabecalho(PdvVendaCabecalho cupom, BigDecimal valorItem) {
-        BigDecimal totalProdutos = nullSafe(cupom.getValorTotalProdutos()).subtract(valorItem);
-        BigDecimal valorCancelado = nullSafe(cupom.getValorCancelado()).add(valorItem);
+    private void subtrairItemDoCabecalho(PdvVendaCabecalho cupom, PdvVendaDetalhe item) {
+        // Mesma semântica de DescontoAcrescimoService.recalcularTotaisDoCupom: produtos e cancelado em valor BRUTO,
+        // e o desconto/acréscimo do próprio item cancelado sai do cabeçalho.
+        BigDecimal bruto = nullSafe(item.getValorUnitario()).multiply(nullSafe(item.getQuantidade()));
+        BigDecimal totalProdutos = nullSafe(cupom.getValorTotalProdutos()).subtract(bruto);
+        BigDecimal valorCancelado = nullSafe(cupom.getValorCancelado()).add(bruto);
+        cupom.setValorDesconto(nullSafe(cupom.getValorDesconto()).subtract(nullSafe(item.getValorDesconto())).max(BigDecimal.ZERO));
+        cupom.setValorAcrescimo(nullSafe(cupom.getValorAcrescimo()).subtract(nullSafe(item.getValorAcrescimo())).max(BigDecimal.ZERO));
 
         if (totalProdutos.compareTo(BigDecimal.ZERO) < 0) {
             totalProdutos = BigDecimal.ZERO;
@@ -796,7 +811,7 @@ public class VendaService {
 
         cupom.setValorTotalProdutos(totalProdutos);
         cupom.setValorVenda(totalProdutos);
-        cupom.setValorTotalDocumento(totalProdutos);
+        cupom.setValorTotalDocumento(documentoLiquido(cupom, totalProdutos));
         cupom.setValorCancelado(valorCancelado);
 
         cupom.setHashRegistro(HashCalculator.hashDoCabecalho(cupom));

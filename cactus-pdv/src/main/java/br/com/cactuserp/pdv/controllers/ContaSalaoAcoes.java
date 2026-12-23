@@ -302,7 +302,8 @@ public class ContaSalaoAcoes {
         Optional<TipoPagamentoDTO> forma = escolher("Forma de pagamento de " + p.getRotulo() + " ("
                 + MOEDA.format(p.getValorTotal()) + ")", formas, TipoPagamentoDTO::getDescricao);
         if (forma.isEmpty()) return;
-        TextInputDialog t = new TextInputDialog(p.getValorTotal().toPlainString().replace('.', ','));
+        TextInputDialog t = new TextInputDialog(
+                p.getValorTotal().setScale(2, java.math.RoundingMode.HALF_UP).toPlainString().replace('.', ','));
         t.setHeaderText("Valor entregue pelo cliente (troco calculado)");
         Optional<String> rec = t.showAndWait();
         if (rec.isEmpty()) return;

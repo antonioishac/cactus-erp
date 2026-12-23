@@ -29,7 +29,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 /**
- * Integração contra o MySQL LOCAL do PDV ({@code cactus_pdv}), sempre em
+ * Integração contra o MySQL LOCAL de teste do PDV ({@code cactus_pdv_e2e}; a trava {@code GuardaSchemaTeste} impede o schema real), sempre em
  * transação revertida ao fim de cada teste — nada fica no banco. Não roda no
  * {@code mvn test} padrão (sufixo IT, fora do padrão do Surefire); rodar com
  * {@code -Dtest=CancelamentoVendaServiceIT}, banco no ar e {@code DB_PASSWORD}
@@ -37,7 +37,7 @@ import static org.mockito.Mockito.when;
  * 218 quando a justificativa contém "REJEITAR") — nunca a SEFAZ real; a
  * configuração (certificado/cadeia) também é simulada.
  *
- * <p>Usa vendas já existentes no banco de desenvolvimento: #43 (recibo, 10
+ * <p>Usa vendas já existentes no banco de teste (precisam existir no e2e; sem elas o IT falha): #43 (recibo, 10
  * itens) e #41 (3 itens), ambas F com o turno aberto.
  */
 @SpringBootTest(classes = PdvApplication.class)

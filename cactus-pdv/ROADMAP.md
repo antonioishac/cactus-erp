@@ -790,3 +790,49 @@ Antes: toda ação com alçada (cancelar cupom/item, desconto/acréscimo acima d
 - **Testes**: `AutorizacaoGerencialServiceTest` (8 unit: cartão ok/nível/erro genérico/bloqueio e liberação/vínculo/hash), `AutorizacaoGerencialIT` (2) e `AutorizacaoAuditoriaSomenteLeituraIT` (regressão do bug acima) no `cactus_pdv_e2e`.
 - **Janela real** (jar, `cactus_pdv_e2e`, pool 3): cadastro do cartão pelo menu; desbloqueio gerencial com Usuário+senha (erro inline, 3 erros → "Muitas tentativas… Aguarde 5 min") e Cartão+senha (erra a senha → "Cartão ou senha inválidos."; acerta → desbloqueia; linhas N e A na auditoria). Achados e corrigidos na janela: (1) o `PopupPadrao` só liga/desliga as letras-atalho olhando se há campo na cena — num `TabPane` o modo inativo não existe e digitar "CARD…" acionava **Cancelar (C)**; trocado por seletor + `StackPane` com os dois modos sempre na cena; (2) foco inicial caía no botão; (3) diálogo cortado com cabeçalho de 2 linhas. Dados de teste (operadores/colaboradores/auditoria) removidos do e2e.
 - Pendências: leitor de cartão real não testado (simulado por teclado — o leitor "teclado/wedge" é o contrato); cartão magnético com tarja pode enviar prefixos/sufixos (ex.: `;...?`) — hoje só `strip()`; se necessário, normalizar por regex configurável.
+
+## Trava de schema nos testes + validação ponta a ponta em janela (2026-12-23)
+
+### Incidente: migrations V9–V11 no schema real `cactus_pdv`
+- Estado (SELECT somente leitura em `flyway_schema_history`): V9 `pdv reimpressao` (03:28:00 UTC), V10 `salao taxa servico divisao conta` (03:28:01), V11 `cracha autorizacao gerencial` (03:28:02), todas `success=1`, em 2026-12-23. O schema real está na V11. As migrations são aditivas e **não foram revertidas**.
+- Causa: ITs `@SpringBootTest` sem URL própria (`CancelamentoVendaServiceIT`, `SincronizacaoEnvioServiceIT`, `SincronizacaoPainelServiceIT`, `SincronizacaoPullServiceIT`) caíam no `application.properties` (`cactus_pdv`). Ficam fora do padrão do Surefire, mas rodam com `-Dtest=...`/padrão amplo; o `pdv.log` mostra a thread `[main]` (contexto de teste) com a URL `.../cactus_pdv`.
+- Correção (trava): `src/test/java/.../config/GuardaSchemaTeste` (`ApplicationContextInitializer` registrado em `src/test/resources/META-INF/spring.factories`) roda antes do contexto/Flyway e lança `TRAVA DE TESTE` se a URL não for H2, Testcontainers ou MySQL no schema `cactus_pdv_e2e`. `src/test/resources/config/application.properties` aponta para o e2e por padrão (`SPRING_DATASOURCE_URL` e `@SpringBootTest(properties=)` ainda sobrescrevem, e a trava continua valendo). `MontadorPayloadErpBancoRealTest` chama a mesma validação. Teste da trava: `GuardaSchemaTesteTest`; também validado rodando um IT com `SPRING_DATASOURCE_URL=.../cactus_pdv_inexistente` (4 erros `TRAVA DE TESTE`) e sem variável (conecta no e2e, 4 testes verdes).
+
+### Validação em janela real (`java -jar`, schema `cactus_pdv_e2e`, pool 3)
+Log conferido antes de qualquer ação: `Database JDBC URL [jdbc:mysql://localhost:3306/cactus_pdv_e2e]`, Flyway V11 em dia. Capturas em scratchpad da sessão.
+
+| Fluxo | Resultado |
+|---|---|
+| Login operador | passou |
+| Abrir movimento com fundo + autorização por usuário | passou (aviso "já possui movimento aberto" uma vez, não reproduzido: a investigar) |
+| Venda por GTIN / quantidade (F3) / pesquisa F11 | passou |
+| Desconto de item dentro do limite | passou |
+| Desconto acima do limite com gerente | **não validado** (`PERMITE_DESCONTO_ACIMA_LIMITE` é lido uma vez por sessão) |
+| Cancelar item com gerente (usuário) | passou, mas expôs bug do total (corrigido, abaixo) |
+| Cliente por CPF (F5) | passou |
+| Pagamento misto dinheiro+PIX, finalização | passou; total do cupom estava errado (corrigido) |
+| Reimpressão / consulta de cupom | passou (aviso de impressora não configurada, esperado) |
+| Devolução com autorização por cartão+senha | passou (auditoria `CRACHA_SENHA`) |
+| Sangria / suprimento | passou |
+| Bloqueio de tela + desbloqueio | passou |
+| Cancelar venda inteira (cartão+senha) | passou |
+| Retomada de cupom em aberto após reiniciar o PDV | passou (diálogo "Cupom em aberto encontrado") |
+| Salão: abrir mesa, lançar itens, pré-conta (serviço 10%) | passou |
+| Transferir item / juntar mesas | passou |
+| Dividir por itens (parte enviada ao caixa e paga) | passou, após correção (abaixo) |
+| Dividir em partes iguais, receber cada parte (dinheiro com troco 4,26, crédito) | passou |
+| Fechar a conta (Ctrl+F12): cupom só com itens livres, pagamentos das partes pré-carregados | passou (31,47) |
+| Troca de operador (autorização gerente) e retomada pelo novo operador (cartão+senha) | passou |
+| Fechamento de movimento + Relatório Z (cartão+senha), divergência 0,00 | passou |
+| Estornar parte, valor livre, formas TEF/cartão real | não exercitados |
+
+### Bugs corrigidos
+1. `VendaService`: `VALOR_TOTAL_DOCUMENTO` ignorava desconto/acréscimo do cabeçalho ao cancelar item (cliente cobrado a mais, ex.: 21,59 em vez de 21,09). Agora `documentoLiquido` = produtos − desconto + acréscimo, e o cancelamento subtrai o bruto do item e o desconto/acréscimo próprios dele.
+2. Parte por itens enviada ao caixa herdava os pagamentos das partes iguais/valor (troco de 13,74 indevido): `preCarregarPagamentosDasPartes` só vale para o cupom de fechamento (`DivisaoContaService.cupomEhDeParteEmAtendimento`).
+3. Valor sugerido ao receber parte vinha como `15,740000`: agora 2 casas.
+4. Linha de pagamento adicionado mostrava ícone "▯" para forma sem ícone cadastrado (usa o ícone padrão por forma, cor via API do FontIcon). Verificar na próxima passada em janela se o glifo aparece.
+
+### Pendências observadas (não corrigidas)
+- Pré-visualização "Importar mesa" lista todos os itens e o total cheio (49,20) mesmo com partes já pagas; o cupom importado está correto (só itens livres).
+- Fechamento mostra "Saldo esperado" antes da contagem (não é cego); ver política da loja.
+- Barras de rolagem horizontais em Cancelar Item e Pesquisar Clientes; cabeçalho desalinhado em Consulta de Cupom; Menu Principal corta a seção "Sistema" (rola); formas PIX/CRÉDITO/DÉBITO duplicadas nos dados legados do e2e.
