@@ -9,12 +9,12 @@ import org.springframework.web.client.RestClientResponseException;
 
 /** Best-effort: nenhuma falha contábil derruba o apontamento; o motivo volta como aviso. */
 @Slf4j
-@Component
+@Component("contabilidadeDaProducao")
 public class ContabilidadeRestClient implements Contabilidade {
 
     private final RestClient restClient;
 
-    public ContabilidadeRestClient(@Qualifier("contabilidadeRestClient") RestClient restClient) {
+    public ContabilidadeRestClient(@Qualifier("contabilidadeApiRestClient") RestClient restClient) {
         this.restClient = restClient;
     }
 
