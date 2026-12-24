@@ -68,6 +68,7 @@ Para manter este arquivo leve (ele é carregado em TODA conversa), as análises,
 - `docs/guia-lojista-loja-virtual.md`: guia para o lojista (não técnico) da Loja Virtual: logo/favicon, cores e estilo, home e banners, menus e páginas, cupons e frete, pagamentos, SEO/domínio, equipe e papéis, pedidos, devoluções e relatórios; marca o que depende da equipe de implantação. Manter em sincronia com as telas `features/loja-virtual/admin` e `painel`.
 - `docs/claude/agentes-ia.md`: AGENTES DE IA (`agentes-service`, Spring AI): princípios (agente propõe, regra dispõe), arquitetura, Agente de Imagens de Produto (GTIN-first, visão, tratamento, sync PDV), agentes financeiros/cobrança/fluxo de caixa/anomalias, "Pergunte ao ERP", roadmap AG0-AG4 e riscos (direitos de imagem, LGPD, custo) (2026-12-19, análise).
 - `docs/claude/homologacao-certificado-a3.md`: certificado A3 de familiar para a empresa de teste, USO SÓ EM HOMOLOGAÇÃO (tpAmb=2): regras de segurança (PIN), pré-requisitos, features A3-01..11 e matriz de cenários HML-* (2026-12-23).
+- `docs/claude/producao-pcp.md`: PRODUÇÃO (PCP) e custos industriais: nichos, comparação com ERPs grandes, o que já existe (kit simples), ficha técnica, ordem de produção, custo, formação de preço, backlog PRD-01..21 (2026-12-24).
 
 Instalação em servidor (Docker Compose, backup e restauração): `deploy/README.md`. Serviço novo precisa entrar no `deploy/docker-compose.yml`, no `Caddyfile`, no `Dockerfile.proxy` (URL do web) e no `mysql-init.sh`.
 

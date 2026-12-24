@@ -1331,3 +1331,29 @@ Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identifi
 - [ ] A3-09 Validação IBS/CBS contra SEFAZ homologação (HML-IBS-01/02) — exige CRT 3; empresa ME/Simples limita (ver doc, seção 2).
 - [ ] A3-10 DANF-E/DANFCE oficial conferido em homologação.
 - [ ] A3-11 Evidências de teste anexadas sem dados reais (chave mascarada, XML sem dados do titular).
+
+## Produção (PCP) e custos industriais (2026-12-24)
+
+Análise, padrões adotados e detalhe de cada item: `docs/claude/producao-pcp.md`.
+
+- [ ] PRD-01 `producao-service` + permissões + deploy.
+- [ ] PRD-02 Ficha técnica multinível (rendimento, perda, versão, unidade).
+- [ ] PRD-03 Custo previsto e simulação.
+- [ ] PRD-04 Formação de preço (markup divisor).
+- [ ] PRD-05 Telas de ficha, custo e preço.
+- [ ] PRD-06 Ordem de produção.
+- [ ] PRD-07 Apontamento com baixa de insumos e entrada do acabado (saga).
+- [ ] PRD-08 Lote, validade e rastreabilidade.
+- [ ] PRD-09 Custo real (material, mão de obra, máquina, indiretos) x previsto.
+- [ ] PRD-10 Telas de chão de fábrica e painel.
+- [ ] PRD-11 Montagem na venda (PDV, Vendas, Loja); substitui a baixa manual de kit.
+- [ ] PRD-12 Sync PDV do produto fabricado.
+- [ ] PRD-13 Contabilização da produção e CMV.
+- [ ] PRD-14 Roteiro e centros de trabalho.
+- [ ] PRD-15 MRP.
+- [ ] PRD-16 Industrialização por terceiros (depende do fiscal).
+- [ ] PRD-17 Controle de qualidade.
+- [ ] PRD-18 SPED Bloco K (validar com o contador).
+- [ ] PRD-19 Alergênicos, tabela nutricional e etiquetas.
+- [ ] PRD-20 Indicadores e relatórios no BI.
+- [ ] PRD-21 Agente de alerta de margem.
