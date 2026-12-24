@@ -110,3 +110,10 @@ Padrão comum: **ficha técnica → ordem de produção → consumo e apontament
 - Aplicar preço é feito pela tela direto no cadastro (`PATCH /produtos/{id}/preco-venda`), com a permissão do usuário.
 - Ficou para depois: gravar o custo em `Produto.valorCusto` (falta endpoint no cadastro) e migrar os kits do estoque para fichas "montagem na venda" (PRD-11).
 
+## 10. PRD-06 e PRD-07 (ordem de produção e apontamento, 2026-12-24)
+
+- API `/api/v1/ordens` (+ `/liberar`, `/concluir`, `/cancelar`, `/apontamentos`, `.../reprocessar`, `.../estornar`). Telas em Produção > Ordens de produção.
+- Materiais da ordem = itens do primeiro nível da ficha (intermediário com ficha própria é estocado e tem a sua ordem). Empenho é lógico, dentro do PCP: não reserva saldo no estoque.
+- Saga: apontamento gravado antes; movimentos idempotentes no estoque (`PRODUCAO_CONSUMO`, `PRODUCAO_ENTRADA`, `ESTORNO_*`). Estoque fora do ar deixa o apontamento pendente (reprocessar); recusa (saldo) devolve o que já saiu.
+- Custo real = material consumido ÷ quantidade boa (refugo encarece a unidade). Mão de obra, máquina e indiretos ficam no PRD-09.
+- Ficou para depois: gerar OP automaticamente por pedido ou estoque mínimo (há os campos `origem`/`origemId`), permitir saldo negativo por empresa, lote/validade do acabado (PRD-08).

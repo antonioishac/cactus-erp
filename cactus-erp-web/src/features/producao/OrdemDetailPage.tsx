@@ -1,0 +1,194 @@
+import { useState } from 'react'
+import { useParams } from 'react-router-dom'
+import {
+  Alert,
+  App,
+  Button,
+  Card,
+  Flex,
+  Popconfirm,
+  Spin,
+  Statistic,
+  Table,
+  Tag,
+  Typography,
+} from 'antd'
+import { useAuth } from '@features/auth/useAuth'
+import { hasAuthority } from '@features/auth/authority'
+import type { AppError } from '@shared/api/problemDetail'
+import { moeda } from '@shared/format/moeda'
+import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
+import ApontamentoModal from './ApontamentoModal'
+import {
+  SITUACAO_APONTAMENTO,
+  SITUACAO_ORDEM,
+  acaoApontamento,
+  mudarOrdem,
+  useOrdem,
+  type AcaoOrdem,
+  type Apontamento,
+  type Material,
+} from './ordens'
+import { useAcao } from './queries'
+
+export default function OrdemDetailPage() {
+  const id = Number(useParams().id)
+  const { message } = App.useApp()
+  const { authorities } = useAuth()
+  const podeGerenciar = hasAuthority(authorities, 'PRODUCAO_GERENCIAR')
+  const { data: ordem, error } = useOrdem(id)
+  const mudar = useAcao(mudarOrdem)
+  const agir = useAcao(acaoApontamento)
+  const [apontando, setApontando] = useState(false)
+
+  async function executar(acao: () => Promise<unknown>) {
+    try {
+      await acao()
+    } catch (erro) {
+      message.error((erro as AppError).message)
+    }
+  }
+
+  if (error) return <Alert type="error" showIcon title={(error as unknown as AppError).message} />
+  if (!ordem) return <Spin />
+
+  const { situacao, custo } = ordem
+  const aberta = situacao === 'LIBERADA' || situacao === 'EM_PRODUCAO'
+  const botao = (acao: AcaoOrdem, rotulo: string, primario = false) => (
+    <Popconfirm
+      title={`${rotulo} a ordem ${id}?`}
+      onConfirm={() => executar(() => mudar.mutateAsync({ id, acao }))}
+    >
+      <Button type={primario ? 'primary' : 'default'} danger={acao === 'cancelar'}>
+        {rotulo}
+      </Button>
+    </Popconfirm>
+  )
+
+  return (
+    <Flex vertical gap={16}>
+      <Flex justify="space-between" align="center" wrap="wrap" gap={12}>
+        <Typography.Title level={3} style={{ margin: 0 }}>
+          Ordem {ordem.id}{' '}
+          <Tag color={SITUACAO_ORDEM[situacao].cor}>{SITUACAO_ORDEM[situacao].label}</Tag>
+        </Typography.Title>
+        {podeGerenciar && (
+          <Flex gap={8}>
+            {(situacao === 'PLANEJADA' || aberta) && botao('cancelar', 'Cancelar')}
+            {situacao === 'PLANEJADA' && botao('liberar', 'Liberar', true)}
+            {situacao === 'EM_PRODUCAO' && botao('concluir', 'Concluir')}
+            {aberta && (
+              <Button type="primary" onClick={() => setApontando(true)}>
+                Apontar produção
+              </Button>
+            )}
+          </Flex>
+        )}
+      </Flex>
+
+      <Card title={<ProdutoResumoCell produtoId={ordem.produtoId} />}>
+        <Flex gap={32} wrap="wrap">
+          <Statistic title="Planejada" value={ordem.quantidadePlanejada} />
+          <Statistic title="Produzida" value={ordem.quantidadeProduzida} />
+          <Statistic title="Refugo" value={ordem.quantidadeRefugo} />
+          <Statistic
+            title="Custo previsto/un."
+            value={custo?.previstoUnitario != null ? moeda(custo.previstoUnitario) : '—'}
+          />
+          <Statistic
+            title={custo?.completo === false ? 'Custo real/un. (parcial)' : 'Custo real/un.'}
+            value={custo?.unitarioReal != null ? moeda(custo.unitarioReal) : '—'}
+          />
+          <Statistic title="Material consumido" value={moeda(custo?.materialReal ?? 0)} />
+          {custo?.variacaoPercentual != null && (
+            <Statistic title="Desvio" value={custo.variacaoPercentual} suffix="%" />
+          )}
+        </Flex>
+        {ordem.observacao && <p>{ordem.observacao}</p>}
+      </Card>
+
+      <Card title="Insumos">
+        <Table<Material>
+          rowKey="produtoId"
+          size="small"
+          pagination={false}
+          scroll={{ x: 'max-content' }}
+          dataSource={ordem.materiais ?? []}
+          columns={[
+            {
+              title: 'Insumo',
+              key: 'produto',
+              render: (_, m) => <ProdutoResumoCell produtoId={m.produtoId} />,
+            },
+            { title: 'Previsto', dataIndex: 'quantidadePrevista', align: 'right' },
+            { title: 'Consumido', dataIndex: 'quantidadeConsumida', align: 'right' },
+            { title: 'Custo', dataIndex: 'custoConsumido', align: 'right', render: moeda },
+            { title: 'Empenhado (todas as ordens)', dataIndex: 'empenhado', align: 'right' },
+          ]}
+        />
+      </Card>
+
+      <Card title="Apontamentos">
+        <Table<Apontamento>
+          rowKey="id"
+          size="small"
+          pagination={false}
+          scroll={{ x: 'max-content' }}
+          dataSource={ordem.apontamentos ?? []}
+          columns={[
+            {
+              title: 'Data',
+              dataIndex: 'dataCriacao',
+              render: (d: string) => new Date(d).toLocaleString('pt-BR'),
+            },
+            { title: 'Boa', dataIndex: 'quantidadeBoa', align: 'right' },
+            { title: 'Refugo', dataIndex: 'quantidadeRefugo', align: 'right' },
+            { title: 'Motivo', dataIndex: 'motivoRefugo' },
+            { title: 'Material', dataIndex: 'custoMaterial', align: 'right', render: moeda },
+            {
+              title: 'Situação',
+              key: 'situacao',
+              render: (_, a) => (
+                <>
+                  <Tag color={SITUACAO_APONTAMENTO[a.situacao].cor}>
+                    {SITUACAO_APONTAMENTO[a.situacao].label}
+                  </Tag>
+                  {a.mensagem}
+                </>
+              ),
+            },
+            {
+              title: '',
+              key: 'acao',
+              render: (_, a) => {
+                if (!podeGerenciar) return null
+                const acao =
+                  a.situacao === 'CONCLUIDO'
+                    ? 'estornar'
+                    : a.situacao === 'PENDENTE' || a.situacao === 'ESTORNANDO'
+                      ? 'reprocessar'
+                      : null
+                return (
+                  acao && (
+                    <Popconfirm
+                      title={acao === 'estornar' ? 'Estornar no estoque?' : 'Tentar novamente?'}
+                      onConfirm={() =>
+                        executar(() => agir.mutateAsync({ id, apontamentoId: a.id, acao }))
+                      }
+                    >
+                      <Button size="small">
+                        {acao === 'estornar' ? 'Estornar' : 'Reprocessar'}
+                      </Button>
+                    </Popconfirm>
+                  )
+                )
+              },
+            },
+          ]}
+        />
+      </Card>
+
+      {apontando && <ApontamentoModal ordem={ordem} onFechar={() => setApontando(false)} />}
+    </Flex>
+  )
+}

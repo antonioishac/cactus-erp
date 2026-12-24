@@ -1342,8 +1342,8 @@ Análise, padrões adotados e detalhe de cada item: `docs/claude/producao-pcp.md
 - [x] PRD-03 Custo previsto (custo médio via `/saldos/custo-medio`, reserva no cadastro, incompleto sinalizado), simulação e histórico. Pendente: gravar o custo calculado em `Produto.valorCusto` (precisa de endpoint no cadastro). (2026-12-24)
 - [x] PRD-04 Formação de preço (perfis, markup divisor, sugerido x atual, margem; soma ≥ 100% recusada). (2026-12-24)
 - [x] PRD-05 Telas (menu Produção): fichas, árvore de custo com simulação e histórico, perfis e preço sugerido com "aplicar no produto", imprimir e CSV. (2026-12-24) Pendente: conferir as telas em navegador contra o serviço no ar (rodar `provisionamento-mysql-local.sql` para criar `cactus_producao`).
-- [ ] PRD-06 Ordem de produção.
-- [ ] PRD-07 Apontamento com baixa de insumos e entrada do acabado (saga).
+- [x] PRD-06 Ordem de produção: estados, empenho lógico e telas. (2026-12-24) Pendente: geração por pedido/estoque mínimo e conferência em navegador.
+- [x] PRD-07 Apontamento (consumo real, refugo, parcial), saga idempotente no estoque, estorno e custo real de material. (2026-12-24)
 - [ ] PRD-08 Lote, validade e rastreabilidade.
 - [ ] PRD-09 Custo real (material, mão de obra, máquina, indiretos) x previsto.
 - [ ] PRD-10 Telas de chão de fábrica e painel.

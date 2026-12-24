@@ -893,6 +893,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['PRODUCAO_CONSULTAR'],
       },
       {
+        key: 'producao-ordens',
+        label: 'Ordens de produção',
+        path: '/producao/ordens',
+        requiredAuthorities: ['PRODUCAO_CONSULTAR'],
+      },
+      {
         key: 'producao-perfis-preco',
         label: 'Perfis de preço',
         path: '/producao/perfis-preco',

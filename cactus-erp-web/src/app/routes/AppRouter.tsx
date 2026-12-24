@@ -173,6 +173,8 @@ const FichasListPage = lazy(() => import('@features/producao/FichasListPage'))
 const FichaFormPage = lazy(() => import('@features/producao/FichaFormPage'))
 const FichaDetailPage = lazy(() => import('@features/producao/FichaDetailPage'))
 const PerfisPrecoPage = lazy(() => import('@features/producao/PerfisPrecoPage'))
+const OrdensListPage = lazy(() => import('@features/producao/OrdensListPage'))
+const OrdemDetailPage = lazy(() => import('@features/producao/OrdemDetailPage'))
 const ConciliacaoAssistidaPage = lazy(() => import('@features/agentes/ConciliacaoAssistidaPage'))
 const PrecoMargemPage = lazy(() => import('@features/agentes/PrecoMargemPage'))
 const QualidadeCadastroPage = lazy(() => import('@features/agentes/QualidadeCadastroPage'))
@@ -661,6 +663,8 @@ const router = createBrowserRouter([
           { path: 'fichas/:id', element: <FichaDetailPage /> },
           { path: 'fichas/:id/editar', element: <FichaFormPage /> },
           { path: 'perfis-preco', element: <PerfisPrecoPage /> },
+          { path: 'ordens', element: <OrdensListPage /> },
+          { path: 'ordens/:id', element: <OrdemDetailPage /> },
         ],
       },
       {

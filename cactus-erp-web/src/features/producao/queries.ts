@@ -61,6 +61,6 @@ export function useAcao<V, R>(acao: (valor: V) => Promise<R>) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: acao,
-    onSuccess: () => client.invalidateQueries({ queryKey: [CHAVE] }),
+    onSettled: () => client.invalidateQueries({ queryKey: [CHAVE] }),
   })
 }
