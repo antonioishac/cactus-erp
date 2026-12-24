@@ -6,9 +6,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
@@ -65,5 +63,5 @@ public class ImportacaoNfe extends BaseEntity {
     @Builder.Default
     @OneToMany(mappedBy = "importacao", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("dataVencimento")
-    private Set<ImportacaoNfeDuplicata> duplicatas = new LinkedHashSet<>();
+    private List<ImportacaoNfeDuplicata> duplicatas = new ArrayList<>();
 }

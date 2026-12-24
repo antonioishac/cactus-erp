@@ -51,4 +51,25 @@ public class FinanceiroClient {
                     "Falha ao estornar contas a pagar (compensação) no financeiro-service: " + ex.getMessage());
         }
     }
+
+    public void gerarContasPagarDeNfe(GerarContasPagarNfeClientRequest request) {
+        try {
+            financeiroRestClient.post().uri("/api/v1/contas-pagar/gerar-de-nfe").body(request)
+                    .retrieve().toBodilessEntity();
+        } catch (RestClientException ex) {
+            throw new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_FINANCEIRO,
+                    "Falha ao gerar contas a pagar no financeiro-service: " + ex.getMessage());
+        }
+    }
+
+    /** Recusado (409) pelo financeiro se alguma parcela já foi paga. */
+    public void estornarContasDeNfe(Long importacaoId) {
+        try {
+            financeiroRestClient.post().uri("/api/v1/contas-pagar/de-nfe/{id}/estornar", importacaoId)
+                    .retrieve().toBodilessEntity();
+        } catch (RestClientException ex) {
+            throw new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_FINANCEIRO,
+                    "Falha ao estornar contas a pagar no financeiro-service: " + ex.getMessage());
+        }
+    }
 }

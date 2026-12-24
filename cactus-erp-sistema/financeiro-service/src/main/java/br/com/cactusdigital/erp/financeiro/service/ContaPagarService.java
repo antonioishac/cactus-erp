@@ -12,6 +12,7 @@ import br.com.cactusdigital.erp.financeiro.dto.ContaPagarResponse;
 import br.com.cactusdigital.erp.financeiro.dto.EstornarBaixaRequest;
 import br.com.cactusdigital.erp.financeiro.dto.GerarContaPagarParceladaRequest;
 import br.com.cactusdigital.erp.financeiro.dto.GerarContasPagarDeCompraRequest;
+import br.com.cactusdigital.erp.financeiro.dto.GerarContasPagarDeNfeRequest;
 import br.com.cactusdigital.erp.financeiro.dto.NovaParcelaRenegociacaoRequest;
 import br.com.cactusdigital.erp.financeiro.dto.RenegociarTituloRequest;
 import br.com.cactusdigital.erp.financeiro.entity.BaixaContaPagar;
@@ -173,6 +174,49 @@ public class ContaPagarService {
                     return mapComJurosMulta(repository.save(conta));
                 })
                 .toList();
+    }
+
+    /** Duplicatas de uma NF-e importada. Só título vivo conta para a idempotência: a nota pode ser reimportada depois do estorno. */
+    @Transactional
+    public List<ContaPagarResponse> gerarDeNfe(GerarContasPagarDeNfeRequest request) {
+        boolean jaGerou = repository.findByOrigemTipoAndOrigemId(OrigemContaPagar.NFE, request.importacaoId()).stream()
+                .anyMatch(c -> c.getSituacao() != SituacaoTitulo.CANCELADA);
+        if (jaGerou) {
+            throw new ConflictException(FinanceiroErrorCode.COMPRA_JA_GEROU_CONTAS_PAGAR);
+        }
+        return request.parcelas().stream()
+                .map(parcela -> mapComJurosMulta(repository.save(ContaPagar.builder()
+                        .empresaId(request.empresaId())
+                        .fornecedorId(request.fornecedorId())
+                        .origemTipo(OrigemContaPagar.NFE)
+                        .origemId(request.importacaoId())
+                        .numeroDocumento("NF " + request.numeroNota() + " - Parcela " + parcela.numeroParcela())
+                        .descricao("Parcela " + parcela.numeroParcela() + " da NF-e " + request.numeroNota())
+                        .dataEmissao(request.dataEmissao())
+                        .dataVencimento(parcela.dataVencimento())
+                        .valorOriginal(parcela.valor())
+                        .valorSaldo(parcela.valor())
+                        .build())))
+                .toList();
+    }
+
+    /** Tudo ou nada: título com baixa (ou renegociado) impede o estorno da entrada. */
+    @Transactional
+    public int estornarPorNfe(Long importacaoId) {
+        List<ContaPagar> contas = repository.findByOrigemTipoAndOrigemId(OrigemContaPagar.NFE, importacaoId).stream()
+                .filter(c -> c.getSituacao() != SituacaoTitulo.CANCELADA)
+                .toList();
+        boolean pago = contas.stream().anyMatch(c -> c.getSituacao() == SituacaoTitulo.RENEGOCIADA
+                || c.getBaixas().stream().anyMatch(b -> !b.isEstornado()));
+        if (pago) {
+            throw new ConflictException(FinanceiroErrorCode.TITULO_JA_QUITADO,
+                    "Há parcela da nota paga ou renegociada; estorne a baixa antes de estornar a entrada");
+        }
+        for (ContaPagar conta : contas) {
+            conta.setSituacao(SituacaoTitulo.CANCELADA);
+            conta.setMotivoEncerramento("Estorno da entrada da NF-e (importação #" + importacaoId + ")");
+        }
+        return contas.size();
     }
 
     /** Espelho de {@code ContaReceberService#estornarPorVenda} — ver Javadoc lá. Compensação de {@link #gerarDeCompra}, chamada pela saga orquestrada do {@code gestao-compras-service} (ver {@code common.saga.SagaOrchestrator}/{@code RecebimentoCompraService#registrar}). */

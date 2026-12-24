@@ -41,6 +41,8 @@ public interface ProdutoService {
     ProdutoResponse atualizarPrecoVenda(Long id, PrecoVendaRequest request);
 
     /** Corrige só os campos informados (NCM, GTIN, nome, unidade, marca, subgrupo) e carimba o produto para o PDV. */
+    ProdutoResponse atualizarPrecoCompra(Long id, br.com.cactusdigital.erp.cadastro.dto.PrecoCompraRequest request);
+
     ProdutoResponse corrigirQualidade(Long id, QualidadeProdutoRequest request);
 
     /** Resolve a tributação (grupo tributário do produto x operação x UF) e cacheia o resultado nos campos {@code *Padrao}. */

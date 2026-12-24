@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.compras.service;
 
+import br.com.cactusdigital.erp.compras.entity.SituacaoImportacaoNfe;
+import br.com.cactusdigital.erp.compras.repository.ImportacaoNfeRepository;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
@@ -44,7 +46,7 @@ import org.springframework.transaction.annotation.Transactional;
  * são compensados em ordem reversa antes da exceção original ser relançada — ver Javadoc
  * de {@link SagaOrchestrator} pro que isso garante (e pro que continua sendo limitação
  * aceita). Toda execução é auditada em {@code SagaExecucao}/{@code SagaExecucaoPasso}
- * (via {@code RecebimentoSagaAuditor}), consultável em {@code GET /api/v1/sagas}.
+ * (via {@code CompraSagaAuditor}), consultável em {@code GET /api/v1/sagas}.
  */
 @Service
 @RequiredArgsConstructor
@@ -53,6 +55,7 @@ public class RecebimentoCompraService {
     private final RecebimentoCompraRepository repository;
     private final RecebimentoCompraItemRepository itemRepository;
     private final PedidoCompraService pedidoCompraService;
+    private final ImportacaoNfeRepository importacaoRepository;
     private final EstoqueClient estoqueClient;
     private final FinanceiroClient financeiroClient;
     private final SagaOrchestrator sagaOrchestrator;
@@ -81,6 +84,15 @@ public class RecebimentoCompraService {
             throw new ConflictException(ComprasErrorCode.PEDIDO_SITUACAO_INVALIDA);
         }
 
+        // contas a pagar de pedido recebido por XML vêm das duplicatas da nota: digitar o resto cobraria em dobro
+        if (importacaoRepository.existsByPedidoIdAndSituacao(pedido.getId(), SituacaoImportacaoNfe.CONFIRMADA)) {
+            throw new ConflictException(ComprasErrorCode.PEDIDO_RECEBIDO_POR_NFE);
+        }
+        if (request.chaveAcessoNfe() != null && importacaoRepository
+                .existsByChaveAcessoAndSituacao(request.chaveAcessoNfe(), SituacaoImportacaoNfe.CONFIRMADA)) {
+            throw new ConflictException(ComprasErrorCode.NFE_JA_IMPORTADA);
+        }
+
         RecebimentoCompra recebimento = RecebimentoCompra.builder()
                 .pedido(pedido)
                 .usuarioId(usuarioId)
@@ -104,7 +116,7 @@ public class RecebimentoCompraService {
 
         sagaOrchestrator.executar("RECEBER_COMPRA", recebimento,
                 construirPassos(recebimento, pedido, itensParaEstoque, completaPedido),
-                new RecebimentoSagaAuditor(sagaAuditoriaService));
+                new CompraSagaAuditor<>(sagaAuditoriaService, "RECEBIMENTO_COMPRA"));
 
         if (completaPedido) {
             // Contabilização automática: entregue só após o commit, nunca derruba o recebimento.

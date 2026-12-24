@@ -204,6 +204,16 @@ class ProdutoServiceImpl implements ProdutoService {
 
     @Override
     @Transactional
+    public ProdutoResponse atualizarPrecoCompra(Long id, br.com.cactusdigital.erp.cadastro.dto.PrecoCompraRequest request) {
+        Produto produto = buscarEntidade(id);
+        produto.setValorCompra(request.valorCompra());
+        produto.setValorCusto(request.valorCusto());
+        produto.setDataAtualizacao(Instant.now());
+        return mapper.toResponse(produto);
+    }
+
+    @Override
+    @Transactional
     public ProdutoResponse corrigirQualidade(Long id, QualidadeProdutoRequest request) {
         Produto produto = buscarEntidade(id);
         if (request.ncmId() != null) {

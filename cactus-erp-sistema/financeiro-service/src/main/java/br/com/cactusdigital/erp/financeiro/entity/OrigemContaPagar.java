@@ -6,6 +6,7 @@ package br.com.cactusdigital.erp.financeiro.entity;
  * nascido de {@code renegociar()} sobre um título original marcado {@code SituacaoTitulo#RENEGOCIADA}. */
 public enum OrigemContaPagar {
     COMPRA,
+    NFE,
     MANUAL,
     RENEGOCIACAO
 }

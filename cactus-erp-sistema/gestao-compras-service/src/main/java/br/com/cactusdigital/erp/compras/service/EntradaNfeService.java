@@ -1,0 +1,374 @@
+package br.com.cactusdigital.erp.compras.service;
+
+import br.com.cactusdigital.erp.common.exception.BusinessException;
+import br.com.cactusdigital.erp.common.exception.ConflictException;
+import br.com.cactusdigital.erp.common.exception.NotFoundException;
+import br.com.cactusdigital.erp.common.saga.SagaOrchestrator;
+import br.com.cactusdigital.erp.common.saga.SagaStep;
+import br.com.cactusdigital.erp.compras.client.EstoqueClient;
+import br.com.cactusdigital.erp.compras.client.EstoqueMovimentoClientRequest;
+import br.com.cactusdigital.erp.compras.client.FinanceiroClient;
+import br.com.cactusdigital.erp.compras.client.FiscalClient;
+import br.com.cactusdigital.erp.compras.client.GerarContasPagarNfeClientRequest;
+import br.com.cactusdigital.erp.compras.client.ParcelaFinanceiroClientRequest;
+import br.com.cactusdigital.erp.compras.dto.ConfirmarImportacaoNfeRequest;
+import br.com.cactusdigital.erp.compras.dto.ImportacaoNfeResponse;
+import br.com.cactusdigital.erp.compras.entity.DeParaFornecedorProduto;
+import br.com.cactusdigital.erp.compras.entity.ImportacaoNfe;
+import br.com.cactusdigital.erp.compras.entity.ImportacaoNfeItem;
+import br.com.cactusdigital.erp.compras.entity.ImportacaoNfeLote;
+import br.com.cactusdigital.erp.compras.entity.PedidoCompra;
+import br.com.cactusdigital.erp.compras.entity.PedidoCompraItem;
+import br.com.cactusdigital.erp.compras.entity.RecebimentoCompra;
+import br.com.cactusdigital.erp.compras.entity.RecebimentoCompraItem;
+import br.com.cactusdigital.erp.compras.entity.SituacaoImportacaoNfe;
+import br.com.cactusdigital.erp.compras.entity.SituacaoPedidoCompra;
+import br.com.cactusdigital.erp.compras.event.ContabilizacaoSolicitadaEvent;
+import br.com.cactusdigital.erp.compras.event.EstornoContabilSolicitadoEvent;
+import br.com.cactusdigital.erp.compras.event.PrecoCompraAtualizadoEvent;
+import br.com.cactusdigital.erp.compras.exception.ComprasErrorCode;
+import br.com.cactusdigital.erp.compras.repository.DeParaFornecedorProdutoRepository;
+import br.com.cactusdigital.erp.compras.repository.ImportacaoNfeRepository;
+import br.com.cactusdigital.erp.compras.repository.PedidoCompraRepository;
+import br.com.cactusdigital.erp.compras.repository.RecebimentoCompraItemRepository;
+import br.com.cactusdigital.erp.compras.repository.RecebimentoCompraRepository;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Confirma (e estorna) a entrada de uma NF-e conferida. As chamadas a estoque e financeiro são passos de saga:
+ * se um falha, os anteriores são compensados e a transação local é desfeita.
+ */
+@Service
+@RequiredArgsConstructor
+public class EntradaNfeService {
+
+    /** Separa a chave de contabilização das entradas por NF-e da chave dos pedidos (mesmo evento). */
+    private static final long BASE_CONTABIL = 1_000_000_000_000L;
+
+    private final ImportacaoNfeRepository repository;
+    private final DeParaFornecedorProdutoRepository deParaRepository;
+    private final PedidoCompraRepository pedidoRepository;
+    private final PedidoCompraService pedidoCompraService;
+    private final RecebimentoCompraRepository recebimentoRepository;
+    private final RecebimentoCompraItemRepository recebimentoItemRepository;
+    private final EstoqueClient estoqueClient;
+    private final FinanceiroClient financeiroClient;
+    private final FiscalClient fiscalClient;
+    private final ConferenciaNfe conferencia;
+    private final SagaOrchestrator sagaOrchestrator;
+    private final SagaAuditoriaService sagaAuditoriaService;
+    private final ApplicationEventPublisher eventPublisher;
+
+    /** Uma movimentação de estoque: o item inteiro, ou a parte dele em um lote. */
+    private record Entrada(ImportacaoNfeItem item, ImportacaoNfeLote lote, BigDecimal quantidade) {
+        String nome() {
+            return "item-" + item.getNumeroItem() + (lote == null ? "" : "-lote-" + lote.getCodigo());
+        }
+    }
+
+    @Transactional
+    public ImportacaoNfeResponse confirmar(Long id, ConfirmarImportacaoNfeRequest request, Long usuarioId) {
+        ImportacaoNfe importacao = buscarNaSituacao(id, SituacaoImportacaoNfe.PENDENTE);
+        validar(importacao);
+        definirDepositos(importacao, request);
+        calcular(importacao, !Boolean.FALSE.equals(request.incluirIpiNoCusto()),
+                !Boolean.FALSE.equals(request.incluirStNoCusto()));
+        List<ParcelaFinanceiroClientRequest> parcelas = parcelas(importacao, request);
+
+        // a situação muda antes de qualquer chamada externa: se o banco recusar, nada saiu daqui
+        importacao.setSituacao(SituacaoImportacaoNfe.CONFIRMADA);
+        importacao.setTentativa(importacao.getTentativa() + 1);
+        importacao.setUsuarioId(usuarioId);
+        importacao.setDataConfirmacao(Instant.now());
+        if (importacao.getPedidoId() != null) {
+            receberNoPedido(importacao, request, usuarioId);
+        }
+        lembrarDePara(importacao);
+        repository.flush();
+
+        sagaOrchestrator.executar("ENTRADA_NFE", importacao, passosDeEntrada(importacao, parcelas),
+                new CompraSagaAuditor<>(sagaAuditoriaService, "IMPORTACAO_NFE"));
+
+        eventPublisher.publishEvent(new ContabilizacaoSolicitadaEvent(importacao.getEmpresaId(), "COMPRA_RECEBIDA",
+                chaveContabil(importacao), importacao.getValorTotal(), request.dataRecebimento(),
+                "NF " + importacao.getNumero()));
+        if (!Boolean.FALSE.equals(request.atualizarPrecoCompra())) {
+            publicarPrecos(importacao);
+        }
+        return conferencia.montar(importacao);
+    }
+
+    @Transactional
+    public ImportacaoNfeResponse estornar(Long id) {
+        ImportacaoNfe importacao = buscarNaSituacao(id, SituacaoImportacaoNfe.CONFIRMADA);
+        Long chaveContabil = chaveContabil(importacao);
+        if (importacao.getRecebimentoId() != null) {
+            desfazerRecebimento(importacao);
+        }
+        importacao.setSituacao(SituacaoImportacaoNfe.ESTORNADA);
+        repository.flush();
+
+        List<SagaStep<ImportacaoNfe>> passos = new ArrayList<>();
+        for (Entrada entrada : entradas(importacao)) {
+            passos.add(passo("estornar-" + entrada.nome(),
+                    () -> estoqueClient.registrarSaida(movimento(importacao, entrada, "SAIDA", "ESTORNO_COMPRA")),
+                    () -> estoqueClient.registrarEntrada(movimento(importacao, entrada, "ENTRADA", "COMPRA_NFE"))));
+        }
+        // por último: o financeiro recusa se houver parcela paga, e então o estoque volta
+        passos.add(passo("cancelar-contas-a-pagar",
+                () -> financeiroClient.estornarContasDeNfe(importacao.getId()), () -> { }));
+        sagaOrchestrator.executar("ESTORNO_NFE", importacao, passos,
+                new CompraSagaAuditor<>(sagaAuditoriaService, "IMPORTACAO_NFE"));
+
+        eventPublisher.publishEvent(new EstornoContabilSolicitadoEvent(importacao.getEmpresaId(), "COMPRA_RECEBIDA",
+                chaveContabil, "Estorno da entrada da NF " + importacao.getNumero()));
+        return conferencia.montar(importacao);
+    }
+
+    private void validar(ImportacaoNfe importacao) {
+        if (importacao.getFornecedorId() == null) {
+            throw new BusinessException(ComprasErrorCode.NFE_FORNECEDOR_NAO_CADASTRADO);
+        }
+        if (importacao.getItens().stream().anyMatch(i -> i.getProdutoId() == null)) {
+            throw new BusinessException(ComprasErrorCode.NFE_ITEM_SEM_VINCULO);
+        }
+        ImportacaoNfeService.exigirNaoCancelada(fiscalClient
+                .situacaoPorChave(importacao.getEmpresaId(), importacao.getChaveAcesso()).orElse(null));
+        if (recebimentoRepository.existsByChaveAcessoNfe(importacao.getChaveAcesso())) {
+            throw new ConflictException(ComprasErrorCode.NFE_JA_IMPORTADA);
+        }
+    }
+
+    private void definirDepositos(ImportacaoNfe importacao, ConfirmarImportacaoNfeRequest request) {
+        Map<Long, Long> porItem = request.itens() == null ? Map.of() : request.itens().stream().collect(
+                Collectors.toMap(ConfirmarImportacaoNfeRequest.ItemDeposito::itemId,
+                        ConfirmarImportacaoNfeRequest.ItemDeposito::depositoId, (a, b) -> b));
+        importacao.getItens().forEach(i -> i.setDepositoId(porItem.getOrDefault(i.getId(), request.depositoId())));
+        for (Long depositoId : importacao.getItens().stream().map(ImportacaoNfeItem::getDepositoId).distinct().toList()) {
+            if (!importacao.getEmpresaId().equals(estoqueClient.buscarDeposito(depositoId).empresaId())) {
+                throw new BusinessException(ComprasErrorCode.NFE_DEPOSITO_INVALIDO);
+            }
+        }
+    }
+
+    /** Quantidade em unidade de estoque e custo; o rastro divide o item proporcionalmente, o último lote absorve o resto. */
+    private void calcular(ImportacaoNfe importacao, boolean comIpi, boolean comSt) {
+        for (ImportacaoNfeItem item : importacao.getItens()) {
+            BigDecimal quantidade = ConferenciaNfe.quantidadeEstoque(item);
+            if (quantidade.signum() <= 0) {
+                throw new BusinessException(ComprasErrorCode.NFE_ITEM_SEM_VINCULO, "Quantidade convertida inválida");
+            }
+            item.setQuantidadeEstoque(quantidade);
+            item.setCustoUnitario(ConferenciaNfe.custoUnitario(item, comIpi, comSt));
+            BigDecimal totalRastro = item.getLotes().stream().map(ImportacaoNfeLote::getQuantidade)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal restante = quantidade;
+            for (int i = 0; i < item.getLotes().size(); i++) {
+                ImportacaoNfeLote lote = item.getLotes().get(i);
+                BigDecimal parte = i == item.getLotes().size() - 1 ? restante
+                        : quantidade.multiply(lote.getQuantidade()).divide(totalRastro, 6, RoundingMode.DOWN);
+                lote.setQuantidadeEstoque(parte);
+                restante = restante.subtract(parte);
+            }
+        }
+    }
+
+    private List<ParcelaFinanceiroClientRequest> parcelas(ImportacaoNfe importacao, ConfirmarImportacaoNfeRequest request) {
+        if (Boolean.FALSE.equals(request.gerarContasPagar())) {
+            return List.of();
+        }
+        List<ConfirmarImportacaoNfeRequest.Parcela> informadas = request.parcelas() != null ? request.parcelas()
+                : importacao.getDuplicatas().stream()
+                        .map(d -> new ConfirmarImportacaoNfeRequest.Parcela(d.getDataVencimento(), d.getValor())).toList();
+        if (informadas.isEmpty()) {
+            throw new BusinessException(ComprasErrorCode.NFE_SITUACAO_INVALIDA,
+                    "A nota não traz duplicatas: informe as parcelas ou desmarque o contas a pagar");
+        }
+        List<ParcelaFinanceiroClientRequest> parcelas = new ArrayList<>();
+        for (var p : informadas) {
+            parcelas.add(new ParcelaFinanceiroClientRequest(parcelas.size() + 1, p.dataVencimento(), p.valor()));
+        }
+        return parcelas;
+    }
+
+    private void receberNoPedido(ImportacaoNfe importacao, ConfirmarImportacaoNfeRequest request, Long usuarioId) {
+        PedidoCompra pedido = pedidoCompraService.buscarEntidadeParaAtualizar(importacao.getPedidoId());
+        conferencia.exigirCompativel(importacao, pedido);
+        // divergências calculadas com a importação ainda pendente
+        importacao.setSituacao(SituacaoImportacaoNfe.PENDENTE);
+        boolean diverge = !conferencia.divergencias(importacao).isEmpty();
+        importacao.setSituacao(SituacaoImportacaoNfe.CONFIRMADA);
+        if (diverge && !Boolean.TRUE.equals(request.aceitarDivergencias())) {
+            throw new BusinessException(ComprasErrorCode.NFE_DIVERGENCIA_NAO_ACEITA);
+        }
+
+        RecebimentoCompra recebimento = RecebimentoCompra.builder()
+                .pedido(pedido)
+                .usuarioId(usuarioId)
+                .dataRecebimento(request.dataRecebimento())
+                .numeroNotaFiscal(importacao.getNumero())
+                .chaveAcessoNfe(importacao.getChaveAcesso())
+                .observacao("Entrada pelo XML, importação #" + importacao.getId())
+                .build();
+        for (ImportacaoNfeItem item : importacao.getItens()) {
+            BigDecimal restante = item.getQuantidadeEstoque();
+            for (PedidoCompraItem pedidoItem : pedido.getItens()) {
+                if (!pedidoItem.getProdutoId().equals(item.getProdutoId()) || restante.signum() <= 0) {
+                    continue;
+                }
+                // na unidade de compra do pedido; o excedente da nota entra no estoque mas não no pedido
+                BigDecimal recebida = restante.divide(pedidoItem.getFatorConversaoEstoque(), 6, RoundingMode.HALF_UP)
+                        .min(pedidoItem.getQuantidadePendente());
+                if (recebida.signum() <= 0) {
+                    continue;
+                }
+                restante = restante.subtract(recebida.multiply(pedidoItem.getFatorConversaoEstoque()));
+                pedidoItem.setQuantidadeRecebida(pedidoItem.getQuantidadeRecebida().add(recebida));
+                recebimento.getItens().add(RecebimentoCompraItem.builder()
+                        .recebimento(recebimento)
+                        .pedidoCompraItem(pedidoItem)
+                        .quantidadeRecebida(recebida)
+                        .depositoId(item.getDepositoId())
+                        .build());
+            }
+        }
+        if (!recebimento.getItens().isEmpty()) {
+            recebimentoRepository.save(recebimento);
+            recebimentoItemRepository.saveAll(recebimento.getItens());
+            importacao.setRecebimentoId(recebimento.getId());
+            pedidoCompraService.verificarTransicaoParaRecebidoTotal(pedido.getId());
+        }
+    }
+
+    private void desfazerRecebimento(ImportacaoNfe importacao) {
+        PedidoCompra pedido = pedidoCompraService.buscarEntidadeParaAtualizar(importacao.getPedidoId());
+        RecebimentoCompra recebimento = recebimentoRepository.findById(importacao.getRecebimentoId()).orElseThrow();
+        for (RecebimentoCompraItem item : recebimento.getItens()) {
+            PedidoCompraItem pedidoItem = item.getPedidoCompraItem();
+            pedidoItem.setQuantidadeRecebida(
+                    pedidoItem.getQuantidadeRecebida().subtract(item.getQuantidadeRecebida()).max(BigDecimal.ZERO));
+        }
+        boolean nadaRecebido = pedido.getItens().stream().allMatch(i -> i.getQuantidadeRecebida().signum() == 0);
+        pedido.setSituacao(nadaRecebido ? SituacaoPedidoCompra.ENVIADO : SituacaoPedidoCompra.PARCIALMENTE_RECEBIDO);
+        importacao.setRecebimentoId(null);
+        recebimentoRepository.delete(recebimento);
+        pedidoRepository.flush();
+    }
+
+    private void lembrarDePara(ImportacaoNfe importacao) {
+        for (ImportacaoNfeItem item : importacao.getItens()) {
+            DeParaFornecedorProduto dePara = deParaRepository
+                    .findByFornecedorIdAndCodigoFornecedorAndUnidadeFornecedor(
+                            importacao.getFornecedorId(), item.getCodigoFornecedor(), item.getUnidade())
+                    .orElseGet(() -> DeParaFornecedorProduto.builder()
+                            .fornecedorId(importacao.getFornecedorId())
+                            .codigoFornecedor(item.getCodigoFornecedor())
+                            .unidadeFornecedor(item.getUnidade())
+                            .build());
+            dePara.setGtin(item.getGtin());
+            dePara.setProdutoId(item.getProdutoId());
+            dePara.setFatorConversao(item.getFatorConversao());
+            deParaRepository.save(dePara);
+        }
+    }
+
+    private static List<Entrada> entradas(ImportacaoNfe importacao) {
+        List<Entrada> entradas = new ArrayList<>();
+        for (ImportacaoNfeItem item : importacao.getItens()) {
+            if (item.getLotes().isEmpty()) {
+                entradas.add(new Entrada(item, null, item.getQuantidadeEstoque()));
+            }
+            for (ImportacaoNfeLote lote : item.getLotes()) {
+                if (lote.getQuantidadeEstoque().signum() > 0) {
+                    entradas.add(new Entrada(item, lote, lote.getQuantidadeEstoque()));
+                }
+            }
+        }
+        return entradas;
+    }
+
+    private List<SagaStep<ImportacaoNfe>> passosDeEntrada(ImportacaoNfe importacao,
+            List<ParcelaFinanceiroClientRequest> parcelas) {
+        List<SagaStep<ImportacaoNfe>> passos = new ArrayList<>();
+        for (Entrada entrada : entradas(importacao)) {
+            passos.add(passo("entrada-" + entrada.nome(), () -> {
+                ImportacaoNfeLote lote = entrada.lote();
+                if (lote != null) {
+                    lote.setLoteId(estoqueClient.obterOuCriarLote(entrada.item().getProdutoId(), lote.getCodigo(),
+                            lote.getDataFabricacao(), lote.getDataValidade()));
+                }
+                estoqueClient.registrarEntrada(movimento(importacao, entrada, "ENTRADA", "COMPRA_NFE"));
+            }, () -> estoqueClient.registrarSaida(movimento(importacao, entrada, "SAIDA", "ESTORNO_COMPRA"))));
+        }
+        if (!parcelas.isEmpty()) {
+            LocalDate emissao = importacao.getDataEmissao() != null ? importacao.getDataEmissao() : LocalDate.now();
+            passos.add(passo("gerar-contas-a-pagar",
+                    () -> financeiroClient.gerarContasPagarDeNfe(new GerarContasPagarNfeClientRequest(
+                            importacao.getId(), importacao.getEmpresaId(), importacao.getFornecedorId(), emissao,
+                            importacao.getNumero(), parcelas)),
+                    () -> financeiroClient.estornarContasDeNfe(importacao.getId())));
+        }
+        return passos;
+    }
+
+    private static EstoqueMovimentoClientRequest movimento(ImportacaoNfe importacao, Entrada entrada, String tipo,
+            String origem) {
+        ImportacaoNfeItem item = entrada.item();
+        return new EstoqueMovimentoClientRequest(item.getProdutoId(), item.getDepositoId(),
+                entrada.lote() == null ? null : entrada.lote().getLoteId(), null, tipo, null, entrada.quantidade(),
+                item.getCustoUnitario(), origem, importacao.getId(), null,
+                "NF " + importacao.getNumero() + " (importação #" + importacao.getId() + ")");
+    }
+
+    private static SagaStep<ImportacaoNfe> passo(String nome, Runnable executar, Runnable compensar) {
+        // o nome vai para uma coluna VARCHAR(80)
+        String curto = nome.length() > 80 ? nome.substring(0, 80) : nome;
+        return new SagaStep<>() {
+            @Override
+            public String nome() {
+                return curto;
+            }
+
+            @Override
+            public void executar(ImportacaoNfe contexto) {
+                executar.run();
+            }
+
+            @Override
+            public void compensar(ImportacaoNfe contexto) {
+                compensar.run();
+            }
+        };
+    }
+
+    private void publicarPrecos(ImportacaoNfe importacao) {
+        importacao.getItens().stream()
+                .collect(Collectors.toMap(ImportacaoNfeItem::getProdutoId, i -> i, (a, b) -> b))
+                .values().forEach(i -> eventPublisher.publishEvent(new PrecoCompraAtualizadoEvent(i.getProdutoId(),
+                        ConferenciaNfe.precoLiquido(i), i.getCustoUnitario())));
+    }
+
+    private static long chaveContabil(ImportacaoNfe importacao) {
+        return BASE_CONTABIL + importacao.getId() * 100 + importacao.getTentativa();
+    }
+
+    private ImportacaoNfe buscarNaSituacao(Long id, SituacaoImportacaoNfe situacao) {
+        ImportacaoNfe importacao = repository.buscarParaAtualizar(id)
+                .orElseThrow(() -> NotFoundException.of("Importação de NF-e", id));
+        if (importacao.getSituacao() != situacao) {
+            throw new ConflictException(ComprasErrorCode.NFE_SITUACAO_INVALIDA);
+        }
+        return importacao;
+    }
+}

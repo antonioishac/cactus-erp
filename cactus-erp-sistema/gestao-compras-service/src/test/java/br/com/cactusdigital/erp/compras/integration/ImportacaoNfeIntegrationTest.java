@@ -1,8 +1,13 @@
 package br.com.cactusdigital.erp.compras.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -11,17 +16,22 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
+import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.compras.client.CadastroClient;
 import br.com.cactusdigital.erp.compras.client.ContabilidadeClient;
 import br.com.cactusdigital.erp.compras.client.EstoqueClient;
+import br.com.cactusdigital.erp.compras.client.EstoqueMovimentoClientRequest;
 import br.com.cactusdigital.erp.compras.client.FinanceiroClient;
 import br.com.cactusdigital.erp.compras.client.FiscalClient;
+import br.com.cactusdigital.erp.compras.client.GerarContasPagarNfeClientRequest;
+import br.com.cactusdigital.erp.compras.exception.ComprasErrorCode;
 import br.com.cactusdigital.erp.compras.service.NfeSintetica;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -69,6 +79,7 @@ class ImportacaoNfeIntegrationTest {
     @BeforeEach
     void preparar() {
         mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
+        jdbc.update("DELETE FROM de_para_fornecedor_produto");
         when(cadastroClient.buscarEmpresa(1L)).thenReturn(new CadastroClient.Empresa(1L, NfeSintetica.CNPJ_EMPRESA));
         when(cadastroClient.buscarFornecedorPorDocumento(NfeSintetica.CNPJ_EMITENTE))
                 .thenReturn(Optional.of(new CadastroClient.Fornecedor(5L, "Fornecedor", NfeSintetica.CNPJ_EMITENTE)));
@@ -80,6 +91,8 @@ class ImportacaoNfeIntegrationTest {
         when(cadastroClient.buscarProduto(anyLong()))
                 .thenAnswer(c -> new CadastroClient.Produto(c.getArgument(0), "Produto", null));
         when(fiscalClient.situacaoPorChave(anyLong(), anyString())).thenReturn(Optional.empty());
+        when(estoqueClient.buscarDeposito(1L)).thenReturn(new EstoqueClient.Deposito(1L, 1L));
+        when(estoqueClient.obterOuCriarLote(anyLong(), anyString(), any(), any())).thenReturn(77L);
     }
 
     private static RequestPostProcessor operador() {
@@ -108,6 +121,92 @@ class ImportacaoNfeIntegrationTest {
         return b.contentType(MediaType.APPLICATION_JSON).content(corpo);
     }
 
+    private long importacaoPronta(int nota) throws Exception {
+        return numero(ok(upload(NfeSintetica.xml(nota))), "^\\{\"id\":(\\d+)");
+    }
+
+    private static final String CONFIRMAR = "{\"depositoId\":1,\"dataRecebimento\":\"2026-12-22\"}";
+
+    private AbstractMockHttpServletRequestBuilder<?> confirmar(long id, String corpo) {
+        return json(post("/api/v1/importacoes-nfe/" + id + "/confirmar"), corpo);
+    }
+
+    private long pedidoEnviado() throws Exception {
+        long id = numero(ok(json(post("/api/v1/pedidos"),
+                "{\"empresaId\":1,\"tipo\":\"NORMAL\",\"fornecedorId\":5,\"colaboradorId\":1,\"origemTipo\":\"AVULSO\"}")),
+                "\"id\":(\\d+)");
+        ok(json(post("/api/v1/pedidos/" + id + "/itens"), "{\"produtoId\":100,\"quantidade\":24,\"valorUnitario\":4.00}"));
+        ok(json(post("/api/v1/pedidos/" + id + "/enviar"), "{}"));
+        return id;
+    }
+
+    private String coluna(String sql, Object... args) {
+        return jdbc.queryForObject(sql, String.class, args);
+    }
+
+    @Test
+    void confirmarDaEntradaPorLoteGeraTitulosLembraDeParaEEstorna() throws Exception {
+        long id = importacaoPronta(20);
+        assertThat(ok(confirmar(id, CONFIRMAR))).contains("\"situacao\":\"CONFIRMADA\"");
+
+        var movimentos = ArgumentCaptor.forClass(EstoqueMovimentoClientRequest.class);
+        verify(estoqueClient, times(3)).registrarEntrada(movimentos.capture());
+        // caixa: 12 + 12 un nos dois lotes; custo (100 + 4 de IPI + 8,33 de frete) / 24
+        assertThat(movimentos.getAllValues().getFirst().quantidade()).isEqualByComparingTo("12");
+        assertThat(movimentos.getAllValues().getFirst().loteId()).isEqualTo(77L);
+        assertThat(movimentos.getAllValues().getFirst().custoUnitario()).isEqualByComparingTo("4.680417");
+        var titulos = ArgumentCaptor.forClass(GerarContasPagarNfeClientRequest.class);
+        verify(financeiroClient).gerarContasPagarDeNfe(titulos.capture());
+        assertThat(titulos.getValue().parcelas()).hasSize(2);
+        verify(cadastroClient).atualizarPrecoCompra(org.mockito.ArgumentMatchers.eq(200L), any(), any());
+
+        assertThat(chamar(confirmar(id, CONFIRMAR)).getResponse().getStatus()).isEqualTo(409);
+        assertThat(chamar(upload(NfeSintetica.xml(20))).getResponse().getStatus()).isEqualTo(409);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM de_para_fornecedor_produto WHERE fornecedor_id = 5",
+                Integer.class)).isEqualTo(2);
+
+        assertThat(ok(post("/api/v1/importacoes-nfe/" + id + "/estornar"))).contains("\"situacao\":\"ESTORNADA\"");
+        verify(estoqueClient, times(3)).registrarSaida(any());
+        verify(financeiroClient).estornarContasDeNfe(id);
+        // reimportada, vem pronta pelo de-para
+        assertThat(ok(upload(NfeSintetica.xml(20)))).contains("\"vinculo\":\"DE_PARA\"", "\"situacao\":\"PENDENTE\"");
+    }
+
+    @Test
+    void falhaNoFinanceiroCompensaOEstoqueEMantemPendente() throws Exception {
+        long id = importacaoPronta(21);
+        doThrow(new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_FINANCEIRO, "fora do ar"))
+                .when(financeiroClient).gerarContasPagarDeNfe(any());
+
+        assertThat(chamar(confirmar(id, CONFIRMAR)).getResponse().getStatus()).isEqualTo(502);
+
+        verify(estoqueClient, times(3)).registrarSaida(any());
+        assertThat(coluna("SELECT situacao FROM importacao_nfe WHERE id = ?", id)).isEqualTo("PENDENTE");
+        assertThat(coluna("SELECT situacao FROM saga_execucao WHERE referencia_tipo = 'IMPORTACAO_NFE' AND referencia_id = ?",
+                id)).contains("COMPENSAD");
+    }
+
+    @Test
+    void pedidoVinculadoExigeAceiteDasDivergenciasERecebeSemCobrarEmDobro() throws Exception {
+        long pedido = pedidoEnviado();
+        long id = importacaoPronta(22);
+        String conferida = ok(json(put("/api/v1/importacoes-nfe/" + id + "/pedido"), "{\"pedidoId\":" + pedido + "}"));
+        assertThat(conferida).contains("ITEM_FORA_DO_PEDIDO", "\"PRECO\"");
+
+        assertThat(chamar(confirmar(id, CONFIRMAR)).getResponse().getStatus()).isEqualTo(422);
+        verify(estoqueClient, never()).registrarEntrada(any());
+
+        ok(confirmar(id, CONFIRMAR.replace("}", ",\"aceitarDivergencias\":true}")));
+        assertThat(coluna("SELECT situacao FROM pedido_compra WHERE id = ?", pedido)).isEqualTo("RECEBIDO_TOTAL");
+        // os títulos vêm só da nota, nunca também do pedido
+        verify(financeiroClient, never()).gerarContasPagar(any());
+
+        ok(post("/api/v1/importacoes-nfe/" + id + "/estornar"));
+        assertThat(coluna("SELECT situacao FROM pedido_compra WHERE id = ?", pedido)).isEqualTo("ENVIADO");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM recebimento_compra WHERE pedido_id = ?", Integer.class, pedido))
+                .isZero();
+    }
+
     private static long numero(String json, String regex) {
         Matcher m = Pattern.compile(regex).matcher(json);
         assertThat(m.find()).as("%s em %s", regex, json).isTrue();
@@ -131,7 +230,7 @@ class ImportacaoNfeIntegrationTest {
                 "{\"produtoId\":300,\"fatorConversao\":2}"));
         assertThat(vinculada).containsPattern("\"produtoId\":300,\"fatorConversao\":2(\\.0+)?,\"vinculo\":\"MANUAL\"");
         assertThat(ok(post("/api/v1/importacoes-nfe/" + id + "/revincular"))).contains("\"produtoId\":300");
-        assertThat(ok(get("/api/v1/importacoes-nfe").param("busca", "ficticio"))).contains("\"totalRegistros\":1");
+        assertThat(ok(get("/api/v1/importacoes-nfe").param("busca", NfeSintetica.chave(10)))).contains("\"totalRegistros\":1");
     }
 
     @Test

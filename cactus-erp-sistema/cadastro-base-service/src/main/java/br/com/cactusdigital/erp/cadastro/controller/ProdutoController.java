@@ -157,6 +157,14 @@ public class ProdutoController {
         return produtoService.atualizarPrecoVenda(id, request);
     }
 
+    @Operation(summary = "Atualizar último preço de compra e custo (entrada por NF-e)")
+    @PatchMapping("/{id}/preco-compra")
+    @PreAuthorize("hasAnyAuthority('CADASTRO_PRODUTO_EDITAR', 'CADASTRO_PRODUTO_CUSTO')")
+    public ProdutoResponse atualizarPrecoCompra(@PathVariable Long id,
+            @Valid @RequestBody br.com.cactusdigital.erp.cadastro.dto.PrecoCompraRequest request) {
+        return produtoService.atualizarPrecoCompra(id, request);
+    }
+
     @Operation(summary = "Corrigir campos de qualidade do cadastro", description = "Atualização parcial (NCM, GTIN, nome, unidade, marca, subgrupo): só muda o que vier no corpo. Carimba o produto para o PDV puxar a mudança")
     @PatchMapping("/{id}/qualidade")
     @PreAuthorize("hasAuthority('CADASTRO_PRODUTO_EDITAR')")

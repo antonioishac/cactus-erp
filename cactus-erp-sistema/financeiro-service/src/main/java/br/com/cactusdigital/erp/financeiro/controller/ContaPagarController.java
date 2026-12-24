@@ -10,6 +10,7 @@ import br.com.cactusdigital.erp.financeiro.dto.EstornarBaixaRequest;
 import br.com.cactusdigital.erp.financeiro.dto.EstornoCompensacaoResponse;
 import br.com.cactusdigital.erp.financeiro.dto.GerarContaPagarParceladaRequest;
 import br.com.cactusdigital.erp.financeiro.dto.GerarContasPagarDeCompraRequest;
+import br.com.cactusdigital.erp.financeiro.dto.GerarContasPagarDeNfeRequest;
 import br.com.cactusdigital.erp.financeiro.dto.RenegociarTituloRequest;
 import br.com.cactusdigital.erp.financeiro.service.ContaPagarService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -91,6 +92,20 @@ public class ContaPagarController {
     @PreAuthorize("hasAuthority('FINANCEIRO_LANCAR')")
     public EstornoCompensacaoResponse estornarDeCompra(@PathVariable Long pedidoCompraId) {
         return new EstornoCompensacaoResponse(service.estornarPorCompra(pedidoCompraId));
+    }
+
+    @Operation(summary = "Gerar contas a pagar pelas duplicatas de uma NF-e importada (chamado pelo gestao-compras-service)")
+    @PostMapping("/gerar-de-nfe")
+    @PreAuthorize("hasAuthority('FINANCEIRO_LANCAR')")
+    public ResponseEntity<List<ContaPagarResponse>> gerarDeNfe(@Valid @RequestBody GerarContasPagarDeNfeRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.gerarDeNfe(request));
+    }
+
+    @Operation(summary = "Cancelar os títulos de uma NF-e estornada; 409 se algum já foi pago")
+    @PostMapping("/de-nfe/{importacaoId}/estornar")
+    @PreAuthorize("hasAuthority('FINANCEIRO_LANCAR')")
+    public EstornoCompensacaoResponse estornarDeNfe(@PathVariable Long importacaoId) {
+        return new EstornoCompensacaoResponse(service.estornarPorNfe(importacaoId));
     }
 
     @Operation(summary = "Gerar contas a pagar parceladas (lançamento manual)", description = "Parcelamento nativo — valor dividido igualmente, última parcela absorve o resto da divisão. Fecha o gap contra FIN_LANCAMENTO_PAGAR do fenix.sql")

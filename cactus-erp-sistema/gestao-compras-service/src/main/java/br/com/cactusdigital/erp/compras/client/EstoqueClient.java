@@ -38,6 +38,46 @@ public class EstoqueClient {
         postMovimento(request, "Falha ao registrar saída de estoque (compensação) no controle-estoque-service: ");
     }
 
+    public record Deposito(Long id, Long empresaId) {
+    }
+
+    public record Lote(Long id, String codigo) {
+    }
+
+    private record Lotes(java.util.List<Lote> conteudo) {
+    }
+
+    private record NovoLote(Long produtoId, String codigo, java.time.LocalDate dataFabricacao,
+            java.time.LocalDate dataValidade, String situacao) {
+    }
+
+    public Deposito buscarDeposito(Long id) {
+        try {
+            return estoqueRestClient.get().uri("/api/v1/depositos/{id}", id).retrieve().body(Deposito.class);
+        } catch (RestClientException ex) {
+            throw new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_ESTOQUE,
+                    "Falha ao consultar o depósito: " + ex.getMessage());
+        }
+    }
+
+    /** Id do lote do produto com esse código, criando-o se não existir. */
+    public Long obterOuCriarLote(Long produtoId, String codigo, java.time.LocalDate fabricacao,
+            java.time.LocalDate validade) {
+        try {
+            Lotes existentes = estoqueRestClient.get()
+                    .uri("/api/v1/lotes?produtoId={produtoId}&size=2000", produtoId)
+                    .retrieve().body(Lotes.class);
+            return existentes.conteudo().stream().filter(l -> l.codigo().equalsIgnoreCase(codigo)).map(Lote::id)
+                    .findFirst()
+                    .orElseGet(() -> estoqueRestClient.post().uri("/api/v1/lotes")
+                            .body(new NovoLote(produtoId, codigo, fabricacao, validade, "ATIVO"))
+                            .retrieve().body(Lote.class).id());
+        } catch (RestClientException ex) {
+            throw new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_ESTOQUE,
+                    "Falha ao registrar o lote " + codigo + ": " + ex.getMessage());
+        }
+    }
+
     private void postMovimento(EstoqueMovimentoClientRequest request, String mensagemErro) {
         try {
             estoqueRestClient.post()

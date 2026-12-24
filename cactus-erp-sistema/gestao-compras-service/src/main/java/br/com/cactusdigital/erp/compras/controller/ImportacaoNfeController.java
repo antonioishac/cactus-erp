@@ -2,6 +2,7 @@ package br.com.cactusdigital.erp.compras.controller;
 
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.rest.PageResponse;
+import br.com.cactusdigital.erp.compras.dto.ConfirmarImportacaoNfeRequest;
 import br.com.cactusdigital.erp.compras.dto.DeParaResponse;
 import br.com.cactusdigital.erp.compras.dto.ImportacaoNfeResponse;
 import br.com.cactusdigital.erp.compras.dto.ImportacaoNfeResumoResponse;
@@ -9,6 +10,7 @@ import br.com.cactusdigital.erp.compras.dto.VincularItemNfeRequest;
 import br.com.cactusdigital.erp.compras.dto.VincularPedidoNfeRequest;
 import br.com.cactusdigital.erp.compras.entity.SituacaoImportacaoNfe;
 import br.com.cactusdigital.erp.compras.exception.ComprasErrorCode;
+import br.com.cactusdigital.erp.compras.service.EntradaNfeService;
 import br.com.cactusdigital.erp.compras.service.ImportacaoNfeService;
 import br.com.cactusdigital.erp.compras.service.NfeXmlParser;
 import io.swagger.v3.oas.annotations.Operation;
@@ -22,6 +24,8 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -42,6 +46,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class ImportacaoNfeController {
 
     private final ImportacaoNfeService service;
+    private final EntradaNfeService entradaService;
 
     @GetMapping
     @PreAuthorize("hasAuthority('COMPRAS_CONSULTAR')")
@@ -103,6 +108,21 @@ public class ImportacaoNfeController {
     @PreAuthorize("hasAuthority('COMPRAS_RECEBER')")
     public void descartar(@PathVariable Long id) {
         service.descartar(id);
+    }
+
+    @Operation(summary = "Confirmar: entrada no estoque, custo, lotes, contas a pagar e baixa do pedido (saga)")
+    @PostMapping("/{id}/confirmar")
+    @PreAuthorize("hasAuthority('COMPRAS_RECEBER')")
+    public ImportacaoNfeResponse confirmar(@PathVariable Long id,
+            @Valid @RequestBody ConfirmarImportacaoNfeRequest request, @AuthenticationPrincipal Jwt jwt) {
+        return entradaService.confirmar(id, request, jwt.getClaim("usuarioId"));
+    }
+
+    @Operation(summary = "Estornar a entrada: devolve o estoque, cancela os títulos e reabre o pedido")
+    @PostMapping("/{id}/estornar")
+    @PreAuthorize("hasAuthority('COMPRAS_GERENCIAR')")
+    public ImportacaoNfeResponse estornar(@PathVariable Long id) {
+        return entradaService.estornar(id);
     }
 
     @Operation(summary = "De-para lembrado (código do fornecedor x produto)")
