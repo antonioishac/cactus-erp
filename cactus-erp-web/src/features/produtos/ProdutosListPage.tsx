@@ -2,7 +2,8 @@ import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Card, Flex, Input, Table, Typography } from 'antd'
-import { PlusOutlined } from '@ant-design/icons'
+import { PlusOutlined, PrinterOutlined } from '@ant-design/icons'
+import EtiquetasModal from '@shared/etiquetas/EtiquetasModal'
 import SituacaoTag from '@shared/ui/SituacaoTag'
 import ExportarRelatorioButtons from '@shared/ui/ExportarRelatorioButtons'
 import { exportarProdutosCadastro } from './api'
@@ -16,6 +17,8 @@ export default function ProdutosListPage() {
   const navigate = useNavigate()
   const [filtro, setFiltro] = useState<ProdutosFiltro>({})
   const [pagina, setPagina] = useState(0)
+  const [selecionados, setSelecionados] = useState<number[]>([])
+  const [imprimindo, setImprimindo] = useState(false)
 
   const { data, isLoading, isPlaceholderData } = useProdutos(filtro, pagina, TAMANHO_PAGINA)
 
@@ -25,9 +28,14 @@ export default function ProdutosListPage() {
         <Title level={3} style={{ margin: 0 }}>
           Produtos
         </Title>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/cadastro-base/produtos/novo')}>
-          Novo Produto
-        </Button>
+        <Flex gap={8}>
+          <Button icon={<PrinterOutlined />} disabled={selecionados.length === 0} onClick={() => setImprimindo(true)}>
+            Etiquetas ({selecionados.length})
+          </Button>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/cadastro-base/produtos/novo')}>
+            Novo Produto
+          </Button>
+        </Flex>
       </Flex>
 
       <Card>
@@ -64,6 +72,12 @@ export default function ProdutosListPage() {
 
         <Table<ProdutoResponse>
           rowKey="id"
+          rowSelection={{
+            selectedRowKeys: selecionados,
+            preserveSelectedRowKeys: true,
+            onChange: (chaves) => setSelecionados(chaves as number[]),
+            onCell: () => ({ onClick: (e) => e.stopPropagation() }),
+          }}
           loading={isLoading || isPlaceholderData}
           dataSource={data?.conteudo ?? []}
           onRow={(produto) => ({
@@ -95,6 +109,7 @@ export default function ProdutosListPage() {
           ]}
         />
       </Card>
+      {imprimindo && <EtiquetasModal itens={selecionados.map((produtoId) => ({ produtoId, quantidade: 1 }))} onClose={() => setImprimindo(false)} />}
     </Flex>
   )
 }

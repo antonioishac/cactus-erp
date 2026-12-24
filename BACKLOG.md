@@ -1379,7 +1379,7 @@ Detalhe: `docs/claude/estoque-wms.md`.
 - [ ] EST-11 Put-away sugerido, movimentação entre endereços, localização no PDV e na busca.
 - [ ] EST-12 Separação e conferência de pedidos com leitor.
 - [ ] EST-13 Inventário cíclico por curva ABC e por endereço.
-- [ ] EST-14 Etiquetas de produto, endereço e lote.
+- [ ] EST-14 (parcial) Feito: etiquetas de produto e de lote (EAN/Code128 em SVG, A4 24/65 e bobina) em Produtos, Lotes e entrada por NF-e. Pendente: etiqueta de endereço, depende do EST-10; conferir a impressão em impressora e leitor reais.
 - [ ] EST-15 Tela mobile/coletor (PWA): consulta, conferência, contagem, transferência.
 - [ ] EST-16 Indicadores: giro, cobertura, ruptura, acuracidade, perdas; valorização na data.
 - [ ] EST-17 Consignação e estoque em poder de terceiros.

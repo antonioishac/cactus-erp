@@ -7,6 +7,7 @@ import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import { useManifestarDfe } from '@features/fiscal/dfeQueries'
 import { moeda } from '@shared/format/moeda'
+import EtiquetasModal from '@shared/etiquetas/EtiquetasModal'
 import AsyncSelect from '@shared/ui/AsyncSelect'
 import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
 import { useBuscaProdutosParaSelecao, useDepositosAtivos, usePedidos } from './queries'
@@ -220,6 +221,7 @@ export default function ImportacaoNfeDetailPage() {
   const { message } = App.useApp()
   const { authorities } = useAuth()
   const [confirmando, setConfirmando] = useState(false)
+  const [imprimindo, setImprimindo] = useState(false)
   const { data: importacao, isLoading } = useImportacaoNfe(id)
   const revincular = useRevincular(id)
   const vincularPedido = useVincularPedido(id)
@@ -239,6 +241,12 @@ export default function ImportacaoNfeDetailPage() {
   const pendente = importacao.situacao === 'PENDENTE'
   const podeReceber = hasAuthority(authorities, 'COMPRAS_RECEBER')
   const semVinculo = importacao.itens.filter((i) => !i.produtoId).length
+  const etiquetas = importacao.itens.flatMap((i) => {
+    const produtoId = i.produtoId
+    if (!produtoId) return []
+    if (i.lotes.length === 0) return [{ produtoId, quantidade: i.quantidadeEstoque }]
+    return i.lotes.map((l) => ({ produtoId, lote: l.codigo, validade: l.dataValidade ?? undefined, quantidade: l.quantidade * i.fatorConversao }))
+  })
   const falha = { onError: (e: unknown) => message.error(mensagemDe(e)) }
   const pedidosAbertos = (importacao.fornecedorId ? (pedidos?.conteudo ?? []) : []).filter(
     (p) => p.empresaId === importacao.empresaId && (p.situacao === 'ENVIADO' || p.situacao === 'PARCIALMENTE_RECEBIDO'),
@@ -256,6 +264,7 @@ export default function ImportacaoNfeDetailPage() {
           {importacao.ambiente === '2' && <Tag color="orange">Homologação</Tag>}
         </Space>
         <Space wrap>
+          {etiquetas.length > 0 && <Button onClick={() => setImprimindo(true)}>Etiquetas</Button>}
           {pendente && podeReceber && (
             <>
               <Button loading={revincular.isPending} onClick={() => revincular.mutate(undefined, falha)}>
@@ -431,6 +440,7 @@ export default function ImportacaoNfeDetailPage() {
           </Flex>
         )}
       </Card>
+      {imprimindo && <EtiquetasModal itens={etiquetas} onClose={() => setImprimindo(false)} />}
       {confirmando && <ModalConfirmar importacao={importacao} onClose={() => setConfirmando(false)} />}
     </Flex>
   )

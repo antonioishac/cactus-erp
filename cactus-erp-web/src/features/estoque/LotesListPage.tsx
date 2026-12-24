@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Button, Card, Flex, Switch, Table, Tag, Tooltip, Typography } from 'antd'
-import { PlusOutlined } from '@ant-design/icons'
+import { PlusOutlined, PrinterOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
+import EtiquetasModal from '@shared/etiquetas/EtiquetasModal'
 import AsyncSelect from '@shared/ui/AsyncSelect'
 import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
 import LoteModal from './modals/LoteModal'
@@ -24,6 +25,9 @@ export default function LotesListPage() {
   const [modalAberto, setModalAberto] = useState(false)
   const [loteEmEdicao, setLoteEmEdicao] = useState<LoteResponse | undefined>(undefined)
 
+  const [selecionados, setSelecionados] = useState<LoteResponse[]>([])
+  const [imprimindo, setImprimindo] = useState(false)
+
   const { data: produtos, isLoading: carregandoProdutos } = useBuscaProdutosParaSelecao(termoProduto)
   const listaNormal = useLotes(produtoId, pagina, TAMANHO_PAGINA)
   const listaVencimento = useLotesProximosDoVencimento(produtoId, 30, pagina, TAMANHO_PAGINA)
@@ -35,6 +39,14 @@ export default function LotesListPage() {
         <Title level={3} style={{ margin: 0 }}>
           Lotes
         </Title>
+        <Button
+          style={{ marginLeft: 'auto', marginRight: 8 }}
+          icon={<PrinterOutlined />}
+          disabled={selecionados.length === 0}
+          onClick={() => setImprimindo(true)}
+        >
+          Etiquetas ({selecionados.length})
+        </Button>
         <Tooltip title={podeGerenciar ? undefined : 'Você não tem permissão para gerenciar lotes'}>
           <Button
             type="primary"
@@ -82,6 +94,12 @@ export default function LotesListPage() {
 
         <Table<LoteResponse>
           rowKey="id"
+          rowSelection={{
+            selectedRowKeys: selecionados.map((l) => l.id),
+            preserveSelectedRowKeys: true,
+            onChange: (_, lotes) => setSelecionados(lotes),
+            onCell: () => ({ onClick: (e) => e.stopPropagation() }),
+          }}
           loading={isLoading || isPlaceholderData}
           dataSource={data?.conteudo ?? []}
           onRow={(lote) => ({
@@ -125,6 +143,12 @@ export default function LotesListPage() {
         />
       </Card>
 
+      {imprimindo && (
+        <EtiquetasModal
+          itens={selecionados.map((l) => ({ produtoId: l.produtoId, lote: l.codigo, validade: l.dataValidade, quantidade: 1 }))}
+          onClose={() => setImprimindo(false)}
+        />
+      )}
       <LoteModal open={modalAberto} valorInicial={loteEmEdicao} onClose={() => setModalAberto(false)} />
     </Flex>
   )
