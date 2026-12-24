@@ -50,6 +50,8 @@ cactus:
       base-url: ${CACTUS_CADASTRO_BASE_URL:http://localhost:8081}
     controle-estoque-service:
       base-url: ${CACTUS_ESTOQUE_BASE_URL:http://localhost:8083}
+    contabilidade-service:
+      base-url: ${CACTUS_CONTABILIDADE_BASE_URL:http://localhost:8094}
 
 springdoc:
   swagger-ui:

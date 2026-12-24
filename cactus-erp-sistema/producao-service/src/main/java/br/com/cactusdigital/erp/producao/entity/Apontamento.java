@@ -47,6 +47,10 @@ public class Apontamento extends BaseEntity {
     @Column(name = "mensagem", length = 500)
     private String mensagem;
 
+    /** Preenchido quando a contabilidade não lançou (sem regra, indisponível etc.). */
+    @Column(name = "aviso_contabil", length = 500)
+    private String avisoContabil;
+
     @Column(name = "movimento_entrada_id")
     private Long movimentoEntradaId;
 

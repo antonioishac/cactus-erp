@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.producao.service;
 
+import br.com.cactusdigital.erp.producao.client.EstoqueMovimentos.ItemReserva;
 import br.com.cactusdigital.erp.producao.client.EstoqueMovimentos;
 import br.com.cactusdigital.erp.producao.dto.OrdemRequest;
 import br.com.cactusdigital.erp.producao.dto.OrdemResponse;
@@ -87,14 +88,22 @@ public class OrdemProducaoService {
 
     @Transactional
     public OrdemResponse liberar(Long id) {
-        return mudar(travar(id), SituacaoOrdem.LIBERADA, EnumSet.of(SituacaoOrdem.PLANEJADA));
+        OrdemProducao ordem = travar(id);
+        OrdemResponse resposta = mudar(ordem, SituacaoOrdem.LIBERADA, EnumSet.of(SituacaoOrdem.PLANEJADA));
+        estoque.reservar(id, ordem.getMateriais().stream()
+                .filter(m -> m.getQuantidadePrevista().signum() > 0)
+                .map(m -> new ItemReserva(m.getProdutoId(), ordem.getDepositoInsumoId(), m.getQuantidadePrevista()))
+                .toList());
+        return resposta;
     }
 
     @Transactional
     public OrdemResponse concluir(Long id) {
         OrdemProducao ordem = travar(id);
         exigirSemPendencia(id);
-        return mudar(ordem, SituacaoOrdem.CONCLUIDA, EnumSet.of(SituacaoOrdem.EM_PRODUCAO));
+        OrdemResponse resposta = mudar(ordem, SituacaoOrdem.CONCLUIDA, EnumSet.of(SituacaoOrdem.EM_PRODUCAO));
+        estoque.reservar(id, List.of());
+        return resposta;
     }
 
     @Transactional
@@ -104,8 +113,10 @@ public class OrdemProducaoService {
                 EnumSet.of(SituacaoApontamento.PENDENTE, SituacaoApontamento.CONCLUIDO, SituacaoApontamento.ESTORNANDO))) {
             throw new BusinessException(ProducaoErrorCode.ORDEM_COM_APONTAMENTO);
         }
-        return mudar(ordem, SituacaoOrdem.CANCELADA,
+        OrdemResponse resposta = mudar(ordem, SituacaoOrdem.CANCELADA,
                 EnumSet.of(SituacaoOrdem.PLANEJADA, SituacaoOrdem.LIBERADA, SituacaoOrdem.EM_PRODUCAO));
+        estoque.reservar(id, List.of());
+        return resposta;
     }
 
     OrdemProducao travar(Long id) {

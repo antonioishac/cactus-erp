@@ -57,7 +57,7 @@ public class SagaProducao {
         boolean completo = true;
         for (ApontamentoConsumo consumo : apontamento.getConsumos()) {
             var movimento = estoque.lancar(new Lancamento(consumo.getProdutoId(), ordem.getDepositoInsumoId(), "SAIDA",
-                    consumo.getQuantidade(), null, "PRODUCAO_CONSUMO", consumo.getId(), observacao(ordem)));
+                    consumo.getQuantidade(), null, "PRODUCAO_CONSUMO", consumo.getId(), observacao(ordem)).daReserva(ordem.getId()));
             consumo.setMovimentoId(movimento.id());
             consumo.setCustoUnitario(movimento.custoUnitario());
             if (movimento.custoUnitario() == null || movimento.custoUnitario().signum() <= 0) {
@@ -111,7 +111,7 @@ public class SagaProducao {
     private void devolverInsumos(OrdemProducao ordem, Apontamento apontamento) {
         apontamento.getConsumos().stream().filter(c -> c.getMovimentoId() != null).forEach(c -> estoque.lancar(
                 new Lancamento(c.getProdutoId(), ordem.getDepositoInsumoId(), "ENTRADA", c.getQuantidade(),
-                        c.getCustoUnitario(), "ESTORNO_PRODUCAO_CONSUMO", c.getId(), observacao(ordem))));
+                        c.getCustoUnitario(), "ESTORNO_PRODUCAO_CONSUMO", c.getId(), observacao(ordem)).daReserva(ordem.getId())));
     }
 
     private static String observacao(OrdemProducao ordem) {

@@ -374,4 +374,44 @@ class MovimentoEstoqueIntegrationTest {
         assertThat(saldo(8310, "quantidade")).isEqualByComparingTo("42");
         assertThat(saldo(8311, "quantidade")).isEqualByComparingTo("42");
     }
+    private void reservar(String origem, long produtoId, String quantidade, boolean parcial, int esperado) throws Exception {
+        String corpo = """
+                {"parcial":%s,"itens":[{"produtoId":%d,"depositoId":%d,"quantidade":%s}]}
+                """.formatted(parcial, produtoId, depositoId, quantidade);
+        mvc.perform(put("/api/v1/reservas/" + origem).with(movimentador()).contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().is(esperado));
+    }
+
+    private String saida(long produtoId, String quantidade, Long vendaReserva) {
+        return """
+                {"produtoId":%d,"depositoId":%d,"tipoMovimento":"SAIDA","quantidade":%s,"origemTipo":"VENDA",
+                 "reservaTipo":%s,"reservaOrigemId":%s}
+                """.formatted(produtoId, depositoId, quantidade, vendaReserva == null ? null : "\"VENDA\"", vendaReserva);
+    }
+
+    @Test
+    void reservaReduzODisponivelEEConsumidaPelaSaidaDaPropriaOrigem() throws Exception {
+        assertThat(enviar(movimento(8401, "ENTRADA", "10", "1.00"))).isEqualTo(201);
+        reservar("VENDA/1", 8401, "8", false, 200);
+        reservar("VENDA/1", 8401, "8", false, 200);
+        assertThat(saldo(8401, "quantidade_reservada")).isEqualByComparingTo("8");
+
+        reservar("VENDA/2", 8401, "3", false, 422);
+        assertThat(enviar(saida(8401, "3", null))).isEqualTo(422);
+
+        assertThat(enviar(saida(8401, "8", 1L))).isEqualTo(201);
+        assertThat(saldo(8401, "quantidade")).isEqualByComparingTo("2");
+        assertThat(saldo(8401, "quantidade_reservada")).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void reservaParcialELiberacao() throws Exception {
+        assertThat(enviar(movimento(8402, "ENTRADA", "5", "1.00"))).isEqualTo(201);
+        reservar("ORDEM_PRODUCAO/7", 8402, "9", true, 200);
+        assertThat(saldo(8402, "quantidade_reservada")).isEqualByComparingTo("5");
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .delete("/api/v1/reservas/ORDEM_PRODUCAO/7").with(movimentador())).andExpect(status().isNoContent());
+        assertThat(saldo(8402, "quantidade_reservada")).isEqualByComparingTo("0");
+    }
 }

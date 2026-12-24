@@ -39,7 +39,7 @@ public class OrdemMapper {
                 a.getCustoMaterial(), a.isCustoCompleto(), a.getSituacao(), a.getMensagem(), a.getDataCriacao(),
                 a.getCriadoPor(), a.getConsumos().stream()
                         .map(c -> new ApontamentoResponse.Consumo(c.getProdutoId(), c.getQuantidade(), c.getCustoUnitario()))
-                        .toList());
+                        .toList(), a.getAvisoContabil());
     }
 
     /** Previsto x consumido por insumo, incluindo o que foi consumido fora da ficha. */

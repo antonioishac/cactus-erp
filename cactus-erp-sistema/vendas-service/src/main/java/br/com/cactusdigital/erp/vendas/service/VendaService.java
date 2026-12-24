@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.vendas.service;
 
+import br.com.cactusdigital.erp.vendas.client.ReservaClientRequest;
+import br.com.cactusdigital.erp.vendas.event.ReservaVendaSolicitadaEvent;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
@@ -191,6 +193,7 @@ public class VendaService {
         item = itemRepository.save(item);
         venda.getItens().add(item);
         recalcularTotais(venda);
+        solicitarReserva(venda);
         return mapper.toResponse(item);
     }
 
@@ -201,6 +204,7 @@ public class VendaService {
         VendaItem item = buscarItemEntidade(vendaId, itemId);
         venda.getItens().remove(item);
         recalcularTotais(venda);
+        solicitarReserva(venda);
     }
 
     /**
@@ -228,6 +232,7 @@ public class VendaService {
         item.setValorTotal(subtotalItem.subtract(descontoItem));
 
         recalcularTotais(venda);
+        solicitarReserva(venda);
         return mapper.toResponse(item);
     }
 
@@ -319,7 +324,7 @@ public class VendaService {
                     estoqueClient.registrarSaida(new EstoqueMovimentoClientRequest(
                             item.getProdutoId(), item.getDepositoId(), null, null,
                             "SAIDA", null, item.getQuantidade(), item.getValorUnitario(),
-                            "VENDA", v.getId(), null, "Venda #" + v.getId()));
+                            "VENDA", v.getId(), null, "Venda #" + v.getId(), "VENDA", v.getId()));
                 }
 
                 @Override
@@ -328,7 +333,7 @@ public class VendaService {
                             item.getProdutoId(), item.getDepositoId(), null, null,
                             "ENTRADA", null, item.getQuantidade(), item.getValorUnitario(),
                             "ESTORNO_VENDA", v.getId(), null,
-                            "Estorno da venda #" + v.getId() + " (compensação de saga)"));
+                            "Estorno da venda #" + v.getId() + " (compensação de saga)", "VENDA", v.getId()));
                 }
             });
         }
@@ -394,6 +399,9 @@ public class VendaService {
             comissaoRepository.findByVendaId(venda.getId()).forEach(c -> c.setSituacao(SituacaoComissao.CANCELADO));
         }
         venda.setSituacao(SituacaoVenda.CANCELADA);
+        if (!estavaConfirmada) {
+            eventPublisher.publishEvent(new ReservaVendaSolicitadaEvent(venda.getId(), List.of()));
+        }
         if (estavaConfirmada) {
             // Estorno contábil: entregue só após o commit, nunca derruba o cancelamento.
             eventPublisher.publishEvent(new EstornoContabilSolicitadoEvent(venda.getEmpresaId(), "VENDA_FATURADA",
@@ -416,7 +424,7 @@ public class VendaService {
                     estoqueClient.registrarEntrada(new EstoqueMovimentoClientRequest(
                             item.getProdutoId(), item.getDepositoId(), null, null,
                             "ENTRADA", null, item.getQuantidade(), item.getValorUnitario(),
-                            "ESTORNO_VENDA", v.getId(), null, "Cancelamento da venda #" + v.getId()));
+                            "ESTORNO_VENDA", v.getId(), null, "Cancelamento da venda #" + v.getId(), null, null));
                 }
 
                 @Override
@@ -425,7 +433,7 @@ public class VendaService {
                             item.getProdutoId(), item.getDepositoId(), null, null,
                             "SAIDA", null, item.getQuantidade(), item.getValorUnitario(),
                             "VENDA", v.getId(), null,
-                            "Reversão do cancelamento da venda #" + v.getId() + " (compensação de saga)"));
+                            "Reversão do cancelamento da venda #" + v.getId() + " (compensação de saga)", null, null));
                 }
             });
         }
@@ -446,6 +454,13 @@ public class VendaService {
             }
         });
         return passos;
+    }
+
+    private void solicitarReserva(VendaCabecalho venda) {
+        eventPublisher.publishEvent(new ReservaVendaSolicitadaEvent(venda.getId(), venda.getItens().stream()
+                .filter(i -> i.getDepositoId() != null)
+                .map(i -> new ReservaClientRequest.Item(i.getProdutoId(), i.getDepositoId(), i.getQuantidade()))
+                .toList()));
     }
 
     private void gerarComissao(VendaCabecalho venda) {

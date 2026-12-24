@@ -20,5 +20,7 @@ public record EstoqueMovimentoClientRequest(
         String origemTipo,
         Long origemId,
         Long aprovadorId,
-        String observacao) {
+        String observacao,
+        String reservaTipo,
+        Long reservaOrigemId) {
 }

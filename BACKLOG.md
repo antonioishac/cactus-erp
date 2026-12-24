@@ -1367,7 +1367,9 @@ Detalhe: `docs/claude/estoque-wms.md`.
 - [x] EST-02 De-para fornecedor x produto (cProd/GTIN, unidade, fator), com criação assistida do produto (NCM, CEST, GTIN).
 - [x] EST-03 Confirmar: entrada no estoque com custo rateado, lote/validade do XML (rastro), contas a pagar pelas duplicatas, vínculo com pedido e divergências (quantidade/preço), atualização de custo e preço de compra, manifestação opcional. Saga com estorno.
 - [x] EST-04 Telas: importar, conferir, divergências, histórico.
-- [ ] EST-05 Reserva real (vendas, loja, produção): disponível = físico − reservado.
+- [x] EST-05 Reserva real (vendas, loja, produção): disponível = físico − reservado.
+  - Feito: `reserva_estoque` (V4 do estoque), `PUT/DELETE/GET /api/v1/reservas`, consumo pela saída com `reservaTipo`/`reservaOrigemId`, expiração; venda em rascunho (validade 7 dias) e ordem liberada reservam o que houver; PDV continua aceitando negativo.
+  - Loja virtual mantém a reserva própria (carrinho/pedido) e já lê o disponível do ERP; pedido da loja não reserva no ERP (`PEDIDO_LOJA` previsto).
 - [ ] EST-06 Mínimo, máximo e ponto de pedido por depósito; sugestão de compra que gera requisição.
 - [x] EST-07 Vários códigos de barras/embalagens por produto, lidos no PDV, compras e inventário (com sync). Código único entre produtos; o GTIN principal vale 1. Inventário: leitura na tela web.
 - [ ] EST-07b (pendente) Leitura de código de embalagem no coletor/mobile e no controle-estoque-service, e busca F11 do PDV pelo código de embalagem (F12 e a venda já leem).

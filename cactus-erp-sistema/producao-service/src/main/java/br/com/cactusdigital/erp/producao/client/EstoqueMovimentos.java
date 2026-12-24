@@ -5,8 +5,25 @@ import java.math.BigDecimal;
 public interface EstoqueMovimentos {
 
     record Lancamento(Long produtoId, Long depositoId, String tipoMovimento, BigDecimal quantidade, BigDecimal custoUnitario,
-            String origemTipo, Long origemId, String observacao) {
+            String origemTipo, Long origemId, String observacao, String reservaTipo, Long reservaOrigemId) {
+
+        public Lancamento(Long produtoId, Long depositoId, String tipoMovimento, BigDecimal quantidade,
+                BigDecimal custoUnitario, String origemTipo, Long origemId, String observacao) {
+            this(produtoId, depositoId, tipoMovimento, quantidade, custoUnitario, origemTipo, origemId, observacao, null, null);
+        }
+
+        /** O lançamento consome (saída) ou devolve (entrada) a reserva da ordem. */
+        public Lancamento daReserva(Long ordemId) {
+            return new Lancamento(produtoId, depositoId, tipoMovimento, quantidade, custoUnitario, origemTipo, origemId,
+                    observacao, "ORDEM_PRODUCAO", ordemId);
+        }
     }
+
+    record ItemReserva(Long produtoId, Long depositoId, BigDecimal quantidade) {
+    }
+
+    /** Reserva o que houver do empenho; substitui a reserva anterior e lista vazia libera tudo. */
+    void reservar(Long ordemId, java.util.List<ItemReserva> itens);
 
     record Movimento(Long id, BigDecimal custoUnitario) {
     }

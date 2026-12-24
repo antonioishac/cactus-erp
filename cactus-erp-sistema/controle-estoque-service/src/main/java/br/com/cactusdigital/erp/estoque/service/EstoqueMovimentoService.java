@@ -64,6 +64,7 @@ public class EstoqueMovimentoService {
     private final NumeroSerieRepository numeroSerieRepository;
     private final ConfiguracaoEstoqueEmpresaRepository configuracaoRepository;
     private final CamadaCustoFifoRepository camadaFifoRepository;
+    private final ReservaEstoqueService reservaService;
     private final EstoqueMapper mapper;
 
     @Transactional(readOnly = true)
@@ -118,9 +119,23 @@ public class EstoqueMovimentoService {
         BigDecimal delta = request.quantidade().multiply(BigDecimal.valueOf(sinal));
         BigDecimal quantidadeNova = quantidadeAnterior.add(delta);
 
+        if (request.reservaTipo() != null && request.reservaOrigemId() != null) {
+            if (sinal < 0) {
+                reservaService.consumir(saldo, request.reservaTipo(), request.reservaOrigemId(), request.quantidade());
+            } else {
+                reservaService.restaurar(saldo, request.reservaTipo(), request.reservaOrigemId(), request.quantidade());
+            }
+        }
+
         boolean ficouNegativo = quantidadeNova.signum() < 0;
         if (ficouNegativo && !aceitarSaldoNegativo) {
             throw new BusinessException(EstoqueErrorCode.SALDO_INSUFICIENTE);
+        }
+        if (!aceitarSaldoNegativo && respeitaReserva(request) && saldo.getQuantidadeReservada().signum() > 0
+                && quantidadeNova.compareTo(saldo.getQuantidadeReservada()) < 0) {
+            throw new BusinessException(EstoqueErrorCode.SALDO_INSUFICIENTE,
+                    "Saldo disponível insuficiente: físico " + quantidadeAnterior.stripTrailingZeros().toPlainString()
+                            + ", reservado " + saldo.getQuantidadeReservada().stripTrailingZeros().toPlainString());
         }
 
         verificarAprovacaoSeNecessario(request, deposito, saldo);
@@ -181,6 +196,13 @@ public class EstoqueMovimentoService {
         }
 
         return mapper.toResponse(movimento);
+    }
+
+    /** Saída nova não invade a reserva de outros; perda, ajuste e estorno refletem o que já aconteceu. */
+    private static boolean respeitaReserva(EstoqueMovimentoRequest request) {
+        return (request.tipoMovimento() == TipoMovimentoEstoque.SAIDA
+                || request.tipoMovimento() == TipoMovimentoEstoque.TRANSFERENCIA_SAIDA)
+                && !request.origemTipo().name().startsWith("ESTORNO_");
     }
 
     private static String marcarDivergencia(String observacao, BigDecimal saldoAnterior) {

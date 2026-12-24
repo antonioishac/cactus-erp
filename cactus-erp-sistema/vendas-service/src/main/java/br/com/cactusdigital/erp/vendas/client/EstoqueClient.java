@@ -39,6 +39,15 @@ public class EstoqueClient {
         postMovimento(request, "Falha ao registrar entrada de estoque (compensação) no controle-estoque-service: ");
     }
 
+    /** Estado desejado da reserva da venda; lista vazia libera tudo. */
+    public void reservarVenda(Long vendaId, ReservaClientRequest request) {
+        estoqueRestClient.put()
+                .uri("/api/v1/reservas/VENDA/{id}", vendaId)
+                .body(request)
+                .retrieve()
+                .toBodilessEntity();
+    }
+
     private void postMovimento(EstoqueMovimentoClientRequest request, String mensagemErro) {
         try {
             estoqueRestClient.post()

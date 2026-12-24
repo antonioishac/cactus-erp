@@ -7,6 +7,7 @@ import AsyncSelect from '@shared/ui/AsyncSelect'
 import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
 import ExportarRelatorioButtons from '@shared/ui/ExportarRelatorioButtons'
 import { exportarSaldoEstoque } from './api'
+import ReservasDoSaldo from './ReservasDoSaldo'
 import { useBuscaProdutosParaSelecao, useDepositosAtivos, useSaldos } from './queries'
 import type { SaldoEstoqueResponse, SaldosFiltro } from './types'
 
@@ -70,6 +71,12 @@ export default function SaldosListPage() {
             total: data?.totalRegistros ?? 0,
             onChange: (novaPagina) => setPagina(novaPagina - 1),
             showTotal: (total) => `${total} saldo(s)`,
+          }}
+          expandable={{
+            rowExpandable: (saldo) => saldo.quantidadeReservada > 0,
+            expandedRowRender: (saldo) => (
+              <ReservasDoSaldo produtoId={saldo.produtoId} depositoId={saldo.depositoId} />
+            ),
           }}
           columns={[
             { title: 'Produto', key: 'produto', render: (_, saldo) => <ProdutoResumoCell produtoId={saldo.produtoId} /> },

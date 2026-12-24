@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.estoque.dto;
 
+import br.com.cactusdigital.erp.estoque.entity.OrigemReserva;
 import br.com.cactusdigital.erp.estoque.entity.DirecaoAjuste;
 import br.com.cactusdigital.erp.estoque.entity.OrigemMovimentoEstoque;
 import br.com.cactusdigital.erp.estoque.entity.TipoMovimentoEstoque;
@@ -27,5 +28,15 @@ public record EstoqueMovimentoRequest(
         @NotNull OrigemMovimentoEstoque origemTipo,
         Long origemId,
         Long aprovadorId,
-        @Size(max = 250) String observacao) {
+        @Size(max = 250) String observacao,
+        OrigemReserva reservaTipo,
+        Long reservaOrigemId) {
+
+    /** Lançamento sem reserva associada. */
+    public EstoqueMovimentoRequest(Long produtoId, Long depositoId, Long loteId, Long numeroSerieId,
+            TipoMovimentoEstoque tipoMovimento, DirecaoAjuste direcaoAjuste, BigDecimal quantidade, BigDecimal custoUnitario,
+            OrigemMovimentoEstoque origemTipo, Long origemId, Long aprovadorId, String observacao) {
+        this(produtoId, depositoId, loteId, numeroSerieId, tipoMovimento, direcaoAjuste, quantidade, custoUnitario,
+                origemTipo, origemId, aprovadorId, observacao, null, null);
+    }
 }

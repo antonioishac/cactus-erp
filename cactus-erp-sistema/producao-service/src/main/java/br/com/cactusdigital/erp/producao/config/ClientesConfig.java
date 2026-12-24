@@ -8,7 +8,7 @@ import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.web.client.RestClient;
 
-/** Clientes Client Credentials, do cadastro-base e do estoque. */
+/** Clientes Client Credentials, do cadastro-base, do estoque e da contabilidade. */
 @Configuration
 public class ClientesConfig {
 
@@ -21,6 +21,12 @@ public class ClientesConfig {
     @Bean
     public RestClient estoqueRestClient(ClientRegistrationRepository registrations, OAuth2AuthorizedClientService clients,
             @Value("${cactus.clients.controle-estoque-service.base-url}") String baseUrl) {
+        return restClient(registrations, clients, baseUrl);
+    }
+
+    @Bean
+    public RestClient contabilidadeRestClient(ClientRegistrationRepository registrations, OAuth2AuthorizedClientService clients,
+            @Value("${cactus.clients.contabilidade-service.base-url}") String baseUrl) {
         return restClient(registrations, clients, baseUrl);
     }
 

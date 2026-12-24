@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.producao.client;
 
+import java.util.List;
+import java.util.Map;
 import br.com.cactusdigital.erp.producao.exception.ProducaoErrorCode;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -34,6 +36,17 @@ public class EstoqueMovimentosRestClient implements EstoqueMovimentos {
             String motivo = problema != null && problema.getDetail() != null ? problema.getDetail() : e.getStatusText();
             throw new BusinessException(ProducaoErrorCode.ESTOQUE_RECUSOU,
                     "Produto " + lancamento.produtoId() + ": " + motivo);
+        } catch (RestClientException e) {
+            throw new BusinessException(ProducaoErrorCode.INTEGRACAO_INDISPONIVEL);
+        }
+    }
+
+    @Override
+    public void reservar(Long ordemId, List<ItemReserva> itens) {
+        try {
+            restClient.put().uri("/api/v1/reservas/ORDEM_PRODUCAO/{id}", ordemId)
+                    .body(Map.of("itens", itens, "parcial", true))
+                    .retrieve().toBodilessEntity();
         } catch (RestClientException e) {
             throw new BusinessException(ProducaoErrorCode.INTEGRACAO_INDISPONIVEL);
         }

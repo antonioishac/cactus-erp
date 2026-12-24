@@ -7,7 +7,7 @@ import java.util.List;
 
 public record ApontamentoResponse(Long id, BigDecimal quantidadeBoa, BigDecimal quantidadeRefugo, String motivoRefugo,
         BigDecimal custoMaterial, boolean custoCompleto, SituacaoApontamento situacao, String mensagem,
-        Instant dataCriacao, String criadoPor, List<Consumo> consumos) {
+        Instant dataCriacao, String criadoPor, List<Consumo> consumos, String avisoContabil) {
 
     public record Consumo(Long produtoId, BigDecimal quantidade, BigDecimal custoUnitario) {
     }

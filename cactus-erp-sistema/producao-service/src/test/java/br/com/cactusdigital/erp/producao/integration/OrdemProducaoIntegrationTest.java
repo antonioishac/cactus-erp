@@ -32,6 +32,7 @@ class OrdemProducaoIntegrationTest extends BaseIntegrationTest {
     @MockitoBean ProdutoCatalogo catalogo;
     @MockitoBean CustoEstoque custoEstoque;
     @MockitoBean EstoqueMovimentos estoque;
+    @MockitoBean br.com.cactusdigital.erp.producao.client.Contabilidade contabilidade;
 
     /** Estoque de mentira, idempotente por origem como o real. */
     private final Map<String, EstoqueMovimentos.Lancamento> razao = new LinkedHashMap<>();

@@ -32,6 +32,7 @@ public class ApontamentoService {
     private final ApontamentoRepository repository;
     private final OrdemProducaoService ordemService;
     private final SagaProducao saga;
+    private final ContabilizacaoProducao contabilizacao;
     private final OrdemMapper mapper;
     private final TransactionTemplate transacao;
 
@@ -103,20 +104,31 @@ public class ApontamentoService {
     }
 
     private ApontamentoResponse processar(Long ordemId, Long apontamentoId) {
-        Supplier<ApontamentoResponse> resultado = transacao.execute(status -> {
+        Supplier<ContabilizacaoProducao.Fato> resultado = transacao.execute(status -> {
             OrdemProducao ordem = ordemService.travar(ordemId);
             Apontamento apontamento = entidade(ordemId, apontamentoId);
             BusinessException recusa = saga.executar(ordem, apontamento);
             repository.flush();
-            ApontamentoResponse resposta = mapper.apontamento(apontamento);
+            ContabilizacaoProducao.Fato fato = ContabilizacaoProducao.Fato.de(apontamento);
             return () -> {
                 if (recusa != null) {
                     throw recusa;
                 }
-                return resposta;
+                return fato;
             };
         });
-        return resultado.get();
+        ContabilizacaoProducao.Fato fato = resultado.get();
+        // fora da transação: a contabilidade não segura a trava da ordem
+        boolean contabil = fato.situacao() == SituacaoApontamento.CONCLUIDO
+                || fato.situacao() == SituacaoApontamento.ESTORNADO;
+        String aviso = contabil ? contabilizacao.sincronizar(fato) : null;
+        return transacao.execute(status -> {
+            Apontamento apontamento = entidade(ordemId, apontamentoId);
+            if (contabil) {
+                apontamento.setAvisoContabil(aviso);
+            }
+            return mapper.apontamento(apontamento);
+        });
     }
 
     private Apontamento entidade(Long ordemId, Long apontamentoId) {
