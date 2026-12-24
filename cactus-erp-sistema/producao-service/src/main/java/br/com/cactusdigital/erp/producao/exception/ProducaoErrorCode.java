@@ -1,0 +1,44 @@
+package br.com.cactusdigital.erp.producao.exception;
+
+import br.com.cactusdigital.erp.common.exception.ErrorCode;
+import org.springframework.http.HttpStatus;
+
+public enum ProducaoErrorCode implements ErrorCode {
+
+    FICHA_CICLO("A ficha criaria um ciclo: o produto acabaria sendo insumo dele mesmo", HttpStatus.UNPROCESSABLE_ENTITY),
+    FICHA_PRODUTO_IMUTAVEL("Empresa e produto da ficha não podem mudar: crie outra ficha", HttpStatus.UNPROCESSABLE_ENTITY),
+    FICHA_VIGENCIA_INVALIDA("O fim da vigência não pode ser anterior ao início", HttpStatus.UNPROCESSABLE_ENTITY),
+    PRODUTO_NAO_ENCONTRADO("Produto não encontrado no cadastro", HttpStatus.UNPROCESSABLE_ENTITY),
+    PRODUTO_SEM_UNIDADE("O produto não tem unidade de medida no cadastro", HttpStatus.UNPROCESSABLE_ENTITY),
+    UNIDADE_SEM_CONVERSAO("Informe o fator de conversão entre a unidade da ficha e a unidade de estoque do insumo",
+            HttpStatus.UNPROCESSABLE_ENTITY),
+    UNIDADE_FATOR_INCOMPATIVEL("O fator informado contradiz a conversão padrão entre as unidades", HttpStatus.UNPROCESSABLE_ENTITY),
+    PERFIL_SOMA_INVALIDA("A soma de impostos, taxas, despesas e lucro precisa ser menor que 100%",
+            HttpStatus.UNPROCESSABLE_ENTITY),
+    PERFIL_NOME_DUPLICADO("Já existe um perfil de preço com esse nome nessa empresa", HttpStatus.CONFLICT),
+    INTEGRACAO_INDISPONIVEL("Não foi possível consultar o cadastro ou o estoque agora. Tente novamente",
+            HttpStatus.SERVICE_UNAVAILABLE);
+
+    private final String mensagemPadrao;
+    private final HttpStatus httpStatusPadrao;
+
+    ProducaoErrorCode(String mensagemPadrao, HttpStatus httpStatusPadrao) {
+        this.mensagemPadrao = mensagemPadrao;
+        this.httpStatusPadrao = httpStatusPadrao;
+    }
+
+    @Override
+    public String codigo() {
+        return "PRODUCAO_" + name();
+    }
+
+    @Override
+    public String mensagemPadrao() {
+        return mensagemPadrao;
+    }
+
+    @Override
+    public HttpStatus httpStatusPadrao() {
+        return httpStatusPadrao;
+    }
+}
