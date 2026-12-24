@@ -16,4 +16,11 @@ public interface RecebimentoCompraRepository extends JpaRepository<RecebimentoCo
      * carregados — ver {@link br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport}. */
     @Query("SELECT DISTINCT r FROM RecebimentoCompra r LEFT JOIN FETCH r.itens WHERE r.id IN :ids")
     List<RecebimentoCompra> buscarComItens(@Param("ids") List<Long> ids);
+
+    boolean existsByChaveAcessoNfe(String chaveAcessoNfe);
+
+    /** Recebimentos digitados à mão (sem importação de XML) de um pedido. */
+    @Query("SELECT COUNT(r) FROM RecebimentoCompra r WHERE r.pedido.id = :pedidoId AND r.id NOT IN "
+            + "(SELECT i.recebimentoId FROM ImportacaoNfe i WHERE i.pedidoId = :pedidoId AND i.recebimentoId IS NOT NULL)")
+    long contarManuais(@org.springframework.data.repository.query.Param("pedidoId") Long pedidoId);
 }

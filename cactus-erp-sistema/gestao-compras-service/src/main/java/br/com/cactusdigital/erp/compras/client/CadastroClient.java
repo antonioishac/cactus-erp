@@ -1,0 +1,83 @@
+package br.com.cactusdigital.erp.compras.client;
+
+import br.com.cactusdigital.erp.compras.exception.ComprasErrorCode;
+import br.com.cactusdigital.erp.common.exception.BusinessException;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Supplier;
+import lombok.RequiredArgsConstructor;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+
+/** Leituras no cadastro-base para casar o XML com o cadastro, e a gravação do último preço de compra. */
+@Service
+@RequiredArgsConstructor
+public class CadastroClient {
+
+    private final RestClient cadastroBaseRestClient;
+
+    public record Fornecedor(Long id, String nome, String documento) {
+    }
+
+    public record Produto(Long id, String nome, String gtin) {
+    }
+
+    public record Empresa(Long id, String cnpj) {
+    }
+
+    public record PrecoCompra(BigDecimal valorCompra, BigDecimal valorCusto) {
+    }
+
+    private record Pagina<T>(List<T> conteudo) {
+    }
+
+    public Optional<Fornecedor> buscarFornecedorPorDocumento(String documento) {
+        return consultar(() -> cadastroBaseRestClient.get()
+                .uri("/api/v1/fornecedores?documento={documento}&size=1", documento)
+                .retrieve()
+                .body(new ParameterizedTypeReference<Pagina<Fornecedor>>() { }))
+                .conteudo().stream().findFirst();
+    }
+
+    public Fornecedor buscarFornecedor(Long id) {
+        return consultar(() -> cadastroBaseRestClient.get().uri("/api/v1/fornecedores/{id}", id)
+                .retrieve().body(Fornecedor.class));
+    }
+
+    /** Vazio quando nenhum ou mais de um produto usa o GTIN (ambíguo: o usuário escolhe). */
+    public Optional<Produto> buscarProdutoPorGtin(String gtin) {
+        List<Produto> achados = consultar(() -> cadastroBaseRestClient.get()
+                .uri("/api/v1/produtos?gtin={gtin}&size=2", gtin)
+                .retrieve()
+                .body(new ParameterizedTypeReference<Pagina<Produto>>() { }))
+                .conteudo().stream().filter(p -> gtin.equals(p.gtin())).toList();
+        return achados.size() == 1 ? Optional.of(achados.getFirst()) : Optional.empty();
+    }
+
+    public Produto buscarProduto(Long id) {
+        return consultar(() -> cadastroBaseRestClient.get().uri("/api/v1/produtos/{id}", id)
+                .retrieve().body(Produto.class));
+    }
+
+    public Empresa buscarEmpresa(Long id) {
+        return consultar(() -> cadastroBaseRestClient.get().uri("/api/v1/empresas/{id}", id)
+                .retrieve().body(Empresa.class));
+    }
+
+    public void atualizarPrecoCompra(Long produtoId, BigDecimal valorCompra, BigDecimal valorCusto) {
+        cadastroBaseRestClient.patch().uri("/api/v1/produtos/{id}/preco-compra", produtoId)
+                .body(new PrecoCompra(valorCompra, valorCusto)).retrieve().toBodilessEntity();
+    }
+
+    private <T> T consultar(Supplier<T> chamada) {
+        try {
+            return chamada.get();
+        } catch (RestClientException ex) {
+            throw new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_CADASTRO,
+                    "Falha ao consultar o cadastro-base-service: " + ex.getMessage());
+        }
+    }
+}

@@ -61,7 +61,11 @@ public class AuthorizationServerConfig {
             // CADASTRO_*_CONSULTAR (somente leitura): resolve nome de fornecedor em lote
             // nos relatórios exportados (PDF/Excel) — ver NomeLookupController no cadastro-base.
             Map.entry("gestao-compras-service", List.of("ESTOQUE_MOVIMENTAR", "ESTOQUE_CONSULTAR", "FINANCEIRO_LANCAR", "CONTABIL_LANCAR",
-                    "CADASTRO_FORNECEDOR_CONSULTAR")),
+                    "CADASTRO_FORNECEDOR_CONSULTAR",
+                    // entrada por XML da NF-e: casa produto/empresa, cria lote, grava o último preço de compra
+                    // e consulta as notas recebidas (DF-e)
+                    "CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR", "CADASTRO_PRODUTO_CUSTO",
+                    "ESTOQUE_GERENCIAR", "FISCAL_CONSULTAR")),
             Map.entry("controle-estoque-service", List.of("CADASTRO_PRODUTO_CONSULTAR")),
             // modo canal: a loja virtual lê preço/saldo, baixa o estoque e lança o título da venda online
             Map.entry("loja-virtual-service", List.of("CADASTRO_PRODUTO_CONSULTAR", "ESTOQUE_CONSULTAR", "ESTOQUE_MOVIMENTAR",
