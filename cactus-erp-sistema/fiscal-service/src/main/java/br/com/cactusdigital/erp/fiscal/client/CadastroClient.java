@@ -39,6 +39,28 @@ public class CadastroClient {
         return get("/api/v1/formas-pagamento/{id}", formaPagamentoId, FormaPagamentoFiscalDTO.class, "forma de pagamento");
     }
 
+    /** Regra de ICMS/CFOP de grupo tributário × operação fiscal × UF. Regra inexistente (404/422) vira 422 nosso. */
+    public br.com.cactusdigital.erp.fiscal.client.dto.TributacaoResolvidaDTO resolverTributacao(Long grupoTributarioId,
+                                                                                               Long operacaoFiscalId, String uf) {
+        try {
+            return cadastroBaseRestClient.post()
+                    .uri("/api/v1/tributacao/resolver")
+                    .body(java.util.Map.of("grupoTributarioId", grupoTributarioId, "operacaoFiscalId", operacaoFiscalId, "ufDestino", uf))
+                    .retrieve()
+                    .body(br.com.cactusdigital.erp.fiscal.client.dto.TributacaoResolvidaDTO.class);
+        } catch (org.springframework.web.client.HttpClientErrorException ex) {
+            if (ex.getStatusCode().value() != 404 && ex.getStatusCode().value() != 422) {
+                throw new BusinessException(FiscalErrorCode.FALHA_INTEGRACAO_CADASTRO,
+                        "Falha ao resolver a tributação no cadastro-base-service: " + ex.getMessage());
+            }
+            throw new BusinessException(FiscalErrorCode.TRIBUTACAO_NAO_CONFIGURADA,
+                    "Sem regra tributária para grupo #" + grupoTributarioId + ", operação #" + operacaoFiscalId + " e UF " + uf);
+        } catch (RestClientException ex) {
+            throw new BusinessException(FiscalErrorCode.FALHA_INTEGRACAO_CADASTRO,
+                    "Falha ao resolver a tributação no cadastro-base-service: " + ex.getMessage());
+        }
+    }
+
     public ClassificacaoIbsCbsDTO buscarClassificacaoIbsCbs(String codigo) {
         try {
             return cadastroBaseRestClient.get()

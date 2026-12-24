@@ -103,7 +103,9 @@ public class EmpresaConfiguracaoFiscalService {
                 resposta.certificadoValidade(), resposta.ambienteFiscal(), resposta.serieNfe(), numeroReservado,
                 resposta.serieNfce(), resposta.proximoNumeroNfce(), resposta.serieNfse(), resposta.proximoNumeroNfse(),
                 resposta.serieCte(), resposta.proximoNumeroCte(), resposta.serieMdfe(), resposta.proximoNumeroMdfe(),
-                resposta.csc(), resposta.cscIdToken());
+                resposta.csc(), resposta.cscIdToken(),
+                resposta.operacaoFiscalVendaId(), resposta.operacaoFiscalInterestadualId(),
+                resposta.operacaoFiscalInterestadualNaoContribuinteId(), resposta.percentualCreditoSn());
     }
 
     /**
@@ -127,7 +129,9 @@ public class EmpresaConfiguracaoFiscalService {
                 resposta.certificadoValidade(), resposta.ambienteFiscal(), resposta.serieNfe(), resposta.proximoNumeroNfe(),
                 resposta.serieNfce(), resposta.proximoNumeroNfce(), resposta.serieNfse(), resposta.proximoNumeroNfse(),
                 resposta.serieCte(), numeroReservado, resposta.serieMdfe(), resposta.proximoNumeroMdfe(),
-                resposta.csc(), resposta.cscIdToken());
+                resposta.csc(), resposta.cscIdToken(),
+                resposta.operacaoFiscalVendaId(), resposta.operacaoFiscalInterestadualId(),
+                resposta.operacaoFiscalInterestadualNaoContribuinteId(), resposta.percentualCreditoSn());
     }
 
     /**
@@ -151,7 +155,9 @@ public class EmpresaConfiguracaoFiscalService {
                 resposta.certificadoValidade(), resposta.ambienteFiscal(), resposta.serieNfe(), resposta.proximoNumeroNfe(),
                 resposta.serieNfce(), numeroReservado, resposta.serieNfse(), resposta.proximoNumeroNfse(),
                 resposta.serieCte(), resposta.proximoNumeroCte(), resposta.serieMdfe(), resposta.proximoNumeroMdfe(),
-                resposta.csc(), resposta.cscIdToken());
+                resposta.csc(), resposta.cscIdToken(),
+                resposta.operacaoFiscalVendaId(), resposta.operacaoFiscalInterestadualId(),
+                resposta.operacaoFiscalInterestadualNaoContribuinteId(), resposta.percentualCreditoSn());
     }
 
     /** Reserva o número do próximo RPS (NFS-e), com a mesma trava das demais numerações. */
@@ -171,7 +177,9 @@ public class EmpresaConfiguracaoFiscalService {
                 resposta.certificadoValidade(), resposta.ambienteFiscal(), resposta.serieNfe(), resposta.proximoNumeroNfe(),
                 resposta.serieNfce(), resposta.proximoNumeroNfce(), resposta.serieNfse(), numeroReservado,
                 resposta.serieCte(), resposta.proximoNumeroCte(), resposta.serieMdfe(), resposta.proximoNumeroMdfe(),
-                resposta.csc(), resposta.cscIdToken());
+                resposta.csc(), resposta.cscIdToken(),
+                resposta.operacaoFiscalVendaId(), resposta.operacaoFiscalInterestadualId(),
+                resposta.operacaoFiscalInterestadualNaoContribuinteId(), resposta.percentualCreditoSn());
     }
 
     /**
@@ -195,7 +203,9 @@ public class EmpresaConfiguracaoFiscalService {
                 resposta.certificadoValidade(), resposta.ambienteFiscal(), resposta.serieNfe(), resposta.proximoNumeroNfe(),
                 resposta.serieNfce(), resposta.proximoNumeroNfce(), resposta.serieNfse(), resposta.proximoNumeroNfse(),
                 resposta.serieCte(), resposta.proximoNumeroCte(), resposta.serieMdfe(), numeroReservado,
-                resposta.csc(), resposta.cscIdToken());
+                resposta.csc(), resposta.cscIdToken(),
+                resposta.operacaoFiscalVendaId(), resposta.operacaoFiscalInterestadualId(),
+                resposta.operacaoFiscalInterestadualNaoContribuinteId(), resposta.percentualCreditoSn());
     }
 
     /**

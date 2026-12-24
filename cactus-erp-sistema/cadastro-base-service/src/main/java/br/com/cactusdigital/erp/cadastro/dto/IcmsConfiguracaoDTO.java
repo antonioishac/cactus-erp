@@ -29,5 +29,7 @@ public record IcmsConfiguracaoDTO(
         BigDecimal porcentoBaseCalculoSt,
         BigDecimal aliquotaIcmsSt,
         BigDecimal valorPautaSt,
-        BigDecimal valorPrecoMaximoSt) {
+        BigDecimal valorPrecoMaximoSt,
+        BigDecimal aliquotaInternaDestino,
+        BigDecimal percentualFcpDestino) {
 }

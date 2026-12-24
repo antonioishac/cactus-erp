@@ -1665,6 +1665,8 @@ export interface components {
             aliquotaIcmsSt?: number;
             valorPautaSt?: number;
             valorPrecoMaximoSt?: number;
+            aliquotaInternaDestino?: number;
+            percentualFcpDestino?: number;
         };
         IpiConfiguracaoDTO: {
             /** @enum {string} */
@@ -2274,6 +2276,10 @@ export interface components {
             proximoNumeroMdfe?: number;
             csc?: string;
             cscIdToken?: string;
+            operacaoFiscalVendaId?: number;
+            operacaoFiscalInterestadualId?: number;
+            operacaoFiscalInterestadualNaoContribuinteId?: number;
+            percentualCreditoSn?: number;
         };
         EmpresaConfiguracaoFiscalResponse: {
             /** Format: int64 */
@@ -2304,6 +2310,10 @@ export interface components {
             proximoNumeroMdfe?: number;
             csc?: string;
             cscIdToken?: string;
+            operacaoFiscalVendaId?: number;
+            operacaoFiscalInterestadualId?: number;
+            operacaoFiscalInterestadualNaoContribuinteId?: number;
+            percentualCreditoSn?: number;
         };
         ContadorRequest: {
             nome: string;

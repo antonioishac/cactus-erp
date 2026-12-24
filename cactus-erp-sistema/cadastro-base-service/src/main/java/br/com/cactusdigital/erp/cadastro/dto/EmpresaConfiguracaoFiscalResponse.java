@@ -22,5 +22,9 @@ public record EmpresaConfiguracaoFiscalResponse(
         String serieMdfe,
         Long proximoNumeroMdfe,
         String csc,
-        String cscIdToken) {
+        String cscIdToken,
+        Long operacaoFiscalVendaId,
+        Long operacaoFiscalInterestadualId,
+        Long operacaoFiscalInterestadualNaoContribuinteId,
+        java.math.BigDecimal percentualCreditoSn) {
 }

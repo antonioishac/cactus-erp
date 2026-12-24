@@ -200,6 +200,8 @@ export interface IcmsConfiguracaoDTO {
   aliquotaIcmsSt?: number
   valorPautaSt?: number
   valorPrecoMaximoSt?: number
+  aliquotaInternaDestino?: number
+  percentualFcpDestino?: number
 }
 
 export interface PisConfiguracaoDTO {

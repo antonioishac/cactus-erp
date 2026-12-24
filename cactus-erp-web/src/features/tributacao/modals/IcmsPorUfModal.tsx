@@ -95,6 +95,20 @@ export default function IcmsPorUfModal({ open, valorInicial, ufsIndisponiveis, o
           </Col>
         </Row>
 
+        <Divider titlePlacement="left">Interestadual (venda a não contribuinte — DIFAL)</Divider>
+        <Row gutter={12}>
+          <Col span={12}>
+            <Form.Item name="aliquotaInternaDestino" label="Alíquota interna da UF de destino (%)">
+              <InputNumber<number> style={{ width: '100%' }} min={0} max={100} precision={2} decimalSeparator="," />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item name="percentualFcpDestino" label="FCP da UF de destino (%)">
+              <InputNumber<number> style={{ width: '100%' }} min={0} max={100} precision={2} decimalSeparator="," />
+            </Form.Item>
+          </Col>
+        </Row>
+
         <Divider titlePlacement="left">Substituição Tributária</Divider>
         <Row gutter={12}>
           <Col span={12}>

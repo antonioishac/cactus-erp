@@ -95,4 +95,17 @@ public class EmpresaConfiguracaoFiscal extends BaseEntity {
     /** Id do CSC — a SEFAZ associa um identificador a cada código de segurança emitido. */
     @Column(name = "csc_id_token", length = 10)
     private String cscIdToken;
+
+    /** Operação fiscal das NF-e internas que exigem a regra completa do motor tributário (ST, redução, crédito SN). */
+    @Column(name = "operacao_fiscal_venda_id")
+    private Long operacaoFiscalVendaId;
+
+    @Column(name = "operacao_fiscal_interestadual_id")
+    private Long operacaoFiscalInterestadualId;
+
+    @Column(name = "operacao_fiscal_interestadual_nc_id")
+    private Long operacaoFiscalInterestadualNaoContribuinteId;
+
+    @Column(name = "percentual_credito_sn", precision = 7, scale = 4)
+    private java.math.BigDecimal percentualCreditoSn;
 }

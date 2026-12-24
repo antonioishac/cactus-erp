@@ -31,7 +31,7 @@ exceto a obrigação legal marcada com 🔴.
 5. Loja Virtual: próximas sub-fases da Fase 13 e roadmap E0–E10 (`docs/claude/ecommerce-roadmap.md`).
 6. Mobile: alertas, histórico no servidor (`mobile-bff-service`) e push em código prontos; falta só ligar num servidor com HTTPS + `deploy/gerar-vapid.sh` e ver chegar num aparelho real (item de servidor, em ⏸).
 7. Contabilização automática: motor, hooks, estorno, tela e teste de integração prontos (2026-12-13); resta só o hook de venda, inerte enquanto `cancelar` só vale em RASCUNHO.
-8. NF-e: próximas fatias da emissão direta — carta de correção feita (2026-12-15, API + botão/lista na NF-e do ERP web; tela vista no navegador em 2026-12-15 com NF-e temporária: botões, download do DANFE e validação do modal; envio à SEFAZ real não testado); DANF-E simplificado em PDF feito (2026-12-15; o código de barras Code 128 da chave já está nele, decodificado de volta à chave; já tem canhoto, transportador e cálculo do imposto; falta só o leiaute oficial completo do Manual do DANFE); faltam interestadual/DIFAL, CST com ST/redução de base, CSOSN com crédito.
+8. NF-e: próximas fatias da emissão direta — carta de correção feita (2026-12-15, API + botão/lista na NF-e do ERP web; tela vista no navegador em 2026-12-15 com NF-e temporária: botões, download do DANFE e validação do modal; envio à SEFAZ real não testado); DANF-E simplificado em PDF feito (2026-12-15; o código de barras Code 128 da chave já está nele, decodificado de volta à chave; já tem canhoto, transportador e cálculo do imposto; falta só o leiaute oficial completo do Manual do DANFE); interestadual/DIFAL, ST/redução de base e CSOSN com crédito feitos em 2026-12-24 (ver `docs/claude/fiscal-tributario.md`); falta o contador validar e o financeiro cobrar o ICMS-ST (hoje entra só no total da NF-e).
 9. Fase 17 Relatórios: rollout concluído; identidade visual com logo da empresa (marca Cactus como padrão) feita em 2026-12-18 nos 23 relatórios + aba "Logo e Relatórios" vista no navegador (ver `docs/claude/relatorios.md`); nada pendente além de novos relatórios sob demanda.
 10. Telas ainda não vistas em navegador (`/m` no celular com a nova marca também visto em 2026-12-15; o vale-troca ao concluir devolução já foi visto: modal com opção e aviso ok); NF-e de devolução da loja e troca com novo pedido (o vale-troca de 2026-12-15 cobre o crédito para a próxima compra).
 
@@ -53,7 +53,7 @@ exceto a obrigação legal marcada com 🔴.
 ### 🛠 Operacional
 - Massa local: `tools/massa-demo/stack.py subir` limita o Hikari a 3 conexões (mín. 1) por serviço, para o `cactus-mysql` (151 conexões) não estourar com ~15 JVMs; só no script local, produção não muda (2026-12-22).
 - `npm audit` do ERP web e da vitrine: 0 vulnerabilidades (2026-12-18). Rodar de tempos em tempos.
-- CST de ICMS com ST/redução de base/diferimento e CSOSN com crédito na NF-e: o builder recusa de propósito (o motor tributário não calcula); só entra depois de modelar o cálculo com o contador.
+- ICMS com diferimento (CST 51), CST 30/90 e CSOSN 900 seguem recusados; ST/redução/crédito feitos em 2026-12-24 com fórmulas padrão, a validar com o contador.
 - Processos Java em background não sobrevivem a reinício de sessão (usar scripts/`deploy`).
 - Schema do PDV: migrations Flyway (`cactus-pdv/src/main/resources/db/migration`, `V4__...`); o app aplica ao subir. Testes só no schema `cactus_pdv_e2e`.
 

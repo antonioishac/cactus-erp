@@ -199,4 +199,50 @@ public class NotaFiscalEletronicaItem extends BaseEntity {
 
     @Column(name = "valor_tributo_reg_cbs", precision = 15, scale = 2)
     private BigDecimal valorTributoRegCbs;
+
+    // ---- ICMS com redução/ST/crédito SN e DIFAL, ver TributacaoIcmsNfe ----
+    @Column(name = "cest", length = 7)
+    private String cest;
+
+    @Column(name = "percentual_reducao_bc", precision = 7, scale = 4)
+    private BigDecimal percentualReducaoBc;
+
+    @Column(name = "mva", precision = 9, scale = 4)
+    private BigDecimal mva;
+
+    @Column(name = "percentual_reducao_bc_st", precision = 7, scale = 4)
+    private BigDecimal percentualReducaoBcSt;
+
+    @Column(name = "aliquota_st", precision = 7, scale = 4)
+    private BigDecimal aliquotaSt;
+
+    @Column(name = "valor_base_st", precision = 15, scale = 2)
+    private BigDecimal valorBaseSt;
+
+    @Column(name = "valor_st", precision = 15, scale = 2)
+    private BigDecimal valorSt;
+
+    @Column(name = "percentual_credito_sn", precision = 7, scale = 4)
+    private BigDecimal percentualCreditoSn;
+
+    @Column(name = "valor_credito_sn", precision = 15, scale = 2)
+    private BigDecimal valorCreditoSn;
+
+    @Column(name = "valor_base_uf_destino", precision = 15, scale = 2)
+    private BigDecimal valorBaseUfDestino;
+
+    @Column(name = "aliquota_uf_destino", precision = 7, scale = 4)
+    private BigDecimal aliquotaUfDestino;
+
+    @Column(name = "aliquota_interestadual", precision = 7, scale = 4)
+    private BigDecimal aliquotaInterestadual;
+
+    @Column(name = "valor_icms_uf_destino", precision = 15, scale = 2)
+    private BigDecimal valorIcmsUfDestino;
+
+    @Column(name = "percentual_fcp_destino", precision = 7, scale = 4)
+    private BigDecimal percentualFcpDestino;
+
+    @Column(name = "valor_fcp_destino", precision = 15, scale = 2)
+    private BigDecimal valorFcpDestino;
 }

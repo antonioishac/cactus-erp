@@ -9,11 +9,13 @@ import br.com.cactusdigital.erp.fiscal.client.dto.ClassificacaoIbsCbsDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.ClienteFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.EmpresaFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.EnderecoClienteDTO;
+import br.com.cactusdigital.erp.fiscal.client.dto.TributacaoResolvidaDTO;
 import br.com.cactusdigital.erp.fiscal.entity.AmbienteFiscal;
 import br.com.cactusdigital.erp.fiscal.entity.NotaFiscalEletronica;
 import br.com.cactusdigital.erp.fiscal.entity.NotaFiscalEletronicaItem;
 import br.com.cactusdigital.erp.fiscal.service.CalculadoraIbsCbs;
 import br.com.cactusdigital.erp.fiscal.service.ExtensoesIbsCbs;
+import br.com.cactusdigital.erp.fiscal.service.TributacaoIcmsNfe;
 import com.fincatto.documentofiscal.DFAmbiente;
 import com.fincatto.documentofiscal.DFUnidadeFederativa;
 import com.fincatto.documentofiscal.nfe400.classes.lote.envio.NFLoteEnvio;
@@ -220,8 +222,95 @@ class NfeDocumentoBuilderTest {
                 "<indFinal>1</indFinal>", "<indIEDest>9</indIEDest>", "<vNF>29.97</vNF>").doesNotContain("<IBSCBS>");
     }
 
+    private final TributacaoIcmsNfe tributacao = new TributacaoIcmsNfe();
+
+    private static TributacaoResolvidaDTO regra(int cfop, String cst, String csosn, String aliquota, String percentualBase) {
+        return new TributacaoResolvidaDTO(cfop, new TributacaoResolvidaDTO.Icms(cst, csosn, new BigDecimal(aliquota),
+                percentualBase == null ? null : new BigDecimal(percentualBase), new BigDecimal("40"), "MARGEM_VALOR_AGREGADO",
+                null, new BigDecimal("18"), new BigDecimal("18"), new BigDecimal("2")));
+    }
+
+    private NotaFiscalEletronicaItem itemComRegra(int numero, TributacaoIcmsNfe.Contexto contexto, TributacaoResolvidaDTO regra) {
+        NotaFiscalEletronicaItem item = item(numero, "1", "100.00", "0", null);
+        item.setCest("2803800");
+        tributacao.aplicar(item, contexto, regra);
+        return item;
+    }
+
     @Test
-    void operacaoInterestadualERecusada() {
+    void interestadualANaoContribuinte_levaDifalEFcpEPassaNoXsd() throws Exception {
+        var contexto = new TributacaoIcmsNfe.Contexto(true, true, "3", null);
+        NotaFiscalEletronica nota = nota();
+        NotaFiscalEletronicaItem item = itemComRegra(1, contexto, regra(6108, "CST_00", null, "12", null));
+        calculadora.calcularItem(item, INTEGRAL, ALIQUOTAS_2026);
+        nota.getItens().add(item);
+        calculadora.totalizar(nota);
+
+        String xml = assinarEValidar(builder.construir(nota, emitente("3"), destinatario("RJ", null), null, null));
+
+        // vBC IBS/CBS = 100 - 12 (ICMS) - 6 (DIFAL) - 2 (FCP)
+        assertThat(xml).contains("<idDest>2</idDest>", "<indFinal>1</indFinal>", "<CFOP>6108</CFOP>",
+                "<ICMSUFDest><vBCUFDest>100.00</vBCUFDest><vBCFCPUFDest>100.00</vBCFCPUFDest><pFCPUFDest>2.00</pFCPUFDest>",
+                "<pICMSUFDest>18.00</pICMSUFDest><pICMSInter>12.00</pICMSInter><pICMSInterPart>100.00</pICMSInterPart>",
+                "<vFCPUFDest>2.00</vFCPUFDest><vICMSUFDest>6.00</vICMSUFDest><vICMSUFRemet>0.00</vICMSUFRemet>",
+                "<vBCIBSCBS>80.00</vBCIBSCBS>", "<vNF>100.00</vNF>");
+    }
+
+    @Test
+    void interestadualAContribuinte_comStReducaoEStComReducao_passaNoXsd() throws Exception {
+        var contexto = new TributacaoIcmsNfe.Contexto(true, false, "3", null);
+        NotaFiscalEletronica nota = nota();
+        nota.getItens().addAll(List.of(
+                itemComRegra(1, contexto, regra(6403, "CST_10", null, "12", null)),
+                itemComRegra(2, contexto, regra(6102, "CST_20", null, "12", "60")),
+                itemComRegra(3, contexto, regra(6403, "CST_70", null, "12", "60"))));
+
+        String xml = assinarEValidar(builder.construir(nota, emitente("3"), destinatario("RJ", "12345678"), null, null));
+
+        // ST item 1: 100 x 1,40 = 140 x 18% = 25,20 - 12,00 = 13,20; item 3: 25,20 - 7,20 = 18,00
+        assertThat(xml).contains("<idDest>2</idDest>", "<indFinal>0</indFinal>", "<CEST>2803800</CEST>",
+                "<ICMS10>", "<pMVAST>40.00</pMVAST><vBCST>140.00</vBCST><pICMSST>18.00</pICMSST><vICMSST>13.20</vICMSST>",
+                "<pRedBC>40.00</pRedBC><vBC>60.00</vBC><pICMS>12.00</pICMS><vICMS>7.20</vICMS>", "<vICMSST>18.00</vICMSST>",
+                "<vBC>220.00</vBC><vICMS>26.40</vICMS>", "<vBCST>280.00</vBCST><vST>31.20</vST>", "<vNF>331.20</vNF>")
+                .doesNotContain("<ICMSUFDest>");
+    }
+
+    @Test
+    void simplesComCreditoESt_passaNoXsd() throws Exception {
+        var contexto = new TributacaoIcmsNfe.Contexto(true, false, "1", new BigDecimal("2.5"));
+        NotaFiscalEletronica nota = nota();
+        nota.getItens().addAll(List.of(
+                itemComRegra(1, contexto, regra(6101, null, "CSOSN_101", "12", null)),
+                itemComRegra(2, contexto, regra(6403, null, "CSOSN_201", "12", null)),
+                itemComRegra(3, contexto, regra(6403, null, "CSOSN_202", "12", null))));
+        nota.getItens().forEach(i -> {
+            i.setCstPis("49");
+            i.setCstCofins("49");
+        });
+
+        String xml = assinarEValidar(builder.construir(nota, emitente("1"), destinatario("RJ", "12345678"), null, null));
+
+        assertThat(xml).contains("<ICMSSN101>", "<pCredSN>2.50</pCredSN><vCredICMSSN>2.50</vCredICMSSN>",
+                "<ICMSSN201>", "<ICMSSN202>", "<vICMSST>13.20</vICMSST>", "<vST>26.40</vST>", "<vNF>326.40</vNF>");
+    }
+
+    @Test
+    void regraIncompletaERecusadaSemInventarAliquota() {
+        var naoContribuinte = new TributacaoIcmsNfe.Contexto(true, true, "3", null);
+        TributacaoResolvidaDTO semInterna = new TributacaoResolvidaDTO(6108, new TributacaoResolvidaDTO.Icms(
+                "CST_00", null, new BigDecimal("12"), null, null, null, null, null, null, null));
+
+        assertThatThrownBy(() -> itemComRegra(1, naoContribuinte, semInterna)).hasMessageContaining("alíquota interna");
+        assertThatThrownBy(() -> itemComRegra(1, naoContribuinte, regra(6108, "CST_00", null, "18", null)))
+                .hasMessageContaining("4, 7 ou 12");
+        assertThatThrownBy(() -> itemComRegra(1, naoContribuinte, regra(5102, "CST_00", null, "12", null)))
+                .hasMessageContaining("CFOP 6xxx");
+        assertThatThrownBy(() -> itemComRegra(1, new TributacaoIcmsNfe.Contexto(true, false, "1", null),
+                regra(6101, null, "CSOSN_101", "12", null))).hasMessageContaining("crédito do Simples");
+    }
+
+    @Test
+    void operacaoInterestadualComItensDeVendaInternaERecusada() {
         NotaFiscalEletronica nota = nota();
         nota.getItens().add(item(1, "1", "10.00", "0", "40"));
 

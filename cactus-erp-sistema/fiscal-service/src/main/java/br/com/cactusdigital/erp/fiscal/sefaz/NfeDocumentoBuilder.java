@@ -19,6 +19,7 @@ import com.fincatto.documentofiscal.nfe400.classes.NFModalidadeFrete;
 import com.fincatto.documentofiscal.nfe400.classes.NFNotaInfoImpostoTributacaoIBSCBS;
 import com.fincatto.documentofiscal.nfe400.classes.NFNotaInfoImpostoTributacaoICMS;
 import com.fincatto.documentofiscal.nfe400.classes.NFNotaInfoItemModalidadeBCICMS;
+import com.fincatto.documentofiscal.nfe400.classes.NFNotaInfoItemModalidadeBCICMSST;
 import com.fincatto.documentofiscal.nfe400.classes.NFNotaInfoSituacaoTributariaCOFINS;
 import com.fincatto.documentofiscal.nfe400.classes.NFNotaInfoSituacaoTributariaIPI;
 import com.fincatto.documentofiscal.nfe400.classes.NFNotaInfoSituacaoTributariaPIS;
@@ -56,6 +57,13 @@ import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoItemImpostoICM
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoItemImpostoICMS60;
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoItemImpostoICMSSN102;
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoItemImpostoICMSSN500;
+import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoItemImpostoICMS10;
+import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoItemImpostoICMS20;
+import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoItemImpostoICMS70;
+import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoItemImpostoICMSSN101;
+import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoItemImpostoICMSSN201;
+import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoItemImpostoICMSSN202;
+import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoItemImpostoICMSUFDestino;
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoItemImpostoIPI;
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoItemImpostoIPITributado;
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoItemImpostoPIS;
@@ -97,7 +105,8 @@ import org.springframework.stereotype.Component;
  *
  * <h3>Simplificações conscientes</h3>
  * <ul>
- *   <li>Operação interestadual é recusada (CFOP 6xxx, DIFAL e partilha não implementados).</li>
+ *   <li>Interestadual: exige CFOP 6xxx nos itens (gravado por {@code TributacaoIcmsNfe}) e, para não contribuinte do
+ *       Regime Normal, o grupo {@code ICMSUFDest} (DIFAL).</li>
  *   <li>Pagamento: um único {@code detPag} no valor da nota, com o {@code tPag} da forma de pagamento da venda ({@code 99} "Outros" quando ausente) — a forma de pagamento da
  *       venda ainda não é traduzida para o código da SEFAZ (ver BACKLOG.md).</li>
  *   <li>Frete: com transportadora, {@code modFrete=0} (CIF); sem, {@code modFrete=9}.</li>
@@ -115,6 +124,7 @@ class NfeDocumentoBuilder {
     private static final String SEM_GTIN = "SEM GTIN";
     private static final Set<String> CSOSN_SEM_CREDITO = Set.of("102", "103", "300", "400");
     private static final Set<String> CST_ICMS_SEM_DESTAQUE = Set.of("40", "41", "50");
+    private static final Set<String> CST_COM_DESTAQUE = Set.of("00", "10", "20", "70");
     private static final Set<String> CST_PIS_COFINS_ALIQUOTA = Set.of("01", "02");
     private static final Set<String> CST_PIS_COFINS_NAO_TRIBUTADO = Set.of("04", "05", "06", "07", "08", "09");
 
@@ -131,23 +141,36 @@ class NfeDocumentoBuilder {
                 .findFirst()
                 .orElseThrow(() -> new BusinessException(FiscalErrorCode.DESTINATARIO_SEM_ENDERECO,
                         "Cliente #" + destinatario.id() + " (" + destinatario.nome() + ") sem endereço com código IBGE do município"));
-        if (!emitente.uf().equalsIgnoreCase(enderecoDestinatario.uf())) {
-            throw new BusinessException(FiscalErrorCode.OPERACAO_INTERESTADUAL_NAO_SUPORTADA,
-                    "Emitente em " + emitente.uf() + ", destinatário em " + enderecoDestinatario.uf());
-        }
+        boolean interestadual = !emitente.uf().equalsIgnoreCase(enderecoDestinatario.uf());
         NFIndicadorIEDestinatario indicadorIe = temTexto(destinatario.inscricaoEstadual())
                 ? NFIndicadorIEDestinatario.CONTRIBUINTE_ICMS
                 : NFIndicadorIEDestinatario.NAO_CONTRIBUINTE;
 
+        boolean exigeDifal = interestadual && indicadorIe == NFIndicadorIEDestinatario.NAO_CONTRIBUINTE
+                && !"1".equals(emitente.crt()) && !"4".equals(emitente.crt());
         List<NFNotaInfoItem> itens = new ArrayList<>();
         for (NotaFiscalEletronicaItem item : nota.getItens()) {
+            String cfop = temTexto(item.getCfop()) ? item.getCfop() : CFOP_PADRAO;
+            boolean difal = item.getValorBaseUfDestino() != null;
+            if (cfop.startsWith("6") != interestadual || (difal && !exigeDifal)
+                    || (!difal && exigeDifal && "00".equals(item.getCstIcms()))) {
+                throw new BusinessException(FiscalErrorCode.OPERACAO_INTERESTADUAL_NAO_SUPORTADA,
+                        "Emitente em " + emitente.uf() + ", destinatário em " + enderecoDestinatario.uf()
+                                + ", item " + item.getNumeroItem() + " com CFOP " + cfop + ": gere a NF-e novamente");
+            }
             itens.add(item(item));
         }
-        NFNotaInfoICMSTotal totalIcms = totalIcms(itens);
+        NFNotaInfoICMSTotal totalIcms = totalIcms(itens, nota.getItens());
+        if (nota.getItens().stream().anyMatch(i -> i.getValorBaseUfDestino() != null)) {
+            totalDifal(totalIcms, nota.getItens());
+        }
 
         NFNotaInfo info = new NFNotaInfo();
         info.setVersao(new BigDecimal("4.00"));
         info.setIdentificacao(identificacao(nota, emitente, indicadorIe));
+        if (interestadual) {
+            info.getIdentificacao().setIdentificadorLocalDestinoOperacao(NFIdentificadorLocalDestinoOperacao.OPERACAO_INTERESTADUAL);
+        }
         info.setEmitente(emitente(emitente));
         info.setDestinatario(destinatario(nota, destinatario, enderecoDestinatario, indicadorIe));
         info.setItens(itens);
@@ -288,9 +311,13 @@ class NfeDocumentoBuilder {
             produto.setValorDesconto(desconto);
         }
         produto.setCompoeValorNota(NFProdutoCompoeValorNota.SIM);
+        if (item.getValorSt() != null && temTexto(item.getCest())) {
+            produto.setCodigoEspecificadorSituacaoTributaria(digitos(item.getCest()));
+        }
 
         NFNotaInfoItemImposto imposto = new NFNotaInfoItemImposto();
         imposto.setIcms(icms(item));
+        difal(item).ifPresent(imposto::setIcmsUfDestino);
         ipi(item).ifPresent(imposto::setIpi);
         imposto.setPis(pis(item));
         imposto.setCofins(cofins(item));
@@ -318,8 +345,43 @@ class NfeDocumentoBuilder {
                 sn.setOrigem(origem);
                 sn.setSituacaoOperacaoSN(NFNotaSituacaoOperacionalSimplesNacional.CSOSN_500);
                 icms.setIcmssn500(sn);
+            } else if ("101".equals(csosn) && item.getValorCreditoSn() != null) {
+                NFNotaInfoItemImpostoICMSSN101 sn = new NFNotaInfoItemImpostoICMSSN101();
+                sn.setOrigem(origem);
+                sn.setSituacaoOperacaoSN(NFNotaSituacaoOperacionalSimplesNacional.valueOfCodigo(csosn));
+                sn.setPercentualAliquotaAplicavelCalculoCreditoSN(percentual(item.getPercentualCreditoSn()));
+                sn.setValorCreditoICMSSN(dinheiro(item.getValorCreditoSn()));
+                icms.setIcmssn101(sn);
+            } else if ("201".equals(csosn) && item.getValorSt() != null && item.getValorCreditoSn() != null) {
+                NFNotaInfoItemImpostoICMSSN201 sn = new NFNotaInfoItemImpostoICMSSN201();
+                sn.setOrigem(origem);
+                sn.setSituacaoOperacaoSN(NFNotaSituacaoOperacionalSimplesNacional.valueOfCodigo(csosn));
+                sn.setModalidadeBCICMSST(NFNotaInfoItemModalidadeBCICMSST.MARGEM_VALOR_AGREGADO);
+                sn.setPercentualMargemValorAdicionadoICMSST(percentual(item.getMva()));
+                if (item.getPercentualReducaoBcSt() != null) {
+                    sn.setPercentualReducaoBCICMSST(percentual(item.getPercentualReducaoBcSt()));
+                }
+                sn.setValorBCICMSST(dinheiro(item.getValorBaseSt()));
+                sn.setPercentualAliquotaImpostoICMSST(percentual(item.getAliquotaSt()));
+                sn.setValorICMSST(dinheiro(item.getValorSt()));
+                sn.setPercentualAliquotaAplicavelCalculoCreditoSN(percentual(item.getPercentualCreditoSn()));
+                sn.setValorCreditoICMSSN(dinheiro(item.getValorCreditoSn()));
+                icms.setIcmssn201(sn);
+            } else if (("202".equals(csosn) || "203".equals(csosn)) && item.getValorSt() != null) {
+                NFNotaInfoItemImpostoICMSSN202 sn = new NFNotaInfoItemImpostoICMSSN202();
+                sn.setOrigem(origem);
+                sn.setSituacaoOperacaoSN(NFNotaSituacaoOperacionalSimplesNacional.valueOfCodigo(csosn));
+                sn.setModalidadeBCICMSST(NFNotaInfoItemModalidadeBCICMSST.MARGEM_VALOR_AGREGADO);
+                sn.setPercentualMargemValorAdicionadoICMSST(percentual(item.getMva()));
+                if (item.getPercentualReducaoBcSt() != null) {
+                    sn.setPercentualReducaoBCICMSST(percentual(item.getPercentualReducaoBcSt()));
+                }
+                sn.setValorBCICMSST(dinheiro(item.getValorBaseSt()));
+                sn.setPercentualAliquotaImpostoICMSST(percentual(item.getAliquotaSt()));
+                sn.setValorICMSST(dinheiro(item.getValorSt()));
+                icms.setIcmssn202(sn);
             } else {
-                throw naoSuportada(item, "CSOSN " + csosn + " (exige crédito do Simples ou ICMS-ST, não calculados pelo motor tributário)");
+                throw naoSuportada(item, "CSOSN " + csosn + " sem os valores calculados (crédito do Simples ou ICMS-ST)");
             }
             return icms;
         }
@@ -343,10 +405,77 @@ class NfeDocumentoBuilder {
             icms60.setOrigem(origem);
             icms60.setSituacaoTributaria(NFNotaInfoImpostoTributacaoICMS.CST_60);
             icms.setIcms60(icms60);
+        } else if ("20".equals(cst) && item.getPercentualReducaoBc() != null) {
+            NFNotaInfoItemImpostoICMS20 icms20 = new NFNotaInfoItemImpostoICMS20();
+            icms20.setOrigem(origem);
+            icms20.setSituacaoTributaria(NFNotaInfoImpostoTributacaoICMS.valueOfCodigo(cst));
+            icms20.setModalidadeBCICMS(NFNotaInfoItemModalidadeBCICMS.VALOR_OPERACAO);
+            icms20.setPercentualReducaoBC(percentual(item.getPercentualReducaoBc()));
+            icms20.setValorBCICMS(dinheiro(item.getValorBaseIcms()));
+            icms20.setPercentualAliquota(percentual(item.getAliquotaIcms()));
+            icms20.setValorTributo(dinheiro(item.getValorIcms()));
+            icms.setIcms20(icms20);
+        } else if ("10".equals(cst) && item.getValorSt() != null) {
+            NFNotaInfoItemImpostoICMS10 icms10 = new NFNotaInfoItemImpostoICMS10();
+            icms10.setOrigem(origem);
+            icms10.setSituacaoTributaria(NFNotaInfoImpostoTributacaoICMS.valueOfCodigo(cst));
+            icms10.setModalidadeBCICMS(NFNotaInfoItemModalidadeBCICMS.VALOR_OPERACAO);
+            icms10.setValorBaseCalculo(dinheiro(item.getValorBaseIcms()));
+            icms10.setPercentualAliquota(percentual(item.getAliquotaIcms()));
+            icms10.setValorTributo(dinheiro(item.getValorIcms()));
+            icms10.setModalidadeBCICMSST(NFNotaInfoItemModalidadeBCICMSST.MARGEM_VALOR_AGREGADO);
+            icms10.setPercentualMargemValorAdicionadoICMSST(percentual(item.getMva()));
+            if (item.getPercentualReducaoBcSt() != null) {
+                icms10.setPercentualReducaoBCICMSST(percentual(item.getPercentualReducaoBcSt()));
+            }
+            icms10.setValorBCICMSST(dinheiro(item.getValorBaseSt()));
+            icms10.setPercentualAliquotaImpostoICMSST(percentual(item.getAliquotaSt()));
+            icms10.setValorICMSST(dinheiro(item.getValorSt()));
+            icms.setIcms10(icms10);
+        } else if ("70".equals(cst) && item.getValorSt() != null && item.getPercentualReducaoBc() != null) {
+            NFNotaInfoItemImpostoICMS70 icms70 = new NFNotaInfoItemImpostoICMS70();
+            icms70.setOrigem(origem);
+            icms70.setSituacaoTributaria(NFNotaInfoImpostoTributacaoICMS.valueOfCodigo(cst));
+            icms70.setModalidadeBCICMS(NFNotaInfoItemModalidadeBCICMS.VALOR_OPERACAO);
+            icms70.setPercentualReducaoBC(percentual(item.getPercentualReducaoBc()));
+            icms70.setValorBC(dinheiro(item.getValorBaseIcms()));
+            icms70.setPercentualAliquota(percentual(item.getAliquotaIcms()));
+            icms70.setValorTributo(dinheiro(item.getValorIcms()));
+            icms70.setModalidadeBCICMSST(NFNotaInfoItemModalidadeBCICMSST.MARGEM_VALOR_AGREGADO);
+            icms70.setPercentualMargemValorAdicionadoICMSST(percentual(item.getMva()));
+            if (item.getPercentualReducaoBcSt() != null) {
+                icms70.setPercentualReducaoBCICMSST(percentual(item.getPercentualReducaoBcSt()));
+            }
+            icms70.setValorBCST(dinheiro(item.getValorBaseSt()));
+            icms70.setPercentualAliquotaImpostoICMSST(percentual(item.getAliquotaSt()));
+            icms70.setValorICMSST(dinheiro(item.getValorSt()));
+            icms.setIcms70(icms70);
         } else {
-            throw naoSuportada(item, "CST de ICMS " + cst + " (exige ST, redução de base ou diferimento, não calculados pelo motor tributário)");
+            throw naoSuportada(item, "CST de ICMS " + cst + " sem os valores calculados (ST, redução de base ou diferimento)");
         }
         return icms;
+    }
+
+    /** Grupo ICMSUFDest (NA01): DIFAL 100% para a UF de destino; FCP só quando cadastrado. */
+    private Optional<NFNotaInfoItemImpostoICMSUFDestino> difal(NotaFiscalEletronicaItem item) {
+        if (item.getValorBaseUfDestino() == null) {
+            return Optional.empty();
+        }
+        NFNotaInfoItemImpostoICMSUFDestino destino = new NFNotaInfoItemImpostoICMSUFDestino();
+        destino.setValorBaseCalculoDestino(dinheiro(item.getValorBaseUfDestino()));
+        if (item.getValorFcpDestino() != null) {
+            destino.setValorBCFundoCombatePobrezaDestino(dinheiro(item.getValorBaseUfDestino()));
+            destino.setPercentualRelativoFundoCombatePobrezaDestino(percentual(item.getPercentualFcpDestino()));
+        }
+        destino.setPercentualAliquotaInternaDestino(percentual(item.getAliquotaUfDestino()));
+        destino.setPercentualInterestadual(dinheiro(item.getAliquotaInterestadual()));
+        destino.setPercentualProvisorioPartilha(dinheiro(BigDecimal.valueOf(100)));
+        if (item.getValorFcpDestino() != null) {
+            destino.setValorRelativoFundoCombatePobrezaDestino(dinheiro(item.getValorFcpDestino()));
+        }
+        destino.setValorICMSInterestadualDestino(dinheiro(item.getValorIcmsUfDestino()));
+        destino.setValorICMSInterestadualRemetente(dinheiro(BigDecimal.ZERO));
+        return Optional.of(destino);
     }
 
     private Optional<NFNotaInfoItemImpostoIPI> ipi(NotaFiscalEletronicaItem item) {
@@ -505,7 +634,9 @@ class NfeDocumentoBuilder {
     }
 
     /** Grupo W02, somado a partir dos itens já montados (o que vai no XML), não dos valores brutos da entidade. */
-    private NFNotaInfoICMSTotal totalIcms(List<NFNotaInfoItem> itens) {
+    private NFNotaInfoICMSTotal totalIcms(List<NFNotaInfoItem> itens, List<NotaFiscalEletronicaItem> origens) {
+        BigDecimal baseSt = BigDecimal.ZERO;
+        BigDecimal st = BigDecimal.ZERO;
         BigDecimal baseIcms = BigDecimal.ZERO;
         BigDecimal valorIcms = BigDecimal.ZERO;
         BigDecimal produtos = BigDecimal.ZERO;
@@ -513,6 +644,15 @@ class NfeDocumentoBuilder {
         BigDecimal ipi = BigDecimal.ZERO;
         BigDecimal pis = BigDecimal.ZERO;
         BigDecimal cofins = BigDecimal.ZERO;
+        for (NotaFiscalEletronicaItem origem : origens) {
+            // Destaque próprio só existe nos CST 00/10/20/70; nos demais o valor do item não entra no W02.
+            if (origem.getCstIcms() != null && CST_COM_DESTAQUE.contains(origem.getCstIcms())) {
+                baseIcms = baseIcms.add(dinheiro(origem.getValorBaseIcms()));
+                valorIcms = valorIcms.add(dinheiro(origem.getValorIcms()));
+            }
+            baseSt = baseSt.add(dinheiro(origem.getValorBaseSt()));
+            st = st.add(dinheiro(origem.getValorSt()));
+        }
         for (NFNotaInfoItem item : itens) {
             NFNotaInfoItemProduto produto = item.getProduto();
             produtos = produtos.add(new BigDecimal(produto.getValorTotalBruto()));
@@ -520,11 +660,6 @@ class NfeDocumentoBuilder {
                 descontos = descontos.add(new BigDecimal(produto.getValorDesconto()));
             }
             NFNotaInfoItemImposto imposto = item.getImposto();
-            NFNotaInfoItemImpostoICMS00 icms00 = imposto.getIcms().getIcms00();
-            if (icms00 != null) {
-                baseIcms = baseIcms.add(new BigDecimal(icms00.getValorBaseCalculo()));
-                valorIcms = valorIcms.add(new BigDecimal(icms00.getValorTributo()));
-            }
             if (imposto.getIpi() != null && imposto.getIpi().getTributado() != null) {
                 ipi = ipi.add(new BigDecimal(imposto.getIpi().getTributado().getValorTributo()));
             }
@@ -536,8 +671,8 @@ class NfeDocumentoBuilder {
         total.setValorTotalICMS(valorIcms);
         total.setValorICMSDesonerado(BigDecimal.ZERO);
         total.setValorTotalFundoCombatePobreza(BigDecimal.ZERO);
-        total.setBaseCalculoICMSST(BigDecimal.ZERO);
-        total.setValorTotalICMSST(BigDecimal.ZERO);
+        total.setBaseCalculoICMSST(baseSt);
+        total.setValorTotalICMSST(st);
         total.setValorTotalFundoCombatePobrezaST(BigDecimal.ZERO);
         total.setValorTotalFundoCombatePobrezaSTRetido(BigDecimal.ZERO);
         total.setValorTotalDosProdutosServicos(produtos);
@@ -550,9 +685,22 @@ class NfeDocumentoBuilder {
         total.setValorPIS(pis);
         total.setValorCOFINS(cofins);
         total.setOutrasDespesasAcessorias(BigDecimal.ZERO);
-        // vNF = vProd - vDesc + vIPI (+ ST/frete/seguro/outros, todos zero aqui) — rejeição 610 se divergir.
-        total.setValorTotalNFe(produtos.subtract(descontos).add(ipi));
+        // vNF = vProd - vDesc + vST + vIPI (+ frete/seguro/outros, zero aqui) — rejeição 610 se divergir.
+        total.setValorTotalNFe(produtos.subtract(descontos).add(st).add(ipi));
         return total;
+    }
+
+    /** W04a-W04e: totais do DIFAL (só quando algum item tem ICMSUFDest). */
+    private void totalDifal(NFNotaInfoICMSTotal total, List<NotaFiscalEletronicaItem> itens) {
+        BigDecimal fcp = BigDecimal.ZERO;
+        BigDecimal destino = BigDecimal.ZERO;
+        for (NotaFiscalEletronicaItem item : itens) {
+            fcp = fcp.add(dinheiro(item.getValorFcpDestino()));
+            destino = destino.add(dinheiro(item.getValorIcmsUfDestino()));
+        }
+        total.setValorICMSFundoCombatePobreza(fcp);
+        total.setValorICMSPartilhaDestinatario(destino);
+        total.setValorICMSPartilhaRementente(dinheiro(BigDecimal.ZERO));
     }
 
     private static BigDecimal valorPis(NFNotaInfoItemImpostoPIS pis) {

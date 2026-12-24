@@ -23,5 +23,9 @@ public record EmpresaConfiguracaoFiscalRequest(
         @Size(max = 3) String serieMdfe,
         Long proximoNumeroMdfe,
         @Size(max = 100) String csc,
-        @Size(max = 10) String cscIdToken) {
+        @Size(max = 10) String cscIdToken,
+        Long operacaoFiscalVendaId,
+        Long operacaoFiscalInterestadualId,
+        Long operacaoFiscalInterestadualNaoContribuinteId,
+        @jakarta.validation.constraints.DecimalMin("0") @jakarta.validation.constraints.DecimalMax("100") java.math.BigDecimal percentualCreditoSn) {
 }

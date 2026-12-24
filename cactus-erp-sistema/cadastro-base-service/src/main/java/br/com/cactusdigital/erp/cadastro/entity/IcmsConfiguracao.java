@@ -89,4 +89,12 @@ public class IcmsConfiguracao extends BaseEntity {
 
     @Column(name = "valor_preco_maximo_st", precision = 18, scale = 6)
     private BigDecimal valorPrecoMaximoSt;
+
+    /** Alíquota interna da UF de destino (DIFAL, pICMSUFDest). */
+    @Column(name = "aliquota_interna_destino", precision = 18, scale = 6)
+    private BigDecimal aliquotaInternaDestino;
+
+    /** FCP da UF de destino (pFCPUFDest); nulo quando a UF não cobra. */
+    @Column(name = "percentual_fcp_destino", precision = 18, scale = 6)
+    private BigDecimal percentualFcpDestino;
 }

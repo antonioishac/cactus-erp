@@ -1,11 +1,12 @@
 import { useEffect } from 'react'
-import { App, Button, Col, DatePicker, Flex, Form, Input, InputNumber, Row, Select, Skeleton } from 'antd'
+import { App, Button, Col, DatePicker, Divider, Flex, Form, Input, InputNumber, Row, Select, Skeleton } from 'antd'
 import { SaveOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import { useConfiguracaoFiscal, useSalvarConfiguracaoFiscal } from '../queries'
 import type { EmpresaConfiguracaoFiscalRequest } from '../types'
+import { useOperacoesFiscais } from '@features/produtos/queries'
 
 interface ConfiguracaoFiscalTabProps {
   empresaId: number
@@ -37,6 +38,8 @@ export default function ConfiguracaoFiscalTab({ empresaId }: ConfiguracaoFiscalT
   const [form] = Form.useForm<EmpresaConfiguracaoFiscalRequest>()
   const { data: config, isLoading } = useConfiguracaoFiscal(empresaId)
   const salvar = useSalvarConfiguracaoFiscal(empresaId)
+  const { data: operacoes } = useOperacoesFiscais()
+  const opcoesOperacao = operacoes?.map((o) => ({ value: o.id, label: o.nome }))
 
   const { authorities } = useAuth()
   const podeSalvar = hasAuthority(authorities, 'CADASTRO_EMPRESA_EDITAR')
@@ -176,6 +179,32 @@ export default function ConfiguracaoFiscalTab({ empresaId }: ConfiguracaoFiscalT
         <Col span={4}>
           <Form.Item name="proximoNumeroMdfe" label="Próximo número MDFe">
             <InputNumber<number> style={{ width: '100%' }} min={1} />
+          </Form.Item>
+        </Col>
+      </Row>
+
+      <Divider titlePlacement="left">NF-e: operações fiscais</Divider>
+      <Row gutter={12}>
+        <Col span={8}>
+          <Form.Item name="operacaoFiscalVendaId" label="Venda interna (ST, redução de base, crédito SN)">
+            <Select allowClear showSearch optionFilterProp="label" options={opcoesOperacao} />
+          </Form.Item>
+        </Col>
+        <Col span={8}>
+          <Form.Item name="operacaoFiscalInterestadualId" label="Interestadual a contribuinte (CFOP 6xxx)">
+            <Select allowClear showSearch optionFilterProp="label" options={opcoesOperacao} />
+          </Form.Item>
+        </Col>
+        <Col span={8}>
+          <Form.Item name="operacaoFiscalInterestadualNaoContribuinteId" label="Interestadual a não contribuinte (CFOP 6xxx)">
+            <Select allowClear showSearch optionFilterProp="label" options={opcoesOperacao} />
+          </Form.Item>
+        </Col>
+      </Row>
+      <Row gutter={12}>
+        <Col span={8}>
+          <Form.Item name="percentualCreditoSn" label="Crédito de ICMS do Simples (%)" tooltip="CSOSN 101/201. Muda conforme o faturamento: confirme com o contador a cada mês">
+            <InputNumber<number> style={{ width: '100%' }} min={0} max={100} precision={4} decimalSeparator="," />
           </Form.Item>
         </Col>
       </Row>

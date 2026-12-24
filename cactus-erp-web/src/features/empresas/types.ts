@@ -114,6 +114,10 @@ export interface EmpresaConfiguracaoFiscalRequest {
   proximoNumeroMdfe?: number
   csc?: string
   cscIdToken?: string
+  operacaoFiscalVendaId?: number
+  operacaoFiscalInterestadualId?: number
+  operacaoFiscalInterestadualNaoContribuinteId?: number
+  percentualCreditoSn?: number
 }
 
 export interface EmpresaConfiguracaoFiscalResponse extends EmpresaConfiguracaoFiscalRequest {

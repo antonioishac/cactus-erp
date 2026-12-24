@@ -14,6 +14,7 @@ import br.com.cactusdigital.erp.fiscal.client.dto.ClienteFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.EmpresaConfiguracaoFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.EmpresaFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.ProdutoFiscalDTO;
+import br.com.cactusdigital.erp.fiscal.client.dto.TributacaoResolvidaDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.VendaClienteDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.VendaItemClienteDTO;
 import br.com.cactusdigital.erp.fiscal.dto.CancelarNotaFiscalRequest;
@@ -98,6 +99,7 @@ public class NotaFiscalEletronicaService {
     private final FiscalMapper mapper;
     private final CalculadoraIbsCbs calculadoraIbsCbs;
     private final RegrasEmissaoIbsCbs regrasEmissaoIbsCbs;
+    private final TributacaoIcmsNfe tributacaoIcms;
 
     /** CRT do emitente que exige IBS/CBS na NF-e hoje (NT 2025.002-RTC: obrigatório para o Regime Normal desde
      * 03/08/2026; Simples Nacional/MEI aguardam NT futura e seguem sem o grupo). */
@@ -146,7 +148,7 @@ public class NotaFiscalEletronicaService {
         // de CadastroClient (lança FALHA_INTEGRACAO_CADASTRO se não existirem) — dado de
         // fato é buscado de novo em emitir(), pra garantir informação fresca no momento
         // real da emissão (cliente pode ter sido editado nesse meio-tempo).
-        cadastroClient.buscarCliente(venda.clienteId());
+        ClienteFiscalDTO cliente = cadastroClient.buscarCliente(venda.clienteId());
         if (venda.transportadoraId() != null) {
             cadastroClient.buscarTransportadora(venda.transportadoraId());
         }
@@ -157,7 +159,10 @@ public class NotaFiscalEletronicaService {
         for (VendaItemClienteDTO itemVenda : venda.itens()) {
             produtos.computeIfAbsent(itemVenda.produtoId(), cadastroClient::buscarProduto);
         }
-        boolean regimeNormal = CRT_REGIME_NORMAL.equals(cadastroClient.buscarEmpresa(venda.empresaId()).crt());
+        EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(venda.empresaId());
+        boolean regimeNormal = CRT_REGIME_NORMAL.equals(emitente.crt());
+        // Regra completa do motor (interestadual, ST, redução, crédito SN): também lida antes de reservar o número.
+        Map<Long, RegraItem> regras = regrasTributarias(venda.empresaId(), emitente, cliente, produtos.values());
         Map<String, ClassificacaoIbsCbsDTO> classificacoes = regimeNormal ? validarIbsCbs(produtos.values()) : Map.of();
         AliquotaIbsCbsDTO aliquotas = regimeNormal ? cadastroClient.buscarAliquotasIbsCbs(LocalDate.now(FUSO_BRASILIA)) : null;
         ExtensoesIbsCbs extensoes = regimeNormal ? extensoesIbsCbs(classificacoes.values()) : ExtensoesIbsCbs.NENHUMA;
@@ -172,14 +177,17 @@ public class NotaFiscalEletronicaService {
                 .build();
 
         sagaOrchestrator.executar("GERAR_NOTA_FISCAL_ELETRONICA", nota,
-                construirPassosComposicao(nota, venda, produtos, classificacoes, aliquotas, extensoes), new NotaFiscalSagaAuditor(sagaAuditoriaService));
+                construirPassosComposicao(nota, venda, produtos, regras, classificacoes, aliquotas, extensoes), new NotaFiscalSagaAuditor(sagaAuditoriaService));
+        nota.setValorTotal(nota.getValorTotal().add(nota.getItens().stream()
+                .map(i -> i.getValorSt() == null ? BigDecimal.ZERO : i.getValorSt()).reduce(BigDecimal.ZERO, BigDecimal::add)));
         calculadoraIbsCbs.totalizar(nota);
 
         return mapper.toResponse(repository.save(nota));
     }
 
     private List<SagaStep<NotaFiscalEletronica>> construirPassosComposicao(NotaFiscalEletronica nota, VendaClienteDTO venda,
-            Map<Long, ProdutoFiscalDTO> produtos, Map<String, ClassificacaoIbsCbsDTO> classificacoes, AliquotaIbsCbsDTO aliquotas,
+            Map<Long, ProdutoFiscalDTO> produtos, Map<Long, RegraItem> regras,
+            Map<String, ClassificacaoIbsCbsDTO> classificacoes, AliquotaIbsCbsDTO aliquotas,
             ExtensoesIbsCbs extensoes) {
         List<SagaStep<NotaFiscalEletronica>> passos = new ArrayList<>();
         passos.add(new SagaStep<NotaFiscalEletronica>() {
@@ -216,6 +224,10 @@ public class NotaFiscalEletronicaService {
                 public void executar(NotaFiscalEletronica n) {
                     ProdutoFiscalDTO produto = produtos.get(itemVenda.produtoId());
                     NotaFiscalEletronicaItem item = montarItem(n, numeroItemFinal, itemVenda, produto);
+                    RegraItem regra = regras.get(produto.id());
+                    if (regra != null) {
+                        tributacaoIcms.aplicar(item, regra.contexto(), regra.tributacao());
+                    }
                     if (aliquotas != null) {
                         calculadoraIbsCbs.calcularItem(item, classificacoes.get(produto.classificacaoIbsCbsPadrao()), aliquotas, extensoes);
                     }
@@ -224,6 +236,49 @@ public class NotaFiscalEletronicaService {
             });
         }
         return passos;
+    }
+
+    private record RegraItem(TributacaoIcmsNfe.Contexto contexto, TributacaoResolvidaDTO tributacao) {
+    }
+
+    /**
+     * Produtos que precisam da regra resolvida por UF: todos na operação interestadual; na interna, só os de CST/CSOSN
+     * que o "resolvido padrão" do produto não descreve por inteiro. Operação fiscal vem da configuração da empresa.
+     */
+    private Map<Long, RegraItem> regrasTributarias(Long empresaId, EmpresaFiscalDTO emitente, ClienteFiscalDTO cliente,
+                                                   Iterable<ProdutoFiscalDTO> produtos) {
+        String uf = cliente == null || cliente.enderecos() == null ? null : cliente.enderecos().stream()
+                .filter(e -> e.codigoIbgeMunicipio() != null).map(e -> e.uf()).findFirst().orElse(null);
+        boolean interestadual = uf != null && emitente.uf() != null && !emitente.uf().equalsIgnoreCase(uf);
+        boolean naoContribuinte = cliente == null || cliente.inscricaoEstadual() == null || cliente.inscricaoEstadual().isBlank();
+        Map<Long, RegraItem> regras = new HashMap<>();
+        EmpresaConfiguracaoFiscalDTO configuracao = null;
+        for (ProdutoFiscalDTO produto : produtos) {
+            if (!interestadual && !TributacaoIcmsNfe.exigeRegraCompleta(codigoSemPrefixo(produto.cstIcmsPadrao(), "CST_"),
+                    codigoSemPrefixo(produto.csosnPadrao(), "CSOSN_"))) {
+                continue;
+            }
+            if (configuracao == null) {
+                configuracao = cadastroClient.buscarConfiguracaoFiscal(empresaId);
+            }
+            Long operacao = !interestadual ? configuracao.operacaoFiscalVendaId()
+                    : naoContribuinte ? configuracao.operacaoFiscalInterestadualNaoContribuinteId()
+                    : configuracao.operacaoFiscalInterestadualId();
+            if (operacao == null) {
+                throw new BusinessException(FiscalErrorCode.TRIBUTACAO_NAO_CONFIGURADA,
+                        "Configure na empresa a operação fiscal de " + (!interestadual ? "venda interna"
+                                : naoContribuinte ? "venda interestadual a não contribuinte" : "venda interestadual a contribuinte"));
+            }
+            if (produto.grupoTributarioId() == null) {
+                throw new BusinessException(FiscalErrorCode.TRIBUTACAO_NAO_CONFIGURADA,
+                        "Produto #" + produto.id() + " (" + produto.nome() + ") sem grupo tributário");
+            }
+            String destino = (interestadual ? uf : emitente.uf()).toUpperCase();
+            regras.put(produto.id(), new RegraItem(
+                    new TributacaoIcmsNfe.Contexto(interestadual, naoContribuinte, emitente.crt(), configuracao.percentualCreditoSn()),
+                    cadastroClient.resolverTributacao(produto.grupoTributarioId(), operacao, destino)));
+        }
+        return regras;
     }
 
     /**
@@ -428,7 +483,8 @@ public class NotaFiscalEletronicaService {
     private NotaFiscalEletronicaItem montarItem(NotaFiscalEletronica nota, int numeroItem, VendaItemClienteDTO itemVenda, ProdutoFiscalDTO produto) {
         BigDecimal aliquotaIcms = produto.aliquotaIcmsPadrao();
         BigDecimal valorBaseIcms = itemVenda.valorTotal();
-        BigDecimal valorIcms = aliquotaIcms != null
+        // Só o CST 00 destaca ICMS por este caminho (os demais destaques vêm de TributacaoIcmsNfe).
+        BigDecimal valorIcms = aliquotaIcms != null && "00".equals(codigoSemPrefixo(produto.cstIcmsPadrao(), "CST_"))
                 ? valorBaseIcms.multiply(aliquotaIcms).divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP)
                 : null;
         BigDecimal aliquotaPis = produto.aliquotaPisPadrao();
@@ -447,6 +503,7 @@ public class NotaFiscalEletronicaService {
                 .descricao(produto.descricaoPdv() != null ? produto.descricaoPdv() : produto.nome())
                 .gtin(produto.gtin())
                 .ncm(produto.ncmCodigo())
+                .cest(produto.cestCodigo())
                 .unidade(produto.produtoUnidadeSigla())
                 .quantidade(itemVenda.quantidade())
                 .valorUnitario(itemVenda.valorUnitario())

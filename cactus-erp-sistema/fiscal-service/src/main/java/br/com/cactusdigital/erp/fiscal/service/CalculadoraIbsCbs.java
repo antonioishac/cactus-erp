@@ -13,9 +13,9 @@ import org.springframework.stereotype.Component;
 /**
  * Cálculo do IBS/CBS do item e dos totais da NF-e, conforme a NT 2025.002-RTC (v1.50, auditada contra a v1.61):
  * <ul>
- *   <li><b>Base (UB16-10)</b>: {@code vProd − vDesc − vPIS − vCOFINS − vICMS} (os demais termos da regra —
- *       frete, seguro, outras, II, ICMS-ST/FCP/UFDest, monofásico, ISSQN, IS — não existem na NF-e de venda
- *       que o ERP emite hoje, então valem zero).</li>
+ *   <li><b>Base (UB16-10)</b>: {@code vProd − vDesc − vPIS − vCOFINS − vICMS − vICMSUFDest − vFCPUFDest}
+ *       ({@code valorTotal} do item já é líquido do desconto). Frete, seguro, outras, II, FCP interno, monofásico,
+ *       ISSQN e IS não existem na NF-e que o ERP emite hoje, então valem zero.</li>
  *   <li><b>Valores (UB35-10, UB54-10, UB67-10)</b>: {@code vBC × alíquota / 100}; com redução de alíquota,
  *       usa a alíquota efetiva {@code pAliqEfet = alíquota × (1 − pRedAliq/100)}, 4 casas (observação da
  *       NT). Sem devolução de tributo nesta fase ({@code vDevTrib} = 0).</li>
@@ -62,8 +62,9 @@ public class CalculadoraIbsCbs {
             throw naoSuportada(classificacao, "exige o percentual de diferimento (cactus.fiscal.ibs-cbs.percentual-diferimento)");
         }
 
-        BigDecimal base = dois(item.getValorTotal()).subtract(dois(item.getValorDesconto())).subtract(dois(item.getValorPis()))
-                .subtract(dois(item.getValorCofins())).subtract(dois(item.getValorIcms())).max(BigDecimal.ZERO);
+        BigDecimal base = dois(item.getValorTotal()).subtract(dois(item.getValorPis()))
+                .subtract(dois(item.getValorCofins())).subtract(dois(item.getValorIcms()))
+                .subtract(dois(item.getValorIcmsUfDestino())).subtract(dois(item.getValorFcpDestino())).max(BigDecimal.ZERO);
         BigDecimal reducaoIbs = classificacao.reducaoAliquota() ? nulo(classificacao.percentualReducaoIbs()) : null;
         BigDecimal reducaoCbs = classificacao.reducaoAliquota() ? nulo(classificacao.percentualReducaoCbs()) : null;
 
