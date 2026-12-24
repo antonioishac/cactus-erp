@@ -6,6 +6,7 @@ import {
   buscarCte,
   buscarNotaFiscal,
   cancelarNotaFiscal,
+  devolverNotaFiscal,
   enviarCartaCorrecao,
   listarCartasCorrecao,
   inutilizarNumeracaoNfe,
@@ -85,6 +86,10 @@ export function useEmitirNotaFiscal(id: number) {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY_NOTAS_FISCAIS })
     },
   })
+}
+
+export function useDevolverNotaFiscal(id: number) {
+  return useMutation({ mutationFn: () => devolverNotaFiscal(id) })
 }
 
 export function useCancelarNotaFiscal(id: number) {

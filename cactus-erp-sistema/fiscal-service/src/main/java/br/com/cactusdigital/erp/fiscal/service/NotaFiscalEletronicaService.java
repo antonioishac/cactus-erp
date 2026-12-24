@@ -309,7 +309,8 @@ public class NotaFiscalEletronicaService {
         if (situacao != SituacaoNotaFiscal.ERRO || nota.getDataEmissao() == null) {
             nota.setDataEmissao(Instant.now());
         }
-        if (CRT_REGIME_NORMAL.equals(emitente.crt())) {
+        // A devolução repete a tributação (e as alíquotas) da nota de origem.
+        if (CRT_REGIME_NORMAL.equals(emitente.crt()) && nota.getNotaOrigemId() == null) {
             recalcularIbsCbs(nota);
         }
 
@@ -328,6 +329,9 @@ public class NotaFiscalEletronicaService {
 
     /** {@code tPag} da forma de pagamento da venda de origem; {@code null} (vira 99 no documento) quando não há venda ou forma. */
     private String codigoMeioPagamento(NotaFiscalEletronica nota) {
+        if (nota.getNotaOrigemId() != null) {
+            return "90"; // sem pagamento
+        }
         if (nota.getVendaId() == null) {
             return null;
         }
@@ -347,6 +351,10 @@ public class NotaFiscalEletronicaService {
         NotaFiscalEletronica nota = buscarEntidade(id);
         if (nota.getSituacao() != SituacaoNotaFiscal.AUTORIZADA) {
             throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA, "Só NF-e AUTORIZADA pode ser cancelada (situação atual: " + nota.getSituacao() + ")");
+        }
+        if (!repository.buscarDevolucoesAtivas(id).isEmpty()) {
+            throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA,
+                    "NF-e com devolução emitida ou em rascunho não pode ser cancelada");
         }
         EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(nota.getEmpresaId());
         EmpresaConfiguracaoFiscalDTO configuracao = cadastroClient.buscarConfiguracaoFiscal(nota.getEmpresaId());

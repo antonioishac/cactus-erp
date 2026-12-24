@@ -38,7 +38,7 @@ class DanfeNfeServiceTest {
                 "5102", "UN", new BigDecimal("2"), new BigDecimal("8.50"), new BigDecimal("17.00"), null, "00", null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null);
-        return new NotaFiscalEletronicaResponse(7L, 3L, 1L, 9L, null, "55", "1", 10L, "35261011222333000181550010000000101234567890",
+        return new NotaFiscalEletronicaResponse(7L, 3L, null, null, 1L, 9L, null, "55", "1", 10L, "35261011222333000181550010000000101234567890",
                 "135260000000010", null, null, null, Instant.parse("2026-12-15T13:00:00Z"), AmbienteFiscal.HOMOLOGACAO, new BigDecimal("17.00"),
                 null, null, null, null, null, null, null, null, situacao, null, null, "100", List.of(item), null);
     }

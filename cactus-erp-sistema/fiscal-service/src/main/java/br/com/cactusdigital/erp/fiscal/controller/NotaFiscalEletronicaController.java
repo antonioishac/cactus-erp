@@ -33,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class NotaFiscalEletronicaController {
 
     private final NotaFiscalEletronicaService service;
+    private final br.com.cactusdigital.erp.fiscal.service.DevolucaoNfeService devolucaoService;
     private final br.com.cactusdigital.erp.fiscal.service.DanfeNfeService danfeService;
 
     @Operation(summary = "Listar notas fiscais eletrônicas", description = "Opcionalmente por situação e empresa")
@@ -129,5 +130,20 @@ public class NotaFiscalEletronicaController {
     public ResponseEntity<byte[]> baixarDanfe(@PathVariable Long id) {
         return br.com.cactusdigital.erp.common.report.ReportHttpSupport.download(danfeService.gerar(id),
                 br.com.cactusdigital.erp.common.report.ReportFormat.PDF, "danfe-nfe-" + id);
+    }
+
+    @Operation(summary = "Gerar NF-e de devolução (finNFe=4)", description = "Compõe um RASCUNHO de entrada referenciando a NF-e AUTORIZADA; sem corpo devolve todo o saldo. Depois transmita com /emitir")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Rascunho da devolução criado"),
+            @ApiResponse(responseCode = "409", description = "NF-e de origem não está AUTORIZADA", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "422", description = "Destinatário contribuinte, quantidade acima do saldo ou CFOP sem devolução", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    @PostMapping("/{id}/devolucao")
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('FISCAL_EMITIR')")
+    public NotaFiscalEletronicaResponse devolver(@PathVariable Long id,
+            @jakarta.validation.Valid @org.springframework.web.bind.annotation.RequestBody(required = false)
+            br.com.cactusdigital.erp.fiscal.dto.DevolverNotaFiscalRequest request) {
+        return devolucaoService.devolver(id, request);
     }
 }

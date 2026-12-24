@@ -16,10 +16,29 @@ import org.springframework.data.repository.query.Param;
 public interface NotaFiscalEletronicaRepository extends JpaRepository<NotaFiscalEletronica, Long> {
 
     /** Existe NF-e da venda em situação que impede uma nova (qualquer uma fora de {@code situacoesLiberadas}). */
-    boolean existsByVendaIdAndSituacaoNotIn(Long vendaId, Collection<SituacaoNotaFiscal> situacoesLiberadas);
+    @Query("""
+            SELECT COUNT(n) > 0 FROM NotaFiscalEletronica n
+            WHERE n.vendaId = :vendaId AND n.notaOrigemId IS NULL AND n.situacao NOT IN :liberadas
+            """)
+    boolean existsByVendaIdAndSituacaoNotIn(@Param("vendaId") Long vendaId,
+            @Param("liberadas") Collection<SituacaoNotaFiscal> situacoesLiberadas);
 
     /** NF-e AUTORIZADA da venda (a "nova emissão após cancelamento" deixa no máximo uma ativa). */
-    java.util.Optional<NotaFiscalEletronica> findFirstByVendaIdAndSituacao(Long vendaId, SituacaoNotaFiscal situacao);
+    default java.util.Optional<NotaFiscalEletronica> findFirstByVendaIdAndSituacao(Long vendaId, SituacaoNotaFiscal situacao) {
+        return findFirstByVendaIdAndSituacaoAndNotaOrigemIdIsNull(vendaId, situacao);
+    }
+
+    java.util.Optional<NotaFiscalEletronica> findFirstByVendaIdAndSituacaoAndNotaOrigemIdIsNull(Long vendaId,
+            SituacaoNotaFiscal situacao);
+
+    /** Devoluções da NF-e que ainda consomem saldo (rascunho inclusive). */
+    @Query("""
+            SELECT DISTINCT n FROM NotaFiscalEletronica n LEFT JOIN FETCH n.itens
+            WHERE n.notaOrigemId = :origemId
+              AND n.situacao NOT IN (br.com.cactusdigital.erp.fiscal.entity.SituacaoNotaFiscal.CANCELADA,
+                                     br.com.cactusdigital.erp.fiscal.entity.SituacaoNotaFiscal.DENEGADA)
+            """)
+    List<NotaFiscalEletronica> buscarDevolucoesAtivas(@Param("origemId") Long origemId);
 
     /** Alguma NF-e do ERP (em qualquer situação) usa um número da faixa? Usa o índice empresa/série/número. */
     boolean existsByEmpresaIdAndSerieAndNumeroBetween(Long empresaId, String serie, Long numeroInicial, Long numeroFinal);
@@ -43,6 +62,7 @@ public interface NotaFiscalEletronicaRepository extends JpaRepository<NotaFiscal
             LEFT JOIN FETCH n.itens
             WHERE n.empresaId = :empresaId
               AND n.situacao = br.com.cactusdigital.erp.fiscal.entity.SituacaoNotaFiscal.AUTORIZADA
+              AND n.notaOrigemId IS NULL
               AND n.dataEmissao >= :inicio AND n.dataEmissao < :fim
             ORDER BY n.dataEmissao ASC
             """)
@@ -58,7 +78,7 @@ public interface NotaFiscalEletronicaRepository extends JpaRepository<NotaFiscal
      */
     @Query("""
             SELECT new br.com.cactusdigital.erp.fiscal.dto.NotaFiscalPeriodoItemResponse(
-                'NFE', CAST(n.numero AS string), n.serie, n.dataEmissao, n.situacao, n.valorTotal)
+                CASE WHEN n.notaOrigemId IS NULL THEN 'NFE' ELSE 'NFE-DEVOLUCAO' END, CAST(n.numero AS string), n.serie, n.dataEmissao, n.situacao, n.valorTotal)
             FROM NotaFiscalEletronica n
             WHERE n.dataEmissao >= :inicio AND n.dataEmissao < :fim
             AND (:empresaId IS NULL OR n.empresaId = :empresaId)

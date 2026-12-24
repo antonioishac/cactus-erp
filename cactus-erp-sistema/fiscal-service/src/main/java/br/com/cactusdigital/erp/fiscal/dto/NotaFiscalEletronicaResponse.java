@@ -9,6 +9,8 @@ import java.util.List;
 public record NotaFiscalEletronicaResponse(
         Long id,
         Long vendaId,
+        Long notaOrigemId,
+        String chaveReferenciada,
         Long empresaId,
         Long clienteId,
         Long transportadoraId,

@@ -32,6 +32,7 @@ import com.fincatto.documentofiscal.nfe400.classes.NFTipo;
 import com.fincatto.documentofiscal.nfe400.classes.NFTipoImpressao;
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFIdentificadorLocalDestinoOperacao;
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFIndicadorIEDestinatario;
+import com.fincatto.documentofiscal.nfe400.classes.nota.NFInfoReferenciada;
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFIndicadorIntermediador;
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFIndicadorPresencaComprador;
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFMeioPagamento;
@@ -152,7 +153,7 @@ class NfeDocumentoBuilder {
         for (NotaFiscalEletronicaItem item : nota.getItens()) {
             String cfop = temTexto(item.getCfop()) ? item.getCfop() : CFOP_PADRAO;
             boolean difal = item.getValorBaseUfDestino() != null;
-            if (cfop.startsWith("6") != interestadual || (difal && !exigeDifal)
+            if ((cfop.startsWith("6") || cfop.startsWith("2")) != interestadual || (difal && !exigeDifal)
                     || (!difal && exigeDifal && "00".equals(item.getCstIcms()))) {
                 throw new BusinessException(FiscalErrorCode.OPERACAO_INTERESTADUAL_NAO_SUPORTADA,
                         "Emitente em " + emitente.uf() + ", destinatário em " + enderecoDestinatario.uf()
@@ -170,6 +171,9 @@ class NfeDocumentoBuilder {
         info.setIdentificacao(identificacao(nota, emitente, indicadorIe));
         if (interestadual) {
             info.getIdentificacao().setIdentificadorLocalDestinoOperacao(NFIdentificadorLocalDestinoOperacao.OPERACAO_INTERESTADUAL);
+        }
+        if (nota.getNotaOrigemId() != null) {
+            devolucao(info.getIdentificacao(), nota);
         }
         info.setEmitente(emitente(emitente));
         info.setDestinatario(destinatario(nota, destinatario, enderecoDestinatario, indicadorIe));
@@ -224,6 +228,16 @@ class NfeDocumentoBuilder {
         identificacao.setProgramaEmissor(NFProcessoEmissor.CONTRIBUINTE);
         identificacao.setVersaoEmissor(VERSAO_EMISSOR);
         return identificacao;
+    }
+
+    /** Devolução: entrada, finNFe=4, com a chave da NF-e de origem (rejeição 327/321 sem ela). */
+    private void devolucao(NFNotaInfoIdentificacao identificacao, NotaFiscalEletronica nota) {
+        identificacao.setNaturezaOperacao("Devolucao de venda");
+        identificacao.setTipo(NFTipo.ENTRADA);
+        identificacao.setFinalidade(NFFinalidade.DEVOLUCAO_MERCADORIA);
+        NFInfoReferenciada referenciada = new NFInfoReferenciada();
+        referenciada.setChaveAcesso(nota.getChaveReferenciada());
+        identificacao.setReferenciadas(List.of(referenciada));
     }
 
     private NFNotaInfoEmitente emitente(EmpresaFiscalDTO emitente) {

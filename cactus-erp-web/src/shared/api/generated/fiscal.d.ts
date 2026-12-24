@@ -923,6 +923,9 @@ export interface components {
         };
         NotaFiscalEletronicaResponse: {
             /** Format: int64 */
+            notaOrigemId?: number;
+            chaveReferenciada?: string;
+            /** Format: int64 */
             id?: number;
             /** Format: int64 */
             vendaId?: number;

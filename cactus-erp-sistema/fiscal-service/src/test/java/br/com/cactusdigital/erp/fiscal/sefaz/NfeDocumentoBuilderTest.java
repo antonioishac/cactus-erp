@@ -310,6 +310,25 @@ class NfeDocumentoBuilderTest {
     }
 
     @Test
+    void devolucao_eEntradaFinNFe4ComChaveReferenciadaEPassaNoXsd() throws Exception {
+        String chave = "35261011222333000181550010000000101000000019";
+        NotaFiscalEletronica nota = nota();
+        nota.setNotaOrigemId(7L);
+        nota.setChaveReferenciada(chave);
+        NotaFiscalEletronicaItem item = item(1, "1", "100.00", "0", "00");
+        item.setCfop("1202");
+        item.setAliquotaIcms(new BigDecimal("18"));
+        item.setValorBaseIcms(new BigDecimal("100"));
+        item.setValorIcms(new BigDecimal("18"));
+        nota.getItens().add(item);
+
+        String xml = assinarEValidar(builder.construir(nota, emitente("3"), destinatario("SP", null), null, "90"));
+
+        assertThat(xml).contains("<tpNF>0</tpNF>", "<finNFe>4</finNFe>", "<NFref><refNFe>" + chave + "</refNFe></NFref>",
+                "<CFOP>1202</CFOP>", "<tPag>90</tPag>", "<vPag>0.00</vPag>");
+    }
+
+    @Test
     void operacaoInterestadualComItensDeVendaInternaERecusada() {
         NotaFiscalEletronica nota = nota();
         nota.getItens().add(item(1, "1", "10.00", "0", "40"));

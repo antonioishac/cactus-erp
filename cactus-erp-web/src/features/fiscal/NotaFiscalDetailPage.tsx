@@ -1,8 +1,8 @@
 import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { App, Alert, Breadcrumb, Button, Card, Descriptions, Flex, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
-import { CloseCircleOutlined, DownloadOutlined, EditOutlined, FilePdfOutlined, SendOutlined } from '@ant-design/icons'
+import { App, Alert, Breadcrumb, Button, Card, Descriptions, Flex, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
+import { CloseCircleOutlined, DownloadOutlined, EditOutlined, FilePdfOutlined, RollbackOutlined, SendOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
@@ -12,7 +12,7 @@ import { baixarDanfeNotaFiscal, baixarXmlCartaCorrecao, baixarXmlNotaFiscal } fr
 import CancelarNotaFiscalModal from './modals/CancelarNotaFiscalModal'
 import CartaCorrecaoModal from './modals/CartaCorrecaoModal'
 import OrientacaoSefazAviso from './OrientacaoSefazAviso'
-import { useCartasCorrecao, useEmitirNotaFiscal, useNotaFiscal } from './queries'
+import { useCartasCorrecao, useDevolverNotaFiscal, useEmitirNotaFiscal, useNotaFiscal } from './queries'
 import { AMBIENTE_FISCAL_LABEL, SITUACAO_NOTA_FISCAL_LABEL } from './types'
 import type { CartaCorrecaoResponse, NotaFiscalEletronicaItemResponse } from './types'
 
@@ -47,7 +47,18 @@ export default function NotaFiscalDetailPage() {
 
   const { data: nota, isLoading } = useNotaFiscal(notaId)
   const emitir = useEmitirNotaFiscal(notaId)
+  const devolver = useDevolverNotaFiscal(notaId)
   const { data: cartas = [] } = useCartasCorrecao(notaId)
+
+  async function handleDevolver() {
+    try {
+      const criada = await devolver.mutateAsync()
+      message.success('Rascunho de devolução criado. Confira e emita.')
+      navigate(`/fiscal/notas-fiscais/${criada.id}`)
+    } catch (erro) {
+      message.error(erro instanceof Error ? erro.message : 'Falha ao gerar a devolução.')
+    }
+  }
 
   async function handleEmitir() {
     try {
@@ -117,6 +128,20 @@ export default function NotaFiscalDetailPage() {
                   Carta de correção
                 </Button>
               </Tooltip>
+            )}
+            {nota.situacao === 'AUTORIZADA' && !nota.notaOrigemId && (
+              <Popconfirm
+                title="Gerar NF-e de devolução?"
+                description="Cria um rascunho de entrada com todos os itens ainda não devolvidos."
+                okText="Gerar"
+                cancelText="Voltar"
+                disabled={!podeEmitir}
+                onConfirm={handleDevolver}
+              >
+                <Button icon={<RollbackOutlined />} disabled={!podeEmitir} loading={devolver.isPending}>
+                  Devolução
+                </Button>
+              </Popconfirm>
             )}
             <Tooltip title={podeEmitirAgora ? undefined : 'Sem permissão, ou a nota já foi autorizada/denegada'}>
               <Button type="primary" icon={<SendOutlined />} disabled={!podeEmitirAgora} loading={emitir.isPending} onClick={handleEmitir}>

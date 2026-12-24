@@ -379,3 +379,9 @@ O DANFE simplificado ganhou o código de barras Code 128 (subconjunto C) da chav
 - **Cadastro novo** (V18 cadastro / V19 fiscal): `aliquota_interna_destino`, `percentual_fcp_destino` por UF; operações e crédito SN na configuração fiscal.
 - **Correção**: a base do IBS/CBS descontava o desconto duas vezes (`valorTotal` do item já é líquido).
 - **Validar com o contador**: fórmulas de ST (sem IPI/frete), PIS/COFINS mantido por CST do item, ST somado ao total da nota (o financeiro da venda não inclui o ST). Sem SEFAZ real; XML conferido no XSD.
+
+## NF-e de devolução (2026-12-24)
+
+`POST /api/v1/notas-fiscais/{id}/devolucao` (corpo opcional `itens[{numeroItem, quantidade}]`; sem corpo devolve o saldo) cria um RASCUNHO de entrada (`finNFe=4`, `refNFe`, tPag 90), com os tributos da origem proporcionais e CFOP de entrada (5102→1202, 6102/6108→2202, 5405→1411, 6403→2411 etc.; desconhecido é recusado). Só para destinatário não contribuinte (contribuinte emite a própria). Depois `/emitir`. Cancelar a origem com devolução ativa é recusado. Botão "Devolução" no detalhe da NF-e (devolução total; parcial só pela API).
+
+**Pendente**: escrituração da devolução no SPED (hoje fica FORA dos arquivos Fiscal e Contribuições), estorno de estoque/financeiro a partir dela e conferência do PIS/COFINS de entrada com o contador.

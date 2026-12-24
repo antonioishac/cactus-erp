@@ -53,6 +53,11 @@ export async function baixarDanfeNotaFiscal(id: number): Promise<void> {
   await baixarArquivo(fiscalApi, `/api/v1/notas-fiscais/${id}/danfe`, `danfe-nfe-${id}.pdf`)
 }
 
+export async function devolverNotaFiscal(id: number): Promise<NotaFiscalEletronicaResponse> {
+  const { data } = await fiscalApi.post<NotaFiscalEletronicaResponse>(`/api/v1/notas-fiscais/${id}/devolucao`)
+  return data
+}
+
 export async function cancelarNotaFiscal(id: number, request: CancelarNotaFiscalRequest): Promise<NotaFiscalEletronicaResponse> {
   const { data } = await fiscalApi.post<NotaFiscalEletronicaResponse>(`/api/v1/notas-fiscais/${id}/cancelar`, request)
   return data
