@@ -32,6 +32,12 @@
   </properties>
 
   <dependencies>
+    <!-- QR Code do DANFCE -->
+    <dependency>
+      <groupId>com.google.zxing</groupId>
+      <artifactId>core</artifactId>
+      <version>3.5.4</version>
+    </dependency>
     <dependency>
       <groupId>br.com.cactusdigital.erp</groupId>
       <artifactId>common</artifactId>

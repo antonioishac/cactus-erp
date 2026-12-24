@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DANFCE em bobina de 80 mm com QR Code. Parâmetros P_*; as linhas são os itens (NotaFiscalConsumidorItem). -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="danfce" pageWidth="227" pageHeight="842" columnWidth="207" isIgnorePagination="true"
+              leftMargin="10" rightMargin="10" topMargin="10" bottomMargin="10" whenNoDataType="AllSectionsNoDetail"
+              uuid="7d2a9c11-4b6e-4f83-b0a5-2c9e8d1f6a34">
+
+    <parameter name="P_EMITENTE" class="java.lang.String"/>
+    <parameter name="P_EMITENTE_DOC" class="java.lang.String"/>
+    <parameter name="P_EMITENTE_END" class="java.lang.String"/>
+    <parameter name="P_HOMOLOGACAO" class="java.lang.String"/>
+    <parameter name="P_NUMERO_SERIE" class="java.lang.String"/>
+    <parameter name="P_TOTAL" class="java.lang.String"/>
+    <parameter name="P_PROTOCOLO" class="java.lang.String"/>
+    <parameter name="P_URL_CONSULTA" class="java.lang.String"/>
+    <parameter name="P_CHAVE" class="java.lang.String"/>
+    <parameter name="P_QRCODE" class="java.awt.Image"/>
+
+    <field name="numeroItem" class="java.lang.Integer"/>
+    <field name="descricao" class="java.lang.String"/>
+    <field name="quantidade" class="java.math.BigDecimal"/>
+    <field name="valorUnitario" class="java.math.BigDecimal"/>
+    <field name="valorTotal" class="java.math.BigDecimal"/>
+
+    <title>
+        <band height="70">
+            <textField textAdjust="StretchHeight">
+                <reportElement positionType="Float" x="0" y="0" width="207" height="11"/>
+                <textElement textAlignment="Center"><font size="8" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$P{P_EMITENTE}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement positionType="Float" x="0" y="11" width="207" height="9"/>
+                <textElement textAlignment="Center"><font size="7"/></textElement>
+                <textFieldExpression><![CDATA[$P{P_EMITENTE_DOC}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement positionType="Float" x="0" y="20" width="207" height="9"/>
+                <textElement textAlignment="Center"><font size="7"/></textElement>
+                <textFieldExpression><![CDATA[$P{P_EMITENTE_END}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement positionType="Float" x="0" y="32" width="207" height="10"/>
+                <textElement textAlignment="Center"><font size="7"/></textElement>
+                <textFieldExpression><![CDATA["DANFE NFC-e - Documento Auxiliar da Nota Fiscal de Consumidor Eletrônica"]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement positionType="Float" x="0" y="48" width="207" height="10"/>
+                <textElement textAlignment="Center"><font size="8" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$P{P_HOMOLOGACAO}]]></textFieldExpression>
+            </textField>
+        </band>
+    </title>
+    <detail>
+        <band height="20">
+            <textField textAdjust="StretchHeight">
+                <reportElement positionType="Float" x="0" y="0" width="207" height="9"/>
+                <textElement textAlignment="Left"><font size="7"/></textElement>
+                <textFieldExpression><![CDATA[$F{numeroItem} + " " + $F{descricao}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement positionType="Float" x="0" y="9" width="207" height="9"/>
+                <textElement textAlignment="Right"><font size="7"/></textElement>
+                <textFieldExpression><![CDATA[new java.text.DecimalFormat("#,##0.###").format($F{quantidade}) + " x " + new java.text.DecimalFormat("#,##0.00").format($F{valorUnitario}) + " = " + new java.text.DecimalFormat("#,##0.00").format($F{valorTotal})]]></textFieldExpression>
+            </textField>
+        </band>
+    </detail>
+    <summary>
+        <band height="270">
+            <textField textAdjust="StretchHeight">
+                <reportElement positionType="Float" x="0" y="4" width="207" height="12"/>
+                <textElement textAlignment="Right"><font size="9" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA["VALOR TOTAL: " + $P{P_TOTAL}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement positionType="Float" x="0" y="22" width="207" height="9"/>
+                <textElement textAlignment="Center"><font size="7"/></textElement>
+                <textFieldExpression><![CDATA["Consulte pela chave de acesso em " + $P{P_URL_CONSULTA}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement positionType="Float" x="0" y="40" width="207" height="9"/>
+                <textElement textAlignment="Center"><font size="7"/></textElement>
+                <textFieldExpression><![CDATA[$P{P_CHAVE}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement positionType="Float" x="0" y="58" width="207" height="9"/>
+                <textElement textAlignment="Center"><font size="7"/></textElement>
+                <textFieldExpression><![CDATA[$P{P_NUMERO_SERIE}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement positionType="Float" x="0" y="74" width="207" height="9"/>
+                <textElement textAlignment="Center"><font size="7"/></textElement>
+                <textFieldExpression><![CDATA[$P{P_PROTOCOLO}]]></textFieldExpression>
+            </textField>
+            <image scaleImage="RetainShape" hAlign="Center">
+                <reportElement positionType="Float" x="33" y="94" width="140" height="140"/>
+                <imageExpression><![CDATA[$P{P_QRCODE}]]></imageExpression>
+            </image>
+        </band>
+    </summary>
+</jasperReport>

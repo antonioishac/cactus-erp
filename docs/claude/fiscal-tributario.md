@@ -389,3 +389,7 @@ O DANFE simplificado ganhou o código de barras Code 128 (subconjunto C) da chav
 ## NF-e 55 de venda online interestadual (2026-12-24) — desligada por padrão
 
 Flag `CACTUS_FISCAL_LOJA_NFE_INTERESTADUAL=true` (`cactus.fiscal.loja.nfe-interestadual`): a NFC-e de pedido com entrega em outra UF passa a ser recusada e `POST /api/v1/notas-fiscais/de-pedido/{pedidoId}` `{codigoIbgeMunicipio}` compõe a NF-e 55 (frete e cupom rateados nos itens, DIFAL). Desligada, nada muda. Limites: o pedido não guarda IBGE (informado à mão; o certo é o checkout gravar pelo CEP) nem IE (contribuinte não é detectável); ICMS-ST é recusado; sem botão no web. **Depende do contador** para ligar.
+
+## DANFCE da NFC-e da loja (2026-12-24)
+
+`GET /api/v1/notas-consumidor/{id}/danfce` (só AUTORIZADA): PDF de 80 mm com QR Code versão 2 (CSC). Exige CSC + Id do CSC na empresa e, por UF, `CACTUS_FISCAL_NFCE_URL_QRCODE_<UF>` e `CACTUS_FISCAL_NFCE_URL_CONSULTA_<UF>` (URLs oficiais da SEFAZ, não embutidas); sem isso, 422. **Pendente**: conferir o leiaute e o QR num ambiente de homologação real (NT 2025 traz o QR versão 3, sem CSC), tributos aproximados (Lei 12.741), consumidor/pagamento no PDF e botão no web. O PDV tem o DANFCE próprio (não mexido aqui).

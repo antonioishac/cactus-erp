@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class NotaFiscalConsumidorController {
 
     private final NotaFiscalConsumidorService service;
+    private final br.com.cactusdigital.erp.fiscal.service.DanfceService danfceService;
 
     @Operation(summary = "Listar notas de consumidor")
     @ApiResponse(responseCode = "200", description = "Página de notas de consumidor")
@@ -74,5 +75,12 @@ public class NotaFiscalConsumidorController {
     @PreAuthorize("hasAuthority('FISCAL_EMITIR')")
     public NotaFiscalConsumidorResponse emitir(@PathVariable Long id) {
         return service.emitir(id);
+    }
+
+    @io.swagger.v3.oas.annotations.Operation(summary = "DANFCE (PDF com QR Code) de NFC-e autorizada")
+    @GetMapping(value = "/{id}/danfce", produces = org.springframework.http.MediaType.APPLICATION_PDF_VALUE)
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('FISCAL_CONSULTAR')")
+    public byte[] danfce(@org.springframework.web.bind.annotation.PathVariable Long id) {
+        return danfceService.gerar(id);
     }
 }

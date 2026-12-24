@@ -53,7 +53,8 @@ public class DanfeNfeService {
         p.put("P_EMITENTE", emitente.razaoSocial());
         p.put("P_EMITENTE_DOC", emitente.cnpj());
         p.put("P_EMITENTE_END", endereco(emitente));
-        String destinatario = "Cliente #" + nota.clienteId();
+        String destinatario = nota.pedidoId() != null ? "Comprador da loja virtual — pedido #" + nota.pedidoId()
+                : "Cliente #" + nota.clienteId();
         String destinatarioDoc = "";
         String destinatarioIe = "";
         String destinatarioEnd = "";
