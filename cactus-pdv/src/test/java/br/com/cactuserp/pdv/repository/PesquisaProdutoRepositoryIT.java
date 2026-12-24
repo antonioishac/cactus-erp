@@ -34,6 +34,7 @@ class PesquisaProdutoRepositoryIT {
     @Autowired JdbcTemplate jdbc;
 
     private int seq;
+    private long subgrupo, tipo, grupoTributario;
 
     @BeforeEach
     void massa() {
@@ -41,6 +42,11 @@ class PesquisaProdutoRepositoryIT {
             jdbc.update("INSERT INTO PRODUTO_UNIDADE (SIGLA, DESCRICAO, PODE_FRACIONAR) SELECT ?, 'teste', 'N' FROM DUAL "
                     + "WHERE NOT EXISTS (SELECT 1 FROM PRODUTO_UNIDADE WHERE SIGLA = ?)", sigla, sigla);
         }
+        // cadastros base próprios: o schema de teste pode estar vazio
+        long grupo = novoId("INSERT INTO PRODUTO_GRUPO () VALUES ()");
+        subgrupo = novoId("INSERT INTO PRODUTO_SUBGRUPO (ID_PRODUTO_GRUPO) VALUES (" + grupo + ")");
+        tipo = novoId("INSERT INTO PRODUTO_TIPO () VALUES ()");
+        grupoTributario = novoId("INSERT INTO TRIBUT_GRUPO_TRIBUTARIO () VALUES ()");
         for (int i = 1; i <= 120; i++) inserir("ZQXLOTE item " + i, "ZQ-" + i, null, "UN", "A");
         inserir("Banana Zqxnanica", null, null, "KG", "A");                 // pesado, sem código
         inserir("Balanca Zqxmaca", null, 880011, "KG", "A");                // código de balança
@@ -49,12 +55,16 @@ class PesquisaProdutoRepositoryIT {
         inserir("Inativo Zqxfantasma", "7891230000035", null, "UN", "I");   // fora da lista
     }
 
+    private long novoId(String insert) {
+        jdbc.update(insert);
+        return jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+    }
+
     private void inserir(String nome, String gtin, Integer balanca, String sigla, String situacao) {
         jdbc.update("INSERT INTO PRODUTO (ID_PRODUTO_UNIDADE, ID_PRODUTO_SUBGRUPO, ID_PRODUTO_TIPO, ID_TRIBUT_GRUPO_TRIBUTARIO, "
                         + "NOME, DESCRICAO, GTIN, CODIGO_BALANCA, CODIGO_INTERNO, VALOR_VENDA, SITUACAO) "
-                        + "SELECT (SELECT MIN(ID) FROM PRODUTO_UNIDADE WHERE SIGLA = ?), MIN(ID_PRODUTO_SUBGRUPO), MIN(ID_PRODUTO_TIPO), "
-                        + "MIN(ID_TRIBUT_GRUPO_TRIBUTARIO), ?, ?, ?, ?, ?, 3.50, ? FROM PRODUTO",
-                sigla, nome, nome, gtin, balanca, "ZQT" + (++seq), situacao);
+                        + "VALUES ((SELECT MIN(ID) FROM PRODUTO_UNIDADE WHERE SIGLA = ?), ?, ?, ?, ?, ?, ?, ?, ?, 3.50, ?)",
+                sigla, subgrupo, tipo, grupoTributario, nome, nome, gtin, balanca, "ZQT" + (++seq), situacao);
     }
 
     @Test
@@ -128,6 +138,15 @@ class PesquisaProdutoRepositoryIT {
                 .contains("Refrigerante Zqxlata", "Oleo Zqxsoja").doesNotContain("Inativo Zqxfantasma");
         assertThat(service.pesquisar("880011", 50).itens()).extracting(PesquisarProdutoDTO::descricao)
                 .containsExactly("Balanca Zqxmaca");
+    }
+
+    @Test
+    void buscaPeloCodigoDeEmbalagem() {
+        jdbc.update("INSERT INTO PRODUTO_CODIGO_BARRAS (ID_PRODUTO, CODIGO, FATOR) "
+                + "SELECT ID, '17891230000018', 12 FROM PRODUTO WHERE GTIN = '7891230000011'");
+        assertThat(service.pesquisar("17891230000018", 50).itens())
+                .extracting(PesquisarProdutoDTO::descricao, PesquisarProdutoDTO::codigo)
+                .containsExactly(org.assertj.core.api.Assertions.tuple("Refrigerante Zqxlata", "17891230000018"));
     }
 
     @Test

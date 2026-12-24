@@ -19,7 +19,8 @@ import org.springframework.stereotype.Repository;
  *
  * <p>Estratégia de busca (a mais barata primeiro):
  * <ol>
- *   <li>só dígitos → GTIN por prefixo, código de balança e código interno por igualdade (índices B-tree);</li>
+ *   <li>só dígitos → GTIN por prefixo; código de balança, código interno e código de embalagem por igualdade
+ *       (índices B-tree). Achado pela embalagem, a linha devolve o próprio código lido (vende o fator);</li>
  *   <li>texto → FULLTEXT em modo booleano com prefixo por palavra ({@code +arroz* +prem*}), índice {@code FT_PRODUTO_BUSCA};</li>
  *   <li>nada achado → {@code LIKE '%termo%'} (comportamento antigo; cobre meio de palavra e palavras curtas/stopwords),
  *       agora com LIMIT.</li>
@@ -70,12 +71,20 @@ public class PesquisaProdutoRepository {
 
     List<PesquisarProdutoDTO> porCodigo(String digitos, int limite) {
         boolean balancaValida = digitos.length() <= 9;
-        return jdbc.sql(SELECT + " WHERE (p.GTIN LIKE :prefixo OR p.CODIGO_INTERNO = :interno"
+        String embalagem = "SELECT cb.ID_PRODUTO FROM PRODUTO_CODIGO_BARRAS cb WHERE cb.CODIGO = :interno";
+        String select = SELECT.replace("AS SIGLA",
+                "AS SIGLA, (" + embalagem + " AND cb.ID_PRODUTO = p.ID) AS ID_EMBALAGEM");
+        return jdbc.sql(select + " WHERE (p.GTIN LIKE :prefixo OR p.CODIGO_INTERNO = :interno OR p.ID = (" + embalagem + ")"
                         + (balancaValida ? " OR p.CODIGO_BALANCA = :balanca" : "") + ") AND" + ATIVO
                         + "ORDER BY p.ID LIMIT :lim")
                 .param("prefixo", digitos + "%").param("interno", digitos).param("lim", limite)
                 .params(balancaValida ? Map.of("balanca", Long.parseLong(digitos)) : Map.of())
-                .query(this::linha).list();
+                .query((rs, n) -> {
+                    PesquisarProdutoDTO dto = linha(rs, n);
+                    rs.getLong("ID_EMBALAGEM");
+                    return rs.wasNull() ? dto : new PesquisarProdutoDTO(dto.id(), digitos, dto.descricao(), dto.unidade(),
+                            dto.precoVenda(), dto.vendidoPorPeso());
+                }).list();
     }
 
     List<PesquisarProdutoDTO> porFulltext(String booleano, int limite) {

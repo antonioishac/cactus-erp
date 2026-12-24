@@ -1372,7 +1372,7 @@ Detalhe: `docs/claude/estoque-wms.md`.
   - Loja virtual mantém a reserva própria (carrinho/pedido) e já lê o disponível do ERP; pedido da loja não reserva no ERP (`PEDIDO_LOJA` previsto).
 - [ ] EST-06 Mínimo, máximo e ponto de pedido por depósito; sugestão de compra que gera requisição.
 - [x] EST-07 Vários códigos de barras/embalagens por produto, lidos no PDV, compras e inventário (com sync). Código único entre produtos; o GTIN principal vale 1. Inventário: leitura na tela web.
-- [ ] EST-07b (pendente) Leitura de código de embalagem no coletor/mobile e no controle-estoque-service, e busca F11 do PDV pelo código de embalagem (F12 e a venda já leem).
+- [ ] EST-07b (parcial) Pendente: leitura de código de embalagem no coletor/mobile e no controle-estoque-service. Feito: busca F11 do PDV pelo código de embalagem (a linha devolve o código lido e vende o fator); PesquisaProdutoRepositoryIT cria os próprios cadastros base.
 - [ ] EST-08 Controle obrigatório de lote/validade/série por produto e baixa FEFO automática.
 - [ ] EST-09 Bloqueio, quarentena e avaria.
 - [ ] EST-10 Endereços por depósito (rua, prédio, nível, posição, tipo, capacidade) e saldo por endereço.
