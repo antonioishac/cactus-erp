@@ -68,6 +68,10 @@ export type OrigemMovimentoEstoque =
   | 'COMPRA_NFE'
   | 'VENDA_ONLINE'
   | 'ESTORNO_VENDA_ONLINE'
+  | 'PRODUCAO_CONSUMO'
+  | 'PRODUCAO_ENTRADA'
+  | 'ESTORNO_PRODUCAO_CONSUMO'
+  | 'ESTORNO_PRODUCAO_ENTRADA'
 
 export const ORIGEM_MOVIMENTO_LABEL: Record<OrigemMovimentoEstoque, string> = {
   COMPRA: 'Compra',
@@ -83,6 +87,10 @@ export const ORIGEM_MOVIMENTO_LABEL: Record<OrigemMovimentoEstoque, string> = {
   COMPRA_NFE: 'Entrada por NF-e',
   VENDA_ONLINE: 'Venda (loja virtual)',
   ESTORNO_VENDA_ONLINE: 'Estorno (loja virtual)',
+  PRODUCAO_CONSUMO: 'Consumo na produção',
+  PRODUCAO_ENTRADA: 'Entrada da produção',
+  ESTORNO_PRODUCAO_CONSUMO: 'Estorno de consumo (produção)',
+  ESTORNO_PRODUCAO_ENTRADA: 'Estorno de entrada (produção)',
 }
 
 /** Ver `entity/SituacaoTransferencia.java`. */
