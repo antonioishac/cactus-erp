@@ -41,13 +41,13 @@ import lombok.experimental.SuperBuilder;
 @Table(name = "nota_fiscal_eletronica")
 public class NotaFiscalEletronica extends BaseEntity {
 
-    @Column(name = "venda_id", nullable = false)
+    @Column(name = "venda_id")
     private Long vendaId;
 
     @Column(name = "empresa_id", nullable = false)
     private Long empresaId;
 
-    @Column(name = "cliente_id", nullable = false)
+    @Column(name = "cliente_id")
     private Long clienteId;
 
     @Column(name = "transportadora_id")
@@ -59,6 +59,13 @@ public class NotaFiscalEletronica extends BaseEntity {
 
     @Column(name = "chave_referenciada", length = 44)
     private String chaveReferenciada;
+
+    /** NF-e de pedido da loja virtual (sem venda/cliente do ERP), ver {@code NotaFiscalPedidoService}. */
+    @Column(name = "pedido_id")
+    private Long pedidoId;
+
+    @Column(name = "codigo_ibge_destino")
+    private Integer codigoIbgeDestino;
 
     @Builder.Default
     @Column(name = "modelo", nullable = false, length = 2)

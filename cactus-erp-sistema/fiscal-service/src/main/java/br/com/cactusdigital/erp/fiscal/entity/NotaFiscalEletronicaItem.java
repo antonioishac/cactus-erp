@@ -245,4 +245,13 @@ public class NotaFiscalEletronicaItem extends BaseEntity {
 
     @Column(name = "valor_fcp_destino", precision = 15, scale = 2)
     private BigDecimal valorFcpDestino;
+
+    /** Frete rateado no item (vFrete); compõe a base dos tributos. */
+    @Column(name = "valor_frete", precision = 15, scale = 2)
+    private BigDecimal valorFrete;
+
+    /** Valor do item (líquido de desconto) mais o frete rateado. */
+    public BigDecimal baseOperacao() {
+        return valorFrete == null ? valorTotal : valorTotal.add(valorFrete);
+    }
 }

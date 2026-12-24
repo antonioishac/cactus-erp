@@ -58,6 +58,8 @@ public class NotaFiscalConsumidorService {
     private final NfceIniBuilder iniBuilder;
     private final TributacaoNfceRegimeNormal tributacao;
     private final FiscalMapper mapper;
+    private final PoliticaNfeLoja politicaNfe;
+    private final br.com.cactusdigital.erp.fiscal.repository.NotaFiscalEletronicaRepository nfeRepository;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NotaFiscalConsumidorService.class);
     private static final String CRT_REGIME_NORMAL = "3";
@@ -89,7 +91,7 @@ public class NotaFiscalConsumidorService {
      */
     @Transactional
     public NotaFiscalConsumidorResponse gerarDePedido(Long pedidoId) {
-        if (repository.existsByPedidoId(pedidoId)) {
+        if (repository.existsByPedidoId(pedidoId) || nfeRepository.existePedidoAtivo(pedidoId)) {
             throw new ConflictException(FiscalErrorCode.PEDIDO_JA_TEM_NOTA_CONSUMIDOR);
         }
 
@@ -103,7 +105,12 @@ public class NotaFiscalConsumidorService {
             throw new BusinessException(FiscalErrorCode.LOJA_SEM_EMPRESA_VINCULADA);
         }
 
-        boolean regimeNormal = CRT_REGIME_NORMAL.equals(cadastroClient.buscarEmpresa(loja.empresaId()).crt());
+        EmpresaFiscalDTO emitenteLoja = cadastroClient.buscarEmpresa(loja.empresaId());
+        if (politicaNfe.nfeInterestadual() && pedido.ufEntrega() != null && !pedido.ufEntrega().equalsIgnoreCase(emitenteLoja.uf())) {
+            throw new BusinessException(FiscalErrorCode.NFE_PEDIDO_NAO_SUPORTADA,
+                    "Venda interestadual exige NF-e 55: use POST /api/v1/notas-fiscais/de-pedido/" + pedidoId);
+        }
+        boolean regimeNormal = CRT_REGIME_NORMAL.equals(emitenteLoja.crt());
         // Itens (e a tributação deles) são montados ANTES de reservar o número: dado faltante ou CST não suportado
         // recusa sem queimar numeração de NFC-e.
         List<NotaFiscalConsumidorItem> itens = regimeNormal ? montarItensRegimeNormal(pedido) : montarItensSimples(pedido);

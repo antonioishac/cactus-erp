@@ -64,6 +64,7 @@ export interface OrientacaoSefaz {
 }
 
 export interface NotaFiscalEletronicaResponse {
+  pedidoId?: number
   notaOrigemId?: number
   chaveReferenciada?: string
   orientacao?: OrientacaoSefaz | null

@@ -31,6 +31,15 @@ public interface NotaFiscalEletronicaRepository extends JpaRepository<NotaFiscal
     java.util.Optional<NotaFiscalEletronica> findFirstByVendaIdAndSituacaoAndNotaOrigemIdIsNull(Long vendaId,
             SituacaoNotaFiscal situacao);
 
+    /** NF-e de venda ainda vigente (ou em composição) do pedido da loja. */
+    @Query("""
+            SELECT COUNT(n) > 0 FROM NotaFiscalEletronica n
+            WHERE n.pedidoId = :pedidoId AND n.notaOrigemId IS NULL
+              AND n.situacao NOT IN (br.com.cactusdigital.erp.fiscal.entity.SituacaoNotaFiscal.CANCELADA,
+                                     br.com.cactusdigital.erp.fiscal.entity.SituacaoNotaFiscal.REJEITADA)
+            """)
+    boolean existePedidoAtivo(@Param("pedidoId") Long pedidoId);
+
     /** Devoluções da NF-e que ainda consomem saldo (rascunho inclusive). */
     @Query("""
             SELECT DISTINCT n FROM NotaFiscalEletronica n LEFT JOIN FETCH n.itens

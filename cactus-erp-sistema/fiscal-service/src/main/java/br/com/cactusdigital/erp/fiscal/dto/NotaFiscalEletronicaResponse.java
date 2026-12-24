@@ -11,6 +11,7 @@ public record NotaFiscalEletronicaResponse(
         Long vendaId,
         Long notaOrigemId,
         String chaveReferenciada,
+        Long pedidoId,
         Long empresaId,
         Long clienteId,
         Long transportadoraId,

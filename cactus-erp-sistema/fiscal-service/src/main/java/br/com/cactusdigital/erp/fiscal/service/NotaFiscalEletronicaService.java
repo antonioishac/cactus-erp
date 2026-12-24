@@ -87,6 +87,7 @@ public class NotaFiscalEletronicaService {
 
     private final NotaFiscalEletronicaRepository repository;
     private final VendaClient vendaClient;
+    private final br.com.cactusdigital.erp.fiscal.client.LojaVirtualClient lojaVirtualClient;
     private final CadastroClient cadastroClient;
     private final NotaFiscalEletronicaXmlRepository xmlRepository;
     private final EmissorNfe emissorNfe;
@@ -100,6 +101,7 @@ public class NotaFiscalEletronicaService {
     private final CalculadoraIbsCbs calculadoraIbsCbs;
     private final RegrasEmissaoIbsCbs regrasEmissaoIbsCbs;
     private final TributacaoIcmsNfe tributacaoIcms;
+    private final DestinatarioNfe destinatarioNfe;
 
     /** CRT do emitente que exige IBS/CBS na NF-e hoje (NT 2025.002-RTC: obrigatório para o Regime Normal desde
      * 03/08/2026; Simples Nacional/MEI aguardam NT futura e seguem sem o grupo). */
@@ -226,7 +228,7 @@ public class NotaFiscalEletronicaService {
                     NotaFiscalEletronicaItem item = montarItem(n, numeroItemFinal, itemVenda, produto);
                     RegraItem regra = regras.get(produto.id());
                     if (regra != null) {
-                        tributacaoIcms.aplicar(item, regra.contexto(), regra.tributacao());
+                        aplicarRegra(item, regra);
                     }
                     if (aliquotas != null) {
                         calculadoraIbsCbs.calcularItem(item, classificacoes.get(produto.classificacaoIbsCbsPadrao()), aliquotas, extensoes);
@@ -238,14 +240,14 @@ public class NotaFiscalEletronicaService {
         return passos;
     }
 
-    private record RegraItem(TributacaoIcmsNfe.Contexto contexto, TributacaoResolvidaDTO tributacao) {
+    record RegraItem(TributacaoIcmsNfe.Contexto contexto, TributacaoResolvidaDTO tributacao) {
     }
 
     /**
      * Produtos que precisam da regra resolvida por UF: todos na operação interestadual; na interna, só os de CST/CSOSN
      * que o "resolvido padrão" do produto não descreve por inteiro. Operação fiscal vem da configuração da empresa.
      */
-    private Map<Long, RegraItem> regrasTributarias(Long empresaId, EmpresaFiscalDTO emitente, ClienteFiscalDTO cliente,
+    Map<Long, RegraItem> regrasTributarias(Long empresaId, EmpresaFiscalDTO emitente, ClienteFiscalDTO cliente,
                                                    Iterable<ProdutoFiscalDTO> produtos) {
         String uf = cliente == null || cliente.enderecos() == null ? null : cliente.enderecos().stream()
                 .filter(e -> e.codigoIbgeMunicipio() != null).map(e -> e.uf()).findFirst().orElse(null);
@@ -300,7 +302,7 @@ public class NotaFiscalEletronicaService {
         }
 
         EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(nota.getEmpresaId());
-        ClienteFiscalDTO destinatario = cadastroClient.buscarCliente(nota.getClienteId());
+        ClienteFiscalDTO destinatario = destinatarioNfe.resolver(nota);
         ClienteFiscalDTO transportadora = nota.getTransportadoraId() != null
                 ? cadastroClient.buscarTransportadora(nota.getTransportadoraId())
                 : null;
@@ -331,6 +333,9 @@ public class NotaFiscalEletronicaService {
     private String codigoMeioPagamento(NotaFiscalEletronica nota) {
         if (nota.getNotaOrigemId() != null) {
             return "90"; // sem pagamento
+        }
+        if (nota.getPedidoId() != null) {
+            return NfceIniBuilder.codigoMeioPagamento(lojaVirtualClient.buscarPedido(nota.getPedidoId()).formaPagamento());
         }
         if (nota.getVendaId() == null) {
             return null;
@@ -431,7 +436,7 @@ public class NotaFiscalEletronicaService {
      * foi recalculado, ou a célula tributária não tem IBS/CBS) e classificação que o ERP ainda não emite são
      * recusados aqui — o IBS/CBS é obrigatório por lei na NF-e do Regime Normal, emitir sem ele seria emitir errado.
      */
-    private Map<String, ClassificacaoIbsCbsDTO> validarIbsCbs(Iterable<ProdutoFiscalDTO> produtos) {
+    Map<String, ClassificacaoIbsCbsDTO> validarIbsCbs(Iterable<ProdutoFiscalDTO> produtos) {
         Map<String, ClassificacaoIbsCbsDTO> classificacoes = new HashMap<>();
         for (ProdutoFiscalDTO produto : produtos) {
             String codigo = produto.classificacaoIbsCbsPadrao();
@@ -450,7 +455,7 @@ public class NotaFiscalEletronicaService {
     }
 
     /** Parâmetros dos CST com grupos próprios: a classificação do gTribRegular (buscada e validada) e o pDif configurado. */
-    private ExtensoesIbsCbs extensoesIbsCbs(Iterable<ClassificacaoIbsCbsDTO> classificacoes) {
+    ExtensoesIbsCbs extensoesIbsCbs(Iterable<ClassificacaoIbsCbsDTO> classificacoes) {
         ClassificacaoIbsCbsDTO regular = null;
         for (ClassificacaoIbsCbsDTO classificacao : classificacoes) {
             if (classificacao.tributacaoRegular()) {
@@ -488,20 +493,31 @@ public class NotaFiscalEletronicaService {
         calculadoraIbsCbs.totalizar(nota);
     }
 
+    void aplicarRegra(NotaFiscalEletronicaItem item, RegraItem regra) {
+        tributacaoIcms.aplicar(item, regra.contexto(), regra.tributacao());
+    }
+
     private NotaFiscalEletronicaItem montarItem(NotaFiscalEletronica nota, int numeroItem, VendaItemClienteDTO itemVenda, ProdutoFiscalDTO produto) {
+        return montarItem(nota, numeroItem, itemVenda, produto, null);
+    }
+
+    /** {@code frete}: rateado no item, entra na base de ICMS/PIS/COFINS (só na NF-e de pedido da loja). */
+    NotaFiscalEletronicaItem montarItem(NotaFiscalEletronica nota, int numeroItem, VendaItemClienteDTO itemVenda,
+                                        ProdutoFiscalDTO produto, BigDecimal frete) {
+        BigDecimal base = frete == null ? itemVenda.valorTotal() : itemVenda.valorTotal().add(frete);
         BigDecimal aliquotaIcms = produto.aliquotaIcmsPadrao();
-        BigDecimal valorBaseIcms = itemVenda.valorTotal();
+        BigDecimal valorBaseIcms = base;
         // Só o CST 00 destaca ICMS por este caminho (os demais destaques vêm de TributacaoIcmsNfe).
         BigDecimal valorIcms = aliquotaIcms != null && "00".equals(codigoSemPrefixo(produto.cstIcmsPadrao(), "CST_"))
                 ? valorBaseIcms.multiply(aliquotaIcms).divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP)
                 : null;
         BigDecimal aliquotaPis = produto.aliquotaPisPadrao();
         BigDecimal valorPis = aliquotaPis != null
-                ? itemVenda.valorTotal().multiply(aliquotaPis).divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP)
+                ? base.multiply(aliquotaPis).divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP)
                 : null;
         BigDecimal aliquotaCofins = produto.aliquotaCofinsPadrao();
         BigDecimal valorCofins = aliquotaCofins != null
-                ? itemVenda.valorTotal().multiply(aliquotaCofins).divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP)
+                ? base.multiply(aliquotaCofins).divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP)
                 : null;
 
         return NotaFiscalEletronicaItem.builder()
@@ -517,6 +533,7 @@ public class NotaFiscalEletronicaService {
                 .valorUnitario(itemVenda.valorUnitario())
                 .valorTotal(itemVenda.valorTotal())
                 .valorDesconto(itemVenda.valorDesconto())
+                .valorFrete(frete)
                 .cstIcms(codigoSemPrefixo(produto.cstIcmsPadrao(), "CST_"))
                 .csosn(codigoSemPrefixo(produto.csosnPadrao(), "CSOSN_"))
                 .aliquotaIcms(aliquotaIcms)

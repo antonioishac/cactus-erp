@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
  * interestadual. Componente puro. <b>Nenhuma alíquota é presumida</b>: dado ausente ou combinação não modelada
  * (CST 30/51/90, CST 60 interestadual, CSOSN 900, ST por pauta) vira 422.
  * <p>
- * Base do item: {@code valorTotal} (líquido de desconto); o ERP não emite frete, seguro nem IPI na NF-e de venda.
+ * Base do item: {@code valorTotal} líquido de desconto mais o frete; o ERP não emite seguro nem IPI na NF-e de venda.
  * Fórmulas: ST {@code vBCST = base × (1 + MVA) × %baseST}, {@code vICMSST = vBCST × alíquota ST − ICMS próprio};
  * DIFAL em base única (LC 190/2022), 100% para o destino (EC 87/2015, desde 2019).
  */
@@ -88,7 +88,7 @@ public class TributacaoIcmsNfe {
             throw naoSuportada(item, "CST de ICMS " + cst + " em venda interestadual a não contribuinte (ST ou DIFAL com benefício)");
         }
         BigDecimal aliquota = aliquotaPropria(item, contexto, icms);
-        BigDecimal base = dois(item.getValorTotal());
+        BigDecimal base = dois(item.baseOperacao());
         if ("20".equals(cst) || "70".equals(cst)) {
             BigDecimal percentualBase = icms.porcentoBaseCalculo();
             if (percentualBase == null || percentualBase.signum() <= 0 || percentualBase.compareTo(CEM) >= 0) {
@@ -129,11 +129,11 @@ public class TributacaoIcmsNfe {
                 throw falta(item, "CSOSN " + csosn + " exige o percentual de crédito do Simples na configuração fiscal da empresa");
             }
             item.setPercentualCreditoSn(credito);
-            item.setValorCreditoSn(percentual(dois(item.getValorTotal()), credito));
+            item.setValorCreditoSn(percentual(dois(item.baseOperacao()), credito));
         }
         if (CSOSN_ST.contains(csosn)) {
             // Deduz o ICMS da operação própria pela alíquota da regra, sem destacá-lo.
-            substituicao(item, icms, percentual(dois(item.getValorTotal()), aliquotaPropria(item, contexto, icms)));
+            substituicao(item, icms, percentual(dois(item.baseOperacao()), aliquotaPropria(item, contexto, icms)));
         }
     }
 
@@ -161,7 +161,7 @@ public class TributacaoIcmsNfe {
         }
         BigDecimal percentualBase = icms.porcentoBaseCalculoSt();
         boolean reduzida = percentualBase != null && percentualBase.signum() > 0 && percentualBase.compareTo(CEM) < 0;
-        BigDecimal base = dois(item.getValorTotal()).multiply(CEM.add(icms.mva()))
+        BigDecimal base = dois(item.baseOperacao()).multiply(CEM.add(icms.mva()))
                 .multiply(reduzida ? percentualBase : CEM)
                 .divide(CEM.multiply(CEM), 2, RoundingMode.HALF_UP);
         item.setMva(icms.mva());
@@ -176,7 +176,7 @@ public class TributacaoIcmsNfe {
         if (interna == null || interna.signum() <= 0) {
             throw falta(item, "DIFAL exige a alíquota interna da UF de destino na regra de ICMS");
         }
-        BigDecimal base = dois(item.getValorTotal());
+        BigDecimal base = dois(item.baseOperacao());
         item.setValorBaseUfDestino(base);
         item.setAliquotaUfDestino(interna);
         item.setAliquotaInterestadual(interestadual);

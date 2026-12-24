@@ -367,7 +367,7 @@ Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identifi
 - [ ] **E-COMMERCE completo integrado ao ERP (Fase 13 em diante)** (2026-12-13) — análise e roadmap em
       `docs/claude/ecommerce-roadmap.md`. O backend base existe (catálogo/carrinho/pedido/reserva/NFC-e), mas
       **não há vitrine pública, gateway de pagamento, frete, notificações nem sync com o ERP**. MVP vendável = E0..E5.
-      - [ ] **E0 (ALTA)** documento fiscal da venda online: hoje emite NFC-e; venda interestadual exige NF-e 55 — validar com contador e trocar.
+      - [ ] **E0 (ALTA)** documento fiscal da venda online: NF-e 55 para venda interestadual PRONTA em 2026-12-24 atrás de `CACTUS_FISCAL_LOJA_NFE_INTERESTADUAL` (desligada); falta o contador validar, o checkout gravar o IBGE do município e botão no web.
       - [ ] E1 Pagamentos: `GatewayPagamento` + simulador + Mercado Pago (PIX/cartão/boleto), webhook assinado/idempotente, reembolso.
       - [ ] E2 Frete: `ProvedorFrete` + simulador + Melhor Envio (cotação/etiqueta/rastreio), regras próprias, retirada na loja, peso/dimensão por variante.
       - [ ] E3 Notificações transacionais por e-mail (depois WhatsApp), templates por loja.
@@ -1369,7 +1369,8 @@ Detalhe: `docs/claude/estoque-wms.md`.
 - [x] EST-04 Telas: importar, conferir, divergências, histórico.
 - [ ] EST-05 Reserva real (vendas, loja, produção): disponível = físico − reservado.
 - [ ] EST-06 Mínimo, máximo e ponto de pedido por depósito; sugestão de compra que gera requisição.
-- [ ] EST-07 Vários códigos de barras/embalagens por produto, lidos no PDV, compras e inventário (com sync).
+- [x] EST-07 Vários códigos de barras/embalagens por produto, lidos no PDV, compras e inventário (com sync). Código único entre produtos; o GTIN principal vale 1. Inventário: leitura na tela web.
+- [ ] EST-07b (pendente) Leitura de código de embalagem no coletor/mobile e no controle-estoque-service, e busca F11 do PDV pelo código de embalagem (F12 e a venda já leem).
 - [ ] EST-08 Controle obrigatório de lote/validade/série por produto e baixa FEFO automática.
 - [ ] EST-09 Bloqueio, quarentena e avaria.
 - [ ] EST-10 Endereços por depósito (rua, prédio, nível, posição, tipo, capacidade) e saldo por endereço.

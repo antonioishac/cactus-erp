@@ -33,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class NotaFiscalEletronicaController {
 
     private final NotaFiscalEletronicaService service;
+    private final br.com.cactusdigital.erp.fiscal.service.NotaFiscalPedidoService pedidoService;
     private final br.com.cactusdigital.erp.fiscal.service.DevolucaoNfeService devolucaoService;
     private final br.com.cactusdigital.erp.fiscal.service.DanfeNfeService danfeService;
 
@@ -145,5 +146,20 @@ public class NotaFiscalEletronicaController {
             @jakarta.validation.Valid @org.springframework.web.bind.annotation.RequestBody(required = false)
             br.com.cactusdigital.erp.fiscal.dto.DevolverNotaFiscalRequest request) {
         return devolucaoService.devolver(id, request);
+    }
+
+    @Operation(summary = "Gerar NF-e 55 de pedido da loja (venda interestadual)", description = "Desligado por padrão (cactus.fiscal.loja.nfe-interestadual)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Rascunho criado"),
+            @ApiResponse(responseCode = "409", description = "Pedido já tem documento fiscal", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "422", description = "Recurso desligado, entrega na mesma UF ou dado faltante", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    @PostMapping("/de-pedido/{pedidoId}")
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('FISCAL_EMITIR')")
+    public NotaFiscalEletronicaResponse gerarDePedido(@PathVariable Long pedidoId,
+            @jakarta.validation.Valid @org.springframework.web.bind.annotation.RequestBody
+            br.com.cactusdigital.erp.fiscal.dto.GerarNfeDePedidoRequest request) {
+        return pedidoService.gerarDePedido(pedidoId, request.codigoIbgeMunicipio());
     }
 }

@@ -98,7 +98,7 @@ export default function NotaFiscalDetailPage() {
         <Flex justify="space-between" align="center" wrap="wrap" gap={16}>
           <Space size="large">
             <Title level={4} style={{ margin: 0 }}>
-              NF-e #{nota.id} — Venda #{nota.vendaId}
+              NF-e #{nota.id} — {nota.pedidoId ? `Pedido da loja #${nota.pedidoId}` : `Venda #${nota.vendaId}`}
             </Title>
             <Tag color={COR_SITUACAO[nota.situacao]}>{SITUACAO_NOTA_FISCAL_LABEL[nota.situacao]}</Tag>
           </Space>
@@ -168,7 +168,7 @@ export default function NotaFiscalDetailPage() {
 
         <Descriptions column={3} style={{ marginTop: 16 }}>
           <Descriptions.Item label="Cliente">
-            <ClienteResumoCell clienteId={nota.clienteId} />
+            {nota.pedidoId ? 'Comprador da loja virtual' : <ClienteResumoCell clienteId={nota.clienteId} />}
           </Descriptions.Item>
           <Descriptions.Item label="Transportadora">
             {nota.transportadoraId ? <TransportadoraResumoCell transportadoraId={nota.transportadoraId} /> : '—'}

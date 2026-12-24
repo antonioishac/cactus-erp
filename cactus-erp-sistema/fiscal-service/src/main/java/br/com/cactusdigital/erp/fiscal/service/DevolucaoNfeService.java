@@ -43,7 +43,7 @@ public class DevolucaoNfeService {
     private static final String[] VALORES_2_CASAS = {"valorBaseIbsCbs", "valorIbsUf", "valorIbsMunicipio", "valorIbs",
             "valorCbs", "valorDiferimentoIbsUf", "valorDiferimentoIbsMunicipio", "valorDiferimentoCbs",
             "valorTributoRegIbsUf", "valorTributoRegIbsMunicipio", "valorTributoRegCbs", "valorBaseSt", "valorSt",
-            "valorCreditoSn", "valorBaseUfDestino", "valorIcmsUfDestino", "valorFcpDestino"};
+            "valorCreditoSn", "valorFrete", "valorBaseUfDestino", "valorIcmsUfDestino", "valorFcpDestino"};
     private static final String[] VALORES_6_CASAS = {"valorTotal", "valorDesconto", "valorBaseIcms", "valorIcms",
             "valorIpi", "valorPis", "valorCofins"};
 
@@ -61,8 +61,9 @@ public class DevolucaoNfeService {
             throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA,
                     "Só uma NF-e de venda AUTORIZADA pode ser devolvida");
         }
-        ClienteFiscalDTO destinatario = cadastroClient.buscarCliente(original.getClienteId());
-        if (destinatario.inscricaoEstadual() != null && !destinatario.inscricaoEstadual().isBlank()) {
+        // Comprador da loja (pedido) é sempre pessoa física não contribuinte.
+        ClienteFiscalDTO destinatario = original.getPedidoId() != null ? null : cadastroClient.buscarCliente(original.getClienteId());
+        if (destinatario != null && destinatario.inscricaoEstadual() != null && !destinatario.inscricaoEstadual().isBlank()) {
             throw new BusinessException(FiscalErrorCode.DEVOLUCAO_NAO_SUPORTADA,
                     "Destinatário contribuinte do ICMS: a nota de devolução é emitida por ele");
         }
@@ -71,13 +72,15 @@ public class DevolucaoNfeService {
                 .vendaId(original.getVendaId())
                 .empresaId(original.getEmpresaId())
                 .clienteId(original.getClienteId())
+                .pedidoId(original.getPedidoId())
+                .codigoIbgeDestino(original.getCodigoIbgeDestino())
                 .notaOrigemId(original.getId())
                 .chaveReferenciada(original.getChaveAcesso())
                 .situacao(SituacaoNotaFiscal.RASCUNHO)
                 .build();
         montarItens(original, devolucao, request);
         devolucao.setValorTotal(devolucao.getItens().stream()
-                .map(i -> i.getValorTotal().add(i.getValorSt() == null ? BigDecimal.ZERO : i.getValorSt()))
+                .map(i -> i.baseOperacao().add(i.getValorSt() == null ? BigDecimal.ZERO : i.getValorSt()))
                 .reduce(BigDecimal.ZERO, BigDecimal::add));
         calculadoraIbsCbs.totalizar(devolucao);
 

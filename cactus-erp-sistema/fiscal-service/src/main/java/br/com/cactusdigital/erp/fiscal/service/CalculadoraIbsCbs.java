@@ -62,7 +62,7 @@ public class CalculadoraIbsCbs {
             throw naoSuportada(classificacao, "exige o percentual de diferimento (cactus.fiscal.ibs-cbs.percentual-diferimento)");
         }
 
-        BigDecimal base = dois(item.getValorTotal()).subtract(dois(item.getValorPis()))
+        BigDecimal base = dois(item.baseOperacao()).subtract(dois(item.getValorPis()))
                 .subtract(dois(item.getValorCofins())).subtract(dois(item.getValorIcms()))
                 .subtract(dois(item.getValorIcmsUfDestino())).subtract(dois(item.getValorFcpDestino())).max(BigDecimal.ZERO);
         BigDecimal reducaoIbs = classificacao.reducaoAliquota() ? nulo(classificacao.percentualReducaoIbs()) : null;

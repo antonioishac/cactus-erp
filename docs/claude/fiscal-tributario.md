@@ -385,3 +385,7 @@ O DANFE simplificado ganhou o código de barras Code 128 (subconjunto C) da chav
 `POST /api/v1/notas-fiscais/{id}/devolucao` (corpo opcional `itens[{numeroItem, quantidade}]`; sem corpo devolve o saldo) cria um RASCUNHO de entrada (`finNFe=4`, `refNFe`, tPag 90), com os tributos da origem proporcionais e CFOP de entrada (5102→1202, 6102/6108→2202, 5405→1411, 6403→2411 etc.; desconhecido é recusado). Só para destinatário não contribuinte (contribuinte emite a própria). Depois `/emitir`. Cancelar a origem com devolução ativa é recusado. Botão "Devolução" no detalhe da NF-e (devolução total; parcial só pela API).
 
 **Pendente**: escrituração da devolução no SPED (hoje fica FORA dos arquivos Fiscal e Contribuições), estorno de estoque/financeiro a partir dela e conferência do PIS/COFINS de entrada com o contador.
+
+## NF-e 55 de venda online interestadual (2026-12-24) — desligada por padrão
+
+Flag `CACTUS_FISCAL_LOJA_NFE_INTERESTADUAL=true` (`cactus.fiscal.loja.nfe-interestadual`): a NFC-e de pedido com entrega em outra UF passa a ser recusada e `POST /api/v1/notas-fiscais/de-pedido/{pedidoId}` `{codigoIbgeMunicipio}` compõe a NF-e 55 (frete e cupom rateados nos itens, DIFAL). Desligada, nada muda. Limites: o pedido não guarda IBGE (informado à mão; o certo é o checkout gravar pelo CEP) nem IE (contribuinte não é detectável); ICMS-ST é recusado; sem botão no web. **Depende do contador** para ligar.

@@ -180,6 +180,12 @@ class NfeDocumentoBuilder {
         info.setItens(itens);
         info.setTotal(total(nota, totalIcms));
         info.setTransporte(transporte(transportadora));
+        if (nota.getPedidoId() != null) {
+            info.getIdentificacao().setIndicadorPresencaComprador(NFIndicadorPresencaComprador.OPERACAO_NAO_PRESENCIAL_INTERNET);
+            if (transportadora == null && Double.parseDouble(totalIcms.getValorTotalFrete()) > 0) {
+                info.getTransporte().setModalidadeFrete(NFModalidadeFrete.CONTRATACAO_POR_CONTA_DO_REMETENTE);
+            }
+        }
         info.setPagamento(pagamento(totalIcms.getValorTotalNFe(), codigoMeioPagamento));
         responsavelTecnico().ifPresent(info::setInformacaoResposavelTecnico);
 
@@ -325,6 +331,9 @@ class NfeDocumentoBuilder {
             produto.setValorDesconto(desconto);
         }
         produto.setCompoeValorNota(NFProdutoCompoeValorNota.SIM);
+        if (item.getValorFrete() != null && item.getValorFrete().signum() > 0) {
+            produto.setValorFrete(dinheiro(item.getValorFrete()));
+        }
         if (item.getValorSt() != null && temTexto(item.getCest())) {
             produto.setCodigoEspecificadorSituacaoTributaria(digitos(item.getCest()));
         }
@@ -515,7 +524,7 @@ class NfeDocumentoBuilder {
         if (CST_PIS_COFINS_ALIQUOTA.contains(cst)) {
             NFNotaInfoItemImpostoPISAliquota aliquota = new NFNotaInfoItemImpostoPISAliquota();
             aliquota.setSituacaoTributaria(situacao);
-            aliquota.setValorBaseCalculo(dinheiro(item.getValorTotal()));
+            aliquota.setValorBaseCalculo(dinheiro(item.baseOperacao()));
             aliquota.setPercentualAliquota(percentual(item.getAliquotaPis()));
             aliquota.setValorTributo(dinheiro(item.getValorPis()));
             pis.setAliquota(aliquota);
@@ -528,7 +537,7 @@ class NfeDocumentoBuilder {
         } else {
             NFNotaInfoItemImpostoPISOutrasOperacoes outras = new NFNotaInfoItemImpostoPISOutrasOperacoes();
             outras.setSituacaoTributaria(situacao);
-            outras.setValorBaseCalculo(dinheiro(item.getAliquotaPis() != null ? item.getValorTotal() : BigDecimal.ZERO));
+            outras.setValorBaseCalculo(dinheiro(item.getAliquotaPis() != null ? item.baseOperacao() : BigDecimal.ZERO));
             outras.setPercentualAliquota(percentual(item.getAliquotaPis()));
             outras.setValorTributo(dinheiro(item.getValorPis()));
             pis.setOutrasOperacoes(outras);
@@ -543,7 +552,7 @@ class NfeDocumentoBuilder {
         if (CST_PIS_COFINS_ALIQUOTA.contains(cst)) {
             NFNotaInfoItemImpostoCOFINSAliquota aliquota = new NFNotaInfoItemImpostoCOFINSAliquota();
             aliquota.setSituacaoTributaria(situacao);
-            aliquota.setValorBaseCalculo(dinheiro(item.getValorTotal()));
+            aliquota.setValorBaseCalculo(dinheiro(item.baseOperacao()));
             aliquota.setPercentualAliquota(percentual(item.getAliquotaCofins()));
             aliquota.setValor(dinheiro(item.getValorCofins()));
             cofins.setAliquota(aliquota);
@@ -556,7 +565,7 @@ class NfeDocumentoBuilder {
         } else {
             NFNotaInfoItemImpostoCOFINSOutrasOperacoes outras = new NFNotaInfoItemImpostoCOFINSOutrasOperacoes();
             outras.setSituacaoTributaria(situacao);
-            outras.setValorBaseCalculo(dinheiro(item.getAliquotaCofins() != null ? item.getValorTotal() : BigDecimal.ZERO));
+            outras.setValorBaseCalculo(dinheiro(item.getAliquotaCofins() != null ? item.baseOperacao() : BigDecimal.ZERO));
             outras.setPercentualCOFINS(percentual(item.getAliquotaCofins()));
             outras.setValorCOFINS(dinheiro(item.getValorCofins()));
             cofins.setOutrasOperacoes(outras);
@@ -690,7 +699,8 @@ class NfeDocumentoBuilder {
         total.setValorTotalFundoCombatePobrezaST(BigDecimal.ZERO);
         total.setValorTotalFundoCombatePobrezaSTRetido(BigDecimal.ZERO);
         total.setValorTotalDosProdutosServicos(produtos);
-        total.setValorTotalFrete(BigDecimal.ZERO);
+        BigDecimal frete = origens.stream().map(i -> dinheiro(i.getValorFrete())).reduce(BigDecimal.ZERO, BigDecimal::add);
+        total.setValorTotalFrete(frete);
         total.setValorTotalSeguro(BigDecimal.ZERO);
         total.setValorTotalDesconto(descontos);
         total.setValorTotalII(BigDecimal.ZERO);
@@ -700,7 +710,7 @@ class NfeDocumentoBuilder {
         total.setValorCOFINS(cofins);
         total.setOutrasDespesasAcessorias(BigDecimal.ZERO);
         // vNF = vProd - vDesc + vST + vIPI (+ frete/seguro/outros, zero aqui) — rejeição 610 se divergir.
-        total.setValorTotalNFe(produtos.subtract(descontos).add(st).add(ipi));
+        total.setValorTotalNFe(produtos.subtract(descontos).add(frete).add(st).add(ipi));
         return total;
     }
 

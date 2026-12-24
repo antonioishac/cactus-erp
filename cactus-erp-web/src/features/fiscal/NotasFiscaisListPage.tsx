@@ -65,8 +65,8 @@ export default function NotasFiscaisListPage() {
             showTotal: (total) => `${total} nota(s)`,
           }}
           columns={[
-            { title: 'Venda', dataIndex: 'vendaId', render: (v: number) => `#${v}` },
-            { title: 'Cliente', key: 'cliente', render: (_, nota) => <ClienteResumoCell clienteId={nota.clienteId} /> },
+            { title: 'Venda', key: 'origem', render: (_, nota) => (nota.pedidoId ? `Pedido #${nota.pedidoId}` : `#${nota.vendaId}`) },
+            { title: 'Cliente', key: 'cliente', render: (_, nota) => (nota.pedidoId ? 'Comprador da loja' : <ClienteResumoCell clienteId={nota.clienteId} />) },
             { title: 'Série/Número', key: 'numero', render: (_, nota) => (nota.numero ? `${nota.serie}/${nota.numero}` : '—') },
             { title: 'Emissão', dataIndex: 'dataEmissao', render: (v?: string) => (v ? dayjs(v).format('DD/MM/YYYY HH:mm') : '—') },
             { title: 'Total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },
