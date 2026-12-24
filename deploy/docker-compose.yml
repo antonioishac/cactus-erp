@@ -164,6 +164,7 @@ services:
       CACTUS_MOBILE_VAPID_PUBLICA: ${CACTUS_MOBILE_VAPID_PUBLICA:-}
       CACTUS_MOBILE_VAPID_PRIVADA: ${CACTUS_MOBILE_VAPID_PRIVADA:-}
       CACTUS_MOBILE_PUSH_CONTATO: ${CACTUS_MOBILE_PUSH_CONTATO:-mailto:admin@cactus.local}
+      CACTUS_MOBILE_COLETOR_HABILITADO: ${CACTUS_MOBILE_COLETOR_HABILITADO:-false}
   agentes-service:
     <<: *java
     build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: agentes-service } }
