@@ -1,0 +1,93 @@
+package br.com.cactusdigital.erp.producao.integration;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import br.com.cactusdigital.erp.producao.client.CustoEstoque;
+import br.com.cactusdigital.erp.producao.client.ProdutoCatalogo;
+import br.com.cactusdigital.erp.producao.client.ProdutoInfo;
+import java.math.BigDecimal;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+/** Bolo (10 un) = 2 kg de massa + 0,5 kg de cobertura; a massa (1 kg) usa 800 g de farinha com 20% de perda. */
+class CustoIntegrationTest extends BaseIntegrationTest {
+
+    @MockitoBean ProdutoCatalogo catalogo;
+    @MockitoBean CustoEstoque custoEstoque;
+
+    @BeforeEach
+    void dublar() {
+        when(catalogo.buscar(anyLong())).thenAnswer(c -> {
+            long id = c.getArgument(0);
+            // 203 não tem custo em lugar nenhum; 202 só tem o custo do cadastro
+            return new ProdutoInfo(id, "P" + id, "Produto " + id, "KG", id == 202 ? new BigDecimal("10") : null, null,
+                    new BigDecimal("9"));
+        });
+        when(custoEstoque.custosMedios(anyLong(), any())).thenReturn(Map.of(201L, new BigDecimal("5")));
+    }
+
+    private String criar(long empresa, long produto, String rendimento, String itens) throws Exception {
+        String corpo = """
+                {"empresaId":%d,"produtoId":%d,"descricao":"F%d","tipo":"PRODUCAO","rendimento":%s,"itens":[%s]}
+                """.formatted(empresa, produto, produto, rendimento, itens);
+        return mvc.perform(post("/api/v1/fichas").with(com("PRODUCAO_GERENCIAR"))
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString().replaceFirst("(?s)^\\{\"id\":(\\d+).*", "$1");
+    }
+
+    private static String item(long produto, String quantidade, String unidade, String perda) {
+        return "{\"produtoId\":%d,\"quantidade\":%s,\"unidade\":\"%s\",\"perdaPercentual\":%s}"
+                .formatted(produto, quantidade, unidade, perda);
+    }
+
+    @Test
+    void explodeMultinivelComPerdaSimulaERegistraHistorico() throws Exception {
+        criar(10, 200, "1", item(201, "800", "G", "20"));
+        String bolo = criar(10, 100, "10", item(200, "2", "KG", "0") + "," + item(202, "0.5", "KG", "0"));
+
+        // massa: 0,8/0,8 = 1 kg de farinha a 5 = 5/kg; 2 kg = 10; cobertura 0,5 x 10 = 5
+        mvc.perform(get("/api/v1/fichas/" + bolo + "/custo").with(com("PRODUCAO_CONSULTAR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.custoTotal").value(15.0))
+                .andExpect(jsonPath("$.custoUnitario").value(1.5))
+                .andExpect(jsonPath("$.completo").value(true))
+                .andExpect(jsonPath("$.componentes[0].origem").value("FICHA"))
+                .andExpect(jsonPath("$.componentes[0].componentes[0].origem").value("ESTOQUE_MEDIO"))
+                .andExpect(jsonPath("$.componentes[1].origem").value("CADASTRO_CUSTO"));
+
+        // farinha +50%: massa passa a 7,5/kg; total 20
+        mvc.perform(post("/api/v1/fichas/" + bolo + "/custo/simular").with(com("PRODUCAO_CONSULTAR"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"ajustes\":[{\"produtoId\":201,\"percentual\":50}]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.simulado.custoTotal").value(20.0))
+                .andExpect(jsonPath("$.variacaoPercentual").value(33.33));
+
+        mvc.perform(post("/api/v1/fichas/" + bolo + "/custo/historico").with(com("PRODUCAO_GERENCIAR")))
+                .andExpect(status().isCreated());
+        mvc.perform(get("/api/v1/fichas/" + bolo + "/custo/historico").with(com("PRODUCAO_CONSULTAR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo[0].custoUnitario").value(1.5));
+    }
+
+    @Test
+    void insumoSemCustoMarcaIncompletoEmVezDeZerar() throws Exception {
+        String ficha = criar(11, 100, "1", item(201, "1", "KG", "0") + "," + item(203, "1", "KG", "0"));
+
+        mvc.perform(get("/api/v1/fichas/" + ficha + "/custo").with(com("PRODUCAO_CONSULTAR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.completo").value(false))
+                .andExpect(jsonPath("$.semCusto[0]").value("P203 - Produto 203"))
+                .andExpect(jsonPath("$.componentes[1].origem").value("SEM_CUSTO"))
+                .andExpect(jsonPath("$.componentes[1].custoTotal").doesNotExist());
+    }
+}

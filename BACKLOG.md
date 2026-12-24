@@ -1339,7 +1339,7 @@ Análise, padrões adotados e detalhe de cada item: `docs/claude/producao-pcp.md
 
 - [x] PRD-01 `producao-service` (porta 8097) + permissões (V21 seguranca) + deploy. (2026-12-24)
 - [x] PRD-02 Ficha técnica multinível (rendimento, perda, versão, unidade, vigência, bloqueio de ciclo), API `/api/v1/fichas`. (2026-12-24)
-- [ ] PRD-03 Custo previsto e simulação.
+- [x] PRD-03 Custo previsto (custo médio via `/saldos/custo-medio`, reserva no cadastro, incompleto sinalizado), simulação e histórico. Pendente: gravar o custo calculado em `Produto.valorCusto` (precisa de endpoint no cadastro). (2026-12-24)
 - [ ] PRD-04 Formação de preço (markup divisor).
 - [ ] PRD-05 Telas de ficha, custo e preço.
 - [ ] PRD-06 Ordem de produção.

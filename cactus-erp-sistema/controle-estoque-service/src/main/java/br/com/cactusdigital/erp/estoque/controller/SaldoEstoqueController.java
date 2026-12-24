@@ -64,6 +64,15 @@ public class SaldoEstoqueController {
         return service.agregarPorEmpresaEProdutos(empresaId, produtoIds);
     }
 
+    @Operation(summary = "Custo médio por produto na empresa", description = "Usado pelo producao-service no custo "
+            + "previsto. Produto sem custo registrado não aparece na resposta")
+    @GetMapping("/custo-medio")
+    @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
+    public List<br.com.cactusdigital.erp.estoque.dto.CustoMedioResponse> custosMedios(
+            @RequestParam Long empresaId, @RequestParam List<Long> produtoIds) {
+        return service.custosMedios(empresaId, produtoIds);
+    }
+
     @Operation(summary = "Saldos alterados desde um cursor", description = "Produtos da empresa cujo saldo mudou a partir de "
             + "'desde' (inclusive; ausente = todos), somados entre depósitos e ordenados pela data da mudança. Usado pelo "
             + "sincronizacao-service para o pull de saldo do PDV")

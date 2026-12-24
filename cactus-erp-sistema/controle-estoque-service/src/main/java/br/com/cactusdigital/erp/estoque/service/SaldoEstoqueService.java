@@ -63,6 +63,38 @@ public class SaldoEstoqueService {
                 .toList();
     }
 
+    /** Produto nunca custeado fica fora da resposta: quem consome não pode tratar a ausência como custo zero. */
+    @Transactional(readOnly = true)
+    public List<br.com.cactusdigital.erp.estoque.dto.CustoMedioResponse> custosMedios(Long empresaId, List<Long> produtoIds) {
+        if (produtoIds == null || produtoIds.isEmpty()) {
+            return List.of();
+        }
+        return repository.comCusto(empresaId, produtoIds).stream()
+                .collect(java.util.stream.Collectors.groupingBy(s -> s.getProdutoId()))
+                .entrySet().stream()
+                .map(e -> new br.com.cactusdigital.erp.estoque.dto.CustoMedioResponse(e.getKey(), custoMedio(e.getValue())))
+                .toList();
+    }
+
+    private static BigDecimal custoMedio(List<br.com.cactusdigital.erp.estoque.entity.SaldoEstoque> saldos) {
+        BigDecimal quantidade = BigDecimal.ZERO;
+        BigDecimal valor = BigDecimal.ZERO;
+        for (var saldo : saldos) {
+            if (saldo.getQuantidade().signum() > 0) {
+                quantidade = quantidade.add(saldo.getQuantidade());
+                valor = valor.add(saldo.getQuantidade().multiply(saldo.getCustoMedioPonderado()));
+            }
+        }
+        if (quantidade.signum() > 0) {
+            return valor.divide(quantidade, 6, java.math.RoundingMode.HALF_UP);
+        }
+        return saldos.stream()
+                .max(java.util.Comparator.comparing(s -> s.getDataUltimaMovimentacao() != null
+                        ? s.getDataUltimaMovimentacao() : java.time.Instant.EPOCH))
+                .orElseThrow()
+                .getCustoMedioPonderado();
+    }
+
     /** Página de produtos cujo saldo mudou desde o cursor (inclusive), para o pull de saldo do PDV. */
     @Transactional(readOnly = true)
     public List<br.com.cactusdigital.erp.estoque.dto.SaldoAlteradoResponse> saldosAlterados(

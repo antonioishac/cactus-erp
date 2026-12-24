@@ -81,6 +81,19 @@ class MovimentoEstoqueIntegrationTest {
     }
 
     @Test
+    void custoMedioDaEmpresaIgnoraProdutoSemCusto() throws Exception {
+        assertThat(enviar(movimento(8301, "ENTRADA", "10", "2.00"))).isEqualTo(201);
+        assertThat(enviar(movimento(8301, "ENTRADA", "10", "4.00"))).isEqualTo(201);
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/saldos/custo-medio")
+                        .param("empresaId", "1").param("produtoIds", "8301,8399")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ESTOQUE_CONSULTAR"))))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.length()").value(1))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].custoMedio").value(3.0));
+    }
+
+    @Test
     void saldosAlteradosListamSoOQueMudouDesdeOCursor() throws Exception {
         assertThat(enviar(movimento(8201, "ENTRADA", "10", "1.00"))).isEqualTo(201);
         String desdeAgora = jdbc.queryForObject("SELECT DATE_FORMAT(DATE_ADD(NOW(6), INTERVAL 2 SECOND), '%Y-%m-%dT%H:%i:%s.%fZ')", String.class);
