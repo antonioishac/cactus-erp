@@ -2857,3 +2857,7 @@ prévia mostra um cubo neutro em vez do ícone de imagem quebrada.
 de-para com fator, pedido, divergências, confirmação, estorno e manifestação). API em
 `features/compras/importacaoNfe.ts`. Cadastro assistido: os formulários de fornecedor e de produto aceitam
 `location.state.prefill`; depois de salvar, voltar à conferência e usar "Refazer vínculos".
+
+## MOB-01 — início e estoque baixo no celular (2026-12-24)
+
+`features/mobile`: abas Início e Repor sobre `useSugestaoReposicao`. Regras em `docs/claude/estoque-relatorios-mobile.md` seção 2. Sem endpoint novo: o mínimo grava por `PUT` do produto inteiro, relido na hora. Adiar fica só no aparelho.

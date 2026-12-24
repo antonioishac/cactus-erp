@@ -9,16 +9,18 @@ import Logo from '@shared/ui/Logo'
 import AlertasTab from './AlertasTab'
 import EstoqueTab from './EstoqueTab'
 import FinanceiroTab from './FinanceiroTab'
-import HojeTab from './HojeTab'
+import EstoqueBaixoTab from './EstoqueBaixoTab'
+import InicioTab from './InicioTab'
 
 const ABAS = [
-  { value: 'alertas', label: 'Alertas', authorities: ['FINANCEIRO_CONSULTAR', 'ESTOQUE_CONSULTAR'], Conteudo: AlertasTab },
-  { value: 'hoje', label: 'Hoje', authorities: ['BI_CONSULTAR'], Conteudo: HojeTab },
+  { value: 'hoje', label: 'Início', authorities: ['BI_CONSULTAR', 'ESTOQUE_CONSULTAR'], Conteudo: InicioTab },
+  { value: 'repor', label: 'Repor', authorities: ['ESTOQUE_CONSULTAR'], Conteudo: EstoqueBaixoTab },
+  { value: 'estoque', label: 'Consulta', authorities: ['ESTOQUE_CONSULTAR'], Conteudo: EstoqueTab },
   { value: 'financeiro', label: 'Financeiro', authorities: ['FINANCEIRO_CONSULTAR', 'CAIXA_CONSULTAR'], Conteudo: FinanceiroTab },
-  { value: 'estoque', label: 'Estoque', authorities: ['ESTOQUE_CONSULTAR'], Conteudo: EstoqueTab },
+  { value: 'alertas', label: 'Alertas', authorities: ['FINANCEIRO_CONSULTAR', 'ESTOQUE_CONSULTAR'], Conteudo: AlertasTab },
 ]
 
-/** Acompanhamento pelo celular (só leitura). Fora do layout do ERP: sem menu lateral. */
+/** Acompanhamento e decisões pelo celular. Fora do layout do ERP: sem menu lateral. */
 export default function MobilePage() {
   const { authorities } = useAuth()
   const { token } = theme.useToken()
@@ -38,7 +40,7 @@ export default function MobilePage() {
           <div style={{ position: 'sticky', top: 0, zIndex: 1, background: token.colorBgLayout, paddingBlock: 4 }}>
             <Segmented block value={ativa.value} onChange={setAba} options={abas.map((a) => ({ value: a.value, label: a.label }))} />
           </div>
-          <ativa.Conteudo />
+          <ativa.Conteudo irPara={setAba} />
         </>
       ) : (
         <Empty description="Seu usuário não tem acesso a nenhum painel do celular." />
