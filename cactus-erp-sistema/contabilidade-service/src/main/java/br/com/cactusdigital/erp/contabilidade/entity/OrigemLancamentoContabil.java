@@ -12,5 +12,6 @@ public enum OrigemLancamentoContabil {
     MANUAL,
     VENDA,
     COMPRA,
-    FINANCEIRO
+    FINANCEIRO,
+    PRODUCAO
 }

@@ -117,3 +117,9 @@ Padrão comum: **ficha técnica → ordem de produção → consumo e apontament
 - Saga: apontamento gravado antes; movimentos idempotentes no estoque (`PRODUCAO_CONSUMO`, `PRODUCAO_ENTRADA`, `ESTORNO_*`). Estoque fora do ar deixa o apontamento pendente (reprocessar); recusa (saldo) devolve o que já saiu.
 - Custo real = material consumido ÷ quantidade boa (refugo encarece a unidade). Mão de obra, máquina e indiretos ficam no PRD-09.
 - Ficou para depois: gerar OP automaticamente por pedido ou estoque mínimo (há os campos `origem`/`origemId`), permitir saldo negativo por empresa, lote/validade do acabado (PRD-08).
+
+## 11. PRD-13 (contabilização da produção, 2026-12-24)
+
+- Eventos `PRODUCAO_CONSUMO` (processo x matéria-prima) e `PRODUCAO_ENTRADA` (acabado x processo), origemId = apontamento; contas vêm das regras de contabilização da empresa. Sem regra não lança e grava `aviso_contabil` no apontamento; o botão Contabilizar (reprocessar) repete. Estorno do apontamento estorna os dois.
+- Exige `CONTABIL_LANCAR` no cliente `producao-service` (reiniciar o seguranca-service) e `CACTUS_CONTABILIDADE_BASE_URL` fora do ambiente local.
+- Não feito: CMV na venda; variável no `deploy/` (conferir).

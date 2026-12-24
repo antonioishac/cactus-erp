@@ -12,6 +12,7 @@ import {
   Table,
   Tag,
   Typography,
+  Space,
 } from 'antd'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
@@ -154,6 +155,7 @@ export default function OrdemDetailPage() {
                     {SITUACAO_APONTAMENTO[a.situacao].label}
                   </Tag>
                   {a.mensagem}
+                  {a.avisoContabil && <div>{a.avisoContabil}</div>}
                 </>
               ),
             },
@@ -168,6 +170,31 @@ export default function OrdemDetailPage() {
                     : a.situacao === 'PENDENTE' || a.situacao === 'ESTORNANDO'
                       ? 'reprocessar'
                       : null
+                if (a.avisoContabil && (a.situacao === 'CONCLUIDO' || a.situacao === 'ESTORNADO'))
+                  return (
+                    <Space>
+                      <Button
+                        size="small"
+                        onClick={() =>
+                          executar(() =>
+                            agir.mutateAsync({ id, apontamentoId: a.id, acao: 'reprocessar' }),
+                          )
+                        }
+                      >
+                        Contabilizar
+                      </Button>
+                      {acao && (
+                        <Popconfirm
+                          title="Estornar no estoque?"
+                          onConfirm={() =>
+                            executar(() => agir.mutateAsync({ id, apontamentoId: a.id, acao }))
+                          }
+                        >
+                          <Button size="small">Estornar</Button>
+                        </Popconfirm>
+                      )}
+                    </Space>
+                  )
                 return (
                   acao && (
                     <Popconfirm

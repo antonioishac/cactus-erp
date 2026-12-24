@@ -94,6 +94,7 @@ class OrdemProducaoIntegrationTest extends BaseIntegrationTest {
         enviar(ordem + "/apontamentos", parcial).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.situacao").value("CONCLUIDO"))
                 .andExpect(jsonPath("$.custoMaterial").value(14.0));
+        org.mockito.Mockito.verify(contabilidade, org.mockito.Mockito.times(2)).contabilizar(any()); // consumo e entrada
         enviar(ordem + "/apontamentos", parcial).andExpect(status().isCreated()); // mesma chave não baixa de novo
         assertThat(saldo(601)).isEqualByComparingTo("-2");
         assertThat(saldo(600)).isEqualByComparingTo("8");

@@ -25,7 +25,7 @@ public class ClientesConfig {
     }
 
     @Bean
-    public RestClient contabilidadeRestClient(ClientRegistrationRepository registrations, OAuth2AuthorizedClientService clients,
+    public RestClient contabilidadeApiRestClient(ClientRegistrationRepository registrations, OAuth2AuthorizedClientService clients,
             @Value("${cactus.clients.contabilidade-service.base-url}") String baseUrl) {
         return restClient(registrations, clients, baseUrl);
     }

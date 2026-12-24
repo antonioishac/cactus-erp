@@ -1349,7 +1349,7 @@ Análise, padrões adotados e detalhe de cada item: `docs/claude/producao-pcp.md
 - [ ] PRD-10 Telas de chão de fábrica e painel.
 - [ ] PRD-11 Montagem na venda (PDV, Vendas, Loja); substitui a baixa manual de kit.
 - [ ] PRD-12 Sync PDV do produto fabricado.
-- [ ] PRD-13 Contabilização da produção e CMV.
+- [x] PRD-13 Contabilização da produção (consumo, entrada do acabado, estornos; regras PRODUCAO_CONSUMO/PRODUCAO_ENTRADA por empresa). Falta o CMV na venda.
 - [ ] PRD-14 Roteiro e centros de trabalho.
 - [ ] PRD-15 MRP.
 - [ ] PRD-16 Industrialização por terceiros (depende do fiscal).

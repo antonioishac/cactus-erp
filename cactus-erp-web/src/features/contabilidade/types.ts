@@ -24,12 +24,13 @@ export type TipoPartida = 'DEBITO' | 'CREDITO'
 export const TIPO_PARTIDA_LABEL: Record<TipoPartida, string> = { DEBITO: 'Débito', CREDITO: 'Crédito' }
 
 /** `MANUAL` é o único caminho exercitado hoje — contabilização automática por evento de negócio é sub-fase futura. */
-export type OrigemLancamentoContabil = 'MANUAL' | 'VENDA' | 'COMPRA' | 'FINANCEIRO'
+export type OrigemLancamentoContabil = 'MANUAL' | 'VENDA' | 'COMPRA' | 'FINANCEIRO' | 'PRODUCAO'
 export const ORIGEM_LANCAMENTO_LABEL: Record<OrigemLancamentoContabil, string> = {
   MANUAL: 'Manual',
   VENDA: 'Venda',
   COMPRA: 'Compra',
   FINANCEIRO: 'Financeiro',
+  PRODUCAO: 'Produção',
 }
 
 /** Lançamento é imutável depois de lançado — a única forma de desfazer é um segundo lançamento ESTORNADO com as partidas invertidas. */
@@ -163,13 +164,15 @@ export interface LancamentosFiltro {
 
 // --- Regras de Contabilização ---
 
-export type EventoContabil = 'VENDA_FATURADA' | 'COMPRA_RECEBIDA' | 'CONTA_RECEBER_BAIXADA' | 'CONTA_PAGAR_BAIXADA' | 'RECEBIVEL_CARTAO_BAIXADO'
+export type EventoContabil = 'VENDA_FATURADA' | 'COMPRA_RECEBIDA' | 'CONTA_RECEBER_BAIXADA' | 'CONTA_PAGAR_BAIXADA' | 'RECEBIVEL_CARTAO_BAIXADO' | 'PRODUCAO_CONSUMO' | 'PRODUCAO_ENTRADA'
 export const EVENTO_CONTABIL_LABEL: Record<EventoContabil, string> = {
   VENDA_FATURADA: 'Venda faturada',
   COMPRA_RECEBIDA: 'Compra recebida',
   CONTA_RECEBER_BAIXADA: 'Conta a receber baixada',
   CONTA_PAGAR_BAIXADA: 'Conta a pagar baixada',
   RECEBIVEL_CARTAO_BAIXADO: 'Recebível de cartão/PIX baixado',
+  PRODUCAO_CONSUMO: 'Produção: consumo (matéria-prima → em processo)',
+  PRODUCAO_ENTRADA: 'Produção: entrada do acabado (em processo → acabado)',
 }
 
 /** Marcadores aceitos pelo backend em `historicoModelo`. */

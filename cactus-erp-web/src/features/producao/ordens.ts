@@ -30,6 +30,7 @@ export interface Apontamento {
   custoCompleto: boolean
   situacao: SituacaoApontamento
   mensagem: string | null
+  avisoContabil?: string | null
   dataCriacao: string
 }
 

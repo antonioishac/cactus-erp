@@ -7,7 +7,11 @@ public enum EventoContabil {
     CONTA_RECEBER_BAIXADA(OrigemLancamentoContabil.FINANCEIRO),
     CONTA_PAGAR_BAIXADA(OrigemLancamentoContabil.FINANCEIRO),
     /** Repasse de cartão/PIX recebido: principal = bruto, desconto = taxa de adquirência, valor = líquido recebido. */
-    RECEBIVEL_CARTAO_BAIXADO(OrigemLancamentoContabil.FINANCEIRO);
+    RECEBIVEL_CARTAO_BAIXADO(OrigemLancamentoContabil.FINANCEIRO),
+    /** Material consumido na produção (débito produto em processo, crédito matéria-prima); origem = apontamento. */
+    PRODUCAO_CONSUMO(OrigemLancamentoContabil.PRODUCAO),
+    /** Entrada do acabado (débito produto acabado, crédito produto em processo); origem = apontamento. */
+    PRODUCAO_ENTRADA(OrigemLancamentoContabil.PRODUCAO);
 
     private final OrigemLancamentoContabil origem;
 
