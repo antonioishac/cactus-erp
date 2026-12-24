@@ -26,9 +26,10 @@ export const ORIGEM_CONTA_RECEBER_LABEL: Record<OrigemContaReceber, string> = {
 
 /** `COMPRA` — gerada automaticamente pelo gestao-compras-service quando um PedidoCompra vira
  * RECEBIDO_TOTAL (1 por parcela). `MANUAL` (avulso ou parcelado). `RENEGOCIACAO` — nascido de `renegociar()`. */
-export type OrigemContaPagar = 'COMPRA' | 'MANUAL' | 'RENEGOCIACAO'
+export type OrigemContaPagar = 'COMPRA' | 'NFE' | 'MANUAL' | 'RENEGOCIACAO'
 export const ORIGEM_CONTA_PAGAR_LABEL: Record<OrigemContaPagar, string> = {
   COMPRA: 'Compra',
+  NFE: 'NF-e importada',
   MANUAL: 'Manual',
   RENEGOCIACAO: 'Renegociação',
 }

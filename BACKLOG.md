@@ -1363,10 +1363,10 @@ Análise, padrões adotados e detalhe de cada item: `docs/claude/producao-pcp.md
 
 Detalhe: `docs/claude/estoque-wms.md`.
 
-- [ ] EST-01 Importar XML (upload e a partir do DF-e): validação, fornecedor por CNPJ (cadastro assistido), prévia.
-- [ ] EST-02 De-para fornecedor x produto (cProd/GTIN, unidade, fator), com criação assistida do produto (NCM, CEST, GTIN).
-- [ ] EST-03 Confirmar: entrada no estoque com custo rateado, lote/validade do XML (rastro), contas a pagar pelas duplicatas, vínculo com pedido e divergências (quantidade/preço), atualização de custo e preço de compra, manifestação opcional. Saga com estorno.
-- [ ] EST-04 Telas: importar, conferir, divergências, histórico.
+- [x] EST-01 Importar XML (upload e a partir do DF-e): validação, fornecedor por CNPJ (cadastro assistido), prévia.
+- [x] EST-02 De-para fornecedor x produto (cProd/GTIN, unidade, fator), com criação assistida do produto (NCM, CEST, GTIN).
+- [x] EST-03 Confirmar: entrada no estoque com custo rateado, lote/validade do XML (rastro), contas a pagar pelas duplicatas, vínculo com pedido e divergências (quantidade/preço), atualização de custo e preço de compra, manifestação opcional. Saga com estorno.
+- [x] EST-04 Telas: importar, conferir, divergências, histórico.
 - [ ] EST-05 Reserva real (vendas, loja, produção): disponível = físico − reservado.
 - [ ] EST-06 Mínimo, máximo e ponto de pedido por depósito; sugestão de compra que gera requisição.
 - [ ] EST-07 Vários códigos de barras/embalagens por produto, lidos no PDV, compras e inventário (com sync).

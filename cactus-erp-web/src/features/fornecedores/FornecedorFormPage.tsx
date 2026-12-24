@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { App, Breadcrumb, Button, Card, Flex, Form, Segmented, Skeleton, Space, Switch, Tabs, Tooltip } from 'antd'
 import { ArrowLeftOutlined, SaveOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
@@ -36,6 +36,9 @@ export default function FornecedorFormPage() {
   const navigate = useNavigate()
   const { message } = App.useApp()
   const [form] = Form.useForm<FornecedorRequest>()
+  // dados vindos de outra tela (ex.: emitente da NF-e importada) para um cadastro novo
+  const estado = useLocation().state as { prefill?: Partial<FornecedorRequest> } | null
+  const prefill = modoEdicao ? undefined : estado?.prefill
 
   const { data: fornecedor, isLoading: carregando } = useFornecedor(fornecedorId)
   const criar = useCriarFornecedor()
@@ -46,8 +49,8 @@ export default function FornecedorFormPage() {
   const { authorities } = useAuth()
   const podeSalvar = hasAuthority(authorities, modoEdicao ? 'CADASTRO_FORNECEDOR_EDITAR' : 'CADASTRO_FORNECEDOR_CRIAR')
 
-  const [tipoPessoa, setTipoPessoa] = useState<TipoPessoa>('FISICA')
-  const [enderecos, setEnderecos] = useState<EnderecoDTO[]>([])
+  const [tipoPessoa, setTipoPessoa] = useState<TipoPessoa>(prefill?.tipoPessoa ?? 'FISICA')
+  const [enderecos, setEnderecos] = useState<EnderecoDTO[]>(prefill?.enderecos ?? [])
   const [contatos, setContatos] = useState<ContatoDTO[]>([])
   const [telefones, setTelefones] = useState<TelefoneDTO[]>([])
 
@@ -122,7 +125,7 @@ export default function FornecedorFormPage() {
       />
 
       <Card>
-        <Form form={form} layout="vertical" initialValues={VALORES_PADRAO_NOVO} disabled={!podeSalvar}>
+        <Form form={form} layout="vertical" initialValues={{ ...VALORES_PADRAO_NOVO, ...prefill }} disabled={!podeSalvar}>
           <Flex justify="space-between" align="center" wrap="wrap" gap={16} style={{ marginBottom: 24 }}>
             <Segmented<TipoPessoa>
               value={tipoPessoa}

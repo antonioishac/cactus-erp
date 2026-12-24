@@ -238,6 +238,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['COMPRAS_CONSULTAR'],
       },
       {
+        key: 'compras-entradas-nfe',
+        label: 'Entrada por NF-e',
+        path: '/compras/entradas-nfe',
+        requiredAuthorities: ['COMPRAS_CONSULTAR'],
+      },
+      {
         key: 'compras-relatorios',
         label: 'Relatórios',
         path: '/compras/relatorios',

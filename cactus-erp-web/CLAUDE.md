@@ -2850,3 +2850,10 @@ pública `…/api/v1/imagens-produto/{uuid}.ext` (GET sem token, o PDV e a loja 
 `cactus.cadastro.imagens.url-publica` (`CACTUS_CADASTRO_URL_PUBLICA`, padrão `http://localhost:8081`) precisa ser o endereço que o PDV
 enxerga; em servidor, apontar a pasta para um volume persistente. O produto demo (seed V8) usa uma URL de exemplo que não existe: a
 prévia mostra um cubo neutro em vez do ícone de imagem quebrada.
+
+## Entrada por NF-e (EST-01 a EST-04)
+
+`/compras/entradas-nfe` (envio do XML ou DF-e e histórico) e `/compras/entradas-nfe/:id` (conferência:
+de-para com fator, pedido, divergências, confirmação, estorno e manifestação). API em
+`features/compras/importacaoNfe.ts`. Cadastro assistido: os formulários de fornecedor e de produto aceitam
+`location.state.prefill`; depois de salvar, voltar à conferência e usar "Refazer vínculos".

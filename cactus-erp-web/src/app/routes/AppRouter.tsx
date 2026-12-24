@@ -62,6 +62,8 @@ const CotacaoDetailPage = lazy(() => import('@features/compras/CotacaoDetailPage
 const PedidosListPage = lazy(() => import('@features/compras/PedidosListPage'))
 const PedidoFormPage = lazy(() => import('@features/compras/PedidoFormPage'))
 const PedidoDetailPage = lazy(() => import('@features/compras/PedidoDetailPage'))
+const ImportacoesNfeListPage = lazy(() => import('@features/compras/ImportacoesNfeListPage'))
+const ImportacaoNfeDetailPage = lazy(() => import('@features/compras/ImportacaoNfeDetailPage'))
 const ConfiguracaoComprasPage = lazy(() => import('@features/compras/ConfiguracaoComprasPage'))
 const RelatorioPedidosCompraPage = lazy(() => import('@features/compras/RelatorioPedidosCompraPage'))
 const EstoqueValorPage = lazy(() => import('@features/bi/EstoqueValorPage'))
@@ -416,6 +418,8 @@ const router = createBrowserRouter([
           { path: 'requisicoes/novo', element: <RequisicaoFormPage /> },
           { path: 'requisicoes/:id', element: <RequisicaoDetailPage /> },
           { path: 'cotacoes/:id', element: <CotacaoDetailPage /> },
+          { path: 'entradas-nfe', element: <ImportacoesNfeListPage /> },
+          { path: 'entradas-nfe/:id', element: <ImportacaoNfeDetailPage /> },
           { path: 'pedidos', element: <PedidosListPage /> },
           { path: 'pedidos/novo', element: <PedidoFormPage /> },
           { path: 'pedidos/:id', element: <PedidoDetailPage /> },

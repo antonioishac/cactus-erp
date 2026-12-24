@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
-import { App, Breadcrumb, Button, Card, Flex, Form, Skeleton, Space, Switch, Tabs, Tooltip } from 'antd'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Alert, App, Breadcrumb, Button, Card, Flex, Form, Skeleton, Space, Switch, Tabs, Tooltip } from 'antd'
 import { ArrowLeftOutlined, SaveOutlined } from '@ant-design/icons'
 import { useValidacaoPorAba } from '@shared/hooks/useValidacaoPorAba'
 import { useAuth } from '@features/auth/useAuth'
@@ -33,6 +33,9 @@ export default function ProdutoFormPage() {
   const navigate = useNavigate()
   const { message } = App.useApp()
   const [form] = Form.useForm<ProdutoRequest>()
+  // dados vindos de outra tela (ex.: item de NF-e sem produto) para um cadastro novo
+  const estado = useLocation().state as { prefill?: Partial<ProdutoRequest>; referencia?: string } | null
+  const prefill = modoEdicao ? undefined : estado?.prefill
   const { abaAtiva, setAbaAtiva, validar } = useValidacaoPorAba(form, 'dados-gerais')
 
   const { data: produto, isLoading: carregando } = useProduto(produtoId)
@@ -94,8 +97,10 @@ export default function ProdutoFormPage() {
         ]}
       />
 
+      {prefill && estado?.referencia && <Alert type="info" showIcon message={`Dados da nota: ${estado.referencia}`} />}
+
       <Card>
-        <Form form={form} layout="vertical" initialValues={VALORES_PADRAO_NOVO} disabled={!podeSalvar}>
+        <Form form={form} layout="vertical" initialValues={{ ...VALORES_PADRAO_NOVO, ...prefill }} disabled={!podeSalvar}>
           <Flex justify="flex-end" wrap="wrap" gap={16} style={{ marginBottom: 24 }}>
             <Space size="large">
               <Form.Item

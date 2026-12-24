@@ -1014,7 +1014,7 @@ export interface components {
             quantidade: number;
             custoUnitario?: number;
             /** @enum {string} */
-            origemTipo: "COMPRA" | "VENDA" | "VENDA_PDV" | "AJUSTE_MANUAL" | "TRANSFERENCIA" | "INVENTARIO" | "DEVOLUCAO_PDV" | "KIT" | "ESTORNO_VENDA" | "ESTORNO_COMPRA" | "VENDA_ONLINE" | "ESTORNO_VENDA_ONLINE";
+            origemTipo: "COMPRA" | "VENDA" | "VENDA_PDV" | "AJUSTE_MANUAL" | "TRANSFERENCIA" | "INVENTARIO" | "DEVOLUCAO_PDV" | "KIT" | "ESTORNO_VENDA" | "ESTORNO_COMPRA" | "COMPRA_NFE" | "VENDA_ONLINE" | "ESTORNO_VENDA_ONLINE";
             /** Format: int64 */
             origemId?: number;
             /** Format: int64 */
@@ -1041,7 +1041,7 @@ export interface components {
             quantidadeNova?: number;
             custoUnitario?: number;
             /** @enum {string} */
-            origemTipo?: "COMPRA" | "VENDA" | "VENDA_PDV" | "AJUSTE_MANUAL" | "TRANSFERENCIA" | "INVENTARIO" | "DEVOLUCAO_PDV" | "KIT" | "ESTORNO_VENDA" | "ESTORNO_COMPRA" | "VENDA_ONLINE" | "ESTORNO_VENDA_ONLINE";
+            origemTipo?: "COMPRA" | "VENDA" | "VENDA_PDV" | "AJUSTE_MANUAL" | "TRANSFERENCIA" | "INVENTARIO" | "DEVOLUCAO_PDV" | "KIT" | "ESTORNO_VENDA" | "ESTORNO_COMPRA" | "COMPRA_NFE" | "VENDA_ONLINE" | "ESTORNO_VENDA_ONLINE";
             /** Format: int64 */
             origemId?: number;
             /** Format: int64 */
