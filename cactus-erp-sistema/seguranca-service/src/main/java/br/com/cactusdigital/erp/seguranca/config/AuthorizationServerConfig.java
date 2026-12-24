@@ -95,6 +95,8 @@ public class AuthorizationServerConfig {
                     "CADASTRO_TRANSPORTADORA_CONSULTAR", "OS_CONSULTAR", "LOJA_CONSULTAR",
                     // IBS/CBS (Reforma Tributária): classificação e alíquotas vigentes na hora de compor a NF-e
                     "CADASTRO_TRIBUTACAO_CONSULTAR")),
+            // producao-service: só leitura (nome/unidade do produto e custo médio do estoque)
+            Map.entry("producao-service", List.of("CADASTRO_PRODUTO_CONSULTAR", "ESTOQUE_CONSULTAR")),
             // agentes-service: agente de imagens (lê produto, anexa foto) e agentes financeiros (somente leitura)
             Map.entry("agentes-service", List.of("CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_PRODUTO_EDITAR",
                     "CADASTRO_EMPRESA_CONSULTAR", "FINANCEIRO_CONSULTAR", "ESTOQUE_CONSULTAR", "VENDAS_CONSULTAR", "BI_CONSULTAR", "CAIXA_CONSULTAR", "CADASTRO_CLIENTE_CONSULTAR"))

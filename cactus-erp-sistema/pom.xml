@@ -51,6 +51,7 @@
     <module>contabilidade-service</module>
     <module>mobile-bff-service</module>
     <module>agentes-service</module>
+    <module>producao-service</module>
   </modules>
 
 </project>

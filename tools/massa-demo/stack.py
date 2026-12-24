@@ -13,6 +13,7 @@ SERVICOS = {  # porta: módulo
     8084: 'gestao-compras-service', 8085: 'gestao-documentos-service', 8086: 'business-intelligence-service',
     8087: 'sincronizacao-service', 8088: 'vendas-service', 8089: 'fiscal-service', 8090: 'os-service',
     8091: 'crm-service', 8092: 'loja-virtual-service', 8093: 'financeiro-service', 8094: 'contabilidade-service', 8096: 'agentes-service',
+    8097: 'producao-service',
 }
 
 # Pool Hikari pequeno só neste ambiente local: ~15 JVMs com pool 10 estouravam as 151 conexões

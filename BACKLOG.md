@@ -1337,7 +1337,7 @@ Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identifi
 
 Análise, padrões adotados e detalhe de cada item: `docs/claude/producao-pcp.md`.
 
-- [ ] PRD-01 `producao-service` + permissões + deploy.
+- [x] PRD-01 `producao-service` (porta 8097) + permissões (V21 seguranca) + deploy. (2026-12-24)
 - [ ] PRD-02 Ficha técnica multinível (rendimento, perda, versão, unidade).
 - [ ] PRD-03 Custo previsto e simulação.
 - [ ] PRD-04 Formação de preço (markup divisor).
