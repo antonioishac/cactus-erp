@@ -1415,3 +1415,7 @@ Regras: `docs/claude/estoque-relatorios-mobile.md`.
 - [ ] MOB-02 Mais vendidos e consulta por código.
 - [ ] MOB-03 Tarefas, contagem e conferência offline.
 - [ ] MOB-04 Notificações e preferências.
+
+## NF-e → estoque/financeiro (2026-12-24)
+- [x] Devolução AUTORIZADA devolve estoque e abate os títulos da venda; ICMS-ST vira título `VENDA_ST` (cancelado com a nota). Reprocesso: `POST /notas-fiscais/{id}/integracao`.
+- [ ] Botão/aviso de pendência (`integracaoErro`) no web; título com baixa ou renegociado exige acerto manual; conferir ao vivo.

@@ -394,6 +394,7 @@ public class NotaFiscalEletronicaService {
         nota.setJustificativaCancelamento(request.justificativa());
         nota.setCodigoStatusSefaz(retorno.codigoStatus());
         nota.setMensagemSefaz(truncar(retorno.codigoStatus() + " - " + retorno.motivo(), 500));
+        nota.setIntegradoEm(null); // o título de ICMS-ST precisa ser cancelado junto
         if (CSTAT_CANCELAMENTO_EXTEMPORANEO.equals(retorno.codigoStatus())) {
             nota.setAvisoSefaz(truncar("Cancelamento homologado fora do prazo (cStat 155): " + retorno.motivo()
                     + ". Verifique a obrigação de ajustes fiscais/escrituração.", 500));

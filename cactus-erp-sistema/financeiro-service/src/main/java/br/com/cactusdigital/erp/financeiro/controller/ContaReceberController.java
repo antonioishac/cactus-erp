@@ -102,6 +102,29 @@ public class ContaReceberController {
         return new EstornoCompensacaoResponse(service.cancelarPorVenda(vendaId));
     }
 
+    @Operation(summary = "Lançar o ICMS-ST da NF-e de uma venda", description = "Idempotente")
+    @PostMapping("/de-venda/{vendaId}/icms-st")
+    @PreAuthorize("hasAuthority('FINANCEIRO_LANCAR')")
+    public ContaReceberResponse lancarIcmsSt(
+            @PathVariable Long vendaId, @Valid @RequestBody br.com.cactusdigital.erp.financeiro.dto.IcmsStVendaRequest request) {
+        return service.lancarIcmsSt(vendaId, request);
+    }
+
+    @Operation(summary = "Cancelar o ICMS-ST de uma venda (NF-e cancelada)", description = "409 se já houve baixa. Idempotente")
+    @PostMapping("/de-venda/{vendaId}/icms-st/cancelar")
+    @PreAuthorize("hasAuthority('FINANCEIRO_LANCAR')")
+    public EstornoCompensacaoResponse cancelarIcmsSt(@PathVariable Long vendaId) {
+        return new EstornoCompensacaoResponse(service.cancelarIcmsSt(vendaId));
+    }
+
+    @Operation(summary = "Abater os títulos de uma venda (NF-e de devolução)", description = "409 se não couber no saldo sem baixa. Idempotente")
+    @PostMapping("/de-venda/{vendaId}/ajustar-valor")
+    @PreAuthorize("hasAuthority('FINANCEIRO_LANCAR')")
+    public EstornoCompensacaoResponse ajustarDeVenda(
+            @PathVariable Long vendaId, @Valid @RequestBody br.com.cactusdigital.erp.financeiro.dto.AjustarValorVendaRequest request) {
+        return new EstornoCompensacaoResponse(service.reduzirPorVenda(vendaId, request.valor()));
+    }
+
     @Operation(summary = "Gerar o título de um pedido da loja virtual", description = "Idempotente por pedido")
     @PostMapping("/de-pedido-loja")
     @PreAuthorize("hasAuthority('FINANCEIRO_LANCAR')")

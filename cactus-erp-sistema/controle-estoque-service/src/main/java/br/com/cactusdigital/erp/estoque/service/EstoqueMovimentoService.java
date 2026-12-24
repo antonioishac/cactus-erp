@@ -54,7 +54,8 @@ public class EstoqueMovimentoService {
     private static final Set<OrigemMovimentoEstoque> ORIGENS_IDEMPOTENTES = EnumSet.of(
             OrigemMovimentoEstoque.VENDA_ONLINE, OrigemMovimentoEstoque.ESTORNO_VENDA_ONLINE,
             OrigemMovimentoEstoque.PRODUCAO_CONSUMO, OrigemMovimentoEstoque.PRODUCAO_ENTRADA,
-            OrigemMovimentoEstoque.ESTORNO_PRODUCAO_CONSUMO, OrigemMovimentoEstoque.ESTORNO_PRODUCAO_ENTRADA);
+            OrigemMovimentoEstoque.ESTORNO_PRODUCAO_CONSUMO, OrigemMovimentoEstoque.ESTORNO_PRODUCAO_ENTRADA,
+            OrigemMovimentoEstoque.DEVOLUCAO_NFE);
 
     private final EstoqueMovimentoRepository movimentoRepository;
     private final SaldoEstoqueRepository saldoRepository;

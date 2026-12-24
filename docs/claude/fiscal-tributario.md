@@ -386,6 +386,10 @@ O DANFE simplificado ganhou o código de barras Code 128 (subconjunto C) da chav
 
 **Pendente**: escrituração da devolução no SPED (hoje fica FORA dos arquivos Fiscal e Contribuições), estorno de estoque/financeiro a partir dela e conferência do PIS/COFINS de entrada com o contador.
 
+### Reflexo em estoque e financeiro (2026-12-24)
+
+`IntegracaoNfeVendaService`, após emitir/cancelar (nota de venda; pedido da loja fica com a loja). Devolução autorizada: entrada `DEVOLUCAO_NFE` no depósito da venda (idempotente pelo item da devolução) e `de-venda/{id}/ajustar-valor` = total da NF-e menos devoluções. ICMS-ST: título `VENDA_ST` com o vencimento da 1ª parcela, cancelado junto com a nota. Sem compensação de saga de propósito (a SEFAZ já aceitou): falha fica em `integracaoErro` e `POST /notas-fiscais/{id}/integracao` reprocessa. FCP-ST não é calculado pelo motor. Cancelar a venda depois de devolução continua devolvendo o estoque inteiro (vendas-service não conhece a devolução).
+
 ## NF-e 55 de venda online interestadual (2026-12-24) — desligada por padrão
 
 Flag `CACTUS_FISCAL_LOJA_NFE_INTERESTADUAL=true` (`cactus.fiscal.loja.nfe-interestadual`): a NFC-e de pedido com entrega em outra UF passa a ser recusada e `POST /api/v1/notas-fiscais/de-pedido/{pedidoId}` `{codigoIbgeMunicipio}` compõe a NF-e 55 (frete e cupom rateados nos itens, DIFAL). Desligada, nada muda. Limites: o pedido não guarda IBGE (informado à mão; o certo é o checkout gravar pelo CEP) nem IE (contribuinte não é detectável); ICMS-ST é recusado; sem botão no web. **Depende do contador** para ligar.

@@ -318,7 +318,7 @@ public class ContaReceberService {
      */
     @Transactional
     public int estornarPorVenda(Long vendaId) {
-        List<ContaReceber> contas = repository.findByOrigemTipoAndOrigemId(OrigemContaReceber.VENDA, vendaId);
+        List<ContaReceber> contas = titulosDaVenda(vendaId);
         int canceladas = 0;
         for (ContaReceber conta : contas) {
             boolean cancelavel = conta.getSituacao() != SituacaoTitulo.CANCELADA
@@ -341,7 +341,92 @@ public class ContaReceberService {
      */
     @Transactional
     public int cancelarPorVenda(Long vendaId) {
-        return cancelarEstrito(OrigemContaReceber.VENDA, vendaId, "Venda #" + vendaId + " cancelada no vendas-service");
+        String motivo = "Venda #" + vendaId + " cancelada no vendas-service";
+        // uma transação só: se o ST recusar (baixa), os demais também voltam
+        return cancelarEstrito(OrigemContaReceber.VENDA, vendaId, motivo)
+                + cancelarEstrito(OrigemContaReceber.VENDA_ST, vendaId, motivo);
+    }
+
+    /** Título complementar do ICMS-ST da NF-e, com o vencimento da primeira parcela da venda. Idempotente. */
+    @Transactional
+    public ContaReceberResponse lancarIcmsSt(Long vendaId, br.com.cactusdigital.erp.financeiro.dto.IcmsStVendaRequest request) {
+        for (ContaReceber existente : repository.findByOrigemTipoAndOrigemId(OrigemContaReceber.VENDA_ST, vendaId)) {
+            if (existente.getSituacao() != SituacaoTitulo.CANCELADA) {
+                return mapComJurosMulta(existente);
+            }
+        }
+        java.time.LocalDate hoje = java.time.LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo"));
+        java.time.LocalDate vencimento = repository.findByOrigemTipoAndOrigemId(OrigemContaReceber.VENDA, vendaId).stream()
+                .map(ContaReceber::getDataVencimento)
+                .min(java.util.Comparator.naturalOrder())
+                .filter(data -> data.isAfter(hoje))
+                .orElse(hoje);
+        ContaReceber conta = ContaReceber.builder()
+                .empresaId(request.empresaId())
+                .clienteId(request.clienteId())
+                .origemTipo(OrigemContaReceber.VENDA_ST)
+                .origemId(vendaId)
+                .numeroDocumento("Venda #" + vendaId + " - ICMS-ST")
+                .descricao("ICMS-ST da venda #" + vendaId)
+                .dataEmissao(hoje)
+                .dataVencimento(vencimento)
+                .valorOriginal(request.valor())
+                .valorSaldo(request.valor())
+                .build();
+        return mapComJurosMulta(repository.save(conta));
+    }
+
+    /** NF-e cancelada: o ICMS-ST deixa de ser devido (409 se já recebido). */
+    @Transactional
+    public int cancelarIcmsSt(Long vendaId) {
+        return cancelarEstrito(OrigemContaReceber.VENDA_ST, vendaId, "NF-e da venda #" + vendaId + " cancelada");
+    }
+
+    /**
+     * Devolução por NF-e: os títulos da venda (parcelas e ST) passam a somar {@code novoValor}, abatendo das últimas
+     * parcelas. Idempotente (valor absoluto, nunca aumenta). Se o excesso não couber nos títulos sem baixa, ou houver
+     * renegociação, recusa sem alterar nada: o acerto é manual.
+     */
+    @Transactional
+    public int reduzirPorVenda(Long vendaId, java.math.BigDecimal novoValor) {
+        List<ContaReceber> contas = titulosDaVenda(vendaId).stream()
+                .filter(c -> c.getSituacao() != SituacaoTitulo.CANCELADA)
+                .sorted(java.util.Comparator.comparing(ContaReceber::getDataVencimento).reversed())
+                .toList();
+        if (contas.stream().anyMatch(c -> c.getSituacao() == SituacaoTitulo.RENEGOCIADA)) {
+            throw new ConflictException(FinanceiroErrorCode.TITULO_JA_TEM_BAIXA_PARA_CANCELAR);
+        }
+        BigDecimal excesso = contas.stream().map(ContaReceber::getValorOriginal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add).subtract(novoValor);
+        int alterados = 0;
+        for (ContaReceber conta : contas) {
+            if (excesso.signum() <= 0) {
+                break;
+            }
+            if (conta.getBaixas().stream().anyMatch(b -> !b.isEstornado())) {
+                continue;
+            }
+            BigDecimal abatido = excesso.min(conta.getValorOriginal());
+            if (abatido.compareTo(conta.getValorOriginal()) == 0) {
+                conta.setSituacao(SituacaoTitulo.CANCELADA);
+                conta.setMotivoEncerramento("Devolução da venda #" + vendaId);
+            } else {
+                conta.setValorOriginal(conta.getValorOriginal().subtract(abatido));
+                conta.setValorSaldo(conta.getValorOriginal());
+            }
+            excesso = excesso.subtract(abatido);
+            alterados++;
+        }
+        if (excesso.signum() > 0) {
+            throw new ConflictException(FinanceiroErrorCode.TITULO_JA_TEM_BAIXA_PARA_CANCELAR);
+        }
+        return alterados;
+    }
+
+    private List<ContaReceber> titulosDaVenda(Long vendaId) {
+        List<ContaReceber> contas = new java.util.ArrayList<>(repository.findByOrigemTipoAndOrigemId(OrigemContaReceber.VENDA, vendaId));
+        contas.addAll(repository.findByOrigemTipoAndOrigemId(OrigemContaReceber.VENDA_ST, vendaId));
+        return contas;
     }
 
     /** Mesma regra estrita para o pedido da loja virtual cancelado ou devolvido. */

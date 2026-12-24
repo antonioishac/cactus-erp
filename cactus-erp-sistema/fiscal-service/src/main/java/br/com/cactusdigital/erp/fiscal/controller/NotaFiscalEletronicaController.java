@@ -33,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class NotaFiscalEletronicaController {
 
     private final NotaFiscalEletronicaService service;
+    private final br.com.cactusdigital.erp.fiscal.service.IntegracaoNfeVendaService integracaoService;
     private final br.com.cactusdigital.erp.fiscal.service.NotaFiscalPedidoService pedidoService;
     private final br.com.cactusdigital.erp.fiscal.service.DevolucaoNfeService devolucaoService;
     private final br.com.cactusdigital.erp.fiscal.service.DanfeNfeService danfeService;
@@ -94,7 +95,8 @@ public class NotaFiscalEletronicaController {
     @PostMapping("/{id}/emitir")
     @PreAuthorize("hasAuthority('FISCAL_EMITIR')")
     public NotaFiscalEletronicaResponse emitir(@PathVariable Long id) {
-        return service.emitir(id);
+        service.emitir(id);
+        return integracaoService.integrar(id); // depois do commit da autorização: falha aqui não a desfaz
     }
 
     @Operation(summary = "Cancelar a NF-e na SEFAZ (evento 110111)",
@@ -109,7 +111,15 @@ public class NotaFiscalEletronicaController {
     @PostMapping("/{id}/cancelar")
     @PreAuthorize("hasAuthority('FISCAL_GERENCIAR')")
     public NotaFiscalEletronicaResponse cancelar(@PathVariable Long id, @Valid @RequestBody CancelarNotaFiscalRequest request) {
-        return service.cancelar(id, request);
+        service.cancelar(id, request);
+        return integracaoService.integrar(id);
+    }
+
+    @Operation(summary = "Reprocessar estoque/financeiro da NF-e", description = "Devolução autorizada ou ICMS-ST pendentes (ver integracaoErro). Idempotente")
+    @PostMapping("/{id}/integracao")
+    @PreAuthorize("hasAuthority('FISCAL_EMITIR')")
+    public NotaFiscalEletronicaResponse integrar(@PathVariable Long id) {
+        return integracaoService.integrar(id);
     }
 
     @Operation(summary = "Baixar o XML processado (nfeProc)", description = "NF-e assinada + protocolo da SEFAZ. Só para notas AUTORIZADA/DENEGADA")

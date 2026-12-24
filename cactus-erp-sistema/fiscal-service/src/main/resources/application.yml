@@ -63,6 +63,10 @@ cactus:
       base-url: ${CACTUS_OS_BASE_URL:http://localhost:8090}
     loja-virtual-service:
       base-url: ${CACTUS_LOJA_VIRTUAL_BASE_URL:http://localhost:8092}
+    controle-estoque-service:
+      base-url: ${CACTUS_ESTOQUE_BASE_URL:http://localhost:8083}
+    financeiro-service:
+      base-url: ${CACTUS_FINANCEIRO_BASE_URL:http://localhost:8093}
   # Emissão direta à SEFAZ (NF-e) — ver sefaz.FiscalProperties. Segredos (arquivos e senhas) só por variável de
   # ambiente/secret manager, nunca neste arquivo. Certificado por alias (o certificadoAlias da configuração fiscal da
   # empresa): CACTUS_FISCAL_CERTIFICADOS_<ALIAS>_ARQUIVO=file:/run/secrets/empresa.pfx e ..._SENHA.

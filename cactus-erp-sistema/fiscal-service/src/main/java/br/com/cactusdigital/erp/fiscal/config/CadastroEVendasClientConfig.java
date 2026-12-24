@@ -73,4 +73,22 @@ public class CadastroEVendasClientConfig {
                 .baseUrl(baseUrl)
                 .build();
     }
+
+    @Bean
+    public RestClient estoqueRestClient(
+            OAuth2AuthorizedClientManager servicoAuthorizedClientManager,
+            @Value("${cactus.clients.controle-estoque-service.base-url}") String baseUrl) {
+        return ServiceOAuth2ClientSupport.applyBearerToken(RestClient.builder(), servicoAuthorizedClientManager, REGISTRATION_ID)
+                .baseUrl(baseUrl)
+                .build();
+    }
+
+    @Bean
+    public RestClient financeiroRestClient(
+            OAuth2AuthorizedClientManager servicoAuthorizedClientManager,
+            @Value("${cactus.clients.financeiro-service.base-url}") String baseUrl) {
+        return ServiceOAuth2ClientSupport.applyBearerToken(RestClient.builder(), servicoAuthorizedClientManager, REGISTRATION_ID)
+                .baseUrl(baseUrl)
+                .build();
+    }
 }

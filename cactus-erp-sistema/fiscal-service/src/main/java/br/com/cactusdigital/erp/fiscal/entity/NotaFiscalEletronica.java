@@ -143,6 +143,13 @@ public class NotaFiscalEletronica extends BaseEntity {
     @Column(name = "codigo_status_sefaz", length = 3)
     private String codigoStatusSefaz;
 
+    /** Estoque/financeiro já refletem esta nota (devolução ou ICMS-ST); nulo = pendente, reprocessável. */
+    @Column(name = "integrado_em")
+    private Instant integradoEm;
+
+    @Column(name = "integracao_erro", length = 500)
+    private String integracaoErro;
+
     @Builder.Default
     @OneToMany(mappedBy = "notaFiscal", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<NotaFiscalEletronicaItem> itens = new ArrayList<>();

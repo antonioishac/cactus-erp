@@ -10,5 +10,7 @@ public enum OrigemContaReceber {
     RENEGOCIACAO,
     /** Compra a prazo no fiado do PDV ({@code CLIENTE_FIADO_LANCAMENTO} tipo C) — {@code origemId} =
      * {@code RegistroSincronizacao.id} no sincronizacao-service. */
-    FIADO_PDV
+    FIADO_PDV,
+    /** ICMS-ST cobrado pela NF-e além do valor da venda; {@code origemId} = venda. */
+    VENDA_ST
 }
