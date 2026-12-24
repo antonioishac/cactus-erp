@@ -49,3 +49,6 @@ deploy/segredos/
 # Segredos locais da sincronizacao com o ERP (cactus-pdv/sync.env)
 sync.env
 **/sync.env
+
+# Seed da empresa de teste (A3-03): valores locais, nunca versionar
+tools/homologacao/seed.env
