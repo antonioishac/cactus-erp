@@ -32,7 +32,7 @@ spring:
         jwt:
           jwk-set-uri: ${CACTUS_SEGURANCA_JWK_SET_URI:http://localhost:8082/oauth2/jwks}
       client:
-        # somente leitura: produto no cadastro-base e custo médio no estoque
+        # produto no cadastro-base; custo médio e movimentos da produção no estoque
         registration:
           producao-service:
             provider: seguranca-service

@@ -16,6 +16,13 @@ public enum ProducaoErrorCode implements ErrorCode {
     PERFIL_SOMA_INVALIDA("A soma de impostos, taxas, despesas e lucro precisa ser menor que 100%",
             HttpStatus.UNPROCESSABLE_ENTITY),
     PERFIL_NOME_DUPLICADO("Já existe um perfil de preço com esse nome nessa empresa", HttpStatus.CONFLICT),
+    DEPOSITO_INVALIDO("Depósito não encontrado ou de outra empresa", HttpStatus.UNPROCESSABLE_ENTITY),
+    FICHA_NAO_PRODUZIVEL("A ficha precisa estar ativa, vigente e ser do tipo produção", HttpStatus.UNPROCESSABLE_ENTITY),
+    ORDEM_SITUACAO_INVALIDA("A situação da ordem não permite esta operação", HttpStatus.UNPROCESSABLE_ENTITY),
+    ORDEM_COM_APONTAMENTO("A ordem tem apontamentos ativos: estorne-os antes", HttpStatus.UNPROCESSABLE_ENTITY),
+    APONTAMENTO_PENDENTE("Há um lançamento interrompido nesta ordem: reprocesse-o antes", HttpStatus.CONFLICT),
+    APONTAMENTO_INVALIDO("Informe quantidade boa ou refugo (refugo exige motivo)", HttpStatus.UNPROCESSABLE_ENTITY),
+    ESTOQUE_RECUSOU("O estoque recusou o lançamento", HttpStatus.UNPROCESSABLE_ENTITY),
     INTEGRACAO_INDISPONIVEL("Não foi possível consultar o cadastro ou o estoque agora. Tente novamente",
             HttpStatus.SERVICE_UNAVAILABLE);
 

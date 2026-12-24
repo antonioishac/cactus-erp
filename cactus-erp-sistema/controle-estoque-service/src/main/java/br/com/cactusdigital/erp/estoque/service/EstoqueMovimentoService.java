@@ -28,7 +28,9 @@ import br.com.cactusdigital.erp.estoque.repository.SaldoEstoqueRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -48,6 +50,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class EstoqueMovimentoService {
+
+    private static final Set<OrigemMovimentoEstoque> ORIGENS_IDEMPOTENTES = EnumSet.of(
+            OrigemMovimentoEstoque.VENDA_ONLINE, OrigemMovimentoEstoque.ESTORNO_VENDA_ONLINE,
+            OrigemMovimentoEstoque.PRODUCAO_CONSUMO, OrigemMovimentoEstoque.PRODUCAO_ENTRADA,
+            OrigemMovimentoEstoque.ESTORNO_PRODUCAO_CONSUMO, OrigemMovimentoEstoque.ESTORNO_PRODUCAO_ENTRADA);
 
     private final EstoqueMovimentoRepository movimentoRepository;
     private final SaldoEstoqueRepository saldoRepository;
@@ -92,9 +99,8 @@ public class EstoqueMovimentoService {
             throw new BusinessException(EstoqueErrorCode.AJUSTE_DIRECAO_OBRIGATORIA);
         }
 
-        // A loja virtual reenvia o mesmo lançamento quando não recebe a resposta: não pode baixar duas vezes.
-        if (request.origemTipo() == OrigemMovimentoEstoque.VENDA_ONLINE
-                || request.origemTipo() == OrigemMovimentoEstoque.ESTORNO_VENDA_ONLINE) {
+        // Loja virtual e produção reenviam o mesmo lançamento quando não recebem a resposta: não pode baixar duas vezes.
+        if (ORIGENS_IDEMPOTENTES.contains(request.origemTipo())) {
             var jaLancado = movimentoRepository.findFirstByOrigemTipoAndOrigemId(request.origemTipo(), request.origemId());
             if (jaLancado.isPresent()) {
                 return mapper.toResponse(jaLancado.get());

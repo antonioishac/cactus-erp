@@ -1,0 +1,36 @@
+package br.com.cactusdigital.erp.producao.entity;
+
+import br.com.cactusdigital.erp.common.domain.BaseEntity;
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@Entity
+@Table(name = "apontamento_consumo")
+public class ApontamentoConsumo extends BaseEntity {
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "apontamento_id", nullable = false)
+    private Apontamento apontamento;
+
+    @Column(name = "produto_id", nullable = false)
+    private Long produtoId;
+
+    @Column(name = "quantidade", nullable = false, precision = 18, scale = 6)
+    private BigDecimal quantidade;
+
+    /** Custo devolvido pelo estoque na baixa. */
+    @Column(name = "custo_unitario", precision = 18, scale = 6)
+    private BigDecimal custoUnitario;
+
+    @Column(name = "movimento_id")
+    private Long movimentoId;
+}

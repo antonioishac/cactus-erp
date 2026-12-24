@@ -1,0 +1,129 @@
+package br.com.cactusdigital.erp.producao.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import br.com.cactusdigital.erp.producao.client.CustoEstoque;
+import br.com.cactusdigital.erp.producao.client.EstoqueMovimentos;
+import br.com.cactusdigital.erp.producao.client.ProdutoCatalogo;
+import br.com.cactusdigital.erp.producao.client.ProdutoInfo;
+import br.com.cactusdigital.erp.producao.exception.ProducaoErrorCode;
+import br.com.cactusdigital.erp.common.exception.BusinessException;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.ResultActions;
+
+/** 10 un = 2 kg do insumo 601 (custo 5) + 1 kg do insumo 602 (custo 4): previsto 1,40 por unidade. */
+class OrdemProducaoIntegrationTest extends BaseIntegrationTest {
+
+    @MockitoBean ProdutoCatalogo catalogo;
+    @MockitoBean CustoEstoque custoEstoque;
+    @MockitoBean EstoqueMovimentos estoque;
+
+    /** Estoque de mentira, idempotente por origem como o real. */
+    private final Map<String, EstoqueMovimentos.Lancamento> razao = new LinkedHashMap<>();
+    private final List<String> falhas = new ArrayList<>();
+
+    @BeforeEach
+    void dublar() {
+        when(catalogo.buscar(anyLong())).thenAnswer(c -> new ProdutoInfo(c.getArgument(0), "P", "Produto", "KG", null, null, null));
+        when(custoEstoque.custosMedios(anyLong(), any())).thenReturn(Map.of(601L, new BigDecimal("5"), 602L, new BigDecimal("4")));
+        when(estoque.empresaDoDeposito(anyLong())).thenReturn(30L);
+        when(estoque.lancar(any())).thenAnswer(c -> {
+            EstoqueMovimentos.Lancamento l = c.getArgument(0);
+            String chave = l.origemTipo() + ":" + l.origemId();
+            if (!razao.containsKey(chave)) {
+                String falha = l.origemTipo() + ":" + l.produtoId();
+                if (falhas.contains("recusa " + falha)) {
+                    throw new BusinessException(ProducaoErrorCode.ESTOQUE_RECUSOU, "Saldo insuficiente");
+                }
+                if (falhas.contains("queda " + falha)) {
+                    throw new BusinessException(ProducaoErrorCode.INTEGRACAO_INDISPONIVEL);
+                }
+                razao.put(chave, l);
+            }
+            BigDecimal custo = l.custoUnitario() != null ? l.custoUnitario() : BigDecimal.valueOf(l.produtoId() == 601 ? 5 : 4);
+            return new EstoqueMovimentos.Movimento(1L, custo);
+        });
+    }
+
+    private ResultActions enviar(String url, String corpo) throws Exception {
+        return mvc.perform(post(url).with(com("PRODUCAO_GERENCIAR")).contentType(MediaType.APPLICATION_JSON).content(corpo));
+    }
+
+    private static String id(ResultActions resposta) throws Exception {
+        return String.valueOf((Object) com.jayway.jsonpath.JsonPath.read(
+                resposta.andReturn().getResponse().getContentAsString(), "$.id"));
+    }
+
+    private BigDecimal saldo(long produto) {
+        return razao.values().stream().filter(l -> l.produtoId() == produto)
+                .map(l -> l.tipoMovimento().equals("ENTRADA") ? l.quantidade() : l.quantidade().negate())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    @Test
+    void apontaParcialReprocessaCompensaEEstorna() throws Exception {
+        String ficha = id(enviar("/api/v1/fichas", """
+                {"empresaId":30,"produtoId":600,"descricao":"OP","tipo":"PRODUCAO","rendimento":10,"itens":[
+                 {"produtoId":601,"quantidade":2,"unidade":"KG"},{"produtoId":602,"quantidade":1,"unidade":"KG"}]}
+                """).andExpect(status().isCreated()));
+        String ordem = "/api/v1/ordens/" + id(enviar("/api/v1/ordens",
+                "{\"fichaId\":%s,\"quantidade\":20,\"depositoInsumoId\":1,\"depositoAcabadoId\":2}".formatted(ficha))
+                .andExpect(status().isCreated()));
+        String parcial = "{\"chave\":\"a\",\"quantidadeBoa\":8,\"quantidadeRefugo\":2,\"motivoRefugo\":\"queimou\"}";
+
+        enviar(ordem + "/apontamentos", parcial).andExpect(status().isUnprocessableEntity()); // ainda planejada
+        enviar(ordem + "/liberar", "").andExpect(status().isOk())
+                .andExpect(jsonPath("$.materiais[0].empenhado").value(4.0));
+
+        enviar(ordem + "/apontamentos", parcial).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.situacao").value("CONCLUIDO"))
+                .andExpect(jsonPath("$.custoMaterial").value(14.0));
+        enviar(ordem + "/apontamentos", parcial).andExpect(status().isCreated()); // mesma chave não baixa de novo
+        assertThat(saldo(601)).isEqualByComparingTo("-2");
+        assertThat(saldo(600)).isEqualByComparingTo("8");
+
+        // recusa no segundo insumo: devolve o primeiro
+        falhas.add("recusa PRODUCAO_CONSUMO:602");
+        enviar(ordem + "/apontamentos", "{\"chave\":\"b\",\"quantidadeBoa\":10}").andExpect(status().isUnprocessableEntity());
+        assertThat(saldo(601)).isEqualByComparingTo("-2");
+
+        // queda na entrada do acabado: fica pendente e o reprocesso completa sem duplicar
+        falhas.clear();
+        falhas.add("queda PRODUCAO_ENTRADA:600");
+        String pendente = id(enviar(ordem + "/apontamentos", "{\"chave\":\"c\",\"quantidadeBoa\":10}")
+                .andExpect(jsonPath("$.situacao").value("PENDENTE")));
+        enviar(ordem + "/concluir", "").andExpect(status().isConflict());
+        falhas.clear();
+        enviar(ordem + "/apontamentos/" + pendente + "/reprocessar", "").andExpect(jsonPath("$.situacao").value("CONCLUIDO"));
+        assertThat(saldo(601)).isEqualByComparingTo("-4");
+        assertThat(saldo(600)).isEqualByComparingTo("18");
+
+        enviar(ordem + "/concluir", "").andExpect(status().isOk())
+                .andExpect(jsonPath("$.custo.materialReal").value(28.0))
+                .andExpect(jsonPath("$.custo.unitarioReal").value(1.555556))
+                .andExpect(jsonPath("$.custo.variacaoPercentual").value(11.11));
+        enviar(ordem + "/cancelar", "").andExpect(status().isUnprocessableEntity());
+
+        enviar(ordem + "/apontamentos/" + pendente + "/estornar", "").andExpect(jsonPath("$.situacao").value("ESTORNADO"));
+        assertThat(saldo(600)).isEqualByComparingTo("8");
+        assertThat(saldo(601)).isEqualByComparingTo("-2");
+        mvc.perform(get(ordem).with(com("PRODUCAO_CONSULTAR")))
+                .andExpect(jsonPath("$.situacao").value("EM_PRODUCAO"))
+                .andExpect(jsonPath("$.quantidadeProduzida").value(8.0));
+    }
+}

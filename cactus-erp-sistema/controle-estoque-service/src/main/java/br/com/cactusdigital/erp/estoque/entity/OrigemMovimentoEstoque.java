@@ -31,8 +31,15 @@ public enum OrigemMovimentoEstoque {
     KIT,
     ESTORNO_VENDA,
     ESTORNO_COMPRA,
+    /** Entrada pelo XML da NF-e do fornecedor; {@code origemId} = importação no gestao-compras-service. */
+    COMPRA_NFE,
     /** Venda da loja virtual (modo canal); {@code origemId} = item do pedido. Idempotente. */
     VENDA_ONLINE,
     /** Cancelamento/devolução de venda online; {@code origemId} = item do pedido. Idempotente. */
-    ESTORNO_VENDA_ONLINE
+    ESTORNO_VENDA_ONLINE,
+    /** Produção (producao-service), idempotentes; {@code origemId} = consumo do apontamento ou o apontamento. */
+    PRODUCAO_CONSUMO,
+    PRODUCAO_ENTRADA,
+    ESTORNO_PRODUCAO_CONSUMO,
+    ESTORNO_PRODUCAO_ENTRADA
 }

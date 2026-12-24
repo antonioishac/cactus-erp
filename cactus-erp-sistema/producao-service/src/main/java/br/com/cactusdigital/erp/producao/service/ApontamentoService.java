@@ -1,0 +1,127 @@
+package br.com.cactusdigital.erp.producao.service;
+
+import br.com.cactusdigital.erp.producao.dto.ApontamentoRequest;
+import br.com.cactusdigital.erp.producao.dto.ApontamentoResponse;
+import br.com.cactusdigital.erp.producao.entity.Apontamento;
+import br.com.cactusdigital.erp.producao.entity.OrdemProducao;
+import br.com.cactusdigital.erp.producao.entity.SituacaoApontamento;
+import br.com.cactusdigital.erp.producao.entity.SituacaoOrdem;
+import br.com.cactusdigital.erp.producao.exception.ProducaoErrorCode;
+import br.com.cactusdigital.erp.producao.mapper.OrdemMapper;
+import br.com.cactusdigital.erp.producao.repository.ApontamentoRepository;
+import br.com.cactusdigital.erp.common.exception.BusinessException;
+import br.com.cactusdigital.erp.common.exception.NotFoundException;
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Supplier;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * O apontamento é gravado antes de falar com o estoque (os ids são a chave de idempotência dos movimentos) e só então
+ * processado, com a ordem travada. A recusa do estoque é devolvida depois do commit, para que a compensação fique gravada.
+ */
+@Service
+@RequiredArgsConstructor
+public class ApontamentoService {
+
+    private final ApontamentoRepository repository;
+    private final OrdemProducaoService ordemService;
+    private final SagaProducao saga;
+    private final OrdemMapper mapper;
+    private final TransactionTemplate transacao;
+
+    public ApontamentoResponse apontar(Long ordemId, ApontamentoRequest request) {
+        Long id = transacao.execute(status -> registrar(ordemId, request));
+        return processar(ordemId, id);
+    }
+
+    /** Retoma um lançamento interrompido (apontamento ou estorno). */
+    public ApontamentoResponse reprocessar(Long ordemId, Long apontamentoId) {
+        return processar(ordemId, apontamentoId);
+    }
+
+    public ApontamentoResponse estornar(Long ordemId, Long apontamentoId) {
+        transacao.executeWithoutResult(status -> {
+            ordemService.travar(ordemId);
+            Apontamento apontamento = entidade(ordemId, apontamentoId);
+            if (apontamento.getSituacao() == SituacaoApontamento.CONCLUIDO) {
+                ordemService.exigirSemPendencia(ordemId);
+                apontamento.setSituacao(SituacaoApontamento.ESTORNANDO);
+            } else if (apontamento.getSituacao() != SituacaoApontamento.ESTORNADO) {
+                throw new BusinessException(ProducaoErrorCode.ORDEM_SITUACAO_INVALIDA,
+                        "Só apontamentos concluídos podem ser estornados");
+            }
+        });
+        return processar(ordemId, apontamentoId);
+    }
+
+    private Long registrar(Long ordemId, ApontamentoRequest request) {
+        OrdemProducao ordem = ordemService.travar(ordemId);
+        var existente = repository.findByOrdemIdAndChave(ordemId, request.chave());
+        if (existente.isPresent()) {
+            return existente.get().getId();
+        }
+        if (ordem.getSituacao() != SituacaoOrdem.LIBERADA && ordem.getSituacao() != SituacaoOrdem.EM_PRODUCAO) {
+            throw new BusinessException(ProducaoErrorCode.ORDEM_SITUACAO_INVALIDA);
+        }
+        ordemService.exigirSemPendencia(ordemId);
+        BigDecimal refugo = request.quantidadeRefugo() != null ? request.quantidadeRefugo() : BigDecimal.ZERO;
+        BigDecimal processada = request.quantidadeBoa().add(refugo);
+        boolean semMotivo = refugo.signum() > 0 && (request.motivoRefugo() == null || request.motivoRefugo().isBlank());
+        if (processada.signum() <= 0 || semMotivo) {
+            throw new BusinessException(ProducaoErrorCode.APONTAMENTO_INVALIDO);
+        }
+        Apontamento apontamento = new Apontamento();
+        apontamento.setOrdem(ordem);
+        apontamento.setChave(request.chave());
+        apontamento.setQuantidadeBoa(request.quantidadeBoa());
+        apontamento.setQuantidadeRefugo(refugo);
+        apontamento.setMotivoRefugo(request.motivoRefugo());
+        consumos(ordem, request, processada).forEach((produtoId, quantidade) -> {
+            BigDecimal arredondada = quantidade.setScale(6, RoundingMode.HALF_UP);
+            if (arredondada.signum() > 0) {
+                apontamento.adicionarConsumo(produtoId, arredondada);
+            }
+        });
+        return repository.save(apontamento).getId();
+    }
+
+    private static Map<Long, BigDecimal> consumos(OrdemProducao ordem, ApontamentoRequest request, BigDecimal processada) {
+        Map<Long, BigDecimal> consumos = new LinkedHashMap<>();
+        if (request.consumos() != null && !request.consumos().isEmpty()) {
+            request.consumos().forEach(c -> consumos.merge(c.produtoId(), c.quantidade(), BigDecimal::add));
+            return consumos;
+        }
+        ordem.getMateriais().forEach(m -> consumos.put(m.getProdutoId(), m.getQuantidadePrevista()
+                .multiply(processada).divide(ordem.getQuantidadePlanejada(), MathContext.DECIMAL64)));
+        return consumos;
+    }
+
+    private ApontamentoResponse processar(Long ordemId, Long apontamentoId) {
+        Supplier<ApontamentoResponse> resultado = transacao.execute(status -> {
+            OrdemProducao ordem = ordemService.travar(ordemId);
+            Apontamento apontamento = entidade(ordemId, apontamentoId);
+            BusinessException recusa = saga.executar(ordem, apontamento);
+            repository.flush();
+            ApontamentoResponse resposta = mapper.apontamento(apontamento);
+            return () -> {
+                if (recusa != null) {
+                    throw recusa;
+                }
+                return resposta;
+            };
+        });
+        return resultado.get();
+    }
+
+    private Apontamento entidade(Long ordemId, Long apontamentoId) {
+        return repository.findById(apontamentoId)
+                .filter(a -> a.getOrdem().getId().equals(ordemId))
+                .orElseThrow(() -> NotFoundException.of("Apontamento", apontamentoId));
+    }
+}

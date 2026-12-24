@@ -1,0 +1,64 @@
+package br.com.cactusdigital.erp.producao.entity;
+
+import br.com.cactusdigital.erp.common.domain.BaseEntity;
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@Entity
+@Table(name = "apontamento")
+public class Apontamento extends BaseEntity {
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "ordem_id", nullable = false)
+    private OrdemProducao ordem;
+
+    /** Chave de idempotência informada por quem aponta. */
+    @Column(name = "chave", nullable = false, length = 64)
+    private String chave;
+
+    @Column(name = "quantidade_boa", nullable = false, precision = 18, scale = 6)
+    private BigDecimal quantidadeBoa;
+
+    @Column(name = "quantidade_refugo", nullable = false, precision = 18, scale = 6)
+    private BigDecimal quantidadeRefugo;
+
+    @Column(name = "motivo_refugo", length = 250)
+    private String motivoRefugo;
+
+    @Column(name = "custo_material", nullable = false, precision = 18, scale = 6)
+    private BigDecimal custoMaterial = BigDecimal.ZERO;
+
+    @Column(name = "custo_completo", nullable = false)
+    private boolean custoCompleto = true;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "situacao", nullable = false, length = 15)
+    private SituacaoApontamento situacao = SituacaoApontamento.PENDENTE;
+
+    @Column(name = "mensagem", length = 500)
+    private String mensagem;
+
+    @Column(name = "movimento_entrada_id")
+    private Long movimentoEntradaId;
+
+    @OneToMany(mappedBy = "apontamento", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
+    private List<ApontamentoConsumo> consumos = new ArrayList<>();
+
+    public void adicionarConsumo(Long produtoId, BigDecimal quantidade) {
+        ApontamentoConsumo consumo = new ApontamentoConsumo();
+        consumo.setApontamento(this);
+        consumo.setProdutoId(produtoId);
+        consumo.setQuantidade(quantidade);
+        consumos.add(consumo);
+    }
+}

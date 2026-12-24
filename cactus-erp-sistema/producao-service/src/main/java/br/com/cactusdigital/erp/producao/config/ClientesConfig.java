@@ -8,7 +8,7 @@ import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.web.client.RestClient;
 
-/** Clientes Client Credentials, somente leitura, do cadastro-base e do estoque. */
+/** Clientes Client Credentials, do cadastro-base e do estoque. */
 @Configuration
 public class ClientesConfig {
 
