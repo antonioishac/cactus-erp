@@ -43,16 +43,22 @@ class ImportadorProdutoErpIT {
     @Test
     void produtoDaMassaDoPdvComMesmoGtinEVinculadoENaoDuplicadoEAsFaixasChegamEValem() throws Exception {
         // Produto "da massa de teste do PDV": mesmo GTIN, sem vínculo com o ERP, preço diferente.
+        // Cadastros mínimos próprios do teste (o schema de teste pode estar vazio); a transação é revertida.
+        jdbc.update("INSERT INTO PRODUTO_TIPO (DESCRICAO) VALUES ('TIPO IT')");
+        jdbc.update("INSERT INTO TRIBUT_GRUPO_TRIBUTARIO (DESCRICAO) VALUES ('GRUPO IT')");
+        importador.importarProduto(new ObjectMapper().readTree(
+                "{\"id\": 9000002, \"nome\": \"BASE IT\", \"produtoUnidadeSigla\": \"UN\", \"situacao\": \"ATIVO\"}"));
         jdbc.update("INSERT INTO PRODUTO (ID_PRODUTO_UNIDADE, ID_PRODUTO_SUBGRUPO, ID_PRODUTO_TIPO, ID_TRIBUT_GRUPO_TRIBUTARIO, "
                 + "NOME, VALOR_VENDA, GTIN) SELECT ID_PRODUTO_UNIDADE, ID_PRODUTO_SUBGRUPO, ID_PRODUTO_TIPO, "
-                + "ID_TRIBUT_GRUPO_TRIBUTARIO, 'MASSA TESTE PDV', 1.00, ? FROM PRODUTO WHERE ID_ERP IS NOT NULL ORDER BY ID LIMIT 1", GTIN);
+                + "ID_TRIBUT_GRUPO_TRIBUTARIO, 'MASSA TESTE PDV', 1.00, ? FROM PRODUTO WHERE ID_ERP = 9000002", GTIN);
         Long idLocal = jdbc.queryForObject("SELECT ID FROM PRODUTO WHERE GTIN = ?", Long.class, GTIN);
 
         LocalDate hoje = LocalDate.now();
         JsonNode payload = new ObjectMapper().readTree("""
                 {"id": %d, "gtin": "%s", "codigoInterno": "ERP-9000001", "nome": "Produto do ERP com atacado", "descricaoPdv": "PROD ERP",
                  "produtoUnidadeSigla": "UN", "valorVenda": 10.00, "valorCompra": 5.00, "valorCusto": 5.00, "ncmCodigo": "22021000",
-                 "situacao": "ATIVO", "quantidadeEstoque": 0,
+                 "situacao": "ATIVO", "quantidadeEstoque": 0, "cstIbsCbsPadrao": "200", "classificacaoIbsCbsPadrao": "200025",
+                 "percentualReducaoIbsPadrao": 60, "percentualReducaoCbsPadrao": 100,
                  "faixasPreco": [
                    {"quantidadeMinima": 6, "valorUnitario": 8.50, "rotulo": "ATACADO 6+", "situacao": "ATIVO"},
                    {"quantidadeMinima": 12, "valorUnitario": 7.00, "rotulo": "CAIXA 12+", "situacao": "ATIVO"},
@@ -80,6 +86,9 @@ class ImportadorProdutoErpIT {
         assertThat(promo.get("di").toString()).isEqualTo(hoje.minusDays(1).toString());
         assertThat(promo.get("df").toString()).isEqualTo(hoje.plusDays(5).toString());
         assertThat(faixas.stream().filter(f -> "INATIVA".equals(f.get("r"))).findFirst().orElseThrow().get("a")).isEqualTo("N");
+
+        assertThat(jdbc.queryForObject("SELECT PERC_REDUCAO_IBS FROM PRODUTO WHERE ID = ?", BigDecimal.class, idLocal))
+                .isEqualByComparingTo("60");
 
         // O caixa aplica: varejo, promoção vigente (preço 9,00 para qtd 1), atacado 6+, caixa 12+; vencida/inativa nunca.
         Produto produto = produtoRepo.findById(idLocal).orElseThrow();

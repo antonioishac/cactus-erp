@@ -87,6 +87,13 @@ public class Produto {
     @Column(name = "CLASSIFICACAO_IBS_CBS", length = 6, columnDefinition = "CHAR(6)")
     private String classificacaoIbsCbs;
 
+    // pRedAliq do cClassTrib (só CST 200)
+    @Column(name = "PERC_REDUCAO_IBS", precision = 7, scale = 4)
+    private BigDecimal percReducaoIbs;
+
+    @Column(name = "PERC_REDUCAO_CBS", precision = 7, scale = 4)
+    private BigDecimal percReducaoCbs;
+
     @Column(name = "TIPO_ITEM_SPED", length = 2)
     private String tipoItemSped;
 

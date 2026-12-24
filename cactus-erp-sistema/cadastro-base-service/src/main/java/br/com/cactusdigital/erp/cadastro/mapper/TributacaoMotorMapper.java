@@ -130,6 +130,7 @@ public interface TributacaoMotorMapper {
         }
         ClassificacaoTributariaIbsCbs c = entity.getClassificacaoTributaria();
         return new IbsCbsResolvidoDTO(c.getCst().getCodigo(), c.getCodigo(), c.getCst().isExigeTributacao(),
-                c.getCst().isReducaoAliquota(), c.getPercentualReducaoIbs(), c.getPercentualReducaoCbs());
+                c.getCst().isReducaoAliquota(), c.getPercentualReducaoIbs(), c.getPercentualReducaoCbs(),
+                c.isAceitaNfce());
     }
 }

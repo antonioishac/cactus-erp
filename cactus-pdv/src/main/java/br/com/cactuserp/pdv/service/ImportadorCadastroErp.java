@@ -97,12 +97,14 @@ public class ImportadorCadastroErp {
                 decimal(p, "aliquotaIcmsPadrao"), decimal(p, "aliquotaIpiPadrao"), decimal(p, "aliquotaPisPadrao"),
                 decimal(p, "aliquotaCofinsPadrao"), decimal(p, "aliquotaIssqnPadrao"),
                 primeiraLetra(texto(p, "situacao")), simNao(p, "exigeVerificacaoIdade"),
-                limitar(texto(p, "cstIbsCbsPadrao"), 3), limitar(texto(p, "classificacaoIbsCbsPadrao"), 6)
+                limitar(texto(p, "cstIbsCbsPadrao"), 3), limitar(texto(p, "classificacaoIbsCbsPadrao"), 6),
+                decimal(p, "percentualReducaoIbsPadrao"), decimal(p, "percentualReducaoCbsPadrao")
         };
         String colunas = "ID_PRODUTO_UNIDADE, GTIN, CODIGO_INTERNO, NOME, DESCRICAO, DESCRICAO_PDV, VALOR_COMPRA, VALOR_VENDA, "
                 + "VALOR_CUSTO, ESTOQUE_MINIMO, ESTOQUE_MAXIMO, CODIGO_NCM, CODIGO_CEST, IAT, IPPT, TIPO_ITEM_SPED, "
                 + "TOTALIZADOR_PARCIAL, CODIGO_BALANCA, PAF_P_ST, CST, CSOSN, TAXA_ICMS, TAXA_IPI, TAXA_PIS, TAXA_COFINS, "
-                + "TAXA_ISSQN, SITUACAO, EXIGE_VERIFICACAO_IDADE, CST_IBS_CBS, CLASSIFICACAO_IBS_CBS";
+                + "TAXA_ISSQN, SITUACAO, EXIGE_VERIFICACAO_IDADE, CST_IBS_CBS, CLASSIFICACAO_IBS_CBS, "
+                + "PERC_REDUCAO_IBS, PERC_REDUCAO_CBS";
 
         Long subgrupoErp = subgrupoPorNome(texto(p, "produtoGrupoNome"), texto(p, "produtoSubgrupoNome"));
         Long tipoErp = tipoPorDescricao(texto(p, "produtoTipoDescricao"));

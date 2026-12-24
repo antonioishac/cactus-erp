@@ -175,7 +175,7 @@ class NfceDocumentoBuilderTest {
     }
 
     @Test
-    void ibsCbsNaoGeraGrupoParaSimplesNemSemClassificacaoNemComCstNaoSuportado() {
+    void ibsCbsNaoGeraGrupoParaSimplesNemSemClassificacaoNemComReducaoSemPercentual() {
         PdvVendaDetalhe simples = item(1L, "1", "5.00", "0", "0", null, null, null, null);
         simples.getProduto().setCsosn("102");
         simples.getProduto().setCstIbsCbs("000");
@@ -189,6 +189,22 @@ class NfceDocumentoBuilderTest {
         PdvVendaDetalhe semDado = item(2L, "1", "5.00", "0", "0", "40", null, null, null);
         assertThat(assinar(dados(cupom(62L, null), loja("3"), List.of(reducao, semDado), List.of(pagamento("01", "Dinheiro", "10.00")),
                 NFTipoEmissao.EMISSAO_NORMAL)).xmlLote()).doesNotContain("<IBSCBS");
+    }
+
+    @Test
+    void ibsCbsCst200GeraGRedEPassaNoXsd() {
+        PdvVendaDetalhe item = item(1L, "1", "1000.00", "0", "0", "40", null, null, null);
+        item.getProduto().setCstIbsCbs("200");
+        item.getProduto().setClassificacaoIbsCbs("200025");
+        item.getProduto().setPercReducaoIbs(new BigDecimal("60"));
+        item.getProduto().setPercReducaoCbs(new BigDecimal("100"));
+
+        String xml = assinar(dados(cupom(65L, null), loja("3"), List.of(item), List.of(pagamento("01", "Dinheiro", "1000.00")),
+                NFTipoEmissao.EMISSAO_NORMAL)).xmlLote();
+
+        // IBS-UF 0,1% com 60% de redução = 0,04% -> 0,40; CBS 0,9% com 100% = 0
+        assertThat(xml).contains("<gRed><pRedAliq>60.00</pRedAliq><pAliqEfet>0.04</pAliqEfet></gRed><vIBSUF>0.40</vIBSUF>",
+                "<gRed><pRedAliq>100.00</pRedAliq><pAliqEfet>0.00</pAliqEfet></gRed><vCBS>0.00</vCBS>");
     }
 
     @Test

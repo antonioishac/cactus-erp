@@ -173,6 +173,13 @@ public class Produto extends BaseEntity {
     @Column(name = "classificacao_ibs_cbs_padrao", length = 6)
     private String classificacaoIbsCbsPadrao;
 
+    /** pRedAliq do cClassTrib (só CST com redução de alíquota); o PDV usa para montar o gRed. */
+    @Column(name = "percentual_reducao_ibs_padrao", precision = 7, scale = 4)
+    private BigDecimal percentualReducaoIbsPadrao;
+
+    @Column(name = "percentual_reducao_cbs_padrao", precision = 7, scale = 4)
+    private BigDecimal percentualReducaoCbsPadrao;
+
     // --- Situação e agregados filhos ------------------------------------------------------
 
     @Builder.Default

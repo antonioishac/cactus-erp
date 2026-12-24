@@ -21,6 +21,9 @@ import br.com.cactusdigital.erp.cadastro.entity.ProdutoTipo;
 import br.com.cactusdigital.erp.cadastro.entity.ProdutoUnidade;
 import br.com.cactusdigital.erp.cadastro.mapper.ProdutoMapper;
 import br.com.cactusdigital.erp.cadastro.repository.CestRepository;
+import br.com.cactusdigital.erp.cadastro.exception.CadastroErrorCode;
+import br.com.cactusdigital.erp.common.exception.BusinessException;
+import br.com.cactusdigital.erp.cadastro.dto.IbsCbsResolvidoDTO;
 import br.com.cactusdigital.erp.cadastro.repository.GrupoTributarioRepository;
 import br.com.cactusdigital.erp.cadastro.repository.NcmRepository;
 import br.com.cactusdigital.erp.cadastro.repository.ProdutoMarcaRepository;
@@ -253,6 +256,13 @@ class ProdutoServiceImpl implements ProdutoService {
 
         ResolverTributacaoResponse resolvido = tributacaoResolucaoService.resolver(new ResolverTributacaoRequest(
                 produto.getGrupoTributario().getId(), request.operacaoFiscalId(), request.ufDestino()));
+        IbsCbsResolvidoDTO ibsCbs = resolvido.ibsCbs();
+        // O padrão do produto é o que a NFC-e (PDV e loja) usa: classificação que a tabela oficial não aceita em NFC-e não entra.
+        if (ibsCbs != null && !ibsCbs.aceitaNfce()) {
+            throw new BusinessException(CadastroErrorCode.CLASSIFICACAO_IBS_CBS_NAO_ACEITA_NFCE, "cClassTrib "
+                    + ibsCbs.classificacaoTributaria() + " não é aceito em NFC-e; recalcule com a operação de venda ao consumidor "
+                    + "ou ajuste a configuração tributária");
+        }
 
         produto.setCstIcmsPadrao(resolvido.icms() != null ? resolvido.icms().cstIcms() : null);
         produto.setCsosnPadrao(resolvido.icms() != null ? resolvido.icms().csosn() : null);
@@ -261,8 +271,11 @@ class ProdutoServiceImpl implements ProdutoService {
         produto.setAliquotaPisPadrao(resolvido.pis() != null ? resolvido.pis().aliquotaPercentual() : null);
         produto.setAliquotaCofinsPadrao(resolvido.cofins() != null ? resolvido.cofins().aliquotaPercentual() : null);
         produto.setAliquotaIssqnPadrao(resolvido.iss() != null ? resolvido.iss().aliquotaPercentual() : null);
-        produto.setCstIbsCbsPadrao(resolvido.ibsCbs() != null ? resolvido.ibsCbs().cst() : null);
-        produto.setClassificacaoIbsCbsPadrao(resolvido.ibsCbs() != null ? resolvido.ibsCbs().classificacaoTributaria() : null);
+        produto.setCstIbsCbsPadrao(ibsCbs != null ? ibsCbs.cst() : null);
+        produto.setClassificacaoIbsCbsPadrao(ibsCbs != null ? ibsCbs.classificacaoTributaria() : null);
+        boolean comReducao = ibsCbs != null && ibsCbs.reducaoAliquota();
+        produto.setPercentualReducaoIbsPadrao(comReducao ? ibsCbs.percentualReducaoIbs() : null);
+        produto.setPercentualReducaoCbsPadrao(comReducao ? ibsCbs.percentualReducaoCbs() : null);
         produto.setDataResolucaoPadrao(Instant.now());
 
         return mapper.toResponse(produto);

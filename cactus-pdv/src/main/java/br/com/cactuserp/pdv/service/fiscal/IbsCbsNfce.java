@@ -29,9 +29,10 @@ import java.util.Set;
  *   <li>Só quando o produto tem CST + cClassTrib. <b>Sem dado = sem grupo e um aviso no log, nunca bloqueio</b>: em
  *       produção a SEFAZ não rejeita a falta do grupo (a obrigação é legal, não de validação) e a venda no balcão não
  *       pode parar por cadastro incompleto.</li>
- *   <li>CST 000/010/011: grupo {@code gIBSCBS} integral. CST 400/410 (isenção/imunidade): só CST + cClassTrib.
- *       Os demais (200 com redução, diferimento, suspensão, monofásica, tributação regular...) exigem dados que o PDV
- *       não recebe (percentuais de redução, grupos próprios): sem grupo e aviso, como acima.</li>
+ *   <li>CST 000/010/011: grupo {@code gIBSCBS} integral. CST 200: idem com {@code gRed} ({@code pRedAliq} sincronizado do
+ *       ERP; {@code pAliqEfet = alíquota × (1 − pRedAliq/100)}); sem percentual = sem grupo e aviso. CST 400/410
+ *       (isenção/imunidade): só CST + cClassTrib. Os demais (diferimento, suspensão, monofásica, tributação regular...)
+ *       exigem dados que o PDV não recebe: sem grupo e aviso, como acima.</li>
  *   <li>Alíquotas por ano da emissão: 2025/2026 fixadas pela NT (IBS-UF 0,1%, IBS-município 0%, CBS 0,9%, mesmos
  *       valores de {@code aliquota_ibs_cbs_vigencia} do ERP). Ano sem alíquota oficial (2027+) com produto classificado
  *       é recusado ({@link NfceConfiguracaoException}), como o 422 da NF-e: nunca alíquota inventada.</li>
@@ -44,7 +45,8 @@ public class IbsCbsNfce {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(IbsCbsNfce.class);
     private static final BigDecimal CEM = BigDecimal.valueOf(100);
-    private static final Set<String> CST_COM_VALORES = Set.of("000", "010", "011");
+    private static final Set<String> CST_COM_VALORES = Set.of("000", "010", "011", "200");
+    private static final String CST_REDUCAO = "200";
     private static final Set<String> CST_SEM_VALORES = Set.of("400", "410");
     private static final Aliquotas ALIQUOTAS_2025_2026 = new Aliquotas(new BigDecimal("0.1000"), BigDecimal.ZERO.setScale(4), new BigDecimal("0.9000"));
     private static final Map<Integer, Aliquotas> ALIQUOTAS_POR_ANO = Map.of(2025, ALIQUOTAS_2025_2026, 2026, ALIQUOTAS_2025_2026);
@@ -83,8 +85,16 @@ public class IbsCbsNfce {
             return Optional.empty();
         }
         if (!CST_COM_VALORES.contains(cst) && !CST_SEM_VALORES.contains(cst)) {
-            LOGGER.warn("NFC-e: item {} (produto #{}) com CST IBS/CBS {} que o PDV ainda não emite (exige redução/grupos próprios); "
+            LOGGER.warn("NFC-e: item {} (produto #{}) com CST IBS/CBS {} que o PDV ainda não emite (exige grupos próprios); "
                     + "grupo UB não gerado.", numeroItem, produto.getId(), cst);
+            return Optional.empty();
+        }
+        boolean reducao = CST_REDUCAO.equals(cst);
+        BigDecimal reducaoIbs = reducao ? percentualReducao(produto.getPercReducaoIbs()) : null;
+        BigDecimal reducaoCbs = reducao ? percentualReducao(produto.getPercReducaoCbs()) : null;
+        if (reducao && reducaoIbs == null && reducaoCbs == null) {
+            LOGGER.warn("NFC-e: item {} (produto #{}) com CST IBS/CBS 200 sem percentual de redução sincronizado; grupo UB não "
+                    + "gerado. Recalcule a tributação do produto no ERP e sincronize.", numeroItem, produto.getId());
             return Optional.empty();
         }
         NFNotaInfoItemImpostoIBSCBS grupo = new NFNotaInfoItemImpostoIBSCBS();
@@ -99,23 +109,29 @@ public class IbsCbsNfce {
 
         BigDecimal base = dois(bruto).subtract(dois(desconto)).add(dois(outros)).subtract(dois(pis)).subtract(dois(cofins))
                 .subtract(dois(icms)).max(BigDecimal.ZERO);
-        BigDecimal valorUf = valor(base, aliquotas.ibsUf());
-        BigDecimal valorMun = valor(base, aliquotas.ibsMunicipio());
-        BigDecimal valorCbs = valor(base, aliquotas.cbs());
+        BigDecimal efetivaUf = efetiva(aliquotas.ibsUf(), reducaoIbs);
+        BigDecimal efetivaMun = efetiva(aliquotas.ibsMunicipio(), reducaoIbs);
+        BigDecimal efetivaCbs = efetiva(aliquotas.cbs(), reducaoCbs);
+        BigDecimal valorUf = valor(base, efetivaUf);
+        BigDecimal valorMun = valor(base, efetivaMun);
+        BigDecimal valorCbs = valor(base, efetivaCbs);
 
         NFNotaInfoItemImpostoIBSCBSTIBS g = new NFNotaInfoItemImpostoIBSCBSTIBS();
         g.setVBC(base);
         NFNotaInfoItemImpostoIBSCBSTIBS.GIBSUF uf = new NFNotaInfoItemImpostoIBSCBSTIBS.GIBSUF();
         uf.setPIBSUF(aliquotas.ibsUf());
+        gRed(reducaoIbs, efetivaUf).ifPresent(uf::setGRed);
         uf.setVIBSUF(valorUf);
         g.setGIBSUF(uf);
         NFNotaInfoItemImpostoIBSCBSTIBS.GIBSMun mun = new NFNotaInfoItemImpostoIBSCBSTIBS.GIBSMun();
         mun.setPIBSMun(aliquotas.ibsMunicipio());
+        gRed(reducaoIbs, efetivaMun).ifPresent(mun::setGRed);
         mun.setVIBSMun(valorMun);
         g.setGIBSMun(mun);
         g.setVIBS(valorUf.add(valorMun));
         NFNotaInfoItemImpostoIBSCBSTIBS.GCBS gcbs = new NFNotaInfoItemImpostoIBSCBSTIBS.GCBS();
         gcbs.setPCBS(aliquotas.cbs());
+        gRed(reducaoCbs, efetivaCbs).ifPresent(gcbs::setGRed);
         gcbs.setVCBS(valorCbs);
         g.setGCBS(gcbs);
         grupo.setGIBSCBS(g);
@@ -158,6 +174,28 @@ public class IbsCbsNfce {
         total.setGIBS(ibs);
         total.setGCBS(cbs);
         return Optional.of(total);
+    }
+
+    /** Redução válida (0 < p ≤ 100) a 4 casas; zero ou ausente = sem {@code gRed} naquele tributo, como na NF-e. */
+    private static BigDecimal percentualReducao(BigDecimal v) {
+        return v == null || v.signum() <= 0 || v.compareTo(CEM) > 0 ? null : v.setScale(4, RoundingMode.HALF_UP);
+    }
+
+    private static BigDecimal efetiva(BigDecimal aliquota, BigDecimal reducao) {
+        if (reducao == null) {
+            return aliquota;
+        }
+        return aliquota.multiply(BigDecimal.ONE.subtract(reducao.divide(CEM, 10, RoundingMode.HALF_UP))).setScale(4, RoundingMode.HALF_UP);
+    }
+
+    private static Optional<NFNotaInfoItemImpostoIBSCBSTIBS.GRed> gRed(BigDecimal reducao, BigDecimal aliquotaEfetiva) {
+        if (reducao == null) {
+            return Optional.empty();
+        }
+        NFNotaInfoItemImpostoIBSCBSTIBS.GRed grupo = new NFNotaInfoItemImpostoIBSCBSTIBS.GRed();
+        grupo.setPRedAliq(reducao);
+        grupo.setPAliqEfet(aliquotaEfetiva);
+        return Optional.of(grupo);
     }
 
     private static BigDecimal soma(List<ItemIbsCbs> itens, java.util.function.Function<ItemIbsCbs, BigDecimal> campo) {

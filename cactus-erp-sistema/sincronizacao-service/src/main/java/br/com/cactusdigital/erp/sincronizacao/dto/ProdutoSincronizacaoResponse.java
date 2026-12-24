@@ -53,6 +53,8 @@ public record ProdutoSincronizacaoResponse(
         BigDecimal aliquotaIssqnPadrao,
         String cstIbsCbsPadrao,
         String classificacaoIbsCbsPadrao,
+        BigDecimal percentualReducaoIbsPadrao,
+        BigDecimal percentualReducaoCbsPadrao,
         String situacao,
         BigDecimal quantidadeEstoque,
         List<Map<String, Object>> faixasPreco,
@@ -66,6 +68,7 @@ public record ProdutoSincronizacaoResponse(
                 id, gtin, codigoInterno, produtoUnidadeSigla, produtoGrupoNome, produtoSubgrupoNome, produtoTipoDescricao, nome, descricao, descricaoPdv, ncmCodigo, cestCodigo, tipoItemSped, iat, ippt, exigeVerificacaoIdade,
                 totalizadorParcial, codigoBalanca, pafPSt, valorCusto, valorCompra, valorVenda, estoqueMinimo, estoqueMaximo,
                 cstIcmsPadrao, csosnPadrao, aliquotaIcmsPadrao, aliquotaIpiPadrao, aliquotaPisPadrao, aliquotaCofinsPadrao,
-                aliquotaIssqnPadrao, cstIbsCbsPadrao, classificacaoIbsCbsPadrao, situacao, quantidadeEstoque, faixasPreco, imagens, dataAtualizacao);
+                aliquotaIssqnPadrao, cstIbsCbsPadrao, classificacaoIbsCbsPadrao,
+                percentualReducaoIbsPadrao, percentualReducaoCbsPadrao, situacao, quantidadeEstoque, faixasPreco, imagens, dataAtualizacao);
     }
 }

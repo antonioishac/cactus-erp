@@ -12,5 +12,6 @@ public record IbsCbsResolvidoDTO(
         boolean exigeGrupoTributacao,
         boolean reducaoAliquota,
         BigDecimal percentualReducaoIbs,
-        BigDecimal percentualReducaoCbs) {
+        BigDecimal percentualReducaoCbs,
+        boolean aceitaNfce) {
 }

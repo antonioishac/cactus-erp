@@ -58,6 +58,8 @@ public record ProdutoResponse(
         Instant dataResolucaoPadrao,
         String cstIbsCbsPadrao,
         String classificacaoIbsCbsPadrao,
+        BigDecimal percentualReducaoIbsPadrao,
+        BigDecimal percentualReducaoCbsPadrao,
 
         Situacao situacao,
         List<ProdutoFaixaPrecoDTO> faixasPreco,
