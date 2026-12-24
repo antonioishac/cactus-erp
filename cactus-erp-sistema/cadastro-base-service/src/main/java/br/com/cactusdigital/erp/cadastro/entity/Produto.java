@@ -193,4 +193,8 @@ public class Produto extends BaseEntity {
     @Builder.Default
     @OneToMany(mappedBy = "produto", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<ProdutoImagem> imagens = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "produto", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private List<ProdutoCodigoBarras> codigosBarras = new ArrayList<>();
 }

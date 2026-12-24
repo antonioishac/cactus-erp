@@ -59,6 +59,7 @@ public record ProdutoSincronizacaoResponse(
         BigDecimal quantidadeEstoque,
         List<Map<String, Object>> faixasPreco,
         List<Map<String, Object>> imagens,
+        List<Map<String, Object>> codigosBarras,
         Instant dataAtualizacao) {
 
     /** Reconstrói com {@code quantidadeEstoque} composto — o valor desserializado
@@ -69,6 +70,7 @@ public record ProdutoSincronizacaoResponse(
                 totalizadorParcial, codigoBalanca, pafPSt, valorCusto, valorCompra, valorVenda, estoqueMinimo, estoqueMaximo,
                 cstIcmsPadrao, csosnPadrao, aliquotaIcmsPadrao, aliquotaIpiPadrao, aliquotaPisPadrao, aliquotaCofinsPadrao,
                 aliquotaIssqnPadrao, cstIbsCbsPadrao, classificacaoIbsCbsPadrao,
-                percentualReducaoIbsPadrao, percentualReducaoCbsPadrao, situacao, quantidadeEstoque, faixasPreco, imagens, dataAtualizacao);
+                percentualReducaoIbsPadrao, percentualReducaoCbsPadrao, situacao, quantidadeEstoque, faixasPreco, imagens, codigosBarras,
+                dataAtualizacao);
     }
 }

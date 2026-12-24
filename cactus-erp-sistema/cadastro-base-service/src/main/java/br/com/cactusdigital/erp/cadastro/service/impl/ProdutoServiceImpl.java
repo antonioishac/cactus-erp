@@ -20,6 +20,11 @@ import br.com.cactusdigital.erp.cadastro.entity.ProdutoSubgrupo;
 import br.com.cactusdigital.erp.cadastro.entity.ProdutoTipo;
 import br.com.cactusdigital.erp.cadastro.entity.ProdutoUnidade;
 import br.com.cactusdigital.erp.cadastro.mapper.ProdutoMapper;
+import br.com.cactusdigital.erp.cadastro.dto.ProdutoCodigoBarrasDTO;
+import br.com.cactusdigital.erp.cadastro.entity.ProdutoCodigoBarras;
+import br.com.cactusdigital.erp.common.exception.ConflictException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import br.com.cactusdigital.erp.cadastro.repository.CestRepository;
 import br.com.cactusdigital.erp.cadastro.exception.CadastroErrorCode;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
@@ -85,6 +90,7 @@ class ProdutoServiceImpl implements ProdutoService {
         List<Long> ids = pagina.getContent().stream().map(Produto::getId).toList();
         produtoRepository.hidratarFaixasPreco(ids);
         produtoRepository.hidratarImagens(ids);
+        produtoRepository.hidratarCodigosBarras(ids);
     }
 
     @Override
@@ -126,6 +132,7 @@ class ProdutoServiceImpl implements ProdutoService {
 
         aplicarFaixasPreco(produto, request.faixasPreco());
         aplicarImagens(produto, request.imagens());
+        aplicarCodigosBarras(produto, request.codigosBarras());
 
         return mapper.toResponse(produtoRepository.save(produto));
     }
@@ -162,6 +169,7 @@ class ProdutoServiceImpl implements ProdutoService {
 
         aplicarFaixasPreco(produto, request.faixasPreco());
         aplicarImagens(produto, request.imagens());
+        aplicarCodigosBarras(produto, request.codigosBarras());
         // Faixas e imagens são coleções inversas: mexer só nelas não "suja" o produto e o carimbo não andaria — o pull
         // incremental do PDV (cursor = dataAtualizacao) nunca veria a mudança.
         produto.setDataAtualizacao(Instant.now());
@@ -220,6 +228,7 @@ class ProdutoServiceImpl implements ProdutoService {
             produto.setNcm(buscarNcm(request.ncmId()));
         }
         if (request.gtin() != null) {
+            validarGtinLivre(produto, request.gtin());
             produto.setGtin(request.gtin());
         }
         if (request.nome() != null) {
@@ -289,6 +298,52 @@ class ProdutoServiceImpl implements ProdutoService {
         produto.setDataResolucaoPadrao(Instant.now());
 
         return mapper.toResponse(produto);
+    }
+
+    /** O GTIN principal não pode ser o código de embalagem de ninguém (a leitura ficaria ambígua). */
+    private void validarGtinLivre(Produto produto, String gtin) {
+        if (gtin == null || gtin.isBlank()) {
+            return;
+        }
+        boolean repetidoNoProduto = produto.getCodigosBarras().stream().anyMatch(c -> c.getCodigo().equals(gtin));
+        if (repetidoNoProduto || !produtoRepository.codigosDeEmbalagemEmUso(List.of(gtin), produto.getId()).isEmpty()) {
+            throw new ConflictException(CadastroErrorCode.CODIGO_BARRAS_EM_USO, "Código de barras " + gtin + " já está em uso");
+        }
+    }
+
+    /**
+     * Mescla por código (e não "clear e reconstrói"): o Hibernate insere antes de excluir e estouraria o índice único.
+     * Lista nula mantém o que já existe.
+     */
+    private void aplicarCodigosBarras(Produto produto, List<ProdutoCodigoBarrasDTO> pedidos) {
+        if (pedidos == null) {
+            validarGtinLivre(produto, produto.getGtin());
+            return;
+        }
+        var novos = new LinkedHashMap<String, ProdutoCodigoBarrasDTO>();
+        for (ProdutoCodigoBarrasDTO dto : pedidos) {
+            if (novos.put(dto.codigo(), dto) != null || dto.codigo().equals(produto.getGtin())) {
+                throw new ConflictException(CadastroErrorCode.CODIGO_BARRAS_EM_USO,
+                        "Código de barras " + dto.codigo() + " repetido no próprio produto");
+            }
+        }
+        if (!novos.isEmpty()) {
+            var emUso = new ArrayList<>(produtoRepository.codigosDeEmbalagemEmUso(novos.keySet(), produto.getId()));
+            emUso.addAll(produtoRepository.gtinsPrincipaisEmUso(novos.keySet(), produto.getId()));
+            if (!emUso.isEmpty()) {
+                throw new ConflictException(CadastroErrorCode.CODIGO_BARRAS_EM_USO,
+                        "Código de barras já usado por outro produto: " + String.join(", ", emUso));
+            }
+        }
+        produto.getCodigosBarras().removeIf(c -> !novos.containsKey(c.getCodigo()));
+        produto.getCodigosBarras().forEach(c -> {
+            ProdutoCodigoBarrasDTO dto = novos.remove(c.getCodigo());
+            c.setFator(dto.fator());
+            c.setDescricao(dto.descricao());
+        });
+        novos.values().forEach(dto -> produto.getCodigosBarras().add(ProdutoCodigoBarras.builder()
+                .produto(produto).codigo(dto.codigo()).fator(dto.fator()).descricao(dto.descricao()).build()));
+        validarGtinLivre(produto, produto.getGtin());
     }
 
     /** Mesmo padrão "clear e reconstrói" do {@link br.com.cactusdigital.erp.cadastro.service.PessoaAssembler}. */

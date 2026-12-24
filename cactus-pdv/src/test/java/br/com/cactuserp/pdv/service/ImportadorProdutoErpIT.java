@@ -59,6 +59,7 @@ class ImportadorProdutoErpIT {
                  "produtoUnidadeSigla": "UN", "valorVenda": 10.00, "valorCompra": 5.00, "valorCusto": 5.00, "ncmCodigo": "22021000",
                  "situacao": "ATIVO", "quantidadeEstoque": 0, "cstIbsCbsPadrao": "200", "classificacaoIbsCbsPadrao": "200025",
                  "percentualReducaoIbsPadrao": 60, "percentualReducaoCbsPadrao": 100,
+                 "codigosBarras": [{"codigo": "17890000009997", "fator": 12}],
                  "faixasPreco": [
                    {"quantidadeMinima": 6, "valorUnitario": 8.50, "rotulo": "ATACADO 6+", "situacao": "ATIVO"},
                    {"quantidadeMinima": 12, "valorUnitario": 7.00, "rotulo": "CAIXA 12+", "situacao": "ATIVO"},
@@ -86,6 +87,9 @@ class ImportadorProdutoErpIT {
         assertThat(promo.get("di").toString()).isEqualTo(hoje.minusDays(1).toString());
         assertThat(promo.get("df").toString()).isEqualTo(hoje.plusDays(5).toString());
         assertThat(faixas.stream().filter(f -> "INATIVA".equals(f.get("r"))).findFirst().orElseThrow().get("a")).isEqualTo("N");
+
+        assertThat(jdbc.queryForObject("SELECT FATOR FROM PRODUTO_CODIGO_BARRAS WHERE ID_PRODUTO = ? AND CODIGO = '17890000009997'",
+                BigDecimal.class, idLocal)).isEqualByComparingTo("12");
 
         assertThat(jdbc.queryForObject("SELECT PERC_REDUCAO_IBS FROM PRODUTO WHERE ID = ?", BigDecimal.class, idLocal))
                 .isEqualByComparingTo("60");

@@ -818,7 +818,14 @@ public class Pdv4Controller implements Initializable {
             return;
         }
 
-        Optional<Produto> product = produtoService.buscarPorCodigo(tfCampoBusca.getText());
+        Optional<ProdutoService.LeituraCodigo> lido = produtoService.buscarPorCodigoBarras(tfCampoBusca.getText());
+        if (lido.isPresent() && lido.get().embalagem()) {
+            adicionarQuantidadeDigitada(lido.get().produto(), lido.get().fator());
+            tfCampoBusca.clear();
+            tfCampoBusca.requestFocus();
+            return;
+        }
+        Optional<Produto> product = lido.map(ProdutoService.LeituraCodigo::produto);
 
         if (product.isEmpty()) {
             try {
@@ -967,6 +974,11 @@ public class Pdv4Controller implements Initializable {
     }
 
     private void adicionarProdutoVenda(Produto prod) {
+        adicionarQuantidadeDigitada(prod, BigDecimal.ONE);
+    }
+
+    /** {@code fator}: unidades por leitura (embalagem), multiplicado pela quantidade digitada. */
+    private void adicionarQuantidadeDigitada(Produto prod, BigDecimal fator) {
         String qtdTexto = tfQuantidade.getText();
         if (qtdTexto == null || qtdTexto.isBlank()) {
             qtdTexto = "1";
@@ -979,7 +991,7 @@ public class Pdv4Controller implements Initializable {
             mostrarErro("Quantidade inválida: " + qtdTexto);
             return;
         }
-        adicionarProdutoVenda(prod, qtde);
+        adicionarProdutoVenda(prod, qtde.multiply(fator));
     }
 
     /**

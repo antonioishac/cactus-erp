@@ -22,7 +22,23 @@ public class CadastroClient {
     public record Fornecedor(Long id, String nome, String documento) {
     }
 
-    public record Produto(Long id, String nome, String gtin) {
+    public record CodigoBarras(String codigo, BigDecimal fator) {
+    }
+
+    public record Produto(Long id, String nome, String gtin, List<CodigoBarras> codigosBarras) {
+
+        public Produto(Long id, String nome, String gtin) {
+            this(id, nome, gtin, List.of());
+        }
+
+        /** Unidades de estoque que o código representa: 1 no GTIN principal, o fator na embalagem; vazio se não é deste produto. */
+        public Optional<BigDecimal> fatorDoCodigo(String codigo) {
+            if (codigo.equals(gtin)) {
+                return Optional.of(BigDecimal.ONE);
+            }
+            return codigosBarras == null ? Optional.empty()
+                    : codigosBarras.stream().filter(c -> codigo.equals(c.codigo())).map(CodigoBarras::fator).findFirst();
+        }
     }
 
     public record Empresa(Long id, String cnpj) {
@@ -53,7 +69,7 @@ public class CadastroClient {
                 .uri("/api/v1/produtos?gtin={gtin}&size=2", gtin)
                 .retrieve()
                 .body(new ParameterizedTypeReference<Pagina<Produto>>() { }))
-                .conteudo().stream().filter(p -> gtin.equals(p.gtin())).toList();
+                .conteudo().stream().filter(p -> p.fatorDoCodigo(gtin).isPresent()).toList();
         return achados.size() == 1 ? Optional.of(achados.getFirst()) : Optional.empty();
     }
 

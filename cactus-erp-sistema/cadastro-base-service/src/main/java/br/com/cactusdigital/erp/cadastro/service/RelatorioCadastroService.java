@@ -87,6 +87,7 @@ public class RelatorioCadastroService {
             List<Long> ids = itens.stream().map(Produto::getId).toList();
             produtoRepository.hidratarFaixasPreco(ids);
             produtoRepository.hidratarImagens(ids);
+            produtoRepository.hidratarCodigosBarras(ids);
         }
         return itens.stream().map(produtoMapper::toResponse).toList();
     }

@@ -1,0 +1,67 @@
+package br.com.cactusdigital.erp.cadastro.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import br.com.cactusdigital.erp.cadastro.dto.ProdutoCodigoBarrasDTO;
+import br.com.cactusdigital.erp.cadastro.dto.ProdutoRequest;
+import br.com.cactusdigital.erp.cadastro.dto.ProdutoResponse;
+import br.com.cactusdigital.erp.cadastro.service.ProdutoService;
+import br.com.cactusdigital.erp.common.exception.ConflictException;
+import java.math.BigDecimal;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.mysql.MySQLContainer;
+
+/** Vários códigos de barras por produto: busca, único entre produtos e reedição sem violar o índice. */
+@Testcontainers
+@SpringBootTest
+class ProdutoCodigoBarrasIntegrationTest {
+
+    @Container
+    static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.0.22");
+
+    @DynamicPropertySource
+    static void propriedades(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
+        registry.add("spring.datasource.username", MYSQL::getUsername);
+        registry.add("spring.datasource.password", MYSQL::getPassword);
+    }
+
+    @Autowired ProdutoService service;
+
+    @Test
+    void cadastraBuscaRegravaERecusaDuplicado() {
+        List<ProdutoResponse> seed = service.listar(null, null, null, null, null, null, PageRequest.of(0, 1)).getContent();
+        ProdutoResponse a = seed.get(0);
+        var novo = pedido(a, null);
+        ProdutoResponse b = service.criar(new ProdutoRequest(novo.produtoUnidadeId(), null, novo.produtoSubgrupoId(), null,
+                null, "EMB-TESTE", "OUTRO PRODUTO", null, null, novo.ncmId(), null, novo.grupoTributarioId(), null, null,
+                null, false, null, null, null, null, null, a.valorVenda(), null, null, a.situacao(), List.of(), List.of(), null));
+        var caixa = new ProdutoCodigoBarrasDTO("17891000100100", new BigDecimal("12"), "Caixa com 12");
+
+        service.atualizar(a.id(), pedido(a, List.of(caixa)));
+        service.atualizar(a.id(), pedido(a, List.of(caixa, new ProdutoCodigoBarrasDTO("999999", BigDecimal.TEN, null))));
+        service.atualizar(a.id(), pedido(a, null));
+
+        var achados = service.listar(null, null, "17891000100100", null, null, null, PageRequest.of(0, 5)).getContent();
+        assertThat(achados).extracting(ProdutoResponse::id).containsExactly(a.id());
+        assertThat(achados.getFirst().codigosBarras()).hasSize(2);
+        assertThatThrownBy(() -> service.atualizar(b.id(), pedido(b, List.of(caixa)))).isInstanceOf(ConflictException.class);
+    }
+
+    private static ProdutoRequest pedido(ProdutoResponse p, List<ProdutoCodigoBarrasDTO> codigos) {
+        return new ProdutoRequest(p.produtoUnidadeId(), p.produtoMarcaId(), p.produtoSubgrupoId(), p.produtoTipoId(),
+                p.gtin(), p.codigoInterno(), p.nome(), p.descricao(), p.descricaoPdv(), p.ncmId(), p.cestId(),
+                p.grupoTributarioId(), p.tipoItemSped(), p.iat(), p.ippt(), p.exigeVerificacaoIdade(),
+                p.totalizadorParcial(), p.codigoBalanca(), p.pafPSt(), p.valorCusto(), p.valorCompra(), p.valorVenda(),
+                p.estoqueMinimo(), p.estoqueMaximo(), p.situacao(), p.faixasPreco(), p.imagens(), codigos);
+    }
+}

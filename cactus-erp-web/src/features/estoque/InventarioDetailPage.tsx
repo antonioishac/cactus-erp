@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { App, Breadcrumb, Button, Card, Flex, InputNumber, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography, theme } from 'antd'
+import { App, Breadcrumb, Button, Card, Flex, Input, InputNumber, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography, theme } from 'antd'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
+import { listarProdutos } from '@features/produtos/api'
 import {
   useCancelarInventario,
   useFinalizarInventario,
@@ -64,6 +65,42 @@ export default function InventarioDetailPage() {
       message.success('Contagem lançada.')
     } catch (erro) {
       message.error(erro instanceof Error ? erro.message : 'Falha ao lançar contagem.')
+    }
+  }
+
+  const [leitura, setLeitura] = useState('')
+  const [lendo, setLendo] = useState(false)
+
+  /** Cada leitura soma à contagem a quantidade do código (1 no GTIN principal, o fator na embalagem). */
+  async function handleLeitura() {
+    const codigo = leitura.trim()
+    if (!codigo || lendo) return
+    setLendo(true)
+    try {
+      const { conteudo } = await listarProdutos({ gtin: codigo }, 0, 2)
+      if (conteudo.length !== 1) {
+        message.warning(conteudo.length ? 'Código usado por mais de um produto.' : 'Código não cadastrado.')
+        return
+      }
+      const produto = conteudo[0]!
+      const itens = inventario?.itens.filter((i) => i.produtoId === produto.id) ?? []
+      if (itens.length !== 1) {
+        message.warning(
+          itens.length ? `${produto.nome} tem mais de um lote: lance na linha do lote.` : `${produto.nome} não está neste inventário.`,
+        )
+        return
+      }
+      const fator = produto.gtin === codigo ? 1 : (produto.codigosBarras?.find((c) => c.codigo === codigo)?.fator ?? 1)
+      const item = itens[0]!
+      const quantidadeContada = Number(((contagens[item.id] ?? item.quantidadeContada ?? 0) + fator).toFixed(6))
+      await lancarContagem.mutateAsync({ itemId: item.id, request: { quantidadeContada } })
+      setContagens((c) => ({ ...c, [item.id]: quantidadeContada }))
+      message.success(`${produto.nome}: +${fator} (total ${quantidadeContada})`)
+      setLeitura('')
+    } catch (erro) {
+      message.error(erro instanceof Error ? erro.message : 'Falha ao registrar a leitura.')
+    } finally {
+      setLendo(false)
     }
   }
 
@@ -146,6 +183,16 @@ export default function InventarioDetailPage() {
       </Card>
 
       <Card>
+        {podeContar && podeGerenciar && (
+          <Input
+            aria-label="Ler código de barras"
+            placeholder="Leia o código de barras para somar à contagem"
+            style={{ maxWidth: 360, marginBottom: 16 }}
+            value={leitura}
+            onChange={(e) => setLeitura(e.target.value)}
+            onPressEnter={handleLeitura}
+          />
+        )}
         <Table<InventarioFisicoItemResponse>
           rowKey="id"
           dataSource={inventario.itens}

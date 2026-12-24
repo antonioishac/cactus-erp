@@ -64,6 +64,7 @@ public record ProdutoResponse(
         Situacao situacao,
         List<ProdutoFaixaPrecoDTO> faixasPreco,
         List<ProdutoImagemDTO> imagens,
+        List<ProdutoCodigoBarrasDTO> codigosBarras,
         Instant dataCriacao,
         Instant dataAtualizacao) {
 }

@@ -1848,6 +1848,11 @@ export interface components {
             /** @enum {string} */
             situacao?: "ATIVO" | "INATIVO";
         };
+        ProdutoCodigoBarrasDTO: {
+            codigo: string;
+            fator: number;
+            descricao?: string;
+        };
         ProdutoImagemDTO: {
             url: string;
             hashArquivo?: string;
@@ -1897,6 +1902,7 @@ export interface components {
             situacao: "ATIVO" | "INATIVO";
             faixasPreco?: components["schemas"]["ProdutoFaixaPrecoDTO"][];
             imagens?: components["schemas"]["ProdutoImagemDTO"][];
+            codigosBarras?: components["schemas"]["ProdutoCodigoBarrasDTO"][];
         };
         ProdutoResponse: {
             /** Format: int64 */
@@ -1963,6 +1969,7 @@ export interface components {
             situacao?: "ATIVO" | "INATIVO";
             faixasPreco?: components["schemas"]["ProdutoFaixaPrecoDTO"][];
             imagens?: components["schemas"]["ProdutoImagemDTO"][];
+            codigosBarras?: components["schemas"]["ProdutoCodigoBarrasDTO"][];
             /** Format: date-time */
             dataCriacao?: string;
             /** Format: date-time */

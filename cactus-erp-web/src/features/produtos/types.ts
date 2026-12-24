@@ -115,6 +115,13 @@ export interface ProdutoImagemDTO {
   situacao: Situacao
 }
 
+/** Código de barras de embalagem: a leitura vale `fator` unidades de estoque. */
+export interface ProdutoCodigoBarrasDTO {
+  codigo: string
+  fator: number
+  descricao?: string
+}
+
 /** Espelha `ProdutoRequest.java`. */
 export interface ProdutoRequest {
   produtoUnidadeId: number
@@ -148,6 +155,7 @@ export interface ProdutoRequest {
   situacao: Situacao
   faixasPreco: ProdutoFaixaPrecoDTO[]
   imagens: ProdutoImagemDTO[]
+  codigosBarras?: ProdutoCodigoBarrasDTO[]
 }
 
 /** Espelha `ProdutoResponse.java` — inclui os nomes resolvidos de todo FK e a "tributação resolvida padrão" cacheada. */

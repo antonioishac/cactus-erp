@@ -306,7 +306,11 @@ public class LancamentoMesaController implements Initializable {
         BigDecimal qtd = lerQuantidade();
         if (qtd == null) return;
 
-        Optional<Produto> prodOpt = produtoService.buscarPorCodigo(codigo);
+        Optional<ProdutoService.LeituraCodigo> lido = produtoService.buscarPorCodigoBarras(codigo);
+        Optional<Produto> prodOpt = lido.map(ProdutoService.LeituraCodigo::produto);
+        if (lido.isPresent()) {
+            qtd = qtd.multiply(lido.get().fator());
+        }
 
         if (prodOpt.isEmpty() && codigo.matches("\\d+")) {
             try {

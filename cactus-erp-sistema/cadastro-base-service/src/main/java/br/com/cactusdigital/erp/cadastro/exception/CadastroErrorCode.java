@@ -47,6 +47,7 @@ public enum CadastroErrorCode implements ErrorCode {
     FAIXA_PRECO_VIGENCIA_INVALIDA("Faixa de preço: a data final não pode ser anterior à inicial", HttpStatus.UNPROCESSABLE_ENTITY),
     FAIXA_PRECO_DUPLICADA("Faixa de preço: já existe outra faixa ativa com a mesma quantidade mínima e vigência que se sobrepõe", HttpStatus.UNPROCESSABLE_ENTITY),
     FAIXA_PRECO_ACIMA_DO_VAREJO("Faixa de preço: o valor unitário não pode ser maior que o preço de venda do produto", HttpStatus.UNPROCESSABLE_ENTITY),
+    CODIGO_BARRAS_EM_USO("Código de barras já está em uso", HttpStatus.CONFLICT),
     IMAGEM_FORMATO_INVALIDO("Imagem inválida: envie um arquivo JPEG, PNG ou WebP", HttpStatus.UNPROCESSABLE_ENTITY),
     IMAGEM_GRANDE("Imagem grande demais: o limite é de 5 MB e 40 milhões de pixels", HttpStatus.UNPROCESSABLE_ENTITY),
     IMAGEM_ARMAZENAMENTO("Não foi possível gravar a imagem", HttpStatus.INTERNAL_SERVER_ERROR);

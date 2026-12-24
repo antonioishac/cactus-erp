@@ -42,5 +42,7 @@ public record ProdutoRequest(
 
         @NotNull Situacao situacao,
         @Valid List<ProdutoFaixaPrecoDTO> faixasPreco,
-        @Valid List<ProdutoImagemDTO> imagens) {
+        @Valid List<ProdutoImagemDTO> imagens,
+        /* nulo = mantém os códigos já cadastrados */
+        @Valid List<ProdutoCodigoBarrasDTO> codigosBarras) {
 }

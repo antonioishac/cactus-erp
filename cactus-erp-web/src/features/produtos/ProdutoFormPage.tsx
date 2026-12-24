@@ -12,7 +12,8 @@ import TributacaoTab from './tabs/TributacaoTab'
 import FaixasPrecoTab from './tabs/FaixasPrecoTab'
 import ImagensTab from './tabs/ImagensTab'
 import { useAtualizarProduto, useCriarProduto, useProduto } from './queries'
-import type { ProdutoFaixaPrecoDTO, ProdutoImagemDTO, ProdutoRequest } from './types'
+import CodigosBarrasTab from './tabs/CodigosBarrasTab'
+import type { ProdutoCodigoBarrasDTO, ProdutoFaixaPrecoDTO, ProdutoImagemDTO, ProdutoRequest } from './types'
 
 const VALORES_PADRAO_NOVO: Partial<ProdutoRequest> = { situacao: 'ATIVO' }
 
@@ -49,12 +50,14 @@ export default function ProdutoFormPage() {
   const valorVenda = Form.useWatch('valorVenda', form) as number | undefined
   const [faixasPreco, setFaixasPreco] = useState<ProdutoFaixaPrecoDTO[]>([])
   const [imagens, setImagens] = useState<ProdutoImagemDTO[]>([])
+  const [codigosBarras, setCodigosBarras] = useState<ProdutoCodigoBarrasDTO[]>([])
 
   /* oxlint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (!produto) return
     setFaixasPreco(produto.faixasPreco)
     setImagens(produto.imagens)
+    setCodigosBarras(produto.codigosBarras ?? [])
     form.setFieldsValue(produto)
   }, [produto, form])
   /* oxlint-enable react-hooks/set-state-in-effect */
@@ -62,7 +65,7 @@ export default function ProdutoFormPage() {
   async function handleSalvar() {
     const valores = await validar()
     if (!valores) return
-    const request: ProdutoRequest = { ...valores, faixasPreco, imagens }
+    const request: ProdutoRequest = { ...valores, faixasPreco, imagens, codigosBarras }
 
     try {
       if (modoEdicao) {
@@ -160,6 +163,11 @@ export default function ProdutoFormPage() {
                 key: 'imagens',
                 label: `Imagens (${imagens.length})`,
                 children: <ImagensTab imagens={imagens} onChange={setImagens} somenteLeitura={!podeSalvar} />,
+              },
+              {
+                key: 'codigos-barras',
+                label: `Códigos de barras (${codigosBarras.length})`,
+                children: <CodigosBarrasTab codigos={codigosBarras} onChange={setCodigosBarras} somenteLeitura={!podeSalvar} />,
               },
               {
                 key: 'documentos',

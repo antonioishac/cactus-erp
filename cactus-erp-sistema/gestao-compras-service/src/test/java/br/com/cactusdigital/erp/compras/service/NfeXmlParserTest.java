@@ -51,4 +51,15 @@ class NfeXmlParserTest {
         assertThatThrownBy(() -> parser.ler(new byte[NfeXmlParser.TAMANHO_MAXIMO + 1])).hasMessageContaining("2 MB");
         assertThatThrownBy(() -> parser.ler(bytes("<resNFe/>"))).hasMessageContaining("resumo");
     }
+
+    @org.junit.jupiter.api.Test
+    void codigoDeEmbalagemDoCadastroTrazOFator() {
+        var produto = new br.com.cactusdigital.erp.compras.client.CadastroClient.Produto(1L, "Refri", "7891",
+                java.util.List.of(new br.com.cactusdigital.erp.compras.client.CadastroClient.CodigoBarras(
+                        "17891", new java.math.BigDecimal("12"))));
+
+        org.assertj.core.api.Assertions.assertThat(produto.fatorDoCodigo("7891")).contains(java.math.BigDecimal.ONE);
+        org.assertj.core.api.Assertions.assertThat(produto.fatorDoCodigo("17891")).contains(new java.math.BigDecimal("12"));
+        org.assertj.core.api.Assertions.assertThat(produto.fatorDoCodigo("0")).isEmpty();
+    }
 }

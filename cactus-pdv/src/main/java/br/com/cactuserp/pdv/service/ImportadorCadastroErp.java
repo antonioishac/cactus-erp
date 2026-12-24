@@ -136,6 +136,20 @@ public class ImportadorCadastroErp {
         // saldo do PDV muda só pelo próprio ledger (EstoqueMovimentoService), nunca sobrescrito pelo pull.
         substituirFaixasPreco(idLocal, p.path("faixasPreco"));
         substituirImagens(idLocal, p.path("imagens"));
+        substituirCodigosBarras(idLocal, p.path("codigosBarras"));
+    }
+
+    /** Códigos de embalagem vêm inteiros; um código que mudou de produto no ERP sai do antigo. ERP sem o campo: mantém. */
+    private void substituirCodigosBarras(long produtoId, JsonNode codigos) {
+        if (!codigos.isArray()) return;
+        jdbc.update("DELETE FROM PRODUTO_CODIGO_BARRAS WHERE ID_PRODUTO = ?", produtoId);
+        for (JsonNode c : codigos) {
+            String codigo = limitar(texto(c, "codigo"), 14);
+            if (codigo == null || codigo.isBlank() || decimal(c, "fator") == null) continue;
+            jdbc.update("DELETE FROM PRODUTO_CODIGO_BARRAS WHERE CODIGO = ?", codigo);
+            jdbc.update("INSERT INTO PRODUTO_CODIGO_BARRAS (ID_PRODUTO, CODIGO, FATOR) VALUES (?,?,?)",
+                    produtoId, codigo, decimal(c, "fator"));
+        }
     }
 
     /**

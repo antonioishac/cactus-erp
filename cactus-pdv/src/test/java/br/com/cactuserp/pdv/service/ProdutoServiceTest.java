@@ -38,6 +38,7 @@ class ProdutoServiceTest {
     private ProdutoRepository produtoRepository;
     private ProdutoUnidadeRepository produtoUnidadeRepository;
     private PesquisaProdutoRepository pesquisaRepository;
+    private br.com.cactuserp.pdv.repository.ProdutoCodigoBarrasRepository codigoBarrasRepository;
     private ProdutoService service;
 
     @BeforeEach
@@ -45,7 +46,10 @@ class ProdutoServiceTest {
         produtoRepository = mock(ProdutoRepository.class);
         produtoUnidadeRepository = mock(ProdutoUnidadeRepository.class);
         pesquisaRepository = mock(PesquisaProdutoRepository.class);
-        service = new ProdutoService(produtoRepository, produtoUnidadeRepository, pesquisaRepository);
+        codigoBarrasRepository = org.mockito.Mockito.mock(
+                br.com.cactuserp.pdv.repository.ProdutoCodigoBarrasRepository.class);
+        service = new ProdutoService(produtoRepository, produtoUnidadeRepository, pesquisaRepository,
+                codigoBarrasRepository);
     }
 
     private Produto banana() {
@@ -156,5 +160,23 @@ class ProdutoServiceTest {
     void consultarVazio() {
         assertThat(service.consultar("  ", 50).itens()).isEmpty();
         verifyNoInteractions(pesquisaRepository);
+    }
+
+    @Test
+    void codigoDeEmbalagemVendeAQuantidadeDoFator() {
+        Produto produto = new Produto();
+        produto.setId(7L);
+        var caixa = new br.com.cactuserp.pdv.entity.ProdutoCodigoBarras();
+        caixa.setProdutoId(7L);
+        caixa.setFator(new java.math.BigDecimal("12.000000"));
+        org.mockito.Mockito.when(produtoRepository.findByGtin("17891000100100")).thenReturn(java.util.Optional.empty());
+        org.mockito.Mockito.when(codigoBarrasRepository.findByCodigo("17891000100100")).thenReturn(java.util.Optional.of(caixa));
+        org.mockito.Mockito.when(produtoRepository.findById(7L)).thenReturn(java.util.Optional.of(produto));
+
+        var lido = service.buscarPorCodigoBarras("17891000100100").orElseThrow();
+
+        org.assertj.core.api.Assertions.assertThat(lido.produto()).isSameAs(produto);
+        org.assertj.core.api.Assertions.assertThat(lido.fator()).isEqualByComparingTo("12");
+        org.assertj.core.api.Assertions.assertThat(lido.embalagem()).isTrue();
     }
 }

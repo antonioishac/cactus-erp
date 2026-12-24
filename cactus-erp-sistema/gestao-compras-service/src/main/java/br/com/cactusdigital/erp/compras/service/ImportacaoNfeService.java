@@ -220,7 +220,8 @@ public class ImportacaoNfeService {
             aplicar(item, null, BigDecimal.ONE, null);
             if (item.getGtin() != null) {
                 cadastroClient.buscarProdutoPorGtin(item.getGtin())
-                        .ifPresent(p -> aplicar(item, p.id(), BigDecimal.ONE, VinculoProduto.GTIN));
+                        .ifPresent(p -> aplicar(item, p.id(), p.fatorDoCodigo(item.getGtin()).orElse(BigDecimal.ONE),
+                                VinculoProduto.GTIN));
             }
             // o GTIN da unidade tributável (ex.: a unidade dentro da caixa) traz o fator junto
             if (item.getProdutoId() == null && item.getGtinTributavel() != null
@@ -229,7 +230,8 @@ public class ImportacaoNfeService {
                 BigDecimal fator = item.getQuantidadeTributavel().divide(item.getQuantidade(), 6, RoundingMode.HALF_UP);
                 if (fator.signum() > 0) {
                     cadastroClient.buscarProdutoPorGtin(item.getGtinTributavel())
-                            .ifPresent(p -> aplicar(item, p.id(), fator, VinculoProduto.GTIN));
+                            .ifPresent(p -> aplicar(item, p.id(), fator.multiply(p.fatorDoCodigo(item.getGtinTributavel())
+                                    .orElse(BigDecimal.ONE)).setScale(6, RoundingMode.HALF_UP), VinculoProduto.GTIN));
                 }
             }
         }

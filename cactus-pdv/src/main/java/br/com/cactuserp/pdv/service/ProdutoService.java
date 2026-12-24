@@ -1,6 +1,7 @@
 package br.com.cactuserp.pdv.service;
 
 import br.com.cactuserp.pdv.entity.Produto;
+import br.com.cactuserp.pdv.repository.ProdutoCodigoBarrasRepository;
 import br.com.cactuserp.pdv.repository.PesquisaProdutoRepository;
 import br.com.cactuserp.pdv.repository.ProdutoRepository;
 import br.com.cactuserp.pdv.repository.ProdutoUnidadeRepository;
@@ -8,6 +9,7 @@ import br.com.cactuserp.pdv.service.dto.PesquisarProdutoDTO;
 import br.com.cactuserp.pdv.service.dto.ResultadoPesquisaProduto;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -20,16 +22,19 @@ public class ProdutoService {
     private final ProdutoRepository produtoRepository;
     private final ProdutoUnidadeRepository produtoUnidadeRepository;
     private final PesquisaProdutoRepository pesquisaProdutoRepository;
+    private final ProdutoCodigoBarrasRepository codigoBarrasRepository;
 
     /** Linhas máximas da tela de pesquisa (F11); acima disso a tela pede para refinar a busca. */
     public static final int LIMITE_PESQUISA = 50;
 
     public ProdutoService(ProdutoRepository produtoRepository,
                           ProdutoUnidadeRepository produtoUnidadeRepository,
-                          PesquisaProdutoRepository pesquisaProdutoRepository) {
+                          PesquisaProdutoRepository pesquisaProdutoRepository,
+                          ProdutoCodigoBarrasRepository codigoBarrasRepository) {
         this.produtoRepository = produtoRepository;
         this.produtoUnidadeRepository = produtoUnidadeRepository;
         this.pesquisaProdutoRepository = pesquisaProdutoRepository;
+        this.codigoBarrasRepository = codigoBarrasRepository;
     }
 
     public List<Produto> listarTodos() {
@@ -37,7 +42,24 @@ public class ProdutoService {
     }
 
     public Optional<Produto> buscarPorCodigo(String codigo) {
-        return produtoRepository.findByGtin(codigo).filter(ProdutoService::vendavel);
+        return buscarPorCodigoBarras(codigo).map(LeituraCodigo::produto);
+    }
+
+    /** GTIN principal (fator 1) e, senão, código de embalagem (vende {@code fator} unidades). */
+    public Optional<LeituraCodigo> buscarPorCodigoBarras(String codigo) {
+        Optional<Produto> principal = produtoRepository.findByGtin(codigo).filter(ProdutoService::vendavel);
+        if (principal.isPresent()) {
+            return principal.map(p -> new LeituraCodigo(p, BigDecimal.ONE));
+        }
+        return codigoBarrasRepository.findByCodigo(codigo).flatMap(c -> produtoRepository.findById(c.getProdutoId())
+                .filter(ProdutoService::vendavel)
+                .map(p -> new LeituraCodigo(p, c.getFator().stripTrailingZeros())));
+    }
+
+    public record LeituraCodigo(Produto produto, BigDecimal fator) {
+        public boolean embalagem() {
+            return fator.compareTo(BigDecimal.ONE) != 0;
+        }
     }
 
     public Optional<Produto> buscarPorId(Long id) {

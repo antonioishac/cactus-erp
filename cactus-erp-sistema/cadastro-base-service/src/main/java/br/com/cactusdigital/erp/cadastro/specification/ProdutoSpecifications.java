@@ -1,6 +1,7 @@
 package br.com.cactusdigital.erp.cadastro.specification;
 
 import br.com.cactusdigital.erp.cadastro.entity.Produto;
+import br.com.cactusdigital.erp.cadastro.entity.ProdutoCodigoBarras;
 import br.com.cactusdigital.erp.common.domain.Situacao;
 import jakarta.persistence.criteria.Predicate;
 import java.time.Instant;
@@ -34,7 +35,10 @@ public final class ProdutoSpecifications {
                 predicate = cb.and(predicate, cb.equal(root.get("codigoInterno"), codigoInterno));
             }
             if (StringUtils.hasText(gtin)) {
-                predicate = cb.and(predicate, cb.equal(root.get("gtin"), gtin));
+                var embalagem = query.subquery(Long.class);
+                var codigo = embalagem.from(ProdutoCodigoBarras.class);
+                embalagem.select(codigo.get("produto").get("id")).where(cb.equal(codigo.get("codigo"), gtin));
+                predicate = cb.and(predicate, cb.or(cb.equal(root.get("gtin"), gtin), root.get("id").in(embalagem)));
             }
             if (produtoSubgrupoId != null) {
                 predicate = cb.and(predicate, cb.equal(root.get("produtoSubgrupo").get("id"), produtoSubgrupoId));

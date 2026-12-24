@@ -60,6 +60,9 @@ public interface ProdutoMapper {
 
     ProdutoImagemDTO toDto(ProdutoImagem imagem);
 
+    br.com.cactusdigital.erp.cadastro.dto.ProdutoCodigoBarrasDTO toDto(
+            br.com.cactusdigital.erp.cadastro.entity.ProdutoCodigoBarras codigoBarras);
+
     // defaultValue: ProdutoImagemDTO.ordem é opcional (Integer, sem @NotNull) mas a
     // coluna produto_imagem.ordem é NOT NULL DEFAULT 0 — sem isso o MapStruct copia o
     // null do DTO e sobrescreve o default de campo da entidade (`= 0`), estourando

@@ -1,0 +1,10 @@
+-- Codigos de barras/embalagens adicionais vindos do ERP: a leitura vende FATOR unidades do produto.
+CREATE TABLE PRODUTO_CODIGO_BARRAS (
+    ID          BIGINT        NOT NULL AUTO_INCREMENT,
+    ID_PRODUTO  BIGINT        NOT NULL,
+    CODIGO      VARCHAR(14)   NOT NULL,
+    FATOR       DECIMAL(18,6) NOT NULL,
+    PRIMARY KEY (ID),
+    UNIQUE KEY UK_PRODUTO_CODIGO_BARRAS (CODIGO),
+    KEY IDX_PRODUTO_CODIGO_BARRAS_PRODUTO (ID_PRODUTO)
+);
