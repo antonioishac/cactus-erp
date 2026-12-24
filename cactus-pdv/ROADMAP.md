@@ -849,3 +849,6 @@ Log conferido antes de qualquer ação: `Database JDBC URL [jdbc:mysql://localho
   - **Cabeçalho da Consulta de Cupom**: título centralizado sobre células à esquerda; `.cp-tabela`/`.cc-tabela-itens` agora alinham o cabeçalho à esquerda.
   - **Não visto**: total do preview "Importar mesa" (a janela é maior que a tela 1536x960 e o rodapé ficou fora da captura; a lista mostrou os 2 itens livres, correto); o aviso de revelação após gravar o fechamento (Enter não confirmou o fechamento em janela); ícone "▯" (nenhuma forma sem ícone nos dados do e2e).
   - Observação: "Qtd" no Cancelar Item aparece como `1.000000` (formatação com 6 casas), a polir.
+
+## Sincronização ligável sem adivinhação (2026-12-23)
+Causa recorrente de "produtos do ERP não aparecem no PDV": sync desligada por padrão e sem variáveis `CACTUS_SYNC_*`. Entregue: `executar-pdv-sync.cmd` + `sync.env.exemplo` (sync.env no .gitignore), indicador de estado (`EstadoSincronizacao` + `IndicadorSincronizacao`, cabeçalho da venda e login, classes `sync-*` em `pdv-controles.css`) e "Testar conexão" (F9, `DiagnosticoConexaoSincronizacaoService`). Testes unitários com HTTP mockado. Pendente do usuário: gerar/guardar o secret do client da loja no `sync.env`.

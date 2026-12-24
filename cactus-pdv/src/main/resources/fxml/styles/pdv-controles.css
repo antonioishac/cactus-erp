@@ -69,3 +69,10 @@
     -fx-highlight-text-fill: white;
 }
 .text-field:focused, .password-field:focused { -fx-border-color: #2969c9; -fx-border-width: 2; }
+
+/* Indicador da sincronizacao com o ERP (IndicadorSincronizacao) */
+.sync-indicador { -fx-padding: 4 12 4 12; -fx-background-radius: 12; -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: white; }
+.sync-estado-desligada { -fx-background-color: #7a8591; }
+.sync-estado-ok { -fx-background-color: #1e8a4c; }
+.sync-estado-erro { -fx-background-color: #c62828; }
+.sync-estado-sincronizando { -fx-background-color: #1565c0; }

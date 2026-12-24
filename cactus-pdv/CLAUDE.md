@@ -314,3 +314,12 @@ movimento aberto. Regras em `QuiosqueService`, tela em `QuiosqueController`; rea
 compra parada avisa e é cancelada 30 s depois (`cactus.pdv.quiosque.inatividade-segundos`, padrão 120, 0 desliga),
 sem contar durante pagamento ou diálogo. Detalhes e pendências em
 `docs/claude/mobile-e-autoatendimento.md` (raiz).
+
+## Sincronização com o ERP — como ligar (2026-12-23)
+
+Por padrão a sincronização vem **desligada** (`CACTUS_SYNC_HABILITADO=false`) e os produtos do ERP não chegam ao PDV.
+Passo a passo:
+1. No ERP, gere o client da loja: `POST /api/v1/sincronizacao/clientes-loja` (ou a tela Sincronização PDV, se disponível). O `client_secret` aparece **uma única vez**.
+2. Copie `sync.env.exemplo` para `sync.env` (ao lado do `executar-pdv.cmd`; está no `.gitignore`) e preencha `CACTUS_SYNC_HABILITADO=true`, `CACTUS_SYNC_LOJA_ID`, `CACTUS_SYNC_CLIENT_ID`, `CACTUS_SYNC_CLIENT_SECRET` (opcionais: `CACTUS_SYNC_ERP_URL`, `CACTUS_SYNC_TOKEN_URL`).
+3. Inicie por `executar-pdv-sync.cmd`: valida o arquivo, avisa em português o que falta e nunca exibe o segredo.
+4. Indicador no cabeçalho da venda e no login (cinza = desligada, verde = ok, vermelho = erro, azul = sincronizando; clique na venda abre a tela). Na tela (F12 → Sincronização) **F9 / Testar conexão** diz em uma frase onde falha (variáveis, token, ERP, permissão da loja ou OK com contagem do feed).

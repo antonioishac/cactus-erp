@@ -31,7 +31,7 @@
                        styleClass="cp-header-sub"/>
             </VBox>
             <Region HBox.hgrow="ALWAYS"/>
-            <Label text="F5 sincronizar  ·  F6 reenviar selecionado  ·  F7 reenviar todos  ·  F8 gerar diagnóstico  ·  ESC voltar"
+            <Label text="F5 sincronizar  ·  F6 reenviar selecionado  ·  F7 reenviar todos  ·  F8 gerar diagnóstico  ·  F9 testar conexão  ·  ESC voltar"
                    styleClass="cp-header-hint"/>
         </HBox>
 
@@ -41,6 +41,8 @@
             <Label fx:id="lblDisponibilidade" styleClass="cp-desc" wrapText="true"/>
             <Region HBox.hgrow="ALWAYS"/>
             <Label fx:id="lblProgresso" styleClass="cp-desc"/>
+            <Button fx:id="btnTestarConexao" text="TESTAR CONEXÃO (F9)" styleClass="cc-btn-devolver"
+                    onAction="#handleTestarConexao"/>
             <Button fx:id="btnSincronizar" text="SINCRONIZAR AGORA (F5)" styleClass="cc-btn-buscar"
                     onAction="#handleSincronizar"/>
         </HBox>

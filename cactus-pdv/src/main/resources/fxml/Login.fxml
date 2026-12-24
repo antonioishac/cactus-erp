@@ -51,6 +51,7 @@
                 <Button fx:id="btnEntrar" mnemonicParsing="false" prefHeight="44.0" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="lg-btn-entrar" text="[ENTER] Entrar" defaultButton="true" />
             </HBox>
 
+            <Label fx:id="lblSyncStatus" text="" maxWidth="Infinity" wrapText="true"/>
             <Label styleClass="lg-dica" text="TAB próximo campo  ·  ENTER avança e entra  ·  F10 sair do sistema" />
         </VBox>
     </VBox>

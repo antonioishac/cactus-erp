@@ -37,7 +37,9 @@
                 <Label fx:id="lblHeaderVenda" text="#1024 · Caixa Livre" styleClass="pdv-header-venda"/>
             </VBox>
             <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="lblSyncStatus" text=""/>
             <HBox spacing="30" alignment="CENTER_RIGHT">
+                <padding><Insets left="24"/></padding>
                 <VBox spacing="2">
                     <Label text="OPERADOR" styleClass="pdv-header-label"/>
                     <Label fx:id="lblHeaderOperador" text="—" styleClass="pdv-header-valor"/>

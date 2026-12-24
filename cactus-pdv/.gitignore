@@ -36,3 +36,5 @@ build/
 
 ### Mac OS ###
 .DS_Store
+# Segredos locais da sincronizacao com o ERP
+sync.env

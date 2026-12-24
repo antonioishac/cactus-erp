@@ -49,6 +49,11 @@ public class LoginController implements Initializable {
     @FXML private Button btnEntrar;
     @FXML private Button btnSair;
 
+    /** Opcional (nulo em teste unitário sem Spring). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private br.com.cactuserp.pdv.config.util.IndicadorSincronizacao indicadorSincronizacao;
+    @FXML private javafx.scene.control.Label lblSyncStatus;
+
     public LoginController(LoginService loginService,
                            DispositivoService dispositivoService,
                            PdvMovimentoService movimentoService,
@@ -66,6 +71,8 @@ public class LoginController implements Initializable {
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         animarMarca();
+        // Sem clique: a tela de sincronização é de gerente e o login ainda não autenticou ninguém.
+        if (indicadorSincronizacao != null && lblSyncStatus != null) indicadorSincronizacao.vincular(lblSyncStatus, null);
         configurarComboCaixa();
         carregarCaixas();
         identificarDispositivo();

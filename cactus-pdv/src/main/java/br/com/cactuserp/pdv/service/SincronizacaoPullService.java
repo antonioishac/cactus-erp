@@ -51,17 +51,22 @@ public class SincronizacaoPullService {
     private final TransactionTemplate transacao;
     private final boolean habilitado;
     private final Long lojaId;
+    private final EstadoSincronizacao estado;
+    /** Primeiro erro da rodada em curso (preenchido por gravarCursor); sob o lock de executar(). */
+    private String erroRodada;
 
     public SincronizacaoPullService(ErpSincronizacaoClient client, ImportadorCadastroErp importador, JdbcTemplate jdbc,
                                     TransactionTemplate transacao,
                                     @Value("${cactus.pdv.sync.habilitado:false}") boolean habilitado,
-                                    @Value("${cactus.pdv.sync.loja-id:}") Long lojaId) {
+                                    @Value("${cactus.pdv.sync.loja-id:}") Long lojaId,
+                                    EstadoSincronizacao estado) {
         this.client = client;
         this.importador = importador;
         this.jdbc = jdbc;
         this.transacao = transacao;
         this.habilitado = habilitado;
         this.lojaId = lojaId;
+        this.estado = estado;
     }
 
     /** Sem isto o PDV rodava meses sem receber nada do ERP e ninguém via por quê (padrão é desligado). */
@@ -86,6 +91,19 @@ public class SincronizacaoPullService {
 
     /** Uma rodada completa de pull. Público para disparo manual e teste. {@code synchronized} pelo mesmo motivo do envio. */
     public synchronized void executar() {
+        erroRodada = null;
+        estado.iniciou();
+        try {
+            executarRodada();
+        } catch (RuntimeException ex) {
+            estado.erro(ex.getMessage());
+            throw ex;
+        }
+        if (erroRodada == null) estado.sucesso(java.time.Instant.now());
+        else estado.erro(erroRodada);
+    }
+
+    private void executarRodada() {
         sincronizarPaginado("FORMA_PAGAMENTO", "/api/v1/sync/formas-pagamento", false, importador::importarFormaPagamento);
         sincronizarLista("OPERADOR", "/api/v1/sync/operadores", importador::importarOperador);
         sincronizarPaginado("CLIENTE", "/api/v1/sync/clientes", false, importador::importarCliente);
@@ -164,6 +182,7 @@ public class SincronizacaoPullService {
     }
 
     private void gravarCursor(String entidade, String cursor, String erro) {
+        if (erro != null && erroRodada == null) erroRodada = erro;
         String erroTruncado = erro == null ? null : erro.length() <= 500 ? erro : erro.substring(0, 500);
         jdbc.update("INSERT INTO SINCRONIZACAO_CURSOR (ENTIDADE, CURSOR_ATUAL, DATA_ULTIMA_EXECUCAO, ULTIMO_ERRO) VALUES (?,?,?,?) "
                         + "ON DUPLICATE KEY UPDATE CURSOR_ATUAL = VALUES(CURSOR_ATUAL), DATA_ULTIMA_EXECUCAO = VALUES(DATA_ULTIMA_EXECUCAO), "

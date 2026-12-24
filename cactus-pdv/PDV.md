@@ -977,3 +977,6 @@ CREATE TABLE `SINCRONIZACAO_ENVIO` (
 -- PDV_TEF_TRANSACAO (nova): maquina de estados da transacao TEF (I/A/N/U/C/D/X), REFERENCIA unica (idempotencia),
 --   NSU, NSU_HOST, AUTORIZACAO, BANDEIRA, REDE, PARCELAS, comprovantes loja/cliente/cancelamento, motivo/gerente do CNC.
 -- PDV_TOTAL_TIPO_PAGAMENTO (alterada): + ID_PDV_TEF_TRANSACAO (FK), AUTORIZACAO, BANDEIRA, PARCELAS; REDE varchar(30).
+
+-- Sincronização com o ERP: como ligar (2026-12-23) — ver CLAUDE.md, seção "Sincronização com o ERP — como ligar":
+-- gerar o client da loja no ERP, guardar o secret em sync.env (gitignored) e iniciar por executar-pdv-sync.cmd.

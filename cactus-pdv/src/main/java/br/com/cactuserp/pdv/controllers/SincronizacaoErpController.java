@@ -84,14 +84,18 @@ public class SincronizacaoErpController implements Initializable {
     @FXML private TextArea taMotivo;
     @FXML private Button btnReenviar;
     @FXML private Button btnReenviarTodos;
+    @FXML private Button btnTestarConexao;
 
     private final StageManager stageManager;
     private final SincronizacaoPainelService painel;
 
     private final br.com.cactuserp.pdv.config.log.DiagnosticoService diagnostico;
+    private final br.com.cactuserp.pdv.service.DiagnosticoConexaoSincronizacaoService testeConexao;
 
     public SincronizacaoErpController(StageManager stageManager, SincronizacaoPainelService painel,
-                                      br.com.cactuserp.pdv.config.log.DiagnosticoService diagnostico) {
+                                      br.com.cactuserp.pdv.config.log.DiagnosticoService diagnostico,
+                                      br.com.cactuserp.pdv.service.DiagnosticoConexaoSincronizacaoService testeConexao) {
+        this.testeConexao = testeConexao;
         this.stageManager = stageManager;
         this.painel = painel;
         this.diagnostico = diagnostico;
@@ -150,6 +154,8 @@ public class SincronizacaoErpController implements Initializable {
                 handleReenviarSelecionado();
             } else if (tecla == KeyCode.F7) {
                 handleReenviarTodos();
+            } else if (tecla == KeyCode.F9) {
+                handleTestarConexao();
             } else if (tecla == KeyCode.F8) {
                 gerarDiagnostico();
             } else {
@@ -168,6 +174,32 @@ public class SincronizacaoErpController implements Initializable {
             String codigo = br.com.cactuserp.pdv.config.log.IncidenteService.registrarEstatico("Diagnostico", "Falha ao gerar diagnóstico", e);
             lblProgresso.setText("Não foi possível gerar o diagnóstico. Protocolo " + codigo);
         }
+    }
+
+    /** Roda o teste passo a passo em segundo plano e mostra UMA frase com o ponto de falha. */
+    @FXML
+    private void handleTestarConexao() {
+        if (btnTestarConexao.isDisable()) return;
+        btnTestarConexao.setDisable(true);
+        lblProgresso.setText("Testando conexão com o ERP...");
+        Task<br.com.cactuserp.pdv.service.DiagnosticoConexaoSincronizacaoService.Resultado> tarefa = new Task<>() {
+            @Override
+            protected br.com.cactuserp.pdv.service.DiagnosticoConexaoSincronizacaoService.Resultado call() {
+                return testeConexao.testar();
+            }
+        };
+        tarefa.setOnSucceeded(e -> {
+            lblProgresso.setText(tarefa.getValue().frase());
+            btnTestarConexao.setDisable(false);
+        });
+        tarefa.setOnFailed(e -> {
+            LOGGER.error("Teste de conexão com o ERP falhou", tarefa.getException());
+            lblProgresso.setText("Não foi possível executar o teste de conexão.");
+            btnTestarConexao.setDisable(false);
+        });
+        Thread t = new Thread(tarefa, "teste-conexao-erp");
+        t.setDaemon(true);
+        t.start();
     }
 
     @FXML

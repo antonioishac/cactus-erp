@@ -45,3 +45,7 @@ deploy/segredos/
 
 # Fotos de produto enviadas em desenvolvimento
 **/data/produto-imagens/
+
+# Segredos locais da sincronizacao com o ERP (cactus-pdv/sync.env)
+sync.env
+**/sync.env

@@ -149,6 +149,11 @@ public class Pdv4Controller implements Initializable {
     // ====================================================================
     //  Construtor — DI Spring
     // ====================================================================
+    /** Opcional (nulo em teste unitário sem Spring). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private br.com.cactuserp.pdv.config.util.IndicadorSincronizacao indicadorSincronizacao;
+    @FXML private javafx.scene.control.Label lblSyncStatus;
+
     public Pdv4Controller(StageManager stageManager,
                           ProdutoService produtoService,
                           ProdutoImagemService produtoImagemService,
@@ -179,6 +184,9 @@ public class Pdv4Controller implements Initializable {
     public void initialize(URL url, ResourceBundle resourceBundle) {
 
         br.com.cactuserp.pdv.config.util.PdvResponsivo.instalar(root);
+        if (indicadorSincronizacao != null && lblSyncStatus != null) {
+            indicadorSincronizacao.vincular(lblSyncStatus, stageManager::showSincronizacaoErp);
+        }
 
         Platform.runLater(() -> {
             Scene scene = root.getScene();
