@@ -1380,3 +1380,7 @@ Detalhe: `docs/claude/estoque-wms.md`.
 - [ ] EST-15 Tela mobile/coletor (PWA): consulta, conferência, contagem, transferência.
 - [ ] EST-16 Indicadores: giro, cobertura, ruptura, acuracidade, perdas; valorização na data.
 - [ ] EST-17 Consignação e estoque em poder de terceiros.
+- [ ] EST-18 Visão consolidada: saldo de um produto em todas as filiais/depósitos/endereços, respeitando o acesso do usuário a cada empresa; consulta no ERP e no PDV ("tem em outra loja?").
+- [ ] EST-19 Transferência entre filiais: solicitação, aprovação, separação, em trânsito, recebimento com conferência e divergência; NF-e de transferência quando houver circulação entre estabelecimentos (CFOP 5152/6152; regras de ICMS/IBS-CBS validadas com o contador).
+- [ ] EST-20 Regras por filial: mínimo/máximo, custo, endereço e disponibilidade próprios; reposição sugerida entre filiais antes de comprar.
+- [ ] EST-21 Venda ou retirada de outra filial (reserva no depósito de origem).

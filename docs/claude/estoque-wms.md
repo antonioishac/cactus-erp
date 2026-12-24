@@ -71,3 +71,14 @@ SAP (MM/EWM), TOTVS (SIGAEST/WMS), Oracle NetSuite, Sankhya e Odoo seguem o flux
 - Unidade/fator errado no de-para distorce saldo e custo: mostrar a conversão na conferência.
 - Saldo por endereço precisa fechar com o saldo do depósito: escrita só no `EstoqueMovimentoService`.
 - Migrar estoque existente para endereços: endereço padrão "GERAL".
+
+## 7. Multi-filial e multi-endereço (complemento)
+
+Hierarquia alvo: **grupo → empresa/filial → depósito → endereço → lote/série**. O mesmo produto pode estar em vários endereços, depósitos e filiais; o saldo de cada nível é a soma do nível abaixo.
+
+Hoje: filial = empresa com depósitos próprios; saldo somado só dentro de uma empresa; a transferência não verifica se os depósitos são de empresas diferentes e não gera documento fiscal; não há endereço.
+
+- **EST-18** Visão consolidada: saldo de um produto em todas as filiais/depósitos/endereços, respeitando o acesso do usuário a cada empresa; consulta no ERP e no PDV ("tem em outra loja?").
+- **EST-19** Transferência entre filiais: solicitação, aprovação, separação, em trânsito, recebimento com conferência e divergência; NF-e de transferência quando houver circulação entre estabelecimentos (CFOP 5152/6152; regras de ICMS/IBS-CBS validadas com o contador).
+- **EST-20** Regras por filial: mínimo/máximo, custo, endereço e disponibilidade próprios; reposição sugerida entre filiais antes de comprar.
+- **EST-21** Venda ou retirada de outra filial (reserva no depósito de origem).
