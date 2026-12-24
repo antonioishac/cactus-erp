@@ -115,6 +115,12 @@ public class NotaFiscalEletronicaService {
     private static final ZoneId FUSO_BRASILIA = ZoneId.of("America/Sao_Paulo");
 
     @Transactional(readOnly = true)
+    public boolean temDevolucao(Long vendaId) {
+        return repository.existsByVendaIdAndNotaOrigemIdIsNotNullAndSituacaoIn(vendaId,
+                java.util.List.of(SituacaoNotaFiscal.AUTORIZADA, SituacaoNotaFiscal.ERRO));
+    }
+
+    @Transactional(readOnly = true)
     public Page<NotaFiscalEletronicaResponse> listar(SituacaoNotaFiscal situacao, Long empresaId, Pageable pageable) {
         Page<NotaFiscalEletronica> pagina = repository.filtrar(situacao, empresaId, pageable);
         return PaginatedFetchSupport.comColecoesCarregadas(

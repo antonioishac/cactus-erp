@@ -23,6 +23,8 @@ public interface NotaFiscalEletronicaRepository extends JpaRepository<NotaFiscal
     boolean existsByVendaIdAndSituacaoNotIn(@Param("vendaId") Long vendaId,
             @Param("liberadas") Collection<SituacaoNotaFiscal> situacoesLiberadas);
 
+    boolean existsByVendaIdAndNotaOrigemIdIsNotNullAndSituacaoIn(Long vendaId, Collection<SituacaoNotaFiscal> situacoes);
+
     /** NF-e AUTORIZADA da venda (a "nova emissão após cancelamento" deixa no máximo uma ativa). */
     default java.util.Optional<NotaFiscalEletronica> findFirstByVendaIdAndSituacao(Long vendaId, SituacaoNotaFiscal situacao) {
         return findFirstByVendaIdAndSituacaoAndNotaOrigemIdIsNull(vendaId, situacao);

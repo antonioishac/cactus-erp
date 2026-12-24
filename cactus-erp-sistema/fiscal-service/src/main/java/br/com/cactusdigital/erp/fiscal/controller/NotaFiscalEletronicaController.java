@@ -61,6 +61,13 @@ public class NotaFiscalEletronicaController {
         return service.buscarPorId(id);
     }
 
+    @Operation(summary = "A venda tem devolução por NF-e?", description = "Autorizada, ou em ERRO (a SEFAZ pode ter autorizado). Usado pelo vendas-service para barrar o cancelamento")
+    @GetMapping("/de-venda/{vendaId}/tem-devolucao")
+    @PreAuthorize("hasAuthority('FISCAL_CONSULTAR')")
+    public boolean temDevolucao(@PathVariable Long vendaId) {
+        return service.temDevolucao(vendaId);
+    }
+
     @Operation(summary = "Gerar nota fiscal a partir de uma venda",
             description = "A venda precisa estar CONFIRMADA (vendas-service). Compõe o RASCUNHO com itens/tributação já resolvida — não emite ainda, ver POST /notas-fiscais/{id}/emitir")
     @ApiResponses({

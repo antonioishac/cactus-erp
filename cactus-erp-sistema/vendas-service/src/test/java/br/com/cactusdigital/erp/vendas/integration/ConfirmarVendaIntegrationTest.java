@@ -58,6 +58,7 @@ class ConfirmarVendaIntegrationTest {
 
     @MockitoBean EstoqueClient estoqueClient;
     @MockitoBean FinanceiroClient financeiroClient;
+    @MockitoBean br.com.cactusdigital.erp.vendas.client.FiscalClient fiscalClient;
     @MockitoBean ContabilidadeClient contabilidadeClient;
 
     @Autowired WebApplicationContext contexto;
@@ -67,7 +68,7 @@ class ConfirmarVendaIntegrationTest {
     @BeforeEach
     void montarMvc() {
         mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
-        Mockito.reset(estoqueClient, financeiroClient, contabilidadeClient);
+        Mockito.reset(estoqueClient, financeiroClient, contabilidadeClient, fiscalClient);
     }
 
     private static RequestPostProcessor vendedor() {

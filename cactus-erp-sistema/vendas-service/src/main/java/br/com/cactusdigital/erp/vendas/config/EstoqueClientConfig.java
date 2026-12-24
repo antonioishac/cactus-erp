@@ -60,4 +60,13 @@ public class EstoqueClientConfig {
                 .baseUrl(baseUrl)
                 .build();
     }
+
+    @Bean
+    public RestClient fiscalRestClient(
+            OAuth2AuthorizedClientManager estoqueAuthorizedClientManager,
+            @Value("${cactus.clients.fiscal-service.base-url}") String baseUrl) {
+        return ServiceOAuth2ClientSupport.applyBearerToken(RestClient.builder(), estoqueAuthorizedClientManager, "fiscal-service")
+                .baseUrl(baseUrl)
+                .build();
+    }
 }

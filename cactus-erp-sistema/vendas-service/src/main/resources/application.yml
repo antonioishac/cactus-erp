@@ -71,6 +71,12 @@ spring:
             client-secret: ${CACTUS_SERVICE_CLIENT_SECRET:cactus-service-secret-local-dev}
             authorization-grant-type: client_credentials
             scope: internal
+          fiscal-service:
+            provider: seguranca-service
+            client-id: vendas-service
+            client-secret: ${CACTUS_SERVICE_CLIENT_SECRET:cactus-service-secret-local-dev}
+            authorization-grant-type: client_credentials
+            scope: internal
           cadastro-base-service:
             provider: seguranca-service
             client-id: vendas-service
@@ -93,6 +99,8 @@ cactus:
       base-url: ${CACTUS_ESTOQUE_BASE_URL:http://localhost:8083}
     financeiro-service:
       base-url: ${CACTUS_FINANCEIRO_BASE_URL:http://localhost:8093}
+    fiscal-service:
+      base-url: ${CACTUS_FISCAL_BASE_URL:http://localhost:8089}
     contabilidade-service:
       base-url: ${CACTUS_CONTABILIDADE_BASE_URL:http://localhost:8094}
 

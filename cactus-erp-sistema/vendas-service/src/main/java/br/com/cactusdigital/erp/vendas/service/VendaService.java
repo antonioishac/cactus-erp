@@ -83,6 +83,7 @@ public class VendaService {
     private final VendedorService vendedorService;
     private final VendaOrcamentoService orcamentoService;
     private final EstoqueClient estoqueClient;
+    private final br.com.cactusdigital.erp.vendas.client.FiscalClient fiscalClient;
     private final FinanceiroClient financeiroClient;
     private final SagaOrchestrator sagaOrchestrator;
     private final SagaAuditoriaService sagaAuditoriaService;
@@ -390,6 +391,10 @@ public class VendaService {
         boolean estavaConfirmada = venda.getSituacao() == SituacaoVenda.CONFIRMADA;
         if (venda.getSituacao() != SituacaoVenda.RASCUNHO && !estavaConfirmada) {
             throw new ConflictException(VendasErrorCode.VENDA_SITUACAO_INVALIDA);
+        }
+        // A devolução por NF-e já devolveu estoque e abateu títulos; o cancelamento devolveria tudo de novo.
+        if (estavaConfirmada && fiscalClient.temDevolucao(id)) {
+            throw new ConflictException(VendasErrorCode.VENDA_COM_DEVOLUCAO);
         }
         if (estavaConfirmada) {
             // Desfaz o que a confirmação fez, em saga: devolve o estoque item a item e, por último, cancela os títulos

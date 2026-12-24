@@ -78,7 +78,10 @@ public class AuthorizationServerConfig {
             // padrão exato de gestao-compras-service -> controle-estoque-service.
             // FINANCEIRO_LANCAR (2026-09-04, fechamento de pendência da Fase 7): gera
             // Contas a Receber no financeiro-service ao confirmar uma venda.
-            Map.entry("vendas-service", List.of("ESTOQUE_MOVIMENTAR", "ESTOQUE_CONSULTAR", "FINANCEIRO_LANCAR", "CONTABIL_LANCAR",
+            Map.entry("vendas-service", List.of(
+                    // cancelamento de venda confere se há NF-e de devolução
+                    "FISCAL_CONSULTAR",
+                    "ESTOQUE_MOVIMENTAR", "ESTOQUE_CONSULTAR", "FINANCEIRO_LANCAR", "CONTABIL_LANCAR",
                     // somente leitura: nomes em lote pros relatórios exportados (PDF/Excel)
                     "CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_CLIENTE_CONSULTAR", "CADASTRO_COLABORADOR_CONSULTAR")),
             // os-service e crm-service: só nome de cliente (somente leitura) nos relatórios exportados
