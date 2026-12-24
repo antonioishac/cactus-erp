@@ -97,3 +97,6 @@ export const sincronizacaoApi = createApiClient(env.sincronizacaoApiUrl)
 
 /** agentes-service — Central de Agentes de IA: agentes, propostas (revisão humana), execuções, consumo de tokens. */
 export const agentesApi = createApiClient(env.agentesApiUrl)
+
+/** producao-service — ficha técnica, custo previsto e formação de preço. */
+export const producaoApi = createApiClient(env.producaoApiUrl)

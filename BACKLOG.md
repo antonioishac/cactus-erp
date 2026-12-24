@@ -1341,7 +1341,7 @@ Análise, padrões adotados e detalhe de cada item: `docs/claude/producao-pcp.md
 - [x] PRD-02 Ficha técnica multinível (rendimento, perda, versão, unidade, vigência, bloqueio de ciclo), API `/api/v1/fichas`. (2026-12-24)
 - [x] PRD-03 Custo previsto (custo médio via `/saldos/custo-medio`, reserva no cadastro, incompleto sinalizado), simulação e histórico. Pendente: gravar o custo calculado em `Produto.valorCusto` (precisa de endpoint no cadastro). (2026-12-24)
 - [x] PRD-04 Formação de preço (perfis, markup divisor, sugerido x atual, margem; soma ≥ 100% recusada). (2026-12-24)
-- [ ] PRD-05 Telas de ficha, custo e preço.
+- [x] PRD-05 Telas (menu Produção): fichas, árvore de custo com simulação e histórico, perfis e preço sugerido com "aplicar no produto", imprimir e CSV. (2026-12-24) Pendente: conferir as telas em navegador contra o serviço no ar (rodar `provisionamento-mysql-local.sql` para criar `cactus_producao`).
 - [ ] PRD-06 Ordem de produção.
 - [ ] PRD-07 Apontamento com baixa de insumos e entrada do acabado (saga).
 - [ ] PRD-08 Lote, validade e rastreabilidade.

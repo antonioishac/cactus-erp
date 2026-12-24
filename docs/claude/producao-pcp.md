@@ -101,3 +101,12 @@ Padrão comum: **ficha técnica → ordem de produção → consumo e apontament
 - Unidade de medida e conversão erradas distorcem todo o custo: validar na ficha.
 - Insumo sem custo (nunca comprado): sinalizar custo incompleto, nunca tratar como zero em silêncio.
 - Baixa na venda duplicada no sync do PDV: idempotência por item de venda.
+
+## 9. Estado da P1 (PRD-01 a 05, 2026-12-24)
+
+- `producao-service` porta 8097, schema `cactus_producao`; API: `/api/v1/fichas` (+ `/nova-versao`, `/situacao`, `/custo`, `/custo/simular`, `/custo/historico`, `/preco`) e `/api/v1/perfis-preco`. No estoque: `GET /api/v1/saldos/custo-medio`.
+- Subficha: insumo que tem ficha ativa e vigente é explodido automaticamente (vale a maior versão). Insumo sem ficha usa custo médio do estoque, depois `valorCusto`, depois `valorCompra`; sem nenhum, o custo sai como parcial e não há preço sugerido.
+- Conversão automática só em massa, volume e comprimento; CX, PCT etc. exigem fator na ficha.
+- Aplicar preço é feito pela tela direto no cadastro (`PATCH /produtos/{id}/preco-venda`), com a permissão do usuário.
+- Ficou para depois: gravar o custo em `Produto.valorCusto` (falta endpoint no cadastro) e migrar os kits do estoque para fichas "montagem na venda" (PRD-11).
+

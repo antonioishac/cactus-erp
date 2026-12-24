@@ -169,6 +169,10 @@ const EquipeLojaPage = lazy(() => import('@features/loja-virtual/admin/EquipeLoj
 const AvaliacoesListPage = lazy(() => import('@features/loja-virtual/AvaliacoesListPage'))
 const PedidosListPage2 = lazy(() => import('@features/loja-virtual/PedidosListPage'))
 const PedidoLojaDetailPage = lazy(() => import('@features/loja-virtual/PedidoDetailPage'))
+const FichasListPage = lazy(() => import('@features/producao/FichasListPage'))
+const FichaFormPage = lazy(() => import('@features/producao/FichaFormPage'))
+const FichaDetailPage = lazy(() => import('@features/producao/FichaDetailPage'))
+const PerfisPrecoPage = lazy(() => import('@features/producao/PerfisPrecoPage'))
 const ConciliacaoAssistidaPage = lazy(() => import('@features/agentes/ConciliacaoAssistidaPage'))
 const PrecoMargemPage = lazy(() => import('@features/agentes/PrecoMargemPage'))
 const QualidadeCadastroPage = lazy(() => import('@features/agentes/QualidadeCadastroPage'))
@@ -251,6 +255,11 @@ if (!sincronizacaoNav) {
 const agentesNav = MODULE_NAV.find((entry) => entry.key === 'agentes')
 if (!agentesNav) {
   throw new Error("NavConfig sem entrada 'agentes' — AppRouter depende dela pra montar a Central de Agentes.")
+}
+
+const producaoNav = MODULE_NAV.find((entry) => entry.key === 'producao')
+if (!producaoNav) {
+  throw new Error("NavConfig sem entrada 'producao' — AppRouter depende dela pra montar a Produção.")
 }
 
 const lojaVirtualNav = MODULE_NAV.find((entry) => entry.key === 'loja-virtual')
@@ -636,6 +645,22 @@ const router = createBrowserRouter([
           { path: 'intervencoes', element: <IntervencoesPdvListPage /> },
           { path: 'lotes', element: <LotesSincronizacaoListPage /> },
           { path: 'clientes-loja', element: <ClientesLojaListPage /> },
+        ],
+      },
+      {
+        path: producaoNav.path.slice(1),
+        element: (
+          <RequireAuthority anyOf={producaoNav.requiredAuthorities}>
+            <Outlet />
+          </RequireAuthority>
+        ),
+        children: [
+          { index: true, element: <Navigate to="fichas" replace /> },
+          { path: 'fichas', element: <FichasListPage /> },
+          { path: 'fichas/nova', element: <FichaFormPage /> },
+          { path: 'fichas/:id', element: <FichaDetailPage /> },
+          { path: 'fichas/:id/editar', element: <FichaFormPage /> },
+          { path: 'perfis-preco', element: <PerfisPrecoPage /> },
         ],
       },
       {
