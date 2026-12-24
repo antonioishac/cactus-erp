@@ -122,4 +122,4 @@ Padrão comum: **ficha técnica → ordem de produção → consumo e apontament
 
 - Eventos `PRODUCAO_CONSUMO` (processo x matéria-prima) e `PRODUCAO_ENTRADA` (acabado x processo), origemId = apontamento; contas vêm das regras de contabilização da empresa. Sem regra não lança e grava `aviso_contabil` no apontamento; o botão Contabilizar (reprocessar) repete. Estorno do apontamento estorna os dois.
 - Exige `CONTABIL_LANCAR` no cliente `producao-service` (reiniciar o seguranca-service) e `CACTUS_CONTABILIDADE_BASE_URL` fora do ambiente local.
-- Não feito: CMV na venda; variável no `deploy/` (conferir).
+- Não feito: CMV na venda (a variável já existe no `deploy/docker-compose.yml`).
