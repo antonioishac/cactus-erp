@@ -24,6 +24,7 @@ public enum VendasErrorCode implements ErrorCode {
                     + "use o fluxo de devolução (fora de escopo desta fase)", HttpStatus.CONFLICT),
     VENDA_CANCELAMENTO_TITULO_COM_BAIXA("Há título desta venda com baixa registrada ou renegociado — estorne as baixas no financeiro antes de cancelar a venda", HttpStatus.CONFLICT),
     VENDEDOR_JA_CADASTRADO_PARA_COLABORADOR("Já existe um vendedor cadastrado para este colaborador", HttpStatus.CONFLICT),
+    VENDA_SALDO_INSUFICIENTE("Saldo de estoque insuficiente para a venda", HttpStatus.UNPROCESSABLE_ENTITY),
     FALHA_INTEGRACAO_ESTOQUE("Falha ao registrar a saída de estoque no controle-estoque-service", HttpStatus.BAD_GATEWAY),
     FALHA_INTEGRACAO_FINANCEIRO("Falha ao gerar contas a receber no financeiro-service", HttpStatus.BAD_GATEWAY),
     VENDA_PDV_PAGAMENTOS_DIVERGEM_DO_RECEBIDO("A soma dos pagamentos da venda do PDV não bate com o valor recebido", HttpStatus.UNPROCESSABLE_ENTITY),

@@ -3,7 +3,9 @@ package br.com.cactusdigital.erp.vendas.client;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.vendas.exception.VendasErrorCode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -55,6 +57,14 @@ public class EstoqueClient {
                     .body(request)
                     .retrieve()
                     .toBodilessEntity();
+        } catch (HttpClientErrorException.UnprocessableContent ex) {
+            // falta de saldo é regra de negócio, não falha de integração: repassa o motivo sem o corpo cru
+            ProblemDetail problema = ex.getResponseBodyAs(ProblemDetail.class);
+            if (ex.getResponseBodyAsString().contains("ESTOQUE_SALDO_INSUFICIENTE") && problema != null) {
+                throw new BusinessException(VendasErrorCode.VENDA_SALDO_INSUFICIENTE,
+                        "Produto " + request.produtoId() + ": " + problema.getDetail());
+            }
+            throw new BusinessException(VendasErrorCode.FALHA_INTEGRACAO_ESTOQUE, mensagemErro + ex.getMessage());
         } catch (RestClientException ex) {
             throw new BusinessException(VendasErrorCode.FALHA_INTEGRACAO_ESTOQUE, mensagemErro + ex.getMessage());
         }
