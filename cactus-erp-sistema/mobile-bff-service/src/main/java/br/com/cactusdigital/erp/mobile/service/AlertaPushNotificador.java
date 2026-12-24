@@ -33,25 +33,37 @@ public class AlertaPushNotificador {
     }
 
     /** Dispara em segundo plano; nunca atrapalha nem desfaz a sincronização. */
-    public void avisarNovos(Long empresaId, Long remetenteUsuarioId, int total, String primeiroTitulo) {
+    public void avisarNovos(Long empresaId, Long remetenteUsuarioId, int total, String primeiroTipo) {
         if (!envio.habilitado() || total <= 0) {
             return;
         }
         executor.submit(() -> {
             try {
-                enviar(empresaId, remetenteUsuarioId, total, primeiroTitulo);
+                enviar(empresaId, remetenteUsuarioId, total, primeiroTipo);
             } catch (RuntimeException e) {
                 log.warn("Falha ao avisar por push a empresa {}: {}", empresaId, e.getMessage());
             }
         });
     }
 
-    void enviar(Long empresaId, Long remetenteUsuarioId, int total, String primeiroTitulo) {
+    /** A tela bloqueada é pública: nada de valor, nome de pessoa ou descrição de título no texto do push. */
+    static String textoPublico(String tipo) {
+        return switch (tipo) {
+            case "nfe-rejeitada" -> "NF-e rejeitada";
+            case "pagar-vencidos" -> "Há conta a pagar vencida";
+            case "pagar-hoje" -> "Há conta a pagar para hoje";
+            case "reposicao" -> "Há produto acabando";
+            case "sync-erro", "sync-parada" -> "A sincronização do PDV pede atenção";
+            default -> "Abra o sistema para ver";
+        };
+    }
+
+    void enviar(Long empresaId, Long remetenteUsuarioId, int total, String primeiroTipo) {
         String titulo = total == 1 ? "Novo alerta no Cactus ERP" : total + " novos alertas no Cactus ERP";
-        byte[] mensagem = json.writeValueAsString(java.util.Map.of("titulo", titulo, "corpo", primeiroTitulo, "url", "/"))
+        byte[] mensagem = json.writeValueAsString(java.util.Map.of("titulo", titulo, "corpo", textoPublico(primeiroTipo), "url", "/"))
                 .getBytes(StandardCharsets.UTF_8);
         List<PushAssinatura> destinos = assinaturas.findByEmpresaId(empresaId).stream()
-                .filter(a -> !a.getUsuarioId().equals(remetenteUsuarioId))
+                .filter(a -> !a.getUsuarioId().equals(remetenteUsuarioId)) // null = coletor: avisa todos
                 .toList();
         for (PushAssinatura destino : destinos) {
             if (envio.enviar(destino, mensagem) == WebPushEnvio.Resultado.ASSINATURA_EXPIRADA) {

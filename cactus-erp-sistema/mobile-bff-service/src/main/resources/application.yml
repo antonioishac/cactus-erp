@@ -28,9 +28,30 @@ spring:
       resourceserver:
         jwt:
           jwk-set-uri: ${CACTUS_SEGURANCA_JWK_SET_URI:http://localhost:8082/oauth2/jwks}
+      client:
+        # credencial de serviço (somente leitura), usada apenas pelo coletor de alertas
+        registration:
+          erp:
+            provider: seguranca-service
+            client-id: mobile-bff-service
+            client-secret: ${CACTUS_SERVICE_CLIENT_SECRET:cactus-service-secret-local-dev}
+            authorization-grant-type: client_credentials
+            scope: internal
+        provider:
+          seguranca-service:
+            token-uri: ${CACTUS_SEGURANCA_TOKEN_URI:http://localhost:8082/oauth2/token}
 
 cactus:
+  clients:
+    estoque: ${CACTUS_ESTOQUE_BASE_URL:http://localhost:8083}
+    financeiro: ${CACTUS_FINANCEIRO_BASE_URL:http://localhost:8093}
+    fiscal: ${CACTUS_FISCAL_BASE_URL:http://localhost:8089}
   mobile:
+    coletor:
+      # Gera alertas e avisa por push com o ERP fechado. Desligado por padrão.
+      habilitado: ${CACTUS_MOBILE_COLETOR_HABILITADO:false}
+      intervalo: ${CACTUS_MOBILE_COLETOR_INTERVALO:PT5M}
+      fuso: ${CACTUS_MOBILE_COLETOR_FUSO:America/Sao_Paulo}
     alertas:
       # Quanto tempo o histórico guarda um alerta (a partir da última vez que apareceu).
       retencao-dias: ${CACTUS_MOBILE_RETENCAO_DIAS:90}

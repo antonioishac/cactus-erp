@@ -14,6 +14,9 @@ import org.springframework.data.repository.query.Param;
 
 public interface AlertaHistoricoRepository extends JpaRepository<AlertaHistorico, Long> {
 
+    @org.springframework.data.jpa.repository.Query("select distinct a.empresaId from AlertaHistorico a")
+    java.util.List<Long> empresas();
+
     List<AlertaHistorico> findByEmpresaIdAndTipoIn(Long empresaId, Collection<String> tipos);
 
     Optional<AlertaHistorico> findByIdAndEmpresaId(Long id, Long empresaId);

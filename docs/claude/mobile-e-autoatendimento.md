@@ -244,3 +244,9 @@ segundo plano, os outros aparelhos da empresa (não o usuário que sincronizou).
 - **Não verificado**: entrega por um serviço de push real (FCM/Mozilla/Apple) e exibição no aparelho; isso exige HTTPS e
   o par VAPID (`deploy/gerar-vapid.sh`, instruções em `deploy/README.md`). O push só dispara quando alguém com o ERP
   aberto sincroniza o alerta (limite herdado do desenho "o ERP envia"); um coletor no servidor segue pendente.
+
+## INO-01 — coletor de alertas no servidor (2026-12-24)
+
+`coletor/ColetorAlertas` (job `@TarefaUnica`, a cada 5 min, desligado por padrão) lê fiscal, financeiro e estoque com o
+client `mobile-bff-service` (só `*_CONSULTAR`) para as empresas com aparelho inscrito ou histórico, usando as mesmas
+chaves do web. Alerta resolvido que volta em menos de 6 h não repete o push; o texto do push é genérico por tipo.

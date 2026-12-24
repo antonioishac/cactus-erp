@@ -10,6 +10,7 @@ import br.com.cactusdigital.erp.mobile.entity.AlertaLeitura;
 import br.com.cactusdigital.erp.mobile.exception.MobileErrorCode;
 import br.com.cactusdigital.erp.mobile.repository.AlertaHistoricoRepository;
 import br.com.cactusdigital.erp.mobile.repository.AlertaLeituraRepository;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -27,6 +28,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 @Service
 public class AlertaHistoricoService {
+
+    private static final Duration SILENCIO_REABERTURA = Duration.ofHours(6);
 
     private final AlertaHistoricoRepository alertas;
     private final AlertaLeituraRepository leituras;
@@ -48,7 +51,12 @@ public class AlertaHistoricoService {
      */
     @Transactional
     public SincronizacaoResultado sincronizar(SincronizarAlertasRequest pedido) {
-        Long empresaId = escopo.empresaId();
+        return sincronizar(escopo.empresaId(), escopo.usuarioId(), pedido);
+    }
+
+    /** Mesma regra para uma empresa explícita; sem remetente (coletor do servidor) todos os aparelhos são avisados. */
+    @Transactional
+    public SincronizacaoResultado sincronizar(Long empresaId, Long usuarioId, SincronizarAlertasRequest pedido) {
         Instant agora = Instant.now();
 
         Map<String, SincronizarAlertasRequest.ItemAlerta> vistos = new HashMap<>();
@@ -77,17 +85,19 @@ public class AlertaHistoricoService {
                         .primeiraOcorrencia(agora).ultimaOcorrencia(agora).build());
                 novos++;
                 if (item.grave()) {
-                    graveNovos.add(item.titulo());
+                    graveNovos.add(item.tipo());
                 }
                 continue;
             }
             if (atual.getResolvidoEm() != null) {
+                // coletor e ERP podem divergir um pouco (limiares): quem some e volta logo não repete o aviso
+                boolean voltouLogo = atual.getResolvidoEm().isAfter(agora.minus(SILENCIO_REABERTURA));
                 atual.setResolvidoEm(null);
                 atual.setPrimeiraOcorrencia(agora);
                 reabrirLeituras.add(atual.getId());
                 reabertos++;
-                if (item.grave()) {
-                    graveNovos.add(item.titulo());
+                if (item.grave() && !voltouLogo) {
+                    graveNovos.add(item.tipo());
                 }
             } else {
                 atualizados++;
@@ -110,7 +120,6 @@ public class AlertaHistoricoService {
             }
         }
         if (!graveNovos.isEmpty()) {
-            Long usuarioId = escopo.usuarioId();
             String primeiro = graveNovos.get(0);
             int total = graveNovos.size();
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {

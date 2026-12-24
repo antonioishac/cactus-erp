@@ -1385,7 +1385,7 @@ Detalhe: `docs/claude/estoque-wms.md`.
 - [ ] EST-20 Regras por filial: mínimo/máximo, custo, endereço e disponibilidade próprios; reposição sugerida entre filiais antes de comprar.
 - [ ] EST-21 Venda ou retirada de outra filial (reserva no depósito de origem).
 
-- [ ] INO-01 Coletor de alertas no servidor + push com o ERP fechado (pré-requisito).
+- [x] INO-01 Coletor no `mobile-bff-service` (desligado por padrão, `CACTUS_MOBILE_COLETOR_HABILITADO=true`): NF-e rejeitada, a pagar vencida/hoje e produto acabando; client `mobile-bff-service` só leitura; push com texto genérico. Falta: repassar a variável no `deploy/docker-compose.yml`, teste com os serviços no ar; não desconta pedidos pendentes nem usa prazo observado/limiares do aparelho; fila do PDV fica só pelo web.
 - [ ] INO-02 Previsão de ruptura: venda média com dia da semana e sazonalidade + prazo do fornecedor = "acaba em 4 dias, peça até quinta".
 - [ ] INO-03 Pedido em um toque: sugestão por fornecedor, editar quantidade, gerar requisição/pedido (ou transferir de outra filial).
 - [x] INO-04 Mais vendidos e em alta/queda (BI `/api/v1/indicadores/mais-vendidos` + tela `/bi/mais-vendidos`, PDF/Excel): PDV + vendas ao vivo, por filial/canal/hora/dia da semana. Margem só com PRODUCAO_CONSULTAR, estimada pelo custo médio ATUAL (não o da data da venda); hora só PDV (venda B2B não tem hora). Loja virtual só entra se o pedido virar venda no vendas-service.

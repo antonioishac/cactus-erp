@@ -1,0 +1,22 @@
+package br.com.cactusdigital.erp.mobile.coletor;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+/** Leituras nos serviços donos dos dados (mesmos endpoints que o ERP web usa em {@code useAlertas.ts}). */
+public interface FontesErp {
+
+    List<Nota> notasRejeitadas(Long empresaId);
+
+    /** Contas a pagar em aberto com vencimento até a data. */
+    List<Titulo> pagarAte(Long empresaId, LocalDate data);
+
+    List<Reposicao> reposicao(Long empresaId);
+
+    record Nota(Long id, Long numero, Long vendaId, String mensagemSefaz, String dataEmissao) {}
+
+    record Titulo(Long tituloId, String descricao, String numeroDocumento, LocalDate dataVencimento, BigDecimal valorSaldo) {}
+
+    record Reposicao(Long produtoId, String produtoNome, String urgencia, BigDecimal diasCobertura) {}
+}
