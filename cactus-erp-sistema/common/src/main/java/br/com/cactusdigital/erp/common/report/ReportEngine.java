@@ -100,6 +100,40 @@ public class ReportEngine {
         }
     }
 
+    /**
+     * Exporta o resultado do {@link MotorRelatorio} (colunas escolhidas pelo usuário, sem .jrxml), com
+     * filtros aplicados, data, usuário e empresa no cabeçalho.
+     *
+     * @param filtrosDoServico o que o serviço já filtrou na busca (período, filial); pode ser vazio.
+     */
+    public byte[] gerarDinamico(String titulo, String filtrosDoServico, ResultadoRelatorio resultado, ReportFormat formato) {
+        Map<String, Object> preenchimento = new HashMap<>();
+        if (identidadeProvider != null) {
+            preenchimento.putAll(identidadeProvider.parametros());
+        }
+        String filtros = java.util.stream.Stream.of(filtrosDoServico, resultado.filtrosAplicados())
+                .filter(f -> f != null && !f.isBlank()).collect(java.util.stream.Collectors.joining("; "));
+        preenchimento.put("P_TITULO", titulo);
+        preenchimento.put("P_FILTROS", filtros.isEmpty() ? "Sem filtros" : "Filtros: " + filtros);
+        preenchimento.put("P_DATA_GERACAO", LocalDateTime.now()
+                .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+        preenchimento.putIfAbsent("P_EMITIDO_POR", "sistema");
+        preenchimento.put(JRParameter.REPORT_LOCALE, PT_BR);
+        if (formato == ReportFormat.CSV) {
+            return CsvRelatorio.gerar(resultado, List.of(titulo, (String) preenchimento.get("P_FILTROS"),
+                    "Emitido em " + preenchimento.get("P_DATA_GERACAO") + " por " + preenchimento.get("P_EMITIDO_POR")
+                            + " - " + preenchimento.getOrDefault("P_EMPRESA_NOME", "Cactus ERP")));
+        }
+        try {
+            JasperReport template = JasperCompileManager
+                    .compileReport(LayoutDinamico.desenhar(resultado, formato == ReportFormat.XLSX));
+            return exportar(JasperFillManager.fillReport(template, preenchimento,
+                    new JRMapCollectionDataSource(LayoutDinamico.linhas(resultado))), formato);
+        } catch (JRException | RuntimeException e) {
+            throw new ReportGenerationException("Falha ao exportar relatório '" + titulo + "' em " + formato, e);
+        }
+    }
+
     private List<Map<String, ?>> paraLinhasDeMapa(Collection<?> dados) {
         List<Map<String, ?>> linhas = new ArrayList<>(dados.size());
         for (Object registro : dados) {
@@ -206,6 +240,7 @@ public class ReportEngine {
                 exporter.setConfiguration(configuracao);
                 exporter.exportReport();
             }
+            case CSV -> throw new ReportGenerationException("CSV só está disponível no relatório dinâmico", null);
         }
         return saida.toByteArray();
     }

@@ -12,7 +12,9 @@ import org.springframework.http.MediaType;
 public enum ReportFormat {
 
     PDF("pdf", MediaType.APPLICATION_PDF_VALUE),
-    XLSX("xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    XLSX("xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+    /** Só no relatório dinâmico ({@link ReportEngine#gerarDinamico}). */
+    CSV("csv", "text/csv;charset=UTF-8");
 
     private final String extensao;
     private final String contentType;

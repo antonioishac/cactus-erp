@@ -7,6 +7,7 @@ import br.com.cactusdigital.erp.bi.dto.OrdemMaisVendidos;
 import br.com.cactusdigital.erp.bi.dto.PeriodoMaisVendidos;
 import br.com.cactusdigital.erp.bi.service.MaisVendidosService;
 import br.com.cactusdigital.erp.bi.service.RelatorioBiNomesService;
+import br.com.cactusdigital.erp.common.report.PermissaoCusto;
 import br.com.cactusdigital.erp.common.report.ReportEngine;
 import br.com.cactusdigital.erp.common.report.ReportFormat;
 import br.com.cactusdigital.erp.common.report.ReportHttpSupport;
@@ -35,22 +36,19 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class MaisVendidosController {
 
-    /** Quem pode ver custo (e portanto margem). */
-    private static final String PERMISSAO_CUSTO = "PRODUCAO_CONSULTAR";
-
     private final MaisVendidosService service;
     private final RelatorioBiNomesService nomesService;
     private final ReportEngine reportEngine;
 
     @Operation(summary = "Ranking de produtos vendidos", description = "Período corrente comparado com o mesmo trecho do anterior. "
-            + "Margem só com " + PERMISSAO_CUSTO + " (custo médio atual)")
+            + "Margem só com " + PermissaoCusto.AUTORIDADE + " (custo médio atual)")
     @GetMapping
     @PreAuthorize("hasAuthority('BI_CONSULTAR')")
     public MaisVendidosResponse consultar(
             @RequestParam(defaultValue = "HOJE") PeriodoMaisVendidos periodo, @RequestParam(required = false) Long empresaId,
             @RequestParam(required = false) CanalVenda canal, @RequestParam(defaultValue = "FATURAMENTO") OrdemMaisVendidos ordem,
             Pageable pageable, Authentication autenticacao) {
-        boolean comMargem = podeVerCusto(autenticacao);
+        boolean comMargem = PermissaoCusto.podeVer(autenticacao);
         var resultado = service.ranking(periodo, empresaId, canal, ordem, comMargem);
         var faixas = service.faixas(resultado.atual(), empresaId, canal);
         List<MaisVendidoItemResponse> todos = resultado.itens();
@@ -84,7 +82,7 @@ public class MaisVendidosController {
 
     private ResponseEntity<byte[]> exportar(PeriodoMaisVendidos periodo, Long empresaId, CanalVenda canal, OrdemMaisVendidos ordem,
                                             Authentication autenticacao, ReportFormat formato) {
-        var resultado = service.ranking(periodo, empresaId, canal, ordem, podeVerCusto(autenticacao));
+        var resultado = service.ranking(periodo, empresaId, canal, ordem, PermissaoCusto.podeVer(autenticacao));
         DateTimeFormatter data = DateTimeFormatter.ofPattern("dd/MM/yyyy");
         Map<String, Object> parametros = new HashMap<>();
         parametros.put("P_FILTROS", "Período: " + resultado.atual().inicio().format(data) + " a "
@@ -94,9 +92,5 @@ public class MaisVendidosController {
         byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/mais-vendidos.jrxml", resultado.itens(),
                 parametros, formato);
         return ReportHttpSupport.download(conteudo, formato, "mais-vendidos");
-    }
-
-    private static boolean podeVerCusto(Authentication autenticacao) {
-        return autenticacao.getAuthorities().stream().anyMatch(a -> PERMISSAO_CUSTO.equals(a.getAuthority()));
     }
 }

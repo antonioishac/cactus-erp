@@ -1402,7 +1402,7 @@ Detalhe: `docs/claude/estoque-wms.md`.
 
 Regras: `docs/claude/estoque-relatorios-mobile.md`.
 
-- [ ] REL-01 Motor de filtros/agrupamento/colunas no servidor, permissão de custo.
+- [x] REL-01 Motor no `common.report` (MotorRelatorio + ReportEngine.gerarDinamico: filtros, 3 níveis, colunas, ordem, subtotais, PDF/XLSX/CSV) e permissão `CUSTO_CONSULTAR` (ADMIN/GERENTE; SUPERVISOR/OPERADOR deixam de ver margem). Sem endpoint ainda: aplicar nos relatórios de estoque no REL-03 (serviço restringe empresas/período antes; motor é em memória). V22 da segurança não testada em banco.
 - [ ] REL-02 Tela central de relatórios, visões salvas e favoritos.
 - [ ] REL-03 Relatórios de posição e movimento.
 - [ ] REL-04 Relatórios de reposição e giro.
