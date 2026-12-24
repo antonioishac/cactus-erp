@@ -1370,7 +1370,7 @@ Detalhe: `docs/claude/estoque-wms.md`.
 - [x] EST-05 Reserva real (vendas, loja, produção): disponível = físico − reservado.
   - Feito: `reserva_estoque` (V4 do estoque), `PUT/DELETE/GET /api/v1/reservas`, consumo pela saída com `reservaTipo`/`reservaOrigemId`, expiração; venda em rascunho (validade 7 dias) e ordem liberada reservam o que houver; PDV continua aceitando negativo.
   - Loja virtual mantém a reserva própria (carrinho/pedido) e já lê o disponível do ERP; pedido da loja não reserva no ERP (`PEDIDO_LOJA` previsto).
-- [ ] EST-06 Mínimo, máximo e ponto de pedido por depósito; sugestão de compra que gera requisição.
+- [x] EST-06 Mínimo, máximo e ponto de pedido por depósito (vazio = mínimo do produto); lista de reposição e requisição de compra (Estoque > Ponto de pedido). Lista só pares com saldo ou parâmetro, até 500; pedido em aberto descontado na tela; mobile (MOB-01) segue por consumo; sem teste ao vivo.
 - [x] EST-07 Vários códigos de barras/embalagens por produto, lidos no PDV, compras e inventário (com sync). Código único entre produtos; o GTIN principal vale 1. Inventário: leitura na tela web.
 - [ ] EST-07b (parcial) Pendente: leitura de código de embalagem no coletor/mobile e no controle-estoque-service. Feito: busca F11 do PDV pelo código de embalagem (a linha devolve o código lido e vende o fator); PesquisaProdutoRepositoryIT cria os próprios cadastros base.
 - [ ] EST-08 Controle obrigatório de lote/validade/série por produto e baixa FEFO automática.

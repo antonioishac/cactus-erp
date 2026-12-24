@@ -67,6 +67,22 @@ public class RelatorioEstoqueNomesService {
                 d.depositoNome(), d.quantidade())).toList();
     }
 
+    public org.springframework.data.domain.Page<br.com.cactusdigital.erp.estoque.dto.PontoReposicaoResponse> pontos(
+            org.springframework.data.domain.Page<br.com.cactusdigital.erp.estoque.dto.PontoReposicaoResponse> dados) {
+        Map<Long, String> nomes = NomeResolver.resolver(produtos, dados.stream().map(d -> d.produtoId()).toList());
+        return dados.map(d -> new br.com.cactusdigital.erp.estoque.dto.PontoReposicaoResponse(d.id(), d.produtoId(),
+                NomeResolver.nomeOuId(nomes, d.produtoId()), d.depositoId(), d.depositoNome(), d.estoqueMinimo(),
+                d.estoqueMaximo(), d.pontoPedido()));
+    }
+
+    public List<br.com.cactusdigital.erp.estoque.dto.ReposicaoDepositoResponse> abaixoDoPonto(
+            List<br.com.cactusdigital.erp.estoque.dto.ReposicaoDepositoResponse> dados) {
+        Map<Long, String> nomes = NomeResolver.resolver(produtos, dados.stream().map(d -> d.produtoId()).toList());
+        return dados.stream().map(d -> new br.com.cactusdigital.erp.estoque.dto.ReposicaoDepositoResponse(d.produtoId(),
+                NomeResolver.nomeOuId(nomes, d.produtoId()), d.depositoId(), d.depositoNome(), d.quantidadeDisponivel(),
+                d.estoqueMinimo(), d.pontoPedido(), d.estoqueMaximo(), d.quantidadeSugerida())).toList();
+    }
+
     /** Nome de um único produto (cabeçalho da ficha de movimentação); "#id" se não resolver. */
     public String nomeProduto(Long produtoId) {
         return NomeResolver.nomeOuId(NomeResolver.resolver(produtos, List.of(produtoId)), produtoId);

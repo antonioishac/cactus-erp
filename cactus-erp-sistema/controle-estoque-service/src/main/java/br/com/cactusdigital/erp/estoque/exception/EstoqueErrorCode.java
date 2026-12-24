@@ -21,7 +21,8 @@ public enum EstoqueErrorCode implements ErrorCode {
     INVENTARIO_ITEM_NAO_CONTADO("Não é possível finalizar o inventário com itens ainda não contados", HttpStatus.UNPROCESSABLE_ENTITY),
     NUMERO_SERIE_JA_CADASTRADO("Esse número de série já está cadastrado para esse produto", HttpStatus.CONFLICT),
     LOTE_JA_CADASTRADO("Já existe um lote com esse código para esse produto", HttpStatus.CONFLICT),
-    KIT_COMPONENTE_CIRCULAR("Um produto não pode ser componente de si mesmo", HttpStatus.UNPROCESSABLE_ENTITY);
+    KIT_COMPONENTE_CIRCULAR("Um produto não pode ser componente de si mesmo", HttpStatus.UNPROCESSABLE_ENTITY),
+    PONTO_REPOSICAO_INVALIDO("Informe ao menos um valor, com mínimo ≤ ponto de pedido ≤ máximo", HttpStatus.UNPROCESSABLE_ENTITY);
 
     private final String mensagemPadrao;
     private final HttpStatus httpStatusPadrao;

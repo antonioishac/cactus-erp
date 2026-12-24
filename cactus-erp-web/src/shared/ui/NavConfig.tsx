@@ -199,6 +199,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['ESTOQUE_CONSULTAR'],
       },
       {
+        key: 'estoque-pontos-reposicao',
+        label: 'Ponto de pedido',
+        path: '/estoque/pontos-reposicao',
+        requiredAuthorities: ['ESTOQUE_CONSULTAR'],
+      },
+      {
         key: 'estoque-preco-margem',
         label: 'Preço e margem',
         path: '/estoque/preco-margem',

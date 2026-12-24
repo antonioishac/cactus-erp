@@ -33,7 +33,7 @@ export const SUBGRUPOS: Record<string, { titulo: string; filhos: string[] }[]> =
   estoque: [
     { titulo: 'Operação', filhos: ['estoque-depositos', 'estoque-saldos', 'estoque-movimentos', 'estoque-transferencias', 'estoque-inventarios'] },
     { titulo: 'Rastreio e composição', filhos: ['estoque-lotes', 'estoque-numeros-serie', 'estoque-kits'] },
-    { titulo: 'Análise', filhos: ['estoque-ficha-movimentacao', 'estoque-reposicao', 'estoque-curva-abc'] },
+    { titulo: 'Análise', filhos: ['estoque-ficha-movimentacao', 'estoque-reposicao', 'estoque-pontos-reposicao', 'estoque-curva-abc'] },
     { titulo: 'Ajustes', filhos: ['estoque-configuracao'] },
   ],
   financeiro: [

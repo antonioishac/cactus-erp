@@ -43,6 +43,7 @@ const NumerosSerieListPage = lazy(() => import('@features/estoque/NumerosSerieLi
 const KitsPage = lazy(() => import('@features/estoque/KitsPage'))
 const CurvaAbcPage = lazy(() => import('@features/estoque/CurvaAbcPage'))
 const InsightsPage = lazy(() => import('@features/estoque/InsightsPage'))
+const PontosReposicaoPage = lazy(() => import('@features/estoque/PontosReposicaoPage'))
 const FichaMovimentacaoPage = lazy(() => import('@features/estoque/FichaMovimentacaoPage'))
 const UsuariosListPage = lazy(() => import('@features/seguranca/UsuariosListPage'))
 const UsuarioFormPage = lazy(() => import('@features/seguranca/UsuarioFormPage'))
@@ -362,6 +363,7 @@ const router = createBrowserRouter([
           { path: 'ficha-movimentacao', element: <FichaMovimentacaoPage /> },
           { path: 'curva-abc', element: <CurvaAbcPage /> },
           { path: 'reposicao', element: <InsightsPage /> },
+          { path: 'pontos-reposicao', element: <PontosReposicaoPage /> },
           { path: 'preco-margem', element: <PrecoMargemPage /> },
           { path: 'configuracao', element: <ConfiguracaoEstoquePage /> },
         ],

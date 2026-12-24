@@ -47,6 +47,22 @@ public class NomeLookupController {
         return resolver(ids, produtoRepository::buscarNomes);
     }
 
+    @Operation(summary = "Estoque mínimo dos produtos em lote", description = "Só entram produtos com mínimo definido")
+    @GetMapping("/produtos/estoques-minimos")
+    @PreAuthorize("hasAuthority('CADASTRO_PRODUTO_CONSULTAR')")
+    public Map<Long, java.math.BigDecimal> estoquesMinimos(@RequestParam List<Long> ids) {
+        if (ids.size() > LIMITE_IDS) {
+            throw new BusinessException(ErroComumCode.PARAMETRO_INVALIDO, "No máximo " + LIMITE_IDS + " ids por chamada");
+        }
+        Map<Long, java.math.BigDecimal> minimos = new LinkedHashMap<>();
+        produtoRepository.findAllById(ids).forEach(p -> {
+            if (p.getEstoqueMinimo() != null) {
+                minimos.put(p.getId(), p.getEstoqueMinimo());
+            }
+        });
+        return minimos;
+    }
+
     @Operation(summary = "Nomes de clientes em lote")
     @GetMapping("/clientes/nomes")
     @PreAuthorize("hasAuthority('CADASTRO_CLIENTE_CONSULTAR')")
