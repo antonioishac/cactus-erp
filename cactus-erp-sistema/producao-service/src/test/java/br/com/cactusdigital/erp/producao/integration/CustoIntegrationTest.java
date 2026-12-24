@@ -80,6 +80,29 @@ class CustoIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void sugerePrecoPeloPerfilERecusaPerfilQueSomaCem() throws Exception {
+        String ficha = criar(12, 100, "1", item(201, "1", "KG", "0"));
+        String perfil = """
+                {"empresaId":12,"nome":"Varejo","impostosPercentual":20,"taxasPercentual":5,"despesasPercentual":15,
+                 "lucroPercentual":%s}
+                """;
+        mvc.perform(post("/api/v1/perfis-preco").with(com("PRODUCAO_GERENCIAR"))
+                        .contentType(MediaType.APPLICATION_JSON).content(perfil.formatted("60")))
+                .andExpect(status().isUnprocessableEntity());
+        String id = mvc.perform(post("/api/v1/perfis-preco").with(com("PRODUCAO_GERENCIAR"))
+                        .contentType(MediaType.APPLICATION_JSON).content(perfil.formatted("10")))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString().replaceFirst("(?s)^\\{\"id\":(\\d+).*", "$1");
+
+        // custo 5 ÷ (1 − 50%) = 10; no preço atual (9) sobram 9 − 5 = 44,44% − 40% = 4,44%
+        mvc.perform(get("/api/v1/fichas/" + ficha + "/preco").param("perfilId", id).with(com("PRODUCAO_CONSULTAR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.precoSugerido").value(10.0))
+                .andExpect(jsonPath("$.diferenca").value(1.0))
+                .andExpect(jsonPath("$.margemAtualPercentual").value(4.44));
+    }
+
+    @Test
     void insumoSemCustoMarcaIncompletoEmVezDeZerar() throws Exception {
         String ficha = criar(11, 100, "1", item(201, "1", "KG", "0") + "," + item(203, "1", "KG", "0"));
 

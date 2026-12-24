@@ -1340,7 +1340,7 @@ Análise, padrões adotados e detalhe de cada item: `docs/claude/producao-pcp.md
 - [x] PRD-01 `producao-service` (porta 8097) + permissões (V21 seguranca) + deploy. (2026-12-24)
 - [x] PRD-02 Ficha técnica multinível (rendimento, perda, versão, unidade, vigência, bloqueio de ciclo), API `/api/v1/fichas`. (2026-12-24)
 - [x] PRD-03 Custo previsto (custo médio via `/saldos/custo-medio`, reserva no cadastro, incompleto sinalizado), simulação e histórico. Pendente: gravar o custo calculado em `Produto.valorCusto` (precisa de endpoint no cadastro). (2026-12-24)
-- [ ] PRD-04 Formação de preço (markup divisor).
+- [x] PRD-04 Formação de preço (perfis, markup divisor, sugerido x atual, margem; soma ≥ 100% recusada). (2026-12-24)
 - [ ] PRD-05 Telas de ficha, custo e preço.
 - [ ] PRD-06 Ordem de produção.
 - [ ] PRD-07 Apontamento com baixa de insumos e entrada do acabado (saga).
@@ -1397,3 +1397,18 @@ Detalhe: `docs/claude/estoque-wms.md`.
 - [ ] INO-10 Perguntar ao estoque em linguagem natural (sobre o "Pergunte ao ERP" do agentes-service), por texto ou voz.
 - [ ] INO-11 Entrada por foto da nota ou do QR/código de barras no celular, ligada à importação de XML (chave de acesso).
 - [ ] INO-12 Perdas suspeitas: divergência recorrente por produto, turno ou depósito.
+
+## Relatórios de estoque e mobile (2026-12-24)
+
+Regras: `docs/claude/estoque-relatorios-mobile.md`.
+
+- [ ] REL-01 Motor de filtros/agrupamento/colunas no servidor, permissão de custo.
+- [ ] REL-02 Tela central de relatórios, visões salvas e favoritos.
+- [ ] REL-03 Relatórios de posição e movimento.
+- [ ] REL-04 Relatórios de reposição e giro.
+- [ ] REL-05 Controle e gestão.
+- [ ] REL-06 Exportação assíncrona e agendamento.
+- [ ] MOB-01 Início e estoque baixo.
+- [ ] MOB-02 Mais vendidos e consulta por código.
+- [ ] MOB-03 Tarefas, contagem e conferência offline.
+- [ ] MOB-04 Notificações e preferências.
