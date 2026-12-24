@@ -70,6 +70,7 @@ const ComprasFornecedorPage = lazy(() => import('@features/bi/ComprasFornecedorP
 const FaturamentoDimensaoPage = lazy(() => import('@features/bi/FaturamentoDimensaoPage'))
 const EtlExecucaoPage = lazy(() => import('@features/bi/EtlExecucaoPage'))
 const FaturamentoPage = lazy(() => import('@features/bi/FaturamentoPage'))
+const MaisVendidosPage = lazy(() => import('@features/bi/MaisVendidosPage'))
 const VendedoresListPage = lazy(() => import('@features/vendas/VendedoresListPage'))
 const VendedorFormPage = lazy(() => import('@features/vendas/VendedorFormPage'))
 const ComissaoPerfisListPage = lazy(() => import('@features/vendas/ComissaoPerfisListPage'))
@@ -424,6 +425,7 @@ const router = createBrowserRouter([
           { path: 'curva-abc', element: <CurvaAbcIndicadorPage /> },
           { path: 'compras-fornecedor', element: <ComprasFornecedorPage /> },
           { path: 'faturamento', element: <FaturamentoPage /> },
+          { path: 'mais-vendidos', element: <MaisVendidosPage /> },
           { path: 'faturamento-dimensao', element: <FaturamentoDimensaoPage /> },
           { path: 'etl', element: <EtlExecucaoPage /> },
         ],

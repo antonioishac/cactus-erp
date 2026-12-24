@@ -477,6 +477,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['BI_CONSULTAR'],
       },
       {
+        key: 'bi-mais-vendidos',
+        label: 'Mais vendidos',
+        path: '/bi/mais-vendidos',
+        requiredAuthorities: ['BI_CONSULTAR'],
+      },
+      {
         key: 'bi-faturamento-dimensao',
         label: 'Faturamento por dimensão',
         path: '/bi/faturamento-dimensao',
