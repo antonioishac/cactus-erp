@@ -82,3 +82,24 @@ Hoje: filial = empresa com depósitos próprios; saldo somado só dentro de uma 
 - **EST-19** Transferência entre filiais: solicitação, aprovação, separação, em trânsito, recebimento com conferência e divergência; NF-e de transferência quando houver circulação entre estabelecimentos (CFOP 5152/6152; regras de ICMS/IBS-CBS validadas com o contador).
 - **EST-20** Regras por filial: mínimo/máximo, custo, endereço e disponibilidade próprios; reposição sugerida entre filiais antes de comprar.
 - **EST-21** Venda ou retirada de outra filial (reserva no depósito de origem).
+
+## 8. Diferencial: estoque inteligente e mobile
+
+**Ideia central: "o dia resolvido no celular".** Em vez de relatórios, uma fila de decisões; cada aviso traz o motivo e um botão de ação. Regra calcula, IA explica e prioriza, a pessoa aprova.
+
+Já existe (M2/M3): reposição, estoque parado, anomalias, central de alertas e push em código (falta HTTPS em servidor e coletor para avisar com o ERP fechado).
+
+- **INO-01** Coletor de alertas no servidor + push com o ERP fechado (pré-requisito).
+- **INO-02** Previsão de ruptura: venda média com dia da semana e sazonalidade + prazo do fornecedor = "acaba em 4 dias, peça até quinta".
+- **INO-03** Pedido em um toque: sugestão por fornecedor, editar quantidade, gerar requisição/pedido (ou transferir de outra filial).
+- **INO-04** Mais vendidos e em alta/queda: hoje, semana, mês, ano; por hora e dia da semana, por filial; quantidade, faturamento e margem.
+- **INO-05** Resumo diário do dono: vendas, rupturas, risco de validade, divergências; no app e por push.
+- **INO-06** Validade e encalhe: o que vence ou está parado, com sugestão de promoção ou devolução e o valor em risco.
+- **INO-07** Lista de estoque baixo no celular, ordenada por lucro perdido por dia, com ações (pedir, transferir, ignorar, ajustar mínimo).
+- **INO-08** Tarefas para funcionários: repor gôndola, contar, conferir entrada; atribuição, leitura de código e foto.
+- **INO-09** Contagem cíclica sugerida: os itens com maior chance de erro ou perda.
+- **INO-10** Perguntar ao estoque em linguagem natural (sobre o "Pergunte ao ERP" do agentes-service), por texto ou voz.
+- **INO-11** Entrada por foto da nota ou do QR/código de barras no celular, ligada à importação de XML (chave de acesso).
+- **INO-12** Perdas suspeitas: divergência recorrente por produto, turno ou depósito.
+
+Ordem: INO-01, 04, 07, 02, 03, 05; depois o restante. Cuidados: previsão exige histórico (mostrar confiança e não inventar), sem dados pessoais no prompt, limite de custo de IA.
