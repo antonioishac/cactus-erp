@@ -1390,7 +1390,7 @@ Detalhe: `docs/claude/estoque-wms.md`.
 - [ ] INO-02 Previsão de ruptura: venda média com dia da semana e sazonalidade + prazo do fornecedor = "acaba em 4 dias, peça até quinta".
 - [ ] INO-03 Pedido em um toque: sugestão por fornecedor, editar quantidade, gerar requisição/pedido (ou transferir de outra filial).
 - [x] INO-04 Mais vendidos e em alta/queda (BI `/api/v1/indicadores/mais-vendidos` + tela `/bi/mais-vendidos`, PDF/Excel): PDV + vendas ao vivo, por filial/canal/hora/dia da semana. Margem só com PRODUCAO_CONSULTAR, estimada pelo custo médio ATUAL (não o da data da venda); hora só PDV (venda B2B não tem hora). Loja virtual só entra se o pedido virar venda no vendas-service.
-- [ ] INO-05 Resumo diário do dono: vendas, rupturas, risco de validade, divergências; no app e por push.
+- [x] INO-05 Resumo diário do dono: cartão na tela Início (vendas de ontem, rupturas, saldos negativos) e push sem valores no `mobile-bff-service` (desligado; `CACTUS_MOBILE_RESUMO_HABILITADO`/`_CRON`, padrão 8h). Falta: risco de validade (não há saldo por lote; ver INO-06), divergências de NF-e de entrada e teste com os serviços no ar.
 - [ ] INO-06 Validade e encalhe: o que vence ou está parado, com sugestão de promoção ou devolução e o valor em risco.
 - [ ] INO-07 Lista de estoque baixo no celular, ordenada por lucro perdido por dia, com ações (pedir, transferir, ignorar, ajustar mínimo).
 - [ ] INO-08 Tarefas para funcionários: repor gôndola, contar, conferir entrada; atribuição, leitura de código e foto.

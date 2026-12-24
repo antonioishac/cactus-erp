@@ -60,7 +60,18 @@ public class AlertaPushNotificador {
 
     void enviar(Long empresaId, Long remetenteUsuarioId, int total, String primeiroTipo) {
         String titulo = total == 1 ? "Novo alerta no Cactus ERP" : total + " novos alertas no Cactus ERP";
-        byte[] mensagem = json.writeValueAsString(java.util.Map.of("titulo", titulo, "corpo", textoPublico(primeiroTipo), "url", "/"))
+        publicar(empresaId, remetenteUsuarioId, titulo, textoPublico(primeiroTipo), "/");
+    }
+
+    /** Resumo diário para todos os aparelhos da empresa; o corpo não pode levar valores. */
+    public void avisarResumo(Long empresaId, String corpo) {
+        if (envio.habilitado()) {
+            publicar(empresaId, null, "Resumo do dia no Cactus ERP", corpo, "/m");
+        }
+    }
+
+    private void publicar(Long empresaId, Long remetenteUsuarioId, String titulo, String corpo, String url) {
+        byte[] mensagem = json.writeValueAsString(java.util.Map.of("titulo", titulo, "corpo", corpo, "url", url))
                 .getBytes(StandardCharsets.UTF_8);
         List<PushAssinatura> destinos = assinaturas.findByEmpresaId(empresaId).stream()
                 .filter(a -> !a.getUsuarioId().equals(remetenteUsuarioId)) // null = coletor: avisa todos

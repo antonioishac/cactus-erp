@@ -3,6 +3,7 @@ import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import HojeTab from './HojeTab'
 import Linha from './Linha'
+import ResumoDiaCard from './ResumoDiaCard'
 import { reais } from './resumo'
 import { useEstoqueBaixo } from './useEstoqueBaixo'
 
@@ -36,6 +37,7 @@ export default function InicioTab({ irPara }: { irPara: (aba: string) => void })
   const { authorities } = useAuth()
   return (
     <Flex vertical gap={12}>
+      <ResumoDiaCard />
       {hasAuthority(authorities, 'ESTOQUE_CONSULTAR') && <FilaEstoque irPara={irPara} />}
       {hasAuthority(authorities, 'BI_CONSULTAR') && <HojeTab />}
     </Flex>

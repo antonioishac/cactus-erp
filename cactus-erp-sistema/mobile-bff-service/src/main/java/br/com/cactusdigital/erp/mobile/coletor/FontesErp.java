@@ -14,6 +14,12 @@ public interface FontesErp {
 
     List<Reposicao> reposicao(Long empresaId);
 
+    /** Quantidade de vendas do dia segundo a última carga do BI. */
+    int vendasNoDia(Long empresaId, LocalDate dia);
+
+    /** Saldos abaixo de zero (divergência entre o sistema e o físico). */
+    int saldosNegativos(Long empresaId);
+
     record Nota(Long id, Long numero, Long vendaId, String mensagemSefaz, String dataEmissao) {}
 
     record Titulo(Long tituloId, String descricao, String numeroDocumento, LocalDate dataVencimento, BigDecimal valorSaldo) {}

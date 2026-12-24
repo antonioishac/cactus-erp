@@ -46,12 +46,17 @@ cactus:
     estoque: ${CACTUS_ESTOQUE_BASE_URL:http://localhost:8083}
     financeiro: ${CACTUS_FINANCEIRO_BASE_URL:http://localhost:8093}
     fiscal: ${CACTUS_FISCAL_BASE_URL:http://localhost:8089}
+    bi: ${CACTUS_BI_BASE_URL:http://localhost:8086}
   mobile:
     coletor:
       # Gera alertas e avisa por push com o ERP fechado. Desligado por padrão.
       habilitado: ${CACTUS_MOBILE_COLETOR_HABILITADO:false}
       intervalo: ${CACTUS_MOBILE_COLETOR_INTERVALO:PT5M}
       fuso: ${CACTUS_MOBILE_COLETOR_FUSO:America/Sao_Paulo}
+    resumo:
+      # Push diário "resumo pronto" (sem valores). Desligado por padrão; horário em cron, no fuso do coletor.
+      habilitado: ${CACTUS_MOBILE_RESUMO_HABILITADO:false}
+      cron: ${CACTUS_MOBILE_RESUMO_CRON:0 0 8 * * *}
     alertas:
       # Quanto tempo o histórico guarda um alerta (a partir da última vez que apareceu).
       retencao-dias: ${CACTUS_MOBILE_RETENCAO_DIAS:90}

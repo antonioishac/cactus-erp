@@ -5,31 +5,50 @@ import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 @Component
-@ConditionalOnProperty(name = "cactus.mobile.coletor.habilitado", havingValue = "true")
+@ConditionalOnExpression("${cactus.mobile.coletor.habilitado:false} or ${cactus.mobile.resumo.habilitado:false}")
 class FontesErpHttp implements FontesErp {
 
     private final RestClient estoque;
     private final RestClient financeiro;
     private final RestClient fiscal;
+    private final RestClient bi;
 
     FontesErpHttp(ClientRegistrationRepository registros, OAuth2AuthorizedClientService clientes,
             @Value("${cactus.clients.estoque}") String estoqueUrl,
             @Value("${cactus.clients.financeiro}") String financeiroUrl,
-            @Value("${cactus.clients.fiscal}") String fiscalUrl) {
+            @Value("${cactus.clients.fiscal}") String fiscalUrl,
+            @Value("${cactus.clients.bi}") String biUrl) {
         var manager = ServiceOAuth2ClientSupport.authorizedClientManager(registros, clientes);
         this.estoque = ServiceOAuth2ClientSupport.applyBearerToken(RestClient.builder(), manager, "erp").baseUrl(estoqueUrl).build();
         this.financeiro = ServiceOAuth2ClientSupport.applyBearerToken(RestClient.builder(), manager, "erp").baseUrl(financeiroUrl).build();
         this.fiscal = ServiceOAuth2ClientSupport.applyBearerToken(RestClient.builder(), manager, "erp").baseUrl(fiscalUrl).build();
+        this.bi = ServiceOAuth2ClientSupport.applyBearerToken(RestClient.builder(), manager, "erp").baseUrl(biUrl).build();
     }
 
     private record Pagina(List<Nota> conteudo) {}
+
+    private record Faturamento(int quantidadeVendas) {}
+
+    @Override
+    public int vendasNoDia(Long empresaId, LocalDate dia) {
+        return bi.get()
+                .uri("/api/v1/indicadores/faturamento?empresaId={e}&dataInicio={i}&dataFim={f}", empresaId, dia, dia)
+                .retrieve().body(Faturamento.class).quantidadeVendas();
+    }
+
+    @Override
+    public int saldosNegativos(Long empresaId) {
+        return estoque.get()
+                .uri("/api/v1/insights/estoque-negativo?empresaId={e}", empresaId)
+                .retrieve().body(Object[].class).length;
+    }
 
     @Override
     public List<Nota> notasRejeitadas(Long empresaId) {
