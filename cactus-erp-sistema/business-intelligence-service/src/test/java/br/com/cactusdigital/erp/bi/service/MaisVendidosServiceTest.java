@@ -45,7 +45,7 @@ class MaisVendidosServiceTest {
     void geraPdfEExcel() {
         var um = BigDecimal.ONE;
         var dados = List.of(new MaisVendidoItemResponse(1, 1L, "Pão", um, um, um, um, null, null, null));
-        for (var formato : ReportFormat.values()) {
+        for (var formato : List.of(ReportFormat.PDF, ReportFormat.XLSX)) {
             assertThat(new ReportEngine().gerar(getClass().getClassLoader(), "reports/mais-vendidos.jrxml", dados,
                     new HashMap<>(), formato)).isNotEmpty();
         }

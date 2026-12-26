@@ -56,7 +56,7 @@ class CustoIntegrationTest extends BaseIntegrationTest {
         String bolo = criar(10, 100, "10", item(200, "2", "KG", "0") + "," + item(202, "0.5", "KG", "0"));
 
         // massa: 0,8/0,8 = 1 kg de farinha a 5 = 5/kg; 2 kg = 10; cobertura 0,5 x 10 = 5
-        mvc.perform(get("/api/v1/fichas/" + bolo + "/custo").with(com("PRODUCAO_CONSULTAR")))
+        mvc.perform(get("/api/v1/fichas/" + bolo + "/custo").with(com("PRODUCAO_CONSULTAR", "CUSTO_CONSULTAR")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.custoTotal").value(15.0))
                 .andExpect(jsonPath("$.custoUnitario").value(1.5))
@@ -66,7 +66,7 @@ class CustoIntegrationTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.componentes[1].origem").value("CADASTRO_CUSTO"));
 
         // farinha +50%: massa passa a 7,5/kg; total 20
-        mvc.perform(post("/api/v1/fichas/" + bolo + "/custo/simular").with(com("PRODUCAO_CONSULTAR"))
+        mvc.perform(post("/api/v1/fichas/" + bolo + "/custo/simular").with(com("PRODUCAO_CONSULTAR", "CUSTO_CONSULTAR"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"ajustes\":[{\"produtoId\":201,\"percentual\":50}]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.simulado.custoTotal").value(20.0))
@@ -74,9 +74,18 @@ class CustoIntegrationTest extends BaseIntegrationTest {
 
         mvc.perform(post("/api/v1/fichas/" + bolo + "/custo/historico").with(com("PRODUCAO_GERENCIAR")))
                 .andExpect(status().isCreated());
-        mvc.perform(get("/api/v1/fichas/" + bolo + "/custo/historico").with(com("PRODUCAO_CONSULTAR")))
+        mvc.perform(get("/api/v1/fichas/" + bolo + "/custo/historico").with(com("PRODUCAO_CONSULTAR", "CUSTO_CONSULTAR")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conteudo[0].custoUnitario").value(1.5));
+
+        // sem CUSTO_CONSULTAR os valores não saem
+        mvc.perform(get("/api/v1/fichas/" + bolo + "/custo").with(com("PRODUCAO_CONSULTAR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.custoTotal").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.componentes[0].componentes[0].custoUnitario").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.componentes[0].origem").value("FICHA"));
+        mvc.perform(get("/api/v1/fichas/" + bolo + "/custo/historico").with(com("PRODUCAO_CONSULTAR")))
+                .andExpect(jsonPath("$.conteudo[0].custoUnitario").value(org.hamcrest.Matchers.nullValue()));
     }
 
     @Test
@@ -95,7 +104,7 @@ class CustoIntegrationTest extends BaseIntegrationTest {
                 .andReturn().getResponse().getContentAsString().replaceFirst("(?s)^\\{\"id\":(\\d+).*", "$1");
 
         // custo 5 ÷ (1 − 50%) = 10; no preço atual (9) sobram 9 − 5 = 44,44% − 40% = 4,44%
-        mvc.perform(get("/api/v1/fichas/" + ficha + "/preco").param("perfilId", id).with(com("PRODUCAO_CONSULTAR")))
+        mvc.perform(get("/api/v1/fichas/" + ficha + "/preco").param("perfilId", id).with(com("PRODUCAO_CONSULTAR", "CUSTO_CONSULTAR")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.precoSugerido").value(10.0))
                 .andExpect(jsonPath("$.diferenca").value(1.0))
@@ -106,7 +115,7 @@ class CustoIntegrationTest extends BaseIntegrationTest {
     void insumoSemCustoMarcaIncompletoEmVezDeZerar() throws Exception {
         String ficha = criar(11, 100, "1", item(201, "1", "KG", "0") + "," + item(203, "1", "KG", "0"));
 
-        mvc.perform(get("/api/v1/fichas/" + ficha + "/custo").with(com("PRODUCAO_CONSULTAR")))
+        mvc.perform(get("/api/v1/fichas/" + ficha + "/custo").with(com("PRODUCAO_CONSULTAR", "CUSTO_CONSULTAR")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.completo").value(false))
                 .andExpect(jsonPath("$.semCusto[0]").value("P203 - Produto 203"))

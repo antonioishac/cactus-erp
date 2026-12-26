@@ -62,7 +62,7 @@ class OrdemProducaoIntegrationTest extends BaseIntegrationTest {
     }
 
     private ResultActions enviar(String url, String corpo) throws Exception {
-        return mvc.perform(post(url).with(com("PRODUCAO_GERENCIAR")).contentType(MediaType.APPLICATION_JSON).content(corpo));
+        return mvc.perform(post(url).with(com("PRODUCAO_GERENCIAR", "CUSTO_CONSULTAR")).contentType(MediaType.APPLICATION_JSON).content(corpo));
     }
 
     private static String id(ResultActions resposta) throws Exception {
@@ -124,7 +124,7 @@ class OrdemProducaoIntegrationTest extends BaseIntegrationTest {
         enviar(ordem + "/apontamentos/" + pendente + "/estornar", "").andExpect(jsonPath("$.situacao").value("ESTORNADO"));
         assertThat(saldo(600)).isEqualByComparingTo("8");
         assertThat(saldo(601)).isEqualByComparingTo("-2");
-        mvc.perform(get(ordem).with(com("PRODUCAO_CONSULTAR")))
+        mvc.perform(get(ordem).with(com("PRODUCAO_CONSULTAR", "CUSTO_CONSULTAR")))
                 .andExpect(jsonPath("$.situacao").value("EM_PRODUCAO"))
                 .andExpect(jsonPath("$.quantidadeProduzida").value(8.0));
     }
@@ -166,7 +166,7 @@ class OrdemProducaoIntegrationTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.avisoContabil").doesNotExist());
         assertThat(lancados).containsExactly("PRODUCAO_CONSUMO 14.00", "PRODUCAO_TRANSFORMACAO 45.00",
                 "PRODUCAO_ENTRADA 59.00");
-        mvc.perform(get(ordem).with(com("PRODUCAO_CONSULTAR")))
+        mvc.perform(get(ordem).with(com("PRODUCAO_CONSULTAR", "CUSTO_CONSULTAR")))
                 .andExpect(jsonPath("$.custo.previstoUnitario").value(4.4))
                 .andExpect(jsonPath("$.custo.unitarioReal").value(5.9))
                 .andExpect(jsonPath("$.operacoes[0].minutosApontados").value(45.0));
