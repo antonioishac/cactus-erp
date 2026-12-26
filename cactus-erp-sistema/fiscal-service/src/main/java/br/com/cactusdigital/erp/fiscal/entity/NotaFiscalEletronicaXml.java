@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.fiscal.entity;
 
+import br.com.cactusdigital.erp.common.domain.FiltroEmpresa;
+import org.hibernate.annotations.Filter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -16,6 +18,8 @@ import lombok.NoArgsConstructor;
  */
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Filter(name = FiltroEmpresa.NOME, condition = "(:empresaId = 0 or exists (select 1 from nota_fiscal_eletronica p where p.id = "
+        + "nota_fiscal_id and (p.empresa_id is null or p.empresa_id = :empresaId)))")
 @Entity
 @Table(name = "nota_fiscal_eletronica_xml")
 public class NotaFiscalEletronicaXml {

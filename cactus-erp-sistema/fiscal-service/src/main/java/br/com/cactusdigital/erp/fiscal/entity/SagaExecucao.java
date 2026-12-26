@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.fiscal.entity;
 
+import br.com.cactusdigital.erp.common.domain.FiltroEmpresa;
+import org.hibernate.annotations.Filter;
 import br.com.cactusdigital.erp.common.domain.BaseEntity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -32,6 +34,7 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
+@Filter(name = FiltroEmpresa.NOME)
 @Entity
 @Table(name = "saga_execucao")
 public class SagaExecucao extends BaseEntity {
@@ -41,6 +44,10 @@ public class SagaExecucao extends BaseEntity {
 
     @Column(name = "referencia_tipo", nullable = false, length = 30)
     private String referenciaTipo;
+
+    /** Empresa de quem disparou; nula em rotina de serviço. */
+    @Column(name = "empresa_id", updatable = false)
+    private Long empresaId;
 
     @Column(name = "referencia_id", nullable = false)
     private Long referenciaId;
