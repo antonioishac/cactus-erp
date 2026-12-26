@@ -19,6 +19,7 @@ import org.springframework.boot.persistence.autoconfigure.EntityScan;
  * {@code TINYINT}), batendo de frente com a coluna {@code CHAR(1)} das migrations.
  * {@link EntityScan} explícito nos dois pacotes resolve isso.
  */
+@br.com.cactusdigital.erp.common.security.IsolamentoPorEmpresa
 @SpringBootApplication(scanBasePackages = "br.com.cactusdigital.erp")
 @EntityScan(basePackages = "br.com.cactusdigital.erp")
 public class CactusCadastroBaseApplication {

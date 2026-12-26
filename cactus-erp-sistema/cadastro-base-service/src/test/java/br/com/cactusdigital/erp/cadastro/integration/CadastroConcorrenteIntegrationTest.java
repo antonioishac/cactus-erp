@@ -63,6 +63,15 @@ class CadastroConcorrenteIntegrationTest {
     }
 
     @Test
+    void usuarioNaoAlteraConfiguracaoDeOutraEmpresa() throws Exception {
+        mvc.perform(put("/api/v1/empresas/2/configuracao-fiscal")
+                        .with(jwt().jwt(j -> j.claim("usuarioId", 1L).claim("empresaId", 1L))
+                                .authorities(new SimpleGrantedAuthority("CADASTRO_EMPRESA_EDITAR")))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"ambienteFiscal\":\"HOMOLOGACAO\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void reservasSimultaneasDeNumeroDeNotaNuncaSeRepetem() throws Exception {
         mvc.perform(put("/api/v1/empresas/1/configuracao-fiscal").with(admin()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"ambienteFiscal\":\"HOMOLOGACAO\",\"serieNfe\":\"1\",\"proximoNumeroNfe\":100}"))
