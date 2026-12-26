@@ -1,5 +1,8 @@
 package br.com.cactusdigital.erp.estoque.service;
 
+import br.com.cactusdigital.erp.estoque.dto.PrevisaoRupturaResponse;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import br.com.cactusdigital.erp.estoque.dto.EstoqueNegativoResponse;
 import br.com.cactusdigital.erp.estoque.dto.EstoqueParadoResponse;
 import br.com.cactusdigital.erp.estoque.dto.SugestaoReposicaoResponse;
@@ -65,6 +68,34 @@ public class InsightsEstoqueService {
         resultado.sort(Comparator.comparing(SugestaoReposicaoResponse::diasCobertura)
                 .thenComparing(SugestaoReposicaoResponse::consumoDiario, Comparator.reverseOrder()));
         return resultado;
+    }
+
+    /** Só produtos com consumo na janela; o mais próximo de acabar primeiro. */
+    @Transactional(readOnly = true)
+    public List<PrevisaoRupturaResponse> ruptura(Long empresaId, int diasHistorico) {
+        ZoneId zona = ZoneId.of("America/Sao_Paulo");
+        LocalDate hoje = LocalDate.now(zona);
+        LocalDate janela = hoje.minusDays(diasHistorico);
+
+        Map<Long, Map<LocalDate, BigDecimal>> consumo = new HashMap<>();
+        for (Object[] l : repository.consumoPorHora(empresaId, janela.atStartOfDay(zona).toInstant(),
+                TipoMovimentoEstoque.SAIDA, TipoMovimentoEstoque.DEVOLUCAO, OrigemMovimentoEstoque.ESTORNO_COMPRA,
+                List.of(OrigemMovimentoEstoque.ESTORNO_VENDA, OrigemMovimentoEstoque.ESTORNO_VENDA_ONLINE))) {
+            consumo.computeIfAbsent((Long) l[0], k -> new HashMap<>())
+                    .merge(LocalDate.ofInstant((Instant) l[1], zona), (BigDecimal) l[2], BigDecimal::add);
+        }
+        Map<Long, BigDecimal> disponivel = new HashMap<>();
+        repository.saldos(empresaId).forEach(l -> disponivel.put((Long) l[0], (BigDecimal) l[1]));
+        Map<Long, LocalDate> primeiro = new HashMap<>();
+        repository.historico(empresaId, TipoMovimentoEstoque.SAIDA, OrigemMovimentoEstoque.ESTORNO_COMPRA)
+                .forEach(l -> primeiro.put((Long) l[0], LocalDate.ofInstant((Instant) l[1], zona)));
+
+        return consumo.entrySet().stream().map(e -> {
+            LocalDate inicio = primeiro.getOrDefault(e.getKey(), janela);
+            return PrevisaoRuptura.prever(e.getKey(), disponivel.getOrDefault(e.getKey(), BigDecimal.ZERO),
+                    e.getValue(), inicio.isAfter(janela) ? inicio : janela, hoje);
+        }).sorted(Comparator.comparing(PrevisaoRupturaResponse::diasAteRuptura,
+                Comparator.nullsLast(Comparator.<Integer>naturalOrder()))).toList();
     }
 
     @Transactional(readOnly = true)

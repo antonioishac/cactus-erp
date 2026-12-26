@@ -13,9 +13,11 @@ import br.com.cactusdigital.erp.common.report.MotorRelatorio;
 import br.com.cactusdigital.erp.common.report.ResultadoRelatorio;
 import br.com.cactusdigital.erp.estoque.dto.CentralRelatorioRequest;
 import br.com.cactusdigital.erp.estoque.entity.EstoqueMovimento;
+import br.com.cactusdigital.erp.estoque.entity.MetodoCusteio;
 import br.com.cactusdigital.erp.estoque.entity.SaldoEstoque;
 import br.com.cactusdigital.erp.estoque.entity.TipoMovimentoEstoque;
 import br.com.cactusdigital.erp.estoque.repository.CentralRelatorioRepository;
+import br.com.cactusdigital.erp.estoque.repository.ConfiguracaoEstoqueEmpresaRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -23,6 +25,8 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -115,6 +119,7 @@ public class CentralRelatorioService {
 
     private final CentralRelatorioRepository repository;
     private final RelatorioEstoqueNomesService nomes;
+    private final ConfiguracaoEstoqueEmpresaRepository configuracoes;
 
     @Value("${cactus.relatorios.periodo-maximo-dias:366}")
     private long periodoMaximoDias = 366;
@@ -148,6 +153,9 @@ public class CentralRelatorioService {
                 throw invalido("Informe a data da posição.");
             }
             filtros.add("Posição em " + base.format(BR));
+            boolean fifo = configuracoes.findByEmpresaId(empresaId)
+                    .map(c -> c.getMetodoCusteio() == MetodoCusteio.FIFO).orElse(false);
+            filtros.add("Custo por " + (fifo ? "FIFO (PEPS)" : "média ponderada"));
             // Recalculado pelos movimentos desde o início, nunca pelo saldo atual.
             Map<String, Posicao> posicoes = new LinkedHashMap<>();
             for (EstoqueMovimento m : repository.movimentos(empresaId, EnumSet.allOf(TipoMovimentoEstoque.class),
@@ -162,8 +170,8 @@ public class CentralRelatorioService {
                 linha.put("deposito", p.ultimo.getDeposito().getNome());
                 linha.put("tipoDeposito", p.ultimo.getDeposito().getTipo().name());
                 linha.put("quantidade", p.quantidade);
-                linha.put("custoMedio", p.custoMedio);
-                linha.put("valor", valor(p.quantidade, p.custoMedio));
+                linha.put("custoMedio", fifo ? p.custoFifo() : p.custoMedio);
+                linha.put("valor", fifo ? p.valorFifo() : valor(p.quantidade, p.custoMedio));
                 linhas.add(linha);
             }
         } else {
@@ -229,6 +237,43 @@ public class CentralRelatorioService {
         BigDecimal quantidade = BigDecimal.ZERO;
         BigDecimal custoMedio = BigDecimal.ZERO;
         EstoqueMovimento ultimo;
+        /** Camadas FIFO ainda em estoque, da mais antiga para a mais nova: {quantidade, custo}. */
+        private final Deque<BigDecimal[]> camadas = new ArrayDeque<>();
+
+        BigDecimal valorFifo() {
+            if (quantidade.signum() <= 0 || camadas.isEmpty()) {
+                return valor(quantidade, custoMedio);
+            }
+            return camadas.stream().map(c -> c[0].multiply(c[1])).reduce(BigDecimal.ZERO, BigDecimal::add)
+                    .setScale(2, RoundingMode.HALF_UP);
+        }
+
+        BigDecimal custoFifo() {
+            return quantidade.signum() <= 0 || camadas.isEmpty() ? custoMedio
+                    : valorFifo().divide(quantidade, 6, RoundingMode.HALF_UP);
+        }
+
+        private void moverCamadas(BigDecimal delta, EstoqueMovimento m) {
+            if (delta.signum() > 0) {
+                // o que só cobre saldo negativo não vira camada
+                BigDecimal sobra = delta.min(m.getQuantidadeNova().max(BigDecimal.ZERO));
+                if (sobra.signum() > 0) {
+                    camadas.addLast(new BigDecimal[] { sobra,
+                            m.getCustoUnitario() != null ? m.getCustoUnitario() : custoMedio });
+                }
+                return;
+            }
+            BigDecimal restante = delta.negate();
+            while (restante.signum() > 0 && !camadas.isEmpty()) {
+                BigDecimal[] camada = camadas.peekFirst();
+                BigDecimal usado = camada[0].min(restante);
+                camada[0] = camada[0].subtract(usado);
+                restante = restante.subtract(usado);
+                if (camada[0].signum() == 0) {
+                    camadas.removeFirst();
+                }
+            }
+        }
 
         void aplicar(EstoqueMovimento m) {
             BigDecimal entrada = m.getQuantidadeNova().subtract(m.getQuantidadeAnterior());
@@ -237,6 +282,7 @@ public class CentralRelatorioService {
                 custoMedio = anterior.multiply(custoMedio).add(entrada.multiply(m.getCustoUnitario()))
                         .divide(anterior.add(entrada), 6, RoundingMode.HALF_UP);
             }
+            moverCamadas(entrada, m);
             quantidade = m.getQuantidadeNova();
             ultimo = m;
         }

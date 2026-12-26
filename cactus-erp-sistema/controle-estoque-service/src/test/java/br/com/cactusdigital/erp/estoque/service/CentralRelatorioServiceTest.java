@@ -13,6 +13,7 @@ class CentralRelatorioServiceTest {
         CentralRelatorioService.Posicao posicao = new CentralRelatorioService.Posicao();
         posicao.aplicar(movimento("0", "10", "2"));
         posicao.aplicar(movimento("10", "20", "4"));
+        assertThat(posicao.valorFifo()).isEqualByComparingTo("60");
         posicao.aplicar(movimento("20", "5", "3"));
 
         assertThat(posicao.quantidade).isEqualByComparingTo("5");

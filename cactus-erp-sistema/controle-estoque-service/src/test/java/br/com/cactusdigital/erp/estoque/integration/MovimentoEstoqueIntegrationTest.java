@@ -185,6 +185,10 @@ class MovimentoEstoqueIntegrationTest {
         assertThat(reposicao).contains("\"produtoId\":8101", "\"quantidadeSugerida\":27", "\"urgencia\":\"ATENCAO\"")
                 .doesNotContain("\"produtoId\":8102");
 
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/insights/ruptura?empresaId=1").with(consulta))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
+
         String parados = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .get("/api/v1/insights/estoque-parado?empresaId=1&limite=500").with(consulta))
                 .andReturn().getResponse().getContentAsString();

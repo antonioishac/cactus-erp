@@ -40,6 +40,15 @@ public class InsightsEstoqueController {
                 .limit(limite).toList());
     }
 
+    @Operation(summary = "Previsão de ruptura", description = "Em quantos dias o disponível acaba, pela média por dia da semana")
+    @GetMapping("/ruptura")
+    @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
+    public List<br.com.cactusdigital.erp.estoque.dto.PrevisaoRupturaResponse> ruptura(
+            @RequestParam Long empresaId,
+            @RequestParam(defaultValue = "90") @Min(14) @Max(365) int diasHistorico) {
+        return service.ruptura(empresaId, diasHistorico);
+    }
+
     @Operation(summary = "Estoque parado", description = "Produtos com saldo e sem saída no período, o maior valor imobilizado primeiro")
     @GetMapping("/estoque-parado")
     @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")

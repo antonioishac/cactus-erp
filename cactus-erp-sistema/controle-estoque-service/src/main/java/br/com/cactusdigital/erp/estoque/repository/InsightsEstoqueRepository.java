@@ -30,6 +30,21 @@ public interface InsightsEstoqueRepository extends Repository<EstoqueMovimento, 
             @Param("estornoCompra") OrigemMovimentoEstoque estornoCompra,
             @Param("estornosVenda") List<OrigemMovimentoEstoque> estornosVenda);
 
+    /** O mesmo consumo líquido, por hora. Cada linha: {@code [produtoId, instanteNaHora, quantidade]}. */
+    @Query("""
+            SELECT m.produtoId, MIN(m.dataMovimento),
+                   SUM(CASE WHEN m.tipoMovimento = :saida THEN m.quantidade ELSE -m.quantidade END)
+            FROM EstoqueMovimento m
+            WHERE m.deposito.empresaId = :empresaId AND m.dataMovimento >= :inicio
+              AND ((m.tipoMovimento = :saida AND m.origemTipo <> :estornoCompra)
+                   OR m.tipoMovimento = :devolucao OR m.origemTipo IN :estornosVenda)
+            GROUP BY m.produtoId, cast(m.dataMovimento as LocalDate), extract(hour from m.dataMovimento)
+            """)
+    List<Object[]> consumoPorHora(@Param("empresaId") Long empresaId, @Param("inicio") Instant inicio,
+            @Param("saida") TipoMovimentoEstoque saida, @Param("devolucao") TipoMovimentoEstoque devolucao,
+            @Param("estornoCompra") OrigemMovimentoEstoque estornoCompra,
+            @Param("estornosVenda") List<OrigemMovimentoEstoque> estornosVenda);
+
     /** Cada linha: {@code [produtoId, primeiroMovimento, ultimaSaida]}. */
     @Query("""
             SELECT m.produtoId, MIN(m.dataMovimento),

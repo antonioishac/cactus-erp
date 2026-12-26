@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Alert, Card, Flex, InputNumber, Table, Tabs, Tag, Typography } from 'antd'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
+import { pecaAte, useRuptura } from './ruptura'
 import { useEstoqueParado, useSugestaoReposicao, type EstoqueParado, type SugestaoReposicao } from './insights'
 
 const { Title, Text } = Typography
@@ -25,6 +26,8 @@ export default function InsightsPage() {
   const [cobertura, setCobertura] = useState(30)
   const [semSaida, setSemSaida] = useState(60)
   const reposicao = useSugestaoReposicao(empresaAtivaId ?? undefined, prazo, cobertura)
+  const ruptura = useRuptura(empresaAtivaId ?? undefined)
+  const previsoes = new Map(ruptura.data?.map((r) => [r.produtoId, r]))
   const parados = useEstoqueParado(empresaAtivaId ?? undefined, semSaida)
 
   return (
@@ -47,8 +50,8 @@ export default function InsightsPage() {
                   </Flex>
                   <Text type="secondary">
                     Média das saídas dos últimos 60 dias, somando os depósitos, menos o que já está em pedido de compra. O prazo de
-                    entrega é a média do último ano de cada produto (em cinza, o informado acima). Não considera
-                    sazonalidade.
+                    entrega é a média do último ano de cada produto (em cinza, o informado acima). A previsão usa 90 dias, por dia da semana, sem contar o que já foi pedido; não
+                    considera sazonalidade do ano.
                     {reposicao.semPedidos && ' Não foi possível consultar os pedidos de compra: nada foi descontado.'}
                   </Text>
                   <Table<SugestaoReposicao>
@@ -81,6 +84,25 @@ export default function InsightsPage() {
                         align: 'right',
                         render: (v: number | undefined, s: SugestaoReposicao) =>
                           v ? `${numero(v)}${s.previsao ? ` (${dayjs(s.previsao).format('DD/MM')})` : ''}` : '—',
+                      },
+                      {
+                        title: 'Previsão',
+                        key: 'previsao',
+                        render: (_: unknown, s: SugestaoReposicao) => {
+                          const r = previsoes.get(s.produtoId)
+                          if (!r) return '—'
+                          if (r.confianca === 'INSUFICIENTE') return <Text type="secondary">Histórico insuficiente</Text>
+                          if (r.diasAteRuptura === null || !r.dataRuptura) return '—'
+                          return (
+                            <Flex vertical>
+                              <span>
+                                {r.diasAteRuptura === 0 ? 'Acaba hoje' : `Acaba em ${r.diasAteRuptura} dia(s)`}, peça até{' '}
+                                {pecaAte(r.dataRuptura, s.prazoHistorico ?? prazo)}
+                              </span>
+                              <Text type="secondary">Confiança {r.confianca === 'MEDIA' ? 'média' : r.confianca.toLowerCase()}</Text>
+                            </Flex>
+                          )
+                        },
                       },
                       { title: 'Comprar', dataIndex: 'quantidadeSugerida', align: 'right', render: (v: number) => <Text strong>{numero(v)}</Text> },
                     ]}
