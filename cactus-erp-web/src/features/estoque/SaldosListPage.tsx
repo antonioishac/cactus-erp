@@ -7,6 +7,7 @@ import AsyncSelect from '@shared/ui/AsyncSelect'
 import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
 import ExportarRelatorioButtons from '@shared/ui/ExportarRelatorioButtons'
 import { exportarSaldoEstoque } from './api'
+import BloqueiosDoSaldo from './BloqueiosDoSaldo'
 import ReservasDoSaldo from './ReservasDoSaldo'
 import { useBuscaProdutosParaSelecao, useDepositosAtivos, useSaldos } from './queries'
 import type { SaldoEstoqueResponse, SaldosFiltro } from './types'
@@ -73,9 +74,13 @@ export default function SaldosListPage() {
             showTotal: (total) => `${total} saldo(s)`,
           }}
           expandable={{
-            rowExpandable: (saldo) => saldo.quantidadeReservada > 0,
             expandedRowRender: (saldo) => (
-              <ReservasDoSaldo produtoId={saldo.produtoId} depositoId={saldo.depositoId} />
+              <Flex vertical gap={12}>
+                {saldo.quantidadeReservada > 0 && (
+                  <ReservasDoSaldo produtoId={saldo.produtoId} depositoId={saldo.depositoId} />
+                )}
+                <BloqueiosDoSaldo produtoId={saldo.produtoId} depositoId={saldo.depositoId} />
+              </Flex>
             ),
           }}
           columns={[
@@ -83,6 +88,7 @@ export default function SaldosListPage() {
             { title: 'Depósito', dataIndex: 'depositoNome' },
             { title: 'Quantidade', dataIndex: 'quantidade', align: 'right' },
             { title: 'Reservada', dataIndex: 'quantidadeReservada', align: 'right' },
+            { title: 'Bloqueada', dataIndex: 'quantidadeBloqueada', align: 'right' },
             { title: 'Disponível', dataIndex: 'quantidadeDisponivel', align: 'right' },
             {
               title: 'Custo médio',

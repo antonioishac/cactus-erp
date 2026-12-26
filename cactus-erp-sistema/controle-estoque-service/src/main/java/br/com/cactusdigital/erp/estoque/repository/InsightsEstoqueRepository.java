@@ -51,7 +51,7 @@ public interface InsightsEstoqueRepository extends Repository<EstoqueMovimento, 
 
     /** Cada linha: {@code [produtoId, disponivel, quantidade, valorAoCustoMedio]}. */
     @Query("""
-            SELECT s.produtoId, SUM(s.quantidade - s.quantidadeReservada), SUM(s.quantidade),
+            SELECT s.produtoId, SUM(s.quantidade - s.quantidadeReservada - s.quantidadeBloqueada), SUM(s.quantidade),
                    SUM(s.quantidade * s.custoMedioPonderado)
             FROM SaldoEstoque s
             WHERE s.deposito.empresaId = :empresaId

@@ -10,6 +10,7 @@ public record SaldoEstoqueResponse(
         String depositoNome,
         BigDecimal quantidade,
         BigDecimal quantidadeReservada,
+        BigDecimal quantidadeBloqueada,
         BigDecimal quantidadeDisponivel,
         BigDecimal custoMedioPonderado,
         Instant dataUltimaMovimentacao) {

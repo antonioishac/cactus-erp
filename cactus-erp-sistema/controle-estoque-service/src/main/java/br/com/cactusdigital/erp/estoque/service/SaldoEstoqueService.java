@@ -58,7 +58,7 @@ public class SaldoEstoqueService {
                     Long produtoId = (Long) linha[0];
                     BigDecimal total = (BigDecimal) linha[1];
                     BigDecimal reservada = (BigDecimal) linha[2];
-                    return new SaldoAgregadoResponse(produtoId, total, reservada, total.subtract(reservada));
+                    return new SaldoAgregadoResponse(produtoId, total, reservada, total.subtract(reservada).subtract((BigDecimal) linha[3]));
                 })
                 .toList();
     }
@@ -104,7 +104,7 @@ public class SaldoEstoqueService {
                     BigDecimal total = (BigDecimal) linha[1];
                     BigDecimal reservada = (BigDecimal) linha[2];
                     return new br.com.cactusdigital.erp.estoque.dto.SaldoAlteradoResponse((Long) linha[0], total, reservada,
-                            total.subtract(reservada), (java.time.Instant) linha[3]);
+                            total.subtract(reservada).subtract((BigDecimal) linha[4]), (java.time.Instant) linha[3]);
                 })
                 .toList();
     }

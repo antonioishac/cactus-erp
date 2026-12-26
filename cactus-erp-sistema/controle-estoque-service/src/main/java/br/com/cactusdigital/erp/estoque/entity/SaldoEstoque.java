@@ -50,14 +50,18 @@ public class SaldoEstoque extends BaseEntity {
     private BigDecimal quantidadeReservada = BigDecimal.ZERO;
 
     @Builder.Default
+    @Column(name = "quantidade_bloqueada", nullable = false, precision = 18, scale = 6)
+    private BigDecimal quantidadeBloqueada = BigDecimal.ZERO;
+
+    @Builder.Default
     @Column(name = "custo_medio_ponderado", nullable = false, precision = 18, scale = 6)
     private BigDecimal custoMedioPonderado = BigDecimal.ZERO;
 
     @Column(name = "data_ultima_movimentacao")
     private Instant dataUltimaMovimentacao;
 
-    /** Quantidade livre pra nova venda/reserva — total menos o que já está comprometido. */
+    /** Quantidade livre pra nova venda/reserva — total menos o reservado e o bloqueado. */
     public BigDecimal getQuantidadeDisponivel() {
-        return quantidade.subtract(quantidadeReservada);
+        return quantidade.subtract(quantidadeReservada).subtract(quantidadeBloqueada);
     }
 }

@@ -86,7 +86,7 @@ public class PontoReposicaoService {
             PontoReposicao p = parametros.get(par);
             SaldoEstoque s = saldos.get(par);
             Deposito deposito = p != null ? p.getDeposito() : s.getDeposito();
-            BigDecimal disponivel = s == null ? BigDecimal.ZERO : s.getQuantidade().subtract(s.getQuantidadeReservada());
+            BigDecimal disponivel = s == null ? BigDecimal.ZERO : s.getQuantidadeDisponivel();
             BigDecimal minimo = p != null && p.getEstoqueMinimo() != null ? p.getEstoqueMinimo() : doProduto.get(par.produtoId());
             BigDecimal ponto = p != null && p.getPontoPedido() != null ? p.getPontoPedido() : minimo;
             BigDecimal maximo = p == null ? null : p.getEstoqueMaximo();

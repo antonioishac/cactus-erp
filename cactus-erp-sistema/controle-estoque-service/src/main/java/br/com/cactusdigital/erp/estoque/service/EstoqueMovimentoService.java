@@ -139,11 +139,12 @@ public class EstoqueMovimentoService {
         if (ficouNegativo && !aceitarSaldoNegativo) {
             throw new BusinessException(EstoqueErrorCode.SALDO_INSUFICIENTE);
         }
-        if (!aceitarSaldoNegativo && respeitaReserva(request) && saldo.getQuantidadeReservada().signum() > 0
-                && quantidadeNova.compareTo(saldo.getQuantidadeReservada()) < 0) {
+        if (!aceitarSaldoNegativo && respeitaReserva(request) && comprometido(saldo).signum() > 0
+                && quantidadeNova.compareTo(comprometido(saldo)) < 0) {
             throw new BusinessException(EstoqueErrorCode.SALDO_INSUFICIENTE,
                     "Saldo disponível insuficiente: físico " + quantidadeAnterior.stripTrailingZeros().toPlainString()
-                            + ", reservado " + saldo.getQuantidadeReservada().stripTrailingZeros().toPlainString());
+                            + ", reservado " + saldo.getQuantidadeReservada().stripTrailingZeros().toPlainString()
+                            + ", bloqueado " + saldo.getQuantidadeBloqueada().stripTrailingZeros().toPlainString());
         }
 
         verificarAprovacaoSeNecessario(request, deposito, saldo);
@@ -293,6 +294,10 @@ public class EstoqueMovimentoService {
             fatias.add(new Fatia(lote, restante));
         }
         return fatias;
+    }
+
+    private static BigDecimal comprometido(SaldoEstoque saldo) {
+        return saldo.getQuantidadeReservada().add(saldo.getQuantidadeBloqueada());
     }
 
     /** Saída nova não invade a reserva de outros; perda, ajuste e estorno refletem o que já aconteceu. */

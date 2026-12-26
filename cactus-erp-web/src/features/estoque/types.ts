@@ -72,6 +72,7 @@ export type OrigemMovimentoEstoque =
   | 'PRODUCAO_ENTRADA'
   | 'ESTORNO_PRODUCAO_CONSUMO'
   | 'ESTORNO_PRODUCAO_ENTRADA'
+  | 'DESCARTE_BLOQUEIO'
 
 export const ORIGEM_MOVIMENTO_LABEL: Record<OrigemMovimentoEstoque, string> = {
   COMPRA: 'Compra',
@@ -91,6 +92,7 @@ export const ORIGEM_MOVIMENTO_LABEL: Record<OrigemMovimentoEstoque, string> = {
   PRODUCAO_ENTRADA: 'Entrada da produção',
   ESTORNO_PRODUCAO_CONSUMO: 'Estorno de consumo (produção)',
   ESTORNO_PRODUCAO_ENTRADA: 'Estorno de entrada (produção)',
+  DESCARTE_BLOQUEIO: 'Descarte de bloqueado/avaria',
 }
 
 /** Ver `entity/SituacaoTransferencia.java`. */
@@ -142,6 +144,7 @@ export interface SaldoEstoqueResponse {
   depositoNome: string
   quantidade: number
   quantidadeReservada: number
+  quantidadeBloqueada: number
   quantidadeDisponivel: number
   custoMedioPonderado: number
   dataUltimaMovimentacao: string

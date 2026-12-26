@@ -17,10 +17,10 @@ public interface SaldoEstoqueRepository extends JpaRepository<SaldoEstoque, Long
     /**
      * Produtos da empresa cujo saldo em algum depósito mudou a partir de {@code desde} (inclusive;
      * {@code null} = todos), já somados entre depósitos, do mais antigo para o mais novo. Cada linha:
-     * {@code [produtoId, somaQuantidade, somaQuantidadeReservada, maiorDataAtualizacao]}.
+     * {@code [produtoId, somaQuantidade, somaQuantidadeReservada, maiorDataAtualizacao, somaQuantidadeBloqueada]}.
      */
     @Query("""
-            SELECT s.produtoId, SUM(s.quantidade), SUM(s.quantidadeReservada), MAX(s.dataAtualizacao)
+            SELECT s.produtoId, SUM(s.quantidade), SUM(s.quantidadeReservada), MAX(s.dataAtualizacao), SUM(s.quantidadeBloqueada)
             FROM SaldoEstoque s
             WHERE s.deposito.empresaId = :empresaId
             GROUP BY s.produtoId
@@ -34,10 +34,10 @@ public interface SaldoEstoqueRepository extends JpaRepository<SaldoEstoque, Long
      * Soma o saldo de cada produto em todos os depósitos de uma empresa — usado pelo
      * {@code sincronizacao-service} (Fase 6) pra compor o pull de produto pro PDV, que
      * enxerga um total por loja, não por depósito. Cada linha do resultado:
-     * {@code [produtoId, somaQuantidade, somaQuantidadeReservada]}.
+     * {@code [produtoId, somaQuantidade, somaQuantidadeReservada, somaQuantidadeBloqueada]}.
      */
     @Query("""
-            SELECT s.produtoId, SUM(s.quantidade), SUM(s.quantidadeReservada)
+            SELECT s.produtoId, SUM(s.quantidade), SUM(s.quantidadeReservada), SUM(s.quantidadeBloqueada)
             FROM SaldoEstoque s
             WHERE s.deposito.empresaId = :empresaId AND s.produtoId IN :produtoIds
             GROUP BY s.produtoId

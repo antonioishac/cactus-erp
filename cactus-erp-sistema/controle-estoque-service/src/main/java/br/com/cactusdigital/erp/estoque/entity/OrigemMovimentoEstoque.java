@@ -43,5 +43,7 @@ public enum OrigemMovimentoEstoque {
     ESTORNO_PRODUCAO_CONSUMO,
     ESTORNO_PRODUCAO_ENTRADA,
     /** Devolução de venda por NF-e (fiscal-service); {@code origemId} = item da nota de devolução. Idempotente. */
-    DEVOLUCAO_NFE
+    DEVOLUCAO_NFE,
+    /** Perda do descarte de saldo bloqueado; {@code origemId} = bloqueio. */
+    DESCARTE_BLOQUEIO
 }
