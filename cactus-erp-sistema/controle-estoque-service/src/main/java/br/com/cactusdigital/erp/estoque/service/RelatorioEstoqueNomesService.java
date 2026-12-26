@@ -83,6 +83,11 @@ public class RelatorioEstoqueNomesService {
                 d.estoqueMinimo(), d.pontoPedido(), d.estoqueMaximo(), d.quantidadeSugerida())).toList();
     }
 
+    /** Nomes em lote; ids sem resposta ficam fora do mapa. */
+    public Map<Long, String> nomesProdutos(List<Long> ids) {
+        return NomeResolver.resolver(produtos, ids.stream().distinct().toList());
+    }
+
     /** Nome de um único produto (cabeçalho da ficha de movimentação); "#id" se não resolver. */
     public String nomeProduto(Long produtoId) {
         return NomeResolver.nomeOuId(NomeResolver.resolver(produtos, List.of(produtoId)), produtoId);
