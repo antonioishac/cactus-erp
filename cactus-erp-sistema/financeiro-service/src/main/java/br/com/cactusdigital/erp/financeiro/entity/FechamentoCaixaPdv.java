@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.financeiro.entity;
 
+import br.com.cactusdigital.erp.common.domain.FiltroEmpresa;
+import org.hibernate.annotations.Filter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -20,6 +22,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@Filter(name = FiltroEmpresa.NOME)
 @Entity
 @Table(name = "fechamento_caixa_pdv")
 public class FechamentoCaixaPdv {
