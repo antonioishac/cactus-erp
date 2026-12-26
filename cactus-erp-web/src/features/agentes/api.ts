@@ -83,6 +83,10 @@ export async function perguntarAoErp(pergunta: string): Promise<RespostaPergunta
   return (await agentesApi.post<RespostaPergunta>(`${BASE}/perguntar`, { pergunta }, { timeout: 0 })).data
 }
 
+export async function perguntarAoEstoque(pergunta: string): Promise<RespostaPergunta & { aviso: string | null }> {
+  return (await agentesApi.post<RespostaPergunta & { aviso: string | null }>(`${BASE}/perguntar/estoque`, { pergunta }, { timeout: 0 })).data
+}
+
 /** A imagem proposta exige o token: baixa como blob e o chamador cria o object URL. */
 export async function baixarAnexo(id: number): Promise<Blob> {
   return (await agentesApi.get<Blob>(`${BASE}/propostas/${id}/anexo`, { responseType: 'blob' })).data

@@ -19,6 +19,7 @@ import {
   useReverterProposta,
 } from './queries'
 import type { AgenteResponse, ExecucaoResponse, PerfilModelo, PoliticaAgente, PropostaResponse, SituacaoProposta } from './types'
+import { PerguntarEstoque } from './PerguntarEstoque'
 
 const { Title, Paragraph, Text } = Typography
 
@@ -450,6 +451,7 @@ export default function CentralAgentesPage() {
         items={[
           { key: 'agentes', label: 'Agentes', children: <AbaAgentes podeGerenciar={podeGerenciar} /> },
           { key: 'pergunte', label: 'Pergunte ao ERP', children: <AbaPergunte /> },
+          { key: 'estoque', label: 'Pergunte ao estoque', children: <PerguntarEstoque /> },
           { key: 'propostas', label: 'Propostas', children: <AbaPropostas podeDecidir={podeDecidir} /> },
           { key: 'execucoes', label: 'Execuções', children: <AbaExecucoes /> },
         ]}

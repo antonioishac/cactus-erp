@@ -1350,7 +1350,7 @@ Análise, padrões adotados e detalhe de cada item: `docs/claude/producao-pcp.md
 - [ ] PRD-11 Montagem na venda (PDV, Vendas, Loja); substitui a baixa manual de kit.
 - [ ] PRD-12 Sync PDV do produto fabricado.
 - [x] PRD-13 Contabilização da produção (consumo, entrada do acabado, estornos; regras PRODUCAO_CONSUMO/PRODUCAO_ENTRADA por empresa). Falta o CMV na venda.
-- [ ] PRD-14 Roteiro e centros de trabalho.
+- [x] PRD-14 Centros de trabalho (capacidade, custo/hora), roteiro por ficha, custo de operação no previsto e na OP, apontamento de tempo. Falta contabilizar a mão de obra/máquina (só o material é lançado) e usar a capacidade na programação.
 - [ ] PRD-15 MRP.
 - [ ] PRD-16 Industrialização por terceiros (depende do fiscal).
 - [ ] PRD-17 Controle de qualidade.
@@ -1398,7 +1398,7 @@ Detalhe: `docs/claude/estoque-wms.md`.
 - [ ] INO-07 Lista de estoque baixo no celular, ordenada por lucro perdido por dia, com ações (pedir, transferir, ignorar, ajustar mínimo).
 - [ ] INO-08 Tarefas para funcionários: repor gôndola, contar, conferir entrada; atribuição, leitura de código e foto.
 - [ ] INO-09 Contagem cíclica sugerida: os itens com maior chance de erro ou perda.
-- [ ] INO-10 Perguntar ao estoque em linguagem natural (sobre o "Pergunte ao ERP" do agentes-service), por texto ou voz.
+- [x] INO-10 Perguntar ao estoque em linguagem natural (aba "Pergunte ao estoque", `POST /agentes/perguntar/estoque`; consultas fixas, sem IA responde por regras). Pendente: voz; consulta geral de vencimento no controle-estoque (hoje varre `/lotes`).
 - [ ] INO-11 Entrada por foto da nota ou do QR/código de barras no celular, ligada à importação de XML (chave de acesso).
 - [ ] INO-12 Perdas suspeitas: divergência recorrente por produto, turno ou depósito.
 

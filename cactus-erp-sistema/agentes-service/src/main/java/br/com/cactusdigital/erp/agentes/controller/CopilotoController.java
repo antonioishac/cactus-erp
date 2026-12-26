@@ -1,6 +1,7 @@
 package br.com.cactusdigital.erp.agentes.controller;
 
 import br.com.cactusdigital.erp.agentes.copiloto.CopilotoService;
+import br.com.cactusdigital.erp.agentes.copiloto.PerguntaEstoqueService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -23,6 +24,15 @@ public class CopilotoController {
     }
 
     private final CopilotoService copiloto;
+    private final PerguntaEstoqueService estoque;
+
+    @PostMapping("/estoque")
+    @PreAuthorize("hasAuthority('AGENTES_CONSULTAR')")
+    @Operation(summary = "Perguntar ao estoque",
+            description = "Consultas fixas, somente leitura, com a permissão do usuário. Sem IA, responde por regras.")
+    public PerguntaEstoqueService.Resposta perguntarAoEstoque(@Valid @RequestBody PerguntaRequest pedido) {
+        return estoque.perguntar(pedido.pergunta());
+    }
 
     @PostMapping
     @PreAuthorize("hasAuthority('AGENTES_CONSULTAR')")
