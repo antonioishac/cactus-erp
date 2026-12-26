@@ -16,6 +16,11 @@ $cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($c
 if ($cert.NotAfter -lt (Get-Date)) { throw "Certificado vencido." }
 $cert.Dispose()
 
+# Cadeia TLS da SEFAZ de homologacao (certificados publicos), gerada por GeradorCadeiaCertificados.
+$cadeia = Join-Path $env:USERPROFILE '.cactus\sefaz-homologacao.cacerts'
+if (-not (Test-Path -LiteralPath $cadeia)) { throw "Cadeia da SEFAZ nao encontrada: $cadeia (ver GeradorCadeiaCertificados)" }
+$env:CACTUS_FISCAL_CADEIA_HOMOLOGACAO_ARQUIVO = 'file:' + ($cadeia -replace '\\', '/')
+$env:CACTUS_FISCAL_CADEIA_HOMOLOGACAO_SENHA = 'changeit'
 $env:CACTUS_FISCAL_PERMITIR_PRODUCAO = 'false'
 $env:CACTUS_FISCAL_CERTIFICADOS_HOMOLOG_TIPO = 'A1_ARQUIVO'
 $env:CACTUS_FISCAL_CERTIFICADOS_HOMOLOG_ARQUIVO = 'file:' + ($caminho -replace '\\', '/')
