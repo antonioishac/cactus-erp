@@ -14,6 +14,11 @@ exceto a obrigação legal marcada com 🔴.
   Imposto Seletivo, SPED e validação real (depende do certificado — ver "Certificado A3 em homologação").
   → seção "Reforma Tributária — IBS/CBS" no histórico.
 
+### Achados da validação ao vivo (2026-12-26)
+- Custo: `GET /api/v1/produtos/{id}` (cadastro) ainda devolve `valorCusto`/`valorCompra` para quem não tem CUSTO_CONSULTAR (ocultar sem apagar o valor no PUT do formulário).
+- Ambiente local sem usuário MySQL para `agentes-service`, `mobile-bff-service` e `producao-service`: provisionar (precisa de root) e validar ao vivo "pergunte ao estoque", tarefas/preferências do mobile e produção/MRP.
+- `GET /api/v1/indicadores/producao` responde 500 quando o producao-service está fora; degradar com aviso.
+
 ### ⏸ Bloqueado por terceiros (parado de propósito)
 - Credenciais: Mercado Pago real, Melhor Envio real, SMTP/SES (e-mail transacional, onboarding por e-mail, E1/E2/E3).
 - Fiscal: certificado A1 + homologação SEFAZ (NF-e, CT-e, MDF-e, NFC-e reais), decisão do contador NFC-e × NF-e na venda online, layout `CTe.INI`.
