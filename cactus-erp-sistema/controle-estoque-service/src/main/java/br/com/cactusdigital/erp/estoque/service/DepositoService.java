@@ -26,8 +26,12 @@ public class DepositoService {
 
     @Transactional(readOnly = true)
     public Page<DepositoResponse> listar(Long empresaId, Pageable pageable) {
-        Page<Deposito> pagina = empresaId != null
-                ? repository.findByEmpresaId(empresaId, pageable)
+        if (empresaId != null) {
+            EscopoEmpresa.exigir(empresaId);
+        }
+        Long filtro = empresaId != null ? empresaId : EscopoEmpresa.restrita();
+        Page<Deposito> pagina = filtro != null
+                ? repository.findByEmpresaId(filtro, pageable)
                 : repository.findAll(pageable);
         return pagina.map(mapper::toResponse);
     }
@@ -37,13 +41,18 @@ public class DepositoService {
     public Map<Long, String> nomes(List<Long> ids) {
         Map<Long, String> resultado = new LinkedHashMap<>();
         if (!ids.isEmpty()) {
-            repository.findAllById(ids).forEach(d -> resultado.put(d.getId(), d.getNome()));
+            repository.findAllById(ids).forEach(d -> {
+                if (EscopoEmpresa.restrita() == null || EscopoEmpresa.permite(d.getEmpresaId())) {
+                    resultado.put(d.getId(), d.getNome());
+                }
+            });
         }
         return resultado;
     }
 
     @Transactional(readOnly = true)
     public List<DepositoResponse> listarAtivosDaEmpresa(Long empresaId) {
+        EscopoEmpresa.exigir(empresaId);
         return repository.findByEmpresaIdOrderByCodigoAsc(empresaId).stream()
                 .map(mapper::toResponse)
                 .toList();
@@ -51,11 +60,14 @@ public class DepositoService {
 
     @Transactional(readOnly = true)
     public DepositoResponse buscarPorId(Long id) {
-        return mapper.toResponse(buscarEntidade(id));
+        Deposito deposito = buscarEntidade(id);
+        EscopoEmpresa.exigir(deposito);
+        return mapper.toResponse(deposito);
     }
 
     @Transactional
     public DepositoResponse criar(DepositoRequest request) {
+        EscopoEmpresa.exigir(request.empresaId());
         if (repository.findByEmpresaIdAndCodigo(request.empresaId(), request.codigo()).isPresent()) {
             throw new ConflictException(EstoqueErrorCode.DEPOSITO_CODIGO_DUPLICADO);
         }
@@ -72,6 +84,8 @@ public class DepositoService {
     @Transactional
     public DepositoResponse atualizar(Long id, DepositoRequest request) {
         Deposito deposito = buscarEntidade(id);
+        EscopoEmpresa.exigir(deposito);
+        EscopoEmpresa.exigir(request.empresaId());
         repository.findByEmpresaIdAndCodigo(request.empresaId(), request.codigo())
                 .filter(existente -> !existente.getId().equals(id))
                 .ifPresent(existente -> {
@@ -87,7 +101,9 @@ public class DepositoService {
 
     @Transactional
     public void excluir(Long id) {
-        repository.delete(buscarEntidade(id));
+        Deposito deposito = buscarEntidade(id);
+        EscopoEmpresa.exigir(deposito);
+        repository.delete(deposito);
     }
 
     Deposito buscarEntidade(Long id) {

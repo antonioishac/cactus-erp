@@ -1392,7 +1392,8 @@ Detalhe: `docs/claude/estoque-wms.md`.
 - [ ] EST-17 Consignação e estoque em poder de terceiros.
 - [x] EST-18 Visão consolidada no ERP: `GET /api/v1/saldos/produto/{id}/filiais` e quadro "Todas as filiais" em Saldos (ao filtrar o produto). Exige reiniciar seguranca e controle-estoque; em servidor, `CACTUS_SEGURANCA_BASE_URL` (já no compose).
 - [ ] EST-18b "Tem em outra loja?" no PDV: o sync só leva o total da própria loja; falta endpoint no sincronizacao-service (com regra de quais filiais a loja enxerga) e tela no PDV.
-- [ ] EST-18c `GET /api/v1/saldos` (e o relatório de saldo) não filtra por empresa do usuário: lista depósitos de qualquer empresa.
+- [x] EST-18c controle-estoque limita o usuário à empresa ativa do token (`EscopoEmpresa`); token de serviço sem restrição. Lotes são por produto (globais); transferência ainda aceita destino em outra empresa (a tela não lista mais depósitos de fora: tratar no EST-19). Exige reiniciar o controle-estoque.
+- [ ] EST-18d Mesma falha provável nos demais serviços (compras, vendas, financeiro, fiscal, contabilidade, BI, cadastro, OS, CRM, produção, GED): varrer `empresaId` vindo da URL/corpo e busca por id sem conferir o token. BI: conferir se repassa token de serviço à curva ABC sem validar a empresa do usuário.
 - [ ] EST-19 Transferência entre filiais: solicitação, aprovação, separação, em trânsito, recebimento com conferência e divergência; NF-e de transferência quando houver circulação entre estabelecimentos (CFOP 5152/6152; regras de ICMS/IBS-CBS validadas com o contador).
 - [ ] EST-20 Regras por filial: mínimo/máximo, custo, endereço e disponibilidade próprios; reposição sugerida entre filiais antes de comprar.
 - [ ] EST-21 Venda ou retirada de outra filial (reserva no depósito de origem).

@@ -87,8 +87,19 @@ public interface SaldoEstoqueRepository extends JpaRepository<SaldoEstoque, Long
             SELECT s FROM SaldoEstoque s JOIN FETCH s.deposito
             WHERE (:produtoId IS NULL OR s.produtoId = :produtoId)
             AND (:depositoId IS NULL OR s.deposito.id = :depositoId)
+            AND (:empresaId IS NULL OR s.deposito.empresaId = :empresaId)
             """)
-    List<SaldoEstoque> buscarParaRelatorio(@Param("produtoId") Long produtoId, @Param("depositoId") Long depositoId);
+    List<SaldoEstoque> buscarParaRelatorio(@Param("produtoId") Long produtoId, @Param("depositoId") Long depositoId,
+                                           @Param("empresaId") Long empresaId);
+
+    @Query("""
+            SELECT s FROM SaldoEstoque s
+            WHERE (:produtoId IS NULL OR s.produtoId = :produtoId)
+            AND (:depositoId IS NULL OR s.deposito.id = :depositoId)
+            AND (:empresaId IS NULL OR s.deposito.empresaId = :empresaId)
+            """)
+    Page<SaldoEstoque> filtrar(@Param("produtoId") Long produtoId, @Param("depositoId") Long depositoId,
+                               @Param("empresaId") Long empresaId, Pageable pageable);
 
     /** Sem paginação — uso interno pra abrir inventário físico (snapshot de todos os saldos do depósito). */
     List<SaldoEstoque> findAllByDepositoIdAndQuantidadeGreaterThan(Long depositoId, java.math.BigDecimal quantidadeMinima);

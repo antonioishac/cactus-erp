@@ -48,6 +48,9 @@ public class InventarioFisicoService {
 
     @Transactional(readOnly = true)
     public Page<InventarioFisicoResponse> listarPorDeposito(Long depositoId, Pageable pageable) {
+        if (EscopoEmpresa.restrita() != null) {
+            EscopoEmpresa.exigir(depositoService.buscarEntidade(depositoId));
+        }
         Page<InventarioFisico> pagina = repository.findByDepositoId(depositoId, pageable);
         if (!pagina.isEmpty()) {
             repository.hidratarItens(pagina.getContent().stream().map(InventarioFisico::getId).toList());
@@ -63,6 +66,8 @@ public class InventarioFisicoService {
     @Transactional
     public InventarioFisicoResponse abrir(InventarioFisicoAbrirRequest request, Long responsavelId) {
         Deposito deposito = depositoService.buscarEntidade(request.depositoId());
+        EscopoEmpresa.exigir(deposito);
+        EscopoEmpresa.exigir(request.empresaId());
 
         InventarioFisico inventario = InventarioFisico.builder()
                 .empresaId(request.empresaId())
@@ -154,10 +159,14 @@ public class InventarioFisicoService {
     }
 
     private InventarioFisico buscarEntidadeParaAtualizar(Long id) {
-        return repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Inventário físico", id));
+        InventarioFisico inventario = repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Inventário físico", id));
+        EscopoEmpresa.exigir(inventario.getDeposito());
+        return inventario;
     }
 
     private InventarioFisico buscarEntidade(Long id) {
-        return repository.findById(id).orElseThrow(() -> NotFoundException.of("Inventário físico", id));
+        InventarioFisico inventario = repository.findById(id).orElseThrow(() -> NotFoundException.of("Inventário físico", id));
+        EscopoEmpresa.exigir(inventario.getDeposito());
+        return inventario;
     }
 }

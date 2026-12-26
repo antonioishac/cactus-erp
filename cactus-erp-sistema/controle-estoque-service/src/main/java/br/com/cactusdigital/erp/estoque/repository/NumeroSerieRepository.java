@@ -9,7 +9,12 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface NumeroSerieRepository extends JpaRepository<NumeroSerie, Long> {
 
-    Page<NumeroSerie> findByProdutoId(Long produtoId, Pageable pageable);
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT n FROM NumeroSerie n LEFT JOIN n.deposito d
+            WHERE n.produtoId = :produtoId AND (:empresaId IS NULL OR d IS NULL OR d.empresaId = :empresaId)
+            """)
+    Page<NumeroSerie> filtrar(@org.springframework.data.repository.query.Param("produtoId") Long produtoId,
+            @org.springframework.data.repository.query.Param("empresaId") Long empresaId, Pageable pageable);
 
     Page<NumeroSerie> findByDepositoIdAndSituacao(Long depositoId, SituacaoNumeroSerie situacao, Pageable pageable);
 

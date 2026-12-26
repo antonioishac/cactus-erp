@@ -35,7 +35,7 @@ public class RelatorioEstoqueService {
      * exportado é o saldo inteiro, não uma página de grade. */
     @Transactional(readOnly = true)
     public List<SaldoEstoqueResponse> saldoPorDeposito(Long produtoId, Long depositoId) {
-        return saldoRepository.buscarParaRelatorio(produtoId, depositoId).stream()
+        return saldoRepository.buscarParaRelatorio(produtoId, depositoId, EscopoEmpresa.restrita()).stream()
                 .map(mapper::toResponse)
                 .toList();
     }
@@ -50,6 +50,8 @@ public class RelatorioEstoqueService {
                         produtoId, inicioDoDia(dataInicio), fimExclusivo(dataFim))
                 .stream()
                 .filter(movimento -> depositoId == null || depositoId.equals(movimento.getDeposito().getId()))
+                .filter(movimento -> EscopoEmpresa.restrita() == null
+                        || EscopoEmpresa.permite(movimento.getDeposito().getEmpresaId()))
                 .map(mapper::toResponse)
                 .toList();
     }

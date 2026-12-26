@@ -3,7 +3,6 @@ package br.com.cactusdigital.erp.estoque.service;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.estoque.dto.SaldoAgregadoResponse;
 import br.com.cactusdigital.erp.estoque.dto.SaldoEstoqueResponse;
-import br.com.cactusdigital.erp.estoque.entity.SaldoEstoque;
 import br.com.cactusdigital.erp.estoque.mapper.EstoqueMapper;
 import br.com.cactusdigital.erp.estoque.repository.SaldoEstoqueRepository;
 import java.math.BigDecimal;
@@ -48,21 +47,16 @@ public class SaldoEstoqueService {
 
     @Transactional(readOnly = true)
     public Page<SaldoEstoqueResponse> listar(Long produtoId, Long depositoId, Pageable pageable) {
-        Page<SaldoEstoque> pagina;
-        if (produtoId != null) {
-            pagina = repository.findByProdutoId(produtoId, pageable);
-        } else if (depositoId != null) {
-            pagina = repository.findByDepositoId(depositoId, pageable);
-        } else {
-            pagina = repository.findAll(pageable);
-        }
-        return pagina.map(mapper::toResponse);
+        return repository.filtrar(produtoId, depositoId, EscopoEmpresa.restrita(), pageable).map(mapper::toResponse);
     }
 
     @Transactional(readOnly = true)
     public SaldoEstoqueResponse buscarPorProdutoEDeposito(Long produtoId, Long depositoId) {
         return repository.findByProdutoIdAndDepositoId(produtoId, depositoId)
-                .map(mapper::toResponse)
+                .map(saldo -> {
+                    EscopoEmpresa.exigir(saldo.getDeposito());
+                    return mapper.toResponse(saldo);
+                })
                 .orElseThrow(() -> NotFoundException.of("Saldo de estoque", produtoId + "/" + depositoId));
     }
 

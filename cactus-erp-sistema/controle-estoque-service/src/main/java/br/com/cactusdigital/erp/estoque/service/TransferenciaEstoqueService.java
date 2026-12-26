@@ -40,12 +40,20 @@ public class TransferenciaEstoqueService {
 
     @Transactional(readOnly = true)
     public Page<TransferenciaEstoqueResponse> listarPorDeposito(Long depositoId, Pageable pageable) {
+        if (EscopoEmpresa.restrita() != null) {
+            EscopoEmpresa.exigir(depositoService.buscarEntidade(depositoId));
+        }
         return repository.findByDepositoOrigemIdOrDepositoDestinoId(depositoId, depositoId, pageable).map(mapper::toResponse);
     }
 
     @Transactional(readOnly = true)
     public TransferenciaEstoqueResponse buscarPorId(Long id) {
-        return mapper.toResponse(buscarEntidade(id));
+        TransferenciaEstoque transferencia = buscarEntidade(id);
+        if (EscopoEmpresa.restrita() != null
+                && !EscopoEmpresa.permite(transferencia.getDepositoDestino().getEmpresaId())) {
+            EscopoEmpresa.exigir(transferencia.getDepositoOrigem());
+        }
+        return mapper.toResponse(transferencia);
     }
 
     @Transactional
@@ -55,6 +63,7 @@ public class TransferenciaEstoqueService {
         }
         Deposito origem = depositoService.buscarEntidade(request.depositoOrigemId());
         Deposito destino = depositoService.buscarEntidade(request.depositoDestinoId());
+        EscopoEmpresa.exigir(origem);
 
         TransferenciaEstoque transferencia = TransferenciaEstoque.builder()
                 .produtoId(request.produtoId())
@@ -70,6 +79,7 @@ public class TransferenciaEstoqueService {
     @Transactional
     public TransferenciaEstoqueResponse enviar(Long id, Long usuarioId) {
         TransferenciaEstoque transferencia = buscarEntidadeParaAtualizar(id);
+        EscopoEmpresa.exigir(transferencia.getDepositoOrigem());
         exigirSituacao(transferencia, SituacaoTransferencia.SOLICITADA);
 
         // Captura o custo médio ponderado da origem ANTES do envio — receber() pode
@@ -95,6 +105,7 @@ public class TransferenciaEstoqueService {
     @Transactional
     public TransferenciaEstoqueResponse receber(Long id, Long usuarioId) {
         TransferenciaEstoque transferencia = buscarEntidadeParaAtualizar(id);
+        EscopoEmpresa.exigir(transferencia.getDepositoDestino());
         exigirSituacao(transferencia, SituacaoTransferencia.EM_TRANSITO);
 
         movimentoService.registrar(new EstoqueMovimentoRequest(
@@ -113,6 +124,7 @@ public class TransferenciaEstoqueService {
     @Transactional
     public TransferenciaEstoqueResponse cancelar(Long id) {
         TransferenciaEstoque transferencia = buscarEntidadeParaAtualizar(id);
+        EscopoEmpresa.exigir(transferencia.getDepositoOrigem());
         exigirSituacao(transferencia, SituacaoTransferencia.SOLICITADA);
         transferencia.setSituacao(SituacaoTransferencia.CANCELADA);
         return mapper.toResponse(transferencia);

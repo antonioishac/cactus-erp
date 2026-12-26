@@ -13,6 +13,16 @@ public interface EstoqueMovimentoRepository extends JpaRepository<EstoqueMovimen
     java.util.List<EstoqueMovimento> findByProdutoIdAndOrigemTipoInAndOrigemIdAndLoteIsNotNull(
             Long produtoId, java.util.Collection<br.com.cactusdigital.erp.estoque.entity.OrigemMovimentoEstoque> origens, Long origemId);
 
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT m FROM EstoqueMovimento m
+            WHERE (:produtoId IS NULL OR m.produtoId = :produtoId)
+            AND (:depositoId IS NULL OR m.deposito.id = :depositoId)
+            AND (:empresaId IS NULL OR m.deposito.empresaId = :empresaId)
+            """)
+    Page<EstoqueMovimento> filtrar(@org.springframework.data.repository.query.Param("produtoId") Long produtoId,
+            @org.springframework.data.repository.query.Param("depositoId") Long depositoId,
+            @org.springframework.data.repository.query.Param("empresaId") Long empresaId, Pageable pageable);
+
     Page<EstoqueMovimento> findByProdutoIdAndDepositoId(Long produtoId, Long depositoId, Pageable pageable);
 
     Page<EstoqueMovimento> findByProdutoId(Long produtoId, Pageable pageable);

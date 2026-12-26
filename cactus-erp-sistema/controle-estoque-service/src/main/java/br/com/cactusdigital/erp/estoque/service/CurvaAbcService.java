@@ -45,6 +45,9 @@ public class CurvaAbcService {
             if (depositoId != null && !movimento.getDeposito().getId().equals(depositoId)) {
                 continue;
             }
+            if (EscopoEmpresa.restrita() != null && !EscopoEmpresa.permite(movimento.getDeposito().getEmpresaId())) {
+                continue;
+            }
             BigDecimal custo = movimento.getCustoUnitario() != null ? movimento.getCustoUnitario() : BigDecimal.ZERO;
             BigDecimal valor = movimento.getQuantidade().multiply(custo);
             valorPorProduto.merge(movimento.getProdutoId(), valor, BigDecimal::add);

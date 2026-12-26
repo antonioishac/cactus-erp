@@ -33,7 +33,7 @@ public class BloqueioEstoqueService {
 
     @Transactional(readOnly = true)
     public Page<BloqueioResponse> listar(Long produtoId, Long depositoId, SituacaoBloqueio situacao, Pageable pageable) {
-        return repository.buscar(produtoId, depositoId, situacao, pageable).map(BloqueioEstoqueService::resposta);
+        return repository.buscar(produtoId, depositoId, situacao, EscopoEmpresa.restrita(), pageable).map(BloqueioEstoqueService::resposta);
     }
 
     @Transactional
@@ -96,8 +96,10 @@ public class BloqueioEstoqueService {
     }
 
     private SaldoEstoque saldo(Long produtoId, Long depositoId) {
-        return saldoRepository.buscarParaAtualizar(produtoId, depositoId).orElseThrow(() ->
+        SaldoEstoque saldo = saldoRepository.buscarParaAtualizar(produtoId, depositoId).orElseThrow(() ->
                 new BusinessException(EstoqueErrorCode.SALDO_INSUFICIENTE, "Produto sem saldo nesse depósito"));
+        EscopoEmpresa.exigir(saldo.getDeposito());
+        return saldo;
     }
 
     private static BloqueioResponse resposta(BloqueioEstoque b) {

@@ -26,11 +26,14 @@ public class NumeroSerieService {
 
     @Transactional(readOnly = true)
     public Page<NumeroSerieResponse> listarPorProduto(Long produtoId, Pageable pageable) {
-        return repository.findByProdutoId(produtoId, pageable).map(mapper::toResponse);
+        return repository.filtrar(produtoId, EscopoEmpresa.restrita(), pageable).map(mapper::toResponse);
     }
 
     @Transactional(readOnly = true)
     public Page<NumeroSerieResponse> listarDisponiveisNoDeposito(Long depositoId, Pageable pageable) {
+        if (EscopoEmpresa.restrita() != null) {
+            EscopoEmpresa.exigir(depositoService.buscarEntidade(depositoId));
+        }
         return repository.findByDepositoIdAndSituacao(depositoId, SituacaoNumeroSerie.DISPONIVEL, pageable).map(mapper::toResponse);
     }
 
@@ -45,6 +48,9 @@ public class NumeroSerieService {
             throw new ConflictException(EstoqueErrorCode.NUMERO_SERIE_JA_CADASTRADO);
         }
         Deposito deposito = request.depositoId() != null ? depositoService.buscarEntidade(request.depositoId()) : null;
+        if (deposito != null) {
+            EscopoEmpresa.exigir(deposito);
+        }
         NumeroSerie numeroSerie = NumeroSerie.builder()
                 .produtoId(request.produtoId())
                 .numeroSerie(request.numeroSerie())
@@ -59,11 +65,19 @@ public class NumeroSerieService {
     public NumeroSerieResponse atualizarSituacao(Long id, SituacaoNumeroSerie situacao, Long depositoId) {
         NumeroSerie numeroSerie = buscarEntidade(id);
         numeroSerie.setSituacao(situacao);
-        numeroSerie.setDeposito(depositoId != null ? depositoService.buscarEntidade(depositoId) : null);
+        Deposito destino = depositoId != null ? depositoService.buscarEntidade(depositoId) : null;
+        if (destino != null) {
+            EscopoEmpresa.exigir(destino);
+        }
+        numeroSerie.setDeposito(destino);
         return mapper.toResponse(numeroSerie);
     }
 
     private NumeroSerie buscarEntidade(Long id) {
-        return repository.findById(id).orElseThrow(() -> NotFoundException.of("Número de série", id));
+        NumeroSerie numeroSerie = repository.findById(id).orElseThrow(() -> NotFoundException.of("Número de série", id));
+        if (numeroSerie.getDeposito() != null) {
+            EscopoEmpresa.exigir(numeroSerie.getDeposito());
+        }
+        return numeroSerie;
     }
 }

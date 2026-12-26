@@ -132,7 +132,7 @@ class MovimentoEstoqueIntegrationTest {
     }
 
     private static RequestPostProcessor movimentador() {
-        return jwt().jwt(j -> j.claim("usuarioId", 1L)).authorities(new SimpleGrantedAuthority("ESTOQUE_MOVIMENTAR"));
+        return jwt().jwt(j -> j.claim("usuarioId", 1L).claim("empresaId", 1L)).authorities(new SimpleGrantedAuthority("ESTOQUE_MOVIMENTAR"));
     }
 
     private String movimento(long produtoId, String tipo, String quantidade, String custo) {
@@ -311,7 +311,7 @@ class MovimentoEstoqueIntegrationTest {
     }
 
     private static RequestPostProcessor transferidor() {
-        return jwt().jwt(j -> j.claim("usuarioId", 1L)).authorities(new SimpleGrantedAuthority("ESTOQUE_TRANSFERIR"));
+        return jwt().jwt(j -> j.claim("usuarioId", 1L).claim("empresaId", 1L)).authorities(new SimpleGrantedAuthority("ESTOQUE_TRANSFERIR"));
     }
 
     private int emParalelo(int threads, String url) throws Exception {
@@ -368,7 +368,7 @@ class MovimentoEstoqueIntegrationTest {
     @Test
     void finalizarOMesmoInventarioEmParaleloAjustaOEstoqueUmaVezSo() throws Exception {
         assertThat(enviar(movimento(8200, "ENTRADA", "10", "4.00"))).isEqualTo(201);
-        var gestor = jwt().jwt(j -> j.claim("usuarioId", 1L))
+        var gestor = jwt().jwt(j -> j.claim("usuarioId", 1L).claim("empresaId", 1L))
                 .authorities(new SimpleGrantedAuthority("ESTOQUE_INVENTARIO_GERENCIAR"));
 
         String aberto = mvc.perform(post("/api/v1/inventarios").with(gestor).contentType(MediaType.APPLICATION_JSON)
@@ -419,7 +419,7 @@ class MovimentoEstoqueIntegrationTest {
 
     @Test
     void semAuthorityRetorna403() throws Exception {
-        int codigo = mvc.perform(post(URL).with(jwt().jwt(j -> j.claim("usuarioId", 1L)))
+        int codigo = mvc.perform(post(URL).with(jwt().jwt(j -> j.claim("usuarioId", 1L).claim("empresaId", 1L)))
                         .contentType(MediaType.APPLICATION_JSON).content(movimento(8004, "ENTRADA", "1", "1")))
                 .andExpect(status().isForbidden()).andReturn().getResponse().getStatus();
         assertThat(codigo).isEqualTo(403);

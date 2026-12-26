@@ -43,8 +43,9 @@ public interface ReservaEstoqueRepository extends JpaRepository<ReservaEstoque, 
     @Query("SELECT r FROM ReservaEstoque r WHERE (:produtoId IS NULL OR r.produtoId = :produtoId) "
             + "AND (:depositoId IS NULL OR r.depositoId = :depositoId) "
             + "AND (:tipo IS NULL OR r.origemTipo = :tipo) AND (:origemId IS NULL OR r.origemId = :origemId) "
-            + "AND (:soAtivas = false OR r.situacao = br.com.cactusdigital.erp.estoque.entity.SituacaoReserva.ATIVA)")
+            + "AND (:soAtivas = false OR r.situacao = br.com.cactusdigital.erp.estoque.entity.SituacaoReserva.ATIVA) "
+            + "AND (:empresaId IS NULL OR r.depositoId IN (SELECT d.id FROM Deposito d WHERE d.empresaId = :empresaId))")
     Page<ReservaEstoque> buscar(@Param("produtoId") Long produtoId, @Param("depositoId") Long depositoId,
             @Param("tipo") OrigemReserva tipo, @Param("origemId") Long origemId, @Param("soAtivas") boolean soAtivas,
-            Pageable pageable);
+            @Param("empresaId") Long empresaId, Pageable pageable);
 }

@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.estoque.service;
 
+import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.common.agendamento.TarefaUnica;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.estoque.dto.ReservaRequest;
@@ -37,11 +38,12 @@ public class ReservaEstoqueService {
 
     private final ReservaEstoqueRepository repository;
     private final SaldoEstoqueRepository saldoRepository;
+    private final br.com.cactusdigital.erp.estoque.repository.DepositoRepository depositoRepository;
 
     @Transactional(readOnly = true)
     public Page<ReservaResponse> listar(Long produtoId, Long depositoId, OrigemReserva tipo, Long origemId,
             boolean soAtivas, Pageable pageable) {
-        return repository.buscar(produtoId, depositoId, tipo, origemId, soAtivas, pageable).map(this::resposta);
+        return repository.buscar(produtoId, depositoId, tipo, origemId, soAtivas, EscopoEmpresa.restrita(), pageable).map(this::resposta);
     }
 
     /** Idempotente: repetir o mesmo pedido deixa o mesmo estado. */
@@ -50,6 +52,10 @@ public class ReservaEstoqueService {
         Map<Chave, BigDecimal> desejado = new TreeMap<>(ORDEM);
         request.itens().forEach(i -> desejado.merge(new Chave(i.produtoId(), i.depositoId()), i.quantidade(), BigDecimal::add));
         repository.chavesDaOrigem(tipo, origemId).forEach(c -> desejado.putIfAbsent(c, BigDecimal.ZERO));
+        if (EscopoEmpresa.restrita() != null) {
+            desejado.keySet().forEach(c -> EscopoEmpresa.exigir(depositoRepository.findById(c.depositoId())
+                    .orElseThrow(() -> NotFoundException.of("Depósito", c.depositoId()))));
+        }
         return desejado.entrySet().stream()
                 .map(e -> ajustar(tipo, origemId, e.getKey(), e.getValue(), request.expiraEm(), request.parcial()))
                 .filter(r -> r != null && r.getSituacao() == SituacaoReserva.ATIVA)

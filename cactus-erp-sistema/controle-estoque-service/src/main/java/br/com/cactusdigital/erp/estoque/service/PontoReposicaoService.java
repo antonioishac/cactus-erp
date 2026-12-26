@@ -53,6 +53,7 @@ public class PontoReposicaoService {
         validar(request);
         Deposito deposito = depositoRepository.findById(depositoId)
                 .orElseThrow(() -> new NotFoundException("Depósito não encontrado: " + depositoId));
+        EscopoEmpresa.exigir(deposito);
         PontoReposicao ponto = repository.findByProdutoIdAndDepositoId(produtoId, depositoId)
                 .orElseGet(() -> PontoReposicao.builder().produtoId(produtoId).deposito(deposito).build());
         ponto.setEstoqueMinimo(request.estoqueMinimo());
@@ -63,7 +64,10 @@ public class PontoReposicaoService {
 
     @Transactional
     public void excluir(Long produtoId, Long depositoId) {
-        repository.findByProdutoIdAndDepositoId(produtoId, depositoId).ifPresent(repository::delete);
+        repository.findByProdutoIdAndDepositoId(produtoId, depositoId).ifPresent(ponto -> {
+            EscopoEmpresa.exigir(ponto.getDeposito());
+            repository.delete(ponto);
+        });
     }
 
     /** Só entram pares com saldo lançado ou parâmetro cadastrado; o mais abaixo do ponto primeiro. */

@@ -75,19 +75,14 @@ public class EstoqueMovimentoService {
 
     @Transactional(readOnly = true)
     public Page<EstoqueMovimentoResponse> listarPorProdutoEDeposito(Long produtoId, Long depositoId, Pageable pageable) {
-        Page<EstoqueMovimento> pagina = produtoId != null && depositoId != null
-                ? movimentoRepository.findByProdutoIdAndDepositoId(produtoId, depositoId, pageable)
-                : produtoId != null
-                        ? movimentoRepository.findByProdutoId(produtoId, pageable)
-                        : depositoId != null
-                                ? movimentoRepository.findByDepositoId(depositoId, pageable)
-                                : movimentoRepository.findAll(pageable);
-        return pagina.map(mapper::toResponse);
+        return movimentoRepository.filtrar(produtoId, depositoId, EscopoEmpresa.restrita(), pageable).map(mapper::toResponse);
     }
 
     @Transactional(readOnly = true)
     public EstoqueMovimentoResponse buscarPorId(Long id) {
-        return mapper.toResponse(buscarEntidade(id));
+        EstoqueMovimento movimento = buscarEntidade(id);
+        EscopoEmpresa.exigir(movimento.getDeposito());
+        return mapper.toResponse(movimento);
     }
 
     @Transactional
@@ -115,6 +110,7 @@ public class EstoqueMovimentoService {
         }
 
         Deposito deposito = depositoService.buscarEntidade(request.depositoId());
+        EscopoEmpresa.exigir(deposito);
         Lote lote = buscarLoteOpcional(request.loteId());
         NumeroSerie numeroSerie = buscarNumeroSerieOpcional(request.numeroSerieId());
 
