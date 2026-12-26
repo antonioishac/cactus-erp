@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.fiscal.entity;
 
+import br.com.cactusdigital.erp.common.domain.FiltroEmpresa;
+import org.hibernate.annotations.Filter;
 import br.com.cactusdigital.erp.common.domain.BaseEntity;
 import jakarta.persistence.Basic;
 import jakarta.persistence.Column;
@@ -23,6 +25,7 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
+@Filter(name = FiltroEmpresa.NOME)
 @Entity
 @Table(name = "dfe_manifestacao")
 public class DfeManifestacao extends BaseEntity {

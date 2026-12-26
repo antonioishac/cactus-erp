@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.fiscal;
 
+import br.com.cactusdigital.erp.common.security.IsolamentoPorEmpresa;
 import org.springframework.boot.SpringApplication;
 import br.com.cactusdigital.erp.fiscal.sefaz.FiscalProperties;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -13,6 +14,7 @@ import org.springframework.boot.persistence.autoconfigure.EntityScan;
  * necessário (sem ele, {@code @Converter(autoApply=true)} do {@code common} não é
  * descoberto pelo Hibernate).
  */
+@IsolamentoPorEmpresa
 @SpringBootApplication(scanBasePackages = "br.com.cactusdigital.erp")
 @EntityScan(basePackages = "br.com.cactusdigital.erp")
 @EnableConfigurationProperties({FiscalProperties.class, br.com.cactusdigital.erp.fiscal.sefaz.IbsCbsProperties.class,
