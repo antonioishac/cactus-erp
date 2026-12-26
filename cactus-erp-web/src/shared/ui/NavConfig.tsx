@@ -533,6 +533,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['BI_CONSULTAR'],
       },
       {
+        key: 'bi-indicadores-estoque',
+        label: 'Indicadores de estoque',
+        path: '/bi/indicadores-estoque',
+        requiredAuthorities: ['BI_CONSULTAR'],
+      },
+      {
         key: 'bi-estoque-valor',
         label: 'Valor de Estoque',
         path: '/bi/estoque-valor',

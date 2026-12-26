@@ -1388,7 +1388,7 @@ Detalhe: `docs/claude/estoque-wms.md`.
 - [ ] EST-13 Inventário cíclico por curva ABC e por endereço.
 - [ ] EST-14 (parcial) Feito: etiquetas de produto e de lote (EAN/Code128 em SVG, A4 24/65 e bobina) em Produtos, Lotes e entrada por NF-e. Pendente: etiqueta de endereço, depende do EST-10; conferir a impressão em impressora e leitor reais.
 - [ ] EST-15 Tela mobile/coletor (PWA): consulta, conferência, contagem, transferência.
-- [ ] EST-16 Indicadores: giro, cobertura, ruptura, acuracidade, perdas; valorização na data.
+- [x] EST-16 Indicadores em BI > Indicadores de estoque (giro, cobertura, ruptura, acuracidade, perdas, valorização na data). Sem validação ao vivo (reiniciar o business-intelligence). Falta: endpoint agregado no controle-estoque (hoje lê inventários e movimentos por depósito, com teto e aviso; inclui só depósitos ativos) e ETL diário para giro/valorização confiáveis.
 - [ ] EST-17 Consignação e estoque em poder de terceiros.
 - [x] EST-18 Visão consolidada no ERP: `GET /api/v1/saldos/produto/{id}/filiais` e quadro "Todas as filiais" em Saldos (ao filtrar o produto). Exige reiniciar seguranca e controle-estoque; em servidor, `CACTUS_SEGURANCA_BASE_URL` (já no compose).
 - [ ] EST-18b "Tem em outra loja?" no PDV: o sync só leva o total da própria loja; falta endpoint no sincronizacao-service (com regra de quais filiais a loja enxerga) e tela no PDV.

@@ -31,4 +31,14 @@ public interface EstoqueValorSnapshotRepository extends JpaRepository<EstoqueVal
     @Modifying
     @Query("DELETE FROM EstoqueValorSnapshot e WHERE e.dataReferencia = :dataReferencia")
     void deleteByDataReferencia(@Param("dataReferencia") LocalDate dataReferencia);
+
+    /** Pares [data, valor total] dos snapshots dos depósitos no intervalo. */
+    @org.springframework.data.jpa.repository.Query("""
+            select s.dataReferencia, sum(s.valorTotal) from EstoqueValorSnapshot s
+            where s.depositoId in :depositos and s.dataReferencia between :de and :ate
+            group by s.dataReferencia""")
+    java.util.List<Object[]> totaisPorData(java.util.Collection<Long> depositos, java.time.LocalDate de, java.time.LocalDate ate);
+
+    java.util.Optional<EstoqueValorSnapshot> findFirstByDepositoIdInAndDataReferenciaLessThanEqualOrderByDataReferenciaDesc(
+            java.util.Collection<Long> depositos, java.time.LocalDate data);
 }

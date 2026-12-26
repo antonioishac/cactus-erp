@@ -80,6 +80,7 @@ const ConfiguracaoComprasPage = lazy(() => import('@features/compras/Configuraca
 const RelatorioPedidosCompraPage = lazy(
   () => import('@features/compras/RelatorioPedidosCompraPage'),
 )
+const IndicadoresEstoquePage = lazy(() => import('@features/bi/IndicadoresEstoquePage'))
 const EstoqueValorPage = lazy(() => import('@features/bi/EstoqueValorPage'))
 const CurvaAbcIndicadorPage = lazy(() => import('@features/bi/CurvaAbcIndicadorPage'))
 const ComprasFornecedorPage = lazy(() => import('@features/bi/ComprasFornecedorPage'))
@@ -527,6 +528,7 @@ const router = createBrowserRouter([
           { index: true, element: <Navigate to="estoque-valor" replace /> },
           { path: 'estoque-valor', element: <EstoqueValorPage /> },
           { path: 'curva-abc', element: <CurvaAbcIndicadorPage /> },
+          { path: 'indicadores-estoque', element: <IndicadoresEstoquePage /> },
           { path: 'compras-fornecedor', element: <ComprasFornecedorPage /> },
           { path: 'faturamento', element: <FaturamentoPage /> },
           { path: 'mais-vendidos', element: <MaisVendidosPage /> },
