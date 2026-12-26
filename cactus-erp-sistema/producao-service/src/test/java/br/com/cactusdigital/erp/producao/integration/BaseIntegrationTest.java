@@ -42,7 +42,7 @@ abstract class BaseIntegrationTest {
     }
 
     static RequestPostProcessor com(String... autoridades) {
-        return jwt().jwt(j -> j.claim("usuarioId", 1L))
+        return jwt()
                 .authorities(Arrays.stream(autoridades).map(SimpleGrantedAuthority::new).toArray(SimpleGrantedAuthority[]::new));
     }
 }

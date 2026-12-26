@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.producao.entity;
 
+import br.com.cactusdigital.erp.common.domain.FiltroEmpresa;
+import org.hibernate.annotations.Filter;
 import br.com.cactusdigital.erp.common.domain.BaseEntity;
 import br.com.cactusdigital.erp.common.domain.Situacao;
 import jakarta.persistence.Column;
@@ -16,6 +18,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
+@Filter(name = FiltroEmpresa.NOME)
 @Entity
 @Table(name = "centro_trabalho")
 public class CentroTrabalho extends BaseEntity {
