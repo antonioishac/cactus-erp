@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.contabilidade.entity;
 
+import br.com.cactusdigital.erp.common.domain.FiltroEmpresa;
+import org.hibernate.annotations.Filter;
 import br.com.cactusdigital.erp.common.domain.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -26,6 +28,8 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
+@Filter(name = FiltroEmpresa.NOME, condition = "(:empresaId = 0 or exists (select 1 from regra_contabilizacao p where p.id = "
+        + "regra_contabilizacao_id and (p.empresa_id is null or p.empresa_id = :empresaId)))")
 @Entity
 @Table(name = "regra_contabilizacao_partida")
 public class RegraContabilizacaoPartida extends BaseEntity {
