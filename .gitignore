@@ -52,3 +52,6 @@ sync.env
 
 # Seed da empresa de teste (A3-03): valores locais, nunca versionar
 tools/homologacao/seed.env
+
+# Certificados digitais nunca entram no repositorio
+*.pfx

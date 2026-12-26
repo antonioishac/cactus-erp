@@ -1,0 +1,30 @@
+# Sobe o fiscal-service com um certificado A1 (.pfx), SOMENTE EM HOMOLOGACAO.
+# A senha e digitada aqui (oculta), vive apenas na memoria deste processo e do servico: nada e gravado em disco.
+# Uso (no PowerShell, na raiz do repositorio):
+#   .\tools\homologacao\subir-fiscal-a1.ps1 -Certificado "C:\caminho\certificado.pfx"
+param([Parameter(Mandatory = $true)][string]$Certificado)
+
+$ErrorActionPreference = 'Stop'
+if (-not (Test-Path -LiteralPath $Certificado)) { throw "Arquivo nao encontrado: $Certificado" }
+$caminho = (Resolve-Path -LiteralPath $Certificado).Path
+$segura = Read-Host "Senha do certificado" -AsSecureString
+
+# Uma unica tentativa local, para conferir a senha e a validade antes de subir o servico.
+$cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($caminho, $segura)
+"Titular : $($cert.GetNameInfo('SimpleName', $false))"
+"Validade: $($cert.NotBefore.ToString('dd/MM/yyyy')) a $($cert.NotAfter.ToString('dd/MM/yyyy'))"
+if ($cert.NotAfter -lt (Get-Date)) { throw "Certificado vencido." }
+$cert.Dispose()
+
+$env:CACTUS_FISCAL_PERMITIR_PRODUCAO = 'false'
+$env:CACTUS_FISCAL_CERTIFICADOS_HOMOLOG_TIPO = 'A1_ARQUIVO'
+$env:CACTUS_FISCAL_CERTIFICADOS_HOMOLOG_ARQUIVO = 'file:' + ($caminho -replace '\\', '/')
+$env:CACTUS_FISCAL_CERTIFICADOS_HOMOLOG_SOMENTEHOMOLOGACAO = 'true'
+try {
+    $env:CACTUS_FISCAL_CERTIFICADOS_HOMOLOG_SENHA = [System.Net.NetworkCredential]::new('', $segura).Password
+    python tools/massa-demo/stack.py derrubar fiscal-service
+    python tools/massa-demo/stack.py subir fiscal-service
+} finally {
+    Remove-Item Env:CACTUS_FISCAL_CERTIFICADOS_HOMOLOG_SENHA -ErrorAction SilentlyContinue
+}
+"Pronto. Alias do certificado: homolog (somente homologacao)."
