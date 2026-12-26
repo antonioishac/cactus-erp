@@ -310,8 +310,8 @@ export function CurvaAbcResumo() {
   const { data, isLoading } = useCurvaAbc({}, 0, 500)
   const itens = data?.conteudo ?? []
   const por = (c: 'A' | 'B' | 'C') => itens.filter((i) => i.classificacao === c)
-  const valorA = por('A').reduce((s, i) => s + i.valorMovimentado, 0)
-  const total = itens.reduce((s, i) => s + i.valorMovimentado, 0)
+  const valorA = por('A').reduce((s, i) => s + (i.valorMovimentado ?? 0), 0)
+  const total = itens.reduce((s, i) => s + (i.valorMovimentado ?? 0), 0)
   return (
     <Painel titulo="Curva ABC" subtitulo="Produtos por relevância na movimentação" carregando={isLoading} vazio={itens.length === 0}>
       <BarraSegmentada

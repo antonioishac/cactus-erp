@@ -19,8 +19,8 @@ export interface EstoqueValorIndicadorResponse {
   produtoId: number
   produtoNome: string | null
   quantidade: number
-  custoMedioPonderado: number
-  valorTotal: number
+  custoMedioPonderado: number | null
+  valorTotal: number | null
 }
 
 /** `classificacao`: A (≤80% acumulado) | B (≤95%) | C (resto) — ver `EtlService.java`. */
@@ -32,7 +32,7 @@ export interface CurvaAbcIndicadorResponse {
   depositoNome: string
   produtoId: number
   produtoNome: string | null
-  valorMovimentado: number
+  valorMovimentado: number | null
   percentualParticipacao: number
   percentualAcumulado: number
   classificacao: ClassificacaoAbc

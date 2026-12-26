@@ -81,13 +81,14 @@ export default function EstoqueValorPage() {
               title: 'Custo médio ponderado',
               dataIndex: 'custoMedioPonderado',
               align: 'right',
-              render: (v: number) => moeda(v),
+              render: (v: number | null) => moeda(v),
             },
-            { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },
+            { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number | null) => moeda(v) },
           ]}
           summary={(linhas) => {
-            if (linhas.length === 0) return null
-            const total = linhas.reduce((soma, l) => soma + l.valorTotal, 0)
+            // sem CUSTO_CONSULTAR a API devolve custo/valor nulos
+            if (linhas.length === 0 || linhas.some((l) => l.valorTotal == null)) return null
+            const total = linhas.reduce((soma, l) => soma + (l.valorTotal ?? 0), 0)
             return (
               <Table.Summary.Row>
                 <Table.Summary.Cell index={0} colSpan={4} align="right">

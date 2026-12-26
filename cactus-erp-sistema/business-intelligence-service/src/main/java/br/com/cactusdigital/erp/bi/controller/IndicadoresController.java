@@ -1,6 +1,7 @@
 package br.com.cactusdigital.erp.bi.controller;
 
 import br.com.cactusdigital.erp.common.rest.PageResponse;
+import br.com.cactusdigital.erp.common.report.PermissaoCusto;
 import br.com.cactusdigital.erp.common.report.ReportEngine;
 import br.com.cactusdigital.erp.common.report.ReportFormat;
 import br.com.cactusdigital.erp.common.report.ReportHttpSupport;
@@ -25,6 +26,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -57,7 +59,8 @@ public class IndicadoresController {
     @PreAuthorize("hasAuthority('BI_CONSULTAR')")
     public PageResponse<EstoqueValorIndicadorResponse> estoqueValor(
             @RequestParam(required = false) LocalDate dataReferencia, @RequestParam(required = false) Long depositoId, Pageable pageable) {
-        return PageResponse.of(service.estoqueValor(dataReferencia != null ? dataReferencia : LocalDate.now(), depositoId, pageable));
+        return PageResponse.of(service.estoqueValor(dataReferencia != null ? dataReferencia : LocalDate.now(), depositoId, pageable)
+                .map(this::semCustoSeProibido));
     }
 
     @Operation(summary = "Exportar valor de estoque em PDF")
@@ -78,7 +81,8 @@ public class IndicadoresController {
 
     private ResponseEntity<byte[]> exportarEstoqueValor(LocalDate dataReferencia, Long depositoId, ReportFormat formato) {
         LocalDate referencia = dataReferencia != null ? dataReferencia : LocalDate.now();
-        List<EstoqueValorIndicadorResponse> dados = service.estoqueValor(referencia, depositoId);
+        List<EstoqueValorIndicadorResponse> dados = service.estoqueValor(referencia, depositoId)
+                .stream().map(this::semCustoSeProibido).toList();
         Map<String, Object> parametros = new HashMap<>();
         parametros.put("P_DATA_REFERENCIA", referencia.format(FORMATO_DATA_REFERENCIA));
         parametros.put("P_DEPOSITO", nomesService.nomeDeposito(depositoId));
@@ -95,7 +99,8 @@ public class IndicadoresController {
     @PreAuthorize("hasAuthority('BI_CONSULTAR')")
     public PageResponse<CurvaAbcIndicadorResponse> curvaAbc(
             @RequestParam(required = false) LocalDate dataReferencia, @RequestParam(required = false) Long depositoId, Pageable pageable) {
-        return PageResponse.of(service.curvaAbc(dataReferencia != null ? dataReferencia : LocalDate.now(), depositoId, pageable));
+        return PageResponse.of(service.curvaAbc(dataReferencia != null ? dataReferencia : LocalDate.now(), depositoId, pageable)
+                .map(this::semCustoSeProibido));
     }
 
     @Operation(summary = "Exportar curva ABC histórica em PDF")
@@ -116,7 +121,8 @@ public class IndicadoresController {
 
     private ResponseEntity<byte[]> exportarCurvaAbc(LocalDate dataReferencia, Long depositoId, ReportFormat formato) {
         LocalDate referencia = dataReferencia != null ? dataReferencia : LocalDate.now();
-        List<CurvaAbcIndicadorResponse> dados = service.curvaAbc(referencia, depositoId);
+        List<CurvaAbcIndicadorResponse> dados = service.curvaAbc(referencia, depositoId)
+                .stream().map(this::semCustoSeProibido).toList();
         Map<String, Object> parametros = new HashMap<>();
         parametros.put("P_DATA_REFERENCIA", referencia.format(FORMATO_DATA_REFERENCIA));
         parametros.put("P_DEPOSITO", nomesService.nomeDeposito(depositoId));
@@ -219,6 +225,22 @@ public class IndicadoresController {
     }
 
     // -------------------------------------------------------------------------- helpers
+
+    /** Sem CUSTO_CONSULTAR, custo e valor saem nulos na tela, no PDF e no Excel. */
+    private EstoqueValorIndicadorResponse semCustoSeProibido(EstoqueValorIndicadorResponse item) {
+        return podeVerCusto() ? item : new EstoqueValorIndicadorResponse(item.dataReferencia(), item.depositoId(),
+                item.depositoNome(), item.produtoId(), item.produtoNome(), item.quantidade(), null, null);
+    }
+
+    private CurvaAbcIndicadorResponse semCustoSeProibido(CurvaAbcIndicadorResponse item) {
+        return podeVerCusto() ? item : new CurvaAbcIndicadorResponse(item.dataReferencia(), item.depositoId(),
+                item.depositoNome(), item.produtoId(), item.produtoNome(), null, item.percentualParticipacao(),
+                item.percentualAcumulado(), item.classificacao());
+    }
+
+    private boolean podeVerCusto() {
+        return PermissaoCusto.podeVer(SecurityContextHolder.getContext().getAuthentication());
+    }
 
     private String dataGeracao() {
         return LocalDateTime.now().format(FORMATO_DATA_GERACAO);
