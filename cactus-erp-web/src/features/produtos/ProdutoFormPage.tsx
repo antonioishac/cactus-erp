@@ -12,6 +12,7 @@ import TributacaoTab from './tabs/TributacaoTab'
 import FaixasPrecoTab from './tabs/FaixasPrecoTab'
 import ImagensTab from './tabs/ImagensTab'
 import { useAtualizarProduto, useCriarProduto, useProduto } from './queries'
+import RotulagemTab from './tabs/RotulagemTab'
 import CodigosBarrasTab from './tabs/CodigosBarrasTab'
 import type { ProdutoCodigoBarrasDTO, ProdutoFaixaPrecoDTO, ProdutoImagemDTO, ProdutoRequest } from './types'
 
@@ -168,6 +169,13 @@ export default function ProdutoFormPage() {
                 key: 'codigos-barras',
                 label: `Códigos de barras (${codigosBarras.length})`,
                 children: <CodigosBarrasTab codigos={codigosBarras} onChange={setCodigosBarras} somenteLeitura={!podeSalvar} />,
+              },
+              {
+                key: 'rotulagem',
+                label: 'Rotulagem',
+                children: (
+                  <RotulagemTab produtoId={produtoId} nome={produto?.nome} codigo={produto?.gtin || produto?.codigoInterno} somenteLeitura={!podeSalvar} />
+                ),
               },
               {
                 key: 'documentos',
