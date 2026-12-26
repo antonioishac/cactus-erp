@@ -356,6 +356,11 @@ class MovimentoEstoqueIntegrationTest {
         assertThat(m.find()).isTrue();
         String id = m.group(1);
 
+        for (String passo : new String[] {"aprovar", "separar"}) {
+            mvc.perform(post("/api/v1/transferencias/" + id + "/" + passo).with(transferidor()))
+                    .andExpect(status().isOk());
+        }
+
         assertThat(emParalelo(5, "/api/v1/transferencias/" + id + "/enviar")).as("envios aceitos").isEqualTo(1);
         assertThat(saldo(8100, "quantidade")).as("origem após envio").isEqualByComparingTo("0");
 
