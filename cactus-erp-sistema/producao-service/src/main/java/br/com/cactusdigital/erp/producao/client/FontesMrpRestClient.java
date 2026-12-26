@@ -131,17 +131,17 @@ public class FontesMrpRestClient implements FontesMrp {
         try {
             lista(compras, "/api/v1/pedidos/pendentes?empresaId=" + empresaId)
                     .forEach(p -> somar(pendentes, p, "quantidade"));
-            boolean[] abertas = {false};
-            paginas(compras, "/api/v1/requisicoes", "Requisições", avisos, requisicao -> {
+            boolean[] semEmpresa = {false};
+            paginas(compras, "/api/v1/requisicoes?empresaId=" + empresaId, "Requisições", avisos, requisicao -> {
                 if ("ABERTA".equals(requisicao.get("situacao"))) {
-                    abertas[0] = true;
+                    semEmpresa[0] |= requisicao.get("empresaId") == null;
                     for (Object item : (List<?>) requisicao.get("itens")) {
                         somar(pendentes, (Map<?, ?>) item, "quantidade");
                     }
                 }
             });
-            if (abertas[0]) {
-                avisos.add("Requisições de compra abertas foram descontadas; elas não informam a empresa.");
+            if (semEmpresa[0]) {
+                avisos.add("Há requisições de compra abertas sem empresa; também foram descontadas, confira.");
             }
         } catch (RestClientException e) {
             avisos.add("Compras pendentes não lidas (serviço de compras indisponível ou sem permissão): confira antes de requisitar.");

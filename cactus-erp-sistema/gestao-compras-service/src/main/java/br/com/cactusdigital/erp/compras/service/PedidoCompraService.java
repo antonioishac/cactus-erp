@@ -111,7 +111,7 @@ public class PedidoCompraService {
                 .build();
         pedido = repository.save(pedido);
 
-        marcarOrigemComoPedidoGerada(request.origemTipo(), request.origemId());
+        marcarOrigemComoPedidoGerada(request.origemTipo(), request.origemId(), request.empresaId());
         return mapper.toResponse(pedido);
     }
 
@@ -151,7 +151,7 @@ public class PedidoCompraService {
         pedido = repository.save(pedido);
 
         cotacaoCompraService.finalizar(cotacaoId);
-        requisicaoCompraService.marcarPedidoGerado(cotacao.getRequisicao().getId());
+        requisicaoCompraService.marcarPedidoGerado(cotacao.getRequisicao().getId(), request.empresaId());
         return mapper.toResponse(pedido);
     }
 
@@ -309,14 +309,14 @@ public class PedidoCompraService {
         return vencimento;
     }
 
-    private void marcarOrigemComoPedidoGerada(OrigemPedidoCompra origemTipo, Long origemId) {
+    private void marcarOrigemComoPedidoGerada(OrigemPedidoCompra origemTipo, Long origemId, Long empresaId) {
         if (origemId == null) {
             return;
         }
         switch (origemTipo) {
-            case REQUISICAO -> requisicaoCompraService.marcarPedidoGerado(origemId);
+            case REQUISICAO -> requisicaoCompraService.marcarPedidoGerado(origemId, empresaId);
             case COTACAO -> requisicaoCompraService.marcarPedidoGerado(
-                    cotacaoCompraService.buscarEntidade(origemId).getRequisicao().getId());
+                    cotacaoCompraService.buscarEntidade(origemId).getRequisicao().getId(), empresaId);
             case AVULSO -> { /* sem origem a marcar */ }
         }
     }

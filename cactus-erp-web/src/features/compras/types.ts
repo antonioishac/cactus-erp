@@ -82,6 +82,7 @@ export interface RequisicaoCompraItemResponse {
 }
 
 export interface RequisicaoCompraRequest {
+  empresaId?: number
   colaboradorId: number
   tipo: TipoRequisicaoCompra
   descricao?: string
@@ -92,6 +93,7 @@ export interface RequisicaoCompraRequest {
 
 export interface RequisicaoCompraResponse {
   id: number
+  empresaId?: number
   colaboradorId: number
   tipo: TipoRequisicaoCompra
   descricao?: string

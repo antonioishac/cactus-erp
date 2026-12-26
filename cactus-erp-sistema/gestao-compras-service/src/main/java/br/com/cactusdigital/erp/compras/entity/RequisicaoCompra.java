@@ -34,6 +34,10 @@ import lombok.experimental.SuperBuilder;
 @Table(name = "requisicao_compra")
 public class RequisicaoCompra extends BaseEntity {
 
+    /** Nulo só em registros anteriores à coluna (ou criados por conta de serviço sem empresa). */
+    @Column(name = "empresa_id")
+    private Long empresaId;
+
     @Column(name = "colaborador_id", nullable = false)
     private Long colaboradorId;
 

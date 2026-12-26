@@ -560,6 +560,8 @@ export interface components {
         };
         RequisicaoCompraRequest: {
             /** Format: int64 */
+            empresaId?: number;
+            /** Format: int64 */
             colaboradorId: number;
             /** @enum {string} */
             tipo: "INTERNA" | "EXTERNA" | "MISTA";
@@ -590,6 +592,8 @@ export interface components {
             quantidade?: number;
         };
         RequisicaoCompraResponse: {
+            /** Format: int64 */
+            empresaId?: number;
             /** Format: int64 */
             id?: number;
             /** Format: int64 */

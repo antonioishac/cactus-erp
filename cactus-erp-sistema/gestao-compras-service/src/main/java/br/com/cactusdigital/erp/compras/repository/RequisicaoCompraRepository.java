@@ -13,7 +13,13 @@ import org.springframework.data.repository.query.Param;
 
 public interface RequisicaoCompraRepository extends JpaRepository<RequisicaoCompra, Long> {
 
-    Page<RequisicaoCompra> findByColaboradorId(Long colaboradorId, Pageable pageable);
+    /** Filtro por empresa inclui as sem empresa (antigas), para não sumirem da tela. */
+    @Query("""
+            SELECT r FROM RequisicaoCompra r
+            WHERE (:empresaId IS NULL OR r.empresaId = :empresaId OR r.empresaId IS NULL)
+              AND (:colaboradorId IS NULL OR r.colaboradorId = :colaboradorId)""")
+    Page<RequisicaoCompra> filtrar(@Param("empresaId") Long empresaId, @Param("colaboradorId") Long colaboradorId,
+            Pageable pageable);
 
     /** {@code LEFT JOIN FETCH} pra evitar N+1 ao montar a página com os itens já
      * carregados — ver {@link br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport}. */

@@ -83,6 +83,7 @@ export default function MrpPage() {
       }
       if (compras.length > 0) {
         await criarRequisicao({
+          empresaId: empresaAtivaId ?? undefined,
           colaboradorId: colaborador!,
           tipo: 'INTERNA',
           descricao: 'Sugerida pelo MRP',

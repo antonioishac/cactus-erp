@@ -31,7 +31,7 @@ interface Props {
   aoConcluir: () => void
 }
 
-function Pedir({ item, aoConcluir }: Props) {
+function Pedir({ item, empresaId, aoConcluir }: Props) {
   const { message } = App.useApp()
   const [quantidade, setQuantidade] = useState<number | null>(item.quantidadeSugerida || 1)
   const [solicitante, setSolicitante] = useState<number | undefined>(lerSolicitante)
@@ -42,6 +42,7 @@ function Pedir({ item, aoConcluir }: Props) {
   const confirmar = async () => {
     try {
       await criar.mutateAsync({
+        empresaId,
         colaboradorId: solicitante!,
         tipo: 'INTERNA',
         observacao: observacao(),

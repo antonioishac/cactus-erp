@@ -73,6 +73,11 @@ export default function RequisicoesListPage() {
           }}
           columns={[
             { title: 'Id', dataIndex: 'id', width: 80 },
+            {
+              title: 'Empresa',
+              key: 'empresa',
+              render: (_, r) => (r.empresaId ? r.empresaId : <Tag color="warning">Sem empresa</Tag>),
+            },
             { title: 'Solicitante', key: 'solicitante', render: (_, r) => <ColaboradorResumoCell colaboradorId={r.colaboradorId} /> },
             {
               title: 'Tipo',

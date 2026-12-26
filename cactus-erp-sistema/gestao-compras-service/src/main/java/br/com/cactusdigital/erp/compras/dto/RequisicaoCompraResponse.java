@@ -7,6 +7,7 @@ import java.util.List;
 
 public record RequisicaoCompraResponse(
         Long id,
+        Long empresaId,
         Long colaboradorId,
         TipoRequisicaoCompra tipo,
         String descricao,

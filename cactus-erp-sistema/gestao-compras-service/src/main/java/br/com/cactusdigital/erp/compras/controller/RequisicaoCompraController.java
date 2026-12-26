@@ -33,12 +33,13 @@ public class RequisicaoCompraController {
 
     private final RequisicaoCompraService service;
 
-    @Operation(summary = "Listar requisições", description = "Opcionalmente filtrada por colaborador solicitante")
+    @Operation(summary = "Listar requisições", description = "Restrita à empresa ativa (inclui as sem empresa); opcionalmente por colaborador")
     @ApiResponse(responseCode = "200", description = "Página de requisições")
     @GetMapping
     @PreAuthorize("hasAuthority('COMPRAS_CONSULTAR')")
-    public PageResponse<RequisicaoCompraResponse> listar(@RequestParam(required = false) Long colaboradorId, Pageable pageable) {
-        return PageResponse.of(service.listar(colaboradorId, pageable));
+    public PageResponse<RequisicaoCompraResponse> listar(@RequestParam(required = false) Long empresaId,
+            @RequestParam(required = false) Long colaboradorId, Pageable pageable) {
+        return PageResponse.of(service.listar(empresaId, colaboradorId, pageable));
     }
 
     @Operation(summary = "Buscar requisição por id", description = "Inclui os itens")

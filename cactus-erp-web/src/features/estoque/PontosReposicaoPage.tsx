@@ -96,6 +96,7 @@ export default function PontosReposicaoPage() {
     selecionadas.forEach((r) => porProduto.set(r.produtoId, (porProduto.get(r.produtoId) ?? 0) + quantidade(r)))
     try {
       await criar.mutateAsync({
+        empresaId,
         colaboradorId: solicitante!,
         tipo: 'INTERNA',
         observacao: 'Reposição por ponto de pedido',
