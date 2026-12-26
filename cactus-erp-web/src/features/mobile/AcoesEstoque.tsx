@@ -111,7 +111,7 @@ function Transferir({ item, empresaId, aoConcluir }: Props) {
         quantidade: quantidade!,
         observacao: observacao(),
       })
-      message.success('Transferência criada. Falta enviar e receber.')
+      message.success('Transferência solicitada. Falta aprovar, separar, enviar e receber.')
       aoConcluir()
     } catch (e) {
       message.error(mensagem(e))
