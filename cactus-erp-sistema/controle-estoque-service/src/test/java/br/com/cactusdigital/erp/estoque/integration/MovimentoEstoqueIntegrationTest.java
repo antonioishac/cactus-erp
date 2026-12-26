@@ -484,6 +484,28 @@ class MovimentoEstoqueIntegrationTest {
         assertThat(saldo(8421, "quantidade")).isEqualByComparingTo("10");
     }
 
+    @Test
+    void disponibilidadeDoMontadoSaiDosInsumos() throws Exception {
+        assertThat(enviar(movimento(8431, "ENTRADA", "10", "1.00"))).isEqualTo(201);
+        assertThat(enviar(movimento(8432, "ENTRADA", "9", "1.00"))).isEqualTo(201);
+        long empresa = jdbc.queryForObject("select empresa_id from deposito where id = ?", Long.class, depositoId);
+        String corpo = """
+                {"empresaId":%d,"produtoId":8430,"itens":[
+                 {"componenteId":8431,"quantidade":2,"versao":1,"vigenciaInicio":"2020-01-01"},
+                 {"componenteId":8432,"quantidade":3,"versao":1,"vigenciaInicio":"2020-01-01"}]}""".formatted(empresa);
+        mvc.perform(put("/api/v1/composicoes-venda").with(movimentador()).contentType(MediaType.APPLICATION_JSON)
+                .content(corpo)).andExpect(status().isNoContent());
+
+        RequestPostProcessor consulta = jwt().authorities(new SimpleGrantedAuthority("ESTOQUE_CONSULTAR"));
+        for (String url : new String[] {"/api/v1/saldos/produto/8430/deposito/" + depositoId,
+                "/api/v1/saldos/agregado?montagem=true&produtoIds=8430&empresaId=" + empresa,
+                "/api/v1/saldos/alterados?empresaId=" + empresa + "&tamanho=500"}) {
+            assertThat(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(url)
+                    .with(consulta)).andReturn().getResponse().getContentAsString())
+                    .containsPattern("\\{[^}]*\"produtoId\":8430,[^}]*\"quantidadeDisponivel\":3(\\.0+)?[,}]");
+        }
+    }
+
     private void composicao(String itens) throws Exception {
         mvc.perform(put("/api/v1/composicoes-venda").with(movimentador()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"empresaId\":%d,\"produtoId\":8420,\"itens\":[%s]}".formatted(

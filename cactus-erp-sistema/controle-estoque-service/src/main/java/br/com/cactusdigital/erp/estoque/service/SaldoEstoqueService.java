@@ -4,6 +4,7 @@ import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.estoque.dto.SaldoAgregadoResponse;
 import br.com.cactusdigital.erp.estoque.dto.SaldoEstoqueResponse;
 import br.com.cactusdigital.erp.estoque.mapper.EstoqueMapper;
+import br.com.cactusdigital.erp.estoque.repository.DepositoRepository;
 import br.com.cactusdigital.erp.estoque.repository.SaldoEstoqueRepository;
 import java.math.BigDecimal;
 import java.util.List;
@@ -21,6 +22,8 @@ public class SaldoEstoqueService {
     private final SaldoEstoqueRepository repository;
     private final EstoqueMapper mapper;
     private final EmpresasDoUsuario empresasDoUsuario;
+    private final DisponibilidadeMontagemService disponibilidadeMontagem;
+    private final DepositoRepository depositoRepository;
 
     /** Saldo do produto nos depósitos de todas as empresas em que o usuário pode consultar estoque. */
     @Transactional(readOnly = true)
@@ -52,6 +55,16 @@ public class SaldoEstoqueService {
 
     @Transactional(readOnly = true)
     public SaldoEstoqueResponse buscarPorProdutoEDeposito(Long produtoId, Long depositoId) {
+        var deposito = depositoRepository.findById(depositoId).orElse(null);
+        if (deposito != null) {
+            var montado = disponibilidadeMontagem.calcular(deposito.getEmpresaId(), depositoId, List.of(produtoId))
+                    .get(produtoId);
+            if (montado != null) {
+                EscopoEmpresa.exigir(deposito);
+                return new SaldoEstoqueResponse(null, produtoId, depositoId, deposito.getNome(), montado.quantidade(),
+                        BigDecimal.ZERO, BigDecimal.ZERO, montado.quantidade(), BigDecimal.ZERO, montado.atualizadoEm());
+            }
+        }
         return repository.findByProdutoIdAndDepositoId(produtoId, depositoId)
                 .map(saldo -> {
                     EscopoEmpresa.exigir(saldo.getDeposito());
@@ -67,17 +80,24 @@ public class SaldoEstoqueService {
      * ausência como zero, mesma semântica de "nunca movimentado").
      */
     @Transactional(readOnly = true)
-    public List<SaldoAgregadoResponse> agregarPorEmpresaEProdutos(Long empresaId, List<Long> produtoIds) {
+    public List<SaldoAgregadoResponse> agregarPorEmpresaEProdutos(Long empresaId, List<Long> produtoIds,
+            boolean montagem) {
         if (produtoIds == null || produtoIds.isEmpty()) {
             return List.of();
         }
-        return repository.agregarPorEmpresaEProdutos(empresaId, produtoIds).stream()
+        var montados = montagem ? disponibilidadeMontagem.calcular(empresaId, null, produtoIds)
+                : java.util.Map.<Long, DisponibilidadeMontagemService.Disponibilidade>of();
+        var proprios = repository.agregarPorEmpresaEProdutos(empresaId, produtoIds).stream()
                 .map(linha -> {
                     Long produtoId = (Long) linha[0];
                     BigDecimal total = (BigDecimal) linha[1];
                     BigDecimal reservada = (BigDecimal) linha[2];
                     return new SaldoAgregadoResponse(produtoId, total, reservada, total.subtract(reservada).subtract((BigDecimal) linha[3]));
                 })
+                .filter(r -> !montados.containsKey(r.produtoId()));
+        return java.util.stream.Stream.concat(proprios, montados.entrySet().stream()
+                        .map(e -> new SaldoAgregadoResponse(e.getKey(), e.getValue().quantidade(), BigDecimal.ZERO,
+                                e.getValue().quantidade())))
                 .toList();
     }
 
@@ -117,13 +137,33 @@ public class SaldoEstoqueService {
     @Transactional(readOnly = true)
     public List<br.com.cactusdigital.erp.estoque.dto.SaldoAlteradoResponse> saldosAlterados(
             Long empresaId, java.time.Instant desde, org.springframework.data.domain.Pageable pageable) {
-        return repository.produtosComSaldoAlterado(empresaId, desde, pageable).stream()
+        var compostos = disponibilidadeMontagem.compostos(empresaId);
+        var montados = disponibilidadeMontagem.calcular(empresaId, null, compostos).entrySet().stream()
+                .filter(e -> e.getValue().atualizadoEm() != null
+                        && (desde == null || !e.getValue().atualizadoEm().isBefore(desde)))
+                .map(e -> new br.com.cactusdigital.erp.estoque.dto.SaldoAlteradoResponse(e.getKey(), e.getValue().quantidade(),
+                        BigDecimal.ZERO, e.getValue().quantidade(), e.getValue().atualizadoEm()))
+                .toList();
+        // com montados, a página é recortada depois de juntar as duas fontes pela data
+        var consulta = montados.isEmpty() ? pageable : org.springframework.data.domain.PageRequest.of(0,
+                Math.toIntExact(pageable.getOffset() + pageable.getPageSize()));
+        var proprios = repository.produtosComSaldoAlterado(empresaId, desde,
+                        compostos.isEmpty() ? java.util.Set.of(-1L) : compostos, consulta).stream()
                 .map(linha -> {
                     BigDecimal total = (BigDecimal) linha[1];
                     BigDecimal reservada = (BigDecimal) linha[2];
                     return new br.com.cactusdigital.erp.estoque.dto.SaldoAlteradoResponse((Long) linha[0], total, reservada,
                             total.subtract(reservada).subtract((BigDecimal) linha[4]), (java.time.Instant) linha[3]);
-                })
+                });
+        if (montados.isEmpty()) {
+            return proprios.toList();
+        }
+        return java.util.stream.Stream.concat(proprios, montados.stream())
+                .sorted(java.util.Comparator
+                        .comparing(br.com.cactusdigital.erp.estoque.dto.SaldoAlteradoResponse::dataAtualizacao)
+                        .thenComparing(br.com.cactusdigital.erp.estoque.dto.SaldoAlteradoResponse::produtoId))
+                .skip(pageable.getOffset())
+                .limit(pageable.getPageSize())
                 .toList();
     }
 }

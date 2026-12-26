@@ -1353,7 +1353,7 @@ Análise, padrões adotados e detalhe de cada item: `docs/claude/producao-pcp.md
 - [ ] PRD-09 Custo real (material, mão de obra, máquina, indiretos) x previsto.
 - [ ] PRD-10 Telas de chão de fábrica e painel.
 - [x] PRD-11 Montagem na venda (ERP, PDV via sync, loja no modo canal): a venda baixa os insumos (ficha "montagem na venda"; sem ficha, os componentes do kit) e o estorno/devolução devolve. A baixa manual de kit saiu. (2026-12-26) Reiniciar estoque, produção e segurança.
-- [ ] PRD-11a Loja/vitrine e PDV ainda olham o saldo do próprio produto montado: calcular a disponibilidade pelos insumos.
+- [x] PRD-11a Loja e sync do PDV recebem o que os insumos permitem montar (menor quantidade inteira, descontando reserva/bloqueio, por empresa; loja por depósito). Publicar/trocar ficha só chega ao PDV pelo saldo quando um insumo se movimentar. O MRP segue vendo o saldo próprio. (2026-12-26) Reiniciar controle-estoque e sincronizacao.
 - [ ] PRD-11b Adicionais/remoções por item; republicar fichas de montagem salvas antes da PRD-11 (salvar de novo); devolução do PDV e por NF-e usam a composição atual.
 - [ ] PRD-11c Remover o código web sem uso da baixa de kit (`baixarKit`, `BaixarKitRequest`, contrato) ao regenerar o OpenAPI.
 - [ ] Teste `enviarEReceberATransferenciaEmParaleloMoveOEstoqueUmaVezSo` falhando no estoque (fluxo novo de transferência).

@@ -8,9 +8,15 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Date;
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -114,6 +120,82 @@ public class MontagemVendaService {
                     });
         }
         return componentes;
+    }
+
+    /** Produtos com composição na empresa (ficha vigente ou, sem ficha, kit). */
+    Set<Long> compostos(Long empresaId) {
+        Date hoje = Date.valueOf(LocalDate.now());
+        Set<Long> ids = new TreeSet<>(jdbc.sql("select distinct produto_id from composicao_venda where empresa_id = ? "
+                + "and vigencia_inicio <= ? and (vigencia_fim is null or vigencia_fim >= ?)")
+                .params(empresaId, hoje, hoje).query(Long.class).list());
+        ids.addAll(jdbc.sql("select distinct produto_kit_id from produto_kit_componente").query(Long.class).list());
+        return ids;
+    }
+
+    /**
+     * Insumos (folhas) por unidade de cada produto composto; produto comum fica fora do resultado.
+     * Carrega a composição em lote, um nível por vez (sem uma consulta por produto).
+     */
+    Map<Long, Map<Long, BigDecimal>> insumosPorUnidade(Long empresaId, Collection<Long> produtoIds) {
+        Map<Long, Map<Long, BigDecimal>> composicoes = new HashMap<>();
+        Set<Long> visitados = new HashSet<>();
+        Set<Long> nivel = new HashSet<>(produtoIds);
+        for (int i = 0; i < PROFUNDIDADE_MAXIMA && !nivel.isEmpty(); i++) {
+            visitados.addAll(nivel);
+            Map<Long, Map<Long, BigDecimal>> carregadas = composicoesDe(empresaId, nivel);
+            composicoes.putAll(carregadas);
+            nivel = carregadas.values().stream().flatMap(c -> c.keySet().stream())
+                    .filter(id -> !visitados.contains(id)).collect(Collectors.toSet());
+        }
+        Map<Long, Map<Long, BigDecimal>> resultado = new HashMap<>();
+        for (Long produtoId : produtoIds) {
+            if (composicoes.containsKey(produtoId)) {
+                Map<Long, BigDecimal> folhas = new TreeMap<>();
+                achatar(composicoes, produtoId, BigDecimal.ONE, folhas, 0);
+                resultado.put(produtoId, folhas);
+            }
+        }
+        return resultado;
+    }
+
+    private static void achatar(Map<Long, Map<Long, BigDecimal>> composicoes, Long produtoId, BigDecimal quantidade,
+            Map<Long, BigDecimal> folhas, int nivel) {
+        Map<Long, BigDecimal> componentes = nivel < PROFUNDIDADE_MAXIMA
+                ? composicoes.getOrDefault(produtoId, Map.of()) : Map.of();
+        if (componentes.isEmpty()) {
+            if (nivel > 0) {
+                folhas.merge(produtoId, quantidade, BigDecimal::add);
+            }
+            return;
+        }
+        componentes.forEach((id, porUnidade) ->
+                achatar(composicoes, id, porUnidade.multiply(quantidade), folhas, nivel + 1));
+    }
+
+    private Map<Long, Map<Long, BigDecimal>> composicoesDe(Long empresaId, Set<Long> produtoIds) {
+        Date hoje = Date.valueOf(LocalDate.now());
+        Map<Long, Map<Long, BigDecimal>> composicoes = new HashMap<>();
+        Map<Long, Integer> versoes = new HashMap<>();
+        // versão mais alta primeiro: as linhas das anteriores são ignoradas
+        jdbc.sql("select produto_id, versao, componente_id, quantidade from composicao_venda where empresa_id = :empresa "
+                + "and produto_id in (:ids) and vigencia_inicio <= :hoje and (vigencia_fim is null or vigencia_fim >= :hoje) "
+                + "order by produto_id, versao desc")
+                .param("empresa", empresaId).param("ids", produtoIds).param("hoje", hoje)
+                .query(rs -> {
+                    long produto = rs.getLong(1);
+                    int versao = rs.getInt(2);
+                    if (versoes.computeIfAbsent(produto, p -> versao) == versao) {
+                        composicoes.computeIfAbsent(produto, p -> new TreeMap<>())
+                                .merge(rs.getLong(3), rs.getBigDecimal(4), BigDecimal::add);
+                    }
+                });
+        List<Long> semFicha = produtoIds.stream().filter(id -> !composicoes.containsKey(id)).toList();
+        if (!semFicha.isEmpty()) {
+            kitRepository.findByProdutoKitIdIn(semFicha).forEach(c -> composicoes
+                    .computeIfAbsent(c.getProdutoKitId(), p -> new TreeMap<>())
+                    .merge(c.getProdutoComponenteId(), c.getQuantidade(), BigDecimal::add));
+        }
+        return composicoes;
     }
 
     boolean jaBaixada(String chave) {

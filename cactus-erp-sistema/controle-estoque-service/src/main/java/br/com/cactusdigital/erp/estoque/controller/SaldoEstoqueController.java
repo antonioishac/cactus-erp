@@ -68,8 +68,10 @@ public class SaldoEstoqueController {
     @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
     public List<SaldoAgregadoResponse> agregarPorEmpresaEProdutos(
             @RequestParam Long empresaId,
-            @Parameter(description = "Ids de produto separados por vírgula") @RequestParam List<Long> produtoIds) {
-        return service.agregarPorEmpresaEProdutos(empresaId, produtoIds);
+            @Parameter(description = "Ids de produto separados por vírgula") @RequestParam List<Long> produtoIds,
+            @Parameter(description = "Produto montado na venda vem com o que os insumos permitem montar")
+            @RequestParam(defaultValue = "false") boolean montagem) {
+        return service.agregarPorEmpresaEProdutos(empresaId, produtoIds, montagem);
     }
 
     @Operation(summary = "Custo médio por produto na empresa", description = "Usado pelo producao-service no custo "

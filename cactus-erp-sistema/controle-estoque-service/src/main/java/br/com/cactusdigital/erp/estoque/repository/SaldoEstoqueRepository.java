@@ -22,13 +22,24 @@ public interface SaldoEstoqueRepository extends JpaRepository<SaldoEstoque, Long
     @Query("""
             SELECT s.produtoId, SUM(s.quantidade), SUM(s.quantidadeReservada), MAX(s.dataAtualizacao), SUM(s.quantidadeBloqueada)
             FROM SaldoEstoque s
-            WHERE s.deposito.empresaId = :empresaId
+            WHERE s.deposito.empresaId = :empresaId AND s.produtoId NOT IN :excluidos
             GROUP BY s.produtoId
             HAVING :desde IS NULL OR MAX(s.dataAtualizacao) >= :desde
             ORDER BY MAX(s.dataAtualizacao), s.produtoId
             """)
     List<Object[]> produtosComSaldoAlterado(@Param("empresaId") Long empresaId, @Param("desde") java.time.Instant desde,
-                                            Pageable pageable);
+                                            @Param("excluidos") java.util.Collection<Long> excluidos, Pageable pageable);
+
+    /** Por produto: {@code [produtoId, disponível, maiorDataAtualizacao]}; {@code depositoId} nulo = todos da empresa. */
+    @Query("""
+            SELECT s.produtoId, SUM(s.quantidade - s.quantidadeReservada - s.quantidadeBloqueada), MAX(s.dataAtualizacao)
+            FROM SaldoEstoque s
+            WHERE s.deposito.empresaId = :empresaId AND (:depositoId IS NULL OR s.deposito.id = :depositoId)
+            AND s.produtoId IN :produtoIds
+            GROUP BY s.produtoId
+            """)
+    List<Object[]> disponiveis(@Param("empresaId") Long empresaId, @Param("depositoId") Long depositoId,
+                               @Param("produtoIds") java.util.Collection<Long> produtoIds);
 
     /**
      * Soma o saldo de cada produto em todos os depósitos de uma empresa — usado pelo

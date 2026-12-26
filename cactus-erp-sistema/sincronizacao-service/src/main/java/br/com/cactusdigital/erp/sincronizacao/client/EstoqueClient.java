@@ -33,6 +33,7 @@ public class EstoqueClient {
                     .uri(uriBuilder -> uriBuilder.path("/api/v1/saldos/agregado")
                             .queryParam("empresaId", empresaId)
                             .queryParam("produtoIds", idsParam)
+                            .queryParam("montagem", true)
                             .build())
                     .retrieve()
                     .body(new ParameterizedTypeReference<List<SaldoAgregadoSincronizacaoResponse>>() {

@@ -8,5 +8,7 @@ public interface ProdutoKitComponenteRepository extends JpaRepository<ProdutoKit
 
     List<ProdutoKitComponente> findByProdutoKitId(Long produtoKitId);
 
+    List<ProdutoKitComponente> findByProdutoKitIdIn(java.util.Collection<Long> produtoKitIds);
+
     void deleteByProdutoKitId(Long produtoKitId);
 }
