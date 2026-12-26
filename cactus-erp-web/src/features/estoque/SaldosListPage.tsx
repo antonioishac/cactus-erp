@@ -8,6 +8,7 @@ import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
 import ExportarRelatorioButtons from '@shared/ui/ExportarRelatorioButtons'
 import { exportarSaldoEstoque } from './api'
 import BloqueiosDoSaldo from './BloqueiosDoSaldo'
+import EnderecosDoSaldo from './EnderecosDoSaldo'
 import ReservasDoSaldo from './ReservasDoSaldo'
 import SaldoFiliais from './SaldoFiliais'
 import { useBuscaProdutosParaSelecao, useDepositosAtivos, useSaldos } from './queries'
@@ -83,6 +84,7 @@ export default function SaldosListPage() {
                   <ReservasDoSaldo produtoId={saldo.produtoId} depositoId={saldo.depositoId} />
                 )}
                 <BloqueiosDoSaldo produtoId={saldo.produtoId} depositoId={saldo.depositoId} />
+                <EnderecosDoSaldo produtoId={saldo.produtoId} depositoId={saldo.depositoId} />
               </Flex>
             ),
           }}

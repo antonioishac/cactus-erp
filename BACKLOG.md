@@ -1387,7 +1387,7 @@ Detalhe: `docs/claude/estoque-wms.md`.
 - [ ] EST-07b (parcial) Pendente: leitura de código de embalagem no coletor/mobile e no controle-estoque-service. Feito: busca F11 do PDV pelo código de embalagem (a linha devolve o código lido e vende o fator); PesquisaProdutoRepositoryIT cria os próprios cadastros base.
 - [x] EST-08 Lote/validade/série por produto (cadastro, aba Preços e estoque) e FEFO automático na saída sem lote (estorno e transferência devolvem aos mesmos lotes; venda nunca bloqueada). Lote exigido no lançamento manual e no recebimento de compra; série só no manual. Pendente: exigir na entrada por XML sem rastro e na produção (falta tela para digitar o lote); inventário sem lote; sem teste ao vivo.
 - [x] EST-09 Bloqueio, quarentena e avaria: saldo bloqueado com motivo, liberar ou descartar como perda; disponível = físico − reservado − bloqueado; PDV não é impedido (Estoque > Saldos). Sem controle por lote; coluna bloqueada fora do relatório PDF; sem teste ao vivo.
-- [ ] EST-10 Endereços por depósito (rua, prédio, nível, posição, tipo, capacidade) e saldo por endereço.
+- [x] EST-10 Endereços por depósito (cadastro na tela do depósito) e saldo por endereço (Estoque > Saldos). Opcional: o não endereçado é calculado; a baixa só reduz endereços quando passam do físico (dos mais antigos). Entrada não endereça sozinha (EST-11). Sem teste ao vivo; exige reiniciar o controle-estoque.
 - [ ] EST-11 Put-away sugerido, movimentação entre endereços, localização no PDV e na busca.
 - [ ] EST-12 Separação e conferência de pedidos com leitor.
 - [ ] EST-13 Inventário cíclico por curva ABC e por endereço.

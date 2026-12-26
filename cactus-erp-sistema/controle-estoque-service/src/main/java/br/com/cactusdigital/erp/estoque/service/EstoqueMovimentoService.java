@@ -74,6 +74,7 @@ public class EstoqueMovimentoService {
     private final ControleProdutoService controleProdutoService;
     private final MontagemVendaService montagemService;
     private final QuarentenaQualidadeService quarentenaService;
+    private final EnderecoEstoqueService enderecoService;
 
     private static final Set<OrigemMovimentoEstoque> BAIXAS_DE_VENDA = EnumSet.of(
             OrigemMovimentoEstoque.VENDA, OrigemMovimentoEstoque.VENDA_PDV, OrigemMovimentoEstoque.VENDA_ONLINE);
@@ -240,6 +241,9 @@ public class EstoqueMovimentoService {
         saldo.setQuantidade(quantidadeNova);
         saldo.setDataUltimaMovimentacao(Instant.now());
         saldoRepository.save(saldo);
+        if (sinal < 0) {
+            enderecoService.ajustarAoSaldo(saldo);
+        }
 
         // Um lançamento por lote: a saída sem lote pode consumir vários.
         EstoqueMovimento primeiro = null;

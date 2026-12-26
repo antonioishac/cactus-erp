@@ -4,6 +4,7 @@ import { App, Breadcrumb, Button, Card, Col, Flex, Form, Input, Row, Select, Ske
 import { ArrowLeftOutlined, SaveOutlined } from '@ant-design/icons'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
+import EnderecosDoDeposito from './EnderecosDoDeposito'
 import { useAtualizarDeposito, useCriarDeposito, useDeposito } from './queries'
 import { TIPO_DEPOSITO_LABEL } from './types'
 import type { DepositoRequest } from './types'
@@ -112,6 +113,8 @@ export default function DepositoFormPage() {
           </Row>
         </Form>
       </Card>
+
+      {modoEdicao && deposito && <EnderecosDoDeposito depositoId={deposito.id} podeGerenciar={podeSalvar} />}
     </Flex>
   )
 }
