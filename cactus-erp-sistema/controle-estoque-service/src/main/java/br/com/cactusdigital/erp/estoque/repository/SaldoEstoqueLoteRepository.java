@@ -7,6 +7,15 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface SaldoEstoqueLoteRepository extends JpaRepository<SaldoEstoqueLote, Long> {
 
+    /** Lotes com saldo, o que vence primeiro na frente (sem validade por último); travados até o fim da baixa. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("""
+            select s from SaldoEstoqueLote s join fetch s.lote l
+            where s.produtoId = :produtoId and s.deposito.id = :depositoId and s.quantidade > 0
+            order by case when l.dataValidade is null then 1 else 0 end, l.dataValidade, l.id
+            """)
+    java.util.List<SaldoEstoqueLote> buscarFefoParaBaixa(Long produtoId, Long depositoId);
+
     Optional<SaldoEstoqueLote> findByProdutoIdAndDepositoIdAndLoteId(Long produtoId, Long depositoId, Long loteId);
 
     List<SaldoEstoqueLote> findByProdutoIdAndDepositoId(Long produtoId, Long depositoId);

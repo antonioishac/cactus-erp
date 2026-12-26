@@ -10,6 +10,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface EstoqueMovimentoRepository extends JpaRepository<EstoqueMovimento, Long> {
 
+    java.util.List<EstoqueMovimento> findByProdutoIdAndOrigemTipoInAndOrigemIdAndLoteIsNotNull(
+            Long produtoId, java.util.Collection<br.com.cactusdigital.erp.estoque.entity.OrigemMovimentoEstoque> origens, Long origemId);
+
     Page<EstoqueMovimento> findByProdutoIdAndDepositoId(Long produtoId, Long depositoId, Pageable pageable);
 
     Page<EstoqueMovimento> findByProdutoId(Long produtoId, Pageable pageable);

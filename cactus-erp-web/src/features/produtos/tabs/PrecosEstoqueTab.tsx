@@ -1,4 +1,4 @@
-import { Alert, Col, Form, InputNumber, Row } from 'antd'
+import { Alert, Col, Form, InputNumber, Row, Switch } from 'antd'
 
 /**
  * `estoqueMinimo`/`estoqueMaximo` aqui são só política sugerida — o saldo real
@@ -43,6 +43,23 @@ export default function PrecosEstoqueTab() {
         <Col span={8}>
           <Form.Item name="estoqueMaximo" label="Estoque máximo (sugerido)">
             <InputNumber<number> style={{ width: '100%' }} min={0} precision={2} decimalSeparator="," />
+          </Form.Item>
+        </Col>
+      </Row>
+      <Row gutter={12}>
+        <Col span={8}>
+          <Form.Item name="controlaLote" label="Controla lote" valuePropName="checked" tooltip="Exige o lote nas entradas manuais e no recebimento de compra. A saída sem lote baixa o que vence primeiro (FEFO).">
+            <Switch />
+          </Form.Item>
+        </Col>
+        <Col span={8}>
+          <Form.Item name="controlaValidade" label="Controla validade" valuePropName="checked" tooltip="Exige lote com data de validade nas entradas.">
+            <Switch />
+          </Form.Item>
+        </Col>
+        <Col span={8}>
+          <Form.Item name="controlaSerie" label="Controla número de série" valuePropName="checked" tooltip="Exige o número de série no lançamento manual, um por vez.">
+            <Switch />
           </Form.Item>
         </Col>
       </Row>

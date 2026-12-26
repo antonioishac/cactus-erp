@@ -107,6 +107,18 @@ public class Produto extends BaseEntity {
     @Column(name = "exige_verificacao_idade", nullable = false)
     private boolean exigeVerificacaoIdade = false;
 
+    @Builder.Default
+    @Column(name = "controla_lote", nullable = false)
+    private boolean controlaLote = false;
+
+    @Builder.Default
+    @Column(name = "controla_validade", nullable = false)
+    private boolean controlaValidade = false;
+
+    @Builder.Default
+    @Column(name = "controla_serie", nullable = false)
+    private boolean controlaSerie = false;
+
     @Column(name = "totalizador_parcial", length = 10)
     private String totalizadorParcial;
 

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { App, Col, Form, Input, InputNumber, Modal, Row, Segmented, Select } from 'antd'
 import { useAuth } from '@features/auth/useAuth'
 import AsyncSelect from '@shared/ui/AsyncSelect'
-import { useBuscaProdutosParaSelecao, useBuscaUsuariosParaSelecao, useDepositosAtivos, useRegistrarMovimento } from '../queries'
+import { useBuscaProdutosParaSelecao, useBuscaUsuariosParaSelecao, useDepositosAtivos, useLotes, useNumerosSerie, useRegistrarMovimento } from '../queries'
 import { ORIGEM_MOVIMENTO_LABEL, TIPO_MOVIMENTO_LANCAVEL } from '../types'
 import type { EstoqueMovimentoRequest, TipoMovimentoEstoque } from '../types'
 
@@ -13,12 +13,7 @@ interface RegistrarMovimentoModalProps {
 
 const VALORES_PADRAO: Partial<EstoqueMovimentoRequest> = { origemTipo: 'AJUSTE_MANUAL' }
 
-/**
- * `loteId`/`numeroSerieId` ficam de fora nesta Fase A (telas de Lote/Número de
- * Série ainda não existem — Fase B) — são opcionais no `EstoqueMovimentoRequest`,
- * então omiti-los é um lançamento válido pra produto sem rastreabilidade por
- * lote/série. `usuarioId` nunca é campo aqui — o backend extrai do JWT.
- */
+/** `usuarioId` nunca é campo aqui — o backend extrai do JWT. */
 export default function RegistrarMovimentoModal({ open, onClose }: RegistrarMovimentoModalProps) {
   const { message } = App.useApp()
   const [form] = Form.useForm<EstoqueMovimentoRequest>()
@@ -29,6 +24,9 @@ export default function RegistrarMovimentoModal({ open, onClose }: RegistrarMovi
   const [termoAprovador, setTermoAprovador] = useState<string | undefined>(undefined)
   const { data: usuarios, isLoading: carregandoUsuarios } = useBuscaUsuariosParaSelecao(termoAprovador)
   const registrar = useRegistrarMovimento()
+  const produtoId = Form.useWatch('produtoId', form) as number | undefined
+  const { data: lotes } = useLotes(produtoId, 0, 200)
+  const { data: series } = useNumerosSerie(produtoId, 0, 200)
 
   const tipoMovimento = Form.useWatch('tipoMovimento', form) as TipoMovimentoEstoque | undefined
 
@@ -65,6 +63,7 @@ export default function RegistrarMovimentoModal({ open, onClose }: RegistrarMovi
               <AsyncSelect
                 opcoes={produtos}
                 carregando={carregandoProdutos}
+                onChange={() => form.resetFields(['loteId', 'numeroSerieId'])}
                 termo={termoProduto}
                 onTermoChange={setTermoProduto}
                 toOption={(p) => ({ value: p.id, label: `${p.codigoInterno} — ${p.nome}` })}
@@ -98,6 +97,30 @@ export default function RegistrarMovimentoModal({ open, onClose }: RegistrarMovi
             </Col>
           </Row>
         )}
+        <Row gutter={12}>
+          <Col span={12}>
+            <Form.Item name="loteId" label="Lote" tooltip="Obrigatório na entrada de produto com controle de lote/validade. Saída sem lote baixa o que vence primeiro.">
+              <Select
+                allowClear
+                showSearch
+                optionFilterProp="label"
+                disabled={produtoId === undefined}
+                options={lotes?.conteudo.map((l) => ({ value: l.id, label: l.dataValidade ? `${l.codigo} (val. ${l.dataValidade.split('-').reverse().join('/')})` : l.codigo }))}
+              />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item name="numeroSerieId" label="Número de série" tooltip="Obrigatório em produto com controle de série.">
+              <Select
+                allowClear
+                showSearch
+                optionFilterProp="label"
+                disabled={produtoId === undefined}
+                options={series?.conteudo.map((n) => ({ value: n.id, label: n.numeroSerie }))}
+              />
+            </Form.Item>
+          </Col>
+        </Row>
         <Row gutter={12}>
           <Col span={8}>
             <Form.Item name="quantidade" label="Quantidade" rules={[{ required: true, message: 'Informe a quantidade' }]}>

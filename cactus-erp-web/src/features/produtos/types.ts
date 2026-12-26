@@ -142,6 +142,9 @@ export interface ProdutoRequest {
   ippt?: IndicadorProprioTerceiro
   /** Bebida alcoólica/tabaco: PDV e quiosque chamam o atendente para conferir a idade. */
   exigeVerificacaoIdade?: boolean
+  controlaLote?: boolean
+  controlaValidade?: boolean
+  controlaSerie?: boolean
   totalizadorParcial?: string
   codigoBalanca?: number
   pafPSt?: string

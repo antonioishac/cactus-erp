@@ -1889,6 +1889,9 @@ export interface components {
             /** @enum {string} */
             ippt?: "PROPRIO" | "TERCEIRO";
             exigeVerificacaoIdade?: boolean;
+            controlaLote?: boolean;
+            controlaValidade?: boolean;
+            controlaSerie?: boolean;
             totalizadorParcial?: string;
             /** Format: int32 */
             codigoBalanca?: number;
@@ -1943,6 +1946,9 @@ export interface components {
             /** @enum {string} */
             ippt?: "PROPRIO" | "TERCEIRO";
             exigeVerificacaoIdade?: boolean;
+            controlaLote?: boolean;
+            controlaValidade?: boolean;
+            controlaSerie?: boolean;
             totalizadorParcial?: string;
             /** Format: int32 */
             codigoBalanca?: number;

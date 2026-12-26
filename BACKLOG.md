@@ -1373,7 +1373,7 @@ Detalhe: `docs/claude/estoque-wms.md`.
 - [x] EST-06 Mínimo, máximo e ponto de pedido por depósito (vazio = mínimo do produto); lista de reposição e requisição de compra (Estoque > Ponto de pedido). Lista só pares com saldo ou parâmetro, até 500; pedido em aberto descontado na tela; mobile (MOB-01) segue por consumo; sem teste ao vivo.
 - [x] EST-07 Vários códigos de barras/embalagens por produto, lidos no PDV, compras e inventário (com sync). Código único entre produtos; o GTIN principal vale 1. Inventário: leitura na tela web.
 - [ ] EST-07b (parcial) Pendente: leitura de código de embalagem no coletor/mobile e no controle-estoque-service. Feito: busca F11 do PDV pelo código de embalagem (a linha devolve o código lido e vende o fator); PesquisaProdutoRepositoryIT cria os próprios cadastros base.
-- [ ] EST-08 Controle obrigatório de lote/validade/série por produto e baixa FEFO automática.
+- [x] EST-08 Lote/validade/série por produto (cadastro, aba Preços e estoque) e FEFO automático na saída sem lote (estorno e transferência devolvem aos mesmos lotes; venda nunca bloqueada). Lote exigido no lançamento manual e no recebimento de compra; série só no manual. Pendente: exigir na entrada por XML sem rastro e na produção (falta tela para digitar o lote); inventário sem lote; sem teste ao vivo.
 - [ ] EST-09 Bloqueio, quarentena e avaria.
 - [ ] EST-10 Endereços por depósito (rua, prédio, nível, posição, tipo, capacidade) e saldo por endereço.
 - [ ] EST-11 Put-away sugerido, movimentação entre endereços, localização no PDV e na busca.

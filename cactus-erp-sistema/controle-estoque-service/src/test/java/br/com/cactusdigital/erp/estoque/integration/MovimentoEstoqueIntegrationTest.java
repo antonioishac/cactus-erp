@@ -7,6 +7,20 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import br.com.cactusdigital.erp.common.exception.BusinessException;
+import br.com.cactusdigital.erp.estoque.dto.EstoqueMovimentoRequest;
+import br.com.cactusdigital.erp.estoque.dto.LoteRequest;
+import br.com.cactusdigital.erp.estoque.entity.OrigemMovimentoEstoque;
+import br.com.cactusdigital.erp.estoque.entity.TipoMovimentoEstoque;
+import br.com.cactusdigital.erp.estoque.service.ControleProdutoService;
+import br.com.cactusdigital.erp.estoque.service.EstoqueMovimentoService;
+import br.com.cactusdigital.erp.estoque.service.LoteService;
+import java.time.LocalDate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import br.com.cactusdigital.erp.common.domain.Situacao;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.when;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,13 +64,54 @@ class MovimentoEstoqueIntegrationTest {
 
     @Autowired WebApplicationContext contexto;
     @Autowired JdbcTemplate jdbc;
+    @MockitoBean ControleProdutoService controles;
+    @Autowired EstoqueMovimentoService movimentos;
+    @Autowired LoteService lotes;
     MockMvc mvc;
     long depositoId;
 
     @BeforeEach
     void preparar() {
+        when(controles.consultar(anyLong())).thenReturn(new ControleProdutoService.Controle(false, false, false));
         mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
         depositoId = jdbc.queryForObject("SELECT id FROM deposito WHERE empresa_id = 1 ORDER BY id LIMIT 1", Long.class);
+    }
+
+    @Test
+    void saidaSemLoteBaixaFefoEEstornoDevolveAosMesmosLotes() {
+        long tarde = lote(900L, "TARDE", LocalDate.now().plusDays(90));
+        long cedo = lote(900L, "CEDO", LocalDate.now().plusDays(10));
+        registrar(900L, TipoMovimentoEstoque.ENTRADA, tarde, "5", OrigemMovimentoEstoque.AJUSTE_MANUAL, null);
+        registrar(900L, TipoMovimentoEstoque.ENTRADA, cedo, "3", OrigemMovimentoEstoque.AJUSTE_MANUAL, null);
+
+        registrar(900L, TipoMovimentoEstoque.SAIDA, null, "4", OrigemMovimentoEstoque.VENDA, 77L);
+        assertThat(saldoLote(cedo)).isEqualByComparingTo("0");
+        assertThat(saldoLote(tarde)).isEqualByComparingTo("4");
+
+        registrar(900L, TipoMovimentoEstoque.ENTRADA, null, "4", OrigemMovimentoEstoque.ESTORNO_VENDA, 77L);
+        assertThat(saldoLote(cedo)).isEqualByComparingTo("3");
+        assertThat(saldoLote(tarde)).isEqualByComparingTo("5");
+    }
+
+    @Test
+    void produtoControladoExigeLoteNaEntradaManual() {
+        when(controles.consultar(901L)).thenReturn(new ControleProdutoService.Controle(true, false, false));
+        assertThatThrownBy(() -> registrar(901L, TipoMovimentoEstoque.ENTRADA, null, "1", OrigemMovimentoEstoque.AJUSTE_MANUAL, null))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    private long lote(long produtoId, String codigo, LocalDate validade) {
+        return lotes.criar(new LoteRequest(produtoId, codigo, null, validade, Situacao.ATIVO)).id();
+    }
+
+    private void registrar(long produtoId, TipoMovimentoEstoque tipo, Long loteId, String quantidade,
+            OrigemMovimentoEstoque origem, Long origemId) {
+        movimentos.registrar(new EstoqueMovimentoRequest(produtoId, depositoId, loteId, null, tipo, null,
+                new BigDecimal(quantidade), null, origem, origemId, null, null), 1L);
+    }
+
+    private BigDecimal saldoLote(long loteId) {
+        return jdbc.queryForObject("SELECT quantidade FROM saldo_estoque_lote WHERE lote_id = ?", BigDecimal.class, loteId);
     }
 
     private static RequestPostProcessor movimentador() {

@@ -44,7 +44,7 @@ class ProdutoCodigoBarrasIntegrationTest {
         var novo = pedido(a, null);
         ProdutoResponse b = service.criar(new ProdutoRequest(novo.produtoUnidadeId(), null, novo.produtoSubgrupoId(), null,
                 null, "EMB-TESTE", "OUTRO PRODUTO", null, null, novo.ncmId(), null, novo.grupoTributarioId(), null, null,
-                null, false, null, null, null, null, null, a.valorVenda(), null, null, a.situacao(), List.of(), List.of(), null));
+                null, false, null, null, null, null, null, null, null, null, a.valorVenda(), null, null, a.situacao(), List.of(), List.of(), null));
         var caixa = new ProdutoCodigoBarrasDTO("17891000100100", new BigDecimal("12"), "Caixa com 12");
 
         service.atualizar(a.id(), pedido(a, List.of(caixa)));
@@ -61,6 +61,7 @@ class ProdutoCodigoBarrasIntegrationTest {
         return new ProdutoRequest(p.produtoUnidadeId(), p.produtoMarcaId(), p.produtoSubgrupoId(), p.produtoTipoId(),
                 p.gtin(), p.codigoInterno(), p.nome(), p.descricao(), p.descricaoPdv(), p.ncmId(), p.cestId(),
                 p.grupoTributarioId(), p.tipoItemSped(), p.iat(), p.ippt(), p.exigeVerificacaoIdade(),
+                p.controlaLote(), p.controlaValidade(), p.controlaSerie(),
                 p.totalizadorParcial(), p.codigoBalanca(), p.pafPSt(), p.valorCusto(), p.valorCompra(), p.valorVenda(),
                 p.estoqueMinimo(), p.estoqueMaximo(), p.situacao(), p.faixasPreco(), p.imagens(), codigos);
     }

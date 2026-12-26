@@ -25,6 +25,10 @@ import br.com.cactusdigital.erp.estoque.repository.LoteRepository;
 import br.com.cactusdigital.erp.estoque.repository.NumeroSerieRepository;
 import br.com.cactusdigital.erp.estoque.repository.SaldoEstoqueLoteRepository;
 import br.com.cactusdigital.erp.estoque.repository.SaldoEstoqueRepository;
+import java.util.Map;
+import java.util.LinkedHashMap;
+import java.util.ArrayList;
+import java.time.LocalDate;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -67,6 +71,7 @@ public class EstoqueMovimentoService {
     private final CamadaCustoFifoRepository camadaFifoRepository;
     private final ReservaEstoqueService reservaService;
     private final EstoqueMapper mapper;
+    private final ControleProdutoService controleProdutoService;
 
     @Transactional(readOnly = true)
     public Page<EstoqueMovimentoResponse> listarPorProdutoEDeposito(Long produtoId, Long depositoId, Pageable pageable) {
@@ -112,6 +117,8 @@ public class EstoqueMovimentoService {
         Deposito deposito = depositoService.buscarEntidade(request.depositoId());
         Lote lote = buscarLoteOpcional(request.loteId());
         NumeroSerie numeroSerie = buscarNumeroSerieOpcional(request.numeroSerieId());
+
+        exigirControles(request, lote, numeroSerie);
 
         SaldoEstoque saldo = buscarOuCriarSaldo(request.produtoId(), deposito);
         BigDecimal quantidadeAnterior = saldo.getQuantidade();
@@ -168,35 +175,124 @@ public class EstoqueMovimentoService {
         saldo.setDataUltimaMovimentacao(Instant.now());
         saldoRepository.save(saldo);
 
-        if (lote != null) {
-            atualizarSaldoLote(request.produtoId(), deposito, lote, delta);
+        // Um lançamento por lote: a saída sem lote pode consumir vários.
+        EstoqueMovimento primeiro = null;
+        BigDecimal anterior = quantidadeAnterior;
+        for (Fatia fatia : distribuirPorLote(request, deposito, lote, sinal)) {
+            BigDecimal deltaFatia = fatia.quantidade().multiply(BigDecimal.valueOf(sinal));
+            if (fatia.lote() != null) {
+                atualizarSaldoLote(request.produtoId(), deposito, fatia.lote(), deltaFatia);
+            }
+
+            EstoqueMovimento movimento = movimentoRepository.save(EstoqueMovimento.builder()
+                    .produtoId(request.produtoId())
+                    .deposito(deposito)
+                    .lote(fatia.lote())
+                    .numeroSerie(numeroSerie)
+                    .tipoMovimento(request.tipoMovimento())
+                    .direcaoAjuste(request.direcaoAjuste())
+                    .quantidade(fatia.quantidade())
+                    .quantidadeAnterior(anterior)
+                    .quantidadeNova(anterior.add(deltaFatia))
+                    .custoUnitario(custoUnitarioEfetivo)
+                    .origemTipo(request.origemTipo())
+                    .origemId(request.origemId())
+                    .usuarioId(usuarioId)
+                    .aprovadorId(request.aprovadorId())
+                    .observacao(ficouNegativo ? marcarDivergencia(request.observacao(), quantidadeAnterior) : request.observacao())
+                    .dataMovimento(Instant.now())
+                    .build());
+            anterior = anterior.add(deltaFatia);
+
+            if (isEntrada && metodoCusteio == MetodoCusteio.FIFO && custoUnitarioEfetivo != null) {
+                criarCamadaFifo(request.produtoId(), deposito, fatia.lote(), fatia.quantidade(), custoUnitarioEfetivo, movimento);
+            }
+            if (primeiro == null) {
+                primeiro = movimento;
+            }
         }
 
-        EstoqueMovimento movimento = EstoqueMovimento.builder()
-                .produtoId(request.produtoId())
-                .deposito(deposito)
-                .lote(lote)
-                .numeroSerie(numeroSerie)
-                .tipoMovimento(request.tipoMovimento())
-                .direcaoAjuste(request.direcaoAjuste())
-                .quantidade(request.quantidade())
-                .quantidadeAnterior(quantidadeAnterior)
-                .quantidadeNova(quantidadeNova)
-                .custoUnitario(custoUnitarioEfetivo)
-                .origemTipo(request.origemTipo())
-                .origemId(request.origemId())
-                .usuarioId(usuarioId)
-                .aprovadorId(request.aprovadorId())
-                .observacao(ficouNegativo ? marcarDivergencia(request.observacao(), quantidadeAnterior) : request.observacao())
-                .dataMovimento(Instant.now())
-                .build();
-        movimento = movimentoRepository.save(movimento);
+        return mapper.toResponse(primeiro);
+    }
 
-        if (isEntrada && metodoCusteio == MetodoCusteio.FIFO && custoUnitarioEfetivo != null) {
-            criarCamadaFifo(request.produtoId(), deposito, lote, request.quantidade(), custoUnitarioEfetivo, movimento);
+    /**
+     * Só cobra o que o usuário informa nas telas (lançamento manual e recebimento de compra). Venda, PDV, produção,
+     * XML de fornecedor, estornos e inventário nunca são bloqueados: a saída sem lote baixa por FEFO.
+     */
+    private void exigirControles(EstoqueMovimentoRequest request, Lote lote, NumeroSerie numeroSerie) {
+        boolean manual = request.origemTipo() == OrigemMovimentoEstoque.AJUSTE_MANUAL;
+        if (!manual && request.origemTipo() != OrigemMovimentoEstoque.COMPRA) {
+            return;
+        }
+        boolean entrada = sinalDoMovimento(request.tipoMovimento(), request.direcaoAjuste()) > 0;
+        if (!manual && !entrada) {
+            return;
+        }
+        ControleProdutoService.Controle controle = controleProdutoService.consultar(request.produtoId());
+        if (entrada && (controle.controlaLote() || controle.controlaValidade()) && lote == null) {
+            throw new BusinessException(EstoqueErrorCode.LOTE_OBRIGATORIO);
+        }
+        if (entrada && controle.controlaValidade() && lote.getDataValidade() == null) {
+            throw new BusinessException(EstoqueErrorCode.VALIDADE_OBRIGATORIA);
+        }
+        if (manual && controle.controlaSerie()
+                && (numeroSerie == null || request.quantidade().compareTo(BigDecimal.ONE) != 0)) {
+            throw new BusinessException(EstoqueErrorCode.NUMERO_SERIE_OBRIGATORIO);
+        }
+    }
+
+    private record Fatia(Lote lote, BigDecimal quantidade) {
+    }
+
+    /**
+     * Lote informado vale como veio. Sem lote: a saída consome por FEFO; o estorno e o recebimento de transferência
+     * devolvem aos lotes que a mesma origem baixou. O que não couber em lote nenhum segue sem lote.
+     */
+    private List<Fatia> distribuirPorLote(EstoqueMovimentoRequest request, Deposito deposito, Lote lote, int sinal) {
+        Map<Lote, BigDecimal> disponivel = new LinkedHashMap<>();
+        if (lote == null && sinal < 0) {
+            boolean venda = request.origemTipo() == OrigemMovimentoEstoque.VENDA
+                    || request.origemTipo() == OrigemMovimentoEstoque.VENDA_ONLINE;
+            for (SaldoEstoqueLote saldoLote : saldoLoteRepository.buscarFefoParaBaixa(request.produtoId(), deposito.getId())) {
+                LocalDate validade = saldoLote.getLote().getDataValidade();
+                // venda da retaguarda e da loja não escolhe lote vencido
+                if (!venda || validade == null || !validade.isBefore(LocalDate.now())) {
+                    disponivel.put(saldoLote.getLote(), saldoLote.getQuantidade());
+                }
+            }
+        } else if (lote == null && request.origemId() != null) {
+            OrigemMovimentoEstoque origemSaida = switch (request.origemTipo()) {
+                case ESTORNO_VENDA -> OrigemMovimentoEstoque.VENDA;
+                case ESTORNO_VENDA_ONLINE -> OrigemMovimentoEstoque.VENDA_ONLINE;
+                case TRANSFERENCIA -> OrigemMovimentoEstoque.TRANSFERENCIA;
+                default -> null;
+            };
+            if (origemSaida != null) {
+                boolean outroDeposito = origemSaida == OrigemMovimentoEstoque.TRANSFERENCIA;
+                for (EstoqueMovimento anterior : movimentoRepository.findByProdutoIdAndOrigemTipoInAndOrigemIdAndLoteIsNotNull(
+                        request.produtoId(), EnumSet.of(origemSaida, request.origemTipo()), request.origemId())) {
+                    if (outroDeposito || anterior.getDeposito().getId().equals(deposito.getId())) {
+                        BigDecimal baixado = sinalDoMovimento(anterior.getTipoMovimento(), anterior.getDirecaoAjuste()) < 0
+                                ? anterior.getQuantidade() : anterior.getQuantidade().negate();
+                        disponivel.merge(anterior.getLote(), baixado, BigDecimal::add);
+                    }
+                }
+            }
         }
 
-        return mapper.toResponse(movimento);
+        List<Fatia> fatias = new ArrayList<>();
+        BigDecimal restante = request.quantidade();
+        for (var item : disponivel.entrySet()) {
+            BigDecimal parte = item.getValue().min(restante);
+            if (parte.signum() > 0) {
+                fatias.add(new Fatia(item.getKey(), parte));
+                restante = restante.subtract(parte);
+            }
+        }
+        if (restante.signum() > 0) {
+            fatias.add(new Fatia(lote, restante));
+        }
+        return fatias;
     }
 
     /** Saída nova não invade a reserva de outros; perda, ajuste e estorno refletem o que já aconteceu. */

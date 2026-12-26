@@ -119,6 +119,9 @@ class ProdutoServiceImpl implements ProdutoService {
                 .iat(request.iat())
                 .ippt(request.ippt())
                 .exigeVerificacaoIdade(Boolean.TRUE.equals(request.exigeVerificacaoIdade()))
+                .controlaLote(Boolean.TRUE.equals(request.controlaLote()))
+                .controlaValidade(Boolean.TRUE.equals(request.controlaValidade()))
+                .controlaSerie(Boolean.TRUE.equals(request.controlaSerie()))
                 .totalizadorParcial(request.totalizadorParcial())
                 .codigoBalanca(request.codigoBalanca())
                 .pafPSt(request.pafPSt())
@@ -157,6 +160,15 @@ class ProdutoServiceImpl implements ProdutoService {
         produto.setIat(request.iat());
         produto.setIppt(request.ippt());
         produto.setExigeVerificacaoIdade(Boolean.TRUE.equals(request.exigeVerificacaoIdade()));
+        if (request.controlaLote() != null) {
+            produto.setControlaLote(request.controlaLote());
+        }
+        if (request.controlaValidade() != null) {
+            produto.setControlaValidade(request.controlaValidade());
+        }
+        if (request.controlaSerie() != null) {
+            produto.setControlaSerie(request.controlaSerie());
+        }
         produto.setTotalizadorParcial(request.totalizadorParcial());
         produto.setCodigoBalanca(request.codigoBalanca());
         produto.setPafPSt(request.pafPSt());
