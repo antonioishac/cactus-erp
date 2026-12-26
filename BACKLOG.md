@@ -1414,7 +1414,7 @@ Regras: `docs/claude/estoque-relatorios-mobile.md`.
 - [x] MOB-01 Início e estoque baixo (/m): fila de decisões, ordem por venda em risco/dia, pedir (requisição), transferir, mínimo e adiar 3 dias (só neste aparelho). Lista = sugestão de reposição por consumo (não pelo mínimo cadastrado); preço só dos 60 de maior saída; transferência só entre depósitos da empresa ativa e fica para enviar/receber; sem teste em celular com serviços no ar.
 - [x] MOB-02 Mais vendidos e consulta por código (/m): aba Vendidos (hoje/semana/mês/ano, filial ativa, 30 primeiros) e Consulta com código de barras (digitação ou câmera via BarcodeDetector), preço e saldo por depósito. Sem endereço/lote; câmera sem teste em celular.
 - [ ] MOB-03 Tarefas, contagem e conferência offline.
-- [ ] MOB-04 Notificações e preferências.
+- [x] MOB-04 Notificações e preferências (/m > Alertas > Notificações): tipos, silêncio e agrupamento por usuário e empresa; aviso retido sai somado depois (só o que continua aberto) e o resumo retido sai ao fim do silêncio. Sem fonte para validade, divergência em push próprio e pedido a aprovar; sem teste em celular.
 
 ## NF-e → estoque/financeiro (2026-12-24)
 - [x] Devolução AUTORIZADA devolve estoque e abate os títulos da venda; ICMS-ST vira título `VENDA_ST` (cancelado com a nota). Reprocesso: `POST /notas-fiscais/{id}/integracao`.

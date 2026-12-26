@@ -3,12 +3,13 @@ import { Alert, Card, Collapse, Flex, InputNumber, Skeleton, Typography } from '
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import Linha from './Linha'
+import PreferenciasNotificacao from './PreferenciasNotificacao'
 import { gravarLimiares, lerLimiares, validarLimiares, type Limiares } from './limiares'
 import { useAlertas } from './useAlertas'
 
 const { Text } = Typography
 
-/** O que pede atenção hoje, calculado na hora (ainda sem notificação no aparelho). */
+/** O que pede atenção hoje, calculado na hora. */
 export default function AlertasTab() {
   const { authorities } = useAuth()
   const veEstoque = hasAuthority(authorities, 'ESTOQUE_CONSULTAR')
@@ -37,6 +38,7 @@ export default function AlertasTab() {
           {a.itens.length > 5 && <Text type="secondary">e mais {a.itens.length - 5}, no ERP completo</Text>}
         </Card>
       ))}
+      <PreferenciasNotificacao />
       {veEstoque && (
         <Collapse
           size="small"

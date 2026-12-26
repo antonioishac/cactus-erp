@@ -12,6 +12,7 @@ import br.com.cactusdigital.erp.mobile.repository.AlertaHistoricoRepository;
 import br.com.cactusdigital.erp.mobile.repository.AlertaLeituraRepository;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -57,7 +58,7 @@ public class AlertaHistoricoService {
     /** Mesma regra para uma empresa explícita; sem remetente (coletor do servidor) todos os aparelhos são avisados. */
     @Transactional
     public SincronizacaoResultado sincronizar(Long empresaId, Long usuarioId, SincronizarAlertasRequest pedido) {
-        Instant agora = Instant.now();
+        Instant agora = Instant.now().truncatedTo(ChronoUnit.MICROS); // precisão do banco
 
         Map<String, SincronizarAlertasRequest.ItemAlerta> vistos = new HashMap<>();
         pedido.itens().forEach(item -> vistos.put(chave(item.tipo(), item.chave()), item));
@@ -120,12 +121,11 @@ public class AlertaHistoricoService {
             }
         }
         if (!graveNovos.isEmpty()) {
-            String primeiro = graveNovos.get(0);
-            int total = graveNovos.size();
+            List<String> tiposNovos = List.copyOf(graveNovos);
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    push.avisarNovos(empresaId, usuarioId, total, primeiro);
+                    push.avisarNovos(empresaId, usuarioId, tiposNovos, agora);
                 }
             });
         }

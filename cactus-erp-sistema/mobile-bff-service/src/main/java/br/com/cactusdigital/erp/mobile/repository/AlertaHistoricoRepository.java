@@ -37,4 +37,10 @@ public interface AlertaHistoricoRepository extends JpaRepository<AlertaHistorico
     @Modifying
     @Query("delete from AlertaHistorico a where a.ultimaOcorrencia < :limite")
     int apagarAnterioresA(@Param("limite") Instant limite);
+
+    @org.springframework.data.jpa.repository.Query("select a from AlertaHistorico a where a.empresaId = :empresaId "
+            + "and a.grave = true and a.resolvidoEm is null and a.primeiraOcorrencia >= :desde")
+    java.util.List<br.com.cactusdigital.erp.mobile.entity.AlertaHistorico> gravesAbertosDesde(
+            @org.springframework.data.repository.query.Param("empresaId") Long empresaId,
+            @org.springframework.data.repository.query.Param("desde") java.time.Instant desde);
 }
