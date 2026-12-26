@@ -15,7 +15,7 @@ exceto a obrigação legal marcada com 🔴.
   → seção "Reforma Tributária — IBS/CBS" no histórico.
 
 ### Achados da validação ao vivo (2026-12-26)
-- Custo: `GET /api/v1/produtos/{id}` (cadastro) ainda devolve `valorCusto`/`valorCompra` para quem não tem CUSTO_CONSULTAR (ocultar sem apagar o valor no PUT do formulário).
+- [x] Custo: produtos do cadastro ocultam `valorCusto`/`valorCompra` sem CUSTO_CONSULTAR (PUT preserva o gravado; web esconde os campos); clients sincronizacao e agentes ganharam a permissão. Vale após reiniciar segurança e cadastro (segurança primeiro, senão o sync manda custo nulo ao PDV). (2026-12-26)
 - Ambiente local sem usuário MySQL para `agentes-service`, `mobile-bff-service` e `producao-service`: provisionar (precisa de root) e validar ao vivo "pergunte ao estoque", tarefas/preferências do mobile e produção/MRP.
 - `GET /api/v1/indicadores/producao` responde 500 quando o producao-service está fora; degradar com aviso.
 

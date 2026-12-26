@@ -73,7 +73,9 @@ public class AuthorizationServerConfig {
             Map.entry("business-intelligence-service", List.of("ESTOQUE_CONSULTAR", "CUSTO_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR")),
             Map.entry("sincronizacao-service", List.of(
                     "CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_CLIENTE_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR",
-                    "ESTOQUE_CONSULTAR", "SEGURANCA_CONSULTAR")),
+                    "ESTOQUE_CONSULTAR", "SEGURANCA_CONSULTAR",
+                    // o PDV recebe custo e preço de compra no sync
+                    "CUSTO_CONSULTAR")),
             // vendas-service (Fase 7) confirma venda -> baixa estoque real (SAIDA), mesmo
             // padrão exato de gestao-compras-service -> controle-estoque-service.
             // FINANCEIRO_LANCAR (2026-09-04, fechamento de pendência da Fase 7): gera
@@ -111,7 +113,9 @@ public class AuthorizationServerConfig {
             Map.entry("mobile-bff-service", List.of("ESTOQUE_CONSULTAR", "FINANCEIRO_CONSULTAR", "FISCAL_CONSULTAR", "BI_CONSULTAR")),
             // agentes-service: agente de imagens (lê produto, anexa foto) e agentes financeiros (somente leitura)
             Map.entry("agentes-service", List.of("CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_PRODUTO_EDITAR",
-                    "CADASTRO_EMPRESA_CONSULTAR", "FINANCEIRO_CONSULTAR", "ESTOQUE_CONSULTAR", "VENDAS_CONSULTAR", "BI_CONSULTAR", "CAIXA_CONSULTAR", "CADASTRO_CLIENTE_CONSULTAR"))
+                    "CADASTRO_EMPRESA_CONSULTAR", "FINANCEIRO_CONSULTAR", "ESTOQUE_CONSULTAR", "VENDAS_CONSULTAR", "BI_CONSULTAR", "CAIXA_CONSULTAR", "CADASTRO_CLIENTE_CONSULTAR",
+                    // agente de preço/margem parte do custo do produto
+                    "CUSTO_CONSULTAR"))
     );
 
     @Bean

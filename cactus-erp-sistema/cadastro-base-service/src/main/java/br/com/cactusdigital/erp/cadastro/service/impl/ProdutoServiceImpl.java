@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.cadastro.service.impl;
 
+import br.com.cactusdigital.erp.common.report.PermissaoCusto;
+import org.springframework.security.core.context.SecurityContextHolder;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoFaixaPrecoDTO;
 import br.com.cactusdigital.erp.cadastro.dto.PrecoVendaRequest;
 import br.com.cactusdigital.erp.cadastro.dto.QualidadeProdutoRequest;
@@ -172,8 +174,11 @@ class ProdutoServiceImpl implements ProdutoService {
         produto.setTotalizadorParcial(request.totalizadorParcial());
         produto.setCodigoBalanca(request.codigoBalanca());
         produto.setPafPSt(request.pafPSt());
-        produto.setValorCusto(request.valorCusto());
-        produto.setValorCompra(request.valorCompra());
+        // quem não vê o custo recebe nulo na leitura: preserva o gravado em vez de apagar
+        if (PermissaoCusto.podeVer(SecurityContextHolder.getContext().getAuthentication())) {
+            produto.setValorCusto(request.valorCusto());
+            produto.setValorCompra(request.valorCompra());
+        }
         produto.setValorVenda(request.valorVenda());
         produto.setEstoqueMinimo(request.estoqueMinimo());
         produto.setEstoqueMaximo(request.estoqueMaximo());

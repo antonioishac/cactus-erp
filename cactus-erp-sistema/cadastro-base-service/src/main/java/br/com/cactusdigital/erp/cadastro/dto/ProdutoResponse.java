@@ -70,4 +70,18 @@ public record ProdutoResponse(
         List<ProdutoCodigoBarrasDTO> codigosBarras,
         Instant dataCriacao,
         Instant dataAtualizacao) {
+
+    /** Para quem não tem CUSTO_CONSULTAR. */
+    public ProdutoResponse semCusto() {
+        return new ProdutoResponse(
+                id, produtoUnidadeId, produtoUnidadeSigla, produtoMarcaId, produtoMarcaNome, produtoSubgrupoId,
+                produtoSubgrupoNome, produtoGrupoId, produtoGrupoNome, produtoTipoId, produtoTipoDescricao, gtin,
+                codigoInterno, nome, descricao, descricaoPdv, ncmId, ncmCodigo, cestId, cestCodigo, grupoTributarioId,
+                grupoTributarioNome, tipoItemSped, iat, ippt, exigeVerificacaoIdade, controlaLote, controlaValidade,
+                controlaSerie, totalizadorParcial, codigoBalanca, pafPSt, null, null, valorVenda, estoqueMinimo,
+                estoqueMaximo, cstIcmsPadrao, csosnPadrao, aliquotaIcmsPadrao, aliquotaIpiPadrao, aliquotaPisPadrao,
+                aliquotaCofinsPadrao, aliquotaIssqnPadrao, dataResolucaoPadrao, cstIbsCbsPadrao,
+                classificacaoIbsCbsPadrao, percentualReducaoIbsPadrao, percentualReducaoCbsPadrao, situacao,
+                faixasPreco, imagens, codigosBarras, dataCriacao, dataAtualizacao);
+    }
 }

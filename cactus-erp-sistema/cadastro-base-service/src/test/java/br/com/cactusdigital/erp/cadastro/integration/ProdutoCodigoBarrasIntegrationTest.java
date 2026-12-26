@@ -3,6 +3,7 @@ package br.com.cactusdigital.erp.cadastro.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import br.com.cactusdigital.erp.cadastro.dto.PrecoCompraRequest;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoCodigoBarrasDTO;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoRequest;
 import br.com.cactusdigital.erp.cadastro.dto.ProdutoResponse;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.junit.jupiter.Container;
@@ -55,6 +57,18 @@ class ProdutoCodigoBarrasIntegrationTest {
         assertThat(achados).extracting(ProdutoResponse::id).containsExactly(a.id());
         assertThat(achados.getFirst().codigosBarras()).hasSize(2);
         assertThatThrownBy(() -> service.atualizar(b.id(), pedido(b, List.of(caixa)))).isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void semPermissaoDeCustoPreservaOValorGravado() {
+        ProdutoResponse p = service.listar(null, null, null, null, null, null, PageRequest.of(0, 1)).getContent().get(0);
+        service.atualizarPrecoCompra(p.id(), new PrecoCompraRequest(new BigDecimal("7"), new BigDecimal("8")));
+        SecurityContextHolder.clearContext();
+
+        var salvo = service.atualizar(p.id(), pedido(p.semCusto(), null));
+
+        assertThat(salvo.valorCompra()).isEqualByComparingTo("7");
+        assertThat(salvo.valorCusto()).isEqualByComparingTo("8");
     }
 
     private static ProdutoRequest pedido(ProdutoResponse p, List<ProdutoCodigoBarrasDTO> codigos) {
