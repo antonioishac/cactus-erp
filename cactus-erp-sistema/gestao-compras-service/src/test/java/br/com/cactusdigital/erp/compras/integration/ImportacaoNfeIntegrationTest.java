@@ -96,7 +96,7 @@ class ImportacaoNfeIntegrationTest {
     }
 
     private static RequestPostProcessor operador() {
-        return jwt().jwt(j -> j.claim("usuarioId", 1L)).authorities(
+        return jwt().jwt(j -> j.claim("usuarioId", 1L).claim("empresaId", 1L)).authorities(
                 new SimpleGrantedAuthority("COMPRAS_GERENCIAR"), new SimpleGrantedAuthority("COMPRAS_RECEBER"),
                 new SimpleGrantedAuthority("COMPRAS_CONSULTAR"));
     }

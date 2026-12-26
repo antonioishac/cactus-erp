@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.compras.entity;
 
+import br.com.cactusdigital.erp.common.domain.FiltroEmpresa;
+import org.hibernate.annotations.Filter;
 import br.com.cactusdigital.erp.common.domain.BaseEntity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -30,6 +32,7 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
+@Filter(name = FiltroEmpresa.NOME)
 @Entity
 @Table(name = "requisicao_compra")
 public class RequisicaoCompra extends BaseEntity {

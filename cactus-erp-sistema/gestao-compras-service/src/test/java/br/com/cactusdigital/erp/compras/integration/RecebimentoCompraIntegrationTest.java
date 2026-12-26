@@ -64,8 +64,15 @@ class RecebimentoCompraIntegrationTest {
         mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
     }
 
+    private static volatile long empresaDoToken = 1L;
+
+    @org.junit.jupiter.api.AfterEach
+    void voltarEmpresa() {
+        empresaDoToken = 1L;
+    }
+
     private static RequestPostProcessor operador() {
-        return jwt().jwt(j -> j.claim("usuarioId", 1L)).authorities(
+        return jwt().jwt(j -> j.claim("usuarioId", 1L).claim("empresaId", empresaDoToken)).authorities(
                 new SimpleGrantedAuthority("COMPRAS_GERENCIAR"), new SimpleGrantedAuthority("COMPRAS_RECEBER"),
                 new SimpleGrantedAuthority("COMPRAS_CONSULTAR"));
     }
@@ -137,6 +144,7 @@ class RecebimentoCompraIntegrationTest {
 
     @Test
     void pendentesDescontamORecebidoEIgnoramRascunho() throws Exception {
+        empresaDoToken = 7L;
         String pedido = enviar("/api/v1/pedidos", """
                 {"empresaId":7,"tipo":"NORMAL","fornecedorId":1,"colaboradorId":1,"origemTipo":"AVULSO"}
                 """);
@@ -156,6 +164,7 @@ class RecebimentoCompraIntegrationTest {
 
     @Test
     void prazoDeEntregaEAMediaDoPrimeiroRecebimentoDeCadaPedido() throws Exception {
+        empresaDoToken = 8L;
         for (String[] caso : new String[][] {{"2026-12-01", "2026-12-05"}, {"2026-12-01", "2026-12-10"}}) {
             long pedidoId = primeiroId(enviar("/api/v1/pedidos", """
                     {"empresaId":8,"tipo":"NORMAL","fornecedorId":1,"colaboradorId":1,"origemTipo":"AVULSO","dataPedido":"%s"}
