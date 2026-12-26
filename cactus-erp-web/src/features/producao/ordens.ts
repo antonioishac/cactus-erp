@@ -29,6 +29,9 @@ export interface Apontamento {
   custoMaterial: number
   custoCompleto: boolean
   custoOperacao?: number
+  lote?: string | null
+  validade?: string | null
+  consumos?: { produtoId: number; lotes?: string | null }[]
   situacao: SituacaoApontamento
   mensagem: string | null
   avisoContabil?: string | null
@@ -78,6 +81,8 @@ export interface OrdemRequest {
 
 export interface ApontamentoRequest {
   chave: string
+  lote?: string
+  validade?: string
   quantidadeBoa: number
   quantidadeRefugo: number
   motivoRefugo?: string

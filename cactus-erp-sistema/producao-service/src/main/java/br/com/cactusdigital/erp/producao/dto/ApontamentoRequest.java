@@ -10,12 +10,12 @@ import java.util.List;
 
 /**
  * {@code chave} identifica o apontamento: reenviar a mesma não baixa o estoque de novo. Sem {@code consumos}, o consumo é
- * proporcional ao previsto para (boa + refugo).
+ * proporcional ao previsto para (boa + refugo). Só com {@code validade}, o código do lote é gerado (OPn-aaaammdd).
  */
 public record ApontamentoRequest(@NotBlank @Size(max = 64) String chave,
         @NotNull @DecimalMin("0") BigDecimal quantidadeBoa, @DecimalMin("0") BigDecimal quantidadeRefugo,
         @Size(max = 250) String motivoRefugo, List<@Valid Consumo> consumos,
-        List<@Valid Hora> horas) {
+        List<@Valid Hora> horas, @Size(max = 60) String lote, java.time.LocalDate validade) {
 
     /** Tempo real por centro; sem nenhuma, vale o previsto proporcional. */
     public record Hora(@NotNull Long centroId, @NotNull @DecimalMin("0") BigDecimal minutos) {

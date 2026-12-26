@@ -85,7 +85,10 @@ class OrdemProducaoIntegrationTest extends BaseIntegrationTest {
         String ordem = "/api/v1/ordens/" + id(enviar("/api/v1/ordens",
                 "{\"fichaId\":%s,\"quantidade\":20,\"depositoInsumoId\":1,\"depositoAcabadoId\":2}".formatted(ficha))
                 .andExpect(status().isCreated()));
-        String parcial = "{\"chave\":\"a\",\"quantidadeBoa\":8,\"quantidadeRefugo\":2,\"motivoRefugo\":\"queimou\"}";
+        String parcial = "{\"chave\":\"a\",\"quantidadeBoa\":8,\"quantidadeRefugo\":2,\"motivoRefugo\":\"queimou\",\"validade\":\"2030-01-31\"}";
+        when(estoque.lote(anyLong(), any(), any(), any())).thenReturn(77L);
+        when(estoque.lotesDaBaixa(anyLong(), anyLong(), any(), anyLong())).thenReturn(List.of(
+                new EstoqueMovimentos.LoteBaixado("F1", java.time.LocalDate.of(2030, 1, 5), new BigDecimal("2.000000"))));
 
         enviar(ordem + "/apontamentos", parcial).andExpect(status().isUnprocessableEntity()); // ainda planejada
         enviar(ordem + "/liberar", "").andExpect(status().isOk())
@@ -93,7 +96,11 @@ class OrdemProducaoIntegrationTest extends BaseIntegrationTest {
 
         enviar(ordem + "/apontamentos", parcial).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.situacao").value("CONCLUIDO"))
-                .andExpect(jsonPath("$.custoMaterial").value(14.0));
+                .andExpect(jsonPath("$.custoMaterial").value(14.0))
+                .andExpect(jsonPath("$.lote").value(org.hamcrest.Matchers.startsWith("OP")))
+                .andExpect(jsonPath("$.consumos[0].lotes").value("F1 val. 05/01/2030 (2)"));
+        assertThat(razao.values().stream().filter(l -> "PRODUCAO_ENTRADA".equals(l.origemTipo())).findFirst().orElseThrow()
+                .loteId()).isEqualTo(77L);
         org.mockito.Mockito.verify(contabilidade, org.mockito.Mockito.times(2)).contabilizar(any()); // consumo e entrada
         enviar(ordem + "/apontamentos", parcial).andExpect(status().isCreated()); // mesma chave não baixa de novo
         assertThat(saldo(601)).isEqualByComparingTo("-2");

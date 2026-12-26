@@ -9,6 +9,8 @@ interface Campos {
   quantidadeBoa: number
   quantidadeRefugo?: number
   motivoRefugo?: string
+  lote?: string
+  validade?: string
   consumos?: Record<number, number | undefined>
   horas?: Record<number, number | undefined>
 }
@@ -44,6 +46,8 @@ export default function ApontamentoModal({
           quantidadeBoa: c.quantidadeBoa,
           quantidadeRefugo: c.quantidadeRefugo ?? 0,
           motivoRefugo: c.motivoRefugo,
+          lote: c.lote || undefined,
+          validade: c.validade || undefined,
           consumos: informado
             ? materiais.map((m) => ({
                 produtoId: m.produtoId,
@@ -91,6 +95,16 @@ export default function ApontamentoModal({
             <Input maxLength={250} />
           </Form.Item>
         )}
+        <Form.Item
+          name="lote"
+          label="Lote do produto acabado"
+          extra="Com validade e sem lote, o código é gerado."
+        >
+          <Input maxLength={60} />
+        </Form.Item>
+        <Form.Item name="validade" label="Validade">
+          <Input type="date" />
+        </Form.Item>
         <p>Consumo real (em branco, usa o previsto proporcional):</p>
         {materiais.map((m) => (
           <Form.Item

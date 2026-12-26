@@ -55,6 +55,15 @@ public class Apontamento extends BaseEntity {
     @Column(name = "aviso_contabil", length = 500)
     private String avisoContabil;
 
+    @Column(name = "lote_codigo", length = 60)
+    private String loteCodigo;
+
+    @Column(name = "lote_validade")
+    private LocalDate loteValidade;
+
+    @Column(name = "lote_id")
+    private Long loteId;
+
     @Column(name = "movimento_entrada_id")
     private Long movimentoEntradaId;
 

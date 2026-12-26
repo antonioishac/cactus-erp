@@ -36,6 +36,10 @@ public class ApontamentoConsumo extends BaseEntity {
     @Column(name = "custo_unitario", precision = 18, scale = 6)
     private BigDecimal custoUnitario;
 
+    /** Lotes do insumo consumidos nesta baixa (rastreabilidade). */
+    @Column(name = "lotes", length = 500)
+    private String lotes;
+
     @Column(name = "movimento_id")
     private Long movimentoId;
 }

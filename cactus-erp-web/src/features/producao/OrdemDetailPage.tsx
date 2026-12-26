@@ -165,6 +165,23 @@ export default function OrdemDetailPage() {
             { title: 'Boa', dataIndex: 'quantidadeBoa', align: 'right' },
             { title: 'Refugo', dataIndex: 'quantidadeRefugo', align: 'right' },
             { title: 'Motivo', dataIndex: 'motivoRefugo' },
+            {
+              title: 'Lote',
+              key: 'lote',
+              render: (_, a) => (
+                <>
+                  {a.lote}
+                  {a.validade && <div>val. {a.validade.split('-').reverse().join('/')}</div>}
+                  {a.consumos
+                    ?.filter((c) => c.lotes)
+                    .map((c) => (
+                      <div key={c.produtoId}>
+                        <ProdutoResumoCell produtoId={c.produtoId} />: {c.lotes}
+                      </div>
+                    ))}
+                </>
+              ),
+            },
             { title: 'Material', dataIndex: 'custoMaterial', align: 'right', render: moeda },
             {
               title: 'Situação',

@@ -5,17 +5,22 @@ import java.math.BigDecimal;
 public interface EstoqueMovimentos {
 
     record Lancamento(Long produtoId, Long depositoId, String tipoMovimento, BigDecimal quantidade, BigDecimal custoUnitario,
-            String origemTipo, Long origemId, String observacao, String reservaTipo, Long reservaOrigemId) {
+            String origemTipo, Long origemId, String observacao, String reservaTipo, Long reservaOrigemId, Long loteId) {
 
         public Lancamento(Long produtoId, Long depositoId, String tipoMovimento, BigDecimal quantidade,
                 BigDecimal custoUnitario, String origemTipo, Long origemId, String observacao) {
-            this(produtoId, depositoId, tipoMovimento, quantidade, custoUnitario, origemTipo, origemId, observacao, null, null);
+            this(produtoId, depositoId, tipoMovimento, quantidade, custoUnitario, origemTipo, origemId, observacao, null, null, null);
         }
 
         /** O lançamento consome (saída) ou devolve (entrada) a reserva da ordem. */
         public Lancamento daReserva(Long ordemId) {
             return new Lancamento(produtoId, depositoId, tipoMovimento, quantidade, custoUnitario, origemTipo, origemId,
-                    observacao, "ORDEM_PRODUCAO", ordemId);
+                    observacao, "ORDEM_PRODUCAO", ordemId, loteId);
+        }
+
+        public Lancamento noLote(Long lote) {
+            return new Lancamento(produtoId, depositoId, tipoMovimento, quantidade, custoUnitario, origemTipo, origemId,
+                    observacao, reservaTipo, reservaOrigemId, lote);
         }
     }
 
@@ -35,6 +40,15 @@ public interface EstoqueMovimentos {
      *         INTEGRACAO_INDISPONIVEL quando o resultado é desconhecido e a chamada deve ser repetida.
      */
     Movimento lancar(Lancamento lancamento);
+
+    /** Id do lote do produto com este código, criando-o se não existir. */
+    Long lote(Long produtoId, String codigo, java.time.LocalDate fabricacao, java.time.LocalDate validade);
+
+    record LoteBaixado(String codigo, java.time.LocalDate validade, BigDecimal quantidade) {
+    }
+
+    /** Lotes que a baixa desta origem consumiu (o estoque escolhe por FEFO e pode usar vários). */
+    java.util.List<LoteBaixado> lotesDaBaixa(Long produtoId, Long depositoId, String origemTipo, Long origemId);
 
     /** Empresa dona do depósito. */
     Long empresaDoDeposito(Long depositoId);

@@ -11,6 +11,9 @@ import br.com.cactusdigital.erp.producao.exception.ProducaoErrorCode;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -24,6 +27,8 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class SagaProducao {
+
+    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final EstoqueMovimentos estoque;
 
@@ -60,6 +65,7 @@ public class SagaProducao {
                     consumo.getQuantidade(), null, "PRODUCAO_CONSUMO", consumo.getId(), observacao(ordem)).daReserva(ordem.getId()));
             consumo.setMovimentoId(movimento.id());
             consumo.setCustoUnitario(movimento.custoUnitario());
+            consumo.setLotes(lotesConsumidos(ordem, consumo));
             if (movimento.custoUnitario() == null || movimento.custoUnitario().signum() <= 0) {
                 completo = false;
             } else {
@@ -72,14 +78,34 @@ public class SagaProducao {
         if (boa.signum() > 0) {
             BigDecimal total = custo.add(apontamento.getCustoOperacao());
             BigDecimal unitario = total.signum() > 0 ? total.divide(boa, 6, RoundingMode.HALF_UP) : null;
+            if (apontamento.getLoteCodigo() != null) {
+                apontamento.setLoteId(estoque.lote(ordem.getProdutoId(), apontamento.getLoteCodigo(), LocalDate.now(),
+                        apontamento.getLoteValidade()));
+            }
             apontamento.setMovimentoEntradaId(estoque.lancar(new Lancamento(ordem.getProdutoId(), ordem.getDepositoAcabadoId(),
-                    "ENTRADA", boa, unitario, "PRODUCAO_ENTRADA", apontamento.getId(), observacao(ordem))).id());
+                    "ENTRADA", boa, unitario, "PRODUCAO_ENTRADA", apontamento.getId(), observacao(ordem))
+                    .noLote(apontamento.getLoteId())).id());
         }
         apontamento.setSituacao(SituacaoApontamento.CONCLUIDO);
         apontamento.setMensagem(null);
         ordem.setQuantidadeProduzida(ordem.getQuantidadeProduzida().add(boa));
         ordem.setQuantidadeRefugo(ordem.getQuantidadeRefugo().add(apontamento.getQuantidadeRefugo()));
         ordem.setSituacao(SituacaoOrdem.EM_PRODUCAO);
+    }
+
+    /** Só para rastreabilidade: se a consulta falhar, o apontamento segue sem a informação. */
+    private String lotesConsumidos(OrdemProducao ordem, ApontamentoConsumo consumo) {
+        try {
+            String texto = estoque.lotesDaBaixa(consumo.getProdutoId(), ordem.getDepositoInsumoId(), "PRODUCAO_CONSUMO",
+                    consumo.getId()).stream()
+                    .map(l -> l.codigo() + (l.validade() != null ? " val. " + DATA.format(l.validade()) : "") + " ("
+                            + l.quantidade().stripTrailingZeros().toPlainString() + ")")
+                    .collect(Collectors.joining("; "));
+            return texto.isEmpty() ? null : cortar(texto);
+        } catch (BusinessException e) {
+            log.warn("Consumo {}: lotes não consultados: {}", consumo.getId(), e.getMessage());
+            return null;
+        }
     }
 
     private void compensar(OrdemProducao ordem, Apontamento apontamento) {
@@ -96,7 +122,7 @@ public class SagaProducao {
         BigDecimal boa = apontamento.getQuantidadeBoa();
         if (apontamento.getMovimentoEntradaId() != null) {
             estoque.lancar(new Lancamento(ordem.getProdutoId(), ordem.getDepositoAcabadoId(), "SAIDA", boa, null,
-                    "ESTORNO_PRODUCAO_ENTRADA", apontamento.getId(), observacao(ordem)));
+                    "ESTORNO_PRODUCAO_ENTRADA", apontamento.getId(), observacao(ordem)).noLote(apontamento.getLoteId()));
         }
         devolverInsumos(ordem, apontamento);
         apontamento.setSituacao(SituacaoApontamento.ESTORNADO);

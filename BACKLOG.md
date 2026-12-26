@@ -1349,7 +1349,7 @@ Análise, padrões adotados e detalhe de cada item: `docs/claude/producao-pcp.md
 - [x] PRD-05 Telas (menu Produção): fichas, árvore de custo com simulação e histórico, perfis e preço sugerido com "aplicar no produto", imprimir e CSV. (2026-12-24) Pendente: conferir as telas em navegador contra o serviço no ar (rodar `provisionamento-mysql-local.sql` para criar `cactus_producao`).
 - [x] PRD-06 Ordem de produção: estados, empenho lógico e telas. (2026-12-24) Pendente: geração por pedido/estoque mínimo e conferência em navegador.
 - [x] PRD-07 Apontamento (consumo real, refugo, parcial), saga idempotente no estoque, estorno e custo real de material. (2026-12-24)
-- [ ] PRD-08 Lote, validade e rastreabilidade.
+- [~] PRD-08 Lote, validade e rastreabilidade. Feito: lote/validade do acabado no apontamento (entra no estoque) e lotes dos insumos consumidos. Falta: rastreio acabado → venda. Exige reiniciar seguranca-service (novo escopo ESTOQUE_GERENCIAR do producao-service).
 - [ ] PRD-09 Custo real (material, mão de obra, máquina, indiretos) x previsto.
 - [x] PRD-10 Painel de chão de fábrica (Produção → Painel): ordens planejadas, liberadas e em produção por urgência, atraso, progresso, liberar e apontar em botões grandes, atualização a cada 30 s. Só web; sem teste em navegador. (2026-12-26)
 - [x] PRD-11 Montagem na venda (ERP, PDV via sync, loja no modo canal): a venda baixa os insumos (ficha "montagem na venda"; sem ficha, os componentes do kit) e o estorno/devolução devolve. A baixa manual de kit saiu. (2026-12-26) Reiniciar estoque, produção e segurança.

@@ -14,6 +14,8 @@ import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -84,6 +86,12 @@ public class ApontamentoService {
         apontamento.setQuantidadeBoa(request.quantidadeBoa());
         apontamento.setQuantidadeRefugo(refugo);
         apontamento.setMotivoRefugo(request.motivoRefugo());
+        String lote = request.lote() == null || request.lote().isBlank() ? null : request.lote().trim();
+        if (lote == null && request.validade() != null) {
+            lote = "OP" + ordemId + "-" + LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
+        }
+        apontamento.setLoteCodigo(lote);
+        apontamento.setLoteValidade(request.validade());
         consumos(ordem, request, processada).forEach((produtoId, quantidade) -> {
             BigDecimal arredondada = quantidade.setScale(6, RoundingMode.HALF_UP);
             if (arredondada.signum() > 0) {

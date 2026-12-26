@@ -71,8 +71,8 @@ public class OcultacaoCustoAdvice implements ResponseBodyAdvice<Object> {
         return new ApontamentoResponse(a.id(), a.quantidadeBoa(), a.quantidadeRefugo(), a.motivoRefugo(), null,
                 a.custoCompleto(), a.situacao(), a.mensagem(), a.dataCriacao(), a.criadoPor(),
                 a.consumos() == null ? null : a.consumos().stream()
-                        .map(c -> new ApontamentoResponse.Consumo(c.produtoId(), c.quantidade(), null)).toList(),
-                a.avisoContabil(), null);
+                        .map(c -> new ApontamentoResponse.Consumo(c.produtoId(), c.quantidade(), null, c.lotes())).toList(),
+                a.avisoContabil(), null, a.lote(), a.validade());
     }
 
     private static CustoResponse custo(CustoResponse c) {
