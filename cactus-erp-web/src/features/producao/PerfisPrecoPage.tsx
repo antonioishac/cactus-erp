@@ -19,6 +19,7 @@ import { hasAuthority } from '@features/auth/authority'
 import type { AppError } from '@shared/api/problemDetail'
 import { duasCasas } from '@shared/format/moeda'
 import SituacaoTag from '@shared/ui/SituacaoTag'
+import AlertaMargemCard from './AlertaMargemCard'
 import * as api from './api'
 import { useAcao, usePerfis } from './queries'
 import type { PerfilPreco, PerfilPrecoRequest } from './types'
@@ -140,6 +141,9 @@ export default function PerfisPrecoPage() {
           ]}
         />
       </Card>
+      {hasAuthority(authorities, 'CUSTO_CONSULTAR') && (
+        <AlertaMargemCard key={empresaAtivaId} perfis={data ?? []} />
+      )}
       <Modal
         title={editando === 'novo' ? 'Novo perfil de preço' : 'Editar perfil de preço'}
         open={editando !== undefined}

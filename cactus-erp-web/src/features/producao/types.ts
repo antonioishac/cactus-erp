@@ -1,3 +1,19 @@
+export interface AlertaMargem {
+  avaliadas: number
+  naoAvaliadas: number
+  truncado: boolean
+  itens: {
+    fichaId: number
+    descricao: string
+    produtoId: number
+    custoUnitario: number
+    precoAtual: number
+    precoSugerido: number
+    margemAtualPercentual: number
+    lucroAlvoPercentual: number
+  }[]
+}
+
 export type TipoFicha = 'PRODUCAO' | 'MONTAGEM_VENDA'
 export type SituacaoFicha = 'ATIVO' | 'INATIVO'
 

@@ -2,6 +2,7 @@ import { cadastroBaseApi, producaoApi } from '@shared/api/httpClients'
 import type { PageResponse } from '@shared/api/pageResponse'
 import type {
   Ajuste,
+  AlertaMargem,
   CentroTrabalho,
   Custo,
   CustoHistorico,
@@ -125,4 +126,11 @@ export async function listarCentros(empresaId: number) {
 export async function salvarCentro(id: number | undefined, request: Omit<CentroTrabalho, 'id'>) {
   if (id) await producaoApi.put(`/api/v1/centros-trabalho/${id}`, request)
   else await producaoApi.post('/api/v1/centros-trabalho', request)
+}
+
+export async function alertasMargem(perfilId: number) {
+  const { data } = await producaoApi.get<AlertaMargem>('/api/v1/precos/alertas', {
+    params: { perfilId },
+  })
+  return data
 }

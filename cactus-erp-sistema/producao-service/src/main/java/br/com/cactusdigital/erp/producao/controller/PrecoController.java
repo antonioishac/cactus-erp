@@ -1,6 +1,8 @@
 package br.com.cactusdigital.erp.producao.controller;
 
 import br.com.cactusdigital.erp.common.rest.PageResponse;
+import br.com.cactusdigital.erp.producao.dto.AlertaMargemResponse;
+import br.com.cactusdigital.erp.producao.service.AlertaMargemService;
 import br.com.cactusdigital.erp.producao.dto.PerfilPrecoRequest;
 import br.com.cactusdigital.erp.producao.dto.PerfilPrecoResponse;
 import br.com.cactusdigital.erp.producao.dto.PrecoResponse;
@@ -33,6 +35,7 @@ public class PrecoController {
 
     private final PerfilPrecoService perfilService;
     private final PrecoService precoService;
+    private final AlertaMargemService alertaService;
 
     @GetMapping("/perfis-preco")
     @PreAuthorize("hasAuthority('PRODUCAO_CONSULTAR')")
@@ -58,6 +61,12 @@ public class PrecoController {
     public ResponseEntity<Void> excluir(@PathVariable Long id) {
         perfilService.excluir(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/precos/alertas")
+    @PreAuthorize("hasAuthority('PRODUCAO_CONSULTAR') and hasAuthority('CUSTO_CONSULTAR')")
+    public AlertaMargemResponse alertas(@RequestParam Long perfilId) {
+        return alertaService.verificar(perfilId);
     }
 
     @GetMapping("/fichas/{id}/preco")

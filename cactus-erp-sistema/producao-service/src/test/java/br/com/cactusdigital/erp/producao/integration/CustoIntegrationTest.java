@@ -51,6 +51,31 @@ class CustoIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void alertaListaSoFichaAbaixoDoLucroAlvo() throws Exception {
+        // preço 9: farinha a 5/kg deixa 44,4% (acima de 30%); 2 kg deixam -11,1%
+        criar(20, 300, "1", item(201, "1", "KG", "0"));
+        String cara = criar(20, 301, "1", item(201, "2", "KG", "0"));
+        criar(20, 302, "1", item(203, "1", "KG", "0"));
+        String perfil = mvc.perform(post("/api/v1/perfis-preco").with(com("PRODUCAO_GERENCIAR"))
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"empresaId":20,"nome":"Alerta","impostosPercentual":0,"taxasPercentual":0,
+                                 "despesasPercentual":0,"lucroPercentual":30,"situacao":"ATIVO"}
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString().replaceFirst("(?s)^\\{\"id\":(\\d+).*", "$1");
+
+        mvc.perform(get("/api/v1/precos/alertas?perfilId=" + perfil).with(com("PRODUCAO_CONSULTAR", "CUSTO_CONSULTAR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.avaliadas").value(2))
+                .andExpect(jsonPath("$.naoAvaliadas").value(1))
+                .andExpect(jsonPath("$.itens.length()").value(1))
+                .andExpect(jsonPath("$.itens[0].fichaId").value(Integer.parseInt(cara)))
+                .andExpect(jsonPath("$.itens[0].margemAtualPercentual").value(-11.11));
+        mvc.perform(get("/api/v1/precos/alertas?perfilId=" + perfil).with(com("PRODUCAO_CONSULTAR")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void explodeMultinivelComPerdaSimulaERegistraHistorico() throws Exception {
         criar(10, 200, "1", item(201, "800", "G", "20"));
         String bolo = criar(10, 100, "10", item(200, "2", "KG", "0") + "," + item(202, "0.5", "KG", "0"));

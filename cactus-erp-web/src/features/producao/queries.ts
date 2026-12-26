@@ -72,3 +72,11 @@ export function useAcao<V, R>(acao: (valor: V) => Promise<R>) {
     onSettled: () => client.invalidateQueries({ queryKey: [CHAVE] }),
   })
 }
+
+export function useAlertasMargem(perfilId: number | undefined) {
+  return useQuery({
+    queryKey: [CHAVE, 'alertas-margem', perfilId],
+    queryFn: () => api.alertasMargem(perfilId as number),
+    enabled: perfilId !== undefined,
+  })
+}

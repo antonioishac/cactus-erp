@@ -34,6 +34,8 @@ public interface FichaTecnicaRepository extends JpaRepository<FichaTecnica, Long
             """)
     List<Aresta> arestas(@Param("empresaId") Long empresaId, @Param("situacao") Situacao situacao, @Param("ignorar") Long ignorar);
 
+    List<FichaTecnica> findByEmpresaIdAndSituacao(Long empresaId, Situacao situacao);
+
     List<FichaTecnica> findByEmpresaIdAndProdutoIdInAndSituacao(Long empresaId, Collection<Long> produtoIds, Situacao situacao);
 
     interface Aresta {
