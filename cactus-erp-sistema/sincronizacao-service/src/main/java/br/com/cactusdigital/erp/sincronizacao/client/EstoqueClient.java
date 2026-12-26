@@ -43,6 +43,22 @@ public class EstoqueClient {
         }
     }
 
+    public List<br.com.cactusdigital.erp.sincronizacao.dto.LocalizacaoSincronizacaoResponse> localizar(Long empresaId,
+            Long produtoId) {
+        try {
+            return restClient.get()
+                    .uri(uriBuilder -> uriBuilder.path("/api/v1/enderecos/localizacoes")
+                            .queryParam("empresaId", empresaId)
+                            .queryParam("produtoIds", produtoId)
+                            .build())
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<br.com.cactusdigital.erp.sincronizacao.dto.LocalizacaoSincronizacaoResponse>>() {
+                    });
+        } catch (RestClientException ex) {
+            throw new BusinessException(SincronizacaoErrorCode.FALHA_INTEGRACAO_ESTOQUE, ex.getMessage());
+        }
+    }
+
     /** Página de produtos da empresa cujo saldo mudou desde o cursor (inclusive), do mais antigo ao mais novo. */
     public List<br.com.cactusdigital.erp.sincronizacao.dto.SaldoAlteradoSincronizacaoResponse> saldosAlterados(
             Long empresaId, java.time.Instant desde, int pagina, int tamanho) {

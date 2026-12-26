@@ -164,6 +164,8 @@
                             </GridPane>
                             <Button fx:id="btnOutrasLojas" text="Tem em outra loja?" onAction="#consultarOutrasLojas"
                                     visible="false" managed="false"/>
+                            <Button fx:id="btnLocalizacao" text="Onde está?" onAction="#consultarLocalizacao"
+                                    visible="false" managed="false"/>
                             <Label fx:id="lblOutrasLojas" styleClass="cp-bloco-valor" wrapText="true"
                                    visible="false" managed="false"/>
                         </VBox>

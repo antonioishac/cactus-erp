@@ -1388,10 +1388,10 @@ Detalhe: `docs/claude/estoque-wms.md`.
 - [x] EST-08 Lote/validade/série por produto (cadastro, aba Preços e estoque) e FEFO automático na saída sem lote (estorno e transferência devolvem aos mesmos lotes; venda nunca bloqueada). Lote exigido no lançamento manual e no recebimento de compra; série só no manual. Pendente: exigir na entrada por XML sem rastro e na produção (falta tela para digitar o lote); inventário sem lote; sem teste ao vivo.
 - [x] EST-09 Bloqueio, quarentena e avaria: saldo bloqueado com motivo, liberar ou descartar como perda; disponível = físico − reservado − bloqueado; PDV não é impedido (Estoque > Saldos). Sem controle por lote; coluna bloqueada fora do relatório PDF; sem teste ao vivo.
 - [x] EST-10 Endereços por depósito (cadastro na tela do depósito) e saldo por endereço (Estoque > Saldos). Opcional: o não endereçado é calculado; a baixa só reduz endereços quando passam do físico (dos mais antigos). Entrada não endereça sozinha (EST-11). Sem teste ao vivo; exige reiniciar o controle-estoque.
-- [ ] EST-11 Put-away sugerido, movimentação entre endereços, localização no PDV e na busca.
+- [x] EST-11 Put-away sugerido e "Mover" (Estoque > Saldos, expandir a linha), coluna Localização e "Onde está?" na consulta de produto do PDV (`/api/v1/sync/saldos/localizacao`). Movimentação entre endereços não gera histórico. Sem teste ao vivo; exige reiniciar controle-estoque e sincronizacao e reempacotar o PDV.
 - [ ] EST-12 Separação e conferência de pedidos com leitor.
 - [ ] EST-13 Inventário cíclico por curva ABC e por endereço.
-- [ ] EST-14 (parcial) Feito: etiquetas de produto e de lote (EAN/Code128 em SVG, A4 24/65 e bobina) em Produtos, Lotes e entrada por NF-e. Pendente: etiqueta de endereço, depende do EST-10; conferir a impressão em impressora e leitor reais.
+- [ ] EST-14 (parcial) Feito: etiquetas de produto, lote e endereço (depósito > Endereços > Etiquetas) em SVG, A4 24/65 e bobina. Pendente: conferir a impressão em impressora e leitor reais.
 - [ ] EST-15 Tela mobile/coletor (PWA): consulta, conferência, contagem, transferência.
 - [x] EST-16 Indicadores em BI > Indicadores de estoque (giro, cobertura, ruptura, acuracidade, perdas, valorização na data). Sem validação ao vivo (reiniciar o business-intelligence). Falta: endpoint agregado no controle-estoque (hoje lê inventários e movimentos por depósito, com teto e aviso; inclui só depósitos ativos) e ETL diário para giro/valorização confiáveis.
 - [ ] EST-17 Consignação e estoque em poder de terceiros.

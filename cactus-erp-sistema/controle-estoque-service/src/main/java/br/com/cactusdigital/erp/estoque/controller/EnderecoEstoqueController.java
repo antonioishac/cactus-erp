@@ -2,6 +2,9 @@ package br.com.cactusdigital.erp.estoque.controller;
 
 import br.com.cactusdigital.erp.estoque.dto.EnderecoRequest;
 import br.com.cactusdigital.erp.estoque.dto.EnderecoResponse;
+import br.com.cactusdigital.erp.estoque.dto.LocalizacaoResponse;
+import br.com.cactusdigital.erp.estoque.dto.MovimentacaoEnderecoRequest;
+import br.com.cactusdigital.erp.estoque.dto.SugestaoEnderecoResponse;
 import br.com.cactusdigital.erp.estoque.dto.SaldoEnderecadoResponse;
 import br.com.cactusdigital.erp.estoque.dto.SaldoEnderecoRequest;
 import br.com.cactusdigital.erp.estoque.service.EnderecoEstoqueService;
@@ -61,6 +64,25 @@ public class EnderecoEstoqueController {
     @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
     public SaldoEnderecadoResponse saldos(@RequestParam Long produtoId, @RequestParam Long depositoId) {
         return service.saldos(produtoId, depositoId);
+    }
+
+    @GetMapping("/sugestao")
+    @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
+    public List<SugestaoEnderecoResponse> sugerir(@RequestParam Long produtoId, @RequestParam Long depositoId) {
+        return service.sugerir(produtoId, depositoId);
+    }
+
+    @GetMapping("/localizacoes")
+    @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
+    public List<LocalizacaoResponse> localizar(@RequestParam Long empresaId, @RequestParam List<Long> produtoIds) {
+        return service.localizar(empresaId, produtoIds);
+    }
+
+    @PostMapping("/movimentacoes")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('ESTOQUE_MOVIMENTAR')")
+    public void mover(@Valid @RequestBody MovimentacaoEnderecoRequest request) {
+        service.mover(request);
     }
 
     @PutMapping("/{id}/saldo")

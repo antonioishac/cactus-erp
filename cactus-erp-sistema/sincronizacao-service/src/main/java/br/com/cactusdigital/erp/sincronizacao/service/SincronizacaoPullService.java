@@ -75,6 +75,12 @@ public class SincronizacaoPullService {
                 .toList();
     }
 
+    /** "Onde está?": endereços do produto nos depósitos da própria loja. */
+    public List<br.com.cactusdigital.erp.sincronizacao.dto.LocalizacaoSincronizacaoResponse> localizacao(Long lojaId,
+            Long produtoId) {
+        return estoqueClient.localizar(lojaId, produtoId);
+    }
+
     private static String raizCnpj(String cnpj) {
         return cnpj != null && cnpj.length() == 14 ? cnpj.substring(0, 8) : null;
     }

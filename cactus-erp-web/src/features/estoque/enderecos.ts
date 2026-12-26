@@ -28,5 +28,18 @@ export const useEnderecos = (depositoId: number) =>
     queryFn: async () => (await estoqueApi.get<Endereco[]>('/api/v1/enderecos', { params: { depositoId } })).data,
   })
 
+export const useLocalizacoes = (empresaId: number | null | undefined, produtoIds: number[]) =>
+  useQuery({
+    queryKey: ['estoque', 'saldo-endereco', 'localizacoes', empresaId, produtoIds],
+    enabled: !!empresaId && produtoIds.length > 0,
+    queryFn: async () =>
+      (
+        await estoqueApi.get<{ produtoId: number; depositoNome: string; codigo: string }[]>(
+          '/api/v1/enderecos/localizacoes',
+          { params: { empresaId, produtoIds: produtoIds.join(',') } },
+        )
+      ).data,
+  }).data ?? []
+
 export const detalheDoErro = (erro: unknown) =>
   (erro as { response?: { data?: { detail?: string } } }).response?.data?.detail ?? 'Não foi possível concluir a operação'

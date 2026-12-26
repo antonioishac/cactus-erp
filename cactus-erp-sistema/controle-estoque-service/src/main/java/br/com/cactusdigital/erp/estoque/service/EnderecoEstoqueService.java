@@ -4,6 +4,10 @@ import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.estoque.dto.EnderecoRequest;
 import br.com.cactusdigital.erp.estoque.dto.EnderecoResponse;
+import br.com.cactusdigital.erp.estoque.dto.LocalizacaoResponse;
+import br.com.cactusdigital.erp.estoque.dto.MovimentacaoEnderecoRequest;
+import br.com.cactusdigital.erp.estoque.dto.SugestaoEnderecoResponse;
+import br.com.cactusdigital.erp.estoque.entity.TipoEndereco;
 import br.com.cactusdigital.erp.estoque.dto.SaldoEnderecadoResponse;
 import br.com.cactusdigital.erp.estoque.dto.SaldoEnderecoRequest;
 import br.com.cactusdigital.erp.estoque.dto.SaldoEnderecoResponse;
@@ -21,7 +25,11 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /** Endereços e saldo por endereço. Ordem de travamento: saldo → endereço. */
 @Service
@@ -108,6 +116,72 @@ public class EnderecoEstoqueService {
         }
         linha.setQuantidade(nova);
         saldoEnderecoRepository.save(linha);
+    }
+
+    @Transactional(readOnly = true)
+    public List<LocalizacaoResponse> localizar(Long empresaId, List<Long> produtoIds) {
+        EscopoEmpresa.exigir(empresaId);
+        return saldoEnderecoRepository.localizar(empresaId, produtoIds);
+    }
+
+    /**
+     * Put-away: endereços de picking/pulmão ativos com espaço que já têm o produto ou estão vazios; primeiro os que
+     * já têm, depois picking antes de pulmão.
+     */
+    @Transactional(readOnly = true)
+    public List<SugestaoEnderecoResponse> sugerir(Long produtoId, Long depositoId) {
+        exigirDeposito(depositoId);
+        Map<Long, List<SaldoEndereco>> ocupacao = saldoEnderecoRepository.findByEnderecoDepositoId(depositoId).stream()
+                .collect(Collectors.groupingBy(s -> s.getEndereco().getId()));
+        return repository.findByDepositoIdOrderByRuaAscPredioAscNivelAscPosicaoAsc(depositoId).stream()
+                .filter(e -> e.isAtivo()
+                        && (e.getTipo() == TipoEndereco.PICKING || e.getTipo() == TipoEndereco.PULMAO))
+                .sorted(Comparator.comparing(EnderecoEstoque::getTipo))
+                .map(e -> {
+                    List<SaldoEndereco> linhas = ocupacao.getOrDefault(e.getId(), List.of());
+                    boolean temProduto = linhas.stream().anyMatch(s -> s.getProdutoId().equals(produtoId));
+                    BigDecimal livre = e.getCapacidade() == null ? null : e.getCapacidade().subtract(soma(linhas));
+                    boolean serve = (temProduto || linhas.isEmpty()) && (livre == null || livre.signum() > 0);
+                    return serve ? new SugestaoEnderecoResponse(e.getId(), e.getCodigo(), livre, temProduto) : null;
+                })
+                .filter(Objects::nonNull)
+                .sorted(Comparator.comparing((SugestaoEnderecoResponse s) -> !s.jaTemProduto()))
+                .limit(5)
+                .toList();
+    }
+
+    /** Move entre endereços do mesmo depósito; o físico do depósito não muda. */
+    @Transactional
+    public void mover(MovimentacaoEnderecoRequest request) {
+        Long depositoId = depositoDe(request.origemId());
+        if (request.origemId().equals(request.destinoId()) || !depositoId.equals(depositoDe(request.destinoId()))) {
+            throw new BusinessException(EstoqueErrorCode.ENDERECO_MOVIMENTACAO_INVALIDA);
+        }
+        exigirDeposito(depositoId);
+        saldoRepository.buscarParaAtualizar(request.produtoId(), depositoId);
+        // Trava os endereços em ordem de id para duas movimentações cruzadas não se travarem.
+        repository.travar(Math.min(request.origemId(), request.destinoId()));
+        repository.travar(Math.max(request.origemId(), request.destinoId()));
+        List<SaldoEndereco> linhas = saldoEnderecoRepository.travarDoProduto(request.produtoId(), depositoId);
+        BigDecimal naOrigem = quantidadeEm(linhas, request.origemId());
+        BigDecimal noDestino = quantidadeEm(linhas, request.destinoId());
+        if (request.quantidade().compareTo(naOrigem) > 0) {
+            throw new BusinessException(EstoqueErrorCode.SALDO_INSUFICIENTE, "No endereço de origem há "
+                    + naOrigem.stripTrailingZeros().toPlainString());
+        }
+        definirSaldo(request.origemId(),
+                new SaldoEnderecoRequest(request.produtoId(), naOrigem.subtract(request.quantidade())));
+        definirSaldo(request.destinoId(),
+                new SaldoEnderecoRequest(request.produtoId(), noDestino.add(request.quantidade())));
+    }
+
+    private Long depositoDe(Long enderecoId) {
+        return repository.depositoDe(enderecoId)
+                .orElseThrow(() -> NotFoundException.of("Endereço de estoque", enderecoId));
+    }
+
+    private static BigDecimal quantidadeEm(List<SaldoEndereco> linhas, Long enderecoId) {
+        return soma(linhas.stream().filter(s -> s.getEndereco().getId().equals(enderecoId)).toList());
     }
 
     /**

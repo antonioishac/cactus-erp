@@ -9,6 +9,7 @@ import ExportarRelatorioButtons from '@shared/ui/ExportarRelatorioButtons'
 import { exportarSaldoEstoque } from './api'
 import BloqueiosDoSaldo from './BloqueiosDoSaldo'
 import EnderecosDoSaldo from './EnderecosDoSaldo'
+import { useLocalizacoes } from './enderecos'
 import ReservasDoSaldo from './ReservasDoSaldo'
 import SaldoFiliais from './SaldoFiliais'
 import { useBuscaProdutosParaSelecao, useDepositosAtivos, useSaldos } from './queries'
@@ -27,6 +28,7 @@ export default function SaldosListPage() {
   const { data: depositos } = useDepositosAtivos(empresaAtivaId ?? undefined)
   const { data: produtos, isLoading: carregandoProdutos } = useBuscaProdutosParaSelecao(termoProduto)
   const { data, isLoading, isPlaceholderData } = useSaldos(filtro, pagina, TAMANHO_PAGINA)
+  const localizacoes = useLocalizacoes(empresaAtivaId, data?.conteudo.map((s) => s.produtoId) ?? [])
 
   return (
     <Flex vertical gap={16}>
@@ -91,6 +93,15 @@ export default function SaldosListPage() {
           columns={[
             { title: 'Produto', key: 'produto', render: (_, saldo) => <ProdutoResumoCell produtoId={saldo.produtoId} /> },
             { title: 'Depósito', dataIndex: 'depositoNome' },
+            {
+              title: 'Localização',
+              key: 'localizacao',
+              render: (_, saldo) =>
+                localizacoes
+                  .filter((l) => l.produtoId === saldo.produtoId && l.depositoNome === saldo.depositoNome)
+                  .map((l) => l.codigo)
+                  .join(', ') || '—',
+            },
             { title: 'Quantidade', dataIndex: 'quantidade', align: 'right' },
             { title: 'Reservada', dataIndex: 'quantidadeReservada', align: 'right' },
             { title: 'Bloqueada', dataIndex: 'quantidadeBloqueada', align: 'right' },

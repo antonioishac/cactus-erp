@@ -93,6 +93,7 @@ public class ConsultaProdutoController implements Initializable {
     @FXML private Label lblEstoqueStatus;
     @FXML private javafx.scene.control.Button btnOutrasLojas;
     @FXML private Label lblOutrasLojas;
+    @FXML private javafx.scene.control.Button btnLocalizacao;
 
     // Faixas
     @FXML private VBox blocoFaixas;
@@ -362,15 +363,25 @@ public class ConsultaProdutoController implements Initializable {
 
     @FXML
     private void consultarOutrasLojas() {
+        consultarNoErp(btnOutrasLojas, outrasLojasService::consultar);
+    }
+
+    @FXML
+    private void consultarLocalizacao() {
+        consultarNoErp(btnLocalizacao, outrasLojasService::localizar);
+    }
+
+    private void consultarNoErp(javafx.scene.control.Button botao,
+                                java.util.function.Function<Long, List<String>> consulta) {
         Produto produto = produtoSelecionado;
         if (produto == null) return;
-        btnOutrasLojas.setDisable(true);
+        botao.setDisable(true);
         mostrarOutrasLojas("Consultando…");
         Thread.ofVirtual().name("outras-lojas").start(() -> {
-            List<String> linhas = outrasLojasService.consultar(produto.getId());
+            List<String> linhas = consulta.apply(produto.getId());
             Platform.runLater(() -> {
                 if (produtoSelecionado != produto) return;
-                btnOutrasLojas.setDisable(false);
+                botao.setDisable(false);
                 mostrarOutrasLojas(String.join("\n", linhas));
             });
         });
@@ -386,6 +397,9 @@ public class ConsultaProdutoController implements Initializable {
         btnOutrasLojas.setVisible(outrasLojasService.disponivel());
         btnOutrasLojas.setManaged(outrasLojasService.disponivel());
         btnOutrasLojas.setDisable(false);
+        btnLocalizacao.setVisible(outrasLojasService.disponivel());
+        btnLocalizacao.setManaged(outrasLojasService.disponivel());
+        btnLocalizacao.setDisable(false);
         mostrarOutrasLojas("");
 
         BigDecimal atual = p.getQuantidadeEstoque();

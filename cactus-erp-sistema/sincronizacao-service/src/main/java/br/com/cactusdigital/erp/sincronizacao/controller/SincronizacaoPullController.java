@@ -81,6 +81,15 @@ public class SincronizacaoPullController {
         return service.saldoEmOutrasLojas(lojaId, produtoId);
     }
 
+    @Operation(summary = "Endereços do produto na loja", description = "Consulta online do PDV")
+    @GetMapping("/saldos/localizacao")
+    @PreAuthorize("isAuthenticated()")
+    public List<br.com.cactusdigital.erp.sincronizacao.dto.LocalizacaoSincronizacaoResponse> localizacao(
+            @RequestParam Long lojaId, @RequestParam Long produtoId, @AuthenticationPrincipal Jwt jwt) {
+        lojaAutorizacaoService.validarAcesso(jwt, lojaId);
+        return service.localizacao(lojaId, produtoId);
+    }
+
     @Operation(summary = "Pull de produtos pra balança de rede autônoma", description = "Caminho B — payload reduzido: código, descrição truncada, preço, peso-variável")
     @ApiResponse(responseCode = "200", description = "Página de produtos (formato balança)")
     @GetMapping("/produtos/balanca")

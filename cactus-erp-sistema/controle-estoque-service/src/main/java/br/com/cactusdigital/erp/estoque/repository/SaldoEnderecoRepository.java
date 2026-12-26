@@ -25,4 +25,16 @@ public interface SaldoEnderecoRepository extends JpaRepository<SaldoEndereco, Lo
     List<SaldoEndereco> travarDoEndereco(@Param("enderecoId") Long enderecoId);
 
     boolean existsByEnderecoId(Long enderecoId);
+
+    List<SaldoEndereco> findByEnderecoDepositoId(Long depositoId);
+
+    @Query("""
+            SELECT new br.com.cactusdigital.erp.estoque.dto.LocalizacaoResponse(s.produtoId, d.nome,
+                concat(e.rua, '-', e.predio, '-', e.nivel, '-', e.posicao), s.quantidade)
+            FROM SaldoEndereco s JOIN s.endereco e JOIN Deposito d ON d.id = e.depositoId
+            WHERE d.empresaId = :empresaId AND s.produtoId IN :produtoIds
+            ORDER BY d.nome, e.rua, e.predio, e.nivel, e.posicao
+            """)
+    List<br.com.cactusdigital.erp.estoque.dto.LocalizacaoResponse> localizar(@Param("empresaId") Long empresaId,
+            @Param("produtoIds") List<Long> produtoIds);
 }

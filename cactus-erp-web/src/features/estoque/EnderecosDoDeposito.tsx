@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { App, Button, Card, Flex, Form, Input, InputNumber, Modal, Popconfirm, Select, Switch, Table } from 'antd'
-import { useState } from 'react'
+import { useState, type Key } from 'react'
 import { estoqueApi } from '@shared/api/httpClients'
+import { FORMATOS, htmlEtiquetas, imprimirHtml, type FormatoEtiqueta } from '@shared/etiquetas/impressao'
 import { detalheDoErro, TIPOS_ENDERECO, useEnderecos, type Endereco } from './enderecos'
 
 const PARTES = [
@@ -18,6 +19,14 @@ export default function EnderecosDoDeposito({ depositoId, podeGerenciar }: { dep
   const [form] = Form.useForm()
   const [edicao, setEdicao] = useState<Partial<Endereco>>()
   const { data, isLoading } = useEnderecos(depositoId)
+  const [formato, setFormato] = useState<FormatoEtiqueta>('a4_24')
+  const [selecionados, setSelecionados] = useState<Key[]>([])
+  // Sem seleção, imprime todos.
+  const imprimir = () => {
+    const alvo = (data ?? []).filter((e) => !selecionados.length || selecionados.includes(e.id))
+    const etiquetas = alvo.map((e) => ({ nome: TIPOS_ENDERECO[e.tipo], codigo: e.codigo, quantidade: 1 }))
+    imprimirHtml(htmlEtiquetas(etiquetas, formato))
+  }
   const acao = useMutation({
     mutationFn: (chamada: () => Promise<unknown>) => chamada(),
     onSuccess: () => {
@@ -39,13 +48,25 @@ export default function EnderecosDoDeposito({ depositoId, podeGerenciar }: { dep
     <Card
       title="Endereços"
       extra={
-        <Button disabled={!podeGerenciar} onClick={() => setEdicao({ tipo: 'PICKING', ativo: true })}>
-          Novo endereço
-        </Button>
+        <Flex gap={8}>
+          <Select<FormatoEtiqueta>
+            style={{ width: 260 }}
+            value={formato}
+            onChange={setFormato}
+            options={Object.entries(FORMATOS).map(([value, f]) => ({ value: value as FormatoEtiqueta, label: f.rotulo }))}
+          />
+          <Button disabled={!data?.length} onClick={imprimir}>
+            Etiquetas
+          </Button>
+          <Button disabled={!podeGerenciar} onClick={() => setEdicao({ tipo: 'PICKING', ativo: true })}>
+            Novo endereço
+          </Button>
+        </Flex>
       }
     >
       <Table<Endereco>
         rowKey="id"
+        rowSelection={{ selectedRowKeys: selecionados, onChange: setSelecionados }}
         size="small"
         loading={isLoading}
         dataSource={data ?? []}
