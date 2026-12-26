@@ -38,4 +38,14 @@ public interface EstoqueMovimentos {
 
     /** Empresa dona do depósito. */
     Long empresaDoDeposito(Long depositoId);
+
+    record ItemComposicao(Long componenteId, java.math.BigDecimal quantidade, int versao,
+            java.time.LocalDate vigenciaInicio, java.time.LocalDate vigenciaFim) {
+    }
+
+    record Composicao(Long empresaId, Long produtoId, java.util.List<ItemComposicao> itens) {
+    }
+
+    /** Substitui a composição de venda do produto no estoque (montagem na venda). */
+    void publicarComposicao(Composicao composicao);
 }

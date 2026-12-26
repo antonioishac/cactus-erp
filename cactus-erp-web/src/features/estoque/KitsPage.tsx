@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { App, Button, Card, Empty, Flex, Popconfirm, Space, Table, Tooltip, Typography } from 'antd'
-import { ExportOutlined, PlusOutlined } from '@ant-design/icons'
+import { PlusOutlined } from '@ant-design/icons'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import AsyncSelect from '@shared/ui/AsyncSelect'
 import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
-import BaixarKitModal from './modals/BaixarKitModal'
 import ComponenteKitModal from './modals/ComponenteKitModal'
 import { useBuscaProdutosParaSelecao, useComponentesKit, useRemoverComponenteKit } from './queries'
 import type { ProdutoKitComponenteResponse } from './types'
@@ -23,11 +22,9 @@ export default function KitsPage() {
   const { message } = App.useApp()
   const { authorities } = useAuth()
   const podeGerenciar = hasAuthority(authorities, 'ESTOQUE_GERENCIAR')
-  const podeMovimentar = hasAuthority(authorities, 'ESTOQUE_MOVIMENTAR')
   const [termoProduto, setTermoProduto] = useState<string | undefined>(undefined)
   const [produtoKitId, setProdutoKitId] = useState<number | undefined>(undefined)
   const [modalComponenteAberto, setModalComponenteAberto] = useState(false)
-  const [modalBaixarAberto, setModalBaixarAberto] = useState(false)
 
   const { data: produtos, isLoading: carregandoProdutos } = useBuscaProdutosParaSelecao(termoProduto)
   const { data: componentes, isLoading: carregandoComponentes } = useComponentesKit(produtoKitId)
@@ -47,6 +44,10 @@ export default function KitsPage() {
       <Title level={3} style={{ margin: 0 }}>
         Kits / Produtos Compostos
       </Title>
+      <Typography.Text type="secondary">
+        Os componentes são baixados automaticamente na venda (retaguarda, PDV e loja virtual) e devolvidos no cancelamento. Para variar
+        por empresa ou usar perda e conversão de unidade, cadastre uma ficha técnica do tipo "montagem na venda" (tem prioridade).
+      </Typography.Text>
 
       <Card>
         <Flex gap={12} wrap="wrap" style={{ marginBottom: 16 }}>
@@ -67,11 +68,6 @@ export default function KitsPage() {
         ) : (
           <>
             <Flex justify="flex-end" gap={12} style={{ marginBottom: 16 }}>
-              <Tooltip title={podeMovimentar ? undefined : 'Você não tem permissão para movimentar estoque'}>
-                <Button icon={<ExportOutlined />} disabled={!podeMovimentar} onClick={() => setModalBaixarAberto(true)}>
-                  Baixar Kit
-                </Button>
-              </Tooltip>
               <Tooltip title={podeGerenciar ? undefined : 'Você não tem permissão para gerenciar kits'}>
                 <Button type="primary" icon={<PlusOutlined />} disabled={!podeGerenciar} onClick={() => setModalComponenteAberto(true)}>
                   Adicionar Componente
@@ -119,7 +115,6 @@ export default function KitsPage() {
       {produtoKitId !== undefined && (
         <>
           <ComponenteKitModal open={modalComponenteAberto} produtoKitId={produtoKitId} onClose={() => setModalComponenteAberto(false)} />
-          <BaixarKitModal open={modalBaixarAberto} produtoKitId={produtoKitId} onClose={() => setModalBaixarAberto(false)} />
         </>
       )}
     </Flex>

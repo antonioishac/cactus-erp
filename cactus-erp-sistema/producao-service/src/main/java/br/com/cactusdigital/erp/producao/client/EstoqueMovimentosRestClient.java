@@ -42,6 +42,15 @@ public class EstoqueMovimentosRestClient implements EstoqueMovimentos {
     }
 
     @Override
+    public void publicarComposicao(Composicao composicao) {
+        try {
+            restClient.put().uri("/api/v1/composicoes-venda").body(composicao).retrieve().toBodilessEntity();
+        } catch (RestClientException e) {
+            throw new BusinessException(ProducaoErrorCode.INTEGRACAO_INDISPONIVEL);
+        }
+    }
+
+    @Override
     public void reservar(Long ordemId, List<ItemReserva> itens) {
         try {
             restClient.put().uri("/api/v1/reservas/ORDEM_PRODUCAO/{id}", ordemId)

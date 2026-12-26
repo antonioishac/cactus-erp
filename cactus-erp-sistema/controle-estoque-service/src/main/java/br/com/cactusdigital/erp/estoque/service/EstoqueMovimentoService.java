@@ -72,6 +72,13 @@ public class EstoqueMovimentoService {
     private final ReservaEstoqueService reservaService;
     private final EstoqueMapper mapper;
     private final ControleProdutoService controleProdutoService;
+    private final MontagemVendaService montagemService;
+
+    private static final Set<OrigemMovimentoEstoque> BAIXAS_DE_VENDA = EnumSet.of(
+            OrigemMovimentoEstoque.VENDA, OrigemMovimentoEstoque.VENDA_PDV, OrigemMovimentoEstoque.VENDA_ONLINE);
+    private static final Set<OrigemMovimentoEstoque> ESTORNOS_DE_VENDA = EnumSet.of(
+            OrigemMovimentoEstoque.ESTORNO_VENDA, OrigemMovimentoEstoque.ESTORNO_VENDA_ONLINE,
+            OrigemMovimentoEstoque.DEVOLUCAO_PDV, OrigemMovimentoEstoque.DEVOLUCAO_NFE);
 
     @Transactional(readOnly = true)
     public Page<EstoqueMovimentoResponse> listarPorProdutoEDeposito(Long produtoId, Long depositoId, Pageable pageable) {
@@ -97,6 +104,13 @@ public class EstoqueMovimentoService {
      */
     @Transactional
     public EstoqueMovimentoResponse registrar(EstoqueMovimentoRequest request, Long usuarioId, boolean aceitarSaldoNegativo) {
+        return registrar(request, usuarioId, aceitarSaldoNegativo, null);
+    }
+
+    /** @param chave identifica a mensagem do PDV, para a montagem não baixar os insumos duas vezes na reentrega. */
+    @Transactional
+    public EstoqueMovimentoResponse registrar(EstoqueMovimentoRequest request, Long usuarioId, boolean aceitarSaldoNegativo,
+            String chave) {
         if (request.tipoMovimento() == TipoMovimentoEstoque.AJUSTE && request.direcaoAjuste() == null) {
             throw new BusinessException(EstoqueErrorCode.AJUSTE_DIRECAO_OBRIGATORIA);
         }
@@ -111,6 +125,57 @@ public class EstoqueMovimentoService {
 
         Deposito deposito = depositoService.buscarEntidade(request.depositoId());
         EscopoEmpresa.exigir(deposito);
+
+        int sentido = sinalDoMovimento(request.tipoMovimento(), request.direcaoAjuste());
+        if ((BAIXAS_DE_VENDA.contains(request.origemTipo()) && sentido < 0)
+                || (ESTORNOS_DE_VENDA.contains(request.origemTipo()) && sentido > 0)) {
+            if (montagemService.jaBaixada(chave)) {
+                return null;
+            }
+            Map<Long, BigDecimal> insumos = montagemService.insumos(deposito.getEmpresaId(), request.produtoId(),
+                    request.quantidade(), request.origemTipo(), request.origemId());
+            if (!insumos.isEmpty()) {
+                return lancarInsumos(request, deposito, insumos, usuarioId, aceitarSaldoNegativo, chave);
+            }
+        }
+        return lancar(request, deposito, usuarioId, aceitarSaldoNegativo);
+    }
+
+    /** O produto montado não se movimenta; devolve o primeiro lançamento de insumo. */
+    private EstoqueMovimentoResponse lancarInsumos(EstoqueMovimentoRequest request, Deposito deposito,
+            Map<Long, BigDecimal> insumos, Long usuarioId, boolean aceitarSaldoNegativo, String chave) {
+        int sentido = sinalDoMovimento(request.tipoMovimento(), request.direcaoAjuste());
+        if (request.reservaTipo() != null && request.reservaOrigemId() != null) {
+            saldoRepository.buscarParaAtualizar(request.produtoId(), deposito.getId()).ifPresent(saldo -> {
+                if (sentido < 0) {
+                    reservaService.consumir(saldo, request.reservaTipo(), request.reservaOrigemId(), request.quantidade());
+                } else {
+                    reservaService.restaurar(saldo, request.reservaTipo(), request.reservaOrigemId(), request.quantidade());
+                }
+                saldoRepository.save(saldo);
+            });
+        }
+        String observacao = (request.observacao() == null ? "" : request.observacao() + " | ")
+                + "Insumo do produto #" + request.produtoId();
+        String texto = observacao.length() <= 250 ? observacao : observacao.substring(0, 250);
+        BigDecimal sinalBaixa = BigDecimal.valueOf(-sentido);
+        EstoqueMovimentoResponse primeiro = null;
+        for (var insumo : insumos.entrySet()) {
+            // custo nulo: o do request é o preço de venda do produto, não o custo do insumo
+            var movimento = lancar(new EstoqueMovimentoRequest(insumo.getKey(), deposito.getId(), null, null,
+                    request.tipoMovimento(), request.direcaoAjuste(), insumo.getValue(), null,
+                    request.origemTipo(), request.origemId(), null, texto), deposito, usuarioId, aceitarSaldoNegativo);
+            montagemService.anotar(request.origemTipo(), request.origemId(), chave, request.produtoId(),
+                    request.quantidade().multiply(sinalBaixa), insumo.getKey(), insumo.getValue().multiply(sinalBaixa));
+            if (primeiro == null) {
+                primeiro = movimento;
+            }
+        }
+        return primeiro;
+    }
+
+    private EstoqueMovimentoResponse lancar(EstoqueMovimentoRequest request, Deposito deposito, Long usuarioId,
+            boolean aceitarSaldoNegativo) {
         Lote lote = buscarLoteOpcional(request.loteId());
         NumeroSerie numeroSerie = buscarNumeroSerieOpcional(request.numeroSerieId());
 

@@ -110,6 +110,8 @@ Padrão comum: **ficha técnica → ordem de produção → consumo e apontament
 - Aplicar preço é feito pela tela direto no cadastro (`PATCH /produtos/{id}/preco-venda`), com a permissão do usuário.
 - Ficou para depois: gravar o custo em `Produto.valorCusto` (falta endpoint no cadastro) e migrar os kits do estoque para fichas "montagem na venda" (PRD-11).
 
+PRD-11 (2026-12-26): a produção publica a composição em `PUT /api/v1/composicoes-venda` (estoque, V9); o `EstoqueMovimentoService` troca a venda/estorno do produto montado pelos insumos e registra em `montagem_baixa`.
+
 ## 10. PRD-06 e PRD-07 (ordem de produção e apontamento, 2026-12-24)
 
 - API `/api/v1/ordens` (+ `/liberar`, `/concluir`, `/cancelar`, `/apontamentos`, `.../reprocessar`, `.../estornar`). Telas em Produção > Ordens de produção.

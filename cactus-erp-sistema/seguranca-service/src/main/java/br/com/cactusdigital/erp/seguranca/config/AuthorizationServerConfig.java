@@ -106,9 +106,9 @@ public class AuthorizationServerConfig {
                     "CADASTRO_TRIBUTACAO_CONSULTAR",
                     // devolução e ICMS-ST da NF-e: estorno de estoque e ajuste dos títulos da venda
                     "ESTOQUE_MOVIMENTAR", "FINANCEIRO_LANCAR")),
-            // producao-service: leitura (produto e custo médio) e contabilização da produção
+            // producao-service: produto e custo médio, movimentos da produção, composição de venda e contabilização
             Map.entry("producao-service", List.of("CADASTRO_PRODUTO_CONSULTAR", "ESTOQUE_CONSULTAR", "CUSTO_CONSULTAR",
-                    "CONTABIL_LANCAR")),
+                    "ESTOQUE_MOVIMENTAR", "CONTABIL_LANCAR")),
             // mobile-bff-service: coletor de alertas e resumo diário do celular, somente leitura
             Map.entry("mobile-bff-service", List.of("ESTOQUE_CONSULTAR", "FINANCEIRO_CONSULTAR", "FISCAL_CONSULTAR", "BI_CONSULTAR")),
             // agentes-service: agente de imagens (lê produto, anexa foto) e agentes financeiros (somente leitura)

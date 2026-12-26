@@ -18,6 +18,9 @@ import br.com.cactusdigital.erp.producao.mapper.FichaMapper;
 import br.com.cactusdigital.erp.producao.repository.FichaTecnicaRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import br.com.cactusdigital.erp.producao.client.EstoqueMovimentos;
+import java.math.RoundingMode;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -34,6 +37,7 @@ public class FichaTecnicaService {
     private final DetectorCiclo detectorCiclo;
     private final FichaMapper mapper;
     private final CentroTrabalhoService centros;
+    private final EstoqueMovimentos estoque;
 
     @Transactional(readOnly = true)
     public Page<FichaResponse> listar(Long empresaId, Long produtoId, TipoFicha tipo, Situacao situacao, String descricao,
@@ -53,7 +57,9 @@ public class FichaTecnicaService {
         ficha.setProdutoId(request.produtoId());
         ficha.setVersao(repository.ultimaVersao(request.empresaId(), request.produtoId()) + 1);
         preencher(ficha, request);
-        return mapper.completa(repository.save(ficha));
+        FichaTecnica salva = repository.save(ficha);
+        publicarMontagem(salva, false);
+        return mapper.completa(salva);
     }
 
     @Transactional
@@ -62,8 +68,10 @@ public class FichaTecnicaService {
         if (!ficha.getEmpresaId().equals(request.empresaId()) || !ficha.getProdutoId().equals(request.produtoId())) {
             throw new BusinessException(ProducaoErrorCode.FICHA_PRODUTO_IMUTAVEL);
         }
+        boolean eraMontagem = ficha.getTipo() == TipoFicha.MONTAGEM_VENDA;
         preencher(ficha, request);
         repository.flush();
+        publicarMontagem(ficha, eraMontagem);
         return mapper.completa(ficha);
     }
 
@@ -95,7 +103,9 @@ public class FichaTecnicaService {
                     operacao.getTempoPreparacaoMin(), operacao.getTempoExecucaoMin()));
         }
         validarCiclo(nova, null);
-        return mapper.completa(repository.save(nova));
+        FichaTecnica salva = repository.save(nova);
+        publicarMontagem(salva, false);
+        return mapper.completa(salva);
     }
 
     @Transactional
@@ -105,12 +115,31 @@ public class FichaTecnicaService {
         if (situacao == Situacao.ATIVO) {
             validarCiclo(ficha, id);
         }
+        publicarMontagem(ficha, false);
         return mapper.completa(ficha);
     }
 
     @Transactional
     public void excluir(Long id) {
-        repository.delete(entidade(id));
+        FichaTecnica ficha = entidade(id);
+        repository.delete(ficha);
+        publicarMontagem(ficha, false);
+    }
+
+    /** Envia ao estoque as fichas ativas de montagem do produto; é o que a venda usa para baixar os insumos. */
+    private void publicarMontagem(FichaTecnica ficha, boolean eraMontagem) {
+        if (ficha.getTipo() != TipoFicha.MONTAGEM_VENDA && !eraMontagem) {
+            return;
+        }
+        repository.flush();
+        List<EstoqueMovimentos.ItemComposicao> itens = repository
+                .buscar(ficha.getEmpresaId(), ficha.getProdutoId(), TipoFicha.MONTAGEM_VENDA, Situacao.ATIVO, null, Pageable.unpaged())
+                .stream()
+                .flatMap(f -> f.getItens().stream().map(i -> new EstoqueMovimentos.ItemComposicao(i.getProdutoId(),
+                        i.consumoBruto().divide(f.getRendimento(), 9, RoundingMode.HALF_UP),
+                        f.getVersao(), f.getVigenciaInicio(), f.getVigenciaFim())))
+                .toList();
+        estoque.publicarComposicao(new EstoqueMovimentos.Composicao(ficha.getEmpresaId(), ficha.getProdutoId(), itens));
     }
 
     FichaTecnica entidade(Long id) {

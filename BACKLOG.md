@@ -1352,7 +1352,11 @@ Análise, padrões adotados e detalhe de cada item: `docs/claude/producao-pcp.md
 - [ ] PRD-08 Lote, validade e rastreabilidade.
 - [ ] PRD-09 Custo real (material, mão de obra, máquina, indiretos) x previsto.
 - [ ] PRD-10 Telas de chão de fábrica e painel.
-- [ ] PRD-11 Montagem na venda (PDV, Vendas, Loja); substitui a baixa manual de kit.
+- [x] PRD-11 Montagem na venda (ERP, PDV via sync, loja no modo canal): a venda baixa os insumos (ficha "montagem na venda"; sem ficha, os componentes do kit) e o estorno/devolução devolve. A baixa manual de kit saiu. (2026-12-26) Reiniciar estoque, produção e segurança.
+- [ ] PRD-11a Loja/vitrine e PDV ainda olham o saldo do próprio produto montado: calcular a disponibilidade pelos insumos.
+- [ ] PRD-11b Adicionais/remoções por item; republicar fichas de montagem salvas antes da PRD-11 (salvar de novo); devolução do PDV e por NF-e usam a composição atual.
+- [ ] PRD-11c Remover o código web sem uso da baixa de kit (`baixarKit`, `BaixarKitRequest`, contrato) ao regenerar o OpenAPI.
+- [ ] Teste `enviarEReceberATransferenciaEmParaleloMoveOEstoqueUmaVezSo` falhando no estoque (fluxo novo de transferência).
 - [ ] PRD-12 Sync PDV do produto fabricado.
 - [x] PRD-13 Contabilização da produção (consumo, entrada do acabado, estornos; regras PRODUCAO_CONSUMO/PRODUCAO_ENTRADA por empresa). Falta o CMV na venda.
 - [x] PRD-14 Centros de trabalho (capacidade, custo/hora), roteiro por ficha, custo de operação no previsto e na OP, apontamento de tempo. Mão de obra/máquina contabilizada pela regra PRODUCAO_TRANSFORMACAO (sem regra: aviso, a entrada do acabado aguarda e o reprocessar conclui). Falta usar a capacidade na programação.

@@ -445,19 +445,45 @@ class MovimentoEstoqueIntegrationTest {
             long kit = i % 2 == 0 ? 8301 : 8302;
             respostas.add(pool.submit(() -> {
                 largada.await();
-                return mvc.perform(post("/api/v1/kits/" + kit + "/baixar").with(movimentador())
+                return mvc.perform(post("/api/v1/movimentos").with(movimentador())
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"depositoId\":" + depositoId + ",\"quantidade\":1}"))
+                                .content(saida(kit, "1", null)))
                         .andReturn().getResponse().getStatus();
             }));
         }
         largada.countDown();
         for (java.util.concurrent.Future<Integer> r : respostas) {
-            assertThat(r.get()).as("baixa de kit").isEqualTo(204);
+            assertThat(r.get()).as("venda de kit").isEqualTo(201);
         }
         pool.shutdown();
         assertThat(saldo(8310, "quantidade")).isEqualByComparingTo("42");
         assertThat(saldo(8311, "quantidade")).isEqualByComparingTo("42");
+    }
+
+    @Test
+    void vendaBaixaInsumosDaFichaEEstornoDevolveOConsumido() throws Exception {
+        assertThat(enviar(movimento(8421, "ENTRADA", "10", "2.00"))).isEqualTo(201);
+        composicao("""
+                {"componenteId":8421,"quantidade":0.5,"versao":1,"vigenciaInicio":"2020-01-01"}""");
+        String venda = """
+                {"produtoId":8420,"depositoId":%d,"tipoMovimento":"SAIDA","quantidade":4,"custoUnitario":30,
+                 "origemTipo":"VENDA_ONLINE","origemId":991}""".formatted(depositoId);
+        assertThat(enviar(venda)).isEqualTo(201);
+        assertThat(enviar(venda)).isEqualTo(201);
+        assertThat(saldo(8421, "quantidade")).isEqualByComparingTo("8");
+
+        // a ficha muda depois da venda: o estorno devolve o que foi de fato consumido
+        composicao("""
+                {"componenteId":8421,"quantidade":3,"versao":2,"vigenciaInicio":"2020-01-01"}""");
+        assertThat(enviar(venda.replace("SAIDA", "ENTRADA").replace("VENDA_ONLINE", "ESTORNO_VENDA_ONLINE"))).isEqualTo(201);
+        assertThat(saldo(8421, "quantidade")).isEqualByComparingTo("10");
+    }
+
+    private void composicao(String itens) throws Exception {
+        mvc.perform(put("/api/v1/composicoes-venda").with(movimentador()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"empresaId\":%d,\"produtoId\":8420,\"itens\":[%s]}".formatted(
+                                jdbc.queryForObject("select empresa_id from deposito where id = ?", Long.class, depositoId), itens)))
+                .andExpect(status().isNoContent());
     }
     private void reservar(String origem, long produtoId, String quantidade, boolean parcial, int esperado) throws Exception {
         String corpo = """
