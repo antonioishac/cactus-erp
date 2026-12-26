@@ -7,6 +7,8 @@ param([Parameter(Mandatory = $true)][string]$Certificado)
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path -LiteralPath $Certificado)) { throw "Arquivo nao encontrado: $Certificado" }
 $caminho = (Resolve-Path -LiteralPath $Certificado).Path
+# O resto usa caminhos relativos a raiz do repositorio, de onde quer que o script seja chamado.
+Set-Location (Join-Path $PSScriptRoot '..\..')
 $segura = Read-Host "Senha do certificado" -AsSecureString
 
 # Uma unica tentativa local, para conferir a senha e a validade antes de subir o servico.
