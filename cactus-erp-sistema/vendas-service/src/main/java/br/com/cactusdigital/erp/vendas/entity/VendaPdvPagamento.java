@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.vendas.entity;
 
+import br.com.cactusdigital.erp.common.domain.FiltroEmpresa;
+import org.hibernate.annotations.Filter;
 import br.com.cactusdigital.erp.common.domain.BaseEntity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -32,6 +34,8 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
+@Filter(name = FiltroEmpresa.NOME, condition = "(:empresaId = 0 or exists (select 1 from venda_pdv p where p.id = venda_pdv_id and "
+        + "(p.empresa_id is null or p.empresa_id = :empresaId)))")
 @Entity
 @Table(name = "venda_pdv_pagamento")
 public class VendaPdvPagamento extends BaseEntity {
