@@ -1396,7 +1396,7 @@ Detalhe: `docs/claude/estoque-wms.md`.
 - [x] INO-05 Resumo diário do dono: cartão na tela Início (vendas de ontem, rupturas, saldos negativos) e push sem valores no `mobile-bff-service` (desligado; `CACTUS_MOBILE_RESUMO_HABILITADO`/`_CRON`, padrão 8h). Falta: risco de validade (não há saldo por lote; ver INO-06), divergências de NF-e de entrada e teste com os serviços no ar.
 - [ ] INO-06 Validade e encalhe: o que vence ou está parado, com sugestão de promoção ou devolução e o valor em risco.
 - [ ] INO-07 Lista de estoque baixo no celular, ordenada por lucro perdido por dia, com ações (pedir, transferir, ignorar, ajustar mínimo).
-- [ ] INO-08 Tarefas para funcionários: repor gôndola, contar, conferir entrada; atribuição, leitura de código e foto.
+- [x] INO-08 Tarefas para funcionários (aba "Tarefas" em `/m`, `/api/v1/tarefas` no `mobile-bff-service`): repor, contar, conferir entrada; atribuição, leitura de código e foto opcional. Falta: push ao atribuir, teste no aparelho; conclusão não ajusta estoque nem recebe a compra; sem SEGURANCA_CONSULTAR o gerente só atribui a si ou deixa para qualquer um.
 - [ ] INO-09 Contagem cíclica sugerida: os itens com maior chance de erro ou perda.
 - [x] INO-10 Perguntar ao estoque em linguagem natural (aba "Pergunte ao estoque", `POST /agentes/perguntar/estoque`; consultas fixas, sem IA responde por regras). Pendente: voz; consulta geral de vencimento no controle-estoque (hoje varre `/lotes`).
 - [ ] INO-11 Entrada por foto da nota ou do QR/código de barras no celular, ligada à importação de XML (chave de acesso).
