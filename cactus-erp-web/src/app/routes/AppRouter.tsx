@@ -16,8 +16,12 @@ const ClientesListPage = lazy(() => import('@features/clientes/ClientesListPage'
 const ClienteFormPage = lazy(() => import('@features/clientes/ClienteFormPage'))
 const FornecedoresListPage = lazy(() => import('@features/fornecedores/FornecedoresListPage'))
 const FornecedorFormPage = lazy(() => import('@features/fornecedores/FornecedorFormPage'))
-const TransportadorasListPage = lazy(() => import('@features/transportadoras/TransportadorasListPage'))
-const TransportadoraFormPage = lazy(() => import('@features/transportadoras/TransportadoraFormPage'))
+const TransportadorasListPage = lazy(
+  () => import('@features/transportadoras/TransportadorasListPage'),
+)
+const TransportadoraFormPage = lazy(
+  () => import('@features/transportadoras/TransportadoraFormPage'),
+)
 const ColaboradoresListPage = lazy(() => import('@features/colaboradores/ColaboradoresListPage'))
 const ColaboradorFormPage = lazy(() => import('@features/colaboradores/ColaboradorFormPage'))
 const EmpresasListPage = lazy(() => import('@features/empresas/EmpresasListPage'))
@@ -26,10 +30,16 @@ const ProdutosListPage = lazy(() => import('@features/produtos/ProdutosListPage'
 const ProdutoFormPage = lazy(() => import('@features/produtos/ProdutoFormPage'))
 const TabelasPrecoListPage = lazy(() => import('@features/tabelas-preco/TabelasPrecoListPage'))
 const TabelaPrecoFormPage = lazy(() => import('@features/tabelas-preco/TabelaPrecoFormPage'))
-const GruposTributariosListPage = lazy(() => import('@features/tributacao/GruposTributariosListPage'))
+const GruposTributariosListPage = lazy(
+  () => import('@features/tributacao/GruposTributariosListPage'),
+)
 const OperacoesFiscaisListPage = lazy(() => import('@features/tributacao/OperacoesFiscaisListPage'))
-const ConfiguracoesTributariasListPage = lazy(() => import('@features/tributacao/ConfiguracoesTributariasListPage'))
-const ConfiguracaoTributariaFormPage = lazy(() => import('@features/tributacao/ConfiguracaoTributariaFormPage'))
+const ConfiguracoesTributariasListPage = lazy(
+  () => import('@features/tributacao/ConfiguracoesTributariasListPage'),
+)
+const ConfiguracaoTributariaFormPage = lazy(
+  () => import('@features/tributacao/ConfiguracaoTributariaFormPage'),
+)
 const DepositosListPage = lazy(() => import('@features/estoque/DepositosListPage'))
 const DepositoFormPage = lazy(() => import('@features/estoque/DepositoFormPage'))
 const SaldosListPage = lazy(() => import('@features/estoque/SaldosListPage'))
@@ -67,7 +77,9 @@ const PedidoDetailPage = lazy(() => import('@features/compras/PedidoDetailPage')
 const ImportacoesNfeListPage = lazy(() => import('@features/compras/ImportacoesNfeListPage'))
 const ImportacaoNfeDetailPage = lazy(() => import('@features/compras/ImportacaoNfeDetailPage'))
 const ConfiguracaoComprasPage = lazy(() => import('@features/compras/ConfiguracaoComprasPage'))
-const RelatorioPedidosCompraPage = lazy(() => import('@features/compras/RelatorioPedidosCompraPage'))
+const RelatorioPedidosCompraPage = lazy(
+  () => import('@features/compras/RelatorioPedidosCompraPage'),
+)
 const EstoqueValorPage = lazy(() => import('@features/bi/EstoqueValorPage'))
 const CurvaAbcIndicadorPage = lazy(() => import('@features/bi/CurvaAbcIndicadorPage'))
 const ComprasFornecedorPage = lazy(() => import('@features/bi/ComprasFornecedorPage'))
@@ -101,7 +113,9 @@ const MdfesListPage = lazy(() => import('@features/fiscal/MdfesListPage'))
 const MdfeDetailPage = lazy(() => import('@features/fiscal/MdfeDetailPage'))
 const NotasServicoListPage = lazy(() => import('@features/fiscal/NotasServicoListPage'))
 const NotaServicoDetailPage = lazy(() => import('@features/fiscal/NotaServicoDetailPage'))
-const ListasServicoMunicipalListPage = lazy(() => import('@features/fiscal/ListasServicoMunicipalListPage'))
+const ListasServicoMunicipalListPage = lazy(
+  () => import('@features/fiscal/ListasServicoMunicipalListPage'),
+)
 const NotasPeriodoPage = lazy(() => import('@features/fiscal/NotasPeriodoPage'))
 const OsAberturasListPage = lazy(() => import('@features/os/OsAberturasListPage'))
 const OsAberturaFormPage = lazy(() => import('@features/os/OsAberturaFormPage'))
@@ -121,16 +135,28 @@ const ContaReceberDetailPage = lazy(() => import('@features/financeiro/ContaRece
 const ContasPagarListPage = lazy(() => import('@features/financeiro/ContasPagarListPage'))
 const ContaPagarFormPage = lazy(() => import('@features/financeiro/ContaPagarFormPage'))
 const ContaPagarDetailPage = lazy(() => import('@features/financeiro/ContaPagarDetailPage'))
-const NaturezasFinanceirasListPage = lazy(() => import('@features/financeiro/NaturezasFinanceirasListPage'))
-const TiposDocumentoFinanceiroListPage = lazy(() => import('@features/financeiro/TiposDocumentoFinanceiroListPage'))
-const ConfiguracaoFinanceiroPage = lazy(() => import('@features/financeiro/ConfiguracaoFinanceiroPage'))
+const NaturezasFinanceirasListPage = lazy(
+  () => import('@features/financeiro/NaturezasFinanceirasListPage'),
+)
+const TiposDocumentoFinanceiroListPage = lazy(
+  () => import('@features/financeiro/TiposDocumentoFinanceiroListPage'),
+)
+const ConfiguracaoFinanceiroPage = lazy(
+  () => import('@features/financeiro/ConfiguracaoFinanceiroPage'),
+)
 const ContasBancariasListPage = lazy(() => import('@features/financeiro/ContasBancariasListPage'))
 const ContaBancariaFormPage = lazy(() => import('@features/financeiro/ContaBancariaFormPage'))
-const MovimentosCaixaBancoListPage = lazy(() => import('@features/financeiro/MovimentosCaixaBancoListPage'))
+const MovimentosCaixaBancoListPage = lazy(
+  () => import('@features/financeiro/MovimentosCaixaBancoListPage'),
+)
 const ChequesEmitidosListPage = lazy(() => import('@features/financeiro/ChequesEmitidosListPage'))
 const ChequesRecebidosListPage = lazy(() => import('@features/financeiro/ChequesRecebidosListPage'))
-const TransferenciasBancariasListPage = lazy(() => import('@features/financeiro/TransferenciasBancariasListPage'))
-const AplicacoesFinanceirasListPage = lazy(() => import('@features/financeiro/AplicacoesFinanceirasListPage'))
+const TransferenciasBancariasListPage = lazy(
+  () => import('@features/financeiro/TransferenciasBancariasListPage'),
+)
+const AplicacoesFinanceirasListPage = lazy(
+  () => import('@features/financeiro/AplicacoesFinanceirasListPage'),
+)
 const PosicaoCaixaPage = lazy(() => import('@features/financeiro/PosicaoCaixaPage'))
 const FluxoCaixaPage = lazy(() => import('@features/financeiro/FluxoCaixaPage'))
 const TitulosEmAbertoPage = lazy(() => import('@features/financeiro/TitulosEmAbertoPage'))
@@ -139,7 +165,9 @@ const EdiBancarioPage = lazy(() => import('@features/financeiro/EdiBancarioPage'
 const RecebiveisCartaoListPage = lazy(() => import('@features/financeiro/RecebiveisCartaoListPage'))
 const TaxasAdquirenciaListPage = lazy(() => import('@features/financeiro/TaxasAdquirenciaListPage'))
 const PlanoContasListPage = lazy(() => import('@features/contabilidade/PlanoContasListPage'))
-const RegrasContabilizacaoListPage = lazy(() => import('@features/contabilidade/RegrasContabilizacaoListPage'))
+const RegrasContabilizacaoListPage = lazy(
+  () => import('@features/contabilidade/RegrasContabilizacaoListPage'),
+)
 const CentrosCustoListPage = lazy(() => import('@features/contabilidade/CentrosCustoListPage'))
 const LancamentosListPage = lazy(() => import('@features/contabilidade/LancamentosListPage'))
 const LancamentoFormPage = lazy(() => import('@features/contabilidade/LancamentoFormPage'))
@@ -148,7 +176,9 @@ const BalancetePage = lazy(() => import('@features/contabilidade/BalancetePage')
 const RazaoPage = lazy(() => import('@features/contabilidade/RazaoPage'))
 const LojasListPage = lazy(() => import('@features/loja-virtual/LojasListPage'))
 const CategoriasListPage = lazy(() => import('@features/loja-virtual/CategoriasListPage'))
-const AtributosCategoriaListPage = lazy(() => import('@features/loja-virtual/AtributosCategoriaListPage'))
+const AtributosCategoriaListPage = lazy(
+  () => import('@features/loja-virtual/AtributosCategoriaListPage'),
+)
 const ProdutosListPage2 = lazy(() => import('@features/loja-virtual/ProdutosListPage'))
 const ProdutoLojaFormPage = lazy(() => import('@features/loja-virtual/ProdutoLojaFormPage'))
 const CuponsListPage = lazy(() => import('@features/loja-virtual/CuponsListPage'))
@@ -165,10 +195,24 @@ const ConteudoLojaPage = lazy(() => import('@features/loja-virtual/admin/Conteud
 const PromocoesLojaPage = lazy(() => import('@features/loja-virtual/admin/PromocoesLojaPage'))
 const FreteLojaPage = lazy(() => import('@features/loja-virtual/admin/FreteLojaPage'))
 const PagamentosLojaPage = lazy(() => import('@features/loja-virtual/admin/PagamentosLojaPage'))
-const ClientesLojaAdminPage = lazy(() => import('@features/loja-virtual/admin/ListasOperacionaisPages').then((m) => ({ default: m.ClientesLojaAdminPage })))
-const CarrinhosAbandonadosPage = lazy(() => import('@features/loja-virtual/admin/ListasOperacionaisPages').then((m) => ({ default: m.CarrinhosAbandonadosPage })))
-const EstoqueLojaPage = lazy(() => import('@features/loja-virtual/admin/ListasOperacionaisPages').then((m) => ({ default: m.EstoqueLojaPage })))
-const ConfiguracoesLojaPage = lazy(() => import('@features/loja-virtual/admin/ConfiguracoesLojaPage'))
+const ClientesLojaAdminPage = lazy(() =>
+  import('@features/loja-virtual/admin/ListasOperacionaisPages').then((m) => ({
+    default: m.ClientesLojaAdminPage,
+  })),
+)
+const CarrinhosAbandonadosPage = lazy(() =>
+  import('@features/loja-virtual/admin/ListasOperacionaisPages').then((m) => ({
+    default: m.CarrinhosAbandonadosPage,
+  })),
+)
+const EstoqueLojaPage = lazy(() =>
+  import('@features/loja-virtual/admin/ListasOperacionaisPages').then((m) => ({
+    default: m.EstoqueLojaPage,
+  })),
+)
+const ConfiguracoesLojaPage = lazy(
+  () => import('@features/loja-virtual/admin/ConfiguracoesLojaPage'),
+)
 const EquipeLojaPage = lazy(() => import('@features/loja-virtual/admin/EquipeLojaPage'))
 const AvaliacoesListPage = lazy(() => import('@features/loja-virtual/AvaliacoesListPage'))
 const PedidosListPage2 = lazy(() => import('@features/loja-virtual/PedidosListPage'))
@@ -177,6 +221,7 @@ const FichasListPage = lazy(() => import('@features/producao/FichasListPage'))
 const FichaFormPage = lazy(() => import('@features/producao/FichaFormPage'))
 const FichaDetailPage = lazy(() => import('@features/producao/FichaDetailPage'))
 const PerfisPrecoPage = lazy(() => import('@features/producao/PerfisPrecoPage'))
+const CentrosTrabalhoPage = lazy(() => import('@features/producao/CentrosTrabalhoPage'))
 const OrdensListPage = lazy(() => import('@features/producao/OrdensListPage'))
 const OrdemDetailPage = lazy(() => import('@features/producao/OrdemDetailPage'))
 const ConciliacaoAssistidaPage = lazy(() => import('@features/agentes/ConciliacaoAssistidaPage'))
@@ -184,93 +229,131 @@ const PrecoMargemPage = lazy(() => import('@features/agentes/PrecoMargemPage'))
 const QualidadeCadastroPage = lazy(() => import('@features/agentes/QualidadeCadastroPage'))
 const CredenciaisIaPage = lazy(() => import('@features/agentes/CredenciaisIaPage'))
 const CentralAgentesPage = lazy(() => import('@features/agentes/CentralAgentesPage'))
-const PainelSincronizacaoPage = lazy(() => import('@features/sincronizacao/PainelSincronizacaoPage'))
+const PainelSincronizacaoPage = lazy(
+  () => import('@features/sincronizacao/PainelSincronizacaoPage'),
+)
 const IncidentesPdvListPage = lazy(() => import('@features/sincronizacao/IncidentesPdvListPage'))
-const IntervencoesPdvListPage = lazy(() => import('@features/sincronizacao/IntervencoesPdvListPage'))
-const RegistrosSincronizacaoListPage = lazy(() => import('@features/sincronizacao/RegistrosSincronizacaoListPage'))
-const LotesSincronizacaoListPage = lazy(() => import('@features/sincronizacao/LotesSincronizacaoListPage'))
+const IntervencoesPdvListPage = lazy(
+  () => import('@features/sincronizacao/IntervencoesPdvListPage'),
+)
+const RegistrosSincronizacaoListPage = lazy(
+  () => import('@features/sincronizacao/RegistrosSincronizacaoListPage'),
+)
+const LotesSincronizacaoListPage = lazy(
+  () => import('@features/sincronizacao/LotesSincronizacaoListPage'),
+)
 const ClientesLojaListPage = lazy(() => import('@features/sincronizacao/ClientesLojaListPage'))
-
-
 
 const cadastroBaseNav = MODULE_NAV.find((entry) => entry.key === 'cadastro-base')
 if (!cadastroBaseNav) {
-  throw new Error("NavConfig sem entrada 'cadastro-base' — AppRouter depende dela pra montar as rotas de Clientes.")
+  throw new Error(
+    "NavConfig sem entrada 'cadastro-base' — AppRouter depende dela pra montar as rotas de Clientes.",
+  )
 }
 
 const estoqueNav = MODULE_NAV.find((entry) => entry.key === 'estoque')
 if (!estoqueNav) {
-  throw new Error("NavConfig sem entrada 'estoque' — AppRouter depende dela pra montar as rotas de Depósitos.")
+  throw new Error(
+    "NavConfig sem entrada 'estoque' — AppRouter depende dela pra montar as rotas de Depósitos.",
+  )
 }
 
 const segurancaNav = MODULE_NAV.find((entry) => entry.key === 'seguranca')
 if (!segurancaNav) {
-  throw new Error("NavConfig sem entrada 'seguranca' — AppRouter depende dela pra montar as rotas de Usuários.")
+  throw new Error(
+    "NavConfig sem entrada 'seguranca' — AppRouter depende dela pra montar as rotas de Usuários.",
+  )
 }
 
 const gedNav = MODULE_NAV.find((entry) => entry.key === 'ged')
 if (!gedNav) {
-  throw new Error("NavConfig sem entrada 'ged' — AppRouter depende dela pra montar as rotas de Documentos.")
+  throw new Error(
+    "NavConfig sem entrada 'ged' — AppRouter depende dela pra montar as rotas de Documentos.",
+  )
 }
 
 const comprasNav = MODULE_NAV.find((entry) => entry.key === 'compras')
 if (!comprasNav) {
-  throw new Error("NavConfig sem entrada 'compras' — AppRouter depende dela pra montar as rotas de Requisições/Pedidos.")
+  throw new Error(
+    "NavConfig sem entrada 'compras' — AppRouter depende dela pra montar as rotas de Requisições/Pedidos.",
+  )
 }
 
 const biNav = MODULE_NAV.find((entry) => entry.key === 'bi')
 if (!biNav) {
-  throw new Error("NavConfig sem entrada 'bi' — AppRouter depende dela pra montar as rotas de indicadores.")
+  throw new Error(
+    "NavConfig sem entrada 'bi' — AppRouter depende dela pra montar as rotas de indicadores.",
+  )
 }
 
 const vendasNav = MODULE_NAV.find((entry) => entry.key === 'vendas')
 if (!vendasNav) {
-  throw new Error("NavConfig sem entrada 'vendas' — AppRouter depende dela pra montar as rotas de Orçamentos/Vendas.")
+  throw new Error(
+    "NavConfig sem entrada 'vendas' — AppRouter depende dela pra montar as rotas de Orçamentos/Vendas.",
+  )
 }
 
 const fiscalNav = MODULE_NAV.find((entry) => entry.key === 'fiscal')
 if (!fiscalNav) {
-  throw new Error("NavConfig sem entrada 'fiscal' — AppRouter depende dela pra montar as rotas de Notas Fiscais/CT-e.")
+  throw new Error(
+    "NavConfig sem entrada 'fiscal' — AppRouter depende dela pra montar as rotas de Notas Fiscais/CT-e.",
+  )
 }
 
 const osNav = MODULE_NAV.find((entry) => entry.key === 'os')
 if (!osNav) {
-  throw new Error("NavConfig sem entrada 'os' — AppRouter depende dela pra montar as rotas de Ordem de Serviço.")
+  throw new Error(
+    "NavConfig sem entrada 'os' — AppRouter depende dela pra montar as rotas de Ordem de Serviço.",
+  )
 }
 
 const crmNav = MODULE_NAV.find((entry) => entry.key === 'crm')
 if (!crmNav) {
-  throw new Error("NavConfig sem entrada 'crm' — AppRouter depende dela pra montar as rotas de Leads/Oportunidades.")
+  throw new Error(
+    "NavConfig sem entrada 'crm' — AppRouter depende dela pra montar as rotas de Leads/Oportunidades.",
+  )
 }
 
 const financeiroNav = MODULE_NAV.find((entry) => entry.key === 'financeiro')
 if (!financeiroNav) {
-  throw new Error("NavConfig sem entrada 'financeiro' — AppRouter depende dela pra montar as rotas de Contas a Receber/Pagar.")
+  throw new Error(
+    "NavConfig sem entrada 'financeiro' — AppRouter depende dela pra montar as rotas de Contas a Receber/Pagar.",
+  )
 }
 
 const contabilidadeNav = MODULE_NAV.find((entry) => entry.key === 'contabilidade')
 if (!contabilidadeNav) {
-  throw new Error("NavConfig sem entrada 'contabilidade' — AppRouter depende dela pra montar as rotas de Plano de Contas/Lançamentos.")
+  throw new Error(
+    "NavConfig sem entrada 'contabilidade' — AppRouter depende dela pra montar as rotas de Plano de Contas/Lançamentos.",
+  )
 }
 
 const sincronizacaoNav = MODULE_NAV.find((entry) => entry.key === 'sincronizacao')
 if (!sincronizacaoNav) {
-  throw new Error("NavConfig sem entrada 'sincronizacao' — AppRouter depende dela pra montar as rotas de Registros/Lotes/Clientes de Loja.")
+  throw new Error(
+    "NavConfig sem entrada 'sincronizacao' — AppRouter depende dela pra montar as rotas de Registros/Lotes/Clientes de Loja.",
+  )
 }
 
 const agentesNav = MODULE_NAV.find((entry) => entry.key === 'agentes')
 if (!agentesNav) {
-  throw new Error("NavConfig sem entrada 'agentes' — AppRouter depende dela pra montar a Central de Agentes.")
+  throw new Error(
+    "NavConfig sem entrada 'agentes' — AppRouter depende dela pra montar a Central de Agentes.",
+  )
 }
 
 const producaoNav = MODULE_NAV.find((entry) => entry.key === 'producao')
 if (!producaoNav) {
-  throw new Error("NavConfig sem entrada 'producao' — AppRouter depende dela pra montar a Produção.")
+  throw new Error(
+    "NavConfig sem entrada 'producao' — AppRouter depende dela pra montar a Produção.",
+  )
 }
 
 const lojaVirtualNav = MODULE_NAV.find((entry) => entry.key === 'loja-virtual')
 if (!lojaVirtualNav) {
-  throw new Error("NavConfig sem entrada 'loja-virtual' — AppRouter depende dela pra montar as rotas de Lojas/Categorias/Produtos/Pedidos.")
+  throw new Error(
+    "NavConfig sem entrada 'loja-virtual' — AppRouter depende dela pra montar as rotas de Lojas/Categorias/Produtos/Pedidos.",
+  )
 }
 
 const router = createBrowserRouter([
@@ -672,6 +755,7 @@ const router = createBrowserRouter([
           { path: 'fichas/:id/editar', element: <FichaFormPage /> },
           { path: 'perfis-preco', element: <PerfisPrecoPage /> },
           { path: 'ordens', element: <OrdensListPage /> },
+          { path: 'centros-trabalho', element: <CentrosTrabalhoPage /> },
           { path: 'ordens/:id', element: <OrdemDetailPage /> },
         ],
       },

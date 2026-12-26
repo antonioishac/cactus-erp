@@ -10,6 +10,7 @@ interface Campos {
   quantidadeRefugo?: number
   motivoRefugo?: string
   consumos?: Record<number, number | undefined>
+  horas?: Record<number, number | undefined>
 }
 
 export default function ApontamentoModal({
@@ -34,6 +35,7 @@ export default function ApontamentoModal({
   async function salvar(c: Campos) {
     const processada = c.quantidadeBoa + (c.quantidadeRefugo ?? 0)
     const informado = Object.values(c.consumos ?? {}).some((v) => v != null)
+    const temHoras = Object.values(c.horas ?? {}).some((v) => v != null)
     try {
       const resultado = await enviar.mutateAsync({
         id: ordem.id,
@@ -47,6 +49,12 @@ export default function ApontamentoModal({
                 produtoId: m.produtoId,
                 quantidade:
                   c.consumos?.[m.produtoId] ?? proporcional(m.quantidadePrevista, processada),
+              }))
+            : undefined,
+          horas: temHoras
+            ? (ordem.operacoes ?? []).map((o) => ({
+                centroId: o.centroId,
+                minutos: c.horas?.[o.centroId] ?? proporcional(o.minutosPrevistos, processada),
               }))
             : undefined,
         },
@@ -95,6 +103,17 @@ export default function ApontamentoModal({
               decimalSeparator=","
               style={{ width: '100%' }}
               placeholder={String(proporcional(m.quantidadePrevista, boa + refugo))}
+            />
+          </Form.Item>
+        ))}
+        {!!ordem.operacoes?.length && <p>Tempo real em minutos (em branco, usa o previsto):</p>}
+        {ordem.operacoes?.map((o) => (
+          <Form.Item key={o.centroId} name={['horas', o.centroId]} label={o.centro}>
+            <InputNumber
+              min={0}
+              decimalSeparator=","
+              style={{ width: '100%' }}
+              placeholder={String(proporcional(o.minutosPrevistos, boa + refugo))}
             />
           </Form.Item>
         ))}

@@ -73,4 +73,14 @@ public class FichaTecnica extends BaseEntity {
     public boolean vigenteEm(LocalDate data) {
         return !data.isBefore(vigenciaInicio) && (vigenciaFim == null || !data.isAfter(vigenciaFim));
     }
+
+    @OneToMany(mappedBy = "ficha", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("sequencia")
+    private List<FichaOperacao> operacoes = new ArrayList<>();
+
+    public void adicionarOperacao(FichaOperacao operacao) {
+        operacao.setFicha(this);
+        operacao.setSequencia(operacoes.size() + 1);
+        operacoes.add(operacao);
+    }
 }

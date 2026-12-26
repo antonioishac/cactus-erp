@@ -70,7 +70,8 @@ public class SagaProducao {
         apontamento.setCustoCompleto(completo);
         BigDecimal boa = apontamento.getQuantidadeBoa();
         if (boa.signum() > 0) {
-            BigDecimal unitario = custo.signum() > 0 ? custo.divide(boa, 6, RoundingMode.HALF_UP) : null;
+            BigDecimal total = custo.add(apontamento.getCustoOperacao());
+            BigDecimal unitario = total.signum() > 0 ? total.divide(boa, 6, RoundingMode.HALF_UP) : null;
             apontamento.setMovimentoEntradaId(estoque.lancar(new Lancamento(ordem.getProdutoId(), ordem.getDepositoAcabadoId(),
                     "ENTRADA", boa, unitario, "PRODUCAO_ENTRADA", apontamento.getId(), observacao(ordem))).id());
         }

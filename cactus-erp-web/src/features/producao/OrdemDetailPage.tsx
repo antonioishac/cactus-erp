@@ -101,6 +101,9 @@ export default function OrdemDetailPage() {
             value={custo?.unitarioReal != null ? moeda(custo.unitarioReal) : '—'}
           />
           <Statistic title="Material consumido" value={moeda(custo?.materialReal ?? 0)} />
+          {!!custo?.operacaoReal && (
+            <Statistic title="Mão de obra/máquina" value={moeda(custo.operacaoReal)} />
+          )}
           {custo?.variacaoPercentual != null && (
             <Statistic title="Desvio" value={custo.variacaoPercentual} suffix="%" />
           )}
@@ -128,6 +131,23 @@ export default function OrdemDetailPage() {
           ]}
         />
       </Card>
+
+      {!!ordem.operacoes?.length && (
+        <Card title="Horas por centro de trabalho">
+          <Table
+            rowKey="centroId"
+            size="small"
+            pagination={false}
+            scroll={{ x: 'max-content' }}
+            dataSource={ordem.operacoes}
+            columns={[
+              { title: 'Centro', dataIndex: 'centro' },
+              { title: 'Previsto (min)', dataIndex: 'minutosPrevistos', align: 'right' },
+              { title: 'Apontado (min)', dataIndex: 'minutosApontados', align: 'right' },
+            ]}
+          />
+        </Card>
+      )}
 
       <Card title="Apontamentos">
         <Table<Apontamento>

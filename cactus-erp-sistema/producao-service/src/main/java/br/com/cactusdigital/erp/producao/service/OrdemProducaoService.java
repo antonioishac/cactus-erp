@@ -83,6 +83,8 @@ public class OrdemProducaoService {
                 item.consumoBruto().multiply(execucoes, MathContext.DECIMAL64), BigDecimal::add));
         materiais.forEach((produtoId, quantidade) -> ordem.adicionarMaterial(produtoId,
                 quantidade.setScale(6, RoundingMode.HALF_UP)));
+        ficha.getOperacoes().forEach(o -> ordem.adicionarOperacao(o.getCentro(), o.getDescricao(),
+                o.minutos(execucoes).setScale(4, RoundingMode.HALF_UP)));
         return mapper.completa(repository.save(ordem), List.of());
     }
 

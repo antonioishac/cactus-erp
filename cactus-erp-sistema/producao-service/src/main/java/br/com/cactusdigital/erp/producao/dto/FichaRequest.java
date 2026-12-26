@@ -23,5 +23,6 @@ public record FichaRequest(
         LocalDate vigenciaFim,
         @Size(max = 1000) String observacao,
         Situacao situacao,
-        @NotEmpty @Size(max = 200) List<@Valid @NotNull FichaItemRequest> itens) {
+        @NotEmpty @Size(max = 200) List<@Valid @NotNull FichaItemRequest> itens,
+        @Size(max = 50) List<@Valid @NotNull OperacaoDto> operacoes) {
 }

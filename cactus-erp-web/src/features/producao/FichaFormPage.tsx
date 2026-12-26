@@ -18,7 +18,7 @@ import { useAuth } from '@features/auth/useAuth'
 import type { AppError } from '@shared/api/problemDetail'
 import * as api from './api'
 import ProdutoSelect from './ProdutoSelect'
-import { useAcao, useFicha } from './queries'
+import { useAcao, useCentros, useFicha } from './queries'
 import { TIPO_FICHA_LABEL, type FichaRequest, type TipoFicha } from './types'
 
 const { Title, Text } = Typography
@@ -31,6 +31,7 @@ export default function FichaFormPage() {
   const { message } = App.useApp()
   const { empresaAtivaId } = useAuth()
   const { data: ficha, isLoading } = useFicha(id)
+  const { data: centros } = useCentros(ficha?.empresaId ?? empresaAtivaId)
   const salvar = useAcao((request: FichaRequest) => api.salvarFicha(id, request))
 
   if (id && (isLoading || !ficha)) return <Spin />
@@ -63,7 +64,7 @@ export default function FichaFormPage() {
         onFinish={enviar}
         initialValues={
           ficha
-            ? { ...ficha, itens: ficha.itens ?? [] }
+            ? { ...ficha, itens: ficha.itens ?? [], operacoes: ficha.operacoes ?? [] }
             : { tipo: 'PRODUCAO', situacao: 'ATIVO', rendimento: 1, itens: [{}] }
         }
       >
@@ -205,6 +206,73 @@ export default function FichaFormPage() {
                 ))}
                 <Button icon={<PlusOutlined />} onClick={() => add({})}>
                   Adicionar insumo
+                </Button>
+              </div>
+            )}
+          </Form.List>
+        </Card>
+
+        <Card title="Roteiro de operações" style={{ marginTop: 16 }}>
+          <Text type="secondary">
+            Tempos em minutos: a preparação conta uma vez por ordem; a execução, por receita.
+          </Text>
+          <Form.List name="operacoes">
+            {(campos, { add, remove }) => (
+              <div style={{ marginTop: 12 }}>
+                {campos.map((campo) => (
+                  <Row gutter={8} key={campo.key} align="bottom">
+                    <Col xs={24} md={7}>
+                      <Form.Item
+                        name={[campo.name, 'centroId']}
+                        label="Centro de trabalho"
+                        rules={[{ required: true, message: 'Selecione' }]}
+                      >
+                        <Select
+                          options={(centros ?? []).map((c) => ({
+                            value: c.id,
+                            label: c.nome,
+                            disabled: c.situacao === 'INATIVO',
+                          }))}
+                        />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={24} md={8}>
+                      <Form.Item
+                        name={[campo.name, 'descricao']}
+                        label="Operação"
+                        rules={[{ required: true, message: 'Informe' }]}
+                      >
+                        <Input maxLength={150} />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={11} md={4}>
+                      <Form.Item name={[campo.name, 'tempoPreparacaoMin']} label="Preparação (min)">
+                        <InputNumber style={{ width: '100%' }} min={0} decimalSeparator="," />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={11} md={4}>
+                      <Form.Item
+                        name={[campo.name, 'tempoExecucaoMin']}
+                        label="Execução (min)"
+                        rules={[{ required: true, message: 'Informe' }]}
+                      >
+                        <InputNumber style={{ width: '100%' }} min={0} decimalSeparator="," />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={2} md={1}>
+                      <Form.Item>
+                        <Button
+                          danger
+                          aria-label="Remover operação"
+                          icon={<DeleteOutlined />}
+                          onClick={() => remove(campo.name)}
+                        />
+                      </Form.Item>
+                    </Col>
+                  </Row>
+                ))}
+                <Button icon={<PlusOutlined />} onClick={() => add({})}>
+                  Adicionar operação
                 </Button>
               </div>
             )}

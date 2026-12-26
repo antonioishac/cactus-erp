@@ -136,7 +136,13 @@ export const MODULE_NAV: ModuleNavEntry[] = [
     label: 'Estoque',
     path: '/estoque',
     icon: <DatabaseOutlined />,
-    requiredAuthorities: ['ESTOQUE_CONSULTAR', 'ESTOQUE_MOVIMENTAR', 'ESTOQUE_TRANSFERIR', 'ESTOQUE_INVENTARIO_GERENCIAR', 'ESTOQUE_GERENCIAR'],
+    requiredAuthorities: [
+      'ESTOQUE_CONSULTAR',
+      'ESTOQUE_MOVIMENTAR',
+      'ESTOQUE_TRANSFERIR',
+      'ESTOQUE_INVENTARIO_GERENCIAR',
+      'ESTOQUE_GERENCIAR',
+    ],
     children: [
       {
         key: 'estoque-depositos',
@@ -235,7 +241,14 @@ export const MODULE_NAV: ModuleNavEntry[] = [
     label: 'Compras',
     path: '/compras',
     icon: <ShoppingOutlined />,
-    requiredAuthorities: ['COMPRAS_CONSULTAR', 'COMPRAS_REQUISITAR', 'COMPRAS_COTAR', 'COMPRAS_APROVAR', 'COMPRAS_RECEBER', 'COMPRAS_GERENCIAR'],
+    requiredAuthorities: [
+      'COMPRAS_CONSULTAR',
+      'COMPRAS_REQUISITAR',
+      'COMPRAS_COTAR',
+      'COMPRAS_APROVAR',
+      'COMPRAS_RECEBER',
+      'COMPRAS_GERENCIAR',
+    ],
     children: [
       {
         key: 'compras-requisicoes',
@@ -274,7 +287,13 @@ export const MODULE_NAV: ModuleNavEntry[] = [
     label: 'Vendas',
     path: '/vendas',
     icon: <ShoppingCartOutlined />,
-    requiredAuthorities: ['VENDAS_CONSULTAR', 'VENDAS_ORCAR', 'VENDAS_VENDER', 'VENDAS_CANCELAR', 'VENDAS_GERENCIAR'],
+    requiredAuthorities: [
+      'VENDAS_CONSULTAR',
+      'VENDAS_ORCAR',
+      'VENDAS_VENDER',
+      'VENDAS_CANCELAR',
+      'VENDAS_GERENCIAR',
+    ],
     children: [
       {
         key: 'vendas-orcamentos',
@@ -538,7 +557,14 @@ export const MODULE_NAV: ModuleNavEntry[] = [
     label: 'Financeiro',
     path: '/financeiro',
     icon: <DollarCircleOutlined />,
-    requiredAuthorities: ['FINANCEIRO_CONSULTAR', 'FINANCEIRO_LANCAR', 'FINANCEIRO_GERENCIAR', 'CAIXA_CONSULTAR', 'CAIXA_MOVIMENTAR', 'CAIXA_GERENCIAR'],
+    requiredAuthorities: [
+      'FINANCEIRO_CONSULTAR',
+      'FINANCEIRO_LANCAR',
+      'FINANCEIRO_GERENCIAR',
+      'CAIXA_CONSULTAR',
+      'CAIXA_MOVIMENTAR',
+      'CAIXA_GERENCIAR',
+    ],
     children: [
       // Fase A (2026-09-07): Contas a Receber/Pagar + catálogos (Natureza/Tipo de Documento) +
       // Configuração Financeira (authority FINANCEIRO_*). Fase B (2026-09-07): Caixa e
@@ -857,7 +883,11 @@ export const MODULE_NAV: ModuleNavEntry[] = [
     label: 'Sincronização PDV',
     path: '/sincronizacao',
     icon: <SwapOutlined />,
-    requiredAuthorities: ['SINCRONIZACAO_CONSULTAR', 'SINCRONIZACAO_GERENCIAR', 'SEGURANCA_GERENCIAR'],
+    requiredAuthorities: [
+      'SINCRONIZACAO_CONSULTAR',
+      'SINCRONIZACAO_GERENCIAR',
+      'SEGURANCA_GERENCIAR',
+    ],
     children: [
       {
         key: 'sincronizacao-painel',
@@ -914,6 +944,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         key: 'producao-ordens',
         label: 'Ordens de produção',
         path: '/producao/ordens',
+        requiredAuthorities: ['PRODUCAO_CONSULTAR'],
+      },
+      {
+        key: 'producao-centros-trabalho',
+        label: 'Centros de trabalho',
+        path: '/producao/centros-trabalho',
         requiredAuthorities: ['PRODUCAO_CONSULTAR'],
       },
       {

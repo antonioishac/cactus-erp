@@ -8,6 +8,8 @@ import br.com.cactusdigital.erp.producao.client.ProdutoInfo;
 import br.com.cactusdigital.erp.producao.dto.FichaItemRequest;
 import br.com.cactusdigital.erp.producao.dto.FichaRequest;
 import br.com.cactusdigital.erp.producao.dto.FichaResponse;
+import br.com.cactusdigital.erp.producao.entity.CentroTrabalho;
+import br.com.cactusdigital.erp.producao.entity.FichaOperacao;
 import br.com.cactusdigital.erp.producao.entity.FichaTecnica;
 import br.com.cactusdigital.erp.producao.entity.FichaTecnicaItem;
 import br.com.cactusdigital.erp.producao.entity.TipoFicha;
@@ -31,6 +33,7 @@ public class FichaTecnicaService {
     private final ConversorUnidade conversor;
     private final DetectorCiclo detectorCiclo;
     private final FichaMapper mapper;
+    private final CentroTrabalhoService centros;
 
     @Transactional(readOnly = true)
     public Page<FichaResponse> listar(Long empresaId, Long produtoId, TipoFicha tipo, Situacao situacao, String descricao,
@@ -87,6 +90,10 @@ public class FichaTecnicaService {
             copia.setPerdaPercentual(item.getPerdaPercentual());
             nova.adicionarItem(copia);
         }
+        for (FichaOperacao operacao : origem.getOperacoes()) {
+            nova.adicionarOperacao(operacao(operacao.getCentro(), operacao.getDescricao(),
+                    operacao.getTempoPreparacaoMin(), operacao.getTempoExecucaoMin()));
+        }
         validarCiclo(nova, null);
         return mapper.completa(repository.save(nova));
     }
@@ -125,6 +132,12 @@ public class FichaTecnicaService {
         ficha.setSituacao(request.situacao() != null ? request.situacao() : Situacao.ATIVO);
         ficha.getItens().clear();
         request.itens().forEach(item -> ficha.adicionarItem(item(item)));
+        ficha.getOperacoes().clear();
+        if (request.operacoes() != null) {
+            request.operacoes().forEach(o -> ficha.adicionarOperacao(operacao(centros.entidade(o.centroId(), ficha.getEmpresaId()),
+                    o.descricao().trim(), o.tempoPreparacaoMin() != null ? o.tempoPreparacaoMin() : BigDecimal.ZERO,
+                    o.tempoExecucaoMin())));
+        }
         validarCiclo(ficha, ficha.getId());
     }
 
@@ -144,6 +157,15 @@ public class FichaTecnicaService {
         item.setFatorConversao(conversor.fator(unidade, unidadeEstoque, request.fatorConversao()));
         item.setPerdaPercentual(request.perdaPercentual() != null ? request.perdaPercentual() : BigDecimal.ZERO);
         return item;
+    }
+
+    private static FichaOperacao operacao(CentroTrabalho centro, String descricao, BigDecimal preparacao, BigDecimal execucao) {
+        FichaOperacao operacao = new FichaOperacao();
+        operacao.setCentro(centro);
+        operacao.setDescricao(descricao);
+        operacao.setTempoPreparacaoMin(preparacao);
+        operacao.setTempoExecucaoMin(execucao);
+        return operacao;
     }
 
     private static String unidadeDe(ProdutoInfo produto) {

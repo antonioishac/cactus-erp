@@ -13,7 +13,7 @@ import java.util.List;
 public record OrdemResponse(Long id, Long empresaId, Long fichaId, Long produtoId, Long depositoInsumoId,
         Long depositoAcabadoId, BigDecimal quantidadePlanejada, BigDecimal quantidadeProduzida, BigDecimal quantidadeRefugo,
         SituacaoOrdem situacao, OrigemOrdem origem, Long origemId, LocalDate dataPrevista, String observacao,
-        List<Material> materiais, List<ApontamentoResponse> apontamentos, Custo custo) {
+        List<Material> materiais, List<ApontamentoResponse> apontamentos, Custo custo, List<Operacao> operacoes) {
 
     public record Material(Long produtoId, BigDecimal quantidadePrevista, BigDecimal quantidadeConsumida,
             BigDecimal custoConsumido, BigDecimal empenhado) {
@@ -21,6 +21,10 @@ public record OrdemResponse(Long id, Long empresaId, Long fichaId, Long produtoI
 
     /** Custo real de material. {@code unitarioReal} = material ÷ quantidade boa (refugo encarece a unidade boa). */
     public record Custo(BigDecimal previstoUnitario, BigDecimal materialReal, BigDecimal unitarioReal,
-            BigDecimal variacaoPercentual, boolean completo) {
+            BigDecimal variacaoPercentual, boolean completo, BigDecimal operacaoReal) {
+    }
+
+    /** Tempo por centro de trabalho: previsto na ordem x apontado. */
+    public record Operacao(Long centroId, String centro, BigDecimal minutosPrevistos, BigDecimal minutosApontados) {
     }
 }

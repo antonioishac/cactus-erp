@@ -32,6 +32,10 @@ export function custoParaCsv(custo: Custo): string {
   return [
     'Nível;Código;Insumo;Quantidade;Unidade;Perda %;Custo unitário;Custo total;Origem',
     ...linhas(custo.componentes, 1),
+    ...(custo.operacoes ?? []).map(
+      (o) =>
+        `1;;${texto(`${o.descricao} (${o.centro})`)};${numero(o.minutos)};"min";;;${numero(o.custoTotal)};"Operação"`,
+    ),
     `;;${texto(custo.completo ? 'Total' : 'Total PARCIAL (há insumo sem custo)')};${numero(custo.quantidade)};${texto(custo.unidade)};;${numero(custo.custoUnitario)};${numero(custo.custoTotal)};`,
   ].join('\r\n')
 }

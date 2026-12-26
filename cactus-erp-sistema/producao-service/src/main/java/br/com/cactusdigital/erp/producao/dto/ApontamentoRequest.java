@@ -14,7 +14,12 @@ import java.util.List;
  */
 public record ApontamentoRequest(@NotBlank @Size(max = 64) String chave,
         @NotNull @DecimalMin("0") BigDecimal quantidadeBoa, @DecimalMin("0") BigDecimal quantidadeRefugo,
-        @Size(max = 250) String motivoRefugo, List<@Valid Consumo> consumos) {
+        @Size(max = 250) String motivoRefugo, List<@Valid Consumo> consumos,
+        List<@Valid Hora> horas) {
+
+    /** Tempo real por centro; sem nenhuma, vale o previsto proporcional. */
+    public record Hora(@NotNull Long centroId, @NotNull @DecimalMin("0") BigDecimal minutos) {
+    }
 
     public record Consumo(@NotNull Long produtoId, @NotNull @DecimalMin("0") BigDecimal quantidade) {
     }

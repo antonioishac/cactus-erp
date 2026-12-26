@@ -65,4 +65,20 @@ public class Apontamento extends BaseEntity {
         consumo.setQuantidade(quantidade);
         consumos.add(consumo);
     }
+
+    @OneToMany(mappedBy = "apontamento", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
+    private List<ApontamentoHora> horas = new ArrayList<>();
+
+    @Column(name = "custo_operacao", nullable = false, precision = 18, scale = 6)
+    private BigDecimal custoOperacao = BigDecimal.ZERO;
+
+    public void adicionarHora(CentroTrabalho centro, BigDecimal minutos, BigDecimal custoHora) {
+        ApontamentoHora hora = new ApontamentoHora();
+        hora.setApontamento(this);
+        hora.setCentro(centro);
+        hora.setMinutos(minutos);
+        hora.setCustoHora(custoHora);
+        horas.add(hora);
+    }
 }

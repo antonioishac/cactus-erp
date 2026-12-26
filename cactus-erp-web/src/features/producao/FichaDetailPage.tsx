@@ -156,6 +156,28 @@ export default function FichaDetailPage() {
               />
             )}
             <ArvoreCusto componentes={custo.componentes} />
+            {!!custo.operacoes?.length && (
+              <Table
+                style={{ marginTop: 16 }}
+                rowKey={(o) => `${o.centro}-${o.descricao}`}
+                size="small"
+                pagination={false}
+                scroll={{ x: 'max-content' }}
+                dataSource={custo.operacoes}
+                columns={[
+                  { title: 'Operação', dataIndex: 'descricao' },
+                  { title: 'Centro', dataIndex: 'centro' },
+                  { title: 'Minutos', dataIndex: 'minutos', align: 'right' },
+                  { title: 'Custo/hora', dataIndex: 'custoHora', align: 'right', render: moeda },
+                  {
+                    title: 'Mão de obra/máquina',
+                    dataIndex: 'custoTotal',
+                    align: 'right',
+                    render: moeda,
+                  },
+                ]}
+              />
+            )}
           </Card>
           <SimulacaoCard custo={custo} />
           <PrecoCard fichaId={id} empresaId={ficha.empresaId} />

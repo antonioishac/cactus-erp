@@ -35,6 +35,7 @@ public class ApontamentoService {
     private final ContabilizacaoProducao contabilizacao;
     private final OrdemMapper mapper;
     private final TransactionTemplate transacao;
+    private final CentroTrabalhoService centros;
 
     public ApontamentoResponse apontar(Long ordemId, ApontamentoRequest request) {
         Long id = transacao.execute(status -> registrar(ordemId, request));
@@ -89,7 +90,36 @@ public class ApontamentoService {
                 apontamento.adicionarConsumo(produtoId, arredondada);
             }
         });
+        horas(ordem, apontamento, request, processada);
         return repository.save(apontamento).getId();
+    }
+
+    private void horas(OrdemProducao ordem, Apontamento apontamento, ApontamentoRequest request, BigDecimal processada) {
+        Map<Long, BigDecimal> previstos = new LinkedHashMap<>();
+        Map<Long, BigDecimal> custos = new LinkedHashMap<>();
+        ordem.getOperacoes().forEach(o -> {
+            previstos.merge(o.getCentro().getId(), o.getMinutosPrevistos(), BigDecimal::add);
+            custos.put(o.getCentro().getId(), o.getCustoHora());
+        });
+        Map<Long, BigDecimal> minutos = new LinkedHashMap<>();
+        if (request.horas() != null && !request.horas().isEmpty()) {
+            request.horas().forEach(h -> minutos.merge(h.centroId(), h.minutos(), BigDecimal::add));
+        } else {
+            previstos.forEach((centro, previsto) -> minutos.put(centro, previsto.multiply(processada)
+                    .divide(ordem.getQuantidadePlanejada(), MathContext.DECIMAL64)));
+        }
+        BigDecimal total = BigDecimal.ZERO;
+        for (var entrada : minutos.entrySet()) {
+            BigDecimal tempo = entrada.getValue().setScale(4, RoundingMode.HALF_UP);
+            if (tempo.signum() <= 0) {
+                continue;
+            }
+            var centro = centros.entidade(entrada.getKey(), ordem.getEmpresaId());
+            BigDecimal custoHora = custos.getOrDefault(entrada.getKey(), centro.getCustoHora());
+            apontamento.adicionarHora(centro, tempo, custoHora);
+            total = total.add(CustoHora.custo(tempo, custoHora));
+        }
+        apontamento.setCustoOperacao(total);
     }
 
     private static Map<Long, BigDecimal> consumos(OrdemProducao ordem, ApontamentoRequest request, BigDecimal processada) {

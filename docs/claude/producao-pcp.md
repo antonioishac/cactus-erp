@@ -123,3 +123,9 @@ Padrão comum: **ficha técnica → ordem de produção → consumo e apontament
 - Eventos `PRODUCAO_CONSUMO` (processo x matéria-prima) e `PRODUCAO_ENTRADA` (acabado x processo), origemId = apontamento; contas vêm das regras de contabilização da empresa. Sem regra não lança e grava `aviso_contabil` no apontamento; o botão Contabilizar (reprocessar) repete. Estorno do apontamento estorna os dois.
 - Exige `CONTABIL_LANCAR` no cliente `producao-service` (reiniciar o seguranca-service) e `CACTUS_CONTABILIDADE_BASE_URL` fora do ambiente local.
 - Não feito: CMV na venda (a variável já existe no `deploy/docker-compose.yml`).
+
+## 12. PRD-14 (roteiro e centros de trabalho, 2026-12-26)
+
+- `/api/v1/centros-trabalho` (sem exclusão: inativar). Roteiro vai no corpo da ficha (`operacoes`); execução por receita, preparação uma vez por cálculo/ordem. A ordem copia o roteiro do primeiro nível com o custo/hora do momento.
+- Apontamento aceita `horas` por centro (minutos); sem elas, usa o previsto proporcional. O custo entra na entrada do acabado e no custo real.
+- Não feito: contabilização da mão de obra/máquina (os eventos levam só material), programação por capacidade.

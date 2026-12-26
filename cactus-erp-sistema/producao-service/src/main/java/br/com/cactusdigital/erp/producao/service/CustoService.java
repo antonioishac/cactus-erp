@@ -7,6 +7,7 @@ import br.com.cactusdigital.erp.producao.client.ProdutoCatalogo;
 import br.com.cactusdigital.erp.producao.client.ProdutoInfo;
 import br.com.cactusdigital.erp.producao.dto.CustoNo;
 import br.com.cactusdigital.erp.producao.dto.CustoResponse;
+import br.com.cactusdigital.erp.producao.dto.OperacaoCusto;
 import br.com.cactusdigital.erp.producao.dto.OrigemCusto;
 import br.com.cactusdigital.erp.producao.dto.SimulacaoRequest;
 import br.com.cactusdigital.erp.producao.dto.SimulacaoResponse;
@@ -78,11 +79,13 @@ public class CustoService {
         Set<Long> caminho = new HashSet<>();
         caminho.add(ficha.getProdutoId());
         List<CustoNo> nos = new ArrayList<>();
-        Valor valor = explodir(ficha, quantidade, base, multiplicadores, caminho, semCusto, nos);
+        Valor materiais = explodir(ficha, quantidade, base, multiplicadores, caminho, semCusto, nos);
+        List<OperacaoCusto> operacoes = operacoes(ficha, quantidade);
+        Valor valor = new Valor(materiais.total().add(soma(operacoes)), materiais.completo());
         ProdutoInfo produto = base.produtos().get(ficha.getProdutoId());
         return new CustoResponse(ficha.getId(), produto.id(), produto.codigoInterno(), produto.nome(), ficha.getUnidade(),
                 arredondar(quantidade), arredondar(valor.total()), arredondar(valor.total().divide(quantidade, MC)),
-                valor.completo(), List.copyOf(semCusto), nos);
+                valor.completo(), List.copyOf(semCusto), nos, arredondar(soma(operacoes)), operacoes);
     }
 
     private Valor explodir(FichaTecnica ficha, BigDecimal quantidade, Base base, Map<Long, BigDecimal> multiplicadores,
@@ -117,7 +120,7 @@ public class CustoService {
             }
             Valor valor = explodir(subficha, quantidade, base, multiplicadores, caminho, semCusto, componentes);
             caminho.remove(produtoId);
-            total = valor.total().multiply(multiplicador, MC);
+            total = valor.total().add(soma(operacoes(subficha, quantidade))).multiply(multiplicador, MC);
             unitario = quantidade.signum() == 0 ? BigDecimal.ZERO : total.divide(quantidade, MC);
             origem = OrigemCusto.FICHA;
             completo = valor.completo();
@@ -147,6 +150,20 @@ public class CustoService {
         return new CustoNo(produtoId, produto.codigoInterno(), produto.nome(), produto.produtoUnidadeSigla(),
                 arredondar(quantidade), item.getPerdaPercentual(), arredondar(unitario), arredondar(total), origem, completo,
                 fichaId, componentes);
+    }
+
+    private static List<OperacaoCusto> operacoes(FichaTecnica ficha, BigDecimal quantidade) {
+        BigDecimal execucoes = quantidade.divide(ficha.getRendimento(), MC);
+        return ficha.getOperacoes().stream().map(o -> {
+            BigDecimal minutos = o.minutos(execucoes);
+            BigDecimal custoHora = o.getCentro().getCustoHora();
+            return new OperacaoCusto(o.getDescricao(), o.getCentro().getNome(), arredondar(minutos), custoHora,
+                    CustoHora.custo(minutos, custoHora));
+        }).toList();
+    }
+
+    private static BigDecimal soma(List<OperacaoCusto> operacoes) {
+        return operacoes.stream().map(OperacaoCusto::custoTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     /** Carrega as subfichas vigentes nível a nível (vale a maior versão) e depois os produtos e custos das folhas. */

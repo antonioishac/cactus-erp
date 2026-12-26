@@ -28,6 +28,7 @@ export interface Apontamento {
   motivoRefugo: string | null
   custoMaterial: number
   custoCompleto: boolean
+  custoOperacao?: number
   situacao: SituacaoApontamento
   mensagem: string | null
   avisoContabil?: string | null
@@ -59,7 +60,11 @@ export interface Ordem {
     unitarioReal: number | null
     variacaoPercentual: number | null
     completo: boolean
+    operacaoReal?: number
   } | null
+  operacoes?:
+    | { centroId: number; centro: string; minutosPrevistos: number; minutosApontados: number }[]
+    | null
 }
 
 export interface OrdemRequest {
@@ -77,6 +82,7 @@ export interface ApontamentoRequest {
   quantidadeRefugo: number
   motivoRefugo?: string
   consumos?: { produtoId: number; quantidade: number }[]
+  horas?: { centroId: number; minutos: number }[]
 }
 
 export type AcaoOrdem = 'liberar' | 'concluir' | 'cancelar'

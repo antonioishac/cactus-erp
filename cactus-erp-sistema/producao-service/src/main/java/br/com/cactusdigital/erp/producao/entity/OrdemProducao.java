@@ -72,4 +72,18 @@ public class OrdemProducao extends BaseEntity {
         material.setQuantidadePrevista(quantidade);
         materiais.add(material);
     }
+
+    @OneToMany(mappedBy = "ordem", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
+    private List<OrdemProducaoOperacao> operacoes = new ArrayList<>();
+
+    public void adicionarOperacao(CentroTrabalho centro, String descricao, BigDecimal minutos) {
+        OrdemProducaoOperacao operacao = new OrdemProducaoOperacao();
+        operacao.setOrdem(this);
+        operacao.setCentro(centro);
+        operacao.setDescricao(descricao);
+        operacao.setMinutosPrevistos(minutos);
+        operacao.setCustoHora(centro.getCustoHora());
+        operacoes.add(operacao);
+    }
 }

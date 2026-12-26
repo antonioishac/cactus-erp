@@ -128,4 +128,28 @@ class OrdemProducaoIntegrationTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.situacao").value("EM_PRODUCAO"))
                 .andExpect(jsonPath("$.quantidadeProduzida").value(8.0));
     }
+
+    @Test
+    void roteiroEntraNoCustoPrevistoENoApontamento() throws Exception {
+        String centro = id(enviar("/api/v1/centros-trabalho",
+                "{\"empresaId\":30,\"nome\":\"Forno\",\"capacidadeHorasDia\":8,\"custoHora\":60}")
+                .andExpect(status().isCreated()));
+        // 10 un: material 14 + (10 de preparo + 20 de execução) min a 60/h = 44 -> 4,40/un
+        String ficha = id(enviar("/api/v1/fichas", """
+                {"empresaId":30,"produtoId":610,"descricao":"Com roteiro","tipo":"PRODUCAO","rendimento":10,"itens":[
+                 {"produtoId":601,"quantidade":2,"unidade":"KG"},{"produtoId":602,"quantidade":1,"unidade":"KG"}],
+                 "operacoes":[{"centroId":%s,"descricao":"Assar","tempoPreparacaoMin":10,"tempoExecucaoMin":20}]}
+                """.formatted(centro)).andExpect(status().isCreated()));
+        String ordem = "/api/v1/ordens/" + id(enviar("/api/v1/ordens",
+                "{\"fichaId\":%s,\"quantidade\":10,\"depositoInsumoId\":1,\"depositoAcabadoId\":2}".formatted(ficha))
+                .andExpect(status().isCreated()));
+        enviar(ordem + "/liberar", "").andExpect(status().isOk());
+        enviar(ordem + "/apontamentos",
+                "{\"chave\":\"h\",\"quantidadeBoa\":10,\"horas\":[{\"centroId\":%s,\"minutos\":45}]}".formatted(centro))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.custoOperacao").value(45.0));
+        mvc.perform(get(ordem).with(com("PRODUCAO_CONSULTAR")))
+                .andExpect(jsonPath("$.custo.previstoUnitario").value(4.4))
+                .andExpect(jsonPath("$.custo.unitarioReal").value(5.9))
+                .andExpect(jsonPath("$.operacoes[0].minutosApontados").value(45.0));
+    }
 }

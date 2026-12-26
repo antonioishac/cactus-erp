@@ -2,6 +2,7 @@ import { cadastroBaseApi, producaoApi } from '@shared/api/httpClients'
 import type { PageResponse } from '@shared/api/pageResponse'
 import type {
   Ajuste,
+  CentroTrabalho,
   Custo,
   CustoHistorico,
   Ficha,
@@ -112,4 +113,16 @@ export async function buscarProdutos(nome: string) {
     params: { nome, size: 20 },
   })
   return data.conteudo
+}
+
+export async function listarCentros(empresaId: number) {
+  const { data } = await producaoApi.get<CentroTrabalho[]>('/api/v1/centros-trabalho', {
+    params: { empresaId },
+  })
+  return data
+}
+
+export async function salvarCentro(id: number | undefined, request: Omit<CentroTrabalho, 'id'>) {
+  if (id) await producaoApi.put(`/api/v1/centros-trabalho/${id}`, request)
+  else await producaoApi.post('/api/v1/centros-trabalho', request)
 }

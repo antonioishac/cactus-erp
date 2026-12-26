@@ -40,6 +40,14 @@ export function usePerfis(empresaId: number | null) {
   })
 }
 
+export function useCentros(empresaId: number | null | undefined) {
+  return useQuery({
+    queryKey: [CHAVE, 'centros', empresaId],
+    queryFn: () => api.listarCentros(empresaId as number),
+    enabled: !!empresaId,
+  })
+}
+
 export function usePreco(fichaId: number, perfilId: number | undefined) {
   return useQuery({
     queryKey: [CHAVE, 'preco', fichaId, perfilId],

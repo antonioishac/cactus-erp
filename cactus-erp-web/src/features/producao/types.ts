@@ -26,6 +26,30 @@ export interface FichaItem {
   perdaPercentual?: number
 }
 
+export interface CentroTrabalho {
+  id: number
+  empresaId: number
+  nome: string
+  capacidadeHorasDia: number
+  custoHora: number
+  situacao: SituacaoFicha
+}
+
+export interface Operacao {
+  centroId: number
+  descricao: string
+  tempoPreparacaoMin?: number
+  tempoExecucaoMin: number
+}
+
+export interface OperacaoCusto {
+  descricao: string
+  centro: string
+  minutos: number
+  custoHora: number
+  custoTotal: number
+}
+
 export interface FichaRequest {
   empresaId: number
   produtoId: number
@@ -37,6 +61,7 @@ export interface FichaRequest {
   observacao?: string | null
   situacao: SituacaoFicha
   itens: FichaItem[]
+  operacoes?: Operacao[]
 }
 
 export interface Ficha extends Omit<FichaRequest, 'itens'> {
@@ -73,6 +98,8 @@ export interface Custo {
   completo: boolean
   semCusto: string[]
   componentes: CustoNo[]
+  custoOperacoes?: number
+  operacoes?: OperacaoCusto[]
 }
 
 export interface Ajuste {
