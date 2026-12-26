@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.contabilidade.entity;
 
+import br.com.cactusdigital.erp.common.domain.FiltroEmpresa;
+import org.hibernate.annotations.Filter;
 import br.com.cactusdigital.erp.common.domain.BaseEntity;
 import br.com.cactusdigital.erp.common.domain.Situacao;
 import jakarta.persistence.Column;
@@ -23,6 +25,7 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
+@Filter(name = FiltroEmpresa.NOME)
 @Entity
 @Table(name = "centro_custo")
 public class CentroCusto extends BaseEntity {
