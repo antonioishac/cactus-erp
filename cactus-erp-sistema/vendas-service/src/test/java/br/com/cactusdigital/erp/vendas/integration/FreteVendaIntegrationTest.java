@@ -61,7 +61,7 @@ class FreteVendaIntegrationTest {
     }
 
     private static RequestPostProcessor vendedor() {
-        return jwt().jwt(j -> j.claim("usuarioId", 1L)).authorities(
+        return jwt().jwt(j -> j.claim("usuarioId", 1L).claim("empresaId", 1L)).authorities(
                 new SimpleGrantedAuthority("VENDAS_VENDER"), new SimpleGrantedAuthority("VENDAS_GERENCIAR"),
                 new SimpleGrantedAuthority("VENDAS_CONSULTAR"), new SimpleGrantedAuthority("VENDAS_ORCAR"),
                 new SimpleGrantedAuthority("VENDAS_CANCELAR"));

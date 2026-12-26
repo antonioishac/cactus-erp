@@ -71,8 +71,15 @@ class ConfirmarVendaIntegrationTest {
         Mockito.reset(estoqueClient, financeiroClient, contabilidadeClient, fiscalClient);
     }
 
+    private static volatile long empresaDoToken = 1L;
+
+    @org.junit.jupiter.api.AfterEach
+    void voltarEmpresa() {
+        empresaDoToken = 1L;
+    }
+
     private static RequestPostProcessor vendedor() {
-        return jwt().jwt(j -> j.claim("usuarioId", 1L)).authorities(
+        return jwt().jwt(j -> j.claim("usuarioId", 1L).claim("empresaId", empresaDoToken)).authorities(
                 new SimpleGrantedAuthority("VENDAS_VENDER"), new SimpleGrantedAuthority("VENDAS_GERENCIAR"),
                 new SimpleGrantedAuthority("VENDAS_CONSULTAR"), new SimpleGrantedAuthority("VENDAS_ORCAR"),
                 new SimpleGrantedAuthority("VENDAS_CANCELAR"));
@@ -106,6 +113,7 @@ class ConfirmarVendaIntegrationTest {
 
     @Test
     void apontaOperadorDoPdvQueCancelaMuitoMaisQueOsDemais() throws Exception {
+        empresaDoToken = 77L;
         for (int i = 0; i < 20; i++) {
             vendaPdv(1000 + i, 1, i < 5 ? "CANCELADA" : "FECHADA");
             vendaPdv(2000 + i, 2, "FECHADA");
@@ -123,6 +131,7 @@ class ConfirmarVendaIntegrationTest {
 
     @Test
     void apontaItemVendidoBemAbaixoDoPrecoMedio() throws Exception {
+        empresaDoToken = 77L;
         for (int i = 0; i < 10; i++) {
             vendaPdv(3000 + i, 3, "FECHADA");
             jdbc.update("""
