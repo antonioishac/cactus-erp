@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.mobile.entity;
 
+import br.com.cactusdigital.erp.common.domain.FiltroEmpresa;
+import org.hibernate.annotations.Filter;
 import br.com.cactusdigital.erp.common.domain.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -15,6 +17,7 @@ import lombok.experimental.SuperBuilder;
 @Setter
 @NoArgsConstructor
 @SuperBuilder
+@Filter(name = FiltroEmpresa.NOME)
 @Entity
 @Table(name = "alerta_historico")
 public class AlertaHistorico extends BaseEntity {

@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.mobile.entity;
 
+import br.com.cactusdigital.erp.common.domain.FiltroEmpresa;
+import org.hibernate.annotations.Filter;
 import br.com.cactusdigital.erp.common.domain.BaseEntity;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
@@ -14,6 +16,7 @@ import lombok.experimental.SuperBuilder;
 @Setter
 @NoArgsConstructor
 @SuperBuilder
+@Filter(name = FiltroEmpresa.NOME)
 @Entity
 @Table(name = "tarefa")
 public class Tarefa extends BaseEntity {
