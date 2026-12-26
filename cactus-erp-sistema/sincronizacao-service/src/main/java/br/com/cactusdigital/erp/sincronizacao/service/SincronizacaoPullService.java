@@ -47,6 +47,38 @@ public class SincronizacaoPullService {
     private final EstoqueClient estoqueClient;
     private final SegurancaClient segurancaClient;
 
+    /**
+     * "Tem em outra loja?": a loja só enxerga filiais com a mesma raiz de CNPJ (mesma pessoa jurídica) — empresas
+     * de outro CNPJ na mesma instalação ficam de fora.
+     */
+    public List<br.com.cactusdigital.erp.sincronizacao.dto.SaldoOutraLojaResponse> saldoEmOutrasLojas(Long lojaId, Long produtoId) {
+        var empresas = new java.util.ArrayList<br.com.cactusdigital.erp.sincronizacao.dto.FilialSincronizacaoResponse>();
+        for (int pagina = 0; ; pagina++) {
+            var resposta = cadastroBaseClient.listarEmpresas(pagina, TAMANHO_PAGINA_PADRAO);
+            empresas.addAll(resposta.conteudo());
+            if (resposta.ultimaPagina() || resposta.conteudo().isEmpty()) {
+                break;
+            }
+        }
+        String raiz = empresas.stream().filter(e -> lojaId.equals(e.id())).map(e -> raizCnpj(e.cnpj()))
+                .filter(java.util.Objects::nonNull).findFirst().orElse(null);
+        if (raiz == null) {
+            return List.of();
+        }
+        return empresas.stream()
+                .filter(e -> !lojaId.equals(e.id()) && raiz.equals(raizCnpj(e.cnpj())))
+                .map(e -> new br.com.cactusdigital.erp.sincronizacao.dto.SaldoOutraLojaResponse(e.id(),
+                        e.nomeFantasia() != null && !e.nomeFantasia().isBlank() ? e.nomeFantasia() : e.razaoSocial(),
+                        estoqueClient.agregarPorEmpresaEProdutos(e.id(), List.of(produtoId)).stream()
+                                .map(SaldoAgregadoSincronizacaoResponse::quantidadeDisponivel)
+                                .findFirst().orElse(BigDecimal.ZERO)))
+                .toList();
+    }
+
+    private static String raizCnpj(String cnpj) {
+        return cnpj != null && cnpj.length() == 14 ? cnpj.substring(0, 8) : null;
+    }
+
     public PullResponse<ProdutoSincronizacaoResponse> pullProdutos(Long lojaId, Instant desde, int pagina) {
         UpstreamPage<ProdutoSincronizacaoResponse> upstream = cadastroBaseClient.listarProdutos(desde, pagina, TAMANHO_PAGINA_PADRAO);
 

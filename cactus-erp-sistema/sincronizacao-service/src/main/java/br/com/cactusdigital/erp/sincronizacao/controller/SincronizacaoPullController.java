@@ -68,6 +68,19 @@ public class SincronizacaoPullController {
         return service.pullSaldos(lojaId, desde, pagina);
     }
 
+    @Operation(summary = "Saldo do produto nas outras filiais", description = "Consulta online do PDV; só token de caixa "
+            + "(claim lojaId). Só filiais com a mesma raiz de CNPJ, sem custo")
+    @GetMapping("/saldos/outras-lojas")
+    @PreAuthorize("isAuthenticated()")
+    public List<br.com.cactusdigital.erp.sincronizacao.dto.SaldoOutraLojaResponse> saldoEmOutrasLojas(
+            @RequestParam Long lojaId, @RequestParam Long produtoId, @AuthenticationPrincipal Jwt jwt) {
+        if (jwt.getClaim("lojaId") == null) {
+            throw new org.springframework.security.access.AccessDeniedException("Consulta exclusiva do PDV");
+        }
+        lojaAutorizacaoService.validarAcesso(jwt, lojaId);
+        return service.saldoEmOutrasLojas(lojaId, produtoId);
+    }
+
     @Operation(summary = "Pull de produtos pra balança de rede autônoma", description = "Caminho B — payload reduzido: código, descrição truncada, preço, peso-variável")
     @ApiResponse(responseCode = "200", description = "Página de produtos (formato balança)")
     @GetMapping("/produtos/balanca")

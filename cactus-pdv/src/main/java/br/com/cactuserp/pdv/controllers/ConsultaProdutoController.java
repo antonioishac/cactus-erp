@@ -4,6 +4,7 @@ import br.com.cactuserp.pdv.config.StageManager;
 import br.com.cactuserp.pdv.entity.Produto;
 import br.com.cactuserp.pdv.entity.ProdutoFaixaPreco;
 import br.com.cactuserp.pdv.service.FaixaPrecoService;
+import br.com.cactuserp.pdv.service.OutrasLojasService;
 import br.com.cactuserp.pdv.service.ProdutoImagemService;
 import br.com.cactuserp.pdv.service.ProdutoService;
 import javafx.application.Platform;
@@ -63,6 +64,7 @@ public class ConsultaProdutoController implements Initializable {
     private final ProdutoService produtoService;
     private final ProdutoImagemService produtoImagemService;
     private final FaixaPrecoService faixaPrecoService;
+    private final OutrasLojasService outrasLojasService;
 
     @FXML private AnchorPane root;
     @FXML private TextField tfBusca;
@@ -89,6 +91,8 @@ public class ConsultaProdutoController implements Initializable {
     @FXML private Label lblEstoqueAtual;
     @FXML private Label lblEstoqueMinimo;
     @FXML private Label lblEstoqueStatus;
+    @FXML private javafx.scene.control.Button btnOutrasLojas;
+    @FXML private Label lblOutrasLojas;
 
     // Faixas
     @FXML private VBox blocoFaixas;
@@ -106,7 +110,9 @@ public class ConsultaProdutoController implements Initializable {
     public ConsultaProdutoController(StageManager stageManager,
                                      ProdutoService produtoService,
                                      ProdutoImagemService produtoImagemService,
-                                     FaixaPrecoService faixaPrecoService) {
+                                     FaixaPrecoService faixaPrecoService,
+                                     OutrasLojasService outrasLojasService) {
+        this.outrasLojasService = outrasLojasService;
         this.stageManager = stageManager;
         this.produtoService = produtoService;
         this.produtoImagemService = produtoImagemService;
@@ -354,7 +360,34 @@ public class ConsultaProdutoController implements Initializable {
         }
     }
 
+    @FXML
+    private void consultarOutrasLojas() {
+        Produto produto = produtoSelecionado;
+        if (produto == null) return;
+        btnOutrasLojas.setDisable(true);
+        mostrarOutrasLojas("Consultando…");
+        Thread.ofVirtual().name("outras-lojas").start(() -> {
+            List<String> linhas = outrasLojasService.consultar(produto.getId());
+            Platform.runLater(() -> {
+                if (produtoSelecionado != produto) return;
+                btnOutrasLojas.setDisable(false);
+                mostrarOutrasLojas(String.join("\n", linhas));
+            });
+        });
+    }
+
+    private void mostrarOutrasLojas(String texto) {
+        lblOutrasLojas.setText(texto);
+        lblOutrasLojas.setVisible(!texto.isEmpty());
+        lblOutrasLojas.setManaged(!texto.isEmpty());
+    }
+
     private void renderizarEstoque(Produto p) {
+        btnOutrasLojas.setVisible(outrasLojasService.disponivel());
+        btnOutrasLojas.setManaged(outrasLojasService.disponivel());
+        btnOutrasLojas.setDisable(false);
+        mostrarOutrasLojas("");
+
         BigDecimal atual = p.getQuantidadeEstoque();
         BigDecimal minimo = p.getEstoqueMinimo();
 

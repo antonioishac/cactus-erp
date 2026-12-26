@@ -52,6 +52,11 @@ public class CadastroBaseClient {
         });
     }
 
+    public UpstreamPage<br.com.cactusdigital.erp.sincronizacao.dto.FilialSincronizacaoResponse> listarEmpresas(int pagina, int tamanho) {
+        return get("/api/v1/empresas", null, pagina, tamanho, new ParameterizedTypeReference<>() {
+        });
+    }
+
     public ConfiguracaoLojaSincronizacaoResponse buscarConfiguracaoLoja(Long empresaId) {
         try {
             return restClient.get()
