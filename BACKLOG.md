@@ -1394,7 +1394,8 @@ Detalhe: `docs/claude/estoque-wms.md`.
 - [ ] EST-18b "Tem em outra loja?" no PDV: o sync só leva o total da própria loja; falta endpoint no sincronizacao-service (com regra de quais filiais a loja enxerga) e tela no PDV.
 - [x] EST-18c controle-estoque limita o usuário à empresa ativa do token (`EscopoEmpresa`); token de serviço sem restrição. Lotes são por produto (globais); transferência ainda aceita destino em outra empresa (a tela não lista mais depósitos de fora: tratar no EST-19). Exige reiniciar o controle-estoque.
 - [x] EST-18d Isolamento por empresa em vendas, financeiro, compras, fiscal, contabilidade, produção, BI e mobile-bff (e destino de transferência no estoque). Exige reiniciar esses serviços.
-- [ ] EST-18e Isolamento: falta cadastro, OS, CRM, GED, loja virtual, agentes e sincronização, e registros filhos sem `empresaId` acessados pelo próprio id (baixas, cheques, extratos, itens, sagas).
+- [x] EST-18e Isolamento por empresa em cadastro (/empresas/{id}), OS, sincronização e loja virtual (agentes já tinha); CRM e GED não têm empresa no modelo. Exige reiniciar os 4 serviços.
+- [ ] EST-18f Isolamento: registros filhos sem `empresaId` pelo próprio id em vendas, financeiro, compras e demais (baixas, cheques, extratos, itens, sagas); decidir empresa em CRM e GED.
 - [ ] EST-19 Transferência entre filiais: solicitação, aprovação, separação, em trânsito, recebimento com conferência e divergência; NF-e de transferência quando houver circulação entre estabelecimentos (CFOP 5152/6152; regras de ICMS/IBS-CBS validadas com o contador).
 - [ ] EST-20 Regras por filial: mínimo/máximo, custo, endereço e disponibilidade próprios; reposição sugerida entre filiais antes de comprar.
 - [ ] EST-21 Venda ou retirada de outra filial (reserva no depósito de origem).
