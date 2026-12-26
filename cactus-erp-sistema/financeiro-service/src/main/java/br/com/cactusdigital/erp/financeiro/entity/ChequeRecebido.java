@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.financeiro.entity;
 
+import br.com.cactusdigital.erp.common.domain.FiltroEmpresa;
+import org.hibernate.annotations.Filter;
 import br.com.cactusdigital.erp.common.domain.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -29,6 +31,11 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
+@Filter(name = FiltroEmpresa.NOME, condition = "(:empresaId = 0 or (conta_bancaria_id is not null and exists (select 1 from conta_bancaria "
+        + "p where p.id = conta_bancaria_id and (p.empresa_id is null or p.empresa_id = :empresaId))) "
+        + "or (conta_bancaria_id is null and not exists (select 1 from baixa_conta_receber b join "
+        + "conta_receber p on p.id = b.conta_receber_id where b.cheque_recebido_id = id and "
+        + "p.empresa_id <> :empresaId)))")
 @Entity
 @Table(name = "cheque_recebido")
 public class ChequeRecebido extends BaseEntity {

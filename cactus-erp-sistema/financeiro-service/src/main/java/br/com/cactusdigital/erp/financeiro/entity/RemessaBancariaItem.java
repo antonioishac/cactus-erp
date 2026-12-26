@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.financeiro.entity;
 
+import br.com.cactusdigital.erp.common.domain.FiltroEmpresa;
+import org.hibernate.annotations.Filter;
 import br.com.cactusdigital.erp.common.domain.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -28,6 +30,8 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
+@Filter(name = FiltroEmpresa.NOME, condition = "(:empresaId = 0 or exists (select 1 from remessa_bancaria p where p.id = remessa_id and "
+        + "(p.empresa_id is null or p.empresa_id = :empresaId)))")
 @Entity
 @Table(name = "remessa_bancaria_item")
 public class RemessaBancariaItem extends BaseEntity {
