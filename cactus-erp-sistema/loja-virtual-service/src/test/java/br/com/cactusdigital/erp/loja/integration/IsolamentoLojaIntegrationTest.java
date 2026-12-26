@@ -84,6 +84,15 @@ class IsolamentoLojaIntegrationTest {
         cupomB = jdbc.queryForObject("SELECT MAX(id) FROM cupom_loja", Long.class);
     }
 
+    @Test
+    void usuarioDoErpNaoAcessaLojaDeOutraEmpresa() throws Exception {
+        jdbc.update("UPDATE loja SET empresa_id = 2 WHERE id = ?", lojaB);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/lojas/" + lojaB)
+                        .with(jwt().jwt(j -> j.claim("usuarioId", 1L).claim("empresaId", 1L))
+                                .authorities(new SimpleGrantedAuthority("LOJA_CONSULTAR"))))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
+    }
+
     private RequestPostProcessor lojistaDaLojaA() {
         return jwt().jwt(j -> j.claim("lojaId", lojaA)).authorities(
                 new SimpleGrantedAuthority("LOJA_CONSULTAR"), new SimpleGrantedAuthority("LOJA_GERENCIAR"));

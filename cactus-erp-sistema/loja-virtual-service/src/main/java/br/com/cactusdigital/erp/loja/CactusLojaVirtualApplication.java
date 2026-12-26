@@ -14,6 +14,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * padrão de {@code business-intelligence-service.CactusBiApplication} — pra
  * {@code CarrinhoExpiracaoService} liberar reserva de carrinho abandonado por inatividade.
  */
+@br.com.cactusdigital.erp.common.security.IsolamentoPorEmpresa
 @SpringBootApplication(scanBasePackages = "br.com.cactusdigital.erp")
 @EntityScan(basePackages = "br.com.cactusdigital.erp")
 @EnableScheduling

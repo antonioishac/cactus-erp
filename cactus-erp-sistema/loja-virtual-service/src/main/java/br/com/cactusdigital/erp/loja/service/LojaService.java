@@ -35,7 +35,10 @@ public class LojaService {
             return new org.springframework.data.domain.PageImpl<>(
                     repository.findById(minha).map(mapper::toResponse).stream().toList(), pageable, 1);
         }
-        return repository.findAll(pageable).map(mapper::toResponse);
+        Long empresaId = escopo.empresaRestrita();
+        var pagina = empresaId == null ? repository.findAll(pageable)
+                : repository.findByEmpresaIdIsNullOrEmpresaId(empresaId, pageable);
+        return pagina.map(mapper::toResponse);
     }
 
     @Transactional(readOnly = true)

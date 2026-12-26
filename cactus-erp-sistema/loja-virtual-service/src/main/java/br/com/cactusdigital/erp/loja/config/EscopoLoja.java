@@ -1,5 +1,8 @@
 package br.com.cactusdigital.erp.loja.config;
 
+import br.com.cactusdigital.erp.common.security.EscopoEmpresa;
+import br.com.cactusdigital.erp.loja.entity.Loja;
+import br.com.cactusdigital.erp.loja.repository.LojaRepository;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -13,6 +16,17 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class EscopoLoja {
+
+    private final LojaRepository lojas;
+
+    public EscopoLoja(LojaRepository lojas) {
+        this.lojas = lojas;
+    }
+
+    /** Usuário do ERP (sem {@code lojaId}) só alcança lojas da empresa do token; {@code null} = sem restrição. */
+    public Long empresaRestrita() {
+        return lojaDoToken() == null ? EscopoEmpresa.restrita() : null;
+    }
 
     /** Loja do token, ou {@code null} para staff / contexto sem autenticação. */
     public Long lojaDoToken() {
@@ -29,13 +43,31 @@ public class EscopoLoja {
         if (minha != null && !minha.equals(lojaDoRecurso)) {
             throw new AccessDeniedException("Recurso de outra loja");
         }
+        Long empresaId = empresaRestrita();
+        if (empresaId != null && lojaDoRecurso != null && lojas.findById(lojaDoRecurso)
+                .map(Loja::getEmpresaId).filter(dona -> !dona.equals(empresaId)).isPresent()) {
+            throw new AccessDeniedException("Loja de outra empresa");
+        }
     }
 
     /** Filtro de listagem: lojista é forçado à própria loja (pedir outra é 403); staff usa o parâmetro como veio. */
     public Long resolver(Long lojaIdSolicitada) {
         Long minha = lojaDoToken();
         if (minha == null) {
-            return lojaIdSolicitada;
+            if (lojaIdSolicitada != null) {
+                exigir(lojaIdSolicitada);
+                return lojaIdSolicitada;
+            }
+            Long empresaId = empresaRestrita();
+            if (empresaId == null || !lojas.existsByEmpresaIdNot(empresaId)) {
+                return null;
+            }
+            // há loja de outra empresa: a consulta sem filtro misturaria os dados
+            var proprias = lojas.findByEmpresaId(empresaId);
+            if (proprias.size() != 1) {
+                throw new AccessDeniedException("Informe a loja");
+            }
+            return proprias.get(0).getId();
         }
         if (lojaIdSolicitada != null && !minha.equals(lojaIdSolicitada)) {
             throw new AccessDeniedException("Recurso de outra loja");
