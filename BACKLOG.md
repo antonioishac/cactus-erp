@@ -1395,7 +1395,7 @@ Detalhe: `docs/claude/estoque-wms.md`.
 - [x] EST-18c controle-estoque limita o usuário à empresa ativa do token (`EscopoEmpresa`); token de serviço sem restrição. Lotes são por produto (globais); transferência ainda aceita destino em outra empresa (a tela não lista mais depósitos de fora: tratar no EST-19). Exige reiniciar o controle-estoque.
 - [x] EST-18d Isolamento por empresa em vendas, financeiro, compras, fiscal, contabilidade, produção, BI e mobile-bff (e destino de transferência no estoque). Exige reiniciar esses serviços.
 - [x] EST-18e Isolamento por empresa em cadastro (/empresas/{id}), OS, sincronização e loja virtual (agentes já tinha); CRM e GED não têm empresa no modelo. Exige reiniciar os 4 serviços.
-- [ ] EST-18f Isolamento: registros filhos sem `empresaId` pelo próprio id em vendas, financeiro, compras e demais (baixas, cheques, extratos, itens, sagas); decidir empresa em CRM e GED.
+- [x] EST-18f Registros filhos (baixas, cheques, extratos, itens, sagas) validam a empresa pelo pai; CRM e GED seguem compartilhados entre empresas (sem empresa no modelo), assim como orçamentos, vendedores e de-para. Exige reiniciar vendas, financeiro, compras, contabilidade, fiscal e produção (migrations de saga).
 - [ ] EST-19 Transferência entre filiais: solicitação, aprovação, separação, em trânsito, recebimento com conferência e divergência; NF-e de transferência quando houver circulação entre estabelecimentos (CFOP 5152/6152; regras de ICMS/IBS-CBS validadas com o contador).
 - [ ] EST-20 Regras por filial: mínimo/máximo, custo, endereço e disponibilidade próprios; reposição sugerida entre filiais antes de comprar.
 - [ ] EST-21 Venda ou retirada de outra filial (reserva no depósito de origem).
