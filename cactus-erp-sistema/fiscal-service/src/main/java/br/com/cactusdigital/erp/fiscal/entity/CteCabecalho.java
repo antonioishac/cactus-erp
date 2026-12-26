@@ -105,6 +105,31 @@ public class CteCabecalho extends BaseEntity {
     @Column(name = "tomador", nullable = false, length = 15)
     private TipoTomadorCte tomador;
 
+    // --- Participantes opcionais (clientes do cadastro) ---
+    @Column(name = "expedidor_cliente_id")
+    private Long expedidorClienteId;
+
+    @Column(name = "recebedor_cliente_id")
+    private Long recebedorClienteId;
+
+    /** Só com tomador {@code OUTROS} (grupo {@code toma4}). */
+    @Column(name = "tomador_cliente_id")
+    private Long tomadorClienteId;
+
+    // --- Cobrança (cobr) ---
+    @Column(name = "fatura_numero", length = 60)
+    private String faturaNumero;
+
+    @Column(name = "fatura_valor_original", precision = 18, scale = 2)
+    private BigDecimal faturaValorOriginal;
+
+    @Column(name = "fatura_valor_desconto", precision = 18, scale = 2)
+    private BigDecimal faturaValorDesconto;
+
+    @Builder.Default
+    @OneToMany(mappedBy = "cteCabecalho", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private List<CteDuplicata> duplicatas = new ArrayList<>();
+
     @Builder.Default
     @Column(name = "natureza_operacao", length = 60)
     private String naturezaOperacao = "Prestação de serviço de transporte";

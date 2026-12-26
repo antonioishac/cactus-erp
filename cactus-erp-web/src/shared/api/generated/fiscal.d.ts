@@ -1187,6 +1187,16 @@ export interface components {
             situacao?: "RASCUNHO" | "ENVIADA" | "AUTORIZADA" | "DENEGADA" | "REJEITADA" | "ERRO" | "CANCELADA" | "ENCERRADA";
             mensagemSefaz?: string;
             componentes?: components["schemas"]["CteComponenteResponse"][];
+            /** Format: int64 */
+            expedidorClienteId?: number;
+            /** Format: int64 */
+            recebedorClienteId?: number;
+            /** Format: int64 */
+            tomadorClienteId?: number;
+            faturaNumero?: string;
+            faturaValorOriginal?: number;
+            faturaValorDesconto?: number;
+            duplicatas?: components["schemas"]["CteDuplicataResponse"][];
         };
         CteComponenteResponse: {
             /** Format: int64 */
@@ -1197,6 +1207,26 @@ export interface components {
         GerarCteComponenteRequest: {
             nome: string;
             valor: number;
+        };
+        CteDuplicataResponse: {
+            /** Format: int64 */
+            id?: number;
+            numero?: string;
+            /** Format: date */
+            dataVencimento?: string;
+            valor?: number;
+        };
+        Duplicata: {
+            numero: string;
+            /** Format: date */
+            dataVencimento: string;
+            valor: number;
+        };
+        GerarCteCobrancaRequest: {
+            numeroFatura: string;
+            valorOriginal: number;
+            valorDesconto?: number;
+            duplicatas: components["schemas"]["Duplicata"][];
         };
         GerarCteDeVendaRequest: {
             /** @enum {string} */
@@ -1210,6 +1240,13 @@ export interface components {
             dataPrevistaEntrega?: string;
             ciot?: string;
             componentes?: components["schemas"]["GerarCteComponenteRequest"][];
+            /** Format: int64 */
+            expedidorClienteId?: number;
+            /** Format: int64 */
+            recebedorClienteId?: number;
+            /** Format: int64 */
+            tomadorClienteId?: number;
+            cobranca?: components["schemas"]["GerarCteCobrancaRequest"];
         };
         Pageable: {
             /** Format: int32 */

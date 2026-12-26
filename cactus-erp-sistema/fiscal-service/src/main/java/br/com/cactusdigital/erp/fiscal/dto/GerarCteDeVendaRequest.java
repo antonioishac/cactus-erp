@@ -26,5 +26,12 @@ public record GerarCteDeVendaRequest(
         String ciot,
         @Valid List<GerarCteComponenteRequest> componentes,
         /** Documentos transportados (infDoc). Vazio: usa a NF-e AUTORIZADA da própria venda, se existir. */
-        @Valid List<GerarCteDocumentoRequest> documentos) {
+        @Valid List<GerarCteDocumentoRequest> documentos,
+        /** Clientes do cadastro. Obrigatório quando o tomador for EXPEDIDOR. */
+        Long expedidorClienteId,
+        /** Obrigatório quando o tomador for RECEBEDOR. */
+        Long recebedorClienteId,
+        /** Só (e obrigatório) com tomador OUTROS. */
+        Long tomadorClienteId,
+        @Valid GerarCteCobrancaRequest cobranca) {
 }

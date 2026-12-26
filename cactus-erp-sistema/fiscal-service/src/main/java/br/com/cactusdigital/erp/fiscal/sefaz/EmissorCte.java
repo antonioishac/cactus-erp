@@ -16,7 +16,7 @@ import br.com.cactusdigital.erp.fiscal.entity.CteCabecalho;
 public interface EmissorCte {
 
     RetornoCte autorizar(CteCabecalho cte, EmpresaFiscalDTO emitente, ClienteFiscalDTO destinatario,
-                         ClienteFiscalDTO transportadora, EmpresaConfiguracaoFiscalDTO configuracao);
+                         ClienteFiscalDTO transportadora, EmpresaConfiguracaoFiscalDTO configuracao, ParticipantesCte participantes);
 
     /** Evento 110111. {@code homologado=false} quando a SEFAZ não registrou o evento (cStat diferente de 135). */
     RetornoEventoSefaz cancelar(CteCabecalho cte, EmpresaFiscalDTO emitente, EmpresaConfiguracaoFiscalDTO configuracao);

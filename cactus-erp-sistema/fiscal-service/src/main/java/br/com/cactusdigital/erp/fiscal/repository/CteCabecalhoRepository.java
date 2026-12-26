@@ -24,6 +24,9 @@ public interface CteCabecalhoRepository extends JpaRepository<CteCabecalho, Long
     @Query("SELECT DISTINCT c FROM CteCabecalho c LEFT JOIN FETCH c.documentos WHERE c.id IN :ids")
     List<CteCabecalho> buscarComDocumentos(@Param("ids") List<Long> ids);
 
+    @Query("SELECT DISTINCT c FROM CteCabecalho c LEFT JOIN FETCH c.duplicatas WHERE c.id IN :ids")
+    List<CteCabecalho> buscarComDuplicatas(@Param("ids") List<Long> ids);
+
     /** CT-e disponíveis pra um MDF-e novo — mesma regra de {@code MdfeCabecalhoRepository#buscarCteIdsJaVinculados}, invertida. */
     @Query("""
             SELECT new br.com.cactusdigital.erp.fiscal.dto.CteDisponivelMdfeResponse(

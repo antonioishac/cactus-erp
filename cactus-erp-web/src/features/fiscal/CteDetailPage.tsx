@@ -90,6 +90,27 @@ export default function CteDetailPage() {
             {cte.transportadoraId ? <TransportadoraResumoCell transportadoraId={cte.transportadoraId} /> : '—'}
           </Descriptions.Item>
           <Descriptions.Item label="Tomador">{TIPO_TOMADOR_CTE_LABEL[cte.tomador]}</Descriptions.Item>
+          {cte.expedidorClienteId && (
+            <Descriptions.Item label="Expedidor">
+              <ClienteResumoCell clienteId={cte.expedidorClienteId} />
+            </Descriptions.Item>
+          )}
+          {cte.recebedorClienteId && (
+            <Descriptions.Item label="Recebedor">
+              <ClienteResumoCell clienteId={cte.recebedorClienteId} />
+            </Descriptions.Item>
+          )}
+          {cte.tomadorClienteId && (
+            <Descriptions.Item label="Tomador (cadastro)">
+              <ClienteResumoCell clienteId={cte.tomadorClienteId} />
+            </Descriptions.Item>
+          )}
+          {cte.faturaNumero && (
+            <Descriptions.Item label="Cobrança" span={3}>
+              Fatura {cte.faturaNumero}: {moeda((cte.faturaValorOriginal ?? 0) - (cte.faturaValorDesconto ?? 0))}
+              {cte.duplicatas?.map((p) => ` · ${p.numero} em ${dayjs(p.dataVencimento).format('DD/MM/YYYY')}: ${moeda(p.valor)}`)}
+            </Descriptions.Item>
+          )}
           <Descriptions.Item label="Ambiente">{cte.ambiente ? AMBIENTE_FISCAL_LABEL[cte.ambiente] : '—'}</Descriptions.Item>
           <Descriptions.Item label="Modelo/Modal/Série/Número">
             {cte.numero ? `${cte.modelo}/${cte.modal}/${cte.serie}/${cte.numero}` : '—'}

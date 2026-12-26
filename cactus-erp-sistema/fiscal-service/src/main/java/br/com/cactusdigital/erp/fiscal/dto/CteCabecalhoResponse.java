@@ -48,5 +48,12 @@ public record CteCabecalhoResponse(
         String justificativaCancelamento,
         String protocoloCancelamento,
         List<CteComponenteResponse> componentes,
-        List<CteDocumentoTransportadoResponse> documentos) {
+        List<CteDocumentoTransportadoResponse> documentos,
+        Long expedidorClienteId,
+        Long recebedorClienteId,
+        Long tomadorClienteId,
+        String faturaNumero,
+        BigDecimal faturaValorOriginal,
+        BigDecimal faturaValorDesconto,
+        List<CteDuplicataResponse> duplicatas) {
 }

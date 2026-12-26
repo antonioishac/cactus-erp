@@ -136,6 +136,13 @@ export interface CteCabecalhoResponse {
   situacao: SituacaoNotaFiscal
   mensagemSefaz?: string
   componentes: CteComponenteResponse[]
+  expedidorClienteId?: number
+  recebedorClienteId?: number
+  tomadorClienteId?: number
+  faturaNumero?: string
+  faturaValorOriginal?: number
+  faturaValorDesconto?: number
+  duplicatas?: { id: number; numero: string; dataVencimento: string; valor: number }[]
 }
 
 export interface GerarCteComponenteRequest {
@@ -153,6 +160,15 @@ export interface GerarCteDeVendaRequest {
   dataPrevistaEntrega?: string
   ciot?: string
   componentes?: GerarCteComponenteRequest[]
+  expedidorClienteId?: number
+  recebedorClienteId?: number
+  tomadorClienteId?: number
+  cobranca?: {
+    numeroFatura: string
+    valorOriginal: number
+    valorDesconto?: number
+    duplicatas: { numero: string; dataVencimento: string; valor: number }[]
+  }
 }
 
 // --- NFS-e ---

@@ -1,5 +1,12 @@
 package br.com.cactusdigital.erp.fiscal.sefaz;
 
+import br.com.cactusdigital.erp.fiscal.entity.CteDuplicata;
+import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoCTeNormalCobrancaDuplicata;
+import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoCTeNormalCobrancaFatura;
+import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoCTeNormalCobranca;
+import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoIdentificacaoTomadorServico4;
+import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoRecebedorCarga;
+import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoExpedidorCarga;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.fiscal.client.dto.ClienteFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.EmpresaFiscalDTO;
@@ -65,7 +72,7 @@ import org.springframework.stereotype.Component;
 /**
  * Monta o {@link CTeNota} (modelo 57, leiaute 4.00, modal rodoviário, CT-e normal) a partir do {@link CteCabecalho}.
  * Mesmo escopo do {@code CteIniBuilder}: remetente = o próprio emitente, destinatário = cliente da venda, tomador
- * REMETENTE ou DESTINATARIO ({@code toma3}), só rodoviário, sem expedidor/recebedor, cobrança nem carga perigosa.
+ * os cinco tomadores ({@code toma3}/{@code toma4}), expedidor/recebedor e cobrança opcionais; só rodoviário, sem carga perigosa.
  * Documentos transportados ({@code infDoc}): NF-e por chave e "outros"; sem nenhum o CT-e é recusado com 422 (a SEFAZ
  * rejeitaria).
  *
@@ -84,6 +91,11 @@ public class CteDocumentoBuilder {
     private static final String VERSAO_PROCESSO = "CactusERP 1.0";
 
     public CTeNota construir(CteCabecalho cte, EmpresaFiscalDTO emitente, ClienteFiscalDTO destinatario, ClienteFiscalDTO transportadora) {
+        return construir(cte, emitente, destinatario, transportadora, ParticipantesCte.NENHUM);
+    }
+
+    public CTeNota construir(CteCabecalho cte, EmpresaFiscalDTO emitente, ClienteFiscalDTO destinatario, ClienteFiscalDTO transportadora,
+                             ParticipantesCte participantes) {
         if (cte.getDataEmissao() == null) {
             throw new BusinessException(FiscalErrorCode.DOCUMENTO_FISCAL_INVALIDO, "CT-e sem data de emissão");
         }
@@ -92,11 +104,19 @@ public class CteDocumentoBuilder {
 
         CTeNotaInfo info = new CTeNotaInfo();
         info.setVersao("4.00");
-        info.setIdentificacao(identificacao(cte, emitente, destinatario, destino, emissao));
+        Participante expedidor = participante(cte.getExpedidorClienteId(), participantes.expedidor(), "Expedidor");
+        Participante recebedor = participante(cte.getRecebedorClienteId(), participantes.recebedor(), "Recebedor");
+        info.setIdentificacao(identificacao(cte, emitente, destinatario, destino, emissao, expedidor, recebedor, participantes));
         info.setDadosComplementares(dadosComplementares(cte));
         info.setEmitente(emitente(emitente));
         info.setRemetente(remetente(emitente));
         info.setDestinatario(destinatario(destinatario, destino));
+        if (expedidor != null) {
+            info.setExpedidorCarga(expedidor(expedidor));
+        }
+        if (recebedor != null) {
+            info.setRecebedorCarga(recebedor(recebedor));
+        }
         info.setValorPrestacaoServico(valores(cte));
         info.setInformacoesRelativasImpostos(impostos(cte, emitente));
         info.setCteNormal(normal(cte, transportadora));
@@ -111,7 +131,8 @@ public class CteDocumentoBuilder {
     }
 
     private CTeNotaInfoIdentificacao identificacao(CteCabecalho cte, EmpresaFiscalDTO emitente, ClienteFiscalDTO destinatario,
-                                                   EnderecoClienteDTO destino, ZonedDateTime emissao) {
+                                                   EnderecoClienteDTO destino, ZonedDateTime emissao,
+                                                   Participante expedidor, Participante recebedor, ParticipantesCte participantes) {
         CTeNotaInfoIdentificacao ide = new CTeNotaInfoIdentificacao();
         ide.setCodigoUF(DFUnidadeFederativa.valueOfCodigo(emitente.uf()));
         ide.setCfop(temTexto(cte.getCfop()) ? cte.getCfop() : CFOP_PADRAO);
@@ -131,30 +152,160 @@ public class CteDocumentoBuilder {
         ide.setSiglaUFEnvio(emitente.uf());
         ide.setModalidadeFrete(CTModal.RODOVIARIO);
         ide.setTipoServico(CTTipoServico.NORMAL);
-        ide.setCodigoMunicipioInicio(String.valueOf(emitente.codigoIbgeMunicipio()));
-        ide.setDescricaoMunicipioInicio(emitente.municipio());
-        ide.setSiglaUfInicio(emitente.uf());
-        ide.setCodigoMunicipioFim(String.valueOf(destino.codigoIbgeMunicipio()));
-        ide.setDescricaoMunicipioFim(destino.municipio());
-        ide.setSiglaUfFim(destino.uf());
+        // A prestação começa no expedidor e termina no recebedor quando eles existem.
+        ide.setCodigoMunicipioInicio(String.valueOf(expedidor != null ? expedidor.endereco().codigoIbgeMunicipio() : emitente.codigoIbgeMunicipio()));
+        ide.setDescricaoMunicipioInicio(expedidor != null ? expedidor.endereco().municipio() : emitente.municipio());
+        ide.setSiglaUfInicio(expedidor != null ? expedidor.endereco().uf() : emitente.uf());
+        EnderecoClienteDTO fim = recebedor != null ? recebedor.endereco() : destino;
+        ide.setCodigoMunicipioFim(String.valueOf(fim.codigoIbgeMunicipio()));
+        ide.setDescricaoMunicipioFim(fim.municipio());
+        ide.setSiglaUfFim(fim.uf());
         ide.setRetira(CTRetirada.NAO);
-        ide.setIndIEToma(indicadorIe(cte.getTomador(), destinatario));
+        TipoTomadorCte tipo = cte.getTomador();
+        if (tipo == TipoTomadorCte.OUTROS) {
+            Participante outro = participante(cte.getTomadorClienteId(), participantes.tomador(), "Tomador");
+            if (outro == null) {
+                throw new BusinessException(FiscalErrorCode.CTE_PARTICIPANTE_INVALIDO, "Tomador 'outros' não informado");
+            }
+            ide.setIndIEToma(indicadorIe(outro.cadastro()));
+            ide.setTomadorServico4(toma4(outro));
+            return ide;
+        }
+        Participante pagador = tipo == TipoTomadorCte.EXPEDIDOR ? expedidor : recebedor;
+        if ((tipo == TipoTomadorCte.EXPEDIDOR || tipo == TipoTomadorCte.RECEBEDOR) && pagador == null) {
+            throw new BusinessException(FiscalErrorCode.CTE_PARTICIPANTE_INVALIDO, "Tomador " + tipo + " sem o respectivo participante");
+        }
+        // REMETENTE é o próprio emitente (contribuinte); os demais seguem a IE do cadastro.
+        ide.setIndIEToma(switch (tipo) {
+            case REMETENTE -> CTIndicadorTomador.CONTRIBUINTE_ICMS;
+            case DESTINATARIO -> indicadorIe(destinatario);
+            default -> indicadorIe(pagador.cadastro());
+        });
         CTeNotaInfoIdentificacaoTomadorServico3 toma = new CTeNotaInfoIdentificacaoTomadorServico3();
-        toma.setTomadorServico(cte.getTomador() == TipoTomadorCte.DESTINATARIO ? CTTomadorServico.DESTINATARIO : CTTomadorServico.REMETENTE);
+        toma.setTomadorServico(switch (tipo) {
+            case REMETENTE -> CTTomadorServico.REMETENTE;
+            case DESTINATARIO -> CTTomadorServico.DESTINATARIO;
+            case EXPEDIDOR -> CTTomadorServico.EXPEDIDOR;
+            default -> CTTomadorServico.RECEBEDOR;
+        });
         ide.setTomadorServico3(toma);
         return ide;
     }
 
-    /** Tomador REMETENTE é o emitente (contribuinte); DESTINATARIO segue a IE do cliente. */
-    private static CTIndicadorTomador indicadorIe(TipoTomadorCte tomador, ClienteFiscalDTO destinatario) {
-        if (tomador != TipoTomadorCte.DESTINATARIO) {
-            return CTIndicadorTomador.CONTRIBUINTE_ICMS;
-        }
-        String ie = destinatario.inscricaoEstadual();
+    private static CTIndicadorTomador indicadorIe(ClienteFiscalDTO cliente) {
+        String ie = cliente.inscricaoEstadual();
         if (!temTexto(ie)) {
             return CTIndicadorTomador.NAO_CONTRIBUINTE;
         }
         return "ISENTO".equalsIgnoreCase(ie.strip()) ? CTIndicadorTomador.CONTRIBUINTE_ISENTO : CTIndicadorTomador.CONTRIBUINTE_ICMS;
+    }
+
+    private record Participante(ClienteFiscalDTO cadastro, EnderecoClienteDTO endereco, String documento, String ie) {
+    }
+
+    /** {@code null} se o CT-e não tem o participante; cadastro incompleto é recusado, nada é presumido. */
+    private static Participante participante(Long id, ClienteFiscalDTO cadastro, String papel) {
+        if (id == null) {
+            return null;
+        }
+        EnderecoClienteDTO e = cadastro == null || cadastro.enderecos() == null || cadastro.enderecos().isEmpty() ? null : cadastro.enderecos().get(0);
+        String documento = cadastro == null ? null : digitos(cadastro.documento());
+        if (e == null || e.codigoIbgeMunicipio() == null || !temTexto(e.uf()) || !temTexto(e.logradouro()) || !temTexto(e.bairro())
+                || !temTexto(e.municipio()) || !temTexto(cadastro.nome())
+                || documento == null || (documento.length() != 11 && documento.length() != 14)) {
+            throw new BusinessException(FiscalErrorCode.CTE_PARTICIPANTE_INVALIDO,
+                    papel + " do CT-e sem nome, CNPJ/CPF ou endereço completo com município IBGE");
+        }
+        String ie = temTexto(cadastro.inscricaoEstadual()) && !"ISENTO".equalsIgnoreCase(cadastro.inscricaoEstadual().strip())
+                ? digitos(cadastro.inscricaoEstadual()) : null;
+        return new Participante(cadastro, e, documento, ie);
+    }
+
+    private static CTeNotaEndereco endereco(EnderecoClienteDTO e) {
+        CTeNotaEndereco endereco = new CTeNotaEndereco();
+        endereco.setLogradouro(e.logradouro());
+        endereco.setNumero(temTexto(e.numero()) ? e.numero() : "S/N");
+        endereco.setBairro(e.bairro());
+        endereco.setCodigoMunicipio(String.valueOf(e.codigoIbgeMunicipio()));
+        endereco.setDescricaoMunicipio(e.municipio());
+        if (temTexto(e.cep())) {
+            endereco.setCep(digitos(e.cep()));
+        }
+        endereco.setSiglaUF(e.uf());
+        return endereco;
+    }
+
+    private static CTeNotaInfoExpedidorCarga expedidor(Participante p) {
+        CTeNotaInfoExpedidorCarga x = new CTeNotaInfoExpedidorCarga();
+        if (p.documento().length() == 14) {
+            x.setCnpj(p.documento());
+        } else {
+            x.setCpf(p.documento());
+        }
+        if (p.ie() != null) {
+            x.setInscricaoEstadual(p.ie());
+        }
+        x.setRazaoSocial(p.cadastro().nome());
+        x.setEndereco(endereco(p.endereco()));
+        return x;
+    }
+
+    private static CTeNotaInfoRecebedorCarga recebedor(Participante p) {
+        CTeNotaInfoRecebedorCarga x = new CTeNotaInfoRecebedorCarga();
+        if (p.documento().length() == 14) {
+            x.setCnpj(p.documento());
+        } else {
+            x.setCpf(p.documento());
+        }
+        if (p.ie() != null) {
+            x.setInscricaoEstadual(p.ie());
+        }
+        x.setRazaoSocial(p.cadastro().nome());
+        x.setEndereco(endereco(p.endereco()));
+        return x;
+    }
+
+    private static CTeNotaInfoIdentificacaoTomadorServico4 toma4(Participante p) {
+        CTeNotaInfoIdentificacaoTomadorServico4 x = new CTeNotaInfoIdentificacaoTomadorServico4();
+        x.setTomadorServico(CTTomadorServico.OUTROS);
+        if (p.documento().length() == 14) {
+            x.setCnpj(p.documento());
+        } else {
+            x.setCpf(p.documento());
+        }
+        if (p.ie() != null) {
+            x.setInscricaoEstadual(p.ie());
+        }
+        x.setRazaoSocial(p.cadastro().nome());
+        x.setEnderTomadorServico(endereco(p.endereco()));
+        return x;
+    }
+
+    /** Fatura e duplicatas (cobr). */
+    private static CTeNotaInfoCTeNormalCobranca cobranca(CteCabecalho cte) {
+        if (cte.getFaturaNumero() == null) {
+            return null;
+        }
+        BigDecimal desconto = cte.getFaturaValorDesconto() != null ? cte.getFaturaValorDesconto() : BigDecimal.ZERO;
+        var fatura = new CTeNotaInfoCTeNormalCobrancaFatura();
+        fatura.setNumero(cte.getFaturaNumero());
+        fatura.setValorOriginal(escala(cte.getFaturaValorOriginal(), 2));
+        if (desconto.signum() > 0) { // TDec_1302Opc não aceita 0.00
+            fatura.setValorDesconto(escala(desconto, 2));
+        }
+        fatura.setValorLiquido(escala(cte.getFaturaValorOriginal().subtract(desconto), 2));
+        List<CTeNotaInfoCTeNormalCobrancaDuplicata> duplicatas = new ArrayList<>();
+        for (CteDuplicata d : cte.getDuplicatas()) {
+            var dup = new CTeNotaInfoCTeNormalCobrancaDuplicata();
+            dup.setNumero(d.getNumero());
+            dup.setDataVencimento(d.getDataVencimento());
+            dup.setValor(escala(d.getValor(), 2));
+            duplicatas.add(dup);
+        }
+        var cobranca = new CTeNotaInfoCTeNormalCobranca();
+        cobranca.setFatura(fatura);
+        cobranca.setDuplicata(duplicatas);
+        return cobranca;
     }
 
     private CTeNotaInfoDadosComplementares dadosComplementares(CteCabecalho cte) {
@@ -328,6 +479,7 @@ public class CteDocumentoBuilder {
         normal.setInfoCarga(carga);
         normal.setInfoDocumentos(documentos(cte));
         normal.setInfoModal(modal);
+        normal.setCobranca(cobranca(cte));
         return normal;
     }
 

@@ -11,6 +11,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import br.com.cactusdigital.erp.fiscal.entity.CteDuplicata;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.fiscal.client.dto.ClienteFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.EmpresaConfiguracaoFiscalDTO;
@@ -131,7 +132,7 @@ class SefazEmissorCteTest {
     void autorizadoPorCStat100ComProtocolo() throws Exception {
         when(facade.enviaCTe(any(CTeNota.class))).thenAnswer(i -> envio("100", "Autorizado o uso do CT-e", "135260000000001"));
 
-        RetornoCte retorno = emissor.autorizar(cte("00", "18.00"), emitente("3"), destinatario, transportadora, configuracao);
+        RetornoCte retorno = emissor.autorizar(cte("00", "18.00"), emitente("3"), destinatario, transportadora, configuracao, ParticipantesCte.NENHUM);
 
         assertThat(retorno.resultado()).isEqualTo(RetornoCte.Resultado.AUTORIZADO);
         assertThat(retorno.protocolo()).isEqualTo("135260000000001");
@@ -142,7 +143,7 @@ class SefazEmissorCteTest {
     void outroCStatEhRejeicao() throws Exception {
         when(facade.enviaCTe(any(CTeNota.class))).thenAnswer(i -> envio("539", "Rejeicao: duplicidade com diferenca na chave", null));
 
-        RetornoCte retorno = emissor.autorizar(cte("00", "18.00"), emitente("3"), destinatario, transportadora, configuracao);
+        RetornoCte retorno = emissor.autorizar(cte("00", "18.00"), emitente("3"), destinatario, transportadora, configuracao, ParticipantesCte.NENHUM);
 
         assertThat(retorno.resultado()).isEqualTo(RetornoCte.Resultado.REJEITADO);
         assertThat(retorno.codigoStatus()).isEqualTo("539");
@@ -161,7 +162,7 @@ class SefazEmissorCteTest {
         when(consulta.getProtocolo()).thenReturn(protocolo);
         when(facade.consultaNota(any())).thenReturn(consulta);
 
-        RetornoCte retorno = emissor.autorizar(cte("00", "18.00"), emitente("3"), destinatario, transportadora, configuracao);
+        RetornoCte retorno = emissor.autorizar(cte("00", "18.00"), emitente("3"), destinatario, transportadora, configuracao, ParticipantesCte.NENHUM);
 
         assertThat(retorno.resultado()).isEqualTo(RetornoCte.Resultado.AUTORIZADO);
         assertThat(retorno.protocolo()).isEqualTo("135260000000009");
@@ -171,7 +172,7 @@ class SefazEmissorCteTest {
     void semRespostaViraFalhaDeComunicacao() throws Exception {
         when(facade.enviaCTe(any(CTeNota.class))).thenThrow(new java.net.SocketTimeoutException("timeout"));
 
-        assertThatThrownBy(() -> emissor.autorizar(cte("00", "18.00"), emitente("3"), destinatario, transportadora, configuracao))
+        assertThatThrownBy(() -> emissor.autorizar(cte("00", "18.00"), emitente("3"), destinatario, transportadora, configuracao, ParticipantesCte.NENHUM))
                 .isInstanceOf(FalhaComunicacaoSefazException.class);
     }
 
@@ -179,7 +180,7 @@ class SefazEmissorCteTest {
     void erroDeXsdViraDocumentoInvalido() throws Exception {
         when(facade.enviaCTe(any(CTeNota.class))).thenThrow(new org.xml.sax.SAXException("cvc-complex-type"));
 
-        assertThatThrownBy(() -> emissor.autorizar(cte("00", "18.00"), emitente("3"), destinatario, transportadora, configuracao))
+        assertThatThrownBy(() -> emissor.autorizar(cte("00", "18.00"), emitente("3"), destinatario, transportadora, configuracao, ParticipantesCte.NENHUM))
                 .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode()).isEqualTo(FiscalErrorCode.DOCUMENTO_FISCAL_INVALIDO));
     }
 
@@ -187,7 +188,7 @@ class SefazEmissorCteTest {
     void travaDaConfigFactoryRecusaAntesDeQualquerFacade() throws Exception {
         when(configFactory.criarCte(any(), any(), any())).thenThrow(new BusinessException(FiscalErrorCode.CERTIFICADO_SOMENTE_HOMOLOGACAO));
 
-        assertThatThrownBy(() -> emissor.autorizar(cte("00", "18.00"), emitente("3"), destinatario, transportadora, configuracao))
+        assertThatThrownBy(() -> emissor.autorizar(cte("00", "18.00"), emitente("3"), destinatario, transportadora, configuracao, ParticipantesCte.NENHUM))
                 .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode()).isEqualTo(FiscalErrorCode.CERTIFICADO_SOMENTE_HOMOLOGACAO));
         verify(emissor, never()).criarFacade(any());
     }
@@ -196,7 +197,7 @@ class SefazEmissorCteTest {
     void falhaAoPrepararCertificadoViraCertificadoInvalido() throws Exception {
         doThrow(new java.security.KeyStoreException("sem chave")).when(emissor).criarFacade(any());
 
-        assertThatThrownBy(() -> emissor.autorizar(cte("00", "18.00"), emitente("3"), destinatario, transportadora, configuracao))
+        assertThatThrownBy(() -> emissor.autorizar(cte("00", "18.00"), emitente("3"), destinatario, transportadora, configuracao, ParticipantesCte.NENHUM))
                 .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode()).isEqualTo(FiscalErrorCode.CERTIFICADO_INVALIDO));
     }
 
@@ -231,7 +232,7 @@ class SefazEmissorCteTest {
         CteCabecalho cte = cte("00", "18.00");
         cte.getDocumentos().clear();
 
-        assertThatThrownBy(() -> emissor.autorizar(cte, emitente("3"), destinatario, transportadora, configuracao))
+        assertThatThrownBy(() -> emissor.autorizar(cte, emitente("3"), destinatario, transportadora, configuracao, ParticipantesCte.NENHUM))
                 .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode()).isEqualTo(FiscalErrorCode.CTE_SEM_DOCUMENTOS));
         verify(emissor, never()).criarFacade(any());
     }
@@ -285,6 +286,54 @@ class SefazEmissorCteTest {
         assertThatThrownBy(() -> emissor.cancelar(cte("00", "18.00"), emitente("3"), configuracao))
                 .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode()).isEqualTo(FiscalErrorCode.CERTIFICADO_SOMENTE_HOMOLOGACAO));
         verify(emissor, never()).criarFacade(any());
+    }
+
+    private static ClienteFiscalDTO parte(long id, String documento, String municipio, String uf, int ibge) {
+        return new ClienteFiscalDTO(id, "PARTE " + id + " LTDA", "JURIDICA", documento, "ISENTO", null,
+                List.of(new EnderecoClienteDTO("Rua " + id, "1", null, "Centro", "13000-000", municipio, uf, ibge, 35)), null);
+    }
+
+    private CteCabecalho cteComPartes(TipoTomadorCte tomador) {
+        CteCabecalho cte = cte("00", "18.00");
+        cte.setTomador(tomador);
+        cte.setExpedidorClienteId(10L);
+        cte.setRecebedorClienteId(11L);
+        if (tomador == TipoTomadorCte.OUTROS) {
+            cte.setTomadorClienteId(12L);
+        }
+        return cte;
+    }
+
+    private final ParticipantesCte participantes = new ParticipantesCte(parte(10, "11111111000111", "Santos", "SP", 3548500),
+            parte(11, "22222222000122", "Sorocaba", "SP", 3552205), parte(12, "33333333000133", "Campinas", "SP", 3509502));
+
+    @Test
+    void expedidorRecebedorTomadoresECobrancaPassamNoXsd() throws Exception {
+        for (TipoTomadorCte tomador : TipoTomadorCte.values()) {
+            CteCabecalho cte = cteComPartes(tomador);
+            cte.setFaturaNumero("F1");
+            cte.setFaturaValorOriginal(new BigDecimal("100.00"));
+            cte.getDuplicatas().add(CteDuplicata.builder().cteCabecalho(cte).numero("001")
+                    .dataVencimento(java.time.LocalDate.of(2026, 11, 24)).valor(new BigDecimal("100.00")).build());
+
+            String xml = builder.construir(cte, emitente("3"), destinatario, transportadora, participantes).toString();
+
+            assertThat(xml).contains("<exped>").contains("<receb>").contains("<cMunIni>3548500</cMunIni>")
+                    .contains("<cMunFim>3552205</cMunFim>").contains("<nFat>F1</nFat>").contains("<vLiq>100.00</vLiq>")
+                    .contains("<dVenc>2026-11-24</dVenc>").contains("<toma>" + tomador.codigo() + "</toma>")
+                    .contains(tomador == TipoTomadorCte.OUTROS ? "<toma4>" : "<toma3>");
+            assertThat(DFXMLValidador.validaNotaCte400(new DFAssinaturaDigital(config).assinarDocumento(xml, "infCte")))
+                    .as(tomador.name()).isTrue();
+        }
+    }
+
+    @Test
+    void participanteSemEnderecoEhRecusado() {
+        var semEndereco = new ClienteFiscalDTO(10L, "X", "JURIDICA", "11111111000111", null, null, List.of(), null);
+
+        assertThatThrownBy(() -> builder.construir(cteComPartes(TipoTomadorCte.EXPEDIDOR), emitente("3"), destinatario,
+                transportadora, new ParticipantesCte(semEndereco, participantes.recebedor(), null)))
+                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode()).isEqualTo(FiscalErrorCode.CTE_PARTICIPANTE_INVALIDO));
     }
 
     private static CTeEventoRetorno eventoRetorno(int status, String motivo, String protocolo) {

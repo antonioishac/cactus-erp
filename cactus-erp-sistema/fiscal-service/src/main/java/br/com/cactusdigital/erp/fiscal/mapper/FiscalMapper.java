@@ -64,6 +64,8 @@ public interface FiscalMapper {
 
     CteComponenteResponse toResponse(CteComponente componente);
 
+    br.com.cactusdigital.erp.fiscal.dto.CteDuplicataResponse toResponse(br.com.cactusdigital.erp.fiscal.entity.CteDuplicata duplicata);
+
     br.com.cactusdigital.erp.fiscal.dto.CteDocumentoTransportadoResponse toResponse(br.com.cactusdigital.erp.fiscal.entity.CteDocumentoTransportado documento);
 
     NotaFiscalConsumidorResponse toResponse(NotaFiscalConsumidor nota);

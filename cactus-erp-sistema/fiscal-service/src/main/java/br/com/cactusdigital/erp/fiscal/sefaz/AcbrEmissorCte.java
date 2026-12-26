@@ -38,8 +38,14 @@ class AcbrEmissorCte implements EmissorCte {
 
     @Override
     public RetornoCte autorizar(CteCabecalho cte, EmpresaFiscalDTO emitente, ClienteFiscalDTO destinatario,
-                                ClienteFiscalDTO transportadora, EmpresaConfiguracaoFiscalDTO configuracao) {
+                                ClienteFiscalDTO transportadora, EmpresaConfiguracaoFiscalDTO configuracao, ParticipantesCte participantes) {
         trava.verificarViaAcbr(configuracao, cte.getAmbiente());
+        if (cte.getExpedidorClienteId() != null || cte.getRecebedorClienteId() != null || cte.getTomadorClienteId() != null
+                || cte.getFaturaNumero() != null) {
+            throw new br.com.cactusdigital.erp.common.exception.BusinessException(
+                    br.com.cactusdigital.erp.fiscal.exception.FiscalErrorCode.DOCUMENTO_FISCAL_INVALIDO,
+                    "Expedidor, recebedor, tomador 'outros' e cobrança só com cactus.fiscal.cte.provedor=sefaz");
+        }
         String resposta;
         try {
             resposta = acbr.enviarComando(host, porta, iniBuilder.construirComando(cte, emitente, destinatario, transportadora, 1));

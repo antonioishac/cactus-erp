@@ -49,9 +49,9 @@ class SefazEmissorCte implements EmissorCte {
 
     @Override
     public RetornoCte autorizar(CteCabecalho cte, EmpresaFiscalDTO emitente, ClienteFiscalDTO destinatario,
-                                ClienteFiscalDTO transportadora, EmpresaConfiguracaoFiscalDTO configuracao) {
+                                ClienteFiscalDTO transportadora, EmpresaConfiguracaoFiscalDTO configuracao, ParticipantesCte participantes) {
         CTeConfig config = configFactory.criarCte(cte.getAmbiente(), emitente, configuracao);
-        CTeNota documento = montar(cte, emitente, destinatario, transportadora);
+        CTeNota documento = montar(cte, emitente, destinatario, transportadora, participantes);
         String chave = documento.getCteNotaInfo().getChaveAcesso();
 
         WSFacade facade;
@@ -127,9 +127,10 @@ class SefazEmissorCte implements EmissorCte {
                 motivo + " | consulta: " + consulta.getStatus() + " " + consulta.getMotivo());
     }
 
-    private CTeNota montar(CteCabecalho cte, EmpresaFiscalDTO emitente, ClienteFiscalDTO destinatario, ClienteFiscalDTO transportadora) {
+    private CTeNota montar(CteCabecalho cte, EmpresaFiscalDTO emitente, ClienteFiscalDTO destinatario, ClienteFiscalDTO transportadora,
+                           ParticipantesCte participantes) {
         try {
-            return documentoBuilder.construir(cte, emitente, destinatario, transportadora);
+            return documentoBuilder.construir(cte, emitente, destinatario, transportadora, participantes);
         } catch (BusinessException ex) {
             throw ex;
         } catch (RuntimeException ex) {

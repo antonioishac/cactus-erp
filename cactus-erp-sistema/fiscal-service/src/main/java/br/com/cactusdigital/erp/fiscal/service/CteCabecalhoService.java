@@ -1,5 +1,8 @@
 package br.com.cactusdigital.erp.fiscal.service;
 
+import br.com.cactusdigital.erp.fiscal.sefaz.ParticipantesCte;
+import br.com.cactusdigital.erp.fiscal.entity.CteDuplicata;
+import br.com.cactusdigital.erp.fiscal.dto.GerarCteCobrancaRequest;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
@@ -52,8 +55,7 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>
  * Cancelamento (evento 110111): ver {@link #cancelar}. Ver Javadoc de
  * {@link br.com.cactusdigital.erp.fiscal.entity.CteCabecalho} pro detalhamento completo
- * do que está fora de escopo nesta fase (modais não-rodoviários, expedidor/recebedor,
- * cobrança/duplicata, carga perigosa, vínculo com NF-e transportada).
+ * do que está fora de escopo nesta fase (modais não-rodoviários, carga perigosa, vínculo com NF-e transportada).
  */
 @Service
 @RequiredArgsConstructor
@@ -73,6 +75,7 @@ public class CteCabecalhoService {
         return PaginatedFetchSupport.comColecoesCarregadas(
                 pagina, CteCabecalho::getId, ids -> {
                     repository.buscarComDocumentos(ids); // hidrata a 2ª coleção no mesmo contexto
+                    repository.buscarComDuplicatas(ids);
                     return repository.buscarComComponentes(ids);
                 }, mapper::toResponse);
     }
@@ -91,9 +94,8 @@ public class CteCabecalhoService {
         if (repository.existsByVendaId(vendaId)) {
             throw new ConflictException(FiscalErrorCode.VENDA_JA_TEM_CTE);
         }
-        if (request.tomador() != TipoTomadorCte.REMETENTE && request.tomador() != TipoTomadorCte.DESTINATARIO) {
-            throw new BusinessException(FiscalErrorCode.TOMADOR_NAO_SUPORTADO);
-        }
+        validarParticipantes(request);
+        validarCobranca(request.cobranca());
 
         VendaClienteDTO venda = vendaClient.buscarVenda(vendaId);
         if (!"CONFIRMADA".equals(venda.situacao())) {
@@ -111,6 +113,9 @@ public class CteCabecalhoService {
         // Validação de existência por efeito colateral (mesmo padrão de NotaFiscalEletronicaService).
         cadastroClient.buscarCliente(venda.clienteId());
         cadastroClient.buscarTransportadora(frete.transportadoraId());
+        participante(request.expedidorClienteId());
+        participante(request.recebedorClienteId());
+        participante(request.tomadorClienteId());
         EmpresaConfiguracaoFiscalDTO configFiscal = cadastroClient.reservarProximoNumeroCte(venda.empresaId());
 
         BigDecimal aliquotaIcms = request.aliquotaIcms();
@@ -128,6 +133,9 @@ public class CteCabecalhoService {
                 .numero(configFiscal.proximoNumeroCte())
                 .ambiente("PRODUCAO".equalsIgnoreCase(configFiscal.ambienteFiscal()) ? AmbienteFiscal.PRODUCAO : AmbienteFiscal.HOMOLOGACAO)
                 .tomador(request.tomador())
+                .expedidorClienteId(request.expedidorClienteId())
+                .recebedorClienteId(request.recebedorClienteId())
+                .tomadorClienteId(request.tomadorClienteId())
                 .produtoPredominante(request.produtoPredominante())
                 .observacoesGerais(request.observacoesGerais())
                 .indicadorLotacao(request.indicadorLotacao() != null ? request.indicadorLotacao() : "0")
@@ -156,7 +164,49 @@ public class CteCabecalhoService {
             cte.getDocumentos().add(d);
         });
 
+        GerarCteCobrancaRequest cobranca = request.cobranca();
+        if (cobranca != null) {
+            cte.setFaturaNumero(cobranca.numeroFatura());
+            cte.setFaturaValorOriginal(cobranca.valorOriginal());
+            cte.setFaturaValorDesconto(cobranca.valorDesconto());
+            cobranca.duplicatas().forEach(d -> cte.getDuplicatas().add(CteDuplicata.builder().cteCabecalho(cte)
+                    .numero(d.numero()).dataVencimento(d.dataVencimento()).valor(d.valor()).build()));
+        }
+
         return mapper.toResponse(repository.save(cte));
+    }
+
+    private static void validarParticipantes(GerarCteDeVendaRequest r) {
+        String falta = switch (r.tomador()) {
+            case EXPEDIDOR -> r.expedidorClienteId() == null ? "expedidorClienteId" : null;
+            case RECEBEDOR -> r.recebedorClienteId() == null ? "recebedorClienteId" : null;
+            case OUTROS -> r.tomadorClienteId() == null ? "tomadorClienteId" : null;
+            default -> null;
+        };
+        if (falta != null) {
+            throw new BusinessException(FiscalErrorCode.CTE_PARTICIPANTE_INVALIDO, "Tomador " + r.tomador() + " exige " + falta);
+        }
+        if (r.tomador() != TipoTomadorCte.OUTROS && r.tomadorClienteId() != null) {
+            throw new BusinessException(FiscalErrorCode.CTE_PARTICIPANTE_INVALIDO, "tomadorClienteId só vale com tomador OUTROS");
+        }
+    }
+
+    private static void validarCobranca(GerarCteCobrancaRequest cobranca) {
+        if (cobranca == null) {
+            return;
+        }
+        BigDecimal desconto = cobranca.valorDesconto() != null ? cobranca.valorDesconto() : BigDecimal.ZERO;
+        BigDecimal liquido = cobranca.valorOriginal().subtract(desconto);
+        BigDecimal soma = cobranca.duplicatas().stream().map(GerarCteCobrancaRequest.Duplicata::valor)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (liquido.signum() <= 0 || soma.compareTo(liquido) != 0) {
+            throw new BusinessException(FiscalErrorCode.CTE_COBRANCA_INVALIDA,
+                    "Duplicatas somam " + soma.toPlainString() + " e o valor líquido da fatura é " + liquido.toPlainString());
+        }
+    }
+
+    private ClienteFiscalDTO participante(Long clienteId) {
+        return clienteId == null ? null : cadastroClient.buscarCliente(clienteId);
     }
 
     /** Documentos informados; sem nenhum, a NF-e AUTORIZADA da própria venda (a carga que o frete transporta). */
@@ -206,6 +256,8 @@ public class CteCabecalhoService {
         EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(cte.getEmpresaId());
         ClienteFiscalDTO destinatario = cadastroClient.buscarCliente(cte.getClienteId());
         ClienteFiscalDTO transportadora = cadastroClient.buscarTransportadora(cte.getTransportadoraId());
+        ParticipantesCte participantes = new ParticipantesCte(participante(cte.getExpedidorClienteId()),
+                participante(cte.getRecebedorClienteId()), participante(cte.getTomadorClienteId()));
 
         // Em ERRO a data é mantida: a mesma chave faz a SEFAZ responder duplicidade, reconciliada por consulta.
         if (cte.getSituacao() != SituacaoNotaFiscal.ERRO || cte.getDataEmissao() == null) {
@@ -214,7 +266,7 @@ public class CteCabecalhoService {
         cte.setSituacao(SituacaoNotaFiscal.ENVIADA);
         RetornoCte retorno;
         try {
-            retorno = emissor.autorizar(cte, emitente, destinatario, transportadora, configuracao);
+            retorno = emissor.autorizar(cte, emitente, destinatario, transportadora, configuracao, participantes);
         } catch (FalhaComunicacaoSefazException ex) {
             cte.setSituacao(SituacaoNotaFiscal.ERRO);
             cte.setMensagemSefaz(truncar(ex.getMessage(), 500));
