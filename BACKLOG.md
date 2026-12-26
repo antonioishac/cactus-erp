@@ -1410,7 +1410,8 @@ Detalhe: `docs/claude/estoque-wms.md`.
 - [x] INO-08 Tarefas para funcionários (aba "Tarefas" em `/m`, `/api/v1/tarefas` no `mobile-bff-service`): repor, contar, conferir entrada; atribuição, leitura de código e foto opcional. Falta: push ao atribuir, teste no aparelho; conclusão não ajusta estoque nem recebe a compra; sem SEGURANCA_CONSULTAR o gerente só atribui a si ou deixa para qualquer um.
 - [ ] INO-09 Contagem cíclica sugerida: os itens com maior chance de erro ou perda.
 - [x] INO-10 Perguntar ao estoque em linguagem natural (aba "Pergunte ao estoque", `POST /agentes/perguntar/estoque`; consultas fixas, sem IA responde por regras). Pendente: voz; consulta geral de vencimento no controle-estoque (hoje varre `/lotes`).
-- [ ] INO-11 Entrada por foto da nota ou do QR/código de barras no celular, ligada à importação de XML (chave de acesso).
+- [x] INO-11 Entrada pelo celular (/m, aba "Entrada"): chave do DANFE por câmera (code_128/QR) ou digitação, busca nas importações e no DF-e, ou envio do XML; abre a prévia existente.
+- [ ] INO-11b OCR de foto da nota (sem chave legível nem XML): não implementado; exige serviço de OCR/visão e conferência item a item.
 - [ ] INO-12 Perdas suspeitas: divergência recorrente por produto, turno ou depósito.
 
 ## Relatórios de estoque e mobile (2026-12-24)

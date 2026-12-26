@@ -12,9 +12,16 @@ const construtor = () => (window as { BarcodeDetector?: DetectorConstrutor }).Ba
 export const temLeitorCamera = () => !!construtor() && !!navigator.mediaDevices?.getUserMedia
 
 /** Câmera traseira + BarcodeDetector nativo; entrega o primeiro código lido. */
-export default function LeitorCamera({ aoLer }: { aoLer: (codigo: string) => void }) {
+export default function LeitorCamera({
+  aoLer,
+  formatos = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'itf'],
+}: {
+  aoLer: (codigo: string) => void
+  formatos?: string[]
+}) {
   const video = useRef<HTMLVideoElement>(null)
   const retorno = useRef(aoLer)
+  const lidos = useRef(formatos)
   const [erro, setErro] = useState(false)
 
   useEffect(() => {
@@ -29,7 +36,7 @@ export default function LeitorCamera({ aoLer }: { aoLer: (codigo: string) => voi
 
     async function iniciar() {
       const Construtor = construtor()!
-      const detector = new Construtor({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'itf'] })
+      const detector = new Construtor({ formats: lidos.current })
       midia = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
       if (!ativo || !video.current) return parar()
       video.current.srcObject = midia

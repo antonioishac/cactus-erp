@@ -7,6 +7,7 @@ import CompanySwitcher from '@app/layout/CompanySwitcher'
 import { useThemeStore } from '@app/theme/themeStore'
 import Logo from '@shared/ui/Logo'
 import AlertasTab from './AlertasTab'
+import EntradaNotaTab from './EntradaNotaTab'
 import EstoqueTab from './EstoqueTab'
 import FinanceiroTab from './FinanceiroTab'
 import EstoqueBaixoTab from './EstoqueBaixoTab'
@@ -18,6 +19,7 @@ const ABAS = [
   { value: 'hoje', label: 'Início', authorities: ['BI_CONSULTAR', 'ESTOQUE_CONSULTAR'], Conteudo: InicioTab },
   { value: 'repor', label: 'Repor', authorities: ['ESTOQUE_CONSULTAR'], Conteudo: EstoqueBaixoTab },
   { value: 'tarefas', label: 'Tarefas', authorities: ['ESTOQUE_CONSULTAR', 'COMPRAS_RECEBER'], Conteudo: TarefasTab },
+  { value: 'entrada', label: 'Entrada', authorities: ['COMPRAS_RECEBER'], Conteudo: EntradaNotaTab },
   { value: 'estoque', label: 'Consulta', authorities: ['ESTOQUE_CONSULTAR'], Conteudo: EstoqueTab },
   { value: 'vendidos', label: 'Vendidos', authorities: ['BI_CONSULTAR'], Conteudo: MaisVendidosTab },
   { value: 'financeiro', label: 'Financeiro', authorities: ['FINANCEIRO_CONSULTAR', 'CAIXA_CONSULTAR'], Conteudo: FinanceiroTab },
