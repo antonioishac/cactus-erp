@@ -1362,7 +1362,8 @@ Análise, padrões adotados e detalhe de cada item: `docs/claude/producao-pcp.md
 - [x] PRD-14 Centros de trabalho (capacidade, custo/hora), roteiro por ficha, custo de operação no previsto e na OP, apontamento de tempo. Mão de obra/máquina contabilizada pela regra PRODUCAO_TRANSFORMACAO (sem regra: aviso, a entrada do acabado aguarda e o reprocessar conclui). Falta usar a capacidade na programação.
 - [x] PRD-15 MRP simples (Produção → MRP, `GET /api/v1/mrp?empresaId`): vendas em rascunho, OPs abertas e mínimo/ponto de pedido, ficha multinível, menos disponível, OPs e compras pendentes; aprovação gera OPs e requisição. Fora: faseamento por data e lead time, orçamentos aprovados e pedidos da loja virtual; requisição ganhou empresa (V5 compras; listagem restrita à empresa ativa; antigas sem origem única ficam "Sem empresa" e seguem descontadas no MRP, com aviso). Sem teste ao vivo.
 - [ ] PRD-16 Industrialização por terceiros (depende do fiscal).
-- [ ] PRD-17 Controle de qualidade.
+- [x] PRD-17 Controle de qualidade: plano por produto/empresa; entrada de produção ou compra entra em quarentena (bloqueio de saldo), aprovar libera, reprovar descarta como perda (Estoque → Controle de qualidade, estoque V10). Não conferido em navegador/serviço no ar. Reiniciar o controle-estoque.
+- [ ] PRD-17 pendências: inspeção por item de checklist e amostragem; quarentena de entrada com lote não fixa o lote no descarte (FEFO).
 - [ ] PRD-18 SPED Bloco K (validar com o contador).
 - [x] PRD-19 Alergênicos, tabela nutricional e etiquetas (aba Rotulagem do produto; `GET/PUT /produtos/{id}/rotulagem`).
 - [ ] PRD-19 validação com responsável técnico: %VD (IN 75), critérios e desenho oficial (lupa) do "alto em" (hoje marcação manual), regras de arredondamento/valores não significativos, leiaute e fonte mínima da tabela, texto e lista de alergênicos (RDC 727/2022), lactose.

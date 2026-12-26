@@ -10,9 +10,11 @@ import br.com.cactusdigital.erp.estoque.entity.BloqueioEstoque;
 import br.com.cactusdigital.erp.estoque.entity.OrigemMovimentoEstoque;
 import br.com.cactusdigital.erp.estoque.entity.SaldoEstoque;
 import br.com.cactusdigital.erp.estoque.entity.SituacaoBloqueio;
+import br.com.cactusdigital.erp.estoque.entity.SituacaoInspecao;
 import br.com.cactusdigital.erp.estoque.entity.TipoMovimentoEstoque;
 import br.com.cactusdigital.erp.estoque.exception.EstoqueErrorCode;
 import br.com.cactusdigital.erp.estoque.repository.BloqueioEstoqueRepository;
+import br.com.cactusdigital.erp.estoque.repository.InspecaoQualidadeRepository;
 import br.com.cactusdigital.erp.estoque.repository.SaldoEstoqueRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -30,6 +32,7 @@ public class BloqueioEstoqueService {
     private final BloqueioEstoqueRepository repository;
     private final SaldoEstoqueRepository saldoRepository;
     private final EstoqueMovimentoService movimentoService;
+    private final InspecaoQualidadeRepository inspecaoRepository;
 
     @Transactional(readOnly = true)
     public Page<BloqueioResponse> listar(Long produtoId, Long depositoId, SituacaoBloqueio situacao, Pageable pageable) {
@@ -76,6 +79,10 @@ public class BloqueioEstoqueService {
         Object[] chave = repository.chave(id).stream().findFirst()
                 .orElseThrow(() -> NotFoundException.of("Bloqueio de estoque", id));
         SaldoEstoque saldo = saldo((Long) chave[0], (Long) chave[1]);
+        if (inspecaoRepository.existsByBloqueioIdAndSituacao(id, SituacaoInspecao.PENDENTE)) {
+            throw new BusinessException(EstoqueErrorCode.BLOQUEIO_QUANTIDADE_INVALIDA,
+                    "Saldo em inspeção: aprove ou reprove no Controle de qualidade");
+        }
         BloqueioEstoque bloqueio = repository.travar(id)
                 .orElseThrow(() -> NotFoundException.of("Bloqueio de estoque", id));
         BigDecimal pendente = bloqueio.getQuantidadePendente();

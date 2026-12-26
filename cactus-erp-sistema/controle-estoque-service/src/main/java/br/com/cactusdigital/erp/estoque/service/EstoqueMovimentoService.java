@@ -73,6 +73,7 @@ public class EstoqueMovimentoService {
     private final EstoqueMapper mapper;
     private final ControleProdutoService controleProdutoService;
     private final MontagemVendaService montagemService;
+    private final QuarentenaQualidadeService quarentenaService;
 
     private static final Set<OrigemMovimentoEstoque> BAIXAS_DE_VENDA = EnumSet.of(
             OrigemMovimentoEstoque.VENDA, OrigemMovimentoEstoque.VENDA_PDV, OrigemMovimentoEstoque.VENDA_ONLINE);
@@ -138,7 +139,10 @@ public class EstoqueMovimentoService {
                 return lancarInsumos(request, deposito, insumos, usuarioId, aceitarSaldoNegativo, chave);
             }
         }
-        return lancar(request, deposito, usuarioId, aceitarSaldoNegativo);
+        quarentenaService.antesDoMovimento(request, deposito);
+        EstoqueMovimentoResponse movimento = lancar(request, deposito, usuarioId, aceitarSaldoNegativo);
+        quarentenaService.depoisDoMovimento(request, deposito);
+        return movimento;
     }
 
     /** O produto montado não se movimenta; devolve o primeiro lançamento de insumo. */

@@ -31,7 +31,7 @@ export const SECOES: { titulo: string; modulos: string[] }[] = [
 /** Quebra os módulos de muitos itens em grupos com título (chave do filho → grupo). Filho fora de grupo fica no topo. */
 export const SUBGRUPOS: Record<string, { titulo: string; filhos: string[] }[]> = {
   estoque: [
-    { titulo: 'Operação', filhos: ['estoque-depositos', 'estoque-saldos', 'estoque-movimentos', 'estoque-transferencias', 'estoque-inventarios'] },
+    { titulo: 'Operação', filhos: ['estoque-depositos', 'estoque-saldos', 'estoque-movimentos', 'estoque-transferencias', 'estoque-inventarios', 'estoque-qualidade'] },
     { titulo: 'Rastreio e composição', filhos: ['estoque-lotes', 'estoque-numeros-serie', 'estoque-kits'] },
     { titulo: 'Análise', filhos: ['estoque-ficha-movimentacao', 'estoque-reposicao', 'estoque-pontos-reposicao', 'estoque-curva-abc', 'estoque-relatorios'] },
     { titulo: 'Ajustes', filhos: ['estoque-configuracao'] },

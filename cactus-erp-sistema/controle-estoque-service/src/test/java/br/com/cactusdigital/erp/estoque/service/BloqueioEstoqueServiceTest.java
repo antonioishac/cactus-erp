@@ -23,7 +23,7 @@ class BloqueioEstoqueServiceTest {
         var saldo = SaldoEstoque.builder().quantidade(BigDecimal.TEN).quantidadeReservada(new BigDecimal("4"))
                 .quantidadeBloqueada(new BigDecimal("3")).build();
         when(saldos.buscarParaAtualizar(1L, 2L)).thenReturn(Optional.of(saldo));
-        var service = new BloqueioEstoqueService(mock(BloqueioEstoqueRepository.class), saldos, null);
+        var service = new BloqueioEstoqueService(mock(BloqueioEstoqueRepository.class), saldos, null, null);
 
         assertThrows(BusinessException.class, () -> service.bloquear(
                 new BloqueioRequest(1L, 2L, MotivoBloqueio.AVARIA, new BigDecimal("4"), null)));
