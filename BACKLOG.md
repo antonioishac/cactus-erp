@@ -1429,7 +1429,7 @@ Regras: `docs/claude/estoque-relatorios-mobile.md`.
 - [x] REL-02 Tela central em Estoque > Central de relatórios (`/estoque/relatorios`), visões salvas pessoais/da equipe e favoritas (V7 estoque), PDF/XLSX/CSV. Ficaram de fora: gráfico, Top N, agendamento (REL-06). Não testada no navegador nem a V7 em banco.
 - [x] Custo oculto sem `CUSTO_CONSULTAR` no controle-estoque (saldos, custo médio, movimentos, transferências, curva ABC e PDF/Excel); clients producao e BI ganharam a permissão (vale após reiniciar a segurança). Pendente: o BI repassa valor de estoque/curva ABC sem exigir `CUSTO_CONSULTAR`. (2026-12-26)
 - [x] REL-03 Posição (atual/valorização, em data, reservado x disponível) e movimento (ficha, entradas, saídas, ajustes, perdas, transferências, devoluções); empresa do token, custo só com `CUSTO_CONSULTAR`. Faltam filtros de endereço (não há entidade), grupo/marca/fornecedor (dados do cadastro-base).
-- [ ] REL-04 Relatórios de reposição e giro.
+- [x] REL-04 Reposição (abaixo do ponto, sugestão/cobertura, ruptura) e giro (vendidos com ABC/XYZ, parados, por mês e hora) na central. Parâmetros fixos (90 dias, prazo 7, cobertura 30); só o primeiro filtra por depósito. Sem teste ao vivo; reiniciar o controle-estoque.
 - [ ] REL-05 Controle e gestão.
 - [ ] REL-06 Exportação assíncrona e agendamento.
 - [x] MOB-01 Início e estoque baixo (/m): fila de decisões, ordem por venda em risco/dia, pedir (requisição), transferir, mínimo e adiar 3 dias (só neste aparelho). Lista = sugestão de reposição por consumo (não pelo mínimo cadastrado); preço só dos 60 de maior saída; transferência só entre depósitos da empresa ativa e fica para enviar/receber; sem teste em celular com serviços no ar.

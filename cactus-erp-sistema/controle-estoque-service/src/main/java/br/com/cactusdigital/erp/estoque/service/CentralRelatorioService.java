@@ -38,7 +38,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Relatórios de posição e movimento (REL-03) sobre o motor do {@code common.report}. */
+/** Relatórios de posição e movimento (REL-03; reposição e giro no REL-04) sobre o motor do {@code common.report}. */
 @Service
 @RequiredArgsConstructor
 public class CentralRelatorioService {
@@ -54,7 +54,14 @@ public class CentralRelatorioService {
         MOVIMENTO_PERDAS("Movimento", "Perdas", true, false, EnumSet.of(TipoMovimentoEstoque.PERDA)),
         MOVIMENTO_TRANSFERENCIAS("Movimento", "Transferências", true, false,
                 EnumSet.of(TipoMovimentoEstoque.TRANSFERENCIA_SAIDA, TipoMovimentoEstoque.TRANSFERENCIA_ENTRADA)),
-        MOVIMENTO_DEVOLUCOES("Movimento", "Devoluções", true, false, EnumSet.of(TipoMovimentoEstoque.DEVOLUCAO));
+        MOVIMENTO_DEVOLUCOES("Movimento", "Devoluções", true, false, EnumSet.of(TipoMovimentoEstoque.DEVOLUCAO)),
+        REPOSICAO_ABAIXO_MINIMO("Reposição", "Abaixo do ponto de pedido", false, false, null),
+        REPOSICAO_SUGESTAO("Reposição", "Sugestão de compra e cobertura", false, false, null),
+        REPOSICAO_RUPTURA("Reposição", "Previsão de ruptura", false, false, null),
+        GIRO_VENDIDOS("Giro", "Mais e menos vendidos, ABC/XYZ e giro", true, false, null),
+        GIRO_PARADOS("Giro", "Estoque parado", false, false, null),
+        GIRO_SAZONALIDADE("Giro", "Saídas por mês (sazonalidade)", true, false, null),
+        GIRO_HORA("Giro", "Saídas por hora", true, false, null);
 
         private final String grupo;
         private final String titulo;
@@ -86,7 +93,14 @@ public class CentralRelatorioService {
             return usaDataBase;
         }
 
+        boolean giroOuReposicao() {
+            return ordinal() >= REPOSICAO_ABAIXO_MINIMO.ordinal();
+        }
+
         public List<ColunaRelatorio> colunas() {
+            if (giroOuReposicao()) {
+                return GiroReposicaoRelatorio.colunas(this);
+            }
             ColunaRelatorio produto = texto("produto", "Produto");
             ColunaRelatorio deposito = texto("deposito", "Depósito");
             if (usaPeriodo) {
@@ -121,6 +135,8 @@ public class CentralRelatorioService {
     private final RelatorioEstoqueNomesService nomes;
     private final ConfiguracaoEstoqueEmpresaRepository configuracoes;
 
+    private final GiroReposicaoRelatorio giroReposicao;
+
     @Value("${cactus.relatorios.periodo-maximo-dias:366}")
     private long periodoMaximoDias = 366;
 
@@ -142,8 +158,23 @@ public class CentralRelatorioService {
                 throw invalido("O período máximo é de " + periodoMaximoDias + " dias.");
             }
             filtros.add("Período " + inicio.format(BR) + " a " + fim.format(BR));
-            for (EstoqueMovimento m : repository.movimentos(empresaId, modelo.tipos, instante(inicio),
-                    instante(fim.plusDays(1)), pedido.depositoId(), pedido.produtoId())) {
+        }
+        if (modelo.giroOuReposicao()) {
+            if (pedido.depositoId() != null && modelo != Modelo.REPOSICAO_ABAIXO_MINIMO) {
+                throw invalido("Este relatório é consolidado por empresa: remova o filtro de depósito.");
+            }
+            filtros.add(premissa(modelo));
+            for (Map<String, Object> linha : giroReposicao.linhas(modelo, empresaId, pedido.depositoId(),
+                    pedido.dataInicio(), pedido.dataFim())) {
+                Long id = (Long) linha.get("produtoId");
+                if (pedido.produtoId() == null || pedido.produtoId().equals(id)) {
+                    produtos.add(id);
+                    linhas.add(linha);
+                }
+            }
+        } else if (modelo.usaPeriodo) {
+            for (EstoqueMovimento m : repository.movimentos(empresaId, modelo.tipos, instante(pedido.dataInicio()),
+                    instante(pedido.dataFim().plusDays(1)), pedido.depositoId(), pedido.produtoId())) {
                 produtos.add(m.getProdutoId());
                 linhas.add(linhaMovimento(m));
             }
@@ -196,6 +227,20 @@ public class CentralRelatorioService {
                 : new ConsultaRelatorio(null, null, null, null);
         return new Execucao(MotorRelatorio.executar(modelo.colunas(), linhas, consulta, podeVerCusto),
                 String.join("; ", filtros));
+    }
+
+    private static String premissa(Modelo modelo) {
+        return switch (modelo) {
+            case REPOSICAO_ABAIXO_MINIMO -> "Saldo e parâmetros atuais (sem descontar pedidos em aberto)";
+            case REPOSICAO_SUGESTAO -> "Consumo dos últimos " + GiroReposicaoRelatorio.DIAS_HISTORICO
+                    + " dias, prazo de " + GiroReposicaoRelatorio.PRAZO_DIAS + " e cobertura de "
+                    + GiroReposicaoRelatorio.COBERTURA_DIAS + " dias";
+            case REPOSICAO_RUPTURA -> "Estimativa pelo consumo dos últimos " + GiroReposicaoRelatorio.DIAS_HISTORICO
+                    + " dias";
+            case GIRO_PARADOS -> "Sem saída há " + GiroReposicaoRelatorio.DIAS_HISTORICO + " dias";
+            case GIRO_HORA -> "Hora do lançamento no estoque";
+            default -> "Saídas líquidas de estornos e devoluções de venda";
+        };
     }
 
     private static Map<String, Object> linhaSaldo(SaldoEstoque s) {
