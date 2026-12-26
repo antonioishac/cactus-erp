@@ -4,6 +4,11 @@ import br.com.cactusdigital.erp.common.rest.PageResponse;
 import br.com.cactusdigital.erp.estoque.dto.LoteRequest;
 import br.com.cactusdigital.erp.estoque.dto.LoteResponse;
 import br.com.cactusdigital.erp.estoque.service.LoteService;
+import br.com.cactusdigital.erp.estoque.service.InsightsEstoqueService;
+import br.com.cactusdigital.erp.estoque.service.RelatorioEstoqueNomesService;
+import br.com.cactusdigital.erp.estoque.dto.VencimentoLoteResponse;
+import br.com.cactusdigital.erp.common.report.PermissaoCusto;
+import org.springframework.security.core.Authentication;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -34,6 +39,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class LoteController {
 
     private final LoteService service;
+    private final InsightsEstoqueService insightsService;
+    private final RelatorioEstoqueNomesService nomesService;
 
     @Operation(summary = "Listar lotes", description = "Busca paginada, opcionalmente filtrada por produto")
     @ApiResponse(responseCode = "200", description = "Página de lotes")
@@ -52,6 +59,22 @@ public class LoteController {
             @Parameter(description = "Quantos dias à frente considerar 'próximo do vencimento'") @RequestParam(defaultValue = "30") int dias,
             Pageable pageable) {
         return PageResponse.of(service.listarProximosDoVencimento(produtoId, dias, pageable));
+    }
+
+    @Operation(summary = "Vencimentos da empresa", description = "Saldo por lote e depósito vencido ou a vencer em até N dias, com sugestão de ação")
+    @GetMapping("/vencimento")
+    @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
+    public PageResponse<VencimentoLoteResponse> vencimentos(
+            @RequestParam Long empresaId,
+            @RequestParam(defaultValue = "30") int dias,
+            Pageable pageable,
+            Authentication autenticacao) {
+        boolean custo = PermissaoCusto.podeVer(autenticacao);
+        var pagina = insightsService.vencimentos(empresaId, Math.clamp(dias, 0, 730), pageable)
+                .map(v -> custo ? v : new VencimentoLoteResponse(v.loteId(), v.codigo(), v.produtoId(), v.produtoNome(),
+                        v.depositoId(), v.depositoNome(), v.dataValidade(), v.diasParaVencer(), v.quantidade(), null,
+                        v.sugestao(), v.motivo()));
+        return PageResponse.of(nomesService.vencimentos(pagina));
     }
 
     @Operation(summary = "Buscar lote por id")

@@ -94,6 +94,23 @@ class MovimentoEstoqueIntegrationTest {
     }
 
     @Test
+    void consultaDeVencimentoTrazSaldoPorLoteESoMostraValorComPermissaoDeCusto() throws Exception {
+        long lote = lote(905L, "VENCE", LocalDate.now().plusDays(5));
+        registrar(905L, TipoMovimentoEstoque.ENTRADA, lote, "2", OrigemMovimentoEstoque.AJUSTE_MANUAL, null);
+        var url = org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .get("/api/v1/lotes/vencimento?empresaId=1&dias=7&size=500")
+                .with(jwt().authorities(new SimpleGrantedAuthority("ESTOQUE_CONSULTAR")));
+        assertThat(mvc.perform(url).andReturn().getResponse().getContentAsString())
+                .contains("\"codigo\":\"VENCE\"", "\"diasParaVencer\":5", "\"valorEmRisco\":null");
+        var comCusto = org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .get("/api/v1/lotes/vencimento?empresaId=1&dias=7&size=500")
+                .with(jwt().authorities(new SimpleGrantedAuthority("ESTOQUE_CONSULTAR"),
+                        new SimpleGrantedAuthority("CUSTO_CONSULTAR")));
+        assertThat(mvc.perform(comCusto).andReturn().getResponse().getContentAsString())
+                .doesNotContain("\"valorEmRisco\":null");
+    }
+
+    @Test
     void produtoControladoExigeLoteNaEntradaManual() {
         when(controles.consultar(901L)).thenReturn(new ControleProdutoService.Controle(true, false, false));
         assertThatThrownBy(() -> registrar(901L, TipoMovimentoEstoque.ENTRADA, null, "1", OrigemMovimentoEstoque.AJUSTE_MANUAL, null))
@@ -192,7 +209,7 @@ class MovimentoEstoqueIntegrationTest {
         String parados = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .get("/api/v1/insights/estoque-parado?empresaId=1&limite=500").with(consulta))
                 .andReturn().getResponse().getContentAsString();
-        assertThat(parados).contains("\"produtoId\":8102", "\"valorImobilizado\":20.00")
+        assertThat(parados).contains("\"produtoId\":8102", "\"valorImobilizado\":null", "\"sugestao\":\"DEVOLUCAO\"")
                 .doesNotContain("\"produtoId\":8101");
     }
 

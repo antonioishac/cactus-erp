@@ -73,4 +73,30 @@ public interface InsightsEstoqueRepository extends Repository<EstoqueMovimento, 
             GROUP BY s.produtoId
             """)
     List<Object[]> saldos(@Param("empresaId") Long empresaId);
+
+    /**
+     * Lotes com saldo e validade até {@code limite} (inclui vencidos). Cada linha:
+     * {@code [loteId, codigo, produtoId, depositoId, depositoNome, dataValidade, quantidade, valorAoCustoMedio]}.
+     */
+    @Query(value = """
+            SELECT l.id, l.codigo, sl.produtoId, d.id, d.nome, l.dataValidade, sl.quantidade,
+                   sl.quantidade * COALESCE(s.custoMedioPonderado, 0)
+            FROM SaldoEstoqueLote sl JOIN sl.lote l JOIN sl.deposito d
+            LEFT JOIN SaldoEstoque s ON s.produtoId = sl.produtoId AND s.deposito = d
+            WHERE d.empresaId = :empresaId AND sl.quantidade > 0 AND l.dataValidade <= :limite
+            ORDER BY l.dataValidade, l.id, d.id
+            """, countQuery = """
+            SELECT COUNT(sl) FROM SaldoEstoqueLote sl
+            WHERE sl.deposito.empresaId = :empresaId AND sl.quantidade > 0 AND sl.lote.dataValidade <= :limite
+            """)
+    org.springframework.data.domain.Page<Object[]> lotesAVencer(@Param("empresaId") Long empresaId,
+            @Param("limite") java.time.LocalDate limite, org.springframework.data.domain.Pageable pageable);
+
+    /** Depósitos da empresa sem disponível de um produto. Cada linha: {@code [produtoId, depositoId]}. */
+    @Query("""
+            SELECT s.produtoId, s.deposito.id FROM SaldoEstoque s
+            WHERE s.deposito.empresaId = :empresaId
+              AND s.quantidade - s.quantidadeReservada - s.quantidadeBloqueada <= 0
+            """)
+    List<Object[]> depositosSemSaldo(@Param("empresaId") Long empresaId);
 }

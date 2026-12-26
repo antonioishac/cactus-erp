@@ -15,8 +15,40 @@ export interface EstoqueParado {
   produtoId: number
   produtoNome: string
   quantidade: number
-  valorImobilizado: number
+  /** nulo sem a permissão CUSTO_CONSULTAR */
+  valorImobilizado: number | null
   ultimaSaida: string | null
+  sugestao: Sugestao
+  motivo: string
+}
+
+export type Sugestao = 'ACOMPANHAR' | 'PROMOCAO' | 'TRANSFERENCIA' | 'DEVOLUCAO'
+
+export interface VencimentoLote {
+  loteId: number
+  codigo: string
+  produtoId: number
+  produtoNome: string
+  depositoId: number
+  depositoNome: string
+  dataValidade: string
+  diasParaVencer: number
+  quantidade: number
+  valorEmRisco: number | null
+  sugestao: Sugestao
+  motivo: string
+}
+
+export function useVencimentos(empresaId: number | undefined, dias = 30) {
+  return useQuery({
+    queryKey: ['estoque-insights-vencimento', empresaId, dias],
+    queryFn: async () =>
+      (await estoqueApi.get<{ content: VencimentoLote[]; totalElements: number }>('/api/v1/lotes/vencimento', {
+        params: { empresaId, dias, size: 500 },
+      })).data,
+    placeholderData: keepPreviousData,
+    enabled: empresaId !== undefined,
+  })
 }
 
 export function useSugestaoReposicao(empresaId: number | undefined, prazoDias = 7, coberturaDias = 30) {

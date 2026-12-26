@@ -98,7 +98,7 @@ export function montarAlertas({ hoje, pagar = [], receber = [], reposicao = [], 
   const pagarVencidos = pagar.filter((t) => t.dataVencimento < hoje)
   const receberVencidos = receber.filter((t) => t.dataVencimento < hoje)
   const acabando = reposicao.filter((r) => r.urgencia === 'REPOR_AGORA')
-  const valorParado = parados.reduce((s, p) => s + p.valorImobilizado, 0)
+  const valorParado = parados.reduce((s, p) => s + (p.valorImobilizado ?? 0), 0)
 
   return [
     {
@@ -191,9 +191,11 @@ export function montarAlertas({ hoje, pagar = [], receber = [], reposicao = [], 
     { chave: 'receber-vencidos', titulo: `A receber vencido: ${soma(receberVencidos)}`, grave: false, itens: receberVencidos.map(itemTitulo) },
     {
       chave: 'parados',
-      titulo: `Estoque parado há ${diasParado} dias: ${reais(valorParado)}`,
+      titulo: parados.some((p) => p.valorImobilizado === null)
+        ? `Estoque parado há ${diasParado} dias: ${parados.length} produto(s)`
+        : `Estoque parado há ${diasParado} dias: ${reais(valorParado)}`,
       grave: false,
-      itens: parados.map((p) => ({ chave: p.produtoId, titulo: p.produtoNome, valor: reais(p.valorImobilizado) })),
+      itens: parados.map((p) => ({ chave: p.produtoId, titulo: p.produtoNome, valor: p.valorImobilizado === null ? '—' : reais(p.valorImobilizado) })),
     },
   ].filter((a) => a.itens.length > 0)
 }

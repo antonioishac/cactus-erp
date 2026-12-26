@@ -58,7 +58,15 @@ public class RelatorioEstoqueNomesService {
     public List<EstoqueParadoResponse> parados(List<EstoqueParadoResponse> dados) {
         Map<Long, String> nomes = NomeResolver.resolver(produtos, dados.stream().map(EstoqueParadoResponse::produtoId).toList());
         return dados.stream().map(d -> new EstoqueParadoResponse(d.produtoId(), NomeResolver.nomeOuId(nomes, d.produtoId()),
-                d.quantidade(), d.valorImobilizado(), d.ultimaSaida())).toList();
+                d.quantidade(), d.valorImobilizado(), d.ultimaSaida(), d.sugestao(), d.motivo())).toList();
+    }
+
+    public org.springframework.data.domain.Page<br.com.cactusdigital.erp.estoque.dto.VencimentoLoteResponse> vencimentos(
+            org.springframework.data.domain.Page<br.com.cactusdigital.erp.estoque.dto.VencimentoLoteResponse> dados) {
+        Map<Long, String> nomes = NomeResolver.resolver(produtos, dados.stream().map(d -> d.produtoId()).distinct().toList());
+        return dados.map(d -> new br.com.cactusdigital.erp.estoque.dto.VencimentoLoteResponse(d.loteId(), d.codigo(),
+                d.produtoId(), NomeResolver.nomeOuId(nomes, d.produtoId()), d.depositoId(), d.depositoNome(),
+                d.dataValidade(), d.diasParaVencer(), d.quantidade(), d.valorEmRisco(), d.sugestao(), d.motivo()));
     }
 
     public List<EstoqueNegativoResponse> negativos(List<EstoqueNegativoResponse> dados) {

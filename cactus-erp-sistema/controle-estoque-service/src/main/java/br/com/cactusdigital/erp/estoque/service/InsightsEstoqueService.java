@@ -10,6 +10,10 @@ import br.com.cactusdigital.erp.estoque.entity.OrigemMovimentoEstoque;
 import br.com.cactusdigital.erp.estoque.entity.TipoMovimentoEstoque;
 import br.com.cactusdigital.erp.estoque.repository.InsightsEstoqueRepository;
 import lombok.RequiredArgsConstructor;
+import br.com.cactusdigital.erp.estoque.dto.VencimentoLoteResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -111,6 +115,7 @@ public class InsightsEstoqueService {
         repository.historico(empresaId, TipoMovimentoEstoque.SAIDA, OrigemMovimentoEstoque.ESTORNO_COMPRA)
                 .forEach(l -> historico.put((Long) l[0], l));
 
+        Map<Long, List<Long>> semSaldo = depositosSemSaldo(empresaId);
         List<EstoqueParadoResponse> resultado = new ArrayList<>();
         for (Object[] saldo : repository.saldos(empresaId)) {
             BigDecimal quantidade = (BigDecimal) saldo[2];
@@ -122,10 +127,46 @@ public class InsightsEstoqueService {
             if (ultimaSaida != null && !ultimaSaida.isBefore(inicio)) {
                 continue;
             }
+            SugestaoEncalhe s = SugestaoEncalhe.parado(
+                    ultimaSaida == null ? null : ChronoUnit.DAYS.between(ultimaSaida, Instant.now()),
+                    semSaldo.containsKey((Long) saldo[0]));
             resultado.add(new EstoqueParadoResponse((Long) saldo[0], null, quantidade,
-                    ((BigDecimal) saldo[3]).setScale(2, RoundingMode.HALF_UP), ultimaSaida));
+                    ((BigDecimal) saldo[3]).setScale(2, RoundingMode.HALF_UP), ultimaSaida, s.acao(), s.motivo()));
         }
         resultado.sort(Comparator.comparing(EstoqueParadoResponse::valorImobilizado).reversed());
+        return resultado;
+    }
+
+    /** Vencidos e a vencer em até {@code dias}, o que vence primeiro na frente. */
+    @Transactional(readOnly = true)
+    public Page<VencimentoLoteResponse> vencimentos(Long empresaId, int dias, Pageable pageable) {
+        LocalDate hoje = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
+        Map<Long, Integer> ruptura = new HashMap<>();
+        ruptura(empresaId, 90).forEach(r -> {
+            if (r.diasAteRuptura() != null) {
+                ruptura.put(r.produtoId(), r.diasAteRuptura());
+            }
+        });
+        Map<Long, List<Long>> semSaldo = depositosSemSaldo(empresaId);
+        // a ordem é fixa (validade); sort do cliente é ignorado
+        return repository.lotesAVencer(empresaId, hoje.plusDays(dias),
+                PageRequest.of(pageable.getPageNumber(), pageable.getPageSize())).map(l -> {
+            LocalDate validade = (LocalDate) l[5];
+            long faltam = ChronoUnit.DAYS.between(hoje, validade);
+            Long produtoId = (Long) l[2];
+            Long depositoId = (Long) l[3];
+            SugestaoEncalhe s = SugestaoEncalhe.vencimento(faltam, ruptura.get(produtoId),
+                    semSaldo.getOrDefault(produtoId, List.of()).stream().anyMatch(d -> !d.equals(depositoId)));
+            return new VencimentoLoteResponse((Long) l[0], (String) l[1], produtoId, null, depositoId, (String) l[4],
+                    validade, faltam, (BigDecimal) l[6], ((BigDecimal) l[7]).setScale(2, RoundingMode.HALF_UP),
+                    s.acao(), s.motivo());
+        });
+    }
+
+    private Map<Long, List<Long>> depositosSemSaldo(Long empresaId) {
+        Map<Long, List<Long>> resultado = new HashMap<>();
+        repository.depositosSemSaldo(empresaId).forEach(
+                l -> resultado.computeIfAbsent((Long) l[0], k -> new ArrayList<>()).add((Long) l[1]));
         return resultado;
     }
 }

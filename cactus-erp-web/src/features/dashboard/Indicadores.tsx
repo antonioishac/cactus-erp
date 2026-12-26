@@ -151,7 +151,7 @@ export function EstoqueParadoKpi({ empresaId }: { empresaId: number }) {
   return (
     <KpiCard
       titulo="Capital parado em estoque"
-      valor={data && moeda(data.reduce((s, p) => s + p.valorImobilizado, 0))}
+      valor={data && (data.some((p) => p.valorImobilizado === null) ? '—' : moeda(data.reduce((s, p) => s + (p.valorImobilizado ?? 0), 0)))}
       detalhe={data && `${data.length} produto(s) sem saída há 60 dias`}
       icone={<FieldTimeOutlined />}
       cor="#64748B"

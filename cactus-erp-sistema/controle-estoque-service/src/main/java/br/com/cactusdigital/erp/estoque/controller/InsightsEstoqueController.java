@@ -5,7 +5,9 @@ import br.com.cactusdigital.erp.estoque.dto.EstoqueParadoResponse;
 import br.com.cactusdigital.erp.estoque.dto.SugestaoReposicaoResponse;
 import br.com.cactusdigital.erp.estoque.service.InsightsEstoqueService;
 import br.com.cactusdigital.erp.estoque.service.RelatorioEstoqueNomesService;
+import br.com.cactusdigital.erp.common.report.PermissaoCusto;
 import io.swagger.v3.oas.annotations.Operation;
+import org.springframework.security.core.Authentication;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -55,8 +57,13 @@ public class InsightsEstoqueController {
     public List<EstoqueParadoResponse> parados(
             @RequestParam Long empresaId,
             @RequestParam(defaultValue = "60") @Min(7) @Max(730) int dias,
-            @RequestParam(defaultValue = "100") @Min(1) @Max(500) int limite) {
-        return nomesService.parados(service.parados(empresaId, dias).stream().limit(limite).toList());
+            @RequestParam(defaultValue = "100") @Min(1) @Max(500) int limite,
+            Authentication autenticacao) {
+        boolean custo = PermissaoCusto.podeVer(autenticacao);
+        return nomesService.parados(service.parados(empresaId, dias).stream().limit(limite)
+                .map(p -> custo ? p : new EstoqueParadoResponse(p.produtoId(), p.produtoNome(), p.quantidade(), null,
+                        p.ultimaSaida(), p.sugestao(), p.motivo()))
+                .toList());
     }
 
     @Operation(summary = "Estoque negativo", description = "Saldos abaixo de zero por depósito, o mais negativo primeiro")
