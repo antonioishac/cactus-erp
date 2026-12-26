@@ -420,7 +420,7 @@ export interface components {
             /** Format: int64 */
             empresaId: number;
             /** @enum {string} */
-            evento: "VENDA_FATURADA" | "COMPRA_RECEBIDA" | "CONTA_RECEBER_BAIXADA" | "CONTA_PAGAR_BAIXADA" | "RECEBIVEL_CARTAO_BAIXADO" | "PRODUCAO_CONSUMO" | "PRODUCAO_ENTRADA";
+            evento: "VENDA_FATURADA" | "COMPRA_RECEBIDA" | "CONTA_RECEBER_BAIXADA" | "CONTA_PAGAR_BAIXADA" | "RECEBIVEL_CARTAO_BAIXADO" | "PRODUCAO_CONSUMO" | "PRODUCAO_TRANSFORMACAO" | "PRODUCAO_ENTRADA";
             descricao?: string;
             /** Format: int64 */
             contaDebitoId?: number;
@@ -463,7 +463,7 @@ export interface components {
             /** Format: int64 */
             empresaId?: number;
             /** @enum {string} */
-            evento?: "VENDA_FATURADA" | "COMPRA_RECEBIDA" | "CONTA_RECEBER_BAIXADA" | "CONTA_PAGAR_BAIXADA" | "RECEBIVEL_CARTAO_BAIXADO" | "PRODUCAO_CONSUMO" | "PRODUCAO_ENTRADA";
+            evento?: "VENDA_FATURADA" | "COMPRA_RECEBIDA" | "CONTA_RECEBER_BAIXADA" | "CONTA_PAGAR_BAIXADA" | "RECEBIVEL_CARTAO_BAIXADO" | "PRODUCAO_CONSUMO" | "PRODUCAO_TRANSFORMACAO" | "PRODUCAO_ENTRADA";
             descricao?: string;
             /** Format: int64 */
             contaDebitoId?: number;
@@ -614,7 +614,7 @@ export interface components {
             /** Format: int64 */
             empresaId: number;
             /** @enum {string} */
-            evento: "VENDA_FATURADA" | "COMPRA_RECEBIDA" | "CONTA_RECEBER_BAIXADA" | "CONTA_PAGAR_BAIXADA" | "RECEBIVEL_CARTAO_BAIXADO" | "PRODUCAO_CONSUMO" | "PRODUCAO_ENTRADA";
+            evento: "VENDA_FATURADA" | "COMPRA_RECEBIDA" | "CONTA_RECEBER_BAIXADA" | "CONTA_PAGAR_BAIXADA" | "RECEBIVEL_CARTAO_BAIXADO" | "PRODUCAO_CONSUMO" | "PRODUCAO_TRANSFORMACAO" | "PRODUCAO_ENTRADA";
             /** Format: int64 */
             origemId: number;
             valor: number;
@@ -630,7 +630,7 @@ export interface components {
             /** Format: int64 */
             empresaId: number;
             /** @enum {string} */
-            evento: "VENDA_FATURADA" | "COMPRA_RECEBIDA" | "CONTA_RECEBER_BAIXADA" | "CONTA_PAGAR_BAIXADA" | "RECEBIVEL_CARTAO_BAIXADO" | "PRODUCAO_CONSUMO" | "PRODUCAO_ENTRADA";
+            evento: "VENDA_FATURADA" | "COMPRA_RECEBIDA" | "CONTA_RECEBER_BAIXADA" | "CONTA_PAGAR_BAIXADA" | "RECEBIVEL_CARTAO_BAIXADO" | "PRODUCAO_CONSUMO" | "PRODUCAO_TRANSFORMACAO" | "PRODUCAO_ENTRADA";
             /** Format: int64 */
             origemId: number;
             motivo: string;
@@ -1061,7 +1061,7 @@ export interface operations {
         parameters: {
             query: {
                 empresaId: number;
-                evento?: "VENDA_FATURADA" | "COMPRA_RECEBIDA" | "CONTA_RECEBER_BAIXADA" | "CONTA_PAGAR_BAIXADA" | "RECEBIVEL_CARTAO_BAIXADO" | "PRODUCAO_CONSUMO" | "PRODUCAO_ENTRADA";
+                evento?: "VENDA_FATURADA" | "COMPRA_RECEBIDA" | "CONTA_RECEBER_BAIXADA" | "CONTA_PAGAR_BAIXADA" | "RECEBIVEL_CARTAO_BAIXADO" | "PRODUCAO_CONSUMO" | "PRODUCAO_TRANSFORMACAO" | "PRODUCAO_ENTRADA";
                 situacao?: "ATIVO" | "INATIVO";
                 pageable: components["schemas"]["Pageable"];
             };

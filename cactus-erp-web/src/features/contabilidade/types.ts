@@ -164,7 +164,7 @@ export interface LancamentosFiltro {
 
 // --- Regras de Contabilização ---
 
-export type EventoContabil = 'VENDA_FATURADA' | 'COMPRA_RECEBIDA' | 'CONTA_RECEBER_BAIXADA' | 'CONTA_PAGAR_BAIXADA' | 'RECEBIVEL_CARTAO_BAIXADO' | 'PRODUCAO_CONSUMO' | 'PRODUCAO_ENTRADA'
+export type EventoContabil = 'VENDA_FATURADA' | 'COMPRA_RECEBIDA' | 'CONTA_RECEBER_BAIXADA' | 'CONTA_PAGAR_BAIXADA' | 'RECEBIVEL_CARTAO_BAIXADO' | 'PRODUCAO_CONSUMO' | 'PRODUCAO_TRANSFORMACAO' | 'PRODUCAO_ENTRADA'
 export const EVENTO_CONTABIL_LABEL: Record<EventoContabil, string> = {
   VENDA_FATURADA: 'Venda faturada',
   COMPRA_RECEBIDA: 'Compra recebida',
@@ -172,6 +172,7 @@ export const EVENTO_CONTABIL_LABEL: Record<EventoContabil, string> = {
   CONTA_PAGAR_BAIXADA: 'Conta a pagar baixada',
   RECEBIVEL_CARTAO_BAIXADO: 'Recebível de cartão/PIX baixado',
   PRODUCAO_CONSUMO: 'Produção: consumo (matéria-prima → em processo)',
+  PRODUCAO_TRANSFORMACAO: 'Produção: transformação (mão de obra/máquina → em processo)',
   PRODUCAO_ENTRADA: 'Produção: entrada do acabado (em processo → acabado)',
 }
 

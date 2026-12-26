@@ -144,12 +144,34 @@ class OrdemProducaoIntegrationTest extends BaseIntegrationTest {
                 "{\"fichaId\":%s,\"quantidade\":10,\"depositoInsumoId\":1,\"depositoAcabadoId\":2}".formatted(ficha))
                 .andExpect(status().isCreated()));
         enviar(ordem + "/liberar", "").andExpect(status().isOk());
-        enviar(ordem + "/apontamentos",
+        List<String> lancados = new ArrayList<>();
+        when(contabilidade.contabilizar(any())).thenAnswer(c -> {
+            br.com.cactusdigital.erp.producao.client.Contabilidade.Evento e = c.getArgument(0);
+            if (e.evento().equals("PRODUCAO_TRANSFORMACAO") && falhas.contains("sem regra")) {
+                return "sem regra de transformação";
+            }
+            lancados.add(e.evento() + " " + e.valor().toPlainString());
+            return null;
+        });
+        falhas.add("sem regra");
+        String apontamento = id(enviar(ordem + "/apontamentos",
                 "{\"chave\":\"h\",\"quantidadeBoa\":10,\"horas\":[{\"centroId\":%s,\"minutos\":45}]}".formatted(centro))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.custoOperacao").value(45.0));
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.custoOperacao").value(45.0))
+                .andExpect(jsonPath("$.avisoContabil").value(
+                        "sem regra de transformação; Entrada do acabado aguarda o custo de transformação")));
+        assertThat(lancados).containsExactly("PRODUCAO_CONSUMO 14.00");
+        falhas.clear();
+        lancados.clear();
+        enviar(ordem + "/apontamentos/" + apontamento + "/reprocessar", "")
+                .andExpect(jsonPath("$.avisoContabil").doesNotExist());
+        assertThat(lancados).containsExactly("PRODUCAO_CONSUMO 14.00", "PRODUCAO_TRANSFORMACAO 45.00",
+                "PRODUCAO_ENTRADA 59.00");
         mvc.perform(get(ordem).with(com("PRODUCAO_CONSULTAR")))
                 .andExpect(jsonPath("$.custo.previstoUnitario").value(4.4))
                 .andExpect(jsonPath("$.custo.unitarioReal").value(5.9))
                 .andExpect(jsonPath("$.operacoes[0].minutosApontados").value(45.0));
+        enviar(ordem + "/apontamentos/" + apontamento + "/estornar", "").andExpect(jsonPath("$.situacao").value("ESTORNADO"));
+        org.mockito.Mockito.verify(contabilidade).estornar(30L, "PRODUCAO_TRANSFORMACAO", Long.valueOf(apontamento));
+        enviar(ordem + "/concluir", "").andExpect(status().isOk()); // solta o empenho: o banco é compartilhado
     }
 }

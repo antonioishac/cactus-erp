@@ -10,6 +10,8 @@ public enum EventoContabil {
     RECEBIVEL_CARTAO_BAIXADO(OrigemLancamentoContabil.FINANCEIRO),
     /** Material consumido na produção (débito produto em processo, crédito matéria-prima); origem = apontamento. */
     PRODUCAO_CONSUMO(OrigemLancamentoContabil.PRODUCAO),
+    /** Mão de obra/máquina aplicada (débito produto em processo, crédito custos aplicados); origem = apontamento. */
+    PRODUCAO_TRANSFORMACAO(OrigemLancamentoContabil.PRODUCAO),
     /** Entrada do acabado (débito produto acabado, crédito produto em processo); origem = apontamento. */
     PRODUCAO_ENTRADA(OrigemLancamentoContabil.PRODUCAO);
 
