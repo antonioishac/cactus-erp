@@ -19,8 +19,11 @@ export async function baixarArquivo(
   url: string,
   nomeSugerido: string,
   params?: Record<string, unknown>,
+  /** Quando informado, o arquivo é pedido por POST com este corpo. */
+  corpo?: unknown,
 ): Promise<void> {
-  const { data, headers } = await api.get<Blob>(url, { params, responseType: 'blob' })
+  const config = { params, responseType: 'blob' as const }
+  const { data, headers } = corpo === undefined ? await api.get<Blob>(url, config) : await api.post<Blob>(url, corpo, config)
   const contentDisposition: string | undefined = headers['content-disposition']
   const match = contentDisposition?.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i)
   const nomeArquivo = match?.[1] ? decodeURIComponent(match[1]) : nomeSugerido

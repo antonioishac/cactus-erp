@@ -217,6 +217,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['ESTOQUE_CONSULTAR'],
       },
       {
+        key: 'estoque-relatorios',
+        label: 'Central de relatórios',
+        path: '/estoque/relatorios',
+        requiredAuthorities: ['ESTOQUE_CONSULTAR'],
+      },
+      {
         key: 'estoque-configuracao',
         label: 'Configuração',
         path: '/estoque/configuracao',
