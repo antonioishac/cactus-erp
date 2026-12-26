@@ -1412,7 +1412,7 @@ Regras: `docs/claude/estoque-relatorios-mobile.md`.
 - [ ] REL-05 Controle e gestão.
 - [ ] REL-06 Exportação assíncrona e agendamento.
 - [x] MOB-01 Início e estoque baixo (/m): fila de decisões, ordem por venda em risco/dia, pedir (requisição), transferir, mínimo e adiar 3 dias (só neste aparelho). Lista = sugestão de reposição por consumo (não pelo mínimo cadastrado); preço só dos 60 de maior saída; transferência só entre depósitos da empresa ativa e fica para enviar/receber; sem teste em celular com serviços no ar.
-- [ ] MOB-02 Mais vendidos e consulta por código.
+- [x] MOB-02 Mais vendidos e consulta por código (/m): aba Vendidos (hoje/semana/mês/ano, filial ativa, 30 primeiros) e Consulta com código de barras (digitação ou câmera via BarcodeDetector), preço e saldo por depósito. Sem endereço/lote; câmera sem teste em celular.
 - [ ] MOB-03 Tarefas, contagem e conferência offline.
 - [ ] MOB-04 Notificações e preferências.
 

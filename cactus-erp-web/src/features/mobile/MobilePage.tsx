@@ -11,11 +11,13 @@ import EstoqueTab from './EstoqueTab'
 import FinanceiroTab from './FinanceiroTab'
 import EstoqueBaixoTab from './EstoqueBaixoTab'
 import InicioTab from './InicioTab'
+import MaisVendidosTab from './MaisVendidosTab'
 
 const ABAS = [
   { value: 'hoje', label: 'Início', authorities: ['BI_CONSULTAR', 'ESTOQUE_CONSULTAR'], Conteudo: InicioTab },
   { value: 'repor', label: 'Repor', authorities: ['ESTOQUE_CONSULTAR'], Conteudo: EstoqueBaixoTab },
   { value: 'estoque', label: 'Consulta', authorities: ['ESTOQUE_CONSULTAR'], Conteudo: EstoqueTab },
+  { value: 'vendidos', label: 'Vendidos', authorities: ['BI_CONSULTAR'], Conteudo: MaisVendidosTab },
   { value: 'financeiro', label: 'Financeiro', authorities: ['FINANCEIRO_CONSULTAR', 'CAIXA_CONSULTAR'], Conteudo: FinanceiroTab },
   { value: 'alertas', label: 'Alertas', authorities: ['FINANCEIRO_CONSULTAR', 'ESTOQUE_CONSULTAR'], Conteudo: AlertasTab },
 ]
@@ -37,7 +39,7 @@ export default function MobilePage() {
       </Flex>
       {ativa ? (
         <>
-          <div style={{ position: 'sticky', top: 0, zIndex: 1, background: token.colorBgLayout, paddingBlock: 4 }}>
+          <div style={{ position: 'sticky', top: 0, zIndex: 1, background: token.colorBgLayout, paddingBlock: 4, overflowX: 'auto' }}>
             <Segmented block value={ativa.value} onChange={setAba} options={abas.map((a) => ({ value: a.value, label: a.label }))} />
           </div>
           <ativa.Conteudo irPara={setAba} />
