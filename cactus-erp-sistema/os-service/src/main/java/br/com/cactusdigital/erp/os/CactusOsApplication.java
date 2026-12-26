@@ -11,6 +11,7 @@ import org.springframework.boot.persistence.autoconfigure.EntityScan;
  * necessário (sem ele, {@code @Converter(autoApply=true)} do {@code common} não é
  * descoberto pelo Hibernate).
  */
+@br.com.cactusdigital.erp.common.security.IsolamentoPorEmpresa
 @SpringBootApplication(scanBasePackages = "br.com.cactusdigital.erp")
 @EntityScan(basePackages = "br.com.cactusdigital.erp")
 public class CactusOsApplication {

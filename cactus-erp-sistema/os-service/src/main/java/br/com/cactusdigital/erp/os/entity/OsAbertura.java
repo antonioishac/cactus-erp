@@ -39,6 +39,7 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
+@org.hibernate.annotations.Filter(name = br.com.cactusdigital.erp.common.domain.FiltroEmpresa.NOME)
 @Entity
 @Table(name = "os_abertura")
 public class OsAbertura extends BaseEntity {

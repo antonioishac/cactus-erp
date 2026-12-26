@@ -63,6 +63,16 @@ class AprovarOrcamentoOsIntegrationTest {
     }
 
     @Test
+    void usuarioDeOutraEmpresaNaoEnxergaAOs() throws Exception {
+        long osId = criarOs();
+        jdbc.update("UPDATE os_abertura SET empresa_id = 2 WHERE id = ?", osId);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/os-aberturas/" + osId)
+                        .with(jwt().jwt(j -> j.claim("usuarioId", 1L).claim("empresaId", 1L))
+                                .authorities(new SimpleGrantedAuthority("OS_CONSULTAR"))))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void aprovacoesSimultaneasDoOrcamentoAceitamApenasUma() throws Exception {
         long osId = criarOs();
         List<Integer> codigos = emParalelo(6, i -> post("/api/v1/os-aberturas/" + osId + "/aprovar-orcamento"));
