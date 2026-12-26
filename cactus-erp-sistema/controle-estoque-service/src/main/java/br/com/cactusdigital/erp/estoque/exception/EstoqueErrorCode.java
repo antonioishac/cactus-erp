@@ -19,6 +19,7 @@ public enum EstoqueErrorCode implements ErrorCode {
     TRANSFERENCIA_SITUACAO_INVALIDA("A transferência não está numa situação válida para essa ação", HttpStatus.CONFLICT),
     INVENTARIO_SITUACAO_INVALIDA("O inventário não está numa situação válida para essa ação", HttpStatus.CONFLICT),
     INVENTARIO_ITEM_NAO_CONTADO("Não é possível finalizar o inventário com itens ainda não contados", HttpStatus.UNPROCESSABLE_ENTITY),
+    INVENTARIO_SEM_PRODUTOS("Nenhum produto com saldo atende aos filtros da contagem", HttpStatus.UNPROCESSABLE_ENTITY),
     NUMERO_SERIE_JA_CADASTRADO("Esse número de série já está cadastrado para esse produto", HttpStatus.CONFLICT),
     LOTE_JA_CADASTRADO("Já existe um lote com esse código para esse produto", HttpStatus.CONFLICT),
     KIT_COMPONENTE_CIRCULAR("Um produto não pode ser componente de si mesmo", HttpStatus.UNPROCESSABLE_ENTITY),

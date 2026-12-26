@@ -259,6 +259,9 @@ export interface InventarioFisicoAbrirRequest {
   empresaId: number
   depositoId: number
   tipo: TipoInventario
+  classes?: string[]
+  enderecoIds?: number[]
+  semContagemHaDias?: number
 }
 
 export interface InventarioFisicoContagemRequest {

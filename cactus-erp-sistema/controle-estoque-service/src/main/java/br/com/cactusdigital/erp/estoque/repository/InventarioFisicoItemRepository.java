@@ -1,10 +1,22 @@
 package br.com.cactusdigital.erp.estoque.repository;
 
 import br.com.cactusdigital.erp.estoque.entity.InventarioFisicoItem;
+import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface InventarioFisicoItemRepository extends JpaRepository<InventarioFisicoItem, Long> {
 
     List<InventarioFisicoItem> findByInventarioId(Long inventarioId);
+
+    @Query("""
+            SELECT DISTINCT i.produtoId FROM InventarioFisicoItem i
+            WHERE i.inventario.deposito.id = :depositoId
+            AND i.inventario.situacao = br.com.cactusdigital.erp.estoque.entity.SituacaoInventario.FINALIZADO
+            AND i.inventario.dataFechamento >= :desde
+            """)
+    Set<Long> produtosContadosDesde(@Param("depositoId") Long depositoId, @Param("desde") Instant desde);
 }

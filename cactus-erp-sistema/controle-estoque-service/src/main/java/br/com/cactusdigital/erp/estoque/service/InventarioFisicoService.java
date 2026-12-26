@@ -22,6 +22,7 @@ import br.com.cactusdigital.erp.estoque.repository.InventarioFisicoRepository;
 import br.com.cactusdigital.erp.estoque.repository.SaldoEstoqueRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -45,6 +46,7 @@ public class InventarioFisicoService {
     private final DepositoService depositoService;
     private final EstoqueMovimentoService movimentoService;
     private final EstoqueMapper mapper;
+    private final SelecaoContagemCiclica selecaoCiclica;
 
     @Transactional(readOnly = true)
     public Page<InventarioFisicoResponse> listarPorDeposito(Long depositoId, Pageable pageable) {
@@ -69,6 +71,13 @@ public class InventarioFisicoService {
         EscopoEmpresa.exigir(deposito);
         EscopoEmpresa.exigir(request.empresaId());
 
+        List<SaldoEstoque> saldos = saldoRepository
+                .findAllByDepositoIdAndQuantidadeGreaterThan(request.depositoId(), BigDecimal.ZERO);
+        List<SaldoEstoque> selecionados = selecaoCiclica.filtrar(saldos, request);
+        if (selecionados.isEmpty() && !saldos.isEmpty()) {
+            throw new BusinessException(EstoqueErrorCode.INVENTARIO_SEM_PRODUTOS);
+        }
+
         InventarioFisico inventario = InventarioFisico.builder()
                 .empresaId(request.empresaId())
                 .deposito(deposito)
@@ -79,7 +88,7 @@ public class InventarioFisicoService {
                 .build();
         inventario = repository.save(inventario);
 
-        for (SaldoEstoque saldo : saldoRepository.findAllByDepositoIdAndQuantidadeGreaterThan(request.depositoId(), BigDecimal.ZERO)) {
+        for (SaldoEstoque saldo : selecionados) {
             InventarioFisicoItem item = InventarioFisicoItem.builder()
                     .inventario(inventario)
                     .produtoId(saldo.getProdutoId())
@@ -119,7 +128,7 @@ public class InventarioFisicoService {
             throw new ConflictException(EstoqueErrorCode.INVENTARIO_SITUACAO_INVALIDA);
         }
 
-        java.util.List<InventarioFisicoItem> itens = itemRepository.findByInventarioId(id);
+        List<InventarioFisicoItem> itens = itemRepository.findByInventarioId(id);
         for (InventarioFisicoItem item : itens) {
             if (item.getQuantidadeContada() == null) {
                 throw new BusinessException(EstoqueErrorCode.INVENTARIO_ITEM_NAO_CONTADO);

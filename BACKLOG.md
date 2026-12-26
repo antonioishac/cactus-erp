@@ -1390,7 +1390,7 @@ Detalhe: `docs/claude/estoque-wms.md`.
 - [x] EST-10 Endereços por depósito (cadastro na tela do depósito) e saldo por endereço (Estoque > Saldos). Opcional: o não endereçado é calculado; a baixa só reduz endereços quando passam do físico (dos mais antigos). Entrada não endereça sozinha (EST-11). Sem teste ao vivo; exige reiniciar o controle-estoque.
 - [x] EST-11 Put-away sugerido e "Mover" (Estoque > Saldos, expandir a linha), coluna Localização e "Onde está?" na consulta de produto do PDV (`/api/v1/sync/saldos/localizacao`). Movimentação entre endereços não gera histórico. Sem teste ao vivo; exige reiniciar controle-estoque e sincronizacao e reempacotar o PDV.
 - [ ] EST-12 Separação e conferência de pedidos com leitor.
-- [ ] EST-13 Inventário cíclico por curva ABC e por endereço.
+- [x] EST-13 Inventário cíclico por curva ABC e por endereço. Filtros opcionais na abertura: classe ABC (90 dias; sem saída = C), ruas e "sem contagem há N dias"; a contagem segue sendo o total do produto no depósito.
 - [ ] EST-14 (parcial) Feito: etiquetas de produto, lote e endereço (depósito > Endereços > Etiquetas) em SVG, A4 24/65 e bobina. Pendente: conferir a impressão em impressora e leitor reais.
 - [ ] EST-15 Tela mobile/coletor (PWA): consulta, conferência, contagem, transferência.
 - [x] EST-16 Indicadores em BI > Indicadores de estoque (giro, cobertura, ruptura, acuracidade, perdas, valorização na data). Sem validação ao vivo (reiniciar o business-intelligence). Falta: endpoint agregado no controle-estoque (hoje lê inventários e movimentos por depósito, com teto e aviso; inclui só depósitos ativos) e ETL diário para giro/valorização confiáveis.
