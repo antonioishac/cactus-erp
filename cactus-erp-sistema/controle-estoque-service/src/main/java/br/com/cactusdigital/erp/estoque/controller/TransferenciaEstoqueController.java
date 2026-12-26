@@ -1,5 +1,9 @@
 package br.com.cactusdigital.erp.estoque.controller;
 
+import br.com.cactusdigital.erp.estoque.dto.DepositoResponse;
+import br.com.cactusdigital.erp.estoque.dto.TransferenciaDadosFiscaisResponse;
+import br.com.cactusdigital.erp.estoque.dto.TransferenciaRecebimentoRequest;
+import java.util.List;
 import br.com.cactusdigital.erp.common.rest.PageResponse;
 import br.com.cactusdigital.erp.estoque.dto.TransferenciaEstoqueRequest;
 import br.com.cactusdigital.erp.estoque.dto.TransferenciaEstoqueResponse;
@@ -35,12 +39,40 @@ public class TransferenciaEstoqueController {
 
     private final TransferenciaEstoqueService service;
 
-    @Operation(summary = "Listar transferências de um depósito", description = "Traz tanto as que saem quanto as que chegam nesse depósito")
+    @Operation(summary = "Listar transferências", description = "As que saem e as que chegam no depósito informado ou, sem ele, na empresa ativa")
     @ApiResponse(responseCode = "200", description = "Página de transferências")
     @GetMapping
     @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
-    public PageResponse<TransferenciaEstoqueResponse> listarPorDeposito(@RequestParam Long depositoId, Pageable pageable) {
-        return PageResponse.of(service.listarPorDeposito(depositoId, pageable));
+    public PageResponse<TransferenciaEstoqueResponse> listarPorDeposito(@RequestParam(required = false) Long depositoId, Pageable pageable) {
+        return PageResponse.of(service.listar(depositoId, pageable));
+    }
+
+    @Operation(summary = "Depósitos ativos das filiais do usuário")
+    @GetMapping("/depositos")
+    @PreAuthorize("hasAuthority('ESTOQUE_TRANSFERIR')")
+    public List<DepositoResponse> depositos() {
+        return service.depositosDisponiveis();
+    }
+
+    @Operation(summary = "Aprovar transferência", description = "Pela filial de origem; SOLICITADA → APROVADA")
+    @PostMapping("/{id}/aprovar")
+    @PreAuthorize("hasAuthority('ESTOQUE_TRANSFERIR')")
+    public TransferenciaEstoqueResponse aprovar(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return service.aprovar(id, jwt.getClaim("usuarioId"));
+    }
+
+    @Operation(summary = "Separar transferência", description = "APROVADA → SEPARADA")
+    @PostMapping("/{id}/separar")
+    @PreAuthorize("hasAuthority('ESTOQUE_TRANSFERIR')")
+    public TransferenciaEstoqueResponse separar(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return service.separar(id, jwt.getClaim("usuarioId"));
+    }
+
+    @Operation(summary = "Dados para a NF-e de transferência", description = "Não emite nota")
+    @GetMapping("/{id}/dados-fiscais")
+    @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
+    public TransferenciaDadosFiscaisResponse dadosFiscais(@PathVariable Long id) {
+        return service.dadosFiscais(id);
     }
 
     @Operation(summary = "Buscar transferência por id")
@@ -74,7 +106,7 @@ public class TransferenciaEstoqueController {
             @ApiResponse(responseCode = "200", description = "Transferência enviada"),
             @ApiResponse(responseCode = "404", description = "Transferência não encontrada",
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
-            @ApiResponse(responseCode = "409", description = "Transferência não está em SOLICITADA",
+            @ApiResponse(responseCode = "409", description = "Transferência não está em SEPARADA",
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "422", description = "Saldo insuficiente no depósito de origem",
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
@@ -95,11 +127,13 @@ public class TransferenciaEstoqueController {
     })
     @PostMapping("/{id}/receber")
     @PreAuthorize("hasAuthority('ESTOQUE_TRANSFERIR')")
-    public TransferenciaEstoqueResponse receber(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
-        return service.receber(id, jwt.getClaim("usuarioId"));
+    public TransferenciaEstoqueResponse receber(@PathVariable Long id,
+            @Valid @RequestBody(required = false) TransferenciaRecebimentoRequest conferencia,
+            @AuthenticationPrincipal Jwt jwt) {
+        return service.receber(id, conferencia, jwt.getClaim("usuarioId"));
     }
 
-    @Operation(summary = "Cancelar transferência", description = "Só permitido enquanto ainda está SOLICITADA (não enviada)")
+    @Operation(summary = "Cancelar transferência", description = "Só permitido antes do envio")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Transferência cancelada"),
             @ApiResponse(responseCode = "404", description = "Transferência não encontrada",

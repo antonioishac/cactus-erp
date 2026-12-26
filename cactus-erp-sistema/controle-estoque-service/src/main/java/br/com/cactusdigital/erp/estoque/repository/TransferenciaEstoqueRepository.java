@@ -21,5 +21,8 @@ public interface TransferenciaEstoqueRepository extends JpaRepository<Transferen
     Optional<TransferenciaEstoque> buscarParaAtualizar(@Param("id") Long id);
 
 
+    Page<TransferenciaEstoque> findByDepositoOrigemEmpresaIdOrDepositoDestinoEmpresaId(Long origemEmpresaId,
+            Long destinoEmpresaId, Pageable pageable);
+
     Page<TransferenciaEstoque> findByDepositoOrigemIdOrDepositoDestinoId(Long depositoOrigemId, Long depositoDestinoId, Pageable pageable);
 }

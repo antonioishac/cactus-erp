@@ -19,5 +19,11 @@ public record TransferenciaEstoqueResponse(
         Instant dataEnvio,
         Long usuarioRecebimentoId,
         Instant dataRecebimento,
-        String observacao) {
+        String observacao,
+        Long usuarioAprovacaoId,
+        Instant dataAprovacao,
+        Long usuarioSeparacaoId,
+        Instant dataSeparacao,
+        BigDecimal quantidadeRecebida,
+        String motivoDivergencia) {
 }

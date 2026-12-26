@@ -27,6 +27,7 @@ import type {
   SituacaoNumeroSerie,
   TransferenciaEstoqueRequest,
   TransferenciaEstoqueResponse,
+  TransferenciaRecebimentoRequest,
 } from './types'
 
 // --- Depósito ---
@@ -131,7 +132,7 @@ export async function registrarMovimento(request: EstoqueMovimentoRequest): Prom
 // --- Transferência ---
 
 export async function listarTransferencias(
-  depositoId: number,
+  depositoId: number | undefined,
   pagina: number,
   tamanho = 10,
 ): Promise<PageResponse<TransferenciaEstoqueResponse>> {
@@ -151,8 +152,18 @@ export async function enviarTransferencia(id: number): Promise<TransferenciaEsto
   return data
 }
 
-export async function receberTransferencia(id: number): Promise<TransferenciaEstoqueResponse> {
-  const { data } = await estoqueApi.post<TransferenciaEstoqueResponse>(`/api/v1/transferencias/${id}/receber`)
+export async function avancarTransferencia(id: number, acao: 'aprovar' | 'separar'): Promise<TransferenciaEstoqueResponse> {
+  const { data } = await estoqueApi.post<TransferenciaEstoqueResponse>(`/api/v1/transferencias/${id}/${acao}`)
+  return data
+}
+
+export async function listarDepositosDeTransferencia(): Promise<DepositoResponse[]> {
+  const { data } = await estoqueApi.get<DepositoResponse[]>('/api/v1/transferencias/depositos')
+  return data
+}
+
+export async function receberTransferencia(id: number, conferencia: TransferenciaRecebimentoRequest): Promise<TransferenciaEstoqueResponse> {
+  const { data } = await estoqueApi.post<TransferenciaEstoqueResponse>(`/api/v1/transferencias/${id}/receber`, conferencia)
   return data
 }
 

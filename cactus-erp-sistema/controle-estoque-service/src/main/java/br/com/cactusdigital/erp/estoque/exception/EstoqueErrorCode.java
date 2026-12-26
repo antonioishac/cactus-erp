@@ -26,6 +26,8 @@ public enum EstoqueErrorCode implements ErrorCode {
     VALIDADE_OBRIGATORIA("Este produto tem controle de validade: o lote precisa ter data de validade", HttpStatus.UNPROCESSABLE_ENTITY),
     NUMERO_SERIE_OBRIGATORIO("Este produto tem controle de série: informe o número de série, um por lançamento", HttpStatus.UNPROCESSABLE_ENTITY),
     BLOQUEIO_QUANTIDADE_INVALIDA("Quantidade acima do que ainda está bloqueado", HttpStatus.UNPROCESSABLE_ENTITY),
+    TRANSFERENCIA_RECEBIDA_A_MAIOR("Quantidade recebida maior que a enviada: receba a enviada e lance a sobra como ajuste", HttpStatus.UNPROCESSABLE_ENTITY),
+    TRANSFERENCIA_DIVERGENCIA_SEM_MOTIVO("Informe o motivo da divergência", HttpStatus.UNPROCESSABLE_ENTITY),
     PONTO_REPOSICAO_INVALIDO("Informe ao menos um valor, com mínimo ≤ ponto de pedido ≤ máximo", HttpStatus.UNPROCESSABLE_ENTITY);
 
     private final String mensagemPadrao;

@@ -1,5 +1,11 @@
 package br.com.cactusdigital.erp.estoque.service;
 
+import java.util.stream.Collectors;
+import java.util.Set;
+import java.util.List;
+import br.com.cactusdigital.erp.estoque.dto.TransferenciaRecebimentoRequest;
+import br.com.cactusdigital.erp.estoque.dto.TransferenciaDadosFiscaisResponse;
+import br.com.cactusdigital.erp.estoque.dto.DepositoResponse;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
@@ -24,6 +30,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
+ * Fluxo: SOLICITADA → APROVADA → SEPARADA → EM_TRANSITO → CONCLUIDA. A origem (ou o destino) solicita; a origem
+ * aprova, separa e envia; o destino confere e recebe.
  * {@code enviar()} registra {@code TRANSFERENCIA_SAIDA} no depósito origem (via
  * {@link EstoqueMovimentoService}, mesmo ledger de qualquer outro movimento);
  * {@code receber()} registra {@code TRANSFERENCIA_ENTRADA} no destino. A quantidade "em
@@ -40,8 +48,15 @@ public class TransferenciaEstoqueService {
     private final EstoqueMapper mapper;
     private final EmpresasDoUsuario empresasDoUsuario;
 
+    /** Sem depósito: tudo que sai ou chega na empresa ativa (é como a filial de destino vê o que vai receber). */
     @Transactional(readOnly = true)
-    public Page<TransferenciaEstoqueResponse> listarPorDeposito(Long depositoId, Pageable pageable) {
+    public Page<TransferenciaEstoqueResponse> listar(Long depositoId, Pageable pageable) {
+        if (depositoId == null) {
+            Long empresaId = EscopoEmpresa.restrita();
+            return (empresaId == null ? repository.findAll(pageable)
+                    : repository.findByDepositoOrigemEmpresaIdOrDepositoDestinoEmpresaId(empresaId, empresaId, pageable))
+                    .map(mapper::toResponse);
+        }
         if (EscopoEmpresa.restrita() != null) {
             EscopoEmpresa.exigir(depositoService.buscarEntidade(depositoId));
         }
@@ -65,8 +80,13 @@ public class TransferenciaEstoqueService {
         }
         Deposito origem = depositoService.buscarEntidade(request.depositoOrigemId());
         Deposito destino = depositoService.buscarEntidade(request.depositoDestinoId());
-        EscopoEmpresa.exigir(origem);
-        exigirFilialAcessivel(destino);
+        // Uma das pontas é da empresa ativa; a outra precisa ser uma filial a que o usuário tem acesso.
+        if (EscopoEmpresa.permite(origem.getEmpresaId())) {
+            exigirFilialAcessivel(destino);
+        } else {
+            EscopoEmpresa.exigir(destino);
+            exigirFilialAcessivel(origem);
+        }
 
         TransferenciaEstoque transferencia = TransferenciaEstoque.builder()
                 .produtoId(request.produtoId())
@@ -79,11 +99,55 @@ public class TransferenciaEstoqueService {
         return mapper.toResponse(repository.save(transferencia));
     }
 
+    @Transactional(readOnly = true)
+    public List<DepositoResponse> depositosDisponiveis() {
+        Set<Long> empresas = empresasDoUsuario.listar().stream()
+                .filter(a -> a.pode("ESTOQUE_CONSULTAR"))
+                .map(EmpresasDoUsuario.Acesso::empresaId)
+                .collect(Collectors.toSet());
+        return depositoService.listarAtivosDasEmpresas(empresas);
+    }
+
+    @Transactional
+    public TransferenciaEstoqueResponse aprovar(Long id, Long usuarioId) {
+        TransferenciaEstoque transferencia = buscarEntidadeParaAtualizar(id);
+        EscopoEmpresa.exigir(transferencia.getDepositoOrigem());
+        exigirSituacao(transferencia, SituacaoTransferencia.SOLICITADA);
+        transferencia.setSituacao(SituacaoTransferencia.APROVADA);
+        transferencia.setUsuarioAprovacaoId(usuarioId);
+        transferencia.setDataAprovacao(Instant.now());
+        return mapper.toResponse(transferencia);
+    }
+
+    // ponytail: separar não reserva saldo; o envio valida. Reservar aqui se faltar mercadoria separada virar problema.
+    @Transactional
+    public TransferenciaEstoqueResponse separar(Long id, Long usuarioId) {
+        TransferenciaEstoque transferencia = buscarEntidadeParaAtualizar(id);
+        EscopoEmpresa.exigir(transferencia.getDepositoOrigem());
+        exigirSituacao(transferencia, SituacaoTransferencia.APROVADA);
+        transferencia.setSituacao(SituacaoTransferencia.SEPARADA);
+        transferencia.setUsuarioSeparacaoId(usuarioId);
+        transferencia.setDataSeparacao(Instant.now());
+        return mapper.toResponse(transferencia);
+    }
+
+    @Transactional(readOnly = true)
+    public TransferenciaDadosFiscaisResponse dadosFiscais(Long id) {
+        TransferenciaEstoque t = buscarEntidade(id);
+        EscopoEmpresa.exigir(t.getDepositoOrigem());
+        Long origem = t.getDepositoOrigem().getEmpresaId();
+        Long destino = t.getDepositoDestino().getEmpresaId();
+        BigDecimal total = t.getCustoUnitario() == null ? null : t.getCustoUnitario().multiply(t.getQuantidade());
+        return new TransferenciaDadosFiscaisResponse(t.getId(), !origem.equals(destino), origem, destino, "5152", "6152",
+                t.getProdutoId(), t.getLote() != null ? t.getLote().getId() : null, t.getQuantidade(),
+                t.getCustoUnitario(), total, t.getSituacao(), t.getDataEnvio());
+    }
+
     @Transactional
     public TransferenciaEstoqueResponse enviar(Long id, Long usuarioId) {
         TransferenciaEstoque transferencia = buscarEntidadeParaAtualizar(id);
         EscopoEmpresa.exigir(transferencia.getDepositoOrigem());
-        exigirSituacao(transferencia, SituacaoTransferencia.SOLICITADA);
+        exigirSituacao(transferencia, SituacaoTransferencia.SEPARADA);
 
         // Captura o custo médio ponderado da origem ANTES do envio — receber() pode
         // acontecer dias depois, quando não dá mais pra reconsultar "quanto valia" na
@@ -106,15 +170,29 @@ public class TransferenciaEstoqueService {
     }
 
     @Transactional
-    public TransferenciaEstoqueResponse receber(Long id, Long usuarioId) {
+    public TransferenciaEstoqueResponse receber(Long id, TransferenciaRecebimentoRequest conferencia, Long usuarioId) {
         TransferenciaEstoque transferencia = buscarEntidadeParaAtualizar(id);
         EscopoEmpresa.exigir(transferencia.getDepositoDestino());
         exigirSituacao(transferencia, SituacaoTransferencia.EM_TRANSITO);
 
-        movimentoService.registrar(new EstoqueMovimentoRequest(
+        BigDecimal recebida = conferencia == null ? transferencia.getQuantidade() : conferencia.quantidadeRecebida();
+        int comparacao = recebida.compareTo(transferencia.getQuantidade());
+        if (comparacao > 0) {
+            throw new BusinessException(EstoqueErrorCode.TRANSFERENCIA_RECEBIDA_A_MAIOR);
+        }
+        if (comparacao < 0) {
+            if (conferencia.motivoDivergencia() == null || conferencia.motivoDivergencia().isBlank()) {
+                throw new BusinessException(EstoqueErrorCode.TRANSFERENCIA_DIVERGENCIA_SEM_MOTIVO);
+            }
+            transferencia.setMotivoDivergencia(conferencia.motivoDivergencia().strip());
+        }
+        transferencia.setQuantidadeRecebida(recebida);
+
+        // A falta não volta para a origem: a saída já aconteceu e a diferença fica registrada aqui.
+        if (recebida.signum() > 0) movimentoService.registrar(new EstoqueMovimentoRequest(
                 transferencia.getProdutoId(), transferencia.getDepositoDestino().getId(),
                 transferencia.getLote() != null ? transferencia.getLote().getId() : null, null,
-                TipoMovimentoEstoque.TRANSFERENCIA_ENTRADA, null, transferencia.getQuantidade(), transferencia.getCustoUnitario(),
+                TipoMovimentoEstoque.TRANSFERENCIA_ENTRADA, null, recebida, transferencia.getCustoUnitario(),
                 OrigemMovimentoEstoque.TRANSFERENCIA, transferencia.getId(), null,
                 "Transferência #" + transferencia.getId() + " — recebimento"), usuarioId);
 
@@ -128,19 +206,22 @@ public class TransferenciaEstoqueService {
     public TransferenciaEstoqueResponse cancelar(Long id) {
         TransferenciaEstoque transferencia = buscarEntidadeParaAtualizar(id);
         EscopoEmpresa.exigir(transferencia.getDepositoOrigem());
-        exigirSituacao(transferencia, SituacaoTransferencia.SOLICITADA);
+        if (!Set.of(SituacaoTransferencia.SOLICITADA, SituacaoTransferencia.APROVADA, SituacaoTransferencia.SEPARADA)
+                .contains(transferencia.getSituacao())) {
+            throw new ConflictException(EstoqueErrorCode.TRANSFERENCIA_SITUACAO_INVALIDA);
+        }
         transferencia.setSituacao(SituacaoTransferencia.CANCELADA);
         return mapper.toResponse(transferencia);
     }
 
-    /** Destino pode ser outra empresa, desde que o usuário tenha acesso ao estoque dela (mesma regra do EST-18). */
+    /** A outra ponta pode ser de outra empresa, desde que o usuário tenha acesso ao estoque dela (mesma regra do EST-18). */
     private void exigirFilialAcessivel(Deposito destino) {
         if (EscopoEmpresa.permite(destino.getEmpresaId())) {
             return;
         }
         if (empresasDoUsuario.listar().stream()
                 .noneMatch(a -> a.empresaId().equals(destino.getEmpresaId()) && a.pode("ESTOQUE_CONSULTAR"))) {
-            throw new AccessDeniedException("Sem acesso à empresa de destino");
+            throw new AccessDeniedException("Sem acesso à outra filial");
         }
     }
 

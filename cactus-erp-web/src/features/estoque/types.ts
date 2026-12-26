@@ -96,10 +96,12 @@ export const ORIGEM_MOVIMENTO_LABEL: Record<OrigemMovimentoEstoque, string> = {
 }
 
 /** Ver `entity/SituacaoTransferencia.java`. */
-export type SituacaoTransferencia = 'SOLICITADA' | 'EM_TRANSITO' | 'CONCLUIDA' | 'CANCELADA'
+export type SituacaoTransferencia = 'SOLICITADA' | 'APROVADA' | 'SEPARADA' | 'EM_TRANSITO' | 'CONCLUIDA' | 'CANCELADA'
 
 export const SITUACAO_TRANSFERENCIA_LABEL: Record<SituacaoTransferencia, string> = {
   SOLICITADA: 'Solicitada',
+  APROVADA: 'Aprovada',
+  SEPARADA: 'Separada',
   EM_TRANSITO: 'Em trânsito',
   CONCLUIDA: 'Concluída',
   CANCELADA: 'Cancelada',
@@ -224,6 +226,13 @@ export interface TransferenciaEstoqueResponse {
   usuarioRecebimentoId?: number
   dataRecebimento?: string
   observacao?: string
+  quantidadeRecebida?: number
+  motivoDivergencia?: string
+}
+
+export interface TransferenciaRecebimentoRequest {
+  quantidadeRecebida: number
+  motivoDivergencia?: string
 }
 
 // --- Inventário Físico (Fase B) ---

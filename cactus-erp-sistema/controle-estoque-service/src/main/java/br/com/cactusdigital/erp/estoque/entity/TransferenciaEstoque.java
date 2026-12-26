@@ -61,6 +61,25 @@ public class TransferenciaEstoque extends BaseEntity {
     @Column(name = "situacao", nullable = false, length = 20)
     private SituacaoTransferencia situacao;
 
+    @Column(name = "usuario_aprovacao_id")
+    private Long usuarioAprovacaoId;
+
+    @Column(name = "data_aprovacao")
+    private Instant dataAprovacao;
+
+    @Column(name = "usuario_separacao_id")
+    private Long usuarioSeparacaoId;
+
+    @Column(name = "data_separacao")
+    private Instant dataSeparacao;
+
+    /** Conferido no destino; menor que {@link #quantidade} = divergência. */
+    @Column(name = "quantidade_recebida", precision = 18, scale = 6)
+    private BigDecimal quantidadeRecebida;
+
+    @Column(name = "motivo_divergencia", length = 250)
+    private String motivoDivergencia;
+
     @Column(name = "usuario_envio_id")
     private Long usuarioEnvioId;
 

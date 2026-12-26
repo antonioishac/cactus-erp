@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { App, Col, Form, Input, InputNumber, Modal, Row, Select } from 'antd'
 import { useAuth } from '@features/auth/useAuth'
 import AsyncSelect from '@shared/ui/AsyncSelect'
-import { useBuscaProdutosParaSelecao, useCriarTransferencia, useDepositosAtivos } from '../queries'
+import { useBuscaProdutosParaSelecao, useCriarTransferencia, useDepositosDeTransferencia } from '../queries'
 import type { TransferenciaEstoqueRequest } from '../types'
 
 interface NovaTransferenciaModalProps {
@@ -19,7 +19,11 @@ export default function NovaTransferenciaModal({ open, onClose }: NovaTransferen
   const { message } = App.useApp()
   const [form] = Form.useForm<TransferenciaEstoqueRequest>()
   const { empresaAtivaId } = useAuth()
-  const { data: depositos, isLoading: carregandoDepositos } = useDepositosAtivos(empresaAtivaId ?? undefined)
+  const { data: depositos, isLoading: carregandoDepositos } = useDepositosDeTransferencia(open)
+  const opcoesDeposito = depositos?.map((d) => ({
+    value: d.id,
+    label: d.empresaId === empresaAtivaId ? d.nome : `${d.nome} (filial ${d.empresaId})`,
+  }))
   const [termoProduto, setTermoProduto] = useState<string | undefined>(undefined)
   const { data: produtos, isLoading: carregandoProdutos } = useBuscaProdutosParaSelecao(termoProduto)
   const criar = useCriarTransferencia()
@@ -30,7 +34,7 @@ export default function NovaTransferenciaModal({ open, onClose }: NovaTransferen
     form.validateFields().then(async (valores) => {
       try {
         await criar.mutateAsync(valores)
-        message.success('Transferência criada — use "Enviar" na listagem quando estiver pronta pra sair do depósito de origem.')
+        message.success('Transferência solicitada. A origem precisa aprovar, separar e enviar.')
         form.resetFields()
         setTermoProduto(undefined)
         onClose()
@@ -42,7 +46,7 @@ export default function NovaTransferenciaModal({ open, onClose }: NovaTransferen
 
   return (
     <Modal
-      title="Nova transferência entre depósitos"
+      title="Solicitar transferência entre depósitos/filiais"
       open={open}
       onCancel={onClose}
       onOk={handleOk}
@@ -65,7 +69,7 @@ export default function NovaTransferenciaModal({ open, onClose }: NovaTransferen
         <Row gutter={12}>
           <Col span={12}>
             <Form.Item name="depositoOrigemId" label="Depósito de origem" rules={[{ required: true, message: 'Selecione a origem' }]}>
-              <Select showSearch loading={carregandoDepositos} optionFilterProp="label" options={depositos?.map((d) => ({ value: d.id, label: d.nome }))} />
+              <Select showSearch loading={carregandoDepositos} optionFilterProp="label" options={opcoesDeposito} />
             </Form.Item>
           </Col>
           <Col span={12}>
@@ -82,7 +86,7 @@ export default function NovaTransferenciaModal({ open, onClose }: NovaTransferen
                 },
               ]}
             >
-              <Select showSearch loading={carregandoDepositos} optionFilterProp="label" options={depositos?.map((d) => ({ value: d.id, label: d.nome }))} />
+              <Select showSearch loading={carregandoDepositos} optionFilterProp="label" options={opcoesDeposito} />
             </Form.Item>
           </Col>
         </Row>

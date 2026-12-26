@@ -966,7 +966,7 @@ export interface components {
             quantidade?: number;
             custoUnitario?: number;
             /** @enum {string} */
-            situacao?: "SOLICITADA" | "EM_TRANSITO" | "CONCLUIDA" | "CANCELADA";
+            situacao?: "SOLICITADA" | "APROVADA" | "SEPARADA" | "EM_TRANSITO" | "CONCLUIDA" | "CANCELADA";
             /** Format: int64 */
             usuarioEnvioId?: number;
             /** Format: date-time */
@@ -975,6 +975,16 @@ export interface components {
             usuarioRecebimentoId?: number;
             /** Format: date-time */
             dataRecebimento?: string;
+            /** Format: int64 */
+            usuarioAprovacaoId?: number;
+            /** Format: date-time */
+            dataAprovacao?: string;
+            /** Format: int64 */
+            usuarioSeparacaoId?: number;
+            /** Format: date-time */
+            dataSeparacao?: string;
+            quantidadeRecebida?: number;
+            motivoDivergencia?: string;
             observacao?: string;
         };
         NumeroSerieRequest: {

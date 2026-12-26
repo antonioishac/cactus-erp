@@ -6,6 +6,7 @@ import br.com.cactusdigital.erp.estoque.dto.CurvaAbcItemResponse;
 import br.com.cactusdigital.erp.estoque.dto.CustoMedioResponse;
 import br.com.cactusdigital.erp.estoque.dto.EstoqueMovimentoResponse;
 import br.com.cactusdigital.erp.estoque.dto.SaldoEstoqueResponse;
+import br.com.cactusdigital.erp.estoque.dto.TransferenciaDadosFiscaisResponse;
 import br.com.cactusdigital.erp.estoque.dto.TransferenciaEstoqueResponse;
 import java.util.List;
 import org.springframework.core.MethodParameter;
@@ -60,7 +61,11 @@ public class OcultacaoCustoAdvice implements ResponseBodyAdvice<Object> {
             case TransferenciaEstoqueResponse t -> new TransferenciaEstoqueResponse(t.id(), t.produtoId(),
                     t.depositoOrigemId(), t.depositoOrigemNome(), t.depositoDestinoId(), t.depositoDestinoNome(), t.loteId(),
                     t.quantidade(), null, t.situacao(), t.usuarioEnvioId(), t.dataEnvio(), t.usuarioRecebimentoId(),
-                    t.dataRecebimento(), t.observacao());
+                    t.dataRecebimento(), t.observacao(), t.usuarioAprovacaoId(), t.dataAprovacao(), t.usuarioSeparacaoId(),
+                    t.dataSeparacao(), t.quantidadeRecebida(), t.motivoDivergencia());
+            case TransferenciaDadosFiscaisResponse f -> new TransferenciaDadosFiscaisResponse(f.transferenciaId(),
+                    f.exigeNfe(), f.empresaOrigemId(), f.empresaDestinoId(), f.cfopMesmaUf(), f.cfopOutraUf(),
+                    f.produtoId(), f.loteId(), f.quantidade(), null, null, f.situacao(), f.dataEnvio());
             case CurvaAbcItemResponse a -> new CurvaAbcItemResponse(a.produtoId(), null, a.percentualParticipacao(),
                     a.percentualAcumulado(), a.classificacao());
             default -> corpo;

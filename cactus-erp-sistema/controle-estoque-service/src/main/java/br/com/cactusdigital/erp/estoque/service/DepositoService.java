@@ -106,6 +106,15 @@ public class DepositoService {
         repository.delete(deposito);
     }
 
+    /** Depósitos ativos das filiais informadas (as do usuário), para escolher a outra ponta da transferência. */
+    @Transactional(readOnly = true)
+    public java.util.List<DepositoResponse> listarAtivosDasEmpresas(java.util.Set<Long> empresaIds) {
+        return empresaIds.stream().sorted()
+                .flatMap(id -> repository.findByEmpresaIdOrderByCodigoAsc(id).stream())
+                .filter(d -> d.getSituacao() == br.com.cactusdigital.erp.common.domain.Situacao.ATIVO)
+                .map(mapper::toResponse).toList();
+    }
+
     Deposito buscarEntidade(Long id) {
         return repository.findById(id).orElseThrow(() -> NotFoundException.of("Depósito", id));
     }

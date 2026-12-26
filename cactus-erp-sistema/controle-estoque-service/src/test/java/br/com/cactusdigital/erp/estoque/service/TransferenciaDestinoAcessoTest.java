@@ -5,7 +5,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.estoque.dto.TransferenciaEstoqueRequest;
+import br.com.cactusdigital.erp.estoque.dto.TransferenciaRecebimentoRequest;
+import br.com.cactusdigital.erp.estoque.entity.SituacaoTransferencia;
+import br.com.cactusdigital.erp.estoque.entity.TransferenciaEstoque;
+import java.util.Optional;
 import br.com.cactusdigital.erp.estoque.entity.Deposito;
 import br.com.cactusdigital.erp.estoque.mapper.EstoqueMapper;
 import br.com.cactusdigital.erp.estoque.repository.TransferenciaEstoqueRepository;
@@ -44,5 +49,16 @@ class TransferenciaDestinoAcessoTest {
 
         assertThatThrownBy(() -> service.criar(request)).isInstanceOf(AccessDeniedException.class);
         verifyNoInteractions(repository);
+    }
+
+    @Test
+    void recebimentoComFaltaExigeMotivo() {
+        var t = TransferenciaEstoque.builder().quantidade(BigDecimal.TEN).situacao(SituacaoTransferencia.EM_TRANSITO)
+                .depositoDestino(Deposito.builder().empresaId(1L).build()).build();
+        when(repository.buscarParaAtualizar(7L)).thenReturn(Optional.of(t));
+
+        var conferencia = new TransferenciaRecebimentoRequest(BigDecimal.ONE, " ");
+
+        assertThatThrownBy(() -> service.receber(7L, conferencia, 1L)).isInstanceOf(BusinessException.class);
     }
 }

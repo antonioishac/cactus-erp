@@ -16,7 +16,9 @@ import {
   buscarFichaMovimentacao,
   calcularCurvaAbc,
   cancelarInventario,
+  avancarTransferencia,
   cancelarTransferencia,
+  listarDepositosDeTransferencia,
   criarDeposito,
   criarLote,
   criarTransferencia,
@@ -53,6 +55,7 @@ import type {
   SaldosFiltro,
   SituacaoNumeroSerie,
   TransferenciaEstoqueRequest,
+  TransferenciaRecebimentoRequest,
 } from './types'
 
 const QUERY_KEY_DEPOSITOS = ['depositos'] as const
@@ -166,8 +169,7 @@ export function useRegistrarMovimento() {
 export function useTransferencias(depositoId: number | undefined, pagina: number, tamanho = 10) {
   return useQuery({
     queryKey: ['transferencias', depositoId ?? -1, pagina, tamanho],
-    queryFn: () => listarTransferencias(depositoId as number, pagina, tamanho),
-    enabled: depositoId !== undefined,
+    queryFn: () => listarTransferencias(depositoId, pagina, tamanho),
     placeholderData: (dadosAnteriores) => dadosAnteriores,
   })
 }
@@ -194,11 +196,24 @@ export function useEnviarTransferencia() {
 export function useReceberTransferencia() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (id: number) => receberTransferencia(id),
+    mutationFn: ({ id, ...conferencia }: TransferenciaRecebimentoRequest & { id: number }) =>
+      receberTransferencia(id, conferencia),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['transferencias'] })
       queryClient.invalidateQueries({ queryKey: QUERY_KEY_SALDOS })
     },
+  })
+}
+
+export function useDepositosDeTransferencia(enabled: boolean) {
+  return useQuery({ queryKey: ['transferencias', 'depositos'], queryFn: listarDepositosDeTransferencia, enabled })
+}
+
+export function useAvancarTransferencia() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, acao }: { id: number; acao: 'aprovar' | 'separar' }) => avancarTransferencia(id, acao),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['transferencias'] }),
   })
 }
 

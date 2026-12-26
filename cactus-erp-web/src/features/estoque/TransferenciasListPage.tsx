@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { App, Button, Card, Flex, Popconfirm, Select, Space, Table, Tag, Tooltip, Typography } from 'antd'
+import { useState } from 'react'
+import { App, Button, Card, Flex, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Table, Tag, Tooltip, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
@@ -7,6 +7,7 @@ import { hasAuthority } from '@features/auth/authority'
 import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
 import NovaTransferenciaModal from './modals/NovaTransferenciaModal'
 import {
+  useAvancarTransferencia,
   useCancelarTransferencia,
   useDepositosAtivos,
   useEnviarTransferencia,
@@ -21,16 +22,16 @@ const TAMANHO_PAGINA = 10
 
 const COR_SITUACAO: Record<string, string> = {
   SOLICITADA: 'default',
+  APROVADA: 'warning',
+  SEPARADA: 'warning',
   EM_TRANSITO: 'processing',
   CONCLUIDA: 'success',
   CANCELADA: 'error',
 }
 
 /**
- * Backend exige `depositoId` na listagem (`TransferenciaEstoqueController.listarPorDeposito`,
- * sem "listar tudo") — por isso o Select de depósito age como filtro OBRIGATÓRIO, não
- * opcional como em Saldos/Movimentos, e a tabela só carrega depois de um depósito
- * selecionado (default: primeiro depósito ativo da empresa).
+ * Sem depósito selecionado lista tudo que sai ou chega na empresa ativa. As ações de origem (aprovar, separar,
+ * enviar, cancelar) e de destino (receber) aparecem conforme o depósito seja da empresa ativa.
  */
 export default function TransferenciasListPage() {
   const { message } = App.useApp()
@@ -46,18 +47,26 @@ export default function TransferenciasListPage() {
   const receber = useReceberTransferencia()
   const cancelar = useCancelarTransferencia()
 
-  /* oxlint-disable react-hooks/set-state-in-effect -- default de conveniência assim que a lista de depósitos ativos carrega */
-  useEffect(() => {
-    if (depositoId === undefined && depositos && depositos.length > 0) {
-      setDepositoId(depositos[0]?.id)
-    }
-  }, [depositos, depositoId])
-  /* oxlint-enable react-hooks/set-state-in-effect */
+  const avancar = useAvancarTransferencia()
+  const meus = new Set(depositos?.map((d) => d.id))
+  const [recebendo, setRecebendo] = useState<TransferenciaEstoqueResponse>()
+  const [conferencia] = Form.useForm<{ quantidadeRecebida: number; motivoDivergencia?: string }>()
 
-  async function executar(acao: 'enviar' | 'receber' | 'cancelar', id: number) {
+  async function confirmarRecebimento() {
+    const valores = await conferencia.validateFields()
+    try {
+      await receber.mutateAsync({ id: recebendo!.id, ...valores })
+      message.success('Recebimento registrado.')
+      setRecebendo(undefined)
+    } catch (erro) {
+      message.error(erro instanceof Error ? erro.message : 'Falha ao receber transferência.')
+    }
+  }
+
+  async function executar(acao: 'aprovar' | 'separar' | 'enviar' | 'cancelar', id: number) {
     try {
       if (acao === 'enviar') await enviar.mutateAsync(id)
-      if (acao === 'receber') await receber.mutateAsync(id)
+      if (acao === 'aprovar' || acao === 'separar') await avancar.mutateAsync({ id, acao })
       if (acao === 'cancelar') await cancelar.mutateAsync(id)
       message.success('Transferência atualizada com sucesso.')
     } catch (erro) {
@@ -82,7 +91,8 @@ export default function TransferenciasListPage() {
         <Flex gap={12} wrap="wrap" style={{ marginBottom: 16 }}>
           <Select
             style={{ width: 280 }}
-            placeholder="Selecione um depósito"
+            placeholder="Todos os depósitos"
+            allowClear
             value={depositoId}
             options={depositos?.map((d) => ({ value: d.id, label: d.nome }))}
             onChange={(valor) => {
@@ -109,6 +119,19 @@ export default function TransferenciasListPage() {
             { title: 'Destino', dataIndex: 'depositoDestinoNome' },
             { title: 'Quantidade', dataIndex: 'quantidade', align: 'right' },
             {
+              title: 'Recebida',
+              key: 'recebida',
+              align: 'right',
+              render: (_, t) =>
+                t.quantidadeRecebida != null && t.quantidadeRecebida < t.quantidade ? (
+                  <Tooltip title={t.motivoDivergencia}>
+                    <Tag color="error">{t.quantidadeRecebida} (divergência)</Tag>
+                  </Tooltip>
+                ) : (
+                  (t.quantidadeRecebida ?? '—')
+                ),
+            },
+            {
               title: 'Situação',
               dataIndex: 'situacao',
               render: (situacao: keyof typeof SITUACAO_TRANSFERENCIA_LABEL) => (
@@ -132,17 +155,34 @@ export default function TransferenciasListPage() {
                     key: 'acoes',
                     render: (_: unknown, t: TransferenciaEstoqueResponse) => (
                       <Space>
-                        {t.situacao === 'SOLICITADA' && t.depositoOrigemId === depositoId && (
+                        {meus.has(t.depositoOrigemId) && t.situacao === 'SOLICITADA' && (
+                          <Button size="small" onClick={() => executar('aprovar', t.id)}>
+                            Aprovar
+                          </Button>
+                        )}
+                        {meus.has(t.depositoOrigemId) && t.situacao === 'APROVADA' && (
+                          <Button size="small" onClick={() => executar('separar', t.id)}>
+                            Separar
+                          </Button>
+                        )}
+                        {meus.has(t.depositoOrigemId) && t.situacao === 'SEPARADA' && (
                           <Button size="small" onClick={() => executar('enviar', t.id)}>
                             Enviar
                           </Button>
                         )}
-                        {t.situacao === 'EM_TRANSITO' && t.depositoDestinoId === depositoId && (
-                          <Button size="small" type="primary" onClick={() => executar('receber', t.id)}>
+                        {meus.has(t.depositoDestinoId) && t.situacao === 'EM_TRANSITO' && (
+                          <Button
+                            size="small"
+                            type="primary"
+                            onClick={() => {
+                              conferencia.setFieldsValue({ quantidadeRecebida: t.quantidade, motivoDivergencia: undefined })
+                              setRecebendo(t)
+                            }}
+                          >
                             Receber
                           </Button>
                         )}
-                        {t.situacao === 'SOLICITADA' && (
+                        {meus.has(t.depositoOrigemId) && ['SOLICITADA', 'APROVADA', 'SEPARADA'].includes(t.situacao) && (
                           <Popconfirm title="Cancelar esta transferência?" onConfirm={() => executar('cancelar', t.id)}>
                             <Button size="small" danger>
                               Cancelar
@@ -157,6 +197,30 @@ export default function TransferenciasListPage() {
           ]}
         />
       </Card>
+
+      <Modal
+        title="Conferir recebimento"
+        open={recebendo !== undefined}
+        onCancel={() => setRecebendo(undefined)}
+        onOk={confirmarRecebimento}
+        okText="Confirmar"
+        cancelText="Voltar"
+        confirmLoading={receber.isPending}
+        forceRender
+      >
+        <Form form={conferencia} name="conferenciaTransferenciaForm" layout="vertical">
+          <Form.Item
+            name="quantidadeRecebida"
+            label={`Quantidade recebida (enviada: ${recebendo?.quantidade ?? ''})`}
+            rules={[{ required: true, message: 'Informe a quantidade' }]}
+          >
+            <InputNumber<number> style={{ width: '100%' }} min={0} max={recebendo?.quantidade} precision={3} />
+          </Form.Item>
+          <Form.Item name="motivoDivergencia" label="Motivo da divergência (obrigatório se faltar)" rules={[{ max: 250 }]}>
+            <Input.TextArea rows={2} maxLength={250} />
+          </Form.Item>
+        </Form>
+      </Modal>
 
       <NovaTransferenciaModal open={modalAberto} onClose={() => setModalAberto(false)} />
     </Flex>
