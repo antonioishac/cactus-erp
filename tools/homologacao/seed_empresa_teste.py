@@ -32,10 +32,10 @@ OBRIGATORIAS = {
     'CACTUS_HML_MUNICIPIO': 'nome do município',
     'CACTUS_HML_MUNICIPIO_IBGE': 'código IBGE do município (7 dígitos, iniciando pelo código da UF)',
     'CACTUS_HML_CRT': 'regime tributário: 1 (Simples), 2 (Simples excesso) ou 3 (Normal)',
-    'CACTUS_HML_CSC': 'CSC da NFC-e de homologação',
-    'CACTUS_HML_ID_CSC': 'idCSC da NFC-e de homologação (1 a 6 dígitos)',
 }
 OPCIONAIS = {
+    'CACTUS_HML_CSC': 'CSC da NFC-e de homologação (só para NFC-e)',
+    'CACTUS_HML_ID_CSC': 'idCSC da NFC-e de homologação, 1 a 6 dígitos (só para NFC-e)',
     'CACTUS_HML_TP_AMB': 'se informado, precisa ser 2 (o script recusa qualquer outro valor)',
     'CACTUS_HML_NOME_FANTASIA': 'nome fantasia de teste',
     'CACTUS_HML_LOGRADOURO': 'logradouro de teste',
@@ -153,8 +153,8 @@ def corpo_fiscal(env):
         'ambienteFiscal': 'HOMOLOGACAO',
         'serieNfe': env['CACTUS_HML_SERIE_NFE'] or '1',
         'serieNfce': env['CACTUS_HML_SERIE_NFCE'] or '1',
-        'csc': env['CACTUS_HML_CSC'],
-        'cscIdToken': env['CACTUS_HML_ID_CSC'],
+        'csc': env['CACTUS_HML_CSC'] or None,
+        'cscIdToken': env['CACTUS_HML_ID_CSC'] or None,
     }
 
 
