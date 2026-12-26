@@ -1357,7 +1357,8 @@ Análise, padrões adotados e detalhe de cada item: `docs/claude/producao-pcp.md
 - [ ] PRD-18 SPED Bloco K (validar com o contador).
 - [x] PRD-19 Alergênicos, tabela nutricional e etiquetas (aba Rotulagem do produto; `GET/PUT /produtos/{id}/rotulagem`).
 - [ ] PRD-19 validação com responsável técnico: %VD (IN 75), critérios e desenho oficial (lupa) do "alto em" (hoje marcação manual), regras de arredondamento/valores não significativos, leiaute e fonte mínima da tabela, texto e lista de alergênicos (RDC 727/2022), lactose.
-- [ ] PRD-20 Indicadores e relatórios no BI.
+- [x] PRD-20 BI > Produção (`GET /api/v1/indicadores/producao`): refugo, rendimento, desvio previsto x real, CMV e margem (custo médio atual; custo só com CUSTO_CONSULTAR), tela com CSV. Não conferido em navegador/serviço no ar.
+- [ ] PRD-20 pendências: endpoint agregado por período no producao-service (hoje o BI faz 1 chamada por ordem, limite 500); o producao-service devolve custo sem exigir CUSTO_CONSULTAR; `MaisVendidosServiceTest.geraPdfEExcel` falha ao gerar CSV.
 - [ ] PRD-21 Agente de alerta de margem.
 
 ## Controle de estoque competitivo (2026-12-24)

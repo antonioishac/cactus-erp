@@ -58,6 +58,8 @@ spring:
 
 cactus:
   clients:
+    producao-service:
+      base-url: ${CACTUS_PRODUCAO_BASE_URL:http://localhost:8097}
     cadastro-base-service:
       base-url: ${CACTUS_CADASTRO_BASE_URL:http://localhost:8081}
     controle-estoque-service:

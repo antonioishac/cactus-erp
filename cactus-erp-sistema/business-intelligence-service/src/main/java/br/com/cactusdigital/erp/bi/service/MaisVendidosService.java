@@ -104,6 +104,11 @@ public class MaisVendidosService {
         return new Resultado(atual, anterior, soma(agora), soma(antes), comNomes(montar(agora, antes, custos, ordem)));
     }
 
+    /** Início do período corrente no fuso configurado. */
+    public java.time.Instant janelaDe(PeriodoMaisVendidos periodo) {
+        return janela(periodo, ZonedDateTime.now(fuso)).de().toInstant();
+    }
+
     public Faixas faixas(Janela janela, Long empresaId, CanalVenda canal) {
         Map<Integer, Total> horas = new TreeMap<>();
         Map<Integer, Total> dias = new TreeMap<>();

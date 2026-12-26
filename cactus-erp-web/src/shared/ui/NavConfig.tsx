@@ -521,6 +521,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['BI_CONSULTAR'],
       },
       {
+        key: 'bi-producao',
+        label: 'Produção',
+        path: '/bi/producao',
+        requiredAuthorities: ['BI_CONSULTAR'],
+      },
+      {
         key: 'bi-faturamento-dimensao',
         label: 'Faturamento por dimensão',
         path: '/bi/faturamento-dimensao',
@@ -944,6 +950,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         key: 'producao-ordens',
         label: 'Ordens de produção',
         path: '/producao/ordens',
+        requiredAuthorities: ['PRODUCAO_CONSULTAR'],
+      },
+      {
+        key: 'producao-mrp',
+        label: 'MRP',
+        path: '/producao/mrp',
         requiredAuthorities: ['PRODUCAO_CONSULTAR'],
       },
       {
