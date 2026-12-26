@@ -52,6 +52,14 @@ public class SaldoEstoqueController {
         return service.buscarPorProdutoEDeposito(produtoId, depositoId);
     }
 
+    @Operation(summary = "Saldo do produto em todas as filiais", description = "Depósitos das empresas em que o usuário "
+            + "tem ESTOQUE_CONSULTAR; custo só com CUSTO_CONSULTAR")
+    @GetMapping("/produto/{produtoId}/filiais")
+    @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
+    public List<br.com.cactusdigital.erp.estoque.dto.SaldoFilialResponse> consolidado(@PathVariable Long produtoId) {
+        return service.consolidado(produtoId);
+    }
+
     @Operation(summary = "Saldo agregado por empresa", description = "Soma o saldo de cada produto em todos os depósitos "
             + "da empresa — usado pelo sincronizacao-service (Fase 6) pra compor o pull de produto pro PDV, que enxerga um "
             + "total por loja, não por depósito. Produto sem saldo lançado não aparece na resposta (trate ausência como zero)")

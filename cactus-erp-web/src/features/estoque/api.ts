@@ -82,6 +82,23 @@ export async function atualizarConfiguracaoEstoque(
 
 // --- Saldo (só leitura) ---
 
+export interface SaldoFilial {
+  empresaId: number
+  depositoId: number
+  depositoNome: string
+  quantidade: number
+  quantidadeReservada: number
+  quantidadeBloqueada: number
+  quantidadeDisponivel: number
+  custoMedioPonderado?: number | null
+}
+
+export async function listarSaldoFiliais(produtoId: number): Promise<SaldoFilial[]> {
+  const { data } = await estoqueApi.get<SaldoFilial[]>(`/api/v1/saldos/produto/${produtoId}/filiais`)
+  return data
+}
+
+
 export async function listarSaldos(
   filtro: SaldosFiltro,
   pagina: number,

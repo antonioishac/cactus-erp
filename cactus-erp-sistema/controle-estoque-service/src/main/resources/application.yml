@@ -67,6 +67,8 @@ spring:
 
 cactus:
   clients:
+    seguranca-service:
+      base-url: ${CACTUS_SEGURANCA_BASE_URL:http://localhost:8082}
     cadastro-base-service:
       base-url: ${CACTUS_CADASTRO_BASE_URL:http://localhost:8081}
 

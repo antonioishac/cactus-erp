@@ -50,6 +50,14 @@ public interface SaldoEstoqueRepository extends JpaRepository<SaldoEstoque, Long
             """)
     List<SaldoEstoque> comCusto(@Param("empresaId") Long empresaId, @Param("produtoIds") List<Long> produtoIds);
 
+    @Query("""
+            SELECT s FROM SaldoEstoque s JOIN FETCH s.deposito d
+            WHERE s.produtoId = :produtoId AND d.empresaId IN :empresaIds
+            ORDER BY d.empresaId, d.nome
+            """)
+    List<SaldoEstoque> buscarDoProdutoNasEmpresas(@Param("produtoId") Long produtoId,
+                                                  @Param("empresaIds") java.util.Collection<Long> empresaIds);
+
     Optional<SaldoEstoque> findByProdutoIdAndDepositoId(Long produtoId, Long depositoId);
 
     /**

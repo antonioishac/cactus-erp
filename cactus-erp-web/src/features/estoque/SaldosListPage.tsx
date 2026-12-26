@@ -9,6 +9,7 @@ import ExportarRelatorioButtons from '@shared/ui/ExportarRelatorioButtons'
 import { exportarSaldoEstoque } from './api'
 import BloqueiosDoSaldo from './BloqueiosDoSaldo'
 import ReservasDoSaldo from './ReservasDoSaldo'
+import SaldoFiliais from './SaldoFiliais'
 import { useBuscaProdutosParaSelecao, useDepositosAtivos, useSaldos } from './queries'
 import type { SaldoEstoqueResponse, SaldosFiltro } from './types'
 
@@ -31,6 +32,8 @@ export default function SaldosListPage() {
       <Title level={3} style={{ margin: 0 }}>
         Saldos de Estoque
       </Title>
+
+      {filtro.produtoId != null && <SaldoFiliais produtoId={filtro.produtoId} />}
 
       <Card>
         <Flex gap={12} wrap="wrap" style={{ marginBottom: 16 }}>

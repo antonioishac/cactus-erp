@@ -92,7 +92,7 @@ public class AuthController {
     public List<EmpresaDisponivelResponse> empresasDisponiveis(@AuthenticationPrincipal Jwt jwt) {
         String login = jwt.getClaim("login");
         return tokenClaimsService.empresasDisponiveis(login).stream()
-                .map(e -> new EmpresaDisponivelResponse(e.empresaId(), e.papeis()))
+                .map(e -> new EmpresaDisponivelResponse(e.empresaId(), e.papeis(), e.funcionalidades()))
                 .toList();
     }
 

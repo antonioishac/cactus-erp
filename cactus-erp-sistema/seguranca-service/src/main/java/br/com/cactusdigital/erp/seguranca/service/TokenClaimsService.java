@@ -48,7 +48,7 @@ public class TokenClaimsService {
      */
     static final Set<String> AUTORIDADES_LOJISTA = Set.of("LOJA_CONSULTAR", "LOJA_GERENCIAR");
 
-    public record EmpresaDisponivel(Long empresaId, List<String> papeis) {
+    public record EmpresaDisponivel(Long empresaId, List<String> papeis, Set<String> funcionalidades) {
     }
 
     /** Usada no login: pega a primeira empresa que o usuário tem acesso (a mais antiga atribuição). */
@@ -79,10 +79,10 @@ public class TokenClaimsService {
         for (UsuarioPapelEmpresa associacao : usuarioPapelEmpresaRepository.findByUsuarioIdOrderByIdAsc(usuario.getId())) {
             porEmpresa
                     .computeIfAbsent(associacao.getEmpresaId(), EmpresaDisponivelAcumulador::new)
-                    .papeis.add(associacao.getPapel().getNome());
+                    .adicionar(associacao.getPapel());
         }
         return porEmpresa.values().stream()
-                .map(a -> new EmpresaDisponivel(a.empresaId, List.copyOf(a.papeis)))
+                .map(a -> new EmpresaDisponivel(a.empresaId, List.copyOf(a.papeis), Set.copyOf(a.funcionalidades)))
                 .toList();
     }
 
@@ -114,6 +114,15 @@ public class TokenClaimsService {
     private static final class EmpresaDisponivelAcumulador {
         private final Long empresaId;
         private final List<String> papeis = new java.util.ArrayList<>();
+
+        private final Set<String> funcionalidades = new HashSet<>();
+
+        private void adicionar(br.com.cactusdigital.erp.seguranca.entity.Papel papel) {
+            papeis.add(papel.getNome());
+            papel.getFuncionalidades().stream()
+                    .filter(f -> f.getSituacao() == Situacao.ATIVO)
+                    .forEach(f -> funcionalidades.add(f.getCodigo()));
+        }
 
         private EmpresaDisponivelAcumulador(Long empresaId) {
             this.empresaId = empresaId;

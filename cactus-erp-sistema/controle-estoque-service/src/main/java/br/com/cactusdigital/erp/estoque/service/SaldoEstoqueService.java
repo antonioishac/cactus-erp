@@ -21,6 +21,30 @@ public class SaldoEstoqueService {
 
     private final SaldoEstoqueRepository repository;
     private final EstoqueMapper mapper;
+    private final EmpresasDoUsuario empresasDoUsuario;
+
+    /** Saldo do produto nos depósitos de todas as empresas em que o usuário pode consultar estoque. */
+    @Transactional(readOnly = true)
+    public List<br.com.cactusdigital.erp.estoque.dto.SaldoFilialResponse> consolidado(Long produtoId) {
+        var acessos = empresasDoUsuario.listar().stream()
+                .filter(a -> a.pode("ESTOQUE_CONSULTAR"))
+                .collect(java.util.stream.Collectors.toMap(EmpresasDoUsuario.Acesso::empresaId, a -> a));
+        if (acessos.isEmpty()) {
+            return List.of();
+        }
+        boolean custoNoToken = br.com.cactusdigital.erp.common.report.PermissaoCusto.podeVer(
+                org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication());
+        return repository.buscarDoProdutoNasEmpresas(produtoId, acessos.keySet()).stream()
+                .map(s -> {
+                    var deposito = s.getDeposito();
+                    boolean verCusto = custoNoToken && acessos.get(deposito.getEmpresaId()).pode("CUSTO_CONSULTAR");
+                    return new br.com.cactusdigital.erp.estoque.dto.SaldoFilialResponse(deposito.getEmpresaId(),
+                            deposito.getId(), deposito.getNome(), s.getQuantidade(), s.getQuantidadeReservada(),
+                            s.getQuantidadeBloqueada(), s.getQuantidadeDisponivel(),
+                            verCusto ? s.getCustoMedioPonderado() : null);
+                })
+                .toList();
+    }
 
     @Transactional(readOnly = true)
     public Page<SaldoEstoqueResponse> listar(Long produtoId, Long depositoId, Pageable pageable) {
