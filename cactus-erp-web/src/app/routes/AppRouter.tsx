@@ -227,6 +227,7 @@ const FichaDetailPage = lazy(() => import('@features/producao/FichaDetailPage'))
 const PerfisPrecoPage = lazy(() => import('@features/producao/PerfisPrecoPage'))
 const CentrosTrabalhoPage = lazy(() => import('@features/producao/CentrosTrabalhoPage'))
 const MrpPage = lazy(() => import('@features/producao/MrpPage'))
+const PainelProducaoPage = lazy(() => import('@features/producao/PainelProducaoPage'))
 const OrdensListPage = lazy(() => import('@features/producao/OrdensListPage'))
 const OrdemDetailPage = lazy(() => import('@features/producao/OrdemDetailPage'))
 const ConciliacaoAssistidaPage = lazy(() => import('@features/agentes/ConciliacaoAssistidaPage'))
@@ -764,6 +765,7 @@ const router = createBrowserRouter([
           { path: 'fichas/:id/editar', element: <FichaFormPage /> },
           { path: 'perfis-preco', element: <PerfisPrecoPage /> },
           { path: 'ordens', element: <OrdensListPage /> },
+          { path: 'painel', element: <PainelProducaoPage /> },
           { path: 'mrp', element: <MrpPage /> },
           { path: 'centros-trabalho', element: <CentrosTrabalhoPage /> },
           { path: 'ordens/:id', element: <OrdemDetailPage /> },

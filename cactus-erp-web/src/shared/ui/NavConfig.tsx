@@ -971,6 +971,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['PRODUCAO_CONSULTAR'],
       },
       {
+        key: 'producao-painel',
+        label: 'Painel de chão de fábrica',
+        path: '/producao/painel',
+        requiredAuthorities: ['PRODUCAO_CONSULTAR'],
+      },
+      {
         key: 'producao-mrp',
         label: 'MRP',
         path: '/producao/mrp',

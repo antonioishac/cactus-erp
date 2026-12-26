@@ -1351,7 +1351,7 @@ Análise, padrões adotados e detalhe de cada item: `docs/claude/producao-pcp.md
 - [x] PRD-07 Apontamento (consumo real, refugo, parcial), saga idempotente no estoque, estorno e custo real de material. (2026-12-24)
 - [ ] PRD-08 Lote, validade e rastreabilidade.
 - [ ] PRD-09 Custo real (material, mão de obra, máquina, indiretos) x previsto.
-- [ ] PRD-10 Telas de chão de fábrica e painel.
+- [x] PRD-10 Painel de chão de fábrica (Produção → Painel): ordens planejadas, liberadas e em produção por urgência, atraso, progresso, liberar e apontar em botões grandes, atualização a cada 30 s. Só web; sem teste em navegador. (2026-12-26)
 - [x] PRD-11 Montagem na venda (ERP, PDV via sync, loja no modo canal): a venda baixa os insumos (ficha "montagem na venda"; sem ficha, os componentes do kit) e o estorno/devolução devolve. A baixa manual de kit saiu. (2026-12-26) Reiniciar estoque, produção e segurança.
 - [x] PRD-11a Loja e sync do PDV recebem o que os insumos permitem montar (menor quantidade inteira, descontando reserva/bloqueio, por empresa; loja por depósito). Publicar/trocar ficha só chega ao PDV pelo saldo quando um insumo se movimentar. O MRP segue vendo o saldo próprio. (2026-12-26) Reiniciar controle-estoque e sincronizacao.
 - [ ] PRD-11b Adicionais/remoções por item; republicar fichas de montagem salvas antes da PRD-11 (salvar de novo); devolução do PDV e por NF-e usam a composição atual.

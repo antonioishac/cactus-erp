@@ -92,6 +92,7 @@ export function useOrdens(
   situacao: SituacaoOrdem | undefined,
   page: number,
   size: number,
+  atualizarACadaMs?: number,
 ) {
   return useQuery({
     queryKey: ['producao', 'ordens', empresaId, situacao, page, size],
@@ -103,6 +104,7 @@ export function useOrdens(
     },
     enabled: empresaId !== null,
     placeholderData: keepPreviousData,
+    refetchInterval: atualizarACadaMs,
   })
 }
 
