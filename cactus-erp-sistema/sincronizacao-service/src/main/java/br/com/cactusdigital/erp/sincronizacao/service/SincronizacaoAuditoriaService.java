@@ -88,6 +88,7 @@ public class SincronizacaoAuditoriaService {
     public RegistroSincronizacaoResponse reprocessar(Long registroId, Long usuarioId) {
         RegistroSincronizacao registro = registroRepository.findById(registroId)
                 .orElseThrow(() -> NotFoundException.of("Registro de sincronização", registroId));
+        br.com.cactusdigital.erp.common.security.EscopoEmpresa.exigir(registro.getLojaId());
         if (registro.getStatus() != StatusRegistroSincronizacao.ERRO) {
             throw new ConflictException(SincronizacaoErrorCode.REGISTRO_NAO_ESTA_EM_ERRO);
         }

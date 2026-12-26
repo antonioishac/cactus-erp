@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.sincronizacao.service;
 
+import br.com.cactusdigital.erp.common.security.EscopoEmpresa;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
@@ -26,5 +27,18 @@ public class LojaAutorizacaoService {
             throw new AccessDeniedException(
                     "Client de sincronização da loja " + lojaIdToken + " não pode acessar dado da loja " + lojaIdSolicitado);
         }
+        EscopoEmpresa.exigir(lojaIdSolicitado);
+    }
+
+    /** Filtro de consulta: usuário do ERP fica na própria empresa (sem {@code lojaId}, assume a dele). */
+    public Long resolver(Long lojaId) {
+        Long empresaId = EscopoEmpresa.restrita();
+        if (empresaId == null) {
+            return lojaId;
+        }
+        if (lojaId != null) {
+            EscopoEmpresa.exigir(lojaId);
+        }
+        return empresaId;
     }
 }

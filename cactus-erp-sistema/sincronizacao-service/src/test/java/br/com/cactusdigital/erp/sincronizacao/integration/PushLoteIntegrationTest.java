@@ -95,6 +95,17 @@ class PushLoteIntegrationTest {
     }
 
     @Test
+    void usuarioDoErpNaoAcessaOutraEmpresa() throws Exception {
+        var usuario = jwt().jwt(j -> j.claim("usuarioId", 1L).claim("empresaId", 1L)).authorities(
+                new org.springframework.security.core.authority.SimpleGrantedAuthority("SINCRONIZACAO_CONSULTAR"));
+        mvc.perform(post(URL).with(usuario).contentType(MediaType.APPLICATION_JSON).content(lote(2, "PDV-E", "500")))
+                .andExpect(status().isForbidden());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/sync/lotes")
+                        .param("lojaId", "2").with(usuario))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void clientDeUmaLojaNaoEmpurraDadoDeOutra() throws Exception {
         mvc.perform(post(URL).with(jwt().jwt(j -> j.claim("lojaId", 2L))).contentType(MediaType.APPLICATION_JSON)
                         .content(lote(1, "PDV-C", "300")))
