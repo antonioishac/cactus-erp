@@ -953,12 +953,6 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['PRODUCAO_CONSULTAR'],
       },
       {
-        key: 'producao-mrp',
-        label: 'MRP',
-        path: '/producao/mrp',
-        requiredAuthorities: ['PRODUCAO_CONSULTAR'],
-      },
-      {
         key: 'producao-centros-trabalho',
         label: 'Centros de trabalho',
         path: '/producao/centros-trabalho',
