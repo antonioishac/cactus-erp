@@ -37,7 +37,8 @@ class DanfeNfeServiceTest {
         NotaFiscalEletronicaItemResponse item = new NotaFiscalEletronicaItemResponse(1L, 1, 5L, "Refrigerante Cactus Cola 2L", null, "22021000",
                 "5102", "UN", new BigDecimal("2"), new BigDecimal("8.50"), new BigDecimal("17.00"), null, "00", null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null,
+                new BigDecimal("17.00"), null, null, new BigDecimal("3.00"));
         return new NotaFiscalEletronicaResponse(7L, 3L, null, null, null, 1L, 9L, null, "55", "1", 10L, "35261011222333000181550010000000101234567890",
                 "135260000000010", null, null, null, Instant.parse("2026-12-15T13:00:00Z"), AmbienteFiscal.HOMOLOGACAO, new BigDecimal("17.00"),
                 null, null, null, null, null, null, null, null, situacao, null, null, "100", List.of(item), null, null, null);
@@ -77,7 +78,13 @@ class DanfeNfeServiceTest {
                 .contains("3526 1011 2223 3300 0181 5500 1000 0000 1012 3456 7890")
                 .contains("DANFE")
                 .contains("RECEBEMOS DE Cactus Digital LTDA")
-                .contains("Maria da Silva");
+                .contains("Maria da Silva")
+                .contains("Venda de mercadoria")
+                .contains("BASE DE CÁLCULO DO ICMS")
+                .contains("VALOR DO FRETE")
+                .contains("9 - Sem transporte")
+                .contains("DADOS ADICIONAIS")
+                .contains("Folha 1 de 1");
     }
 
     @Test

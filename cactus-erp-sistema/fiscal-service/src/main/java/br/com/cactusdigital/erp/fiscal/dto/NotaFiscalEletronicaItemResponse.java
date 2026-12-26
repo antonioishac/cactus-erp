@@ -51,5 +51,9 @@ public record NotaFiscalEletronicaItemResponse(
         BigDecimal aliquotaEfetivaRegIbsMunicipio,
         BigDecimal valorTributoRegIbsMunicipio,
         BigDecimal aliquotaEfetivaRegCbs,
-        BigDecimal valorTributoRegCbs) {
+        BigDecimal valorTributoRegCbs,
+        BigDecimal valorBaseIcms,
+        BigDecimal valorBaseSt,
+        BigDecimal valorSt,
+        BigDecimal valorFrete) {
 }

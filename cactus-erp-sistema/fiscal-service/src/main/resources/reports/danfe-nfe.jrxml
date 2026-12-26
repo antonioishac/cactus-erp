@@ -39,8 +39,23 @@
     <parameter name="P_DESTINATARIO_END" class="java.lang.String"/>
     <parameter name="P_IBS" class="java.lang.String"/>
     <parameter name="P_CBS" class="java.lang.String"/>
+    <parameter name="P_BASE_ICMS" class="java.lang.String"/>
+    <parameter name="P_BASE_ST" class="java.lang.String"/>
+    <parameter name="P_ST" class="java.lang.String"/>
+    <parameter name="P_FRETE" class="java.lang.String"/>
+    <parameter name="P_SEGURO" class="java.lang.String"/>
+    <parameter name="P_OUTRAS" class="java.lang.String"/>
+    <parameter name="P_NATUREZA" class="java.lang.String"/>
+    <parameter name="P_TIPO" class="java.lang.String"/>
+    <parameter name="P_MOD_FRETE" class="java.lang.String"/>
+    <parameter name="P_INFO_COMPLEMENTAR" class="java.lang.String"/>
 
     <field name="numeroItem" class="java.lang.Integer"/>
+    <field name="produtoId" class="java.lang.Long"/>
+    <field name="valorBaseIcms" class="java.math.BigDecimal"/>
+    <field name="valorIcms" class="java.math.BigDecimal"/>
+    <field name="valorIpi" class="java.math.BigDecimal"/>
+    <field name="aliquotaIcms" class="java.math.BigDecimal"/>
     <field name="descricao" class="java.lang.String"/>
     <field name="ncm" class="java.lang.String"/>
     <field name="cfop" class="java.lang.String"/>
@@ -52,7 +67,7 @@
     <field name="valorTotal" class="java.math.BigDecimal"/>
 
     <title>
-        <band height="242">
+        <band height="270">
             <rectangle>
                 <reportElement x="0" y="0" width="535" height="38"/>
                 <graphicElement><pen lineWidth="0.5"/></graphicElement>
@@ -145,27 +160,32 @@
                 <textElement textAlignment="Right"><font size="8" isBold="true"/></textElement>
                 <textFieldExpression><![CDATA[$P{P_AMBIENTE}]]></textFieldExpression>
             </textField>
+            <rectangle><reportElement x="0" y="184" width="535" height="24"/><graphicElement><pen lineWidth="0.5"/></graphicElement></rectangle>
+            <staticText><reportElement x="4" y="186" width="200" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[NATUREZA DA OPERAÇÃO]]></text></staticText>
+            <textField ><reportElement x="4" y="195" width="380" height="12"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_NATUREZA}]]></textFieldExpression></textField>
+            <staticText><reportElement x="404" y="186" width="100" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[TIPO DE OPERAÇÃO]]></text></staticText>
+            <textField ><reportElement x="404" y="195" width="127" height="12"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_TIPO}]]></textFieldExpression></textField>
             <rectangle>
-                <reportElement x="0" y="184" width="535" height="40"/>
+                <reportElement x="0" y="212" width="535" height="40"/>
                 <graphicElement><pen lineWidth="0.5"/></graphicElement>
             </rectangle>
             <staticText>
-                <reportElement x="4" y="186" width="200" height="11"/>
+                <reportElement x="4" y="214" width="200" height="11"/>
                 <textElement><font size="7"/></textElement>
                 <text><![CDATA[DESTINATÁRIO]]></text>
             </staticText>
             <textField>
-                <reportElement x="4" y="197" width="527" height="14"/>
+                <reportElement x="4" y="225" width="527" height="14"/>
                 <textElement><font size="10" isBold="true"/></textElement>
                 <textFieldExpression><![CDATA[$P{P_DESTINATARIO}]]></textFieldExpression>
             </textField>
             <textField>
-                <reportElement x="4" y="211" width="527" height="11"/>
+                <reportElement x="4" y="239" width="527" height="11"/>
                 <textElement><font size="8"/></textElement>
                 <textFieldExpression><![CDATA[$P{P_DESTINATARIO_DOC} + "   " + $P{P_DESTINATARIO_IE} + "   " + $P{P_DESTINATARIO_END}]]></textFieldExpression>
             </textField>
             <staticText>
-                <reportElement x="0" y="228" width="535" height="12"/>
+                <reportElement x="0" y="256" width="535" height="12"/>
                 <textElement><font size="9" isBold="true"/></textElement>
                 <text><![CDATA[Itens]]></text>
             </staticText>
@@ -174,117 +194,89 @@
 
     <columnHeader>
         <band height="16">
-            <rectangle>
-                <reportElement x="0" y="0" width="535" height="16" backcolor="#EEF2EA" mode="Opaque"/>
-                <graphicElement><pen lineWidth="0.5"/></graphicElement>
-            </rectangle>
-            <staticText><reportElement x="2" y="2" width="22" height="12"/><textElement><font size="7" isBold="true"/></textElement><text><![CDATA[Nº]]></text></staticText>
-            <staticText><reportElement x="26" y="2" width="190" height="12"/><textElement><font size="7" isBold="true"/></textElement><text><![CDATA[Descrição]]></text></staticText>
-            <staticText><reportElement x="218" y="2" width="52" height="12"/><textElement><font size="7" isBold="true"/></textElement><text><![CDATA[NCM]]></text></staticText>
-            <staticText><reportElement x="272" y="2" width="30" height="12"/><textElement><font size="7" isBold="true"/></textElement><text><![CDATA[CFOP]]></text></staticText>
-            <staticText><reportElement x="304" y="2" width="38" height="12"/><textElement><font size="7" isBold="true"/></textElement><text><![CDATA[CST/CSOSN]]></text></staticText>
-            <staticText><reportElement x="344" y="2" width="24" height="12"/><textElement><font size="7" isBold="true"/></textElement><text><![CDATA[Un.]]></text></staticText>
-            <staticText><reportElement x="370" y="2" width="45" height="12"/><textElement textAlignment="Right"><font size="7" isBold="true"/></textElement><text><![CDATA[Qtd.]]></text></staticText>
-            <staticText><reportElement x="417" y="2" width="55" height="12"/><textElement textAlignment="Right"><font size="7" isBold="true"/></textElement><text><![CDATA[Valor unit.]]></text></staticText>
-            <staticText><reportElement x="474" y="2" width="59" height="12"/><textElement textAlignment="Right"><font size="7" isBold="true"/></textElement><text><![CDATA[Valor total]]></text></staticText>
+            <rectangle><reportElement x="0" y="0" width="535" height="16" backcolor="#EEF2EA" mode="Opaque"/><graphicElement><pen lineWidth="0.5"/></graphicElement></rectangle>
+            <staticText><reportElement x="1" y="2" width="26" height="12"/><textElement><font size="6" isBold="true"/></textElement><text><![CDATA[Cód.]]></text></staticText>
+            <staticText><reportElement x="29" y="2" width="125" height="12"/><textElement><font size="6" isBold="true"/></textElement><text><![CDATA[Descrição]]></text></staticText>
+            <staticText><reportElement x="156" y="2" width="36" height="12"/><textElement><font size="6" isBold="true"/></textElement><text><![CDATA[NCM]]></text></staticText>
+            <staticText><reportElement x="194" y="2" width="22" height="12"/><textElement><font size="6" isBold="true"/></textElement><text><![CDATA[CST]]></text></staticText>
+            <staticText><reportElement x="218" y="2" width="20" height="12"/><textElement><font size="6" isBold="true"/></textElement><text><![CDATA[CFOP]]></text></staticText>
+            <staticText><reportElement x="240" y="2" width="16" height="12"/><textElement><font size="6" isBold="true"/></textElement><text><![CDATA[Un.]]></text></staticText>
+            <staticText><reportElement x="258" y="2" width="34" height="12"/><textElement textAlignment="Right"><font size="6" isBold="true"/></textElement><text><![CDATA[Qtd.]]></text></staticText>
+            <staticText><reportElement x="294" y="2" width="44" height="12"/><textElement textAlignment="Right"><font size="6" isBold="true"/></textElement><text><![CDATA[V. unit.]]></text></staticText>
+            <staticText><reportElement x="340" y="2" width="46" height="12"/><textElement textAlignment="Right"><font size="6" isBold="true"/></textElement><text><![CDATA[V. total]]></text></staticText>
+            <staticText><reportElement x="388" y="2" width="44" height="12"/><textElement textAlignment="Right"><font size="6" isBold="true"/></textElement><text><![CDATA[BC ICMS]]></text></staticText>
+            <staticText><reportElement x="434" y="2" width="38" height="12"/><textElement textAlignment="Right"><font size="6" isBold="true"/></textElement><text><![CDATA[V. ICMS]]></text></staticText>
+            <staticText><reportElement x="474" y="2" width="34" height="12"/><textElement textAlignment="Right"><font size="6" isBold="true"/></textElement><text><![CDATA[V. IPI]]></text></staticText>
+            <staticText><reportElement x="510" y="2" width="24" height="12"/><textElement textAlignment="Right"><font size="6" isBold="true"/></textElement><text><![CDATA[% ICMS]]></text></staticText>
         </band>
     </columnHeader>
 
     <detail>
         <band height="14">
-            <textField isStretchWithOverflow="true">
-                <reportElement x="2" y="1" width="22" height="12"/>
-                <textElement><font size="8"/></textElement>
-                <textFieldExpression><![CDATA[$F{numeroItem}]]></textFieldExpression>
-            </textField>
-            <textField isStretchWithOverflow="true">
-                <reportElement x="26" y="1" width="190" height="12"/>
-                <textElement><font size="8"/></textElement>
-                <textFieldExpression><![CDATA[$F{descricao}]]></textFieldExpression>
-            </textField>
-            <textField isBlankWhenNull="true">
-                <reportElement x="218" y="1" width="52" height="12"/>
-                <textElement><font size="8"/></textElement>
-                <textFieldExpression><![CDATA[$F{ncm}]]></textFieldExpression>
-            </textField>
-            <textField isBlankWhenNull="true">
-                <reportElement x="272" y="1" width="30" height="12"/>
-                <textElement><font size="8"/></textElement>
-                <textFieldExpression><![CDATA[$F{cfop}]]></textFieldExpression>
-            </textField>
-            <textField isBlankWhenNull="true">
-                <reportElement x="304" y="1" width="38" height="12"/>
-                <textElement><font size="8"/></textElement>
-                <textFieldExpression><![CDATA[$F{cstIcms} != null ? $F{cstIcms} : $F{csosn}]]></textFieldExpression>
-            </textField>
-            <textField isBlankWhenNull="true">
-                <reportElement x="344" y="1" width="24" height="12"/>
-                <textElement><font size="8"/></textElement>
-                <textFieldExpression><![CDATA[$F{unidade}]]></textFieldExpression>
-            </textField>
-            <textField pattern="#,##0.####" isBlankWhenNull="true">
-                <reportElement x="370" y="1" width="45" height="12"/>
-                <textElement textAlignment="Right"><font size="8"/></textElement>
-                <textFieldExpression><![CDATA[$F{quantidade}]]></textFieldExpression>
-            </textField>
-            <textField pattern="#,##0.00" isBlankWhenNull="true">
-                <reportElement x="417" y="1" width="55" height="12"/>
-                <textElement textAlignment="Right"><font size="8"/></textElement>
-                <textFieldExpression><![CDATA[$F{valorUnitario}]]></textFieldExpression>
-            </textField>
-            <textField pattern="#,##0.00" isBlankWhenNull="true">
-                <reportElement x="474" y="1" width="59" height="12"/>
-                <textElement textAlignment="Right"><font size="8"/></textElement>
-                <textFieldExpression><![CDATA[$F{valorTotal}]]></textFieldExpression>
-            </textField>
+            <textField isBlankWhenNull="true"><reportElement x="1" y="1" width="26" height="12"/><textElement><font size="7"/></textElement><textFieldExpression><![CDATA[$F{produtoId}]]></textFieldExpression></textField>
+            <textField isStretchWithOverflow="true"><reportElement x="29" y="1" width="125" height="12"/><textElement><font size="7"/></textElement><textFieldExpression><![CDATA[$F{descricao}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true"><reportElement x="156" y="1" width="36" height="12"/><textElement><font size="7"/></textElement><textFieldExpression><![CDATA[$F{ncm}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true"><reportElement x="194" y="1" width="22" height="12"/><textElement><font size="7"/></textElement><textFieldExpression><![CDATA[$F{cstIcms} != null ? $F{cstIcms} : $F{csosn}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true"><reportElement x="218" y="1" width="20" height="12"/><textElement><font size="7"/></textElement><textFieldExpression><![CDATA[$F{cfop}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true"><reportElement x="240" y="1" width="16" height="12"/><textElement><font size="7"/></textElement><textFieldExpression><![CDATA[$F{unidade}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true" pattern="#,##0.####"><reportElement x="258" y="1" width="34" height="12"/><textElement textAlignment="Right"><font size="7"/></textElement><textFieldExpression><![CDATA[$F{quantidade}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true" pattern="#,##0.00"><reportElement x="294" y="1" width="44" height="12"/><textElement textAlignment="Right"><font size="7"/></textElement><textFieldExpression><![CDATA[$F{valorUnitario}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true" pattern="#,##0.00"><reportElement x="340" y="1" width="46" height="12"/><textElement textAlignment="Right"><font size="7"/></textElement><textFieldExpression><![CDATA[$F{valorTotal}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true" pattern="#,##0.00"><reportElement x="388" y="1" width="44" height="12"/><textElement textAlignment="Right"><font size="7"/></textElement><textFieldExpression><![CDATA[java.util.Arrays.asList("00","10","20","70").contains($F{cstIcms}) ? $F{valorBaseIcms} : null]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true" pattern="#,##0.00"><reportElement x="434" y="1" width="38" height="12"/><textElement textAlignment="Right"><font size="7"/></textElement><textFieldExpression><![CDATA[java.util.Arrays.asList("00","10","20","70").contains($F{cstIcms}) ? $F{valorIcms} : null]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true" pattern="#,##0.00"><reportElement x="474" y="1" width="34" height="12"/><textElement textAlignment="Right"><font size="7"/></textElement><textFieldExpression><![CDATA[$F{valorIpi}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true" pattern="#,##0.##"><reportElement x="510" y="1" width="24" height="12"/><textElement textAlignment="Right"><font size="7"/></textElement><textFieldExpression><![CDATA[$F{aliquotaIcms}]]></textFieldExpression></textField>
         </band>
     </detail>
 
+    <pageFooter>
+        <band height="14">
+            <textField ><reportElement x="335" y="2" width="160" height="10"/><textElement textAlignment="Right"><font size="7"/></textElement><textFieldExpression><![CDATA["Folha " + $V{PAGE_NUMBER}]]></textFieldExpression></textField>
+            <textField evaluationTime="Report"><reportElement x="495" y="2" width="40" height="10"/><textElement><font size="7"/></textElement><textFieldExpression><![CDATA[" de " + $V{PAGE_NUMBER}]]></textFieldExpression></textField>
+        </band>
+    </pageFooter>
+
     <summary>
-        <band height="130">
-            <rectangle>
-                <reportElement x="0" y="4" width="535" height="30"/>
-                <graphicElement><pen lineWidth="0.5"/></graphicElement>
-            </rectangle>
-            <staticText><reportElement x="4" y="6" width="85" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[TOTAL DOS PRODUTOS]]></text></staticText>
-            <textField><reportElement x="4" y="16" width="85" height="14"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_TOTAL_PRODUTOS}]]></textFieldExpression></textField>
-            <staticText><reportElement x="94" y="6" width="85" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[DESCONTO]]></text></staticText>
-            <textField><reportElement x="94" y="16" width="85" height="14"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_DESCONTO}]]></textFieldExpression></textField>
-            <staticText><reportElement x="184" y="6" width="85" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[VALOR DO ICMS]]></text></staticText>
-            <textField><reportElement x="184" y="16" width="85" height="14"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_ICMS}]]></textFieldExpression></textField>
-            <staticText><reportElement x="274" y="6" width="85" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[VALOR DO IPI]]></text></staticText>
-            <textField><reportElement x="274" y="16" width="85" height="14"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_IPI}]]></textFieldExpression></textField>
-            <staticText><reportElement x="364" y="6" width="85" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[VALOR DO PIS]]></text></staticText>
-            <textField><reportElement x="364" y="16" width="85" height="14"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_PIS}]]></textFieldExpression></textField>
-            <staticText><reportElement x="454" y="6" width="77" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[VALOR DA COFINS]]></text></staticText>
-            <textField><reportElement x="454" y="16" width="77" height="14"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_COFINS}]]></textFieldExpression></textField>
-            <rectangle>
-                <reportElement x="0" y="38" width="535" height="28"/>
-                <graphicElement><pen lineWidth="0.5"/></graphicElement>
-            </rectangle>
-            <staticText><reportElement x="4" y="40" width="200" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[TRANSPORTADOR]]></text></staticText>
-            <textField><reportElement x="4" y="50" width="527" height="13"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_TRANSPORTADOR}]]></textFieldExpression></textField>
-            <line><reportElement x="0" y="70" width="535" height="1"/></line>
-            <staticText>
-                <reportElement x="300" y="76" width="170" height="14"/>
-                <textElement textAlignment="Right"><font size="10" isBold="true"/></textElement>
-                <text><![CDATA[Valor total da nota:]]></text>
-            </staticText>
-            <textField>
-                <reportElement x="472" y="76" width="61" height="14"/>
-                <textElement textAlignment="Right"><font size="10" isBold="true"/></textElement>
-                <textFieldExpression><![CDATA[$P{P_TOTAL}]]></textFieldExpression>
-            </textField>
-            <textField>
-                <reportElement x="0" y="94" width="535" height="12"/>
-                <textElement><font size="8"/></textElement>
-                <textFieldExpression><![CDATA[$P{P_IBS_CBS}]]></textFieldExpression>
-            </textField>
-            <textField>
-                <reportElement x="0" y="108" width="535" height="18"/>
-                <textElement><font size="7" isItalic="true"/></textElement>
-                <textFieldExpression><![CDATA["Consulta de autenticidade no portal nacional da NF-e (www.nfe.fazenda.gov.br/portal) ou no site da SEFAZ autorizadora. A nota válida é o XML autorizado. Gerado em " + $P{P_DATA_GERACAO}]]></textFieldExpression>
-            </textField>
-            </band>
+        <band height="206">
+            <rectangle><reportElement x="0" y="4" width="535" height="52"/><graphicElement><pen lineWidth="0.5"/></graphicElement></rectangle>
+            <staticText><reportElement x="4" y="7" width="101" height="9"/><textElement><font size="5"/></textElement><text><![CDATA[BASE DE CÁLCULO DO ICMS]]></text></staticText>
+            <textField ><reportElement x="4" y="16" width="101" height="13"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_BASE_ICMS}]]></textFieldExpression></textField>
+            <staticText><reportElement x="111" y="7" width="101" height="9"/><textElement><font size="5"/></textElement><text><![CDATA[VALOR DO ICMS]]></text></staticText>
+            <textField ><reportElement x="111" y="16" width="101" height="13"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_ICMS}]]></textFieldExpression></textField>
+            <staticText><reportElement x="218" y="7" width="101" height="9"/><textElement><font size="5"/></textElement><text><![CDATA[BASE DE CÁLC. ICMS ST]]></text></staticText>
+            <textField ><reportElement x="218" y="16" width="101" height="13"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_BASE_ST}]]></textFieldExpression></textField>
+            <staticText><reportElement x="325" y="7" width="101" height="9"/><textElement><font size="5"/></textElement><text><![CDATA[VALOR DO ICMS ST]]></text></staticText>
+            <textField ><reportElement x="325" y="16" width="101" height="13"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_ST}]]></textFieldExpression></textField>
+            <staticText><reportElement x="432" y="7" width="101" height="9"/><textElement><font size="5"/></textElement><text><![CDATA[TOTAL DOS PRODUTOS]]></text></staticText>
+            <textField ><reportElement x="432" y="16" width="101" height="13"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_TOTAL_PRODUTOS}]]></textFieldExpression></textField>
+            <staticText><reportElement x="4" y="31" width="70" height="9"/><textElement><font size="5"/></textElement><text><![CDATA[VALOR DO FRETE]]></text></staticText>
+            <textField ><reportElement x="4" y="40" width="70" height="13"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_FRETE}]]></textFieldExpression></textField>
+            <staticText><reportElement x="80" y="31" width="70" height="9"/><textElement><font size="5"/></textElement><text><![CDATA[VALOR DO SEGURO]]></text></staticText>
+            <textField ><reportElement x="80" y="40" width="70" height="13"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_SEGURO}]]></textFieldExpression></textField>
+            <staticText><reportElement x="156" y="31" width="70" height="9"/><textElement><font size="5"/></textElement><text><![CDATA[DESCONTO]]></text></staticText>
+            <textField ><reportElement x="156" y="40" width="70" height="13"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_DESCONTO}]]></textFieldExpression></textField>
+            <staticText><reportElement x="232" y="31" width="70" height="9"/><textElement><font size="5"/></textElement><text><![CDATA[OUTRAS DESPESAS]]></text></staticText>
+            <textField ><reportElement x="232" y="40" width="70" height="13"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_OUTRAS}]]></textFieldExpression></textField>
+            <staticText><reportElement x="308" y="31" width="70" height="9"/><textElement><font size="5"/></textElement><text><![CDATA[VALOR DO IPI]]></text></staticText>
+            <textField ><reportElement x="308" y="40" width="70" height="13"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_IPI}]]></textFieldExpression></textField>
+            <staticText><reportElement x="384" y="31" width="70" height="9"/><textElement><font size="5"/></textElement><text><![CDATA[VALOR DO PIS]]></text></staticText>
+            <textField ><reportElement x="384" y="40" width="70" height="13"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_PIS}]]></textFieldExpression></textField>
+            <staticText><reportElement x="460" y="31" width="70" height="9"/><textElement><font size="5"/></textElement><text><![CDATA[VALOR DA COFINS]]></text></staticText>
+            <textField ><reportElement x="460" y="40" width="70" height="13"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_COFINS}]]></textFieldExpression></textField>
+            <rectangle><reportElement x="0" y="60" width="535" height="28"/><graphicElement><pen lineWidth="0.5"/></graphicElement></rectangle>
+            <staticText><reportElement x="4" y="62" width="200" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[TRANSPORTADOR]]></text></staticText>
+            <textField ><reportElement x="4" y="72" width="360" height="13"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_TRANSPORTADOR}]]></textFieldExpression></textField>
+            <staticText><reportElement x="374" y="62" width="100" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[FRETE POR CONTA]]></text></staticText>
+            <textField ><reportElement x="374" y="72" width="157" height="13"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$P{P_MOD_FRETE}]]></textFieldExpression></textField>
+            <staticText><reportElement x="300" y="94" width="230" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[VALOR TOTAL DA NOTA]]></text></staticText>
+            <textField ><reportElement x="300" y="104" width="235" height="14"/><textElement textAlignment="Right"><font size="10" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{P_TOTAL}]]></textFieldExpression></textField>
+            <textField ><reportElement x="0" y="104" width="295" height="12"/><textElement><font size="7"/></textElement><textFieldExpression><![CDATA[$P{P_IBS_CBS}]]></textFieldExpression></textField>
+            <rectangle><reportElement x="0" y="122" width="355" height="60"/><graphicElement><pen lineWidth="0.5"/></graphicElement></rectangle>
+            <staticText><reportElement x="4" y="124" width="250" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[DADOS ADICIONAIS — INFORMAÇÕES COMPLEMENTARES]]></text></staticText>
+            <textField ><reportElement x="4" y="134" width="347" height="44"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$P{P_INFO_COMPLEMENTAR}]]></textFieldExpression></textField>
+            <rectangle><reportElement x="355" y="122" width="180" height="60"/><graphicElement><pen lineWidth="0.5"/></graphicElement></rectangle>
+            <staticText><reportElement x="359" y="124" width="170" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[RESERVADO AO FISCO]]></text></staticText>
+            <textField ><reportElement x="0" y="186" width="535" height="18"/><textElement><font size="7"/></textElement><textFieldExpression><![CDATA["Consulta de autenticidade no portal nacional da NF-e (www.nfe.fazenda.gov.br/portal) ou no site da SEFAZ autorizadora. A nota válida é o XML autorizado. Gerado em " + $P{P_DATA_GERACAO}]]></textFieldExpression></textField>
+        </band>
     </summary>
 </jasperReport>

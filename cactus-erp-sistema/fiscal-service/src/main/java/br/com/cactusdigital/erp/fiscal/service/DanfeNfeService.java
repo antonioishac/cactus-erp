@@ -94,7 +94,24 @@ public class DanfeNfeService {
         p.put("P_TRANSPORTADOR", transportador(nota));
         p.put("P_TOTAL_PRODUTOS", moeda(soma(nota, NotaFiscalEletronicaItemResponse::valorTotal)));
         p.put("P_DESCONTO", moeda(soma(nota, NotaFiscalEletronicaItemResponse::valorDesconto)));
-        p.put("P_ICMS", moeda(soma(nota, NotaFiscalEletronicaItemResponse::valorIcms)));
+        // ICMS próprio só nos CST com destaque, como no grupo W02 do XML
+        p.put("P_BASE_ICMS", moeda(soma(nota, i -> temDestaque(i) ? i.valorBaseIcms() : null)));
+        p.put("P_ICMS", moeda(soma(nota, i -> temDestaque(i) ? i.valorIcms() : null)));
+        p.put("P_BASE_ST", moeda(soma(nota, NotaFiscalEletronicaItemResponse::valorBaseSt)));
+        p.put("P_ST", moeda(soma(nota, NotaFiscalEletronicaItemResponse::valorSt)));
+        BigDecimal frete = soma(nota, NotaFiscalEletronicaItemResponse::valorFrete);
+        p.put("P_FRETE", moeda(frete));
+        // O XML sai sempre com seguro e outras despesas zerados
+        p.put("P_SEGURO", moeda(BigDecimal.ZERO));
+        p.put("P_OUTRAS", moeda(BigDecimal.ZERO));
+        boolean devolucao = nota.notaOrigemId() != null;
+        p.put("P_NATUREZA", devolucao ? "Devolucao de venda" : "Venda de mercadoria");
+        p.put("P_TIPO", devolucao ? "0 - Entrada" : "1 - Saída");
+        p.put("P_MOD_FRETE", nota.transportadoraId() != null || (nota.pedidoId() != null && frete.signum() > 0)
+                ? "0 - Por conta do remetente (CIF)" : "9 - Sem transporte");
+        p.put("P_INFO_COMPLEMENTAR", String.join("   ", partes(
+                devolucao ? "Devolução referente à NF-e de chave " + formatarChave(nota.chaveReferenciada()) : null,
+                nota.pedidoId() == null ? null : "Pedido da loja virtual #" + nota.pedidoId())));
         p.put("P_IPI", moeda(soma(nota, NotaFiscalEletronicaItemResponse::valorIpi)));
         p.put("P_PIS", moeda(soma(nota, NotaFiscalEletronicaItemResponse::valorPis)));
         p.put("P_COFINS", moeda(soma(nota, NotaFiscalEletronicaItemResponse::valorCofins)));
@@ -105,6 +122,10 @@ public class DanfeNfeService {
     private static BigDecimal soma(NotaFiscalEletronicaResponse nota,
                                    java.util.function.Function<NotaFiscalEletronicaItemResponse, BigDecimal> campo) {
         return nota.itens().stream().map(campo).filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private static boolean temDestaque(NotaFiscalEletronicaItemResponse item) {
+        return item.cstIcms() != null && Set.of("00", "10", "20", "70").contains(item.cstIcms());
     }
 
     /** Nome e documento da transportadora; sem ela, o texto de frete sem transportador; falha de consulta não derruba o PDF. */
