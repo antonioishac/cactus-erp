@@ -1351,7 +1351,7 @@ Análise, padrões adotados e detalhe de cada item: `docs/claude/producao-pcp.md
 - [ ] PRD-12 Sync PDV do produto fabricado.
 - [x] PRD-13 Contabilização da produção (consumo, entrada do acabado, estornos; regras PRODUCAO_CONSUMO/PRODUCAO_ENTRADA por empresa). Falta o CMV na venda.
 - [x] PRD-14 Centros de trabalho (capacidade, custo/hora), roteiro por ficha, custo de operação no previsto e na OP, apontamento de tempo. Mão de obra/máquina contabilizada pela regra PRODUCAO_TRANSFORMACAO (sem regra: aviso, a entrada do acabado aguarda e o reprocessar conclui). Falta usar a capacidade na programação.
-- [ ] PRD-15 MRP.
+- [x] PRD-15 MRP simples (Produção → MRP, `GET /api/v1/mrp?empresaId`): vendas em rascunho, OPs abertas e mínimo/ponto de pedido, ficha multinível, menos disponível, OPs e compras pendentes; aprovação gera OPs e requisição. Fora: faseamento por data e lead time, orçamentos aprovados e pedidos da loja virtual; requisição não tem empresa (vale para todas).
 - [ ] PRD-16 Industrialização por terceiros (depende do fiscal).
 - [ ] PRD-17 Controle de qualidade.
 - [ ] PRD-18 SPED Bloco K (validar com o contador).

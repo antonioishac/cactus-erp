@@ -40,6 +40,7 @@ x-ambiente: &ambiente
   CACTUS_FINANCEIRO_BASE_URL: http://financeiro-service:8093
   CACTUS_CONTABILIDADE_BASE_URL: http://contabilidade-service:8094
   CACTUS_VENDAS_BASE_URL: http://vendas-service:8088
+  CACTUS_COMPRAS_BASE_URL: http://gestao-compras-service:8084
   CACTUS_FISCAL_BASE_URL: http://fiscal-service:8089
   CACTUS_OS_BASE_URL: http://os-service:8090
   CACTUS_LOJA_VIRTUAL_BASE_URL: http://loja-virtual-service:8092

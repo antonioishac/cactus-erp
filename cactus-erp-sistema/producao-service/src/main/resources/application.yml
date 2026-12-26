@@ -50,6 +50,10 @@ cactus:
       base-url: ${CACTUS_CADASTRO_BASE_URL:http://localhost:8081}
     controle-estoque-service:
       base-url: ${CACTUS_ESTOQUE_BASE_URL:http://localhost:8083}
+    vendas-service:
+      base-url: ${CACTUS_VENDAS_BASE_URL:http://localhost:8088}
+    gestao-compras-service:
+      base-url: ${CACTUS_COMPRAS_BASE_URL:http://localhost:8084}
     contabilidade-service:
       base-url: ${CACTUS_CONTABILIDADE_BASE_URL:http://localhost:8094}
 
