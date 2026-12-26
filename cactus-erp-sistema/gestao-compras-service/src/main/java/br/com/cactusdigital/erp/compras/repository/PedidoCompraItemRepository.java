@@ -1,6 +1,7 @@
 package br.com.cactusdigital.erp.compras.repository;
 
 import br.com.cactusdigital.erp.compras.dto.ProdutoEmPedidoResponse;
+import br.com.cactusdigital.erp.compras.dto.UltimaCompraResponse;
 import br.com.cactusdigital.erp.compras.entity.PedidoCompraItem;
 import br.com.cactusdigital.erp.compras.entity.SituacaoPedidoCompra;
 import java.util.List;
@@ -20,4 +21,14 @@ public interface PedidoCompraItemRepository extends JpaRepository<PedidoCompraIt
     List<ProdutoEmPedidoResponse> pendentesPorProduto(
             @Param("empresaId") Long empresaId, @Param("situacoes") List<SituacaoPedidoCompra> situacoes);
 
+    @Query("""
+            SELECT new br.com.cactusdigital.erp.compras.dto.UltimaCompraResponse(
+                i.produtoId, i.pedido.fornecedorId, i.valorUnitario, i.unidadeCompraId, i.fatorConversaoEstoque)
+            FROM PedidoCompraItem i
+            WHERE i.id IN (SELECT MAX(x.id) FROM PedidoCompraItem x
+                           WHERE x.pedido.empresaId = :empresaId AND x.pedido.situacao IN :situacoes
+                           GROUP BY x.produtoId)
+            """)
+    List<UltimaCompraResponse> ultimasCompras(
+            @Param("empresaId") Long empresaId, @Param("situacoes") List<SituacaoPedidoCompra> situacoes);
 }

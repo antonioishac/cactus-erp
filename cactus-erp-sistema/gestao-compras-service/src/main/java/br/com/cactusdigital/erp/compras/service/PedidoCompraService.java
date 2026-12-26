@@ -82,6 +82,14 @@ public class PedidoCompraService {
                 SituacaoPedidoCompra.PARCIALMENTE_RECEBIDO));
     }
 
+    /** Rascunho e cancelado não contam como fornecedor conhecido. */
+    @Transactional(readOnly = true)
+    public java.util.List<br.com.cactusdigital.erp.compras.dto.UltimaCompraResponse> ultimasCompras(Long empresaId) {
+        return itemRepository.ultimasCompras(empresaId, java.util.List.of(
+                SituacaoPedidoCompra.AGUARDANDO_APROVACAO, SituacaoPedidoCompra.ENVIADO,
+                SituacaoPedidoCompra.PARCIALMENTE_RECEBIDO, SituacaoPedidoCompra.RECEBIDO_TOTAL));
+    }
+
     @Transactional
     public PedidoCompraResponse criar(PedidoCompraRequest request) {
         PedidoCompra pedido = PedidoCompra.builder()

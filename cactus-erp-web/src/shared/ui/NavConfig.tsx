@@ -251,6 +251,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
     ],
     children: [
       {
+        key: 'compras-sugestao',
+        label: 'Sugestão de compra',
+        path: '/compras/sugestao',
+        requiredAuthorities: ['ESTOQUE_CONSULTAR'],
+      },
+      {
         key: 'compras-requisicoes',
         label: 'Requisições',
         path: '/compras/requisicoes',

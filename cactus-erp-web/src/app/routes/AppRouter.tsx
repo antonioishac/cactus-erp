@@ -67,6 +67,7 @@ const DocumentoUploadPage = lazy(() => import('@features/ged/DocumentoUploadPage
 const DocumentoDetailPage = lazy(() => import('@features/ged/DocumentoDetailPage'))
 const PastasListPage = lazy(() => import('@features/ged/PastasListPage'))
 const TiposDocumentoListPage = lazy(() => import('@features/ged/TiposDocumentoListPage'))
+const SugestaoCompraPage = lazy(() => import('@features/compras/SugestaoCompraPage'))
 const RequisicoesListPage = lazy(() => import('@features/compras/RequisicoesListPage'))
 const RequisicaoFormPage = lazy(() => import('@features/compras/RequisicaoFormPage'))
 const RequisicaoDetailPage = lazy(() => import('@features/compras/RequisicaoDetailPage'))
@@ -504,6 +505,7 @@ const router = createBrowserRouter([
           // Transferências/Inventários no Estoque), então só ganham rota de
           // detalhe aqui, sem entrada em `compras-*` do NavConfig.
           { index: true, element: <Navigate to="requisicoes" replace /> },
+          { path: 'sugestao', element: <SugestaoCompraPage /> },
           { path: 'requisicoes', element: <RequisicoesListPage /> },
           { path: 'requisicoes/novo', element: <RequisicaoFormPage /> },
           { path: 'requisicoes/:id', element: <RequisicaoDetailPage /> },

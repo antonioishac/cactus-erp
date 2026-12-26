@@ -54,6 +54,13 @@ public class PedidoCompraController {
         return service.pendentesPorProduto(empresaId);
     }
 
+    @Operation(summary = "Última compra por produto", description = "Fornecedor e preço do item de pedido mais recente")
+    @GetMapping("/ultimas-compras")
+    @PreAuthorize("hasAuthority('COMPRAS_CONSULTAR')")
+    public java.util.List<br.com.cactusdigital.erp.compras.dto.UltimaCompraResponse> ultimasCompras(@RequestParam Long empresaId) {
+        return service.ultimasCompras(empresaId);
+    }
+
     @Operation(summary = "Prazo de entrega observado por produto", description = "Média do último ano, pedidos de entrega única")
     @GetMapping("/prazos")
     @PreAuthorize("hasAuthority('COMPRAS_CONSULTAR')")
