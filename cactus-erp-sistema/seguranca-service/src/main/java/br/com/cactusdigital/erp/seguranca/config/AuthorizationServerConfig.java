@@ -70,7 +70,7 @@ public class AuthorizationServerConfig {
             // modo canal: a loja virtual lê preço/saldo, baixa o estoque e lança o título da venda online
             Map.entry("loja-virtual-service", List.of("CADASTRO_PRODUTO_CONSULTAR", "ESTOQUE_CONSULTAR", "ESTOQUE_MOVIMENTAR",
                     "CADASTRO_CLIENTE_CONSULTAR", "FINANCEIRO_LANCAR")),
-            Map.entry("business-intelligence-service", List.of("ESTOQUE_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR")),
+            Map.entry("business-intelligence-service", List.of("ESTOQUE_CONSULTAR", "CUSTO_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR")),
             Map.entry("sincronizacao-service", List.of(
                     "CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_CLIENTE_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR",
                     "ESTOQUE_CONSULTAR", "SEGURANCA_CONSULTAR")),
@@ -105,7 +105,8 @@ public class AuthorizationServerConfig {
                     // devolução e ICMS-ST da NF-e: estorno de estoque e ajuste dos títulos da venda
                     "ESTOQUE_MOVIMENTAR", "FINANCEIRO_LANCAR")),
             // producao-service: leitura (produto e custo médio) e contabilização da produção
-            Map.entry("producao-service", List.of("CADASTRO_PRODUTO_CONSULTAR", "ESTOQUE_CONSULTAR", "CONTABIL_LANCAR")),
+            Map.entry("producao-service", List.of("CADASTRO_PRODUTO_CONSULTAR", "ESTOQUE_CONSULTAR", "CUSTO_CONSULTAR",
+                    "CONTABIL_LANCAR")),
             // mobile-bff-service: coletor de alertas e resumo diário do celular, somente leitura
             Map.entry("mobile-bff-service", List.of("ESTOQUE_CONSULTAR", "FINANCEIRO_CONSULTAR", "FISCAL_CONSULTAR", "BI_CONSULTAR")),
             // agentes-service: agente de imagens (lê produto, anexa foto) e agentes financeiros (somente leitura)

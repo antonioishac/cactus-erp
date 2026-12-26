@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.estoque.controller;
 
+import br.com.cactusdigital.erp.estoque.config.OcultacaoCustoAdvice;
 import br.com.cactusdigital.erp.common.report.ReportEngine;
 import br.com.cactusdigital.erp.common.report.ReportFormat;
 import br.com.cactusdigital.erp.common.report.ReportHttpSupport;
@@ -75,7 +76,7 @@ public class RelatorioEstoqueController {
         Map<String, Object> parametros = new HashMap<>();
         parametros.put("P_FILTRO", "Produto: " + (produtoId != null ? nomesService.nomeProduto(produtoId) : "Todos") + "   |   Depósito: " + (depositoId != null ? nomesService.nomeDeposito(depositoId) : "Todos"));
         parametros.put("P_DATA_GERACAO", dataGeracao());
-        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/saldo-estoque.jrxml", nomesService.saldos(dados), parametros, formato);
+        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/saldo-estoque.jrxml", nomesService.saldos(OcultacaoCustoAdvice.filtrar(dados)), parametros, formato);
         return ReportHttpSupport.download(conteudo, formato, "saldo-estoque");
     }
 
@@ -118,7 +119,7 @@ public class RelatorioEstoqueController {
         parametros.put("P_PERIODO", periodo(dataInicio, dataFim));
         parametros.put("P_FILTRO", "Depósito: " + (depositoId != null ? nomesService.nomeDeposito(depositoId) : "Todos"));
         parametros.put("P_DATA_GERACAO", dataGeracao());
-        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/ficha-movimentacao-produto.jrxml", dados, parametros, formato);
+        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/ficha-movimentacao-produto.jrxml", OcultacaoCustoAdvice.filtrar(dados), parametros, formato);
         return ReportHttpSupport.download(conteudo, formato, "ficha-movimentacao-produto");
     }
 

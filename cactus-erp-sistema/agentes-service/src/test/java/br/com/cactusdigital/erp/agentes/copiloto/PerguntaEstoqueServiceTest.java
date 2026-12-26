@@ -20,9 +20,9 @@ class PerguntaEstoqueServiceTest {
     @Test
     void regraDeSaldoBuscaOProdutoEMostraODisponivel() {
         servidor.expect(requestTo(startsWith("http://x/api/v1/produtos?nome=arroz")))
-                .andRespond(withSuccess("{\"content\":[{\"id\":3,\"nome\":\"Arroz 5kg\"}]}", MediaType.APPLICATION_JSON));
+                .andRespond(withSuccess("{\"conteudo\":[{\"id\":3,\"nome\":\"Arroz 5kg\"}]}", MediaType.APPLICATION_JSON));
         servidor.expect(requestTo("http://x/api/v1/saldos?produtoId=3&size=20")).andRespond(withSuccess(
-                "{\"content\":[{\"depositoNome\":\"Loja\",\"quantidade\":10.000,\"quantidadeDisponivel\":8.5}]}",
+                "{\"conteudo\":[{\"depositoNome\":\"Loja\",\"quantidade\":10.000,\"quantidadeDisponivel\":8.5}]}",
                 MediaType.APPLICATION_JSON));
 
         assertThat(RegrasPerguntaEstoque.responder("Qual o saldo de arroz?", ferramentas))

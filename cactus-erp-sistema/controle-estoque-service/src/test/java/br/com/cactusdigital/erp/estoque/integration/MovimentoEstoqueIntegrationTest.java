@@ -159,10 +159,19 @@ class MovimentoEstoqueIntegrationTest {
 
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/saldos/custo-medio")
                         .param("empresaId", "1").param("produtoIds", "8301,8399")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ESTOQUE_CONSULTAR"))))
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ESTOQUE_CONSULTAR"),
+                                new SimpleGrantedAuthority("CUSTO_CONSULTAR"))))
                 .andExpect(status().isOk())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.length()").value(1))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].custoMedio").value(3.0));
+
+        for (String url : new String[] {"/api/v1/saldos/custo-medio?empresaId=1&produtoIds=8301", "/api/v1/saldos?produtoId=8301",
+                "/api/v1/movimentos?produtoId=8301"}) {
+            assertThat(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(url)
+                            .with(jwt().authorities(new SimpleGrantedAuthority("ESTOQUE_CONSULTAR"))))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString())
+                    .containsPattern("\"custo(Medio|MedioPonderado|Unitario)\":null");
+        }
     }
 
     @Test

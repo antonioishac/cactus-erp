@@ -164,7 +164,7 @@
                 </textElement>
                 <textFieldExpression><![CDATA[$F{produtoNome}]]></textFieldExpression>
             </textField>
-            <textField pattern="#,##0.00">
+            <textField isBlankWhenNull="true" pattern="#,##0.00">
                 <reportElement style="Zebra" x="80" y="0" width="130" height="16"/>
                 <box rightPadding="3">
                     <topPen lineWidth="0.0"/><leftPen lineWidth="0.0"/><bottomPen lineWidth="0.5" lineColor="#E6EAE8"/><rightPen lineWidth="0.0"/>

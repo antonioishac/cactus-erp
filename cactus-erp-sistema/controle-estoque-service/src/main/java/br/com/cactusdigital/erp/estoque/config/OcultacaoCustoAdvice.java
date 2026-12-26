@@ -1,0 +1,69 @@
+package br.com.cactusdigital.erp.estoque.config;
+
+import br.com.cactusdigital.erp.common.report.PermissaoCusto;
+import br.com.cactusdigital.erp.common.rest.PageResponse;
+import br.com.cactusdigital.erp.estoque.dto.CurvaAbcItemResponse;
+import br.com.cactusdigital.erp.estoque.dto.CustoMedioResponse;
+import br.com.cactusdigital.erp.estoque.dto.EstoqueMovimentoResponse;
+import br.com.cactusdigital.erp.estoque.dto.SaldoEstoqueResponse;
+import br.com.cactusdigital.erp.estoque.dto.TransferenciaEstoqueResponse;
+import java.util.List;
+import org.springframework.core.MethodParameter;
+import org.springframework.http.MediaType;
+import org.springframework.http.converter.HttpMessageConverter;
+import org.springframework.http.server.ServerHttpRequest;
+import org.springframework.http.server.ServerHttpResponse;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
+
+/** Sem CUSTO_CONSULTAR, custo e valor movimentado saem nulos na API e nos relatórios exportados. */
+@RestControllerAdvice(basePackages = "br.com.cactusdigital.erp.estoque.controller")
+public class OcultacaoCustoAdvice implements ResponseBodyAdvice<Object> {
+
+    @Override
+    public boolean supports(MethodParameter retorno, Class<? extends HttpMessageConverter<?>> conversor) {
+        return true;
+    }
+
+    @Override
+    public Object beforeBodyWrite(Object corpo, MethodParameter retorno, MediaType tipo,
+            Class<? extends HttpMessageConverter<?>> conversor, ServerHttpRequest requisicao, ServerHttpResponse resposta) {
+        return podeVer() ? corpo : ocultar(corpo);
+    }
+
+    /** Para as exportações (PDF/Excel), que não passam pelo advice. */
+    @SuppressWarnings("unchecked")
+    public static <T> List<T> filtrar(List<T> dados) {
+        return podeVer() ? dados : (List<T>) ocultar(dados);
+    }
+
+    private static boolean podeVer() {
+        return PermissaoCusto.podeVer(SecurityContextHolder.getContext().getAuthentication());
+    }
+
+    private static Object ocultar(Object corpo) {
+        return switch (corpo) {
+            case null -> null;
+            case PageResponse<?> p -> new PageResponse<>(p.conteudo().stream().map(OcultacaoCustoAdvice::ocultar).toList(),
+                    p.paginaAtual(), p.tamanhoPagina(), p.totalRegistros(), p.totalPaginas(), p.primeiraPagina(),
+                    p.ultimaPagina());
+            case List<?> l -> l.stream().map(OcultacaoCustoAdvice::ocultar).toList();
+            case SaldoEstoqueResponse s -> new SaldoEstoqueResponse(s.id(), s.produtoId(), s.depositoId(), s.depositoNome(),
+                    s.quantidade(), s.quantidadeReservada(), s.quantidadeBloqueada(), s.quantidadeDisponivel(), null,
+                    s.dataUltimaMovimentacao());
+            case CustoMedioResponse c -> new CustoMedioResponse(c.produtoId(), null);
+            case EstoqueMovimentoResponse m -> new EstoqueMovimentoResponse(m.id(), m.produtoId(), m.depositoId(), m.loteId(),
+                    m.numeroSerieId(), m.tipoMovimento(), m.direcaoAjuste(), m.quantidade(), m.quantidadeAnterior(),
+                    m.quantidadeNova(), null, m.origemTipo(), m.origemId(), m.usuarioId(), m.aprovadorId(), m.observacao(),
+                    m.dataMovimento());
+            case TransferenciaEstoqueResponse t -> new TransferenciaEstoqueResponse(t.id(), t.produtoId(),
+                    t.depositoOrigemId(), t.depositoOrigemNome(), t.depositoDestinoId(), t.depositoDestinoNome(), t.loteId(),
+                    t.quantidade(), null, t.situacao(), t.usuarioEnvioId(), t.dataEnvio(), t.usuarioRecebimentoId(),
+                    t.dataRecebimento(), t.observacao());
+            case CurvaAbcItemResponse a -> new CurvaAbcItemResponse(a.produtoId(), null, a.percentualParticipacao(),
+                    a.percentualAcumulado(), a.classificacao());
+            default -> corpo;
+        };
+    }
+}

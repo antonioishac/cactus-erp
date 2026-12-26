@@ -44,10 +44,10 @@ public class FerramentasEstoque {
             if (nome == null || nome.isBlank()) {
                 return "Informe o nome do produto.";
             }
-            JsonNode produtos = ler(cadastro, "/api/v1/produtos?nome={n}&size=5&sort=nome,asc", nome.trim()).path("content");
+            JsonNode produtos = ler(cadastro, "/api/v1/produtos?nome={n}&size=5&sort=nome,asc", nome.trim()).path("conteudo");
             List<String> linhas = new ArrayList<>();
             for (JsonNode produto : produtos) {
-                JsonNode saldos = ler(estoque, "/api/v1/saldos?produtoId={id}&size=20", produto.path("id").asLong()).path("content");
+                JsonNode saldos = ler(estoque, "/api/v1/saldos?produtoId={id}&size=20", produto.path("id").asLong()).path("conteudo");
                 String prefixo = produto.path("nome").asString("") + ": ";
                 if (saldos.isEmpty()) {
                     linhas.add(prefixo + "sem saldo registrado");
@@ -80,7 +80,7 @@ public class FerramentasEstoque {
             int periodo = dias == null || dias < 1 ? 30 : Math.min(dias, 365);
             LocalDate hoje = LocalDate.now();
             JsonNode itens = ler(bi, "/api/v1/indicadores/faturamento/por-produto?dataInicio={i}&dataFim={f}&empresaId={e}&size=10",
-                    hoje.minusDays(periodo), hoje, empresaId).path("itens").path("content");
+                    hoje.minusDays(periodo), hoje, empresaId).path("itens").path("conteudo");
             List<String> linhas = new ArrayList<>();
             for (JsonNode i : itens) {
                 linhas.add(i.path("nome").asString("") + ": " + numero(i, "quantidadeItens") + " unidades, R$ " + numero(i, "valor"));
@@ -89,41 +89,21 @@ public class FerramentasEstoque {
         });
     }
 
-    @Tool(description = "Lotes vencidos nos últimos 30 dias ou que vencem nos próximos N dias.")
+    @Tool(description = "Lotes com saldo, vencidos ou que vencem nos próximos N dias.")
     public String vencimentos(@ToolParam(required = false, description = "Quantos dias à frente (padrão 30)") Integer dias) {
         return consultar("vencimentos", () -> {
             int horizonte = dias == null || dias < 1 ? 30 : Math.min(dias, 365);
-            LocalDate inicio = LocalDate.now().minusDays(30);
-            LocalDate fim = LocalDate.now().plusDays(horizonte);
-            List<JsonNode> noPeriodo = new ArrayList<>();
-            // não há consulta geral de vencimento no estoque: varre os lotes em ordem de validade até passar do período
-            for (int pagina = 0; pagina < 10; pagina++) {
-                JsonNode lotes = ler(estoque, "/api/v1/lotes?page={p}&size=200&sort=dataValidade,desc", pagina).path("content");
-                boolean acabou = lotes.size() < 200;
-                for (JsonNode l : lotes) {
-                    String validade = l.path("dataValidade").asString("");
-                    if (validade.isBlank()) {
-                        continue;
-                    }
-                    LocalDate data = LocalDate.parse(validade);
-                    if (data.isBefore(inicio)) {
-                        acabou = true;
-                    } else if (!data.isAfter(fim)) {
-                        noPeriodo.add(l);
-                    }
-                }
-                if (acabou) {
-                    break;
-                }
-            }
+            JsonNode pagina = ler(estoque, "/api/v1/lotes/vencimento?empresaId={e}&dias={d}&size={s}", empresaId, horizonte,
+                    MAXIMO_LINHAS);
             List<String> linhas = new ArrayList<>();
-            // do mais próximo de vencer para o mais distante
-            for (JsonNode l : noPeriodo.reversed().stream().limit(MAXIMO_LINHAS).toList()) {
-                String produto = ler(cadastro, "/api/v1/produtos/{id}", l.path("produtoId").asLong()).path("nome").asString("");
-                linhas.add(produto + ", lote " + l.path("codigo").asString("") + ": validade " + l.path("dataValidade").asString(""));
+            for (JsonNode l : pagina.path("conteudo")) {
+                linhas.add(l.path("produtoNome").asString("") + ", lote " + l.path("codigo").asString("") + " ("
+                        + l.path("depositoNome").asString("depósito") + "): validade " + l.path("dataValidade").asString("")
+                        + ", saldo " + numero(l, "quantidade"));
             }
             String texto = juntar(linhas, "Nenhum lote vencendo nesse período.");
-            return noPeriodo.size() > MAXIMO_LINHAS ? texto + "\n(mostrando " + MAXIMO_LINHAS + " de " + noPeriodo.size() + ")" : texto;
+            long total = pagina.path("totalRegistros").asLong(linhas.size());
+            return total > linhas.size() ? texto + "\n(mostrando " + linhas.size() + " de " + total + ")" : texto;
         });
     }
 

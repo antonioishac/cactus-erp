@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.estoque.controller;
 
+import br.com.cactusdigital.erp.estoque.config.OcultacaoCustoAdvice;
 import br.com.cactusdigital.erp.common.report.ReportEngine;
 import br.com.cactusdigital.erp.common.report.ReportFormat;
 import br.com.cactusdigital.erp.common.report.ReportHttpSupport;
@@ -67,7 +68,7 @@ public class CurvaAbcController {
                 "P_PERIODO", "Últimos " + dias + " dias",
                 "P_DEPOSITO", depositoId != null ? "Depósito #" + depositoId : "Todos",
                 "P_DATA_GERACAO", LocalDateTime.now().format(FORMATO_DATA_GERACAO));
-        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), TEMPLATE, nomesService.curvaAbc(dados), parametros, formato);
+        byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), TEMPLATE, nomesService.curvaAbc(OcultacaoCustoAdvice.filtrar(dados)), parametros, formato);
         return ReportHttpSupport.download(conteudo, formato, "curva-abc");
     }
 }
