@@ -19,6 +19,7 @@ import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +38,7 @@ public class TransferenciaEstoqueService {
     private final EstoqueMovimentoService movimentoService;
     private final SaldoEstoqueService saldoEstoqueService;
     private final EstoqueMapper mapper;
+    private final EmpresasDoUsuario empresasDoUsuario;
 
     @Transactional(readOnly = true)
     public Page<TransferenciaEstoqueResponse> listarPorDeposito(Long depositoId, Pageable pageable) {
@@ -64,6 +66,7 @@ public class TransferenciaEstoqueService {
         Deposito origem = depositoService.buscarEntidade(request.depositoOrigemId());
         Deposito destino = depositoService.buscarEntidade(request.depositoDestinoId());
         EscopoEmpresa.exigir(origem);
+        exigirFilialAcessivel(destino);
 
         TransferenciaEstoque transferencia = TransferenciaEstoque.builder()
                 .produtoId(request.produtoId())
@@ -128,6 +131,17 @@ public class TransferenciaEstoqueService {
         exigirSituacao(transferencia, SituacaoTransferencia.SOLICITADA);
         transferencia.setSituacao(SituacaoTransferencia.CANCELADA);
         return mapper.toResponse(transferencia);
+    }
+
+    /** Destino pode ser outra empresa, desde que o usuário tenha acesso ao estoque dela (mesma regra do EST-18). */
+    private void exigirFilialAcessivel(Deposito destino) {
+        if (EscopoEmpresa.permite(destino.getEmpresaId())) {
+            return;
+        }
+        if (empresasDoUsuario.listar().stream()
+                .noneMatch(a -> a.empresaId().equals(destino.getEmpresaId()) && a.pode("ESTOQUE_CONSULTAR"))) {
+            throw new AccessDeniedException("Sem acesso à empresa de destino");
+        }
     }
 
     private void exigirSituacao(TransferenciaEstoque transferencia, SituacaoTransferencia esperada) {
