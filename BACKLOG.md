@@ -1407,8 +1407,8 @@ Detalhe: `docs/claude/estoque-wms.md`.
 Regras: `docs/claude/estoque-relatorios-mobile.md`.
 
 - [x] REL-01 Motor no `common.report` (MotorRelatorio + ReportEngine.gerarDinamico: filtros, 3 níveis, colunas, ordem, subtotais, PDF/XLSX/CSV) e permissão `CUSTO_CONSULTAR` (ADMIN/GERENTE; SUPERVISOR/OPERADOR deixam de ver margem). Sem endpoint ainda: aplicar nos relatórios de estoque no REL-03 (serviço restringe empresas/período antes; motor é em memória). V22 da segurança não testada em banco.
-- [ ] REL-02 Tela central de relatórios, visões salvas e favoritos.
-- [ ] REL-03 Relatórios de posição e movimento.
+- [x] REL-02 Tela central em Estoque > Central de relatórios (`/estoque/relatorios`), visões salvas pessoais/da equipe e favoritas (V7 estoque), PDF/XLSX/CSV. Ficaram de fora: gráfico, Top N, agendamento (REL-06). Não testada no navegador nem a V7 em banco.
+- [x] REL-03 Posição (atual/valorização, em data, reservado x disponível) e movimento (ficha, entradas, saídas, ajustes, perdas, transferências, devoluções); empresa do token, custo só com `CUSTO_CONSULTAR`. Faltam filtros de endereço (não há entidade), grupo/marca/fornecedor (dados do cadastro-base).
 - [ ] REL-04 Relatórios de reposição e giro.
 - [ ] REL-05 Controle e gestão.
 - [ ] REL-06 Exportação assíncrona e agendamento.
