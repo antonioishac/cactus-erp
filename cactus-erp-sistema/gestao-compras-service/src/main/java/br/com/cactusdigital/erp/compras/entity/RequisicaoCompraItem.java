@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.compras.entity;
 
+import br.com.cactusdigital.erp.common.domain.FiltroEmpresa;
+import org.hibernate.annotations.Filter;
 import br.com.cactusdigital.erp.common.domain.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -19,6 +21,8 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
+@Filter(name = FiltroEmpresa.NOME, condition = "(:empresaId = 0 or exists (select 1 from requisicao_compra p where p.id = requisicao_id and "
+        + "(p.empresa_id is null or p.empresa_id = :empresaId)))")
 @Entity
 @Table(name = "requisicao_compra_item")
 public class RequisicaoCompraItem extends BaseEntity {

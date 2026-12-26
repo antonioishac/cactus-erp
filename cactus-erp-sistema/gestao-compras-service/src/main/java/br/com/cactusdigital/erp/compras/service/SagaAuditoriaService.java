@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.compras.service;
 
+import br.com.cactusdigital.erp.common.security.EscopoEmpresa;
 import br.com.cactusdigital.erp.compras.entity.SagaExecucao;
 import br.com.cactusdigital.erp.compras.entity.SagaExecucaoPasso;
 import br.com.cactusdigital.erp.compras.entity.SituacaoPassoSaga;
@@ -33,6 +34,7 @@ class SagaAuditoriaService {
                 .sagaNome(sagaNome)
                 .referenciaTipo(referenciaTipo)
                 .referenciaId(referenciaId)
+                .empresaId(EscopoEmpresa.restrita())
                 .dataInicio(Instant.now())
                 .build());
         return sagaExecucao.getId();
