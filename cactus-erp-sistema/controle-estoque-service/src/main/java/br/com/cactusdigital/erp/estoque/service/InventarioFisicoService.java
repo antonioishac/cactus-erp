@@ -6,12 +6,14 @@ import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.estoque.dto.EstoqueMovimentoRequest;
 import br.com.cactusdigital.erp.estoque.dto.InventarioFisicoAbrirRequest;
 import br.com.cactusdigital.erp.estoque.dto.InventarioFisicoContagemRequest;
+import br.com.cactusdigital.erp.estoque.dto.InventarioFisicoItemResponse;
 import br.com.cactusdigital.erp.estoque.dto.InventarioFisicoResponse;
 import br.com.cactusdigital.erp.estoque.entity.Deposito;
 import br.com.cactusdigital.erp.estoque.entity.DirecaoAjuste;
 import br.com.cactusdigital.erp.estoque.entity.InventarioFisico;
 import br.com.cactusdigital.erp.estoque.entity.InventarioFisicoItem;
 import br.com.cactusdigital.erp.estoque.entity.OrigemMovimentoEstoque;
+import br.com.cactusdigital.erp.estoque.entity.SaldoEndereco;
 import br.com.cactusdigital.erp.estoque.entity.SaldoEstoque;
 import br.com.cactusdigital.erp.estoque.entity.SituacaoInventario;
 import br.com.cactusdigital.erp.estoque.entity.TipoMovimentoEstoque;
@@ -19,10 +21,15 @@ import br.com.cactusdigital.erp.estoque.exception.EstoqueErrorCode;
 import br.com.cactusdigital.erp.estoque.mapper.EstoqueMapper;
 import br.com.cactusdigital.erp.estoque.repository.InventarioFisicoItemRepository;
 import br.com.cactusdigital.erp.estoque.repository.InventarioFisicoRepository;
+import br.com.cactusdigital.erp.estoque.repository.SaldoEnderecoRepository;
 import br.com.cactusdigital.erp.estoque.repository.SaldoEstoqueRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -47,6 +54,7 @@ public class InventarioFisicoService {
     private final EstoqueMovimentoService movimentoService;
     private final EstoqueMapper mapper;
     private final SelecaoContagemCiclica selecaoCiclica;
+    private final SaldoEnderecoRepository saldoEnderecoRepository;
 
     @Transactional(readOnly = true)
     public Page<InventarioFisicoResponse> listarPorDeposito(Long depositoId, Pageable pageable) {
@@ -62,7 +70,7 @@ public class InventarioFisicoService {
 
     @Transactional(readOnly = true)
     public InventarioFisicoResponse buscarPorId(Long id) {
-        return mapper.toResponse(buscarEntidade(id));
+        return comOutrosEnderecos(buscarEntidade(id));
     }
 
     @Transactional
@@ -85,6 +93,8 @@ public class InventarioFisicoService {
                 .situacao(SituacaoInventario.ABERTO)
                 .responsavelId(responsavelId)
                 .dataAbertura(Instant.now())
+                .enderecoIds(request.enderecoIds() == null || request.enderecoIds().isEmpty() ? null
+                        : request.enderecoIds().stream().map(String::valueOf).collect(Collectors.joining(",")))
                 .build();
         inventario = repository.save(inventario);
 
@@ -96,7 +106,7 @@ public class InventarioFisicoService {
                     .build();
             inventario.getItens().add(item);
         }
-        return mapper.toResponse(inventario);
+        return comOutrosEnderecos(inventario);
     }
 
     @Transactional
@@ -104,7 +114,7 @@ public class InventarioFisicoService {
         InventarioFisico inventario = buscarEntidadeParaAtualizar(id);
         exigirSituacao(inventario, SituacaoInventario.ABERTO);
         inventario.setSituacao(SituacaoInventario.EM_CONTAGEM);
-        return mapper.toResponse(inventario);
+        return comOutrosEnderecos(inventario);
     }
 
     @Transactional
@@ -159,6 +169,30 @@ public class InventarioFisicoService {
         }
         inventario.setSituacao(SituacaoInventario.CANCELADO);
         return mapper.toResponse(inventario);
+    }
+
+    /**
+     * A contagem é do total do produto no depósito, mesmo quando o filtro de endereço escolheu os produtos:
+     * devolve os endereços fora do filtro, para quem conta não parar na rua filtrada.
+     */
+    private InventarioFisicoResponse comOutrosEnderecos(InventarioFisico inventario) {
+        InventarioFisicoResponse resposta = mapper.toResponse(inventario);
+        if (inventario.getEnderecoIds() == null) {
+            return resposta;
+        }
+        Set<Long> filtrados = Arrays.stream(inventario.getEnderecoIds().split(",")).map(Long::valueOf)
+                .collect(Collectors.toSet());
+        Map<Long, List<String>> outros = saldoEnderecoRepository
+                .findByEnderecoDepositoId(inventario.getDeposito().getId()).stream()
+                .filter(s -> !filtrados.contains(s.getEndereco().getId()))
+                .collect(Collectors.groupingBy(SaldoEndereco::getProdutoId,
+                        Collectors.mapping(s -> s.getEndereco().getCodigo(), Collectors.toList())));
+        List<InventarioFisicoItemResponse> itens = resposta.itens().stream()
+                .map(i -> i.comOutrosEnderecos(outros.getOrDefault(i.produtoId(), List.of()).stream().sorted().toList()))
+                .toList();
+        return new InventarioFisicoResponse(resposta.id(), resposta.empresaId(), resposta.depositoId(),
+                resposta.depositoNome(), resposta.tipo(), resposta.situacao(), resposta.responsavelId(),
+                resposta.dataAbertura(), resposta.dataFechamento(), itens, true);
     }
 
     private void exigirSituacao(InventarioFisico inventario, SituacaoInventario esperada) {

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { App, Breadcrumb, Button, Card, Flex, Input, InputNumber, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography, theme } from 'antd'
+import { Alert, App, Breadcrumb, Button, Card, Flex, Input, InputNumber, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography, theme } from 'antd'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
@@ -13,10 +13,11 @@ import {
   useInventario,
   useLancarContagemInventario,
 } from './queries'
+import { AVISO_CONTAGEM_DETALHE, AVISO_CONTAGEM_TOTAL, textoOutrosEnderecos } from './avisoEndereco'
 import { SITUACAO_INVENTARIO_LABEL, TIPO_INVENTARIO_LABEL } from './types'
 import type { InventarioFisicoItemResponse } from './types'
 
-const { Title } = Typography
+const { Title, Text } = Typography
 
 const COR_SITUACAO: Record<string, string> = {
   ABERTO: 'default',
@@ -96,6 +97,8 @@ export default function InventarioDetailPage() {
       await lancarContagem.mutateAsync({ itemId: item.id, request: { quantidadeContada } })
       setContagens((c) => ({ ...c, [item.id]: quantidadeContada }))
       message.success(`${produto.nome}: +${fator} (total ${quantidadeContada})`)
+      const outros = textoOutrosEnderecos(item.outrosEnderecos)
+      if (outros) message.warning(`${produto.nome}. ${outros}`)
       setLeitura('')
     } catch (erro) {
       message.error(erro instanceof Error ? erro.message : 'Falha ao registrar a leitura.')
@@ -182,6 +185,10 @@ export default function InventarioDetailPage() {
         </Flex>
       </Card>
 
+      {inventario.porEndereco && (inventario.situacao === 'ABERTO' || podeContar) && (
+        <Alert type="warning" showIcon title={AVISO_CONTAGEM_TOTAL} description={AVISO_CONTAGEM_DETALHE} />
+      )}
+
       <Card>
         {podeContar && podeGerenciar && (
           <Input
@@ -198,7 +205,20 @@ export default function InventarioDetailPage() {
           dataSource={inventario.itens}
           pagination={false}
           columns={[
-            { title: 'Produto', key: 'produto', render: (_, item) => <ProdutoResumoCell produtoId={item.produtoId} /> },
+            {
+              title: 'Produto',
+              key: 'produto',
+              render: (_, item) => (
+                <>
+                  <ProdutoResumoCell produtoId={item.produtoId} />
+                  {textoOutrosEnderecos(item.outrosEnderecos) && (
+                    <div>
+                      <Text type="warning">{textoOutrosEnderecos(item.outrosEnderecos)}</Text>
+                    </div>
+                  )}
+                </>
+              ),
+            },
             { title: 'Lote', dataIndex: 'loteId', render: (v?: number) => v ?? '—' },
             ...(mostrarQuantidadeSistema
               ? [{ title: 'Qtd. sistema', dataIndex: 'quantidadeSistema', align: 'right' as const }]

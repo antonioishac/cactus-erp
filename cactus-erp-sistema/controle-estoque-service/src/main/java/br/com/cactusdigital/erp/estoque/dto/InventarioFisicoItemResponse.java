@@ -2,6 +2,7 @@ package br.com.cactusdigital.erp.estoque.dto;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 /** {@code quantidadeSistema} — em contagem CEGA, o app cliente decide não exibir esse
  * campo ao contador; a API não esconde, só documenta a intenção (ver {@code TipoInventario}). */
@@ -13,5 +14,12 @@ public record InventarioFisicoItemResponse(
         BigDecimal quantidadeContada,
         BigDecimal quantidadeDivergencia,
         Long contadorId,
-        Instant dataContagem) {
+        Instant dataContagem,
+        /** Só em inventário por endereço: onde mais o produto está (códigos, sem quantidades). */
+        List<String> outrosEnderecos) {
+
+    public InventarioFisicoItemResponse comOutrosEnderecos(List<String> enderecos) {
+        return new InventarioFisicoItemResponse(id, produtoId, loteId, quantidadeSistema, quantidadeContada,
+                quantidadeDivergencia, contadorId, dataContagem, enderecos);
+    }
 }

@@ -15,5 +15,6 @@ public record InventarioFisicoResponse(
         Long responsavelId,
         Instant dataAbertura,
         Instant dataFechamento,
-        List<InventarioFisicoItemResponse> itens) {
+        List<InventarioFisicoItemResponse> itens,
+        boolean porEndereco) {
 }

@@ -16,6 +16,11 @@ import { CameraOutlined } from '@ant-design/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@features/auth/useAuth'
 import { useDepositosAtivos, useInventario, useInventarios } from '@features/estoque/queries'
+import {
+  AVISO_CONTAGEM_DETALHE,
+  AVISO_CONTAGEM_TOTAL,
+  textoOutrosEnderecos,
+} from '@features/estoque/avisoEndereco'
 import type { InventarioFisicoItemResponse } from '@features/estoque/types'
 import { buscarProduto, listarProdutos } from '@features/produtos/api'
 import type { ProdutoResponse } from '@features/produtos/types'
@@ -150,6 +155,8 @@ function Contagem({ inventarioId }: { inventarioId: number }) {
         const total = somarQuantidade(contada(destino.item), destino.fator)
         gravar(destino.item, total)
         message.success(`${achado.produto.nome}: +${destino.fator} (total ${total})`)
+        const outros = textoOutrosEnderecos(destino.item.outrosEnderecos)
+        if (outros) message.warning(`${achado.produto.nome}. ${outros}`)
       }
     } catch (erro) {
       message.error(erro instanceof Error ? erro.message : 'Falha ao registrar a leitura.')
@@ -183,6 +190,9 @@ function Contagem({ inventarioId }: { inventarioId: number }) {
 
   return (
     <Flex vertical gap={12}>
+      {inventario.porEndereco && (
+        <Alert type="warning" showIcon title={AVISO_CONTAGEM_TOTAL} description={AVISO_CONTAGEM_DETALHE} />
+      )}
       <Flex gap={8}>
         <Input.Search
           size="large"
@@ -236,6 +246,11 @@ function Contagem({ inventarioId }: { inventarioId: number }) {
               {item.loteId && (
                 <div>
                   <Text type="secondary">Lote {item.loteId}</Text>
+                </div>
+              )}
+              {textoOutrosEnderecos(item.outrosEnderecos) && (
+                <div>
+                  <Text type="warning">{textoOutrosEnderecos(item.outrosEnderecos)}</Text>
                 </div>
               )}
             </div>

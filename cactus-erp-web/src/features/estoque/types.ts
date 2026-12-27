@@ -283,6 +283,7 @@ export interface InventarioFisicoItemResponse {
   quantidadeDivergencia?: number
   contadorId?: number
   dataContagem?: string
+  outrosEnderecos?: string[]
 }
 
 export interface InventarioFisicoResponse {
@@ -296,6 +297,7 @@ export interface InventarioFisicoResponse {
   dataAbertura: string
   dataFechamento?: string
   itens: InventarioFisicoItemResponse[]
+  porEndereco?: boolean
 }
 
 // --- Lote (Fase B) ---

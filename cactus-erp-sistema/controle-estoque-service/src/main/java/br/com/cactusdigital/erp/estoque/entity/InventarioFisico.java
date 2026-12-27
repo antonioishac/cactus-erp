@@ -59,6 +59,10 @@ public class InventarioFisico extends BaseEntity {
     @Column(name = "data_fechamento")
     private Instant dataFechamento;
 
+    /** Ids (separados por vírgula) dos endereços do filtro de abertura; nulo sem filtro por endereço. */
+    @Column(name = "endereco_ids", columnDefinition = "TEXT")
+    private String enderecoIds;
+
     @Builder.Default
     @OneToMany(mappedBy = "inventario", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<InventarioFisicoItem> itens = new ArrayList<>();

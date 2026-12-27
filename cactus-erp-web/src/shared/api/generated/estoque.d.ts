@@ -1090,6 +1090,7 @@ export interface components {
             tipo: "CEGA" | "POR_SALDO";
         };
         InventarioFisicoItemResponse: {
+            outrosEnderecos?: string[];
             /** Format: int64 */
             id?: number;
             /** Format: int64 */
@@ -1105,6 +1106,7 @@ export interface components {
             dataContagem?: string;
         };
         InventarioFisicoResponse: {
+            porEndereco?: boolean;
             /** Format: int64 */
             id?: number;
             /** Format: int64 */

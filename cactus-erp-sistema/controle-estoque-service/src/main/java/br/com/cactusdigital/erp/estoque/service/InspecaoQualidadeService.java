@@ -50,7 +50,7 @@ public class InspecaoQualidadeService {
         plano.setInspecionarProducao(request.inspecionarProducao());
         plano.setInspecionarCompra(request.inspecionarCompra());
         plano.setAtivo(request.ativo());
-        return resposta(planos.save(plano), null);
+        return resposta(planos.save(plano), nomes.nomeProduto(plano.getProdutoId()));
     }
 
     @Transactional(readOnly = true)
@@ -65,7 +65,7 @@ public class InspecaoQualidadeService {
     public InspecaoResponse aprovar(Long id, DecisaoInspecaoRequest request, Long usuarioId) {
         InspecaoQualidade inspecao = decidir(id, SituacaoInspecao.APROVADA, request, usuarioId);
         bloqueios.liberar(inspecao.getBloqueioId(), new BaixaBloqueioRequest(null, null));
-        return resposta(inspecao, null);
+        return resposta(inspecao, nomes.nomeProduto(inspecao.getProdutoId()));
     }
 
     /** O saldo reprovado sai como perda, pela mesma regra do descarte de bloqueio. */
@@ -76,7 +76,7 @@ public class InspecaoQualidadeService {
         }
         InspecaoQualidade inspecao = decidir(id, SituacaoInspecao.REPROVADA, request, usuarioId);
         bloqueios.descartar(inspecao.getBloqueioId(), new BaixaBloqueioRequest(null, request.aprovadorId()), usuarioId);
-        return resposta(inspecao, null);
+        return resposta(inspecao, nomes.nomeProduto(inspecao.getProdutoId()));
     }
 
     private InspecaoQualidade decidir(Long id, SituacaoInspecao situacao, DecisaoInspecaoRequest request, Long usuarioId) {

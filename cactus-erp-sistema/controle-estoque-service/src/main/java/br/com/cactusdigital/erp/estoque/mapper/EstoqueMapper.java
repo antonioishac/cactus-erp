@@ -53,10 +53,12 @@ public interface EstoqueMapper {
 
     @Mapping(target = "depositoId", source = "deposito.id")
     @Mapping(target = "depositoNome", source = "deposito.nome")
+    @Mapping(target = "porEndereco", expression = "java(inventario.getEnderecoIds() != null)")
     InventarioFisicoResponse toResponse(InventarioFisico inventario);
 
     @Mapping(target = "loteId", source = "lote.id")
     @Mapping(target = "quantidadeDivergencia", expression = "java(item.getQuantidadeDivergencia())")
+    @Mapping(target = "outrosEnderecos", ignore = true)
     InventarioFisicoItemResponse toResponse(InventarioFisicoItem item);
 
     ProdutoKitComponenteResponse toResponse(ProdutoKitComponente componente);
