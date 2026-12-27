@@ -2861,3 +2861,7 @@ de-para com fator, pedido, divergências, confirmação, estorno e manifestaçã
 ## MOB-01 — início e estoque baixo no celular (2026-12-24)
 
 `features/mobile`: abas Início e Repor sobre `useSugestaoReposicao`. Regras em `docs/claude/estoque-relatorios-mobile.md` seção 2. Sem endpoint novo: o mínimo grava por `PUT` do produto inteiro, relido na hora. Adiar fica só no aparelho.
+
+## EST-15: contagem no coletor (2026-12-26)
+
+`features/mobile/ContagemTab.tsx` (aba de `/m`, `ESTOQUE_INVENTARIO_GERENCIAR`): conta inventário já em contagem; abrir e finalizar seguem no ERP.
