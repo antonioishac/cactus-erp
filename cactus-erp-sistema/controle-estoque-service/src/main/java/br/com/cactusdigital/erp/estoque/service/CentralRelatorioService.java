@@ -61,7 +61,13 @@ public class CentralRelatorioService {
         GIRO_VENDIDOS("Giro", "Mais e menos vendidos, ABC/XYZ e giro", true, false, null),
         GIRO_PARADOS("Giro", "Estoque parado", false, false, null),
         GIRO_SAZONALIDADE("Giro", "Saídas por mês (sazonalidade)", true, false, null),
-        GIRO_HORA("Giro", "Saídas por hora", true, false, null);
+        GIRO_HORA("Giro", "Saídas por hora", true, false, null),
+        CONTROLE_INVENTARIOS("Controle", "Inventários e divergências", true, false, null),
+        CONTROLE_ACURACIDADE("Controle", "Acuracidade dos inventários", true, false, null),
+        CONTROLE_LOTE_VALIDADE("Controle", "Lotes e validade", false, false, null),
+        CONTROLE_RASTREABILIDADE("Controle", "Rastreabilidade por lote", true, false, null),
+        CONTROLE_NEGATIVOS("Controle", "Saldos negativos", false, false, null),
+        GESTAO_AUDITORIA("Gestão", "Auditoria por usuário", true, false, null);
 
         private final String grupo;
         private final String titulo;
@@ -94,12 +100,19 @@ public class CentralRelatorioService {
         }
 
         boolean giroOuReposicao() {
-            return ordinal() >= REPOSICAO_ABAIXO_MINIMO.ordinal();
+            return ordinal() >= REPOSICAO_ABAIXO_MINIMO.ordinal() && ordinal() <= GIRO_HORA.ordinal();
+        }
+
+        boolean controle() {
+            return ordinal() >= CONTROLE_INVENTARIOS.ordinal();
         }
 
         public List<ColunaRelatorio> colunas() {
             if (giroOuReposicao()) {
                 return GiroReposicaoRelatorio.colunas(this);
+            }
+            if (controle()) {
+                return ControleRelatorio.colunas(this);
             }
             ColunaRelatorio produto = texto("produto", "Produto");
             ColunaRelatorio deposito = texto("deposito", "Depósito");
@@ -136,6 +149,7 @@ public class CentralRelatorioService {
     private final ConfiguracaoEstoqueEmpresaRepository configuracoes;
 
     private final GiroReposicaoRelatorio giroReposicao;
+    private final ControleRelatorio controle;
 
     @Value("${cactus.relatorios.periodo-maximo-dias:366}")
     private long periodoMaximoDias = 366;
@@ -171,6 +185,15 @@ public class CentralRelatorioService {
                     produtos.add(id);
                     linhas.add(linha);
                 }
+            }
+        } else if (modelo.controle()) {
+            for (Map<String, Object> linha : controle.linhas(modelo, empresaId, pedido.depositoId(),
+                    pedido.produtoId(), modelo.usaPeriodo ? instante(pedido.dataInicio()) : null,
+                    modelo.usaPeriodo ? instante(pedido.dataFim().plusDays(1)) : null)) {
+                if (linha.get("produtoId") != null) {
+                    produtos.add((Long) linha.get("produtoId"));
+                }
+                linhas.add(linha);
             }
         } else if (modelo.usaPeriodo) {
             for (EstoqueMovimento m : repository.movimentos(empresaId, modelo.tipos, instante(pedido.dataInicio()),
@@ -218,7 +241,9 @@ public class CentralRelatorioService {
         Map<Long, String> resolvidos = nomes.nomesProdutos(produtos);
         for (Map<String, Object> linha : linhas) {
             Long id = (Long) linha.get("produtoId");
-            linha.put("produto", resolvidos.getOrDefault(id, "#" + id));
+            if (id != null) {
+                linha.put("produto", resolvidos.getOrDefault(id, "#" + id));
+            }
         }
         if (pedido.depositoId() != null && !linhas.isEmpty()) {
             filtros.add("Depósito " + linhas.getFirst().get("deposito"));
