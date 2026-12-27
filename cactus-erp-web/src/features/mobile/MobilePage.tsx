@@ -16,6 +16,7 @@ import InicioTab from './InicioTab'
 import MaisVendidosTab from './MaisVendidosTab'
 import SeparacaoTab from './SeparacaoTab'
 import TarefasTab from './TarefasTab'
+import { useSincronizarContagem } from './useSincronizarContagem'
 
 const ABAS = [
   { value: 'hoje', label: 'Início', authorities: ['BI_CONSULTAR', 'ESTOQUE_CONSULTAR'], Conteudo: InicioTab },
@@ -37,6 +38,7 @@ export default function MobilePage() {
   const escuro = useThemeStore((s) => s.resolved) === 'dark'
   const abas = ABAS.filter((a) => a.authorities.some((x) => hasAuthority(authorities, x)))
   const [aba, setAba] = useState<string | undefined>(undefined)
+  useSincronizarContagem() // envia contagens guardadas sem rede, em qualquer aba
   const ativa = abas.find((a) => a.value === aba) ?? abas.find((a) => a.value === 'hoje') ?? abas[0]
 
   return (

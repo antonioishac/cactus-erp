@@ -2865,3 +2865,7 @@ de-para com fator, pedido, divergências, confirmação, estorno e manifestaçã
 ## EST-15: contagem no coletor (2026-12-26)
 
 `features/mobile/ContagemTab.tsx` (aba de `/m`, `ESTOQUE_INVENTARIO_GERENCIAR`): conta inventário já em contagem; abrir e finalizar seguem no ERP.
+
+## MOB-03: contagem sem rede (2026-12-26)
+
+`filaContagem.ts` (fila persistida em `localStorage`, total por linha: reenvio não duplica) + `useSincronizarContagem.ts` (envia ao abrir `/m`, ao reconectar e a cada 30 s). O inventário aberto e os códigos dos produtos ficam salvos no aparelho. Limites: a página precisa continuar aberta (não há cache do app), a última escrita vence entre aparelhos.
