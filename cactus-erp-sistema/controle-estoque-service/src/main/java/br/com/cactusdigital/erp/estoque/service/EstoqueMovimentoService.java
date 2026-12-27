@@ -335,6 +335,7 @@ public class EstoqueMovimentoService {
                 case ESTORNO_VENDA -> OrigemMovimentoEstoque.VENDA;
                 case ESTORNO_VENDA_ONLINE -> OrigemMovimentoEstoque.VENDA_ONLINE;
                 case TRANSFERENCIA -> OrigemMovimentoEstoque.TRANSFERENCIA;
+                case CONSIGNACAO_RETORNO -> OrigemMovimentoEstoque.CONSIGNACAO_REMESSA;
                 default -> null;
             };
             if (origemSaida != null) {

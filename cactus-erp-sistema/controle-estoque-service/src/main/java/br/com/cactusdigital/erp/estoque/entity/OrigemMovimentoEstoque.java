@@ -45,5 +45,9 @@ public enum OrigemMovimentoEstoque {
     /** Devolução de venda por NF-e (fiscal-service); {@code origemId} = item da nota de devolução. Idempotente. */
     DEVOLUCAO_NFE,
     /** Perda do descarte de saldo bloqueado; {@code origemId} = bloqueio. */
-    DESCARTE_BLOQUEIO
+    DESCARTE_BLOQUEIO,
+    /** Consignação; {@code origemId} = consignação. */
+    CONSIGNACAO_REMESSA,
+    CONSIGNACAO_RETORNO,
+    CONSIGNACAO_ACERTO
 }

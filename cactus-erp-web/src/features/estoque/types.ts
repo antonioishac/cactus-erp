@@ -73,6 +73,9 @@ export type OrigemMovimentoEstoque =
   | 'ESTORNO_PRODUCAO_CONSUMO'
   | 'ESTORNO_PRODUCAO_ENTRADA'
   | 'DESCARTE_BLOQUEIO'
+  | 'CONSIGNACAO_REMESSA'
+  | 'CONSIGNACAO_RETORNO'
+  | 'CONSIGNACAO_ACERTO'
 
 export const ORIGEM_MOVIMENTO_LABEL: Record<OrigemMovimentoEstoque, string> = {
   COMPRA: 'Compra',
@@ -93,6 +96,9 @@ export const ORIGEM_MOVIMENTO_LABEL: Record<OrigemMovimentoEstoque, string> = {
   ESTORNO_PRODUCAO_CONSUMO: 'Estorno de consumo (produção)',
   ESTORNO_PRODUCAO_ENTRADA: 'Estorno de entrada (produção)',
   DESCARTE_BLOQUEIO: 'Descarte de bloqueado/avaria',
+  CONSIGNACAO_REMESSA: 'Remessa em consignação',
+  CONSIGNACAO_RETORNO: 'Retorno de consignação',
+  CONSIGNACAO_ACERTO: 'Acerto de consignação recebida',
 }
 
 /** Ver `entity/SituacaoTransferencia.java`. */

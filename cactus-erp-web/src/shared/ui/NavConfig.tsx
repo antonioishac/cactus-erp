@@ -211,6 +211,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['ESTOQUE_CONSULTAR'],
       },
       {
+        key: 'estoque-consignacoes',
+        label: 'Consignação',
+        path: '/estoque/consignacoes',
+        requiredAuthorities: ['ESTOQUE_CONSULTAR'],
+      },
+      {
         key: 'estoque-qualidade',
         label: 'Controle de qualidade',
         path: '/estoque/qualidade',

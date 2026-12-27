@@ -30,6 +30,7 @@ public enum EstoqueErrorCode implements ErrorCode {
     TRANSFERENCIA_RECEBIDA_A_MAIOR("Quantidade recebida maior que a enviada: receba a enviada e lance a sobra como ajuste", HttpStatus.UNPROCESSABLE_ENTITY),
     TRANSFERENCIA_DIVERGENCIA_SEM_MOTIVO("Informe o motivo da divergência", HttpStatus.UNPROCESSABLE_ENTITY),
     PONTO_REPOSICAO_INVALIDO("Informe ao menos um valor, com mínimo ≤ ponto de pedido ≤ máximo", HttpStatus.UNPROCESSABLE_ENTITY),
+    CONSIGNACAO_QUANTIDADE_INVALIDA("Quantidade acima do pendente da consignação", HttpStatus.UNPROCESSABLE_ENTITY),
     ENDERECO_MOVIMENTACAO_INVALIDA("Origem e destino devem ser endereços diferentes do mesmo depósito", HttpStatus.UNPROCESSABLE_ENTITY),
     ENDERECO_DUPLICADO("Já existe esse endereço no depósito", HttpStatus.CONFLICT),
     ENDERECO_COM_SALDO("Endereço com saldo: retire os produtos ou inative", HttpStatus.UNPROCESSABLE_ENTITY),
