@@ -121,6 +121,8 @@ class OrdemProducaoIntegrationTest extends BaseIntegrationTest {
         enviar(ordem + "/apontamentos/" + pendente + "/reprocessar", "").andExpect(jsonPath("$.situacao").value("CONCLUIDO"));
         assertThat(saldo(601)).isEqualByComparingTo("-4");
         assertThat(saldo(600)).isEqualByComparingTo("18");
+        // custo vai ao cadastro (e dali ao PDV) só em cada conclusão: nem na repetição, nem na recusa
+        org.mockito.Mockito.verify(catalogo, org.mockito.Mockito.times(2)).atualizarCusto(org.mockito.ArgumentMatchers.eq(600L), any());
 
         enviar(ordem + "/concluir", "").andExpect(status().isOk())
                 .andExpect(jsonPath("$.custo.materialReal").value(28.0))

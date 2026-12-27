@@ -47,4 +47,6 @@ public interface ProdutoService {
 
     /** Resolve a tributação (grupo tributário do produto x operação x UF) e cacheia o resultado nos campos {@code *Padrao}. */
     ProdutoResponse recalcularTributacaoPadrao(Long id, RecalcularTributacaoPadraoRequest request);
+
+    ProdutoResponse atualizarCusto(Long id, java.math.BigDecimal valorCusto);
 }

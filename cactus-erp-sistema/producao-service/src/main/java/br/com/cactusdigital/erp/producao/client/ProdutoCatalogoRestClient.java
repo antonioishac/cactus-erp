@@ -18,6 +18,16 @@ public class ProdutoCatalogoRestClient implements ProdutoCatalogo {
     }
 
     @Override
+    public void atualizarCusto(Long produtoId, java.math.BigDecimal valorCusto) {
+        try {
+            restClient.patch().uri("/api/v1/produtos/{id}/custo", produtoId)
+                    .body(java.util.Map.of("valorCusto", valorCusto)).retrieve().toBodilessEntity();
+        } catch (RestClientException e) {
+            throw new BusinessException(ProducaoErrorCode.INTEGRACAO_INDISPONIVEL);
+        }
+    }
+
+    @Override
     public ProdutoInfo buscar(Long produtoId) {
         try {
             return restClient.get().uri("/api/v1/produtos/{id}", produtoId).retrieve().body(ProdutoInfo.class);

@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.producao.service;
 
+import br.com.cactusdigital.erp.producao.client.ProdutoCatalogo;
 import br.com.cactusdigital.erp.producao.dto.ApontamentoRequest;
 import br.com.cactusdigital.erp.producao.dto.ApontamentoResponse;
 import br.com.cactusdigital.erp.producao.entity.Apontamento;
@@ -20,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -27,6 +29,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * O apontamento é gravado antes de falar com o estoque (os ids são a chave de idempotência dos movimentos) e só então
  * processado, com a ordem travada. A recusa do estoque é devolvida depois do commit, para que a compensação fique gravada.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ApontamentoService {
@@ -38,6 +41,7 @@ public class ApontamentoService {
     private final OrdemMapper mapper;
     private final TransactionTemplate transacao;
     private final CentroTrabalhoService centros;
+    private final ProdutoCatalogo catalogo;
 
     public ApontamentoResponse apontar(Long ordemId, ApontamentoRequest request) {
         Long id = transacao.execute(status -> registrar(ordemId, request));
@@ -142,11 +146,17 @@ public class ApontamentoService {
     }
 
     private ApontamentoResponse processar(Long ordemId, Long apontamentoId) {
+        CustoAcabado[] custo = new CustoAcabado[1];
         Supplier<ContabilizacaoProducao.Fato> resultado = transacao.execute(status -> {
             OrdemProducao ordem = ordemService.travar(ordemId);
             Apontamento apontamento = entidade(ordemId, apontamentoId);
+            boolean pendente = apontamento.getSituacao() == SituacaoApontamento.PENDENTE;
             BusinessException recusa = saga.executar(ordem, apontamento);
             repository.flush();
+            // só na conclusão: reprocessar um lançamento antigo não pode sobrescrever um custo mais novo
+            if (pendente && apontamento.getSituacao() == SituacaoApontamento.CONCLUIDO) {
+                custo[0] = CustoAcabado.de(ordem, apontamento);
+            }
             ContabilizacaoProducao.Fato fato = ContabilizacaoProducao.Fato.de(apontamento);
             return () -> {
                 if (recusa != null) {
@@ -156,6 +166,7 @@ public class ApontamentoService {
             };
         });
         ContabilizacaoProducao.Fato fato = resultado.get();
+        gravarCusto(custo[0]);
         // fora da transação: a contabilidade não segura a trava da ordem
         boolean contabil = fato.situacao() == SituacaoApontamento.CONCLUIDO
                 || fato.situacao() == SituacaoApontamento.ESTORNADO;
@@ -167,6 +178,31 @@ public class ApontamentoService {
             }
             return mapper.apontamento(apontamento);
         });
+    }
+
+    private record CustoAcabado(Long produtoId, BigDecimal unitario) {
+
+        /** {@code null} sem quantidade boa ou com insumo sem custo: custo parcial não vai para o cadastro. */
+        static CustoAcabado de(OrdemProducao ordem, Apontamento apontamento) {
+            BigDecimal total = apontamento.getCustoMaterial().add(apontamento.getCustoOperacao());
+            if (!apontamento.isCustoCompleto() || apontamento.getQuantidadeBoa().signum() <= 0 || total.signum() <= 0) {
+                return null;
+            }
+            return new CustoAcabado(ordem.getProdutoId(),
+                    total.divide(apontamento.getQuantidadeBoa(), 6, RoundingMode.HALF_UP));
+        }
+    }
+
+    /** Melhor esforço: a produção já está no estoque, o cadastro fora do ar não a desfaz. */
+    private void gravarCusto(CustoAcabado custo) {
+        if (custo == null) {
+            return;
+        }
+        try {
+            catalogo.atualizarCusto(custo.produtoId(), custo.unitario());
+        } catch (BusinessException e) {
+            log.warn("Custo do produto {} não atualizado no cadastro: {}", custo.produtoId(), e.getMessage());
+        }
     }
 
     private Apontamento entidade(Long ordemId, Long apontamentoId) {

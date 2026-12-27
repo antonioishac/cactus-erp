@@ -107,7 +107,8 @@ public class AuthorizationServerConfig {
                     // devolução e ICMS-ST da NF-e: estorno de estoque e ajuste dos títulos da venda
                     "ESTOQUE_MOVIMENTAR", "FINANCEIRO_LANCAR")),
             // producao-service: produto e custo médio, movimentos da produção, composição de venda e contabilização
-            Map.entry("producao-service", List.of("CADASTRO_PRODUTO_CONSULTAR", "ESTOQUE_CONSULTAR", "CUSTO_CONSULTAR",
+            Map.entry("producao-service", List.of("CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_PRODUTO_CUSTO",
+                    "ESTOQUE_CONSULTAR", "CUSTO_CONSULTAR",
                     "ESTOQUE_MOVIMENTAR", "CONTABIL_LANCAR",
                     // cria o lote do produto acabado (PRD-08)
                     "ESTOQUE_GERENCIAR")),

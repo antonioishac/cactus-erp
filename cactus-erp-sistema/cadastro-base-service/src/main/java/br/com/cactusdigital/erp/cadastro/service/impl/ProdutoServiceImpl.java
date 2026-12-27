@@ -239,6 +239,15 @@ class ProdutoServiceImpl implements ProdutoService {
 
     @Override
     @Transactional
+    public ProdutoResponse atualizarCusto(Long id, java.math.BigDecimal valorCusto) {
+        Produto produto = buscarEntidade(id);
+        produto.setValorCusto(valorCusto);
+        produto.setDataAtualizacao(Instant.now());
+        return mapper.toResponse(produto);
+    }
+
+    @Override
+    @Transactional
     public ProdutoResponse corrigirQualidade(Long id, QualidadeProdutoRequest request) {
         Produto produto = buscarEntidade(id);
         if (request.ncmId() != null) {
