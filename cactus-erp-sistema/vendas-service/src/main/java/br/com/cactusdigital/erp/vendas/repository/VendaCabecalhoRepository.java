@@ -23,6 +23,8 @@ public interface VendaCabecalhoRepository extends JpaRepository<VendaCabecalho, 
     @Query("SELECT v FROM VendaCabecalho v WHERE v.id = :id")
     Optional<VendaCabecalho> buscarParaAtualizar(@Param("id") Long id);
 
+    Page<VendaCabecalho> findBySituacaoAndSeparacaoConcluidaEmIsNull(SituacaoVenda situacao, Pageable pageable);
+
     Page<VendaCabecalho> findByClienteId(Long clienteId, Pageable pageable);
 
     /** Usado pelos relatórios de vendas (Fase 17) — só vendas efetivamente concluídas. */

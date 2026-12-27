@@ -56,6 +56,9 @@ public class VendaItem extends BaseEntity {
     @Column(name = "quantidade", nullable = false, precision = 18, scale = 6)
     private BigDecimal quantidade;
 
+    @Column(name = "quantidade_conferida", precision = 18, scale = 6)
+    private BigDecimal quantidadeConferida;
+
     @Column(name = "valor_unitario", nullable = false, precision = 18, scale = 6)
     private BigDecimal valorUnitario;
 

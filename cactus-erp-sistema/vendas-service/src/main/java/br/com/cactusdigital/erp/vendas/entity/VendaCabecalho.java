@@ -140,6 +140,13 @@ public class VendaCabecalho extends BaseEntity {
     @Column(name = "situacao", nullable = false, length = 15)
     private SituacaoVenda situacao;
 
+    /** Preenchido quando a conferência dos itens fecha sem divergência (EST-12). */
+    @Column(name = "separacao_concluida_em")
+    private java.time.LocalDateTime separacaoConcluidaEm;
+
+    @Column(name = "separacao_usuario", length = 100)
+    private String separacaoUsuario;
+
     @Builder.Default
     @OneToMany(mappedBy = "venda", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<VendaItem> itens = new ArrayList<>();
