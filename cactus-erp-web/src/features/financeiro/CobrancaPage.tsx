@@ -129,7 +129,7 @@ export default function CobrancaPage() {
             <Input.TextArea rows={3} maxLength={500} />
           </Form.Item>
           <Form.Item name="promessaPara" label="Prometeu pagar em">
-            <Input type="date" />
+            <Input type="date" min={dayjs().format('YYYY-MM-DD')} />
           </Form.Item>
         </Form>
         <List

@@ -1,6 +1,7 @@
 package br.com.cactusdigital.erp.financeiro.dto;
 
 import br.com.cactusdigital.erp.financeiro.entity.CanalCobranca;
+import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -15,7 +16,7 @@ public final class CobrancaDtos {
     public record RegistroRequest(
             @NotNull CanalCobranca canal,
             @NotBlank @Size(max = 500) String observacao,
-            LocalDate promessaPara) {
+            @FutureOrPresent(message = "A promessa de pagamento não pode ser em data passada") LocalDate promessaPara) {
     }
 
     public record RegistroResponse(Long id, LocalDate dataContato, CanalCobranca canal, String observacao,
