@@ -10,13 +10,16 @@ import br.com.cactusdigital.erp.loja.entity.Pedido;
 import br.com.cactusdigital.erp.loja.entity.SituacaoPedido;
 import br.com.cactusdigital.erp.loja.repository.LojaRepository;
 import br.com.cactusdigital.erp.loja.repository.PedidoPdvRepository;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 /** Pedidos das lojas de uma filial para o PDV. Avançar só muda a etapa; cancelar estorna como no painel. */
 @Service
@@ -50,7 +53,9 @@ public class PedidoPdvService {
         if (ENTREGUE.equals(etapa)) {
             pedidoService.marcarEntregue(id);
         } else {
-            pedidoService.marcarEtapa(id, EtapaDelivery.valueOf(etapa));
+            EtapaDelivery destino = Arrays.stream(EtapaDelivery.values()).filter(e -> e.name().equals(etapa)).findFirst()
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Etapa inválida: " + etapa));
+            pedidoService.marcarEtapa(id, destino);
         }
     }
 
