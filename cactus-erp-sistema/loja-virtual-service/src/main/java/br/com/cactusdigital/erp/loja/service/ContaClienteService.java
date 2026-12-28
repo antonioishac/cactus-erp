@@ -132,7 +132,7 @@ public class ContaClienteService {
         var pedidos = pedidoRepository.findByClienteLojaId(cliente.getId()).stream()
                 .map(p -> new MeusDadosResponse.Pedido(p.getId(), p.getDataCriacao(), p.getSituacao().name(), p.getValorTotal(),
                         endereco(p), p.getItens().stream()
-                                .map(i -> new MeusDadosResponse.Item(i.getNomeSnapshot(), i.getQuantidade(), i.getValorTotal()))
+                                .map(i -> new MeusDadosResponse.Item(i.getNomeSnapshot() + br.com.cactusdigital.erp.loja.entity.OpcaoEscolhida.descrever(i.getOpcoes()), i.getQuantidade(), i.getValorTotal()))
                                 .toList()))
                 .toList();
         var avaliacoes = avaliacaoRepository.findByClienteLojaId(cliente.getId()).stream()
@@ -251,7 +251,7 @@ public class ContaClienteService {
                         .map(i -> {
                             Long produto = produtoDaVariante.get(i.getVarianteProdutoLojaId());
                             return new MeuPedidoResponse.Item(i.getId(), i.getNomeSnapshot(), i.getQuantidade(), i.getValorTotal(), produto,
-                                    entregue && produto != null && !avaliados.contains(produto));
+                                    entregue && produto != null && !avaliados.contains(produto), i.getOpcoes(), i.getObservacao());
                         })
                         .toList(),
                 d == null && devolucaoService.podeDevolver(p),

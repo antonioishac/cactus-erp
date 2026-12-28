@@ -120,6 +120,31 @@ class CheckoutV2IntegrationTest {
     }
 
     @Test
+    void complementosRecalculamPrecoELojaFechadaBloqueia() throws Exception {
+        long produto = jdbc.queryForObject("SELECT produto_loja_id FROM variante_produto_loja WHERE id = ?", Long.class, varianteId);
+        jdbc.update("INSERT INTO grupo_opcao (produto_loja_id, nome, min_escolhas, max_escolhas, regra_preco, ordem, data_criacao, data_atualizacao)"
+                + " VALUES (?, 'Sabor', 1, 2, 'MAIOR', 0, NOW(6), NOW(6))", produto);
+        long grupo = jdbc.queryForObject("SELECT MAX(id) FROM grupo_opcao", Long.class);
+        for (int preco : new int[] {5, 8}) {
+            jdbc.update("INSERT INTO opcao_produto (grupo_opcao_id, nome, preco, ativa, ordem, data_criacao, data_atualizacao)"
+                    + " VALUES (?, 'S', ?, TRUE, 0, NOW(6), NOW(6))", grupo, preco);
+        }
+        long maior = jdbc.queryForObject("SELECT MAX(id) FROM opcao_produto", Long.class);
+        String token = texto(mvc.perform(post("/api/v1/carrinhos").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"lojaId\":" + lojaId + "}")).andReturn().getResponse().getContentAsString(), "token");
+        mvc.perform(post("/api/v1/carrinhos/" + token + "/itens").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"varianteProdutoLojaId\":" + varianteId + ",\"quantidade\":1}")).andExpect(status().isUnprocessableEntity());
+        String item = mvc.perform(post("/api/v1/carrinhos/" + token + "/itens").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"varianteProdutoLojaId\":" + varianteId + ",\"quantidade\":1,\"opcoes\":[" + (maior - 1) + "," + maior + "]}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        assertThat(item).contains("\"precoUnitario\":108").contains("\"grupo\":\"Sabor\"");
+        jdbc.update("INSERT INTO funcionamento_loja (loja_id, fechada_agora, data_criacao, data_atualizacao) VALUES (?, TRUE, NOW(6), NOW(6))", lojaId);
+        mvc.perform(post("/api/v1/carrinhos/" + token + "/finalizar-compra").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nome\":\"Comprador\",\"email\":\"f@x.com\",\"formaPagamento\":\"PIX\"}"))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
     void pixTemBrCodeValidoQrExpiracaoEPagaPeloWebhook() throws Exception {
         String[] p = pedido(2, "PIX", "pix@x.com");
         String r1 = mvc.perform(post("/api/v1/carrinhos/" + p[0] + "/pagamento").header("Idempotency-Key", "k-1"))

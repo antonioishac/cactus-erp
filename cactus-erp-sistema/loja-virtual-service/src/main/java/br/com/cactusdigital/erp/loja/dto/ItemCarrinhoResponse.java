@@ -9,5 +9,7 @@ public record ItemCarrinhoResponse(
         String nomeProduto,
         BigDecimal quantidade,
         BigDecimal precoUnitario,
-        BigDecimal valorTotal) {
+        BigDecimal valorTotal,
+        java.util.List<br.com.cactusdigital.erp.loja.entity.OpcaoEscolhida> opcoes,
+        String observacao) {
 }

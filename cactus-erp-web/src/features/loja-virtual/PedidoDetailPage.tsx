@@ -138,7 +138,21 @@ export default function PedidoDetailPage() {
           pagination={false}
           columns={[
             { title: 'SKU', dataIndex: 'skuSnapshot' },
-            { title: 'Produto', dataIndex: 'nomeSnapshot' },
+            {
+              title: 'Produto',
+              dataIndex: 'nomeSnapshot',
+              render: (nome: string, item) => (
+                <>
+                  {nome}
+                  {item.opcoes?.map((o) => (
+                    <div key={`${o.grupo}-${o.nome}`}>
+                      + {o.grupo}: {o.nome}
+                    </div>
+                  ))}
+                  {item.observacao && <div>Obs.: {item.observacao}</div>}
+                </>
+              ),
+            },
             { title: 'Quantidade', dataIndex: 'quantidade', align: 'right' },
             { title: 'Preço unitário', dataIndex: 'precoUnitario', align: 'right', render: (v: number) => moeda(v) },
             { title: 'Total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },

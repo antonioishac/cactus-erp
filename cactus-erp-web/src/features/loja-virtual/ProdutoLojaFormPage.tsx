@@ -9,6 +9,7 @@ import SituacaoTag from '@shared/ui/SituacaoTag'
 import SeletorLoja from './SeletorLoja'
 import ImagensProduto from './ImagensProduto'
 import VarianteModal from './modals/VarianteModal'
+import OpcoesProduto from './OpcoesProduto'
 import VinculoErpModal from './modals/VinculoErpModal'
 import { useAtualizarProduto, useCriarProduto, useExcluirVariante, useProduto, useTodasCategorias, useTodosAtributos } from './queries'
 import type { ProdutoLojaRequest, VarianteProdutoLojaResponse } from './types'
@@ -176,6 +177,8 @@ export default function ProdutoLojaFormPage() {
       </Card>
 
       {modoEdicao && produto && <ImagensProduto produtoId={produto.id} podeGerenciar={podeGerenciar} />}
+
+      {modoEdicao && produto && <OpcoesProduto key={produto.id} produtoId={produto.id} podeGerenciar={podeGerenciar} />}
 
       {modoEdicao && produto && (
         <Card

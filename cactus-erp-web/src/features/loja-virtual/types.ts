@@ -314,6 +314,8 @@ export interface EnvioPedidoRequest {
 }
 
 export interface ItemPedidoResponse {
+  opcoes?: { grupo: string; nome: string; preco: number }[]
+  observacao?: string
   id: number
   varianteProdutoLojaId: number
   skuSnapshot: string

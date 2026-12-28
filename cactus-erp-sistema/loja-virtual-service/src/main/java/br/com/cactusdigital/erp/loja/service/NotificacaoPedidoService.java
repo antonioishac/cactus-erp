@@ -152,7 +152,7 @@ public class NotificacaoPedidoService {
 
     private static void itensEResumo(EmailHtml email, Pedido pedido) {
         email.itens(pedido.getItens().stream()
-                .map(i -> new EmailHtml.Item(i.getNomeSnapshot(), i.getQuantidade().stripTrailingZeros().toPlainString(),
+                .map(i -> new EmailHtml.Item(i.getNomeSnapshot() + br.com.cactusdigital.erp.loja.entity.OpcaoEscolhida.descrever(i.getOpcoes()), i.getQuantidade().stripTrailingZeros().toPlainString(),
                         Moeda.reais(i.getValorTotal())))
                 .toList());
         var resumo = new java.util.ArrayList<EmailHtml.LinhaResumo>();

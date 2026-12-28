@@ -12,5 +12,7 @@ public record ItemPedidoResponse(
         Long produtoErpIdSnapshot,
         BigDecimal quantidade,
         BigDecimal precoUnitario,
-        BigDecimal valorTotal) {
+        BigDecimal valorTotal,
+        java.util.List<br.com.cactusdigital.erp.loja.entity.OpcaoEscolhida> opcoes,
+        String observacao) {
 }

@@ -38,6 +38,20 @@ public class ProdutoLojaController {
 
     private final ProdutoLojaService service;
     private final VarianteProdutoLojaService varianteService;
+    private final br.com.cactusdigital.erp.loja.service.OpcaoProdutoService opcaoService;
+
+    @GetMapping("/{id}/opcoes")
+    @PreAuthorize("hasAuthority('LOJA_CONSULTAR')")
+    public java.util.List<br.com.cactusdigital.erp.loja.dto.GrupoOpcaoDto> opcoes(@PathVariable Long id) {
+        return opcaoService.listar(id);
+    }
+
+    @PutMapping("/{id}/opcoes")
+    @PreAuthorize("hasAuthority('LOJA_GERENCIAR')")
+    public java.util.List<br.com.cactusdigital.erp.loja.dto.GrupoOpcaoDto> salvarOpcoes(@PathVariable Long id,
+            @RequestBody java.util.List<br.com.cactusdigital.erp.loja.dto.@Valid GrupoOpcaoDto> grupos) {
+        return opcaoService.salvar(id, grupos);
+    }
 
     @Operation(summary = "Listar produtos", description = "Filtra por lojaId (opcional). Inclui as variantes")
     @ApiResponse(responseCode = "200", description = "Página de produtos")

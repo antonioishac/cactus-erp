@@ -10,5 +10,11 @@ public record LojaVitrineResponse(Long id, String nome, String subdominio, Strin
         /** máximo de parcelas aceito no cartão */
         int parcelasMax,
         /** valor mínimo de cada parcela no cartão */
-        java.math.BigDecimal parcelaMinima) {
+        java.math.BigDecimal parcelaMinima,
+        /** false com "fechar agora" ou fora do horário; o checkout é recusado */
+        boolean aberta,
+        /** vazio = loja sem horário cadastrado */
+        java.util.List<br.com.cactusdigital.erp.loja.entity.Turno> horarios,
+        /** preenchido quando fechada pelo horário */
+        java.time.LocalDateTime proximaAbertura) {
 }

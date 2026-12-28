@@ -42,8 +42,8 @@ permitir) → Acompanhamento → Meus pedidos (repetir pedido) → Perfil.
 - [x] APP-01 Projeto Flutter, tema white label, cliente HTTP, catálogo e promoções.
 - [x] APP-02 Carrinho, cupom, frete, identificação, checkout e pagamento PIX.
 - [x] APP-03 Meus pedidos, acompanhamento, repetir pedido, perfil.
-- [ ] APP-04 Complementos/opções (backend + telas admin + app).
-- [ ] APP-05 Horário de funcionamento e loja aberta/fechada.
+- [ ] APP-04 Complementos/opções (backend + telas admin + app). **Backend e admin prontos (2026-12-28)**; falta o app (e a loja web, que não envia opções: produto com grupo obrigatório só vende pelo app).
+- [ ] APP-05 Horário de funcionamento e loja aberta/fechada. **Backend e admin prontos (2026-12-28)**; falta o app.
 - [ ] APP-06 Retirada, taxa por bairro, pedido mínimo, tempo estimado.
 - [ ] APP-07 Situações de delivery e painel de pedidos do lojista.
 - [ ] APP-08 Cartão no app (SDK/tokenização do gateway) e pagamento na entrega.
@@ -53,6 +53,36 @@ permitir) → Acompanhamento → Meus pedidos (repetir pedido) → Perfil.
 - [ ] APP-11 Publicação: ícones, política de privacidade, exclusão de conta dentro do app (exigência das duas
   lojas), build assinado, fichas das lojas.
 - [ ] APP-12 (depois) Marketplace com várias lojas, entregadores e rastreio no mapa.
+
+## Contratos novos (APP-04 e APP-05)
+
+`GET /api/v1/vitrine/{subdominio}/produtos/{id}/opcoes` (público; `id` = produto, lista vazia = sem opções):
+```json
+[{"id":1,"nome":"Sabores","minEscolhas":1,"maxEscolhas":2,"regraPreco":"MAIOR",
+  "opcoes":[{"id":10,"nome":"Calabresa","preco":0,"ativa":true}]}]
+```
+`preco` é acréscimo ao preço da variante. `SOMA` soma as escolhidas; `MAIOR` cobra só a mais cara do grupo.
+Cada opção pode ser escolhida uma vez.
+
+`POST /api/v1/carrinhos/{token}/itens` ganhou `opcoes` (ids) e `observacao` (até 200), ambos opcionais:
+```json
+{"varianteProdutoLojaId":5,"quantidade":1,"opcoes":[10,21],"observacao":"sem cebola"}
+```
+Cada chamada cria um item novo. `precoUnitario` já vem com o acréscimo, calculado no servidor. Itens de carrinho,
+de pedido e de `meus-pedidos` trazem `"opcoes":[{"opcaoId":10,"grupo":"Sabores","nome":"Calabresa","preco":0}]`
+(lista vazia sem opções) e `"observacao"` (pode ser null). Erros 422: opção inválida ou repetida; quantidade fora
+do mínimo/máximo do grupo.
+
+`GET /api/v1/vitrine/{subdominio}` ganhou:
+```json
+{"aberta":false,"horarios":[{"diaSemana":1,"abre":"18:00:00","fecha":"02:00:00"}],"proximaAbertura":"2026-12-28T18:00:00"}
+```
+`diaSemana` 1 = segunda ... 7 = domingo; `fecha <= abre` vira a madrugada; `horarios` vazio = sem horário (aberta,
+salvo "fechar agora"). `proximaAbertura` é null quando aberta ou em "fechar agora". Fuso: `loja.horario.fuso`
+(padrão America/Sao_Paulo). Com a loja fechada o carrinho funciona, mas `finalizar-compra` responde 422.
+
+Painel: `GET|PUT /api/v1/produtos-loja/{id}/opcoes` (mesma lista acima; sem `id` = novo) e
+`GET|PUT /api/v1/lojas/{lojaId}/configuracao/horarios` (`{"fechadaAgora":false,"turnos":[...]}`).
 
 ## Depende do usuário
 Conta Google Play Console e Apple Developer (pagas); **um Mac** (ou serviço de build na nuvem) para gerar o

@@ -8,7 +8,9 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import jakarta.persistence.Convert;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -37,4 +39,12 @@ public class ItemCarrinho extends BaseEntity {
 
     @Column(name = "preco_unitario", nullable = false, precision = 18, scale = 6)
     private BigDecimal precoUnitario;
+
+    @Builder.Default
+    @Convert(converter = OpcoesConverter.class)
+    @Column(name = "opcoes_json", columnDefinition = "text")
+    private java.util.List<OpcaoEscolhida> opcoes = new java.util.ArrayList<>();
+
+    @Column(name = "observacao", length = 200)
+    private String observacao;
 }

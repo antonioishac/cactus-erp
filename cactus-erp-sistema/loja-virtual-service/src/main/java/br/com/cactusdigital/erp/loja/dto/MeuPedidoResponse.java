@@ -21,6 +21,6 @@ public record MeuPedidoResponse(
         String codigoVale) {
 
     /** @param produtoId nulo quando o produto saiu do catálogo */
-    public record Item(Long id, String nome, BigDecimal quantidade, BigDecimal valorTotal, Long produtoId, boolean podeAvaliar) {
+    public record Item(Long id, String nome, BigDecimal quantidade, BigDecimal valorTotal, Long produtoId, boolean podeAvaliar, java.util.List<br.com.cactusdigital.erp.loja.entity.OpcaoEscolhida> opcoes, String observacao) {
     }
 }

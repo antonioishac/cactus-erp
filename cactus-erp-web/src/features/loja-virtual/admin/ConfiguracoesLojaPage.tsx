@@ -3,6 +3,7 @@ import { App, Button, Card, Form, Input, InputNumber, Switch, Tabs } from 'antd'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import LojaShell from './LojaShell'
 import ModelosEmailCard from './ModelosEmailCard'
+import HorariosCard from './HorariosCard'
 import { salvarConfiguracao, useConfiguracao, type ConfiguracaoLoja } from './adminApi'
 
 function Formulario({ lojaId, podeGerenciar }: { lojaId: number; podeGerenciar: boolean }) {
@@ -142,6 +143,7 @@ export default function ConfiguracoesLojaPage() {
         <>
           <Formulario {...ctx} />
           <ModelosEmailCard key={ctx.lojaId} {...ctx} />
+          <HorariosCard key={`h${ctx.lojaId}`} {...ctx} />
         </>
       )}
     </LojaShell>

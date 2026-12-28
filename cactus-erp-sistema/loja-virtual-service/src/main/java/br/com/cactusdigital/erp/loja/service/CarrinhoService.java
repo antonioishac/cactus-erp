@@ -56,6 +56,8 @@ public class CarrinhoService {
     private final CupomService cupomService;
     private final NotificacaoPedidoService notificacaoService;
     private final LojaVirtualMapper mapper;
+    private final OpcaoProdutoService opcaoService;
+    private final FuncionamentoService funcionamentoService;
 
     @Transactional
     public CarrinhoResponse criar(CriarCarrinhoRequest request) {
@@ -78,11 +80,19 @@ public class CarrinhoService {
 
         VarianteProdutoLoja variante = varianteService.reservar(request.varianteProdutoLojaId(), request.quantidade());
 
+        if (!variante.getProdutoLoja().getLojaId().equals(carrinho.getLojaId())) {
+            throw NotFoundException.of("Variante", request.varianteProdutoLojaId());
+        }
+        var selecao = opcaoService.resolver(variante.getProdutoLoja().getId(), request.opcoes());
+        var base = variante.getPrecoPromocional() != null ? variante.getPrecoPromocional() : variante.getPrecoVenda();
+
         ItemCarrinho item = itemRepository.save(ItemCarrinho.builder()
                 .carrinho(carrinho)
                 .varianteProdutoLoja(variante)
                 .quantidade(request.quantidade())
-                .precoUnitario(variante.getPrecoPromocional() != null ? variante.getPrecoPromocional() : variante.getPrecoVenda())
+                .precoUnitario(base.add(selecao.acrescimo()))
+                .opcoes(selecao.opcoes())
+                .observacao(request.observacao() == null || request.observacao().isBlank() ? null : request.observacao().trim())
                 .build());
         carrinho.getItens().add(item);
         return mapper.toResponse(item);
@@ -139,6 +149,9 @@ public class CarrinhoService {
         if (carrinho.getItens().isEmpty()) {
             throw new BusinessException(LojaVirtualErrorCode.CARRINHO_VAZIO);
         }
+        if (!funcionamentoService.estado(carrinho.getLojaId()).aberta()) {
+            throw new BusinessException(LojaVirtualErrorCode.LOJA_FECHADA);
+        }
 
         ClienteLoja cliente = clienteLojaService.buscarOuCriar(carrinho.getLojaId(), request);
 
@@ -172,6 +185,8 @@ public class CarrinhoService {
                     .quantidade(itemCarrinho.getQuantidade())
                     .precoUnitario(itemCarrinho.getPrecoUnitario())
                     .valorTotal(valorTotalItem)
+                    .opcoes(new java.util.ArrayList<>(itemCarrinho.getOpcoes()))
+                    .observacao(itemCarrinho.getObservacao())
                     .build());
             subtotal = subtotal.add(valorTotalItem);
             subtotalPorProduto.merge(itemCarrinho.getVarianteProdutoLoja().getProdutoLoja().getId(), valorTotalItem, BigDecimal::add);

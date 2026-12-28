@@ -1755,7 +1755,16 @@ export interface components {
             transportadora?: string;
             codigoRastreio?: string;
         };
+        OpcaoEscolhida: {
+            /** Format: int64 */
+            opcaoId?: number;
+            grupo?: string;
+            nome?: string;
+            preco?: number;
+        };
         ItemPedidoResponse: {
+            opcoes?: components["schemas"]["OpcaoEscolhida"][];
+            observacao?: string;
             /** Format: int64 */
             id?: number;
             /** Format: int64 */

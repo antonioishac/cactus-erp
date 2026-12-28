@@ -31,6 +31,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class VitrineService {
 
+    private final FuncionamentoService funcionamentoService;
+    private final OpcaoProdutoService opcaoService;
+    private final br.com.cactusdigital.erp.loja.repository.ProdutoLojaRepository produtoLojaRepository;
     private final LojaRepository lojaRepository;
     private final VitrineBusca busca;
     private final CategoriaLojaRepository categoriaRepository;
@@ -46,9 +49,19 @@ public class VitrineService {
     public LojaVitrineResponse loja(String subdominio) {
         Loja loja = lojaAtiva(subdominio);
         var pagamento = configPagamentoService.da(loja.getId());
+        var funcionamento = funcionamentoService.estado(loja.getId());
         return new LojaVitrineResponse(loja.getId(), loja.getNome(), loja.getSubdominio(), loja.getEmailContato(), loja.getTelefone(),
                 loja.getCorPrimaria(), loja.getLogoChave(), pagamento.getParcelasSemJuros(), pagamento.getParcelasMax(),
-                pagamento.getParcelaMinima());
+                pagamento.getParcelaMinima(), funcionamento.aberta(), funcionamento.turnos(), funcionamento.proximaAbertura());
+    }
+
+    @Transactional(readOnly = true)
+    public List<br.com.cactusdigital.erp.loja.dto.GrupoOpcaoDto> opcoes(String subdominio, Long produtoId) {
+        Loja loja = lojaAtiva(subdominio);
+        produtoLojaRepository.findById(produtoId)
+                .filter(p -> p.getLojaId().equals(loja.getId()) && p.getSituacao() == Situacao.ATIVO)
+                .orElseThrow(() -> br.com.cactusdigital.erp.common.exception.NotFoundException.of("Produto", produtoId));
+        return opcaoService.publicas(produtoId);
     }
 
     @Transactional(readOnly = true)
