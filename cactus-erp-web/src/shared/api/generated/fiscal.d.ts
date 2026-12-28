@@ -964,6 +964,13 @@ export interface components {
             codigoStatusSefaz?: string;
             itens?: components["schemas"]["NotaFiscalEletronicaItemResponse"][];
             orientacao?: components["schemas"]["OrientacaoSefaz"];
+            /** Format: date-time */
+            dataSaida?: string;
+            /** Format: int32 */
+            volumesQuantidade?: number;
+            volumesEspecie?: string;
+            pesoLiquido?: number;
+            pesoBruto?: number;
         };
         /** @description Orientação amigável por cStat da SEFAZ (catálogo de rejeições) */
         OrientacaoSefaz: {

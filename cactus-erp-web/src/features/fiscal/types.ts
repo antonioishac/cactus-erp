@@ -89,7 +89,17 @@ export interface NotaFiscalEletronicaResponse {
   /** cStat do último retorno da SEFAZ (100 = autorizada). */
   codigoStatusSefaz?: string | null
   itens: NotaFiscalEletronicaItemResponse[]
+  dataSaida?: string | null
+  volumesQuantidade?: number | null
+  volumesEspecie?: string | null
+  pesoLiquido?: number | null
+  pesoBruto?: number | null
 }
+
+export type DadosTransporteNfeRequest = Pick<
+  NotaFiscalEletronicaResponse,
+  'dataSaida' | 'volumesQuantidade' | 'volumesEspecie' | 'pesoLiquido' | 'pesoBruto'
+>
 
 // --- CT-e ---
 

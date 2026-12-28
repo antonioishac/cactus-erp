@@ -12,6 +12,7 @@ import { baixarDanfeNotaFiscal, baixarXmlCartaCorrecao, baixarXmlNotaFiscal } fr
 import CancelarNotaFiscalModal from './modals/CancelarNotaFiscalModal'
 import CartaCorrecaoModal from './modals/CartaCorrecaoModal'
 import OrientacaoSefazAviso from './OrientacaoSefazAviso'
+import TransporteNotaFiscalCard from './TransporteNotaFiscalCard'
 import { useCartasCorrecao, useDevolverNotaFiscal, useEmitirNotaFiscal, useNotaFiscal } from './queries'
 import { AMBIENTE_FISCAL_LABEL, SITUACAO_NOTA_FISCAL_LABEL } from './types'
 import type { CartaCorrecaoResponse, NotaFiscalEletronicaItemResponse } from './types'
@@ -201,6 +202,8 @@ export default function NotaFiscalDetailPage() {
           )}
         </Descriptions>
       </Card>
+
+      <TransporteNotaFiscalCard nota={nota} />
 
       <CancelarNotaFiscalModal open={cancelarAberto} notaId={nota.id} onClose={() => setCancelarAberto(false)} />
 

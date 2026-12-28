@@ -3,6 +3,7 @@ import { baixarArquivo, type FormatoRelatorio } from '@shared/api/download'
 import type { PageResponse } from '@shared/api/pageResponse'
 import type {
   CancelarNotaFiscalRequest,
+  DadosTransporteNfeRequest,
   CartaCorrecaoRequest,
   CartaCorrecaoResponse,
   InutilizacaoNumeracaoNfeResponse,
@@ -101,6 +102,11 @@ export async function baixarXmlInutilizacaoNfe(id: number): Promise<void> {
 
 export async function emitirNotaFiscal(id: number): Promise<NotaFiscalEletronicaResponse> {
   const { data } = await fiscalApi.post<NotaFiscalEletronicaResponse>(`/api/v1/notas-fiscais/${id}/emitir`)
+  return data
+}
+
+export async function informarTransporteNotaFiscal(id: number, request: DadosTransporteNfeRequest): Promise<NotaFiscalEletronicaResponse> {
+  const { data } = await fiscalApi.put<NotaFiscalEletronicaResponse>(`/api/v1/notas-fiscais/${id}/transporte`, request)
   return data
 }
 

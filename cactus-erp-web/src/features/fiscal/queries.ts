@@ -16,6 +16,7 @@ import {
   criarListaServico,
   emitirCte,
   emitirNotaFiscal,
+  informarTransporteNotaFiscal,
   emitirNotaServico,
   excluirListaServico,
   gerarCteDeVenda,
@@ -37,7 +38,7 @@ import {
 } from './api'
 import type { CancelarMdfeRequest, EncerrarMdfeRequest, GerarMdfeRequest, MdfeCabecalhoResponse } from './types'
 import type { GerarCteDeVendaRequest, GerarNotaServicoRequest, ListaServicoMunicipalRequest } from './types'
-import type { CancelarNotaFiscalRequest, CartaCorrecaoRequest, InutilizarNumeracaoNfeRequest } from './types'
+import type { DadosTransporteNfeRequest, CancelarNotaFiscalRequest, CartaCorrecaoRequest, InutilizarNumeracaoNfeRequest } from './types'
 import type { SituacaoNotaFiscal } from './types'
 
 const QUERY_KEY_NOTAS_FISCAIS = ['fiscal-notas-fiscais'] as const
@@ -84,6 +85,16 @@ export function useEmitirNotaFiscal(id: number) {
     onSuccess: (atualizada) => {
       queryClient.setQueryData(queryKeyNotaFiscal(id), atualizada)
       queryClient.invalidateQueries({ queryKey: QUERY_KEY_NOTAS_FISCAIS })
+    },
+  })
+}
+
+export function useInformarTransporteNotaFiscal(id: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (request: DadosTransporteNfeRequest) => informarTransporteNotaFiscal(id, request),
+    onSuccess: (atualizada) => {
+      queryClient.setQueryData(queryKeyNotaFiscal(id), atualizada)
     },
   })
 }
