@@ -6,6 +6,15 @@ ao achar um item novo, entre aqui primeiro e só depois detalhe embaixo.
 Última reorganização: 2026-12-15. Nada aqui impede o uso normal do sistema,
 exceto a obrigação legal marcada com 🔴.
 
+## Financeiro / Contábil / BI: lacunas frente a ERPs de mercado (2026-12-28, priorizado)
+
+- [x] FIN-G1 DRE gerencial (receitas × despesas das contas, contra o período anterior) — `/contabilidade/dre`.
+- [ ] FIN-G2 Projeção de caixa partindo do saldo atual das contas, com vencidos e alerta de saldo negativo.
+- [ ] FIN-G3 Régua de cobrança interna: fila de vencidos por etapa e histórico de contatos/promessas.
+- [ ] FIN-G4 Orçamento (orçado × realizado) por conta/centro de custo.
+- [ ] FIN-G5 DRE por centro de custo e exportação PDF/Excel.
+- [ ] FIN-G6 Lançamentos recorrentes (aluguel, assinaturas) em contas a pagar/receber.
+
 ## Painel
 
 ### Pedidos da loja no PDV (2026-12-28)

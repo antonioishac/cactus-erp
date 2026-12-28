@@ -760,6 +760,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['CONTABIL_CONSULTAR'],
       },
       {
+        key: 'contabilidade-dre',
+        label: 'DRE Gerencial',
+        path: '/contabilidade/dre',
+        requiredAuthorities: ['CONTABIL_CONSULTAR'],
+      },
+      {
         key: 'contabilidade-razao',
         label: 'Razão',
         path: '/contabilidade/razao',

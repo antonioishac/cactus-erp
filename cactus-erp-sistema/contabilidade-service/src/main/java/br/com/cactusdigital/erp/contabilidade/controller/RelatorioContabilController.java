@@ -36,6 +36,7 @@ public class RelatorioContabilController {
     private static final DateTimeFormatter FORMATO_DATA_PERIODO = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final RelatorioContabilService service;
+    private final br.com.cactusdigital.erp.contabilidade.service.DreService dreService;
     private final PlanoContaService planoContaService;
     private final ReportEngine reportEngine;
 
@@ -48,6 +49,16 @@ public class RelatorioContabilController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
         return service.balancete(empresaId, dataInicio, dataFim);
+    }
+
+    @Operation(summary = "DRE gerencial", description = "Receitas e despesas do período, comparadas com o período anterior")
+    @GetMapping("/dre")
+    @PreAuthorize("hasAuthority('CONTABIL_CONSULTAR')")
+    public br.com.cactusdigital.erp.contabilidade.dto.DreResponse dre(
+            @RequestParam Long empresaId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
+        return dreService.gerar(empresaId, dataInicio, dataFim);
     }
 
     @Operation(summary = "Exportar balancete em PDF")

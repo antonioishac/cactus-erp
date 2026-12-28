@@ -136,6 +136,28 @@ export interface EstornarLancamentoRequest {
 
 // --- Relatórios ---
 
+export interface DreLinha {
+  contaId: number
+  codigo: string
+  nome: string
+  grupo: string | null
+  valor: number
+  valorAnterior: number
+}
+
+export interface DreResponse {
+  inicioAnterior: string
+  fimAnterior: string
+  receitas: DreLinha[]
+  despesas: DreLinha[]
+  totalReceitas: number
+  totalReceitasAnterior: number
+  totalDespesas: number
+  totalDespesasAnterior: number
+  resultado: number
+  resultadoAnterior: number
+}
+
 export interface BalanceteItemResponse {
   contaId: number
   contaCodigo: string

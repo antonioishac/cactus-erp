@@ -3,6 +3,7 @@ import { baixarArquivo, type FormatoRelatorio } from '@shared/api/download'
 import type { PageResponse } from '@shared/api/pageResponse'
 import type {
   BalanceteItemResponse,
+  DreResponse,
   CentroCustoRequest,
   CentroCustoResponse,
   EstornarLancamentoRequest,
@@ -163,6 +164,13 @@ export async function excluirRegra(id: number): Promise<void> {
 }
 
 // --- Relatórios ---
+
+export async function buscarDre(empresaId: number, dataInicio: string, dataFim: string): Promise<DreResponse> {
+  const { data } = await contabilidadeApi.get<DreResponse>(`${BASE}/relatorios/dre`, {
+    params: { empresaId, dataInicio, dataFim },
+  })
+  return data
+}
 
 export async function buscarBalancete(
   empresaId: number,
