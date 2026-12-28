@@ -278,6 +278,17 @@ export async function baixarPacoteContador(empresaId: number, dataInicio: string
   await baixarArquivo(fiscalApi, '/api/v1/contador/pacote', 'contador.zip', { empresaId, dataInicio, dataFim, danfe })
 }
 
+export interface ValidadeCertificado {
+  situacao: 'VALIDO' | 'VENCE_EM_BREVE' | 'VENCIDO' | 'A3_NAO_VERIFICADO' | 'NAO_CONFIGURADO' | 'ILEGIVEL'
+  validoAte: string | null
+  diasRestantes: number | null
+}
+
+export async function consultarCertificado(empresaId: number): Promise<ValidadeCertificado> {
+  const { data } = await fiscalApi.get<ValidadeCertificado>('/api/v1/contador/certificado', { params: { empresaId } })
+  return data
+}
+
 export interface NumeracaoSerie {
   modelo: string
   serie: string

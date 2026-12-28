@@ -66,6 +66,23 @@ public class CertificadoDigitalProvider {
     }
 
     /** Certificado aberto: {@code keyStore}+{@code aliasChave} é o que a biblioteca de NF-e consome (A1 ou A3). */
+    /**
+     * Fim da validade do certificado A1 configurado, inclusive se já venceu. Vazio para A3: não abre token nem pede PIN.
+     * Relê o arquivo (sem cache) para refletir um certificado trocado.
+     */
+    public java.util.Optional<Instant> validadeA1(EmpresaConfiguracaoFiscalDTO configuracao) {
+        String alias = configuracao.certificadoAlias();
+        FiscalProperties.Certificado entrada = alias == null ? null : properties.certificados().get(alias);
+        if (entrada == null) {
+            throw new BusinessException(FiscalErrorCode.CERTIFICADO_NAO_CONFIGURADO);
+        }
+        if (TIPO_A3.equals(configuracao.tipoCertificado()) || entrada.tipoEfetivo().isA3()) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(provedores.get(entrada.tipoEfetivo()).obter(alias, entrada)
+                .certificado().getNotAfter().toInstant());
+    }
+
     public record CertificadoA1(KeyStore keyStore, String senha, String aliasChave, X509Certificate certificado) {
     }
 }

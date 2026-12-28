@@ -24,6 +24,14 @@ public class ContadorController {
 
     private final PacoteContadorService pacoteService;
     private final NumeracaoFiscalService numeracaoService;
+    private final br.com.cactusdigital.erp.fiscal.service.ValidadeCertificadoService certificadoService;
+
+    @Operation(summary = "Validade do certificado A1 da empresa (A3 não é aberto)")
+    @GetMapping("/certificado")
+    @PreAuthorize("hasAuthority('FISCAL_CONSULTAR')")
+    public br.com.cactusdigital.erp.fiscal.dto.ValidadeCertificadoResponse certificado(@RequestParam Long empresaId) {
+        return certificadoService.consultar(empresaId);
+    }
 
     @Operation(summary = "Números de NF-e/NFC-e pulados ou parados, por série")
     @GetMapping("/numeracao")

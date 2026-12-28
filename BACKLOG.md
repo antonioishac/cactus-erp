@@ -28,7 +28,7 @@ exceto a obrigação legal marcada com 🔴.
 - [x] CCG-9 Compras: segundo limite de valor que exige dois aprovadores diferentes (Compras > Configuração).
 - [ ] CCG-10 Compras: devolução a fornecedor sem NF-e (baixa de estoque + abatimento no contas a pagar; o documento fiscal depende do contador).
 - [ ] CCG-11 Compras: cotação respondida pelo fornecedor por link (rota pública com token; envio por e-mail depende de SMTP).
-- [ ] CCG-12 Compras: mostrar no pedido as contas a pagar geradas (hoje só no financeiro).
+- [x] CCG-12 Compras: mostrar no pedido as contas a pagar geradas (inclui as de NF-e importada; precisa de `FINANCEIRO_CONSULTAR`).
 - [x] CCG-13 CRM por empresa (lead, oportunidade, atividade, interação): registro novo fica na empresa ativa e os filhos herdam a do pai. **Decisão** para o legado: o schema do CRM não tem de onde derivar a empresa (vendedor e usuário são de outros serviços), então fica sem empresa e só aparece para quem tem `CRM_GERENCIAR`. Estágios do funil seguem compartilhados.
 
 ## Financeiro / Contábil / BI: lacunas frente a ERPs de mercado (2026-12-28, priorizado)
@@ -1524,6 +1524,6 @@ Em ordem de prioridade.
 ## Fiscal / Contábil: entregas ao lojista e ao contador, sem SEFAZ (2026-12-28)
 - [x] CNT-01 Pacote do contador (`GET /api/v1/contador/pacote`, tela Fiscal > Contador): ZIP com XML das NF-e (autorização e cancelamento), inutilizações, DANFE opcional e índice CSV de NF-e/NFC-e; até 1 ano, 5.000 notas, 500 DANFE. XML de NFC-e/NFS-e/CT-e/MDF-e e CC-e ficam fora (o ERP não os guarda ou falta incluir).
 - [x] CNT-02 Numeração com buracos (`GET /api/v1/contador/numeracao`, mesma tela): NF-e/NFC-e do ERP descontando inutilizações homologadas, e números parados em rascunho/enviada/erro/rejeição. NFC-e emitida pelo PDV não entra.
-- [ ] CNT-03 Painel de validade do certificado (A1: `notAfter` por empresa, sem abrir A3/pedir PIN) com alerta 30 dias antes.
+- [x] CNT-03 Validade do certificado (`GET /api/v1/contador/certificado`, card na tela Fiscal > Contador): A1 com alerta 30 dias antes; A3 não é aberto. Só aparece na tela (sem e-mail/notificação).
 - [ ] CNT-04 Resumo do período por CFOP/CST (produtos, ICMS, ST, IPI, IBS/CBS) em PDF/XLSX para conferência do contador.
 - [ ] CNT-05 Contabilidade: exportar lançamentos do período em CSV para o sistema do contador; exportação da DRE já existe, balancete e razão também.

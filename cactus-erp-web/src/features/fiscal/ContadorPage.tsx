@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { App, Button, Card, Checkbox, Flex, Input, InputNumber, Table, Typography } from 'antd'
+import CertificadoCard from './CertificadoCard'
 import { baixarPacoteContador, conferirNumeracao, type NumeracaoSerie } from './api'
 
 const { Title, Text } = Typography
@@ -45,6 +46,8 @@ export default function ContadorPage() {
       <Title level={3} style={{ margin: 0 }}>
         Contador
       </Title>
+
+      <CertificadoCard empresaId={empresaId} />
 
       <Card title="Pacote de documentos fiscais">
         <Flex gap={12} align="center" wrap="wrap">
