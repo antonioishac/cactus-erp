@@ -158,7 +158,8 @@ public class EntradaNfeService {
                         ConfirmarImportacaoNfeRequest.ItemDeposito::depositoId, (a, b) -> b));
         importacao.getItens().forEach(i -> i.setDepositoId(porItem.getOrDefault(i.getId(), request.depositoId())));
         for (Long depositoId : importacao.getItens().stream().map(ImportacaoNfeItem::getDepositoId).distinct().toList()) {
-            if (!importacao.getEmpresaId().equals(estoqueClient.buscarDeposito(depositoId).empresaId())) {
+            var deposito = estoqueClient.buscarDeposito(depositoId);
+            if (deposito == null || !importacao.getEmpresaId().equals(deposito.empresaId())) {
                 throw new BusinessException(ComprasErrorCode.NFE_DEPOSITO_INVALIDO);
             }
         }

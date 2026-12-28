@@ -117,7 +117,9 @@ public class AuthorizationServerConfig {
                     // cria o lote do produto acabado (PRD-08)
                     "ESTOQUE_GERENCIAR")),
             // mobile-bff-service: coletor de alertas e resumo diário do celular, somente leitura
-            Map.entry("mobile-bff-service", List.of("ESTOQUE_CONSULTAR", "FINANCEIRO_CONSULTAR", "FISCAL_CONSULTAR", "BI_CONSULTAR", "SINCRONIZACAO_CONSULTAR")),
+            Map.entry("mobile-bff-service", List.of("ESTOQUE_CONSULTAR", "FINANCEIRO_CONSULTAR", "FISCAL_CONSULTAR", "BI_CONSULTAR", "SINCRONIZACAO_CONSULTAR",
+                    // alerta diário de margem abaixo do alvo (o aviso não leva valores)
+                    "PRODUCAO_CONSULTAR", "CUSTO_CONSULTAR")),
             // agentes-service: agente de imagens (lê produto, anexa foto) e agentes financeiros (somente leitura)
             Map.entry("agentes-service", List.of("CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_PRODUTO_EDITAR",
                     "CADASTRO_EMPRESA_CONSULTAR", "FINANCEIRO_CONSULTAR", "ESTOQUE_CONSULTAR", "VENDAS_CONSULTAR", "BI_CONSULTAR", "CAIXA_CONSULTAR", "CADASTRO_CLIENTE_CONSULTAR",

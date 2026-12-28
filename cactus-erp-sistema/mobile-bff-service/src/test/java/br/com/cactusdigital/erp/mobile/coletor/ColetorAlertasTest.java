@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import br.com.cactusdigital.erp.mobile.dto.SincronizarAlertasRequest;
@@ -54,5 +55,28 @@ class ColetorAlertasTest {
         assertThat(pedido.getValue().itens()).extracting(i -> i.tipo() + " " + i.chave())
                 .containsExactly("pagar-vencidos Aluguel|7", "pagar-hoje Título #8|8", "reposicao Café|3",
                         "sync-erro Venda · loja 1|5", "sync-parada Sangria · loja 1|6");
+    }
+
+    @Test
+    void margemAbaixoDoAlvoSemValoresESemResolverQuandoNadaFoiCalculado() {
+        var fontes = mock(FontesErp.class);
+        var historico = mock(AlertaHistoricoService.class);
+        var assinaturas = mock(PushAssinaturaRepository.class);
+        when(assinaturas.empresas()).thenReturn(List.of(1L, 2L));
+        when(fontes.perfisPreco(1L)).thenReturn(List.of(new FontesErp.Perfil(4L, "Balcão", "ATIVO"),
+                new FontesErp.Perfil(5L, "Antigo", "INATIVO")));
+        when(fontes.margens(4L)).thenReturn(new FontesErp.AlertaMargem(2, 0, List.of(new FontesErp.Margem(9L, "Pão"))));
+        when(fontes.perfisPreco(2L)).thenReturn(List.of(new FontesErp.Perfil(6L, "Loja", "ATIVO")));
+        when(fontes.margens(6L)).thenReturn(new FontesErp.AlertaMargem(0, 3, List.of()));
+
+        new ColetorAlertas(fontes, historico, mock(AlertaHistoricoRepository.class), assinaturas,
+                ZoneId.of("America/Sao_Paulo")).coletarMargem();
+
+        var pedido = ArgumentCaptor.forClass(SincronizarAlertasRequest.class);
+        verify(historico).sincronizar(eq(1L), isNull(), pedido.capture());
+        assertThat(pedido.getValue().tiposAvaliados()).containsExactly("margem-baixa");
+        assertThat(pedido.getValue().itens()).extracting(i -> i.chave() + " " + i.titulo())
+                .containsExactly("9|4 Pão · Balcão");
+        verifyNoMoreInteractions(historico);
     }
 }

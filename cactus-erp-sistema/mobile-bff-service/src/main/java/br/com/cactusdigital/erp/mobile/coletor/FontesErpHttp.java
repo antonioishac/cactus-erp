@@ -20,19 +20,22 @@ class FontesErpHttp implements FontesErp {
     private final RestClient fiscal;
     private final RestClient bi;
     private final RestClient sincronizacao;
+    private final RestClient producao;
 
     FontesErpHttp(ClientRegistrationRepository registros, OAuth2AuthorizedClientService clientes,
             @Value("${cactus.clients.estoque}") String estoqueUrl,
             @Value("${cactus.clients.financeiro}") String financeiroUrl,
             @Value("${cactus.clients.fiscal}") String fiscalUrl,
             @Value("${cactus.clients.bi}") String biUrl,
-            @Value("${cactus.clients.sincronizacao}") String sincronizacaoUrl) {
+            @Value("${cactus.clients.sincronizacao}") String sincronizacaoUrl,
+            @Value("${cactus.clients.producao}") String producaoUrl) {
         var manager = ServiceOAuth2ClientSupport.authorizedClientManager(registros, clientes);
         this.estoque = ServiceOAuth2ClientSupport.applyBearerToken(RestClient.builder(), manager, "erp").baseUrl(estoqueUrl).build();
         this.financeiro = ServiceOAuth2ClientSupport.applyBearerToken(RestClient.builder(), manager, "erp").baseUrl(financeiroUrl).build();
         this.fiscal = ServiceOAuth2ClientSupport.applyBearerToken(RestClient.builder(), manager, "erp").baseUrl(fiscalUrl).build();
         this.bi = ServiceOAuth2ClientSupport.applyBearerToken(RestClient.builder(), manager, "erp").baseUrl(biUrl).build();
         this.sincronizacao = ServiceOAuth2ClientSupport.applyBearerToken(RestClient.builder(), manager, "erp").baseUrl(sincronizacaoUrl).build();
+        this.producao = ServiceOAuth2ClientSupport.applyBearerToken(RestClient.builder(), manager, "erp").baseUrl(producaoUrl).build();
     }
 
     private record Pagina(List<Nota> conteudo) {}
@@ -45,6 +48,19 @@ class FontesErpHttp implements FontesErp {
         return sincronizacao.get()
                 .uri("/api/v1/sync/registros?status={s}&lojaId={e}&size=50&sort=dataCriacao,{o}", status, empresaId, ordem)
                 .retrieve().body(PaginaPdv.class).conteudo();
+    }
+
+    private record PaginaPerfil(List<Perfil> conteudo) {}
+
+    @Override
+    public List<Perfil> perfisPreco(Long empresaId) {
+        return producao.get().uri("/api/v1/perfis-preco?empresaId={e}&size=100", empresaId)
+                .retrieve().body(PaginaPerfil.class).conteudo();
+    }
+
+    @Override
+    public AlertaMargem margens(Long perfilId) {
+        return producao.get().uri("/api/v1/precos/alertas?perfilId={p}", perfilId).retrieve().body(AlertaMargem.class);
     }
 
     private record Faturamento(int quantidadeVendas) {}

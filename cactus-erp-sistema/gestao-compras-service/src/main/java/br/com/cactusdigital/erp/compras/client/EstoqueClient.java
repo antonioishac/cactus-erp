@@ -4,6 +4,7 @@ import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.compras.exception.ComprasErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -54,6 +55,8 @@ public class EstoqueClient {
     public Deposito buscarDeposito(Long id) {
         try {
             return estoqueRestClient.get().uri("/api/v1/depositos/{id}", id).retrieve().body(Deposito.class);
+        } catch (HttpClientErrorException.NotFound ex) {
+            return null; // inexistente é erro do pedido, não da integração
         } catch (RestClientException ex) {
             throw new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_ESTOQUE,
                     "Falha ao consultar o depósito: " + ex.getMessage());

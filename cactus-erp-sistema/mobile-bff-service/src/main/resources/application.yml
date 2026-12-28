@@ -48,12 +48,15 @@ cactus:
     fiscal: ${CACTUS_FISCAL_BASE_URL:http://localhost:8089}
     bi: ${CACTUS_BI_BASE_URL:http://localhost:8086}
     sincronizacao: ${CACTUS_SINCRONIZACAO_BASE_URL:http://localhost:8087}
+    producao: ${CACTUS_PRODUCAO_BASE_URL:http://localhost:8097}
   mobile:
     coletor:
       # Gera alertas e avisa por push com o ERP fechado. Desligado por padrão.
       habilitado: ${CACTUS_MOBILE_COLETOR_HABILITADO:false}
       intervalo: ${CACTUS_MOBILE_COLETOR_INTERVALO:PT5M}
       fuso: ${CACTUS_MOBILE_COLETOR_FUSO:America/Sao_Paulo}
+      # alerta de margem abaixo do alvo (producao-service), uma vez por dia
+      margem-cron: ${CACTUS_MOBILE_MARGEM_CRON:0 30 7 * * *}
     resumo:
       # Push diário "resumo pronto" (sem valores). Desligado por padrão; horário em cron, no fuso do coletor.
       habilitado: ${CACTUS_MOBILE_RESUMO_HABILITADO:false}

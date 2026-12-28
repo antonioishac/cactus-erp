@@ -8,6 +8,7 @@ export const TIPO_ALERTA_LABEL: Record<string, string> = {
   'pagar-vencidos': 'Conta a pagar vencida',
   'pagar-hoje': 'A pagar hoje',
   reposicao: 'Produto acabando',
+  'margem-baixa': 'Margem abaixo do alvo',
   'faltas-caixa': 'Falta de caixa',
   'estoque-negativo': 'Estoque negativo',
   operadores: 'Operador fora do padrão',

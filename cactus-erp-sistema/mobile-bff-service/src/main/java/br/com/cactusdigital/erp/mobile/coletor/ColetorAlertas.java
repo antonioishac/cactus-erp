@@ -78,6 +78,40 @@ public class ColetorAlertas {
         }
     }
 
+    /** Separado e diário: a margem custa chamadas ao cadastro e ao estoque por ficha. */
+    @Scheduled(cron = "${cactus.mobile.coletor.margem-cron:0 30 7 * * *}", zone = "${cactus.mobile.coletor.fuso:America/Sao_Paulo}")
+    @TarefaUnica("mobile-coletor-margem")
+    public void coletarMargem() {
+        var empresas = new TreeSet<>(assinaturas.empresas());
+        empresas.addAll(alertas.empresas());
+        for (Long empresaId : empresas) {
+            try {
+                fonte(empresaId, "produção", () -> margens(empresaId), itens -> historico.sincronizar(empresaId, null,
+                        new SincronizarAlertasRequest(List.of("margem-baixa"), itens.stream().limit(500).toList())));
+            } catch (RuntimeException e) {
+                log.warn("Coletor de margem falhou na empresa {}: {}", empresaId, e.getMessage());
+            }
+        }
+    }
+
+    /** Sem valores: o histórico é visto por quem não tem permissão de custo. */
+    private List<ItemAlerta> margens(Long empresaId) {
+        List<ItemAlerta> itens = new ArrayList<>();
+        for (FontesErp.Perfil perfil : fontes.perfisPreco(empresaId)) {
+            if (!"ATIVO".equals(perfil.situacao())) {
+                continue;
+            }
+            var alerta = fontes.margens(perfil.id());
+            // nada calculado (estoque ou cadastro fora do ar): não dar como resolvido o que já existe
+            if (alerta.avaliadas() == 0 && alerta.naoAvaliadas() > 0) {
+                throw new IllegalStateException("nenhuma ficha avaliada no perfil " + perfil.id());
+            }
+            alerta.itens().forEach(m -> itens.add(new ItemAlerta("margem-baixa", m.fichaId() + "|" + perfil.id(),
+                    cortar(m.descricao() + " · " + perfil.nome(), 200), "Margem abaixo do alvo do perfil de preço", true)));
+        }
+        return itens;
+    }
+
     private void coletar(Long empresaId) {
         LocalDate hoje = LocalDate.now(fuso);
         List<String> avaliados = new ArrayList<>();

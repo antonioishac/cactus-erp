@@ -7,7 +7,7 @@ public enum CategoriaAviso {
     public static CategoriaAviso doTipo(String tipo) {
         return switch (tipo) {
             case "reposicao", "estoque-negativo", "parados" -> ESTOQUE;
-            case "pagar-vencidos", "pagar-hoje", "receber-vencidos", "faltas-caixa" -> FINANCEIRO;
+            case "pagar-vencidos", "pagar-hoje", "receber-vencidos", "faltas-caixa", "margem-baixa" -> FINANCEIRO;
             case "nfe-rejeitada" -> FISCAL;
             case "sync-erro", "sync-parada" -> SINCRONIZACAO;
             default -> OUTROS;

@@ -24,6 +24,18 @@ public interface FontesErp {
     /** Saldos abaixo de zero (divergência entre o sistema e o físico). */
     int saldosNegativos(Long empresaId);
 
+    /** Perfis de preço da empresa (producao-service). */
+    List<Perfil> perfisPreco(Long empresaId);
+
+    /** Fichas com lucro abaixo do alvo do perfil, ao custo do momento. */
+    AlertaMargem margens(Long perfilId);
+
+    record Perfil(Long id, String nome, String situacao) {}
+
+    record AlertaMargem(int avaliadas, int naoAvaliadas, List<Margem> itens) {}
+
+    record Margem(Long fichaId, String descricao) {}
+
     record Nota(Long id, Long numero, Long vendaId, String mensagemSefaz, String dataEmissao) {}
 
     record Titulo(Long tituloId, String descricao, String numeroDocumento, LocalDate dataVencimento, BigDecimal valorSaldo) {}
