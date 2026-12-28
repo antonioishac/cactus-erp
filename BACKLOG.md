@@ -1248,6 +1248,7 @@ Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identifi
       (cotação simula com `cupom`; checkout consome 1 uso e zera o frete) e campos no ERP web (produto, variante, loja, cupom).
 - [x] 2026-12-23 Frete por itens e cupom FRETE_GRATIS (84e928c, b0d0795). E2 segue aberto (Melhor Envio no sandbox, etiqueta/rastreio automáticos).
 
+- [x] 2026-12-28 E3: as opções de e-mail de Configurações da loja eram gravadas e ignoradas; agora valem (remetente, responder para, assinatura, avisos ao comprador, lembrete de carrinho) e o lojista recebe "Novo pedido". Falta: texto/assunto editável por evento.
 - [ ] **E3 (e-commerce) — falta enviador de e-mail real (SMTP/SES), templates por loja e WhatsApp (2026-12-13).** Outbox e
       despachante prontos e testados com enviador simulado (ver `docs/claude/ecommerce-roadmap.md`, seção 6). Ruído conhecido
       de teste: o despachante agendado de contextos Spring em cache loga `Unexpected error occurred in scheduled task` quando o

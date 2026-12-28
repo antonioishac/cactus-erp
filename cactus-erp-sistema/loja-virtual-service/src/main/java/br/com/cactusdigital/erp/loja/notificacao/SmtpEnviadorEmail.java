@@ -55,6 +55,14 @@ public class SmtpEnviadorEmail implements EnviadorEmail {
 
     @Override
     public void enviar(String destinatario, String assunto, String corpo) {
+        enviar(destinatario, assunto, corpo, null, null);
+    }
+
+    @Override
+    public void enviar(String destinatario, String assunto, String corpo, String nomeDaLoja, String responderPara) {
+        if (responderPara != null) {
+            semQuebraDeLinha(responderPara);
+        }
         semQuebraDeLinha(destinatario);
         semQuebraDeLinha(assunto);
         String html = EmailHtml.ehHtml(corpo) ? corpo : null;
@@ -82,7 +90,7 @@ public class SmtpEnviadorEmail implements EnviadorEmail {
             comando(out, in, "MAIL FROM:<" + remetente + ">", 250);
             comando(out, in, "RCPT TO:<" + destinatario + ">", 250);
             comando(out, in, "DATA", 354);
-            escrever(out, mensagem(destinatario, assunto, texto, html) + "\r\n.");
+            escrever(out, mensagem(destinatario, assunto, texto, html, nomeDaLoja, responderPara) + "\r\n.");
             esperar(in, 250);
             escrever(out, "QUIT");
         } catch (IOException e) {
@@ -90,10 +98,14 @@ public class SmtpEnviadorEmail implements EnviadorEmail {
         }
     }
 
-    String mensagem(String destinatario, String assunto, String texto, String html) {
+    String mensagem(String destinatario, String assunto, String texto, String html, String nomeDaLoja, String responderPara) {
         String limite = "=_cactus_" + UUID.randomUUID().toString().replace("-", "");
         StringBuilder m = new StringBuilder();
-        String de = nomeRemetente.isBlank() ? remetente : "=?UTF-8?B?" + b64(nomeRemetente) + "?= <" + remetente + ">";
+        String nome = nomeDaLoja == null || nomeDaLoja.isBlank() ? nomeRemetente : nomeDaLoja;
+        String de = nome.isBlank() ? remetente : "=?UTF-8?B?" + b64(nome) + "?= <" + remetente + ">";
+        if (responderPara != null) {
+            m.append("Reply-To: ").append(responderPara).append("\r\n");
+        }
         m.append("From: ").append(de).append("\r\n")
                 .append("To: ").append(destinatario).append("\r\n")
                 .append("Subject: =?UTF-8?B?").append(b64(assunto)).append("?=\r\n")

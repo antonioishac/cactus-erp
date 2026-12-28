@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class LembreteCarrinhoService {
 
     private final CarrinhoRepository carrinhoRepository;
+    private final ConfiguracaoLojaService configuracaoService;
     private final NotificacaoLojaRepository notificacaoRepository;
     private final LojaRepository lojaRepository;
 
@@ -46,17 +47,24 @@ public class LembreteCarrinhoService {
             if (c.getItens().isEmpty()) {
                 continue;
             }
+            var config = configuracaoService.da(c.getLojaId());
+            if (!config.isEmailCarrinhoAbandonado()) {
+                continue;
+            }
             var loja = lojaRepository.findById(c.getLojaId()).orElse(null);
             String lojaUrl = loja == null ? urlVitrine : urlVitrine.replace("{subdominio}", loja.getSubdominio());
             var marca = new EmailHtml.Marca(loja == null ? "Loja" : loja.getNome(), loja == null ? null : loja.getCorPrimaria(), lojaUrl);
-            String html = EmailHtml.novo(marca, "Você esqueceu itens no carrinho", "Seus itens ainda estão reservados por pouco tempo.")
+            var email = EmailHtml.novo(marca, "Você esqueceu itens no carrinho", "Seus itens ainda estão reservados por pouco tempo.")
                     .paragrafo("Olá! Separamos o que você escolheu — mas o estoque pode acabar. Finalize a compra quando quiser:")
                     .itens(c.getItens().stream().map((ItemCarrinho i) -> new EmailHtml.Item(
                             i.getVarianteProdutoLoja().getProdutoLoja().getNome(),
                             i.getQuantidade().stripTrailingZeros().toPlainString(),
                             Moeda.reais(i.getPrecoUnitario().multiply(i.getQuantidade())))).toList())
-                    .botao(lojaUrl + "/carrinho", "Finalizar minha compra")
-                    .construir();
+                    .botao(lojaUrl + "/carrinho", "Finalizar minha compra");
+            if (config.getEmailAssinatura() != null) {
+                email.paragrafo(config.getEmailAssinatura());
+            }
+            String html = email.construir();
             try {
                 notificacaoRepository.saveAndFlush(NotificacaoLoja.builder()
                         .carrinhoId(c.getId())

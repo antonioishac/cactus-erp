@@ -115,6 +115,23 @@ class NotificacaoIntegrationTest {
                 .header("X-Assinatura", simulador.assinar(corpo))).andReturn().getResponse().getStatus();
     }
 
+    @Test
+    void configuracaoDeEmailDaLojaValeNoRegistroENoEnvio() throws Exception {
+        jdbc.update("""
+                INSERT INTO loja_configuracao (loja_id, email_remetente_nome, email_responder_para, email_copia_lojista,
+                    email_confirmacao_cliente, data_criacao, data_atualizacao)
+                VALUES (?, 'Minha Loja', 'sac@loja.com', 'dono@loja.com', FALSE, NOW(6), NOW(6))
+                """, lojaId);
+        String[] p = pedidoComCobranca("config@x.com");
+        assertThat(eventos(p[1], "PENDENTE")).containsExactly("NOVO_PEDIDO_LOJISTA");
+
+        assertThat(aprovar(p[2])).isEqualTo(200);
+        notificacaoService.despachar();
+
+        verify(enviador).enviar(eq("dono@loja.com"), anyString(), anyString());
+        verify(enviador).enviar(eq("config@x.com"), anyString(), anyString(), eq("Minha Loja"), eq("sac@loja.com"));
+    }
+
     private List<String> eventos(String pedidoId, String situacao) {
         return jdbc.queryForList("SELECT evento FROM notificacao_loja WHERE pedido_id = ? AND situacao = ? ORDER BY id",
                 String.class, Long.parseLong(pedidoId), situacao);

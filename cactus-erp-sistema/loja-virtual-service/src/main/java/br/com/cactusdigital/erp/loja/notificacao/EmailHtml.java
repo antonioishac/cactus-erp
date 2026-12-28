@@ -37,6 +37,8 @@ public final class EmailHtml {
     private final String titulo;
     private final String preheader;
 
+    private String rodape;
+
     private EmailHtml(Marca marca, String titulo, String preheader) {
         this.marca = marca;
         this.titulo = titulo;
@@ -45,6 +47,12 @@ public final class EmailHtml {
 
     public static EmailHtml novo(Marca marca, String titulo, String preheader) {
         return new EmailHtml(marca, titulo, preheader);
+    }
+
+    /** Troca o rodapé padrão (que fala com o comprador). */
+    public EmailHtml rodape(String texto) {
+        this.rodape = texto;
+        return this;
     }
 
     public EmailHtml paragrafo(String texto) {
@@ -113,8 +121,8 @@ public final class EmailHtml {
                 + corpo
                 + "</td></tr>"
                 + "<tr><td style=\"padding:20px 32px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:12px;line-height:18px;color:#64748b\">"
-                + "Você recebeu este e-mail porque fez uma compra em <strong>" + loja + "</strong>. Dúvidas? Responda esta mensagem."
-                + "<br>Compra segura · Seus dados são protegidos."
+                + (rodape != null ? esc(rodape) : "Você recebeu este e-mail porque fez uma compra em <strong>" + loja
+                        + "</strong>. Dúvidas? Responda esta mensagem.<br>Compra segura · Seus dados são protegidos.")
                 + "</td></tr></table></td></tr></table></body></html>";
     }
 

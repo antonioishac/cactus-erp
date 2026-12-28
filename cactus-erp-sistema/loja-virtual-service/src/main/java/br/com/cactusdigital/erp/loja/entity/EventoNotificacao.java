@@ -13,5 +13,7 @@ public enum EventoNotificacao {
     DEVOLUCAO_RECUSADA,
     DEVOLUCAO_CONCLUIDA,
     MENSALIDADE_GERADA,
-    MENSALIDADE_VENCIDA
+    MENSALIDADE_VENCIDA,
+    /** Aviso ao lojista (não ao comprador) de que entrou um pedido. */
+    NOVO_PEDIDO_LOJISTA
 }
