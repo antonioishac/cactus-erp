@@ -176,6 +176,7 @@ export default function MaisVendidosPage() {
             options={[
               { value: 'B2B', label: 'B2B (Vendas)' },
               { value: 'PDV', label: 'PDV (Balcão)' },
+              { value: 'LOJA', label: 'Loja online/app' },
             ]}
           />
           <Select<number>
@@ -229,7 +230,7 @@ export default function MaisVendidosPage() {
 
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={12}>
-          <Barras titulo="Por hora (somente PDV)" faixas={r?.porHora ?? []} rotulo={(h) => `${h}h`} />
+          <Barras titulo="Por hora (balcão e loja)" faixas={r?.porHora ?? []} rotulo={(h) => `${h}h`} />
         </Col>
         <Col xs={24} lg={12}>
           <Barras titulo="Por dia da semana" faixas={r?.porDiaSemana ?? []} rotulo={(d) => DIAS[d - 1] ?? String(d)} />

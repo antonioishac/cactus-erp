@@ -32,7 +32,7 @@ public class FaturamentoDimensaoController {
     private final FaturamentoDimensaoService service;
 
     @Operation(summary = "Faturamento por vendedor", description = DESCRICAO_RANKING
-            + " Só vendas B2B: a venda de balcão (PDV) não tem vendedor.")
+            + " B2B: vendedor da venda; PDV: operador de caixa.")
     @ApiResponse(responseCode = "200", description = "Ranking de vendedores")
     @GetMapping("/por-vendedor")
     @PreAuthorize("hasAuthority('BI_CONSULTAR')")

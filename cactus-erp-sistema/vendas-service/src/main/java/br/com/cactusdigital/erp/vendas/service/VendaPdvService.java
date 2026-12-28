@@ -141,6 +141,7 @@ public class VendaPdvService {
                 .pdvDispositivoId(texto(m, "dispositivoId"))
                 .pdvCaixaNome(texto(m, "pdvCaixaNome"))
                 .pdvOperadorId(inteiroLongo(m, "pdvOperadorId"))
+                .pdvOperadorNome(texto(m, "pdvOperadorNome"))
                 .clienteId(inteiroLongo(m, "clienteId"))
                 .colaboradorId(inteiroLongo(m, "colaboradorId"))
                 .nomeCliente(texto(m, "nomeCliente"))

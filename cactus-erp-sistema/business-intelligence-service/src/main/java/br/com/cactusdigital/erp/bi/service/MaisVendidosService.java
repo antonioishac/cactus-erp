@@ -57,14 +57,26 @@ public class MaisVendidosService {
     private static final String B2B_SOMAS =
             "SUM(i.quantidade) AS quantidade, SUM(COALESCE(i.valor_total, i.quantidade * i.valor_unitario)) AS valor ";
 
+    private static final String LOJA_ITENS = """
+            FROM pedido v JOIN loja l ON l.id = v.loja_id JOIN item_pedido i ON i.pedido_id = v.id
+            JOIN variante_produto_loja vp ON vp.id = i.variante_produto_loja_id
+            WHERE l.empresa_id IS NOT NULL AND vp.produto_erp_id IS NOT NULL
+              AND v.situacao IN ('PAGO', 'EM_SEPARACAO', 'ENVIADO', 'ENTREGUE')
+              AND COALESCE(v.data_pagamento, v.data_criacao) >= ? AND COALESCE(v.data_pagamento, v.data_criacao) < ?
+            """;
+    private static final String LOJA_SOMAS = "SUM(i.quantidade) AS quantidade, SUM(i.valor_total) AS valor ";
+
+    private final JdbcTemplate loja;
     private final JdbcTemplate vendas;
     private final JdbcTemplate cadastro;
     private final JdbcTemplate estoque;
     private final ZoneId fuso;
 
     public MaisVendidosService(JdbcTemplate vendasJdbcTemplate, JdbcTemplate cadastroJdbcTemplate, JdbcTemplate estoqueJdbcTemplate,
+                               JdbcTemplate lojaJdbcTemplate,
                                @Value("${cactus.bi.faturamento.fuso-horario:America/Sao_Paulo}") String fusoHorario) {
         this.vendas = vendasJdbcTemplate;
+        this.loja = lojaJdbcTemplate;
         this.cadastro = cadastroJdbcTemplate;
         this.estoque = estoqueJdbcTemplate;
         this.fuso = ZoneId.of(fusoHorario);
@@ -112,23 +124,40 @@ public class MaisVendidosService {
     public Faixas faixas(Janela janela, Long empresaId, CanalVenda canal) {
         Map<Integer, Total> horas = new TreeMap<>();
         Map<Integer, Total> dias = new TreeMap<>();
-        if (canal != CanalVenda.B2B) {
+        if (canal == null || canal == CanalVenda.PDV) {
             // Agrupa por hora UTC no banco e converte aqui: CONVERT_TZ depende das tabelas de fuso do MySQL.
             consultar("SELECT DATE_FORMAT(v.data_hora_venda, '%Y-%m-%d %H') AS chave, " + PDV_SOMAS + PDV_ITENS, empresaId,
-                    " GROUP BY chave", rs -> {
-                        ZonedDateTime local = LocalDateTime.parse(rs.getString("chave"), HORA_UTC).atZone(ZoneOffset.UTC)
-                                .withZoneSameInstant(fuso);
-                        Total total = total(rs);
-                        horas.merge(local.getHour(), total, Total::mais);
-                        dias.merge(local.getDayOfWeek().getValue(), total, Total::mais);
-                    }, Timestamp.from(janela.de().toInstant()), Timestamp.from(janela.ate().toInstant()));
+                    " GROUP BY chave", porHoraUtc(horas, dias), Timestamp.from(janela.de().toInstant()), Timestamp.from(janela.ate().toInstant()));
         }
-        if (canal != CanalVenda.PDV) {
+        if (canal == null || canal == CanalVenda.LOJA) {
+            consultarLoja("SELECT DATE_FORMAT(COALESCE(v.data_pagamento, v.data_criacao), '%Y-%m-%d %H') AS chave, " + LOJA_SOMAS,
+                    empresaId, " GROUP BY chave", porHoraUtc(horas, dias),
+                    Timestamp.from(janela.de().toInstant()), Timestamp.from(janela.ate().toInstant()));
+        }
+        if (canal == null || canal == CanalVenda.B2B) {
             consultar("SELECT v.data_venda AS chave, " + B2B_SOMAS + B2B_ITENS, empresaId, " GROUP BY chave",
                     rs -> dias.merge(rs.getObject("chave", LocalDate.class).getDayOfWeek().getValue(), total(rs), Total::mais),
                     janela.inicio(), janela.fim());
         }
         return new Faixas(emFaixas(horas), emFaixas(dias));
+    }
+
+    private RowCallbackHandler porHoraUtc(Map<Integer, Total> horas, Map<Integer, Total> dias) {
+        return rs -> {
+            ZonedDateTime local = LocalDateTime.parse(rs.getString("chave"), HORA_UTC).atZone(ZoneOffset.UTC)
+                    .withZoneSameInstant(fuso);
+            Total total = total(rs);
+            horas.merge(local.getHour(), total, Total::mais);
+            dias.merge(local.getDayOfWeek().getValue(), total, Total::mais);
+        };
+    }
+
+    private void consultarLoja(String select, Long empresaId, String agrupamento, RowCallbackHandler leitor, Object de, Object ate) {
+        if (empresaId == null) {
+            loja.query(select + LOJA_ITENS + agrupamento, leitor, de, ate);
+        } else {
+            loja.query(select + LOJA_ITENS + " AND l.empresa_id = ?" + agrupamento, leitor, de, ate, empresaId);
+        }
     }
 
     static Janela janela(PeriodoMaisVendidos periodo, ZonedDateTime agora) {
@@ -217,11 +246,15 @@ public class MaisVendidosService {
     private Map<Long, Total> porProduto(Janela janela, Long empresaId, CanalVenda canal) {
         Map<Long, Total> resultado = new HashMap<>();
         RowCallbackHandler somar = rs -> resultado.merge(rs.getLong("produto_id"), total(rs), Total::mais);
-        if (canal != CanalVenda.B2B) {
+        if (canal == null || canal == CanalVenda.PDV) {
             consultar("SELECT i.produto_id, " + PDV_SOMAS + PDV_ITENS, empresaId, " GROUP BY i.produto_id", somar,
                     Timestamp.from(janela.de().toInstant()), Timestamp.from(janela.ate().toInstant()));
         }
-        if (canal != CanalVenda.PDV) {
+        if (canal == null || canal == CanalVenda.LOJA) {
+            consultarLoja("SELECT vp.produto_erp_id AS produto_id, " + LOJA_SOMAS, empresaId, " GROUP BY vp.produto_erp_id", somar,
+                    Timestamp.from(janela.de().toInstant()), Timestamp.from(janela.ate().toInstant()));
+        }
+        if (canal == null || canal == CanalVenda.B2B) {
             consultar("SELECT i.produto_id, " + B2B_SOMAS + B2B_ITENS, empresaId, " GROUP BY i.produto_id", somar,
                     janela.inicio(), janela.fim());
         }

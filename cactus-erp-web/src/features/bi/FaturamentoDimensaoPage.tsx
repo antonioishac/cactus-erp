@@ -39,7 +39,7 @@ function VariacaoTag({ variacao }: { variacao: Variacao | null }) {
 
 /**
  * Faturamento por vendedor / produto / forma de pagamento — snapshot do ETL
- * (janela móvel de dias). Vendedor só existe em venda B2B (balcão não tem vendedor).
+ * (janela móvel de dias). No balcão o vendedor é o operador de caixa.
  */
 export default function FaturamentoDimensaoPage() {
   const { empresaAtivaId } = useAuth()
@@ -131,6 +131,7 @@ export default function FaturamentoDimensaoPage() {
             options={[
               { value: 'B2B', label: 'B2B (Vendas)' },
               { value: 'PDV', label: 'PDV (Balcão)' },
+              { value: 'LOJA', label: 'Loja online/app' },
             ]}
           />
           <Flex align="center" gap={8}>
@@ -159,8 +160,8 @@ export default function FaturamentoDimensaoPage() {
         }))}
       />
 
-      {dimensao === 'por-vendedor' && canal === 'PDV' && (
-        <Alert type="info" showIcon title="Venda de balcão (PDV) não tem vendedor — o ranking por vendedor considera só B2B." />
+      {dimensao === 'por-vendedor' && (
+        <Alert type="info" showIcon title="No balcão (PDV) o vendedor é o operador de caixa. A loja online não tem vendedor." />
       )}
 
       {isError && <Alert type="error" showIcon title={`Não foi possível carregar o faturamento por ${rotulo.toLowerCase()}.`} />}

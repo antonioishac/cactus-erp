@@ -26,7 +26,7 @@ exceto a obrigação legal marcada com 🔴.
 - [x] CCG-7 Cadastro: histórico de preço de venda (aba Preços do produto) e reajuste por subgrupo/marca.
 - [x] CCG-8 Compras: encerrar saldo de pedido parcialmente recebido (antes ficava pendente para sempre e sem conta a pagar do que chegou).
 - [x] CCG-9 Compras: segundo limite de valor que exige dois aprovadores diferentes (Compras > Configuração).
-- [ ] CCG-10 Compras: devolução a fornecedor sem NF-e (baixa de estoque + abatimento no contas a pagar; o documento fiscal depende do contador).
+- [x] CCG-10 Compras: devolução a fornecedor sem NF-e (saída de estoque + abatimento no contas a pagar; o que exceder o saldo vira crédito exibido na devolução). Só após o contas a pagar existir (pedido recebido/saldo encerrado ou entrada por NF-e). Falta: documento fiscal (contador), lançamento contábil e estorno da devolução.
 - [ ] CCG-11 Compras: cotação respondida pelo fornecedor por link (rota pública com token; envio por e-mail depende de SMTP).
 - [x] CCG-12 Compras: mostrar no pedido as contas a pagar geradas (inclui as de NF-e importada; precisa de `FINANCEIRO_CONSULTAR`).
 - [x] CCG-13 CRM por empresa (lead, oportunidade, atividade, interação): registro novo fica na empresa ativa e os filhos herdam a do pai. **Decisão** para o legado: o schema do CRM não tem de onde derivar a empresa (vendedor e usuário são de outros serviços), então fica sem empresa e só aparece para quem tem `CRM_GERENCIAR`. Estágios do funil seguem compartilhados.
@@ -45,10 +45,10 @@ exceto a obrigação legal marcada com 🔴.
 Já existia: comparativo com o período anterior, ranking de vendedor/produto/forma de pagamento, canais B2B/PDV, /m com vendas de hoje e ontem.
 
 - [x] BI-01 Meta mensal por filial com realizado, projeção, quanto falta por dia e mês contra o mês anterior (Faturamento e /m); "vendido hoje" recarrega a cada 15 min (antes só na carga das 02h).
-- [x] BI-02 Loja online/app no faturamento (canal LOJA; BI lê `cactus_loja`). Falta: loja no ranking por produto/forma de pagamento (o total do ranking não inclui a loja).
+- [x] BI-02 Loja online/app no faturamento (canal LOJA; BI lê `cactus_loja`). Ranking por produto/pagamento também inclui a loja (BI-05).
 - [ ] BI-03 Comparativo entre filiais num painel: o isolamento por empresa prende o usuário à filial ativa; falta definir permissão de visão do grupo.
 - [ ] BI-04 Margem bruta por dia/vendedor/produto (só com CUSTO_CONSULTAR; falta custo congelado no item da venda).
-- [ ] BI-05 Vendedor no PDV (ranking hoje é só B2B) e vendas por hora do dia.
+- [x] BI-05 Ranking de vendedor inclui o operador do PDV (login novo no envio; antigos saem como "Operador de caixa #id"); loja entra no ranking por produto/pagamento, mais vendidos e vendas por hora.
 
 ## Painel
 

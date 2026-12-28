@@ -29,8 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
  * {@link EtlService#gerarFaturamentoDiario}: B2B {@code CONFIRMADA} por {@code data_venda}; PDV
  * {@code FECHADA} pelo dia LOCAL da loja). Recalcula a janela inteira e é idempotente.
  * <p>
- * Origem de cada eixo: VENDEDOR = {@code venda_cabecalho.vendedor_id} (só B2B — o PDV de balcão não
- * tem vendedor); PRODUTO = {@code venda_item}/{@code venda_pdv_item} (PDV: sem itens cancelados e
+ * Origem de cada eixo: VENDEDOR = {@code venda_cabecalho.vendedor_id} (B2B) ou operador de caixa (PDV);
+ * a loja online entra em PRODUTO e FORMA_PAGAMENTO; PRODUTO = {@code venda_item}/{@code venda_pdv_item} (PDV: sem itens cancelados e
  * líquido de devolução); FORMA_PAGAMENTO = condição de pagamento da venda B2B e
  * {@code venda_pdv_pagamento} (não estornado) no PDV. Nomes denormalizados na gravação.
  */
@@ -40,10 +40,16 @@ public class FaturamentoDimensaoEtlService {
 
     private static final String B2B = "B2B";
     private static final String PDV = "PDV";
+    private static final String LOJA = FaturamentoLojaColetor.CANAL;
+    private static final String PEDIDO_PAGO = """
+            l.empresa_id IS NOT NULL AND p.situacao IN ('PAGO', 'EM_SEPARACAO', 'ENVIADO', 'ENTREGUE', 'DEVOLVIDO')
+            AND COALESCE(p.data_pagamento, p.data_criacao) >= ? AND COALESCE(p.data_pagamento, p.data_criacao) < ?
+            """;
     private static final String FILTRO_B2B = "situacao = 'CONFIRMADA' AND data_venda BETWEEN ? AND ?";
 
     private final JdbcTemplate cadastroJdbcTemplate;
     private final JdbcTemplate vendasJdbcTemplate;
+    private final JdbcTemplate lojaJdbcTemplate;
     private final ProdutoDimRepository produtoDimRepository;
     private final FaturamentoDimensaoDiarioRepository repository;
 
@@ -62,6 +68,9 @@ public class FaturamentoDimensaoEtlService {
         coletarProdutoPdv(acumulado, fuso, deTs, ateTs);
         coletarFormaB2b(acumulado, inicio, fim);
         coletarFormaPdv(acumulado, fuso, deTs, ateTs);
+        coletarVendedorPdv(acumulado, fuso, deTs, ateTs);
+        coletarProdutoLoja(acumulado, fuso, deTs, ateTs);
+        coletarFormaLoja(acumulado, fuso, deTs, ateTs);
 
         resolverNomes(acumulado);
 
@@ -154,6 +163,74 @@ public class FaturamentoDimensaoEtlService {
                 de, ate);
     }
 
+    /** No balcão o vendedor é o operador de caixa que registrou a venda (líquido de devolução). */
+    private void coletarVendedorPdv(Map<Chave, Linha> acumulado, ZoneId fuso, Timestamp de, Timestamp ate) {
+        vendasJdbcTemplate.query(
+                """
+                SELECT v.empresa_id, v.data_hora_venda, v.pdv_operador_id, v.pdv_operador_nome AS nome,
+                       v.valor_final - COALESCE((SELECT SUM(d.valor_devolvido) FROM venda_pdv_item i JOIN venda_pdv_devolucao d ON d.venda_pdv_item_id = i.id
+                                                 WHERE i.venda_pdv_id = v.id), 0) AS valor
+                FROM venda_pdv v
+                WHERE v.situacao = 'FECHADA' AND v.pdv_operador_id IS NOT NULL
+                  AND v.data_hora_venda >= ? AND v.data_hora_venda < ?
+                """,
+                (RowCallbackHandler) rs -> {
+                    long empresaId = rs.getLong("empresa_id");
+                    long operador = rs.getLong("pdv_operador_id");
+                    String nome = rs.getString("nome");
+                    somar(acumulado, new Chave(diaLocal(rs, fuso), empresaId, PDV, DimensaoFaturamento.VENDEDOR,
+                                    "OP-" + empresaId + "-" + operador),
+                            nome != null ? nome : "Operador de caixa #" + operador, 1, BigDecimal.ZERO, rs.getBigDecimal("valor"));
+                },
+                de, ate);
+    }
+
+    // ------------------------------------------------------------------------------ Loja online/app
+
+    private void coletarProdutoLoja(Map<Chave, Linha> acumulado, ZoneId fuso, Timestamp de, Timestamp ate) {
+        lojaJdbcTemplate.query(
+                """
+                SELECT t.empresa_id, t.data_venda, t.produto_erp_id, t.variante_id, t.nome, t.quantidade - t.devolvida AS itens,
+                       (t.quantidade - t.devolvida) * t.preco_unitario AS valor
+                FROM (SELECT l.empresa_id, COALESCE(p.data_pagamento, p.data_criacao) AS data_venda, vp.produto_erp_id,
+                             i.variante_produto_loja_id AS variante_id, i.nome_snapshot AS nome, i.quantidade, i.preco_unitario,
+                             COALESCE((SELECT SUM(di.quantidade) FROM devolucao d JOIN devolucao_item di ON di.devolucao_id = d.id
+                                       WHERE di.item_pedido_id = i.id AND d.situacao = 'CONCLUIDA'), 0) AS devolvida
+                      FROM pedido p JOIN loja l ON l.id = p.loja_id JOIN item_pedido i ON i.pedido_id = p.id
+                      LEFT JOIN variante_produto_loja vp ON vp.id = i.variante_produto_loja_id
+                      WHERE
+                """ + PEDIDO_PAGO + ") t",
+                (RowCallbackHandler) rs -> {
+                    long produtoId = rs.getLong("produto_erp_id");
+                    boolean semErp = rs.wasNull();
+                    String chave = semErp ? "V-" + rs.getLong("variante_id") : String.valueOf(produtoId);
+                    somar(acumulado, new Chave(diaLocal(rs, "data_venda", fuso), rs.getLong("empresa_id"), LOJA,
+                                    DimensaoFaturamento.PRODUTO, chave),
+                            semErp ? rs.getString("nome") : null, 1, rs.getBigDecimal("itens"), rs.getBigDecimal("valor"));
+                },
+                de, ate);
+    }
+
+    private void coletarFormaLoja(Map<Chave, Linha> acumulado, ZoneId fuso, Timestamp de, Timestamp ate) {
+        lojaJdbcTemplate.query(
+                """
+                SELECT l.empresa_id, COALESCE(p.data_pagamento, p.data_criacao) AS data_venda, p.forma_pagamento, p.valor_total
+                       - COALESCE((SELECT SUM(di.quantidade * ip.preco_unitario) FROM devolucao d
+                                   JOIN devolucao_item di ON di.devolucao_id = d.id
+                                   JOIN item_pedido ip ON ip.id = di.item_pedido_id
+                                   WHERE d.pedido_id = p.id AND d.situacao = 'CONCLUIDA'), 0) AS valor
+                FROM pedido p JOIN loja l ON l.id = p.loja_id
+                WHERE
+                """ + PEDIDO_PAGO,
+                (RowCallbackHandler) rs -> {
+                    String forma = rs.getString("forma_pagamento");
+                    somar(acumulado, new Chave(diaLocal(rs, "data_venda", fuso), rs.getLong("empresa_id"), LOJA,
+                                    DimensaoFaturamento.FORMA_PAGAMENTO, "LOJA-" + forma),
+                            "Loja: " + forma, 1, BigDecimal.ZERO, rs.getBigDecimal("valor").max(BigDecimal.ZERO));
+                },
+                de, ate);
+    }
+
     // ------------------------------------------------------------------------- nomes / util
 
     /** Nomes só do que apareceu na janela; forma de pagamento sem cadastro mantém a descrição do próprio fato. */
@@ -166,10 +243,16 @@ public class FaturamentoDimensaoEtlService {
             Linha linha = entrada.getValue();
             switch (chave.dimensao()) {
                 case VENDEDOR -> {
+                    if (chave.chave().startsWith("OP-")) {
+                        continue;
+                    }
                     vendedores = vendedores != null ? vendedores : nomesVendedor();
                     linha.nome = vendedores.getOrDefault(Long.valueOf(chave.chave()), "Vendedor #" + chave.chave());
                 }
                 case PRODUTO -> {
+                    if (chave.chave().startsWith("V-")) {
+                        continue;
+                    }
                     produtos = produtos != null ? produtos : nomesProduto(acumulado);
                     linha.nome = produtos.getOrDefault(Long.valueOf(chave.chave()), "Produto #" + chave.chave());
                 }
@@ -205,7 +288,7 @@ public class FaturamentoDimensaoEtlService {
 
     private Map<Long, String> nomesProduto(Map<Chave, Linha> acumulado) {
         List<Long> ids = acumulado.keySet().stream()
-                .filter(c -> c.dimensao() == DimensaoFaturamento.PRODUTO)
+                .filter(c -> c.dimensao() == DimensaoFaturamento.PRODUTO && !c.chave().startsWith("V-"))
                 .map(c -> Long.valueOf(c.chave())).distinct().toList();
         return produtoDimRepository.findByProdutoIdIn(ids).stream()
                 .collect(Collectors.toMap(ProdutoDim::getProdutoId, ProdutoDim::getNome, (a, b) -> a));
@@ -230,7 +313,11 @@ public class FaturamentoDimensaoEtlService {
     }
 
     private static LocalDate diaLocal(ResultSet rs, ZoneId fuso) throws SQLException {
-        return rs.getTimestamp("data_hora_venda").toInstant().atZone(fuso).toLocalDate();
+        return diaLocal(rs, "data_hora_venda", fuso);
+    }
+
+    private static LocalDate diaLocal(ResultSet rs, String coluna, ZoneId fuso) throws SQLException {
+        return rs.getTimestamp(coluna).toInstant().atZone(fuso).toLocalDate();
     }
 
     private static String truncar(String nome) {

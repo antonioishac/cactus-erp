@@ -35,7 +35,7 @@ class FaturamentoDimensaoEtlServiceTest {
     private final FakeJdbc cadastro = new FakeJdbc();
     private final ProdutoDimRepository produtoDimRepository = mock(ProdutoDimRepository.class);
     private final FaturamentoDimensaoDiarioRepository repository = mock(FaturamentoDimensaoDiarioRepository.class);
-    private final FaturamentoDimensaoEtlService etl = new FaturamentoDimensaoEtlService(cadastro, vendas, produtoDimRepository, repository);
+    private final FaturamentoDimensaoEtlService etl = new FaturamentoDimensaoEtlService(cadastro, vendas, new FakeJdbc(), produtoDimRepository, repository);
 
     FaturamentoDimensaoEtlServiceTest() {
         ReflectionTestUtils.setField(etl, "fusoHorario", "America/Sao_Paulo");
