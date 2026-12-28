@@ -416,7 +416,10 @@ Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identifi
       atualizado 2026-10-12)
       - [x] 2026-12-20 Admin self-service do lojista (d309300): painel com tema e prévia, páginas/menus, promoções e frete. Bloco acima segue aberto pelo restante (gateway, NF-e/devoluções, SaaS).
 
-- [x] 2026-12-28 Delivery: preço por dia/horário (happy hour) e combos (`/api/v1/ofertas`, tela em Loja Virtual > Promoções, app e site; loja migration V55). Preço sempre do servidor e revisto no carrinho e no checkout; combo vira desconto no pedido e soma com cupom até o subtotal. Falta: ordenação/filtro por preço da vitrine considerar o horário; combo com item de opção obrigatória; combos no pedido de balcão.
+- [x] 2026-12-28 Delivery: preço por dia/horário (happy hour) e combos (`/api/v1/ofertas`, tela em Loja Virtual > Promoções, app e site; loja migration V55). Preço sempre do servidor e revisto no carrinho e no checkout; combo vira desconto no pedido e soma com cupom até o subtotal. Falta: combo com item de opção obrigatória; combos no pedido de balcão.
+- [x] 2026-12-28 Loja: ordenação, filtros, facetas e "maior desconto" da vitrine usam o preço vigente (preço por horário).
+- [x] 2026-12-28 Loja: "Leve também" no carrinho do site e do app (`GET /vitrine/{sub}/leve-tambem`).
+- [x] 2026-12-28 App: favoritos no aparelho e seção "Mais pedidos" no início (o site já tinha os dois). SEO do site conferido, sem lacuna nova.
 - [ ] **E-COMMERCE completo integrado ao ERP (Fase 13 em diante)** (2026-12-13) — análise e roadmap em
       `docs/claude/ecommerce-roadmap.md`. O backend base existe (catálogo/carrinho/pedido/reserva/NFC-e), mas
       **não há vitrine pública, gateway de pagamento, frete, notificações nem sync com o ERP**. MVP vendável = E0..E5.
