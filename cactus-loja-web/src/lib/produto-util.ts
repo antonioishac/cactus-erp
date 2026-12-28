@@ -53,3 +53,14 @@ export function textoParcelas(valor: number, parcelasSemJuros: number, parcelaMi
   if (n < 2) return null;
   return `${n}x de ${moeda(valor / n)} sem juros`;
 }
+
+/** "Borda: Catupiry, Sabores: Calabresa · sem cebola" (vazio sem opções nem observação). */
+export function detalheItem(i: { opcoes?: { grupo: string; nome: string }[]; observacao?: string | null }) {
+  return [(i.opcoes ?? []).map((o) => `${o.grupo}: ${o.nome}`).join(", "), i.observacao].filter(Boolean).join(" · ");
+}
+
+/** Aviso de loja fechada, com a próxima abertura quando há horário. */
+export function textoFechada(proxima?: string | null) {
+  const d = proxima?.match(/^\d{4}-(\d\d)-(\d\d)T(\d\d:\d\d)/); // horário local da loja: sem converter fuso
+  return `A loja está fechada agora${d ? ` (abre ${d[2]}/${d[1]} às ${d[3]})` : ""}. Você pode montar o carrinho e finalizar quando ela abrir.`;
+}

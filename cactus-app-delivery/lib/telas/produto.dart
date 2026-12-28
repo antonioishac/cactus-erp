@@ -17,6 +17,26 @@ class TelaProduto extends StatefulWidget {
 class _TelaProdutoState extends State<TelaProduto> {
   int? _variante;
   int _qtd = 1;
+  final Set<int> _marcadas = {};
+  final _observacao = TextEditingController();
+
+  @override
+  void dispose() {
+    _observacao.dispose();
+    super.dispose();
+  }
+
+  Future<(Produto, List<GrupoOpcao>)> _buscar() async {
+    final api = widget.estado.api, base = '${api.vitrine}/produtos/${widget.id}';
+    final r = await Future.wait([api.get(base), api.get('$base/opcoes')]);
+    return (Produto.de(r[0]), [for (final g in r[1]) GrupoOpcao.de(g)]);
+  }
+
+  void _marcar(GrupoOpcao g, int id) => setState(() {
+    if (_marcadas.remove(id)) return;
+    if (g.max == 1) _marcadas.removeAll(g.opcoes.map((o) => o.id));
+    if (g.escolhidas(_marcadas).length < g.max) _marcadas.add(id);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -24,8 +44,11 @@ class _TelaProdutoState extends State<TelaProduto> {
     return Scaffold(
       appBar: AppBar(),
       body: Carregar(
-        busca: () async => Produto.de(await api.get('${api.vitrine}/produtos/${widget.id}')),
-        tela: (Produto p) {
+        busca: _buscar,
+        tela: ((Produto, List<GrupoOpcao>) d) {
+          final (p, grupos) = d;
+          final extra = grupos.fold<num>(0, (s, g) => s + g.acrescimo(_marcadas));
+          final faltando = grupos.where((g) => g.escolhidas(_marcadas).length < g.min).firstOrNull;
           final v =
               p.variantes.where((v) => v.id == _variante).firstOrNull ??
               p.variantes.where((v) => v.disponivel).firstOrNull;
@@ -39,7 +62,7 @@ class _TelaProdutoState extends State<TelaProduto> {
                 ),
               const SizedBox(height: 12),
               Text(p.nome, style: Theme.of(context).textTheme.headlineSmall),
-              if (v != null) Text(moeda(v.preco), style: Theme.of(context).textTheme.titleLarge),
+              if (v != null) Text(moeda(v.preco + extra), style: Theme.of(context).textTheme.titleLarge),
               if (p.descricao != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(p.descricao!)),
               if (p.variantes.length > 1)
                 Wrap(
@@ -53,6 +76,27 @@ class _TelaProdutoState extends State<TelaProduto> {
                       ),
                   ],
                 ),
+              for (final g in grupos) ...[
+                const SizedBox(height: 12),
+                Text(g.nome, style: Theme.of(context).textTheme.titleMedium),
+                Text(g.regra),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final o in g.opcoes)
+                      FilterChip(
+                        label: Text(o.preco > 0 ? '${o.nome} +${moeda(o.preco)}' : o.nome),
+                        selected: _marcadas.contains(o.id),
+                        onSelected: (_) => _marcar(g, o.id),
+                      ),
+                  ],
+                ),
+              ],
+              TextField(
+                controller: _observacao,
+                maxLength: 200,
+                decoration: const InputDecoration(labelText: 'Observação (opcional)', hintText: 'Ex.: sem cebola'),
+              ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -70,11 +114,20 @@ class _TelaProdutoState extends State<TelaProduto> {
                 ],
               ),
               BotaoAcao(
-                v == null || !v.disponivel ? 'Indisponível' : 'Adicionar ${moeda(v.preco * _qtd)}',
                 v == null || !v.disponivel
+                    ? 'Indisponível'
+                    : faltando != null
+                    ? 'Escolha: ${faltando.nome}'
+                    : 'Adicionar ${moeda((v.preco + extra) * _qtd)}',
+                v == null || !v.disponivel || faltando != null
                     ? null
                     : () async {
-                        await widget.estado.adicionar(v.id, _qtd);
+                        await widget.estado.adicionar(
+                          v.id,
+                          _qtd,
+                          opcoes: [for (final g in grupos) ...g.escolhidas(_marcadas).map((o) => o.id)],
+                          observacao: _observacao.text.trim(),
+                        );
                         if (context.mounted) {
                           avisar(context, 'Adicionado ao carrinho.');
                           Navigator.pop(context);

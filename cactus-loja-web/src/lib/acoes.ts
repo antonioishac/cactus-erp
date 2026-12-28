@@ -67,6 +67,9 @@ export async function adicionar(form: FormData) {
   const produtoId = Number(texto(form, "produtoId"));
   const quantidade = Math.max(1, Math.trunc(Number(texto(form, "quantidade")) || 1));
   const destino = texto(form, "destino");
+  const opcoes = form.getAll("opcao").map(Number).filter((id) => id > 0);
+  const observacao = texto(form, "observacao").slice(0, 200);
+  const personalizado = opcoes.length > 0 || !!observacao;
   await tentar(`/produtos/${produtoId}`, async () => {
     let carrinho = await carrinhoAtual();
     if (!carrinho) {
@@ -75,11 +78,12 @@ export async function adicionar(form: FormData) {
       await gravarCookie(COOKIE_CARRINHO, carrinho.token, 7 * DIAS);
     }
     const base = `/carrinhos/${carrinho.token}/itens`;
-    const existente = carrinho.itens?.find((i) => i.varianteProdutoLojaId === varianteId);
+    // item com opções ou observação é sempre uma linha nova; só itens simples somam quantidade
+    const existente = personalizado ? undefined : carrinho.itens?.find((i) => i.varianteProdutoLojaId === varianteId && !i.opcoes?.length && !i.observacao);
     if (existente) {
       await chamar("PUT", `${base}/${existente.id}`, { quantidade: existente.quantidade + quantidade });
     } else {
-      await chamar("POST", base, { varianteProdutoLojaId: varianteId, quantidade });
+      await chamar("POST", base, { varianteProdutoLojaId: varianteId, quantidade, ...(opcoes.length ? { opcoes } : {}), ...(observacao ? { observacao } : {}) });
     }
   });
   if (destino === "checkout") redirect("/checkout");

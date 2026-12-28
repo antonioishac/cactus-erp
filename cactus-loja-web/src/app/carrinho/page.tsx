@@ -5,7 +5,7 @@ import { IcCarrinho, IcEscudo } from "@/components/Icones";
 import { alterarItem, guardarCupom, salvarContato } from "@/lib/acoes";
 import { carrinhoAtual, rascunho } from "@/lib/carrinho";
 import { vitrine } from "@/lib/api";
-import { moeda, textoParcelas } from "@/lib/produto-util";
+import { detalheItem, moeda, textoParcelas } from "@/lib/produto-util";
 
 export const metadata = { title: "Carrinho", robots: { index: false } };
 
@@ -44,6 +44,7 @@ export default async function CarrinhoPage() {
               <span className="thumb" aria-hidden="true">{item.nomeProduto.charAt(0).toUpperCase()}</span>
               <div style={{ display: "grid", gap: 6, minWidth: 0 }}>
                 <strong>{item.nomeProduto}</strong>
+                {detalheItem(item) && <span className="suave">{detalheItem(item)}</span>}
                 <span className="suave">Código {item.skuVariante} · {moeda(item.precoUnitario)} cada</span>
                 <div className="linha">
                   <div className="stepper" role="group" aria-label={`Quantidade de ${item.nomeProduto}`}>
@@ -71,7 +72,11 @@ export default async function CarrinhoPage() {
               <div className="tot"><dt>Total</dt><dd>{moeda(subtotal)}</dd></div>
             </dl>
             <p className="suave">{lojaCfg && textoParcelas(subtotal, lojaCfg.parcelasSemJuros, lojaCfg.parcelaMinima) ? `No cartão: ${textoParcelas(subtotal, lojaCfg.parcelasSemJuros, lojaCfg.parcelaMinima)}. ` : ""}Também aceitamos PIX e boleto.</p>
-            <Link href="/checkout" className="botao grande bloco">Finalizar compra</Link>
+            {lojaCfg?.aberta === false ? (
+              <button type="button" className="botao grande bloco" disabled>Loja fechada agora</button>
+            ) : (
+              <Link href="/checkout" className="botao grande bloco">Finalizar compra</Link>
+            )}
             <p className="suave" style={{ display: "flex", gap: 8, alignItems: "center" }}><IcEscudo width={18} height={18} /> Pagamento protegido. Você revisa tudo antes de confirmar.</p>
           </div>
 

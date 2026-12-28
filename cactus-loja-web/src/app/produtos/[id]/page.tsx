@@ -136,7 +136,7 @@ export default async function ProdutoPage({ params, searchParams }: Props) {
               <Estrelas nota={produto.notaMedia} total={produto.totalAvaliacoes} mostrarNota />
             </a>
           </div>
-          <CompraProduto produtoId={produto.id} nome={produto.nome} variantes={produto.variantes} parcelasSemJuros={lojaCfg?.parcelasSemJuros ?? 0} parcelaMinima={lojaCfg?.parcelaMinima ?? 0} />
+          <CompraProduto grupos={await vitrine.opcoes(produto.id).catch(() => [])} produtoId={produto.id} nome={produto.nome} variantes={produto.variantes} parcelasSemJuros={lojaCfg?.parcelasSemJuros ?? 0} parcelaMinima={lojaCfg?.parcelaMinima ?? 0} />
           <div className="garantias">
             <div><IcEscudo /> Compra protegida do pedido à entrega</div>
             <div><IcCaminhao /> Entrega acompanhada com rastreio</div>

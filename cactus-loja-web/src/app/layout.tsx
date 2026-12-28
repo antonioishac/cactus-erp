@@ -1,3 +1,4 @@
+import { textoFechada } from "@/lib/produto-util";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Cabecalho } from "@/components/Cabecalho";
@@ -61,6 +62,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <LojaProvider subdominio={loja.subdominio}>
         <Cabecalho loja={loja} categorias={categorias} carrinho={carrinho} pers={pers} tema={t} />
         <main className="conteudo" id="conteudo" tabIndex={-1}>
+          {loja.aberta === false && <p className="aviso" role="status">{textoFechada(loja.proximaAbertura)}</p>}
           {aviso && <p className="aviso" role="status">{aviso}</p>}
           {children}
         </main>

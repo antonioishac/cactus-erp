@@ -88,6 +88,8 @@ class _TelaCheckoutState extends State<TelaCheckout> {
     final entrega = _frete != _retirada;
     String? opc(String k) => _v(k).isEmpty ? null : _v(k);
     String? end(String k) => entrega ? opc(k) : null;
+    await widget.estado.atualizarLoja();
+    if (widget.estado.fechada) return;
     final token = await widget.estado.finalizar({
       'nome': _v('nome'),
       'email': _v('email'),
@@ -183,7 +185,11 @@ class _TelaCheckoutState extends State<TelaCheckout> {
                 _campo('uf', 'UF', max: 2, obrigatorio: true, valida: (v) => v.length == 2 ? null : '2 letras'),
               ],
               const ListTile(leading: Icon(Icons.pix), title: Text('Pagamento por PIX')),
-              BotaoAcao('Confirmar pedido', _confirmar),
+              FaixaFechada(widget.estado),
+              ListenableBuilder(
+                listenable: widget.estado,
+                builder: (_, _) => BotaoAcao('Confirmar pedido', widget.estado.fechada ? null : _confirmar),
+              ),
             ],
           ),
         ),

@@ -18,6 +18,8 @@ export interface ItemCarrinho {
   quantidade: number;
   precoUnitario: number;
   valorTotal: number;
+  opcoes?: { opcaoId: number; grupo: string; nome: string; preco: number }[];
+  observacao?: string | null;
 }
 
 export interface Carrinho {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../estado.dart';
+import '../models.dart';
 import '../util.dart';
 import '../widgets.dart';
 import 'pagamento.dart';
@@ -43,7 +44,11 @@ class TelaPedidos extends StatelessWidget {
                                 style: Theme.of(context).textTheme.titleMedium,
                               ),
                               Text('${dataHora(p['dataCriacao'])} · ${moeda(p['valorTotal'])}'),
-                              for (final i in p['itens']) Text('${quantidade(i['quantidade'])}× ${i['nome']}'),
+                              for (final i in p['itens'])
+                                Text(
+                                  '${quantidade(i['quantidade'])}× ${i['nome']}'
+                                  '${detalheItem(i).isEmpty ? '' : ' (${detalheItem(i)})'}',
+                                ),
                               if (p['codigoRastreio'] != null) Text('Rastreio: ${p['codigoRastreio']}'),
                               BotaoAcao('Repetir pedido', () async {
                                 final faltaram = await estado.repetir(p['itens']);

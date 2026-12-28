@@ -8,7 +8,7 @@ import { cepValido, cpfValido, emailValido, mascaraCep, mascaraCpf, mascaraTelef
 import { IcCartao, IcCheck, IcEscudo, IcPix } from "@/components/Icones";
 
 interface Opcao { servico: string; nome: string; valor: number; valorOriginal?: number; prazoDias: number; gratisPorCupom?: boolean }
-interface Item { id: number; nome: string; sku: string; quantidade: number; valorTotal: number }
+interface Item { id: number; nome: string; sku: string; quantidade: number; valorTotal: number; detalhe?: string }
 type Dados = Record<string, string>;
 
 const ETAPAS = ["Identificação", "Entrega", "Pagamento", "Revisão"];
@@ -18,7 +18,8 @@ const PAGAMENTOS = [
   { id: "BOLETO", nome: "Boleto bancário", info: "Compensa em até 2 dias úteis", Icone: IcCartao },
 ];
 
-export function CheckoutFluxo({ itens, subtotal, digitado, cepInicial, opcoesIniciais, erroFrete }: {
+export function CheckoutFluxo({ fechada, itens, subtotal, digitado, cepInicial, opcoesIniciais, erroFrete }: {
+  fechada?: boolean;
   itens: Item[];
   subtotal: number;
   digitado: Dados;
@@ -246,11 +247,11 @@ export function CheckoutFluxo({ itens, subtotal, digitado, cepInicial, opcoesIni
             {etapa < 3 ? (
               <button key="continuar" type="button" className="botao grande" onClick={avancar}>Continuar</button>
             ) : (
-              <button key="confirmar" type="submit" className="botao grande" disabled={enviando}>{enviando ? "Confirmando…" : "Confirmar pedido"}</button>
+              <button key="confirmar" type="submit" className="botao grande" disabled={enviando || fechada}>{enviando ? "Confirmando…" : "Confirmar pedido"}</button>
             )}
           </div>
         ) : (
-          <button type="submit" className="botao grande bloco">Confirmar pedido</button>
+          <button type="submit" className="botao grande bloco" disabled={fechada}>Confirmar pedido</button>
         )}
       </form>
 
@@ -260,7 +261,7 @@ export function CheckoutFluxo({ itens, subtotal, digitado, cepInicial, opcoesIni
           <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 10 }}>
             {itens.map((i) => (
               <li key={i.id} className="linha" style={{ justifyContent: "space-between", flexWrap: "nowrap", alignItems: "flex-start" }}>
-                <span style={{ minWidth: 0 }}>{i.quantidade}× {i.nome}<br /><span className="suave">{i.sku}</span></span>
+                <span style={{ minWidth: 0 }}>{i.quantidade}× {i.nome}<br /><span className="suave">{i.detalhe ? `${i.detalhe} · ` : ""}{i.sku}</span></span>
                 <strong>{moeda(i.valorTotal)}</strong>
               </li>
             ))}

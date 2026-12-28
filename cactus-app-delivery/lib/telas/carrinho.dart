@@ -20,7 +20,10 @@ class TelaCarrinho extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Carregar(
-    busca: estado.atualizarCarrinho,
+    busca: () async {
+      await estado.atualizarLoja();
+      await estado.atualizarCarrinho();
+    },
     tela: (_) => ListenableBuilder(
       listenable: estado,
       builder: (context, _) {
@@ -32,10 +35,13 @@ class TelaCarrinho extends StatelessWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(12),
           children: [
+            FaixaFechada(estado),
             for (final i in c.itens)
               ListTile(
                 title: Text(i.nome),
-                subtitle: Text('${moeda(i.precoUnitario)} · ${moeda(i.total)}'),
+                subtitle: Text(
+                  '${i.detalhe.isEmpty ? '' : '${i.detalhe}\n'}${moeda(i.precoUnitario)} · ${moeda(i.total)}',
+                ),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -65,7 +71,10 @@ class TelaCarrinho extends StatelessWidget {
               onChanged: (t) => estado.cupom = t.trim().toUpperCase(),
             ),
             ListTile(title: const Text('Subtotal'), trailing: Text(moeda(c.total))),
-            FilledButton(onPressed: () => abrir(context, TelaCheckout(estado)), child: const Text('Continuar')),
+            FilledButton(
+              onPressed: estado.fechada ? null : () => abrir(context, TelaCheckout(estado)),
+              child: Text(estado.fechada ? 'Loja fechada' : 'Continuar'),
+            ),
           ],
         );
       },

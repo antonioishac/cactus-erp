@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'estado.dart';
+import 'util.dart';
 
 /// Carrega dados com estados de carregando, erro/offline (tentar de novo), vazio e puxar para atualizar.
 class Carregar<T> extends StatefulWidget {
@@ -66,6 +68,26 @@ class Aviso extends StatelessWidget {
         ],
       ),
     ),
+  );
+}
+
+/// Faixa exibida quando a loja está fechada (nada quando aberta ou ainda não consultada).
+class FaixaFechada extends StatelessWidget {
+  const FaixaFechada(this.estado, {super.key});
+  final Estado estado;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: estado,
+    builder: (context, _) => estado.fechada
+        ? Card(
+            color: Theme.of(context).colorScheme.errorContainer,
+            child: ListTile(
+              leading: const Icon(Icons.schedule),
+              title: Text(textoFechada(estado.loja!.proximaAbertura)),
+            ),
+          )
+        : const SizedBox.shrink(),
   );
 }
 

@@ -1,3 +1,4 @@
+import { detalheItem } from "@/lib/produto-util";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -20,6 +21,7 @@ export function Cabecalho({ loja, categorias, carrinho, pers, tema }: { loja: Lo
     quantidade: i.quantidade,
     precoUnitario: i.precoUnitario,
     valorTotal: i.valorTotal,
+    detalhe: detalheItem(i),
   }));
   return (
     <>

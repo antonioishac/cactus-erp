@@ -1,3 +1,4 @@
+import { detalheItem } from "@/lib/produto-util";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { avaliar, excluirConta, pedirDevolucao, sair } from "@/lib/acoes";
@@ -13,7 +14,7 @@ interface MeuPedido {
   valorTotal: number;
   transportadora: string | null;
   codigoRastreio: string | null;
-  itens: { id: number; nome: string; quantidade: number; valorTotal: number; produtoId: number | null; podeAvaliar: boolean }[];
+  itens: { id: number; nome: string; quantidade: number; valorTotal: number; produtoId: number | null; podeAvaliar: boolean; opcoes?: { grupo: string; nome: string }[]; observacao?: string | null }[];
   podeDevolver: boolean;
   devolucao: string | null;
   devolucaoResposta: string | null;
@@ -64,7 +65,7 @@ export default async function MeusPedidosPage({ searchParams }: Props) {
               <strong>Pedido #{p.id}</strong>{" "}
               <span className="suave">{new Date(p.dataCriacao).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}</span>
               <br />
-              {p.itens.map((i) => `${Number(i.quantidade)}× ${i.nome}`).join(", ")}
+              {p.itens.map((i) => `${Number(i.quantidade)}× ${i.nome}${detalheItem(i) ? ` (${detalheItem(i)})` : ""}`).join(", ")}
               {p.codigoRastreio && (
                 <>
                   <br />

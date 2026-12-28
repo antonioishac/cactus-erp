@@ -14,6 +14,7 @@ export interface ItemMini {
   quantidade: number;
   precoUnitario: number;
   valorTotal: number;
+  detalhe?: string;
 }
 
 /** Botão do carrinho no topo + gaveta lateral. Sem JavaScript o botão é um link para /carrinho. */
@@ -115,6 +116,7 @@ export function CarrinhoGaveta({ itens }: { itens: ItemMini[] }) {
                       <span className="thumb" aria-hidden="true">{i.nome.charAt(0).toUpperCase()}</span>
                       <div style={{ display: "grid", gap: 6, minWidth: 0 }}>
                         <strong style={{ fontSize: ".95rem", lineHeight: 1.3 }}>{i.nome}</strong>
+                        {i.detalhe && <span className="suave">{i.detalhe}</span>}
                         <span className="suave">{i.sku} · {moeda(i.precoUnitario)}</span>
                         <div className="linha">
                           <div className="stepper" role="group" aria-label={`Quantidade de ${i.nome}`}>

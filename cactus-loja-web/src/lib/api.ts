@@ -18,6 +18,18 @@ export interface Loja {
   parcelasMax: number;
   /** valor mínimo de cada parcela no cartão */
   parcelaMinima: number;
+  /** false = fora do horário ou fechada na hora: o carrinho funciona, mas não finaliza */
+  aberta?: boolean;
+  proximaAbertura?: string | null;
+}
+
+export interface GrupoOpcao {
+  id: number;
+  nome: string;
+  minEscolhas: number;
+  maxEscolhas: number;
+  regraPreco: "SOMA" | "MAIOR";
+  opcoes: { id: number; nome: string; preco: number; ativa: boolean }[];
 }
 
 export interface Categoria {
@@ -230,6 +242,7 @@ export const vitrine = {
     return get<Facetas>(`/facetas?${params}`);
   },
   produto: (id: number) => get<Produto>(`/produtos/${id}`),
+  opcoes: (id: number) => get<GrupoOpcao[]>(`/produtos/${id}/opcoes`),
   avaliacoes: (id: number, o: { tamanho?: number; nota?: number; ordem?: string; pagina?: number } = {}) => {
     const p = new URLSearchParams({ size: String(o.tamanho ?? 10), page: String(o.pagina ?? 0) });
     if (o.nota) p.set("nota", String(o.nota));

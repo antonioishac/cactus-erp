@@ -1,14 +1,14 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { adicionar } from "@/lib/acoes";
-import type { Variante } from "@/lib/api";
+import type { GrupoOpcao, Variante } from "@/lib/api";
 import { corHex, ehCor, moeda, textoParcelas } from "@/lib/produto-util";
 import { FavoritoBotao } from "@/components/FavoritoBotao";
 import { FreteCep } from "@/components/FreteCep";
 import { IcCarrinho } from "@/components/Icones";
 
 /** Seleção de variantes (cor/tamanho…) com preço e disponibilidade ao vivo, quantidade e botões de compra. */
-export function CompraProduto({ produtoId, nome, variantes, parcelasSemJuros = 0, parcelaMinima = 0 }: { produtoId: number; nome: string; variantes: Variante[]; parcelasSemJuros?: number; parcelaMinima?: number }) {
+export function CompraProduto({ grupos: gruposOpcao = [], produtoId, nome, variantes, parcelasSemJuros = 0, parcelaMinima = 0 }: { grupos?: GrupoOpcao[]; produtoId: number; nome: string; variantes: Variante[]; parcelasSemJuros?: number; parcelaMinima?: number }) {
   // grupos de atributo, na ordem em que aparecem
   const grupos = useMemo(() => {
     const m = new Map<string, string[]>();
@@ -23,6 +23,20 @@ export function CompraProduto({ produtoId, nome, variantes, parcelasSemJuros = 0
   const inicial = variantes.find((v) => v.disponivel) ?? variantes[0];
   const [sel, setSel] = useState<Record<string, string>>(() => Object.fromEntries((inicial?.atributos ?? []).map((a) => [a.atributoCategoriaNome, a.valor])));
   const [qtd, setQtd] = useState(1);
+  const [marcadas, setMarcadas] = useState<number[]>([]);
+  const doGrupo = (g: GrupoOpcao) => g.opcoes.filter((o) => marcadas.includes(o.id));
+  const marcar = (g: GrupoOpcao, id: number) =>
+    setMarcadas((m) => {
+      if (m.includes(id)) return m.filter((x) => x !== id);
+      if (g.maxEscolhas === 1) return [...m.filter((x) => !g.opcoes.some((o) => o.id === x)), id];
+      return g.opcoes.filter((o) => m.includes(o.id)).length < g.maxEscolhas ? [...m, id] : m;
+    });
+  // só para exibir: o preço que vale é recalculado no servidor
+  const acrescimo = gruposOpcao.reduce((s, g) => {
+    const precos = doGrupo(g).map((o) => o.preco);
+    return s + (g.regraPreco === "MAIOR" ? Math.max(0, ...precos) : precos.reduce((a, b) => a + b, 0));
+  }, 0);
+  const faltando = gruposOpcao.find((g) => doGrupo(g).length < g.minEscolhas);
 
   const casa = (v: Variante, s: Record<string, string>) => Object.entries(s).every(([k, val]) => v.atributos.some((a) => a.atributoCategoriaNome === k && a.valor === val));
   const atual = variantes.find((v) => casa(v, sel)) ?? (grupos.length === 0 ? variantes[0] : undefined);
@@ -40,8 +54,9 @@ export function CompraProduto({ produtoId, nome, variantes, parcelasSemJuros = 0
   };
 
   const disponivel = !!atual?.disponivel;
-  const precoAtual = atual ? (atual.precoPromocional ?? atual.precoVenda) : null;
-  const de = atual && atual.precoPromocional !== null && atual.precoVenda > atual.precoPromocional ? atual.precoVenda : null;
+  const precoBase = atual ? (atual.precoPromocional ?? atual.precoVenda) : null;
+  const precoAtual = precoBase === null ? null : precoBase + acrescimo;
+  const de = atual && atual.precoPromocional !== null && atual.precoVenda > atual.precoPromocional ? atual.precoVenda + acrescimo : null;
   const desconto = de && precoAtual ? Math.round((1 - precoAtual / de) * 100) : 0;
   const faixa = !atual ? variantes.filter((v) => v.disponivel).map((v) => v.precoPromocional ?? v.precoVenda) : [];
 
@@ -86,6 +101,30 @@ export function CompraProduto({ produtoId, nome, variantes, parcelasSemJuros = 0
       {grupos.length > 1 && !atual && <p className="esgotado" role="alert">Esta combinação não existe. Escolha outra opção.</p>}
       {atual && <p className={`estoque ${disponivel ? "ok" : "zero"}`}>{disponivel ? "● Em estoque, pronta entrega" : "● Indisponível no momento"}</p>}
 
+      {gruposOpcao.map((g) => (
+        <fieldset key={g.id} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+          <legend className="rot">
+            {g.nome}: <span>{g.minEscolhas > 0 ? (g.minEscolhas === g.maxEscolhas ? `escolha ${g.minEscolhas}` : `escolha de ${g.minEscolhas} a ${g.maxEscolhas}`) : `opcional, até ${g.maxEscolhas}`}{g.regraPreco === "MAIOR" && g.maxEscolhas > 1 ? " (vale o maior preço)" : ""}</span>
+          </legend>
+          <div className="pilulas">
+            {g.opcoes.filter((o) => o.ativa).map((o) => (
+              <label key={o.id} className="pilula">
+                <input type="checkbox" name="opcao" value={o.id} checked={marcadas.includes(o.id)} disabled={g.maxEscolhas > 1 && !marcadas.includes(o.id) && doGrupo(g).length >= g.maxEscolhas} onChange={() => marcar(g, o.id)} />
+                <span>{o.nome}{o.preco > 0 && ` +${moeda(o.preco)}`}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+
+      {disponivel && (
+        <label className="campo">
+          Observação (opcional)
+          <textarea name="observacao" maxLength={200} rows={2} placeholder="Ex.: sem cebola" />
+        </label>
+      )}
+      {disponivel && faltando && <p className="esgotado" role="status">Escolha as opções de “{faltando.nome}” para continuar.</p>}
+
       {disponivel ? (
         <div className="compra-acoes">
           <div className="stepper" role="group" aria-label="Quantidade">
@@ -93,8 +132,8 @@ export function CompraProduto({ produtoId, nome, variantes, parcelasSemJuros = 0
             <input value={qtd} inputMode="numeric" aria-label="Quantidade" onChange={(e) => setQtd(Math.min(99, Math.max(1, Number(e.target.value.replace(/\D/g, "")) || 1)))} />
             <button type="button" aria-label="Aumentar quantidade" onClick={() => setQtd((q) => Math.min(99, q + 1))}>+</button>
           </div>
-          <button type="submit" name="destino" value="mini" className="botao contorno grande"><IcCarrinho width={20} height={20} /> Adicionar ao carrinho</button>
-          <button type="submit" name="destino" value="checkout" className="botao grande comprar">Comprar agora</button>
+          <button type="submit" name="destino" value="mini" className="botao contorno grande" disabled={!!faltando}><IcCarrinho width={20} height={20} /> Adicionar ao carrinho</button>
+          <button type="submit" name="destino" value="checkout" className="botao grande comprar" disabled={!!faltando}>Comprar agora</button>
         </div>
       ) : (
         <p className="suave">Escolha outra opção ou volte mais tarde. Você pode favoritar para encontrá-lo depois.</p>
@@ -107,7 +146,7 @@ export function CompraProduto({ produtoId, nome, variantes, parcelasSemJuros = 0
             <strong style={{ fontSize: "1.15rem" }}>{moeda(precoAtual)}</strong>
             {textoParcelas(precoAtual, parcelasSemJuros, parcelaMinima) && <div className="suave" style={{ fontSize: ".78rem" }}>{textoParcelas(precoAtual, parcelasSemJuros, parcelaMinima)}</div>}
           </div>
-          <button type="submit" name="destino" value="mini" className="botao grande">Adicionar</button>
+          <button type="submit" name="destino" value="mini" className="botao grande" disabled={!!faltando}>Adicionar</button>
         </div>
       )}
     </form>

@@ -29,7 +29,8 @@ class Estado extends ChangeNotifier {
 
   /// Token do último pedido feito neste aparelho (acompanhar e pagar sem login).
   String? tokenPedido;
-  int? _lojaId;
+  Loja? loja;
+  bool get fechada => loja?.aberta == false;
 
   int get itens => carrinho?.itens.length ?? 0;
 
@@ -37,10 +38,17 @@ class Estado extends ChangeNotifier {
     sessao = await cofre.ler('sessao');
     tokenPedido = await cofre.ler('pedido');
     try {
+      await atualizarLoja();
       await atualizarCarrinho();
     } on ApiException {
       // offline na abertura: o carrinho é relido quando a tela dele abrir
     }
+    notifyListeners();
+  }
+
+  /// Relê os dados da loja (aberta/fechada muda ao longo do dia).
+  Future<void> atualizarLoja() async {
+    loja = Loja.de(await api.get(api.vitrine));
     notifyListeners();
   }
 
@@ -62,19 +70,31 @@ class Estado extends ChangeNotifier {
   Future<String> _abrirCarrinho() async {
     await atualizarCarrinho();
     if (carrinho != null) return carrinho!.token;
-    _lojaId ??= (await api.get(api.vitrine))['id'] as int;
-    carrinho = Carrinho.de(await api.post('/carrinhos', corpo: {'lojaId': _lojaId}));
+    if (loja == null) await atualizarLoja();
+    carrinho = Carrinho.de(await api.post('/carrinhos', corpo: {'lojaId': loja!.id}));
     await cofre.gravar('carrinho', carrinho!.token);
     return carrinho!.token;
   }
 
-  Future<void> adicionar(int varianteId, num qtd) async {
+  Future<void> adicionar(int varianteId, num qtd, {List<int> opcoes = const [], String observacao = ''}) async {
     final token = await _abrirCarrinho();
-    final atual = carrinho!.itens.where((i) => i.varianteId == varianteId).firstOrNull;
+    // item com opções ou observação é sempre uma linha nova; só itens simples somam quantidade
+    final simples = opcoes.isEmpty && observacao.isEmpty;
+    final atual = simples
+        ? carrinho!.itens.where((i) => i.varianteId == varianteId && i.detalhe.isEmpty).firstOrNull
+        : null;
     if (atual != null) {
       await api.put('/carrinhos/$token/itens/${atual.id}', {'quantidade': atual.quantidade + qtd});
     } else {
-      await api.post('/carrinhos/$token/itens', corpo: {'varianteProdutoLojaId': varianteId, 'quantidade': qtd});
+      await api.post(
+        '/carrinhos/$token/itens',
+        corpo: {
+          'varianteProdutoLojaId': varianteId,
+          'quantidade': qtd,
+          if (opcoes.isNotEmpty) 'opcoes': opcoes,
+          if (observacao.isNotEmpty) 'observacao': observacao,
+        },
+      );
     }
     await atualizarCarrinho();
   }
@@ -121,7 +141,13 @@ class Estado extends ChangeNotifier {
           faltaram.add('${i['nome']}');
           continue;
         }
-        await adicionar(p.variantes.single.id, i['quantidade'] as num);
+        // opção que saiu do cardápio ou grupo obrigatório novo: o servidor recusa e o item vai para "faltaram"
+        await adicionar(
+          p.variantes.single.id,
+          i['quantidade'] as num,
+          opcoes: [for (final o in i['opcoes'] ?? []) o['opcaoId'] as int],
+          observacao: i['observacao'] ?? '',
+        );
       } on ApiException catch (e) {
         if (e.offline) rethrow;
         faltaram.add('${i['nome']}');

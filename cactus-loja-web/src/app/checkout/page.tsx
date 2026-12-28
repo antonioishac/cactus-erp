@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { CheckoutFluxo } from "@/components/CheckoutFluxo";
 import { ErroApi, carrinhoAtual, chamar, rascunho } from "@/lib/carrinho";
-import type { Cotacao, OpcaoCotacao } from "@/lib/api";
+import { vitrine, type Cotacao, type OpcaoCotacao } from "@/lib/api";
+import { detalheItem } from "@/lib/produto-util";
 import { cupomNormalizado } from "@/lib/frete-cupom";
 import { subdominio } from "@/lib/loja-do-host";
 
@@ -29,6 +30,7 @@ export default async function CheckoutPage({ searchParams }: Props) {
     }
   }
   const digitado = await rascunho();
+  const aberta = (await vitrine.loja().catch(() => null))?.aberta !== false;
   const subtotal = carrinho.itens.reduce((s, i) => s + i.valorTotal, 0);
 
   return (
@@ -42,7 +44,8 @@ export default async function CheckoutPage({ searchParams }: Props) {
         </form>
       </noscript>
       <CheckoutFluxo
-        itens={carrinho.itens.map((i) => ({ id: i.id, nome: i.nomeProduto, sku: i.skuVariante, quantidade: i.quantidade, valorTotal: i.valorTotal }))}
+        fechada={!aberta}
+        itens={carrinho.itens.map((i) => ({ id: i.id, detalhe: detalheItem(i), nome: i.nomeProduto, sku: i.skuVariante, quantidade: i.quantidade, valorTotal: i.valorTotal }))}
         subtotal={subtotal}
         digitado={digitado}
         cepInicial={cep}

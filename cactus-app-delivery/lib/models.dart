@@ -31,6 +31,61 @@ class Produto {
   final List<Variante> variantes;
 }
 
+/// "Borda: Catupiry, Sabores: Calabresa · sem cebola" (vazio sem opções nem observação).
+String detalheItem(Map<String, dynamic> j) => [
+  [for (final o in j['opcoes'] ?? []) '${o['grupo']}: ${o['nome']}'].join(', '),
+  '${j['observacao'] ?? ''}',
+].where((t) => t.isNotEmpty).join(' · ');
+
+class Opcao {
+  Opcao.de(Map<String, dynamic> j) : id = j['id'], nome = j['nome'] ?? '', preco = j['preco'] ?? 0;
+
+  final int id;
+  final String nome;
+  final num preco;
+}
+
+class GrupoOpcao {
+  GrupoOpcao.de(Map<String, dynamic> j)
+    : nome = j['nome'] ?? '',
+      min = j['minEscolhas'] ?? 0,
+      max = j['maxEscolhas'] ?? 1,
+      maior = j['regraPreco'] == 'MAIOR',
+      opcoes = [
+        for (final o in j['opcoes'] ?? [])
+          if (o['ativa'] != false) Opcao.de(o),
+      ];
+
+  final String nome;
+  final int min, max;
+
+  /// Cobra só a opção mais cara do grupo (pizza meio a meio).
+  final bool maior;
+  final List<Opcao> opcoes;
+
+  Iterable<Opcao> escolhidas(Set<int> ids) => opcoes.where((o) => ids.contains(o.id));
+
+  /// Só para exibir: o preço que vale é recalculado no servidor.
+  num acrescimo(Set<int> ids) =>
+      escolhidas(ids).fold<num>(0, (s, o) => maior ? (o.preco > s ? o.preco : s) : s + o.preco);
+
+  String get regra {
+    final r = min == 0 ? 'opcional, até $max' : (min == max ? 'escolha $min' : 'escolha de $min a $max');
+    return maior && max > 1 ? '$r (vale o maior preço)' : r;
+  }
+}
+
+class Loja {
+  Loja.de(Map<String, dynamic> j)
+    : id = j['id'],
+      aberta = j['aberta'] ?? true,
+      proximaAbertura = j['proximaAbertura'];
+
+  final int id;
+  final bool aberta;
+  final String? proximaAbertura;
+}
+
 class ItemCarrinho {
   ItemCarrinho.de(Map<String, dynamic> j)
     : id = j['id'],
@@ -38,10 +93,11 @@ class ItemCarrinho {
       nome = j['nomeProduto'] ?? '',
       quantidade = j['quantidade'] ?? 0,
       precoUnitario = j['precoUnitario'] ?? 0,
-      total = j['valorTotal'] ?? 0;
+      total = j['valorTotal'] ?? 0,
+      detalhe = detalheItem(j);
 
   final int id, varianteId;
-  final String nome;
+  final String nome, detalhe;
   final num quantidade, precoUnitario, total;
 }
 

@@ -28,6 +28,8 @@ class _TelaInicioState extends State<TelaInicio> {
         if (_categoria != null) 'categoriaId': '$_categoria',
       },
     ).query;
+    // aberta/fechada é só aviso aqui: falha não derruba o cardápio
+    widget.estado.atualizarLoja().ignore();
     return Future.wait([
       api.get('$v/produtos?$q'),
       api.get('$v/categorias'),
@@ -61,6 +63,7 @@ class _TelaInicioState extends State<TelaInicio> {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
+        FaixaFechada(widget.estado),
         if (!filtrando && (banners as List).isNotEmpty)
           SizedBox(
             height: 160,

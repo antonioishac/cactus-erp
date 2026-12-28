@@ -14,6 +14,14 @@ String dataHora(String? iso) {
   return '${p(d.day)}/${p(d.month)}/${d.year} ${p(d.hour)}:${p(d.minute)}';
 }
 
+/// A hora vem no fuso da loja e é mostrada como veio.
+String textoFechada(String? proxima) {
+  final d = DateTime.tryParse(proxima ?? '');
+  String p(int n) => n.toString().padLeft(2, '0');
+  final quando = d == null ? '' : ' (abre ${p(d.day)}/${p(d.month)} às ${p(d.hour)}:${p(d.minute)})';
+  return 'A loja está fechada agora$quando. Você pode montar o carrinho e finalizar quando ela abrir.';
+}
+
 String digitos(String s) => s.replaceAll(RegExp(r'\D'), '');
 
 const _situacoes = {
