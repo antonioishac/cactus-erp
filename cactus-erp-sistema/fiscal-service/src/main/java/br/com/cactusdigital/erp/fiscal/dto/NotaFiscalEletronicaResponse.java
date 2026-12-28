@@ -41,5 +41,10 @@ public record NotaFiscalEletronicaResponse(
         List<NotaFiscalEletronicaItemResponse> itens,
         OrientacaoSefaz orientacao,
         Instant integradoEm,
-        String integracaoErro) {
+        String integracaoErro,
+        Instant dataSaida,
+        Integer volumesQuantidade,
+        String volumesEspecie,
+        BigDecimal pesoLiquido,
+        BigDecimal pesoBruto) {
 }

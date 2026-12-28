@@ -77,6 +77,7 @@ import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoResponsavelTec
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoTotal;
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoTransportador;
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoTransporte;
+import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoVolume;
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFOperacaoConsumidorFinal;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -175,6 +176,13 @@ class NfeDocumentoBuilder {
         if (nota.getNotaOrigemId() != null) {
             devolucao(info.getIdentificacao(), nota);
         }
+        if (nota.getDataSaida() != null) {
+            if (nota.getDataSaida().isBefore(nota.getDataEmissao())) {
+                throw new BusinessException(FiscalErrorCode.DATA_SAIDA_ANTERIOR_A_EMISSAO);
+            }
+            info.getIdentificacao().setDataHoraSaidaOuEntrada(
+                    ZonedDateTime.ofInstant(nota.getDataSaida(), FUSO_BRASILIA).truncatedTo(ChronoUnit.SECONDS));
+        }
         info.setEmitente(emitente(emitente));
         info.setDestinatario(destinatario(nota, destinatario, enderecoDestinatario, indicadorIe));
         info.setItens(itens);
@@ -186,6 +194,7 @@ class NfeDocumentoBuilder {
                 info.getTransporte().setModalidadeFrete(NFModalidadeFrete.CONTRATACAO_POR_CONTA_DO_REMETENTE);
             }
         }
+        volume(nota).ifPresent(v -> info.getTransporte().setVolumes(List.of(v)));
         info.setPagamento(pagamento(totalIcms.getValorTotalNFe(), codigoMeioPagamento));
         responsavelTecnico().ifPresent(info::setInformacaoResposavelTecnico);
 
@@ -781,6 +790,27 @@ class NfeDocumentoBuilder {
         total.setGIBS(ibs);
         total.setGCBS(cbs);
         return total;
+    }
+
+    private static Optional<NFNotaInfoVolume> volume(NotaFiscalEletronica nota) {
+        if (nota.getVolumesQuantidade() == null && nota.getVolumesEspecie() == null
+                && nota.getPesoLiquido() == null && nota.getPesoBruto() == null) {
+            return Optional.empty();
+        }
+        NFNotaInfoVolume volume = new NFNotaInfoVolume();
+        if (nota.getVolumesQuantidade() != null) {
+            volume.setQuantidadeVolumesTransportados(java.math.BigInteger.valueOf(nota.getVolumesQuantidade()));
+        }
+        if (nota.getVolumesEspecie() != null) {
+            volume.setEspecieVolumesTransportados(nota.getVolumesEspecie());
+        }
+        if (nota.getPesoLiquido() != null) {
+            volume.setPesoLiquido(nota.getPesoLiquido().setScale(3, RoundingMode.HALF_UP));
+        }
+        if (nota.getPesoBruto() != null) {
+            volume.setPesoBruto(nota.getPesoBruto().setScale(3, RoundingMode.HALF_UP));
+        }
+        return Optional.of(volume);
     }
 
     private NFNotaInfoTransporte transporte(ClienteFiscalDTO transportadora) {

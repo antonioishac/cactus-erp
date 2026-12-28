@@ -191,6 +191,29 @@ class NfeDocumentoBuilderTest {
         assertThat(desconhecido).contains("<tPag>99</tPag>", "<xPag>");
     }
 
+    @Test
+    void dataDeSaidaEVolumesVaoNoXmlEPassamNoXsd() throws Exception {
+        NotaFiscalEletronica nota = nota();
+        NotaFiscalEletronicaItem item = item(1, "3", "9.99", "0", null);
+        item.setCsosn("102");
+        item.setCstPis("49");
+        item.setCstCofins("49");
+        nota.getItens().add(item);
+        nota.setDataSaida(nota.getDataEmissao().plusSeconds(3600));
+        nota.setVolumesQuantidade(3);
+        nota.setVolumesEspecie("Caixa");
+        nota.setPesoLiquido(new BigDecimal("10.5"));
+        nota.setPesoBruto(new BigDecimal("11.25"));
+
+        String xml = assinarEValidar(builder.construir(nota, emitente("1"), destinatario("SP", null), null, null));
+
+        assertThat(xml).contains("<dhSaiEnt>", "<vol><qVol>3</qVol><esp>Caixa</esp><pesoL>10.500</pesoL><pesoB>11.250</pesoB></vol>");
+
+        nota.setDataSaida(nota.getDataEmissao().minusSeconds(60));
+        assertThatThrownBy(() -> builder.construir(nota, emitente("1"), destinatario("SP", null), null, null))
+                .hasMessageContaining("saída");
+    }
+
     /** Controle negativo: sem isto, "passou no schema oficial" poderia ser um validador que aceita qualquer coisa. */
     @Test
     void schemaOficialRejeitaDocumentoAdulterado() throws Exception {

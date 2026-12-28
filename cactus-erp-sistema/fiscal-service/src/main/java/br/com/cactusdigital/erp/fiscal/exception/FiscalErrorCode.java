@@ -34,6 +34,7 @@ public enum FiscalErrorCode implements ErrorCode {
     TRIBUTACAO_ITEM_NAO_SUPORTADA("A tributação de um item ainda não é emitida pelo ERP", HttpStatus.UNPROCESSABLE_ENTITY),
     OPERACAO_INTERESTADUAL_NAO_SUPORTADA("Os itens desta NF-e não correspondem à UF/situação atual do destinatário: gere a NF-e novamente", HttpStatus.UNPROCESSABLE_ENTITY),
     DANFCE_NAO_CONFIGURADO("O DANFCE precisa do CSC da empresa e das URLs de QR Code da UF", HttpStatus.UNPROCESSABLE_ENTITY),
+    DATA_SAIDA_ANTERIOR_A_EMISSAO("A data de saída é anterior à emissão: informe-a novamente", HttpStatus.UNPROCESSABLE_ENTITY),
     NFE_PEDIDO_NAO_SUPORTADA("A NF-e deste pedido da loja não pode ser emitida", HttpStatus.UNPROCESSABLE_ENTITY),
     DEVOLUCAO_NAO_SUPORTADA("Esta devolução não pode ser emitida", HttpStatus.UNPROCESSABLE_ENTITY),
     TRIBUTACAO_NAO_CONFIGURADA("Falta dado no cadastro tributário para emitir este documento", HttpStatus.UNPROCESSABLE_ENTITY),

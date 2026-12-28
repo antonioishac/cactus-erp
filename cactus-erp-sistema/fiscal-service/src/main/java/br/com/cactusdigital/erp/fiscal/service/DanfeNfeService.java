@@ -115,8 +115,23 @@ public class DanfeNfeService {
         p.put("P_IPI", moeda(soma(nota, NotaFiscalEletronicaItemResponse::valorIpi)));
         p.put("P_PIS", moeda(soma(nota, NotaFiscalEletronicaItemResponse::valorPis)));
         p.put("P_COFINS", moeda(soma(nota, NotaFiscalEletronicaItemResponse::valorCofins)));
+        p.put("P_DATA_SAIDA", nota.dataSaida() == null ? "—" : DATA_HORA.format(nota.dataSaida()));
+        p.put("P_VOLUMES", nota.volumesQuantidade() == null && nota.volumesEspecie() == null ? "—"
+                : String.join(" ", partes(nota.volumesQuantidade() == null ? null : nota.volumesQuantidade().toString(), nota.volumesEspecie())));
+        p.put("P_PESO_LIQUIDO", peso(nota.pesoLiquido()));
+        p.put("P_PESO_BRUTO", peso(nota.pesoBruto()));
         p.put("P_DATA_GERACAO", DATA_HORA.format(java.time.Instant.now()));
         return reportEngine.gerar(getClass().getClassLoader(), "reports/danfe-nfe.jrxml", nota.itens(), p, ReportFormat.PDF);
+    }
+
+    private static String peso(BigDecimal kg) {
+        if (kg == null) {
+            return "—";
+        }
+        NumberFormat formato = NumberFormat.getNumberInstance(PT_BR);
+        formato.setMinimumFractionDigits(3);
+        formato.setMaximumFractionDigits(3);
+        return formato.format(kg);
     }
 
     private static BigDecimal soma(NotaFiscalEletronicaResponse nota,

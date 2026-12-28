@@ -127,6 +127,23 @@ public class NotaFiscalEletronicaService {
                 pagina, NotaFiscalEletronica::getId, repository::buscarComItens, mapper::toResponse);
     }
 
+    /** Só antes da transmissão: em ERRO a SEFAZ pode já ter o XML anterior, que não pode mudar. */
+    @Transactional
+    public NotaFiscalEletronicaResponse informarTransporte(Long id, br.com.cactusdigital.erp.fiscal.dto.DadosTransporteNfeRequest request) {
+        repository.buscarParaAtualizar(id);
+        NotaFiscalEletronica nota = buscarEntidade(id);
+        if (nota.getSituacao() != SituacaoNotaFiscal.RASCUNHO && nota.getSituacao() != SituacaoNotaFiscal.REJEITADA) {
+            throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA);
+        }
+        nota.setDataSaida(request.dataSaida());
+        nota.setVolumesQuantidade(request.volumesQuantidade());
+        String especie = request.volumesEspecie();
+        nota.setVolumesEspecie(especie == null || especie.isBlank() ? null : especie.strip());
+        nota.setPesoLiquido(request.pesoLiquido());
+        nota.setPesoBruto(request.pesoBruto());
+        return mapper.toResponse(nota);
+    }
+
     @Transactional(readOnly = true)
     public NotaFiscalEletronicaResponse buscarPorId(Long id) {
         return mapper.toResponse(buscarEntidade(id));

@@ -98,6 +98,21 @@ public class NotaFiscalEletronica extends BaseEntity {
     @Column(name = "data_emissao")
     private Instant dataEmissao;
 
+    @Column(name = "data_saida")
+    private Instant dataSaida;
+
+    @Column(name = "volumes_quantidade")
+    private Integer volumesQuantidade;
+
+    @Column(name = "volumes_especie", length = 60)
+    private String volumesEspecie;
+
+    @Column(name = "peso_liquido", precision = 15, scale = 3)
+    private BigDecimal pesoLiquido;
+
+    @Column(name = "peso_bruto", precision = 15, scale = 3)
+    private BigDecimal pesoBruto;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "ambiente", length = 15)
     private AmbienteFiscal ambiente;

@@ -89,6 +89,14 @@ public class NotaFiscalEletronicaController {
         }
     }
 
+    @Operation(summary = "Informar data de saída e volumes/peso", description = "Só RASCUNHO ou REJEITADA; vai no XML (dhSaiEnt, transp/vol) e no DANFE")
+    @org.springframework.web.bind.annotation.PutMapping("/{id}/transporte")
+    @PreAuthorize("hasAuthority('FISCAL_EMITIR')")
+    public NotaFiscalEletronicaResponse informarTransporte(@PathVariable Long id,
+            @Valid @RequestBody br.com.cactusdigital.erp.fiscal.dto.DadosTransporteNfeRequest request) {
+        return service.informarTransporte(id, request);
+    }
+
     @Operation(summary = "Emitir a nota fiscal na SEFAZ",
             description = "Monta o XML (NF-e 4.00, modelo 55), assina com o certificado A1 da empresa, valida no XSD e transmite em modo síncrono. "
                     + "Retorno fiscal vira AUTORIZADA/DENEGADA/REJEITADA (cStat e motivo gravados); falha de comunicação vira ERRO, com a chave gravada, e pode ser reenviada. "

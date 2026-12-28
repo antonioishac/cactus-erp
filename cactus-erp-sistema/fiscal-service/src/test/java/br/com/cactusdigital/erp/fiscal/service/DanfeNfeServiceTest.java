@@ -41,7 +41,8 @@ class DanfeNfeServiceTest {
                 new BigDecimal("17.00"), null, null, new BigDecimal("3.00"));
         return new NotaFiscalEletronicaResponse(7L, 3L, null, null, null, 1L, 9L, null, "55", "1", 10L, "35261011222333000181550010000000101234567890",
                 "135260000000010", null, null, null, Instant.parse("2026-12-15T13:00:00Z"), AmbienteFiscal.HOMOLOGACAO, new BigDecimal("17.00"),
-                null, null, null, null, null, null, null, null, situacao, null, null, "100", List.of(item), null, null, null);
+                null, null, null, null, null, null, null, null, situacao, null, null, "100", List.of(item), null, null, null,
+                Instant.parse("2026-12-16T12:00:00Z"), 3, "Caixa", new BigDecimal("10.500"), new BigDecimal("11.250"));
     }
 
     private DanfeNfeService servico() {
@@ -84,6 +85,9 @@ class DanfeNfeServiceTest {
                 .contains("VALOR DO FRETE")
                 .contains("9 - Sem transporte")
                 .contains("DADOS ADICIONAIS")
+                .contains("16/12/2026 09:00")
+                .contains("3 Caixa")
+                .contains("11,250")
                 .contains("Folha 1 de 1");
     }
 

@@ -49,6 +49,10 @@
     <parameter name="P_TIPO" class="java.lang.String"/>
     <parameter name="P_MOD_FRETE" class="java.lang.String"/>
     <parameter name="P_INFO_COMPLEMENTAR" class="java.lang.String"/>
+    <parameter name="P_DATA_SAIDA" class="java.lang.String"/>
+    <parameter name="P_VOLUMES" class="java.lang.String"/>
+    <parameter name="P_PESO_LIQUIDO" class="java.lang.String"/>
+    <parameter name="P_PESO_BRUTO" class="java.lang.String"/>
 
     <field name="numeroItem" class="java.lang.Integer"/>
     <field name="produtoId" class="java.lang.Long"/>
@@ -67,7 +71,7 @@
     <field name="valorTotal" class="java.math.BigDecimal"/>
 
     <title>
-        <band height="270">
+        <band height="298">
             <rectangle>
                 <reportElement x="0" y="0" width="535" height="38"/>
                 <graphicElement><pen lineWidth="0.5"/></graphicElement>
@@ -184,8 +188,17 @@
                 <textElement><font size="8"/></textElement>
                 <textFieldExpression><![CDATA[$P{P_DESTINATARIO_DOC} + "   " + $P{P_DESTINATARIO_IE} + "   " + $P{P_DESTINATARIO_END}]]></textFieldExpression>
             </textField>
+            <rectangle><reportElement x="0" y="256" width="535" height="24"/><graphicElement><pen lineWidth="0.5"/></graphicElement></rectangle>
+            <staticText><reportElement x="4" y="258" width="140" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[DATA/HORA DE SAÍDA]]></text></staticText>
+            <textField ><reportElement x="4" y="267" width="140" height="12"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_DATA_SAIDA}]]></textFieldExpression></textField>
+            <staticText><reportElement x="150" y="258" width="180" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[VOLUMES (QTDE. / ESPÉCIE)]]></text></staticText>
+            <textField ><reportElement x="150" y="267" width="180" height="12"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_VOLUMES}]]></textFieldExpression></textField>
+            <staticText><reportElement x="338" y="258" width="90" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[PESO LÍQUIDO (KG)]]></text></staticText>
+            <textField ><reportElement x="338" y="267" width="90" height="12"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_PESO_LIQUIDO}]]></textFieldExpression></textField>
+            <staticText><reportElement x="436" y="258" width="95" height="9"/><textElement><font size="6"/></textElement><text><![CDATA[PESO BRUTO (KG)]]></text></staticText>
+            <textField ><reportElement x="436" y="267" width="95" height="12"/><textElement><font size="9"/></textElement><textFieldExpression><![CDATA[$P{P_PESO_BRUTO}]]></textFieldExpression></textField>
             <staticText>
-                <reportElement x="0" y="256" width="535" height="12"/>
+                <reportElement x="0" y="284" width="535" height="12"/>
                 <textElement><font size="9" isBold="true"/></textElement>
                 <text><![CDATA[Itens]]></text>
             </staticText>
