@@ -1,6 +1,7 @@
 package br.com.cactusdigital.erp.mobile.coletor;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -14,6 +15,9 @@ public interface FontesErp {
 
     List<Reposicao> reposicao(Long empresaId);
 
+    /** Até 50 registros do PDV no status ({@code ERRO} ou {@code RECEBIDO}), só da loja da empresa. */
+    List<RegistroPdv> registrosPdv(Long empresaId, String status, String ordem);
+
     /** Quantidade de vendas do dia segundo a última carga do BI. */
     int vendasNoDia(Long empresaId, LocalDate dia);
 
@@ -23,6 +27,8 @@ public interface FontesErp {
     record Nota(Long id, Long numero, Long vendaId, String mensagemSefaz, String dataEmissao) {}
 
     record Titulo(Long tituloId, String descricao, String numeroDocumento, LocalDate dataVencimento, BigDecimal valorSaldo) {}
+
+    record RegistroPdv(Long id, String tipoRegistro, String dispositivoId, String motivoErro, Instant dataCriacao) {}
 
     record Reposicao(Long produtoId, String produtoNome, String urgencia, BigDecimal diasCobertura) {}
 }

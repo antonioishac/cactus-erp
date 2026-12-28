@@ -8,11 +8,14 @@ import br.com.cactusdigital.erp.mobile.repository.PushAssinaturaRepository;
 import br.com.cactusdigital.erp.mobile.service.AlertaHistoricoService;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.TreeSet;
 import java.util.function.Consumer;
@@ -35,6 +38,16 @@ public class ColetorAlertas {
 
     private static final Logger log = LoggerFactory.getLogger(ColetorAlertas.class);
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    private static final DateTimeFormatter DATA_HORA = DateTimeFormatter.ofPattern("dd/MM HH:mm");
+    /** Mesmos rótulos de {@code TIPO_REGISTRO_LABEL} do web (entram na chave do alerta). */
+    private static final Map<String, String> TIPOS_PDV = Map.ofEntries(
+            Map.entry("ESTOQUE_MOVIMENTO", "Movimento de estoque"), Map.entry("SANGRIA", "Sangria"),
+            Map.entry("SUPRIMENTO", "Suprimento"), Map.entry("ABERTURA_CAIXA", "Abertura de caixa"),
+            Map.entry("FECHAMENTO_CAIXA", "Fechamento de caixa"), Map.entry("LOG_ERRO_PDV", "Incidente do PDV"),
+            Map.entry("INTERVENCAO_PDV", "Liberação do autoatendimento"),
+            Map.entry("CONFERENCIA_CAIXA", "Conferência de caixa"), Map.entry("FIADO_LANCAMENTO", "Fiado"),
+            Map.entry("VENDA_PDV", "Venda"), Map.entry("DEVOLUCAO_PDV", "Devolução"));
 
     private final FontesErp fontes;
     private final AlertaHistoricoService historico;
@@ -94,6 +107,18 @@ public class ColetorAlertas {
                             "Dura " + r.diasCobertura() + " dia(s)")));
         });
 
+        fonte(empresaId, "sincronização", () -> fontes.registrosPdv(empresaId, "ERRO", "desc"), registros -> {
+            avaliados.add("sync-erro");
+            registros.forEach(r -> itens.add(itemPdv("sync-erro", empresaId, r)));
+        });
+        Instant limite = Instant.now().minus(Duration.ofHours(1));
+        fonte(empresaId, "sincronização", () -> fontes.registrosPdv(empresaId, "RECEBIDO", "asc"), registros -> {
+            avaliados.add("sync-parada");
+            registros.stream()
+                    .filter(r -> !r.dataCriacao().isAfter(limite))
+                    .forEach(r -> itens.add(itemPdv("sync-parada", empresaId, r)));
+        });
+
         if (!avaliados.isEmpty()) {
             historico.sincronizar(empresaId, null,
                     new SincronizarAlertasRequest(avaliados, itens.stream().limit(500).toList()));
@@ -110,6 +135,13 @@ public class ColetorAlertas {
             return;
         }
         uso.accept(dados);
+    }
+
+    private ItemAlerta itemPdv(String tipo, Long empresaId, FontesErp.RegistroPdv r) {
+        String detalhe = r.motivoErro() != null ? r.motivoErro()
+                : "Recebido " + DATA_HORA.withZone(fuso).format(r.dataCriacao());
+        return item(tipo, TIPOS_PDV.getOrDefault(r.tipoRegistro(), r.tipoRegistro()) + " · loja " + empresaId, r.id(),
+                detalhe + " · " + r.dispositivoId());
     }
 
     private static ItemAlerta item(String tipo, String titulo, Long id, String detalhe) {

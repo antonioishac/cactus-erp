@@ -19,20 +19,33 @@ class FontesErpHttp implements FontesErp {
     private final RestClient financeiro;
     private final RestClient fiscal;
     private final RestClient bi;
+    private final RestClient sincronizacao;
 
     FontesErpHttp(ClientRegistrationRepository registros, OAuth2AuthorizedClientService clientes,
             @Value("${cactus.clients.estoque}") String estoqueUrl,
             @Value("${cactus.clients.financeiro}") String financeiroUrl,
             @Value("${cactus.clients.fiscal}") String fiscalUrl,
-            @Value("${cactus.clients.bi}") String biUrl) {
+            @Value("${cactus.clients.bi}") String biUrl,
+            @Value("${cactus.clients.sincronizacao}") String sincronizacaoUrl) {
         var manager = ServiceOAuth2ClientSupport.authorizedClientManager(registros, clientes);
         this.estoque = ServiceOAuth2ClientSupport.applyBearerToken(RestClient.builder(), manager, "erp").baseUrl(estoqueUrl).build();
         this.financeiro = ServiceOAuth2ClientSupport.applyBearerToken(RestClient.builder(), manager, "erp").baseUrl(financeiroUrl).build();
         this.fiscal = ServiceOAuth2ClientSupport.applyBearerToken(RestClient.builder(), manager, "erp").baseUrl(fiscalUrl).build();
         this.bi = ServiceOAuth2ClientSupport.applyBearerToken(RestClient.builder(), manager, "erp").baseUrl(biUrl).build();
+        this.sincronizacao = ServiceOAuth2ClientSupport.applyBearerToken(RestClient.builder(), manager, "erp").baseUrl(sincronizacaoUrl).build();
     }
 
     private record Pagina(List<Nota> conteudo) {}
+
+    private record PaginaPdv(List<RegistroPdv> conteudo) {}
+
+    @Override
+    public List<RegistroPdv> registrosPdv(Long empresaId, String status, String ordem) {
+        // loja = empresa no sincronizacao-service: o filtro lojaId é o isolamento
+        return sincronizacao.get()
+                .uri("/api/v1/sync/registros?status={s}&lojaId={e}&size=50&sort=dataCriacao,{o}", status, empresaId, ordem)
+                .retrieve().body(PaginaPdv.class).conteudo();
+    }
 
     private record Faturamento(int quantidadeVendas) {}
 

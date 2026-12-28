@@ -47,6 +47,7 @@ cactus:
     financeiro: ${CACTUS_FINANCEIRO_BASE_URL:http://localhost:8093}
     fiscal: ${CACTUS_FISCAL_BASE_URL:http://localhost:8089}
     bi: ${CACTUS_BI_BASE_URL:http://localhost:8086}
+    sincronizacao: ${CACTUS_SINCRONIZACAO_BASE_URL:http://localhost:8087}
   mobile:
     coletor:
       # Gera alertas e avisa por push com o ERP fechado. Desligado por padrão.
