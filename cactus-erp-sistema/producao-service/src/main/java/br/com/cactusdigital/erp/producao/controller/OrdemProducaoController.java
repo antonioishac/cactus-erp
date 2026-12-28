@@ -4,11 +4,14 @@ import br.com.cactusdigital.erp.producao.dto.ApontamentoRequest;
 import br.com.cactusdigital.erp.producao.dto.ApontamentoResponse;
 import br.com.cactusdigital.erp.producao.dto.OrdemRequest;
 import br.com.cactusdigital.erp.producao.dto.OrdemResponse;
+import br.com.cactusdigital.erp.producao.dto.ProducaoProdutoResponse;
 import br.com.cactusdigital.erp.producao.entity.SituacaoOrdem;
 import br.com.cactusdigital.erp.producao.service.ApontamentoService;
 import br.com.cactusdigital.erp.producao.service.OrdemProducaoService;
 import br.com.cactusdigital.erp.common.rest.PageResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.Instant;
+import java.util.List;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -40,6 +43,12 @@ public class OrdemProducaoController {
             @RequestParam(required = false) SituacaoOrdem situacao, @RequestParam(required = false) Long produtoId,
             @PageableDefault(sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
         return PageResponse.of(service.listar(empresaId, situacao, produtoId, pageable));
+    }
+
+    @GetMapping("/producao-por-produto")
+    @PreAuthorize("hasAuthority('PRODUCAO_CONSULTAR')")
+    public List<ProducaoProdutoResponse> producaoPorProduto(@RequestParam Long empresaId, @RequestParam Instant desde) {
+        return service.producaoPorProduto(empresaId, desde);
     }
 
     @GetMapping("/{id}")

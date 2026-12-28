@@ -11,6 +11,7 @@ import br.com.cactusdigital.erp.producao.dto.OperacaoCusto;
 import br.com.cactusdigital.erp.producao.dto.OrdemResponse;
 import br.com.cactusdigital.erp.producao.dto.PerfilPrecoResponse;
 import br.com.cactusdigital.erp.producao.dto.PrecoResponse;
+import br.com.cactusdigital.erp.producao.dto.ProducaoProdutoResponse;
 import br.com.cactusdigital.erp.producao.dto.SimulacaoResponse;
 import java.util.List;
 import org.springframework.core.MethodParameter;
@@ -45,6 +46,7 @@ public class OcultacaoCustoAdvice implements ResponseBodyAdvice<Object> {
                     p.ultimaPagina());
             case List<?> l -> l.stream().map(OcultacaoCustoAdvice::ocultar).toList();
             case CustoResponse c -> custo(c);
+            case ProducaoProdutoResponse p -> new ProducaoProdutoResponse(p.produtoId(), p.boa(), p.refugo(), null, null, null);
             case SimulacaoResponse s -> new SimulacaoResponse(custo(s.atual()), custo(s.simulado()), null, null);
             case CustoHistoricoResponse h -> new CustoHistoricoResponse(h.id(), h.data(), h.quantidade(), null, null,
                     h.completo(), h.registradoPor());

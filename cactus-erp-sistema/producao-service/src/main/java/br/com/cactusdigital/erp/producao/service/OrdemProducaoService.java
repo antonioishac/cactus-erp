@@ -4,6 +4,7 @@ import br.com.cactusdigital.erp.producao.client.EstoqueMovimentos.ItemReserva;
 import br.com.cactusdigital.erp.producao.client.EstoqueMovimentos;
 import br.com.cactusdigital.erp.producao.dto.OrdemRequest;
 import br.com.cactusdigital.erp.producao.dto.OrdemResponse;
+import br.com.cactusdigital.erp.producao.dto.ProducaoProdutoResponse;
 import br.com.cactusdigital.erp.producao.entity.FichaTecnica;
 import br.com.cactusdigital.erp.producao.entity.OrdemProducao;
 import br.com.cactusdigital.erp.producao.entity.OrigemOrdem;
@@ -20,6 +21,7 @@ import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -46,6 +48,11 @@ public class OrdemProducaoService {
     @Transactional(readOnly = true)
     public Page<OrdemResponse> listar(Long empresaId, SituacaoOrdem situacao, Long produtoId, Pageable pageable) {
         return repository.buscar(empresaId, situacao, produtoId, pageable).map(mapper::resumo);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProducaoProdutoResponse> producaoPorProduto(Long empresaId, Instant desde) {
+        return apontamentoRepository.somarPorProduto(empresaId, SituacaoApontamento.CONCLUIDO, desde);
     }
 
     @Transactional(readOnly = true)

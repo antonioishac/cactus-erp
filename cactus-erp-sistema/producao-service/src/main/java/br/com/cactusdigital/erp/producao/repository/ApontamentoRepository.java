@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.producao.repository;
 
+import br.com.cactusdigital.erp.producao.dto.ProducaoProdutoResponse;
 import br.com.cactusdigital.erp.producao.entity.Apontamento;
 import br.com.cactusdigital.erp.producao.entity.SituacaoApontamento;
 import java.time.Instant;
@@ -18,6 +19,19 @@ public interface ApontamentoRepository extends JpaRepository<Apontamento, Long> 
     @Query("select a from Apontamento a join fetch a.ordem o where o.empresaId = :empresaId and a.situacao in :situacoes "
             + "and a.dataCriacao >= :inicio and a.dataCriacao < :fim order by o.id, a.id")
     List<Apontamento> doPeriodo(Long empresaId, Collection<SituacaoApontamento> situacoes, Instant inicio, Instant fim);
+
+    @Query("""
+            select new br.com.cactusdigital.erp.producao.dto.ProducaoProdutoResponse(o.produtoId,
+                sum(a.quantidadeBoa), sum(coalesce(a.quantidadeRefugo, 0)),
+                sum(coalesce(a.custoMaterial, 0) + coalesce(a.custoOperacao, 0)),
+                sum(case when o.custoPrevistoUnitario is null then 0 else o.custoPrevistoUnitario * a.quantidadeBoa end),
+                sum(case when o.custoPrevistoUnitario is null then 0
+                         else coalesce(a.custoMaterial, 0) + coalesce(a.custoOperacao, 0) end))
+            from Apontamento a join a.ordem o
+            where o.empresaId = :empresaId and a.situacao = :situacao and a.dataCriacao >= :inicio
+            group by o.produtoId
+            """)
+    List<ProducaoProdutoResponse> somarPorProduto(Long empresaId, SituacaoApontamento situacao, Instant inicio);
 
     Optional<Apontamento> findByOrdemIdAndChave(Long ordemId, String chave);
 

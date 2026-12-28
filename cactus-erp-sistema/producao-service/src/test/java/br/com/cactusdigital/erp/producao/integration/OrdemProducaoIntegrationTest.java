@@ -206,6 +206,11 @@ class OrdemProducaoIntegrationTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.custo.componentes[*].previstoUnitario").value(contains(1.4, 2.1, 0.6, 0.3)))
                 .andExpect(jsonPath("$.custo.componentes[*].realUnitario").value(contains(1.4, 3.15, 0.9, 0.45)))
                 .andExpect(jsonPath("$.operacoes[0].minutosApontados").value(45.0));
+        mvc.perform(get("/api/v1/ordens/producao-por-produto?empresaId=30&desde=2000-01-01T00:00:00Z")
+                        .with(com("PRODUCAO_CONSULTAR", "CUSTO_CONSULTAR")))
+                .andExpect(jsonPath("$[?(@.produtoId==610)].boa").value(contains(10.0)))
+                .andExpect(jsonPath("$[?(@.produtoId==610)].real").value(contains(59.0)))
+                .andExpect(jsonPath("$[?(@.produtoId==610)].previsto").value(contains(44.0)));
         enviar(ordem + "/apontamentos/" + apontamento + "/estornar", "").andExpect(jsonPath("$.situacao").value("ESTORNADO"));
         org.mockito.Mockito.verify(contabilidade).estornar(30L, "PRODUCAO_TRANSFORMACAO", Long.valueOf(apontamento));
         enviar(ordem + "/concluir", "").andExpect(status().isOk()); // solta o empenho: o banco é compartilhado
