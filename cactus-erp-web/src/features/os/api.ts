@@ -21,6 +21,39 @@ import type {
 
 // --- OsStatus ---
 
+export interface OsContratoRequest {
+  empresaId: number
+  clienteId: number
+  colaboradorId?: number
+  osStatusId: number
+  descricao: string
+  valor?: number
+  intervaloMeses: number
+  proximaData: string
+  ativo: boolean
+}
+
+export interface OsContratoResponse extends OsContratoRequest {
+  id: number
+  valor: number
+}
+
+export async function listarOsContratos(pagina: number, tamanho = 10): Promise<PageResponse<OsContratoResponse>> {
+  const { data } = await osApi.get<PageResponse<OsContratoResponse>>('/api/v1/os-contratos', {
+    params: { page: pagina, size: tamanho, sort: 'proximaData' },
+  })
+  return data
+}
+
+export async function salvarOsContrato(request: OsContratoRequest, id?: number): Promise<void> {
+  await (id ? osApi.put(`/api/v1/os-contratos/${id}`, request) : osApi.post('/api/v1/os-contratos', request))
+}
+
+export async function gerarOsContratosVencidos(): Promise<number> {
+  const { data } = await osApi.post<{ geradas: number }>('/api/v1/os-contratos/gerar-vencidas')
+  return data.geradas
+}
+
 export async function listarOsStatus(pagina: number, tamanho = 10): Promise<PageResponse<OsStatusResponse>> {
   const { data } = await osApi.get<PageResponse<OsStatusResponse>>('/api/v1/os-status', {
     params: { page: pagina, size: tamanho },

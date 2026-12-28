@@ -128,6 +128,7 @@ const OsAberturasListPage = lazy(() => import('@features/os/OsAberturasListPage'
 const OsAberturaFormPage = lazy(() => import('@features/os/OsAberturaFormPage'))
 const OsAberturaDetailPage = lazy(() => import('@features/os/OsAberturaDetailPage'))
 const OsStatusListPage = lazy(() => import('@features/os/OsStatusListPage'))
+const OsContratosPage = lazy(() => import('@features/os/OsContratosPage'))
 const OsEquipamentosListPage = lazy(() => import('@features/os/OsEquipamentosListPage'))
 const RelatorioOsPeriodoPage = lazy(() => import('@features/os/RelatorioOsPeriodoPage'))
 const OportunidadesKanbanPage = lazy(() => import('@features/crm/OportunidadesKanbanPage'))
@@ -640,6 +641,7 @@ const router = createBrowserRouter([
           { path: 'aberturas/novo', element: <OsAberturaFormPage /> },
           { path: 'aberturas/:id', element: <OsAberturaDetailPage /> },
           { path: 'status', element: <OsStatusListPage /> },
+          { path: 'contratos', element: <OsContratosPage /> },
           { path: 'equipamentos', element: <OsEquipamentosListPage /> },
           { path: 'relatorios', element: <RelatorioOsPeriodoPage /> },
         ],

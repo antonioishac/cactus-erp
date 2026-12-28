@@ -132,6 +132,26 @@ class AprovarOrcamentoOsIntegrationTest {
                 .containsExactly("OS reaberta: faltou uma peça");
     }
 
+    @Test
+    void contratoVencidoAbreUmaOsSoEAvancaAData() throws Exception {
+        criarOs();
+        long status = jdbc.queryForObject("SELECT MAX(id) FROM os_status", Long.class);
+        RequestPostProcessor gerente = jwt().jwt(j -> j.claim("usuarioId", 1L).claim("empresaId", 7L))
+                .authorities(new SimpleGrantedAuthority("OS_GERENCIAR"));
+        mvc.perform(post("/api/v1/os-contratos").with(gerente).contentType(MediaType.APPLICATION_JSON).content(
+                        ("{\"empresaId\":7,\"clienteId\":1,\"osStatusId\":%d,\"descricao\":\"Preventiva\",\"valor\":150,"
+                                + "\"intervaloMeses\":1,\"proximaData\":\"2000-01-01\",\"ativo\":true}").formatted(status)))
+                .andExpect(status().isCreated());
+        for (int esperadas : new int[] {1, 0}) {
+            mvc.perform(post("/api/v1/os-contratos/gerar-vencidas").with(gerente)).andExpect(status().isOk())
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                            .jsonPath("$.geradas").value(esperadas));
+        }
+        assertThat(jdbc.queryForObject("SELECT SUM(valor_total) FROM os_abertura WHERE empresa_id = 7", BigDecimal.class))
+                .isEqualByComparingTo("150");
+        assertThat(jdbc.queryForObject("SELECT proxima_data > CURRENT_DATE FROM os_contrato", Boolean.class)).isTrue();
+    }
+
     private long criarOs() throws Exception {
         String codigo = "S" + System.nanoTime() % 1_000_000;
         jdbc.update("INSERT INTO os_status (codigo, nome, situacao, data_criacao, data_atualizacao) VALUES (?,'Aberta','A',NOW(6),NOW(6))",

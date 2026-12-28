@@ -440,6 +440,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['OS_CONSULTAR'],
       },
       {
+        key: 'os-contratos',
+        label: 'Contratos',
+        path: '/os/contratos',
+        requiredAuthorities: ['OS_CONSULTAR'],
+      },
+      {
         key: 'os-relatorios',
         label: 'Relatórios',
         path: '/os/relatorios',
