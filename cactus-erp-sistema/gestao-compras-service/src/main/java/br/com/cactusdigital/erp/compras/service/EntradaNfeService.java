@@ -56,6 +56,7 @@ public class EntradaNfeService {
     /** Separa a chave de contabilização das entradas por NF-e da chave dos pedidos (mesmo evento). */
     private static final long BASE_CONTABIL = 1_000_000_000_000L;
 
+    private final br.com.cactusdigital.erp.compras.client.CadastroClient cadastroClient;
     private final ImportacaoNfeRepository repository;
     private final DeParaFornecedorProdutoRepository deParaRepository;
     private final PedidoCompraRepository pedidoRepository;
@@ -81,6 +82,7 @@ public class EntradaNfeService {
     public ImportacaoNfeResponse confirmar(Long id, ConfirmarImportacaoNfeRequest request, Long usuarioId) {
         ImportacaoNfe importacao = buscarNaSituacao(id, SituacaoImportacaoNfe.PENDENTE);
         validar(importacao);
+        exigirLotes(importacao);
         definirDepositos(importacao, request);
         calcular(importacao, !Boolean.FALSE.equals(request.incluirIpiNoCusto()),
                 !Boolean.FALSE.equals(request.incluirStNoCusto()));
@@ -158,6 +160,22 @@ public class EntradaNfeService {
         for (Long depositoId : importacao.getItens().stream().map(ImportacaoNfeItem::getDepositoId).distinct().toList()) {
             if (!importacao.getEmpresaId().equals(estoqueClient.buscarDeposito(depositoId).empresaId())) {
                 throw new BusinessException(ComprasErrorCode.NFE_DEPOSITO_INVALIDO);
+            }
+        }
+    }
+
+    /** Produto com controle de lote/validade não entra sem lote: o do rastro do XML ou o digitado na conferência. */
+    private void exigirLotes(ImportacaoNfe importacao) {
+        for (ImportacaoNfeItem item : importacao.getItens()) {
+            var produto = cadastroClient.buscarProduto(item.getProdutoId());
+            boolean validade = Boolean.TRUE.equals(produto.controlaValidade());
+            if (!validade && !Boolean.TRUE.equals(produto.controlaLote())) {
+                continue;
+            }
+            if (item.getLotes().isEmpty()
+                    || (validade && item.getLotes().stream().anyMatch(l -> l.getDataValidade() == null))) {
+                throw new BusinessException(ComprasErrorCode.NFE_LOTE_OBRIGATORIO, "Item " + item.getNumeroItem()
+                        + ": informe o lote" + (validade ? " e a validade" : "") + " antes de confirmar");
             }
         }
     }

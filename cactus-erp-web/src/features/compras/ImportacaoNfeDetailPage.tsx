@@ -10,6 +10,7 @@ import { moeda } from '@shared/format/moeda'
 import EtiquetasModal from '@shared/etiquetas/EtiquetasModal'
 import AsyncSelect from '@shared/ui/AsyncSelect'
 import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
+import ModalLotesNfe from './ModalLotesNfe'
 import { useBuscaProdutosParaSelecao, useDepositosAtivos, usePedidos } from './queries'
 import {
   COR_SITUACAO_IMPORTACAO,
@@ -222,6 +223,7 @@ export default function ImportacaoNfeDetailPage() {
   const { authorities } = useAuth()
   const [confirmando, setConfirmando] = useState(false)
   const [imprimindo, setImprimindo] = useState(false)
+  const [itemLotes, setItemLotes] = useState<ItemImportacaoNfe | null>(null)
   const { data: importacao, isLoading } = useImportacaoNfe(id)
   const revincular = useRevincular(id)
   const vincularPedido = useVincularPedido(id)
@@ -386,6 +388,11 @@ export default function ImportacaoNfeDetailPage() {
                     {i.ncm && ` · NCM ${i.ncm}`}
                     {i.lotes.length > 0 && ` · Lote ${i.lotes.map((l) => l.codigo).join(', ')}`}
                   </Text>
+                  {pendente && podeReceber && (
+                    <Button type="link" size="small" onClick={() => setItemLotes(i)}>
+                      {i.lotes.length > 0 ? 'Editar lotes' : 'Informar lote'}
+                    </Button>
+                  )}
                 </>
               ),
             },
@@ -440,6 +447,7 @@ export default function ImportacaoNfeDetailPage() {
           </Flex>
         )}
       </Card>
+      {itemLotes && <ModalLotesNfe importacaoId={importacao.id} item={itemLotes} onClose={() => setItemLotes(null)} />}
       {imprimindo && <EtiquetasModal itens={etiquetas} onClose={() => setImprimindo(false)} />}
       {confirmando && <ModalConfirmar importacao={importacao} onClose={() => setConfirmando(false)} />}
     </Flex>

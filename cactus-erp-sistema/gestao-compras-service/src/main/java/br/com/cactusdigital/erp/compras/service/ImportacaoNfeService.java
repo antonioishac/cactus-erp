@@ -13,6 +13,7 @@ import br.com.cactusdigital.erp.compras.entity.ImportacaoNfe;
 import br.com.cactusdigital.erp.compras.entity.ImportacaoNfeDuplicata;
 import br.com.cactusdigital.erp.compras.entity.ImportacaoNfeItem;
 import br.com.cactusdigital.erp.compras.entity.ImportacaoNfeLote;
+import br.com.cactusdigital.erp.compras.dto.LotesItemNfeRequest;
 import br.com.cactusdigital.erp.compras.entity.OrigemImportacaoNfe;
 import br.com.cactusdigital.erp.compras.entity.PedidoCompra;
 import br.com.cactusdigital.erp.compras.entity.SituacaoImportacaoNfe;
@@ -103,6 +104,30 @@ public class ImportacaoNfeService {
         item.setProdutoId(cadastroClient.buscarProduto(request.produtoId()).id());
         item.setFatorConversao(request.fatorConversao());
         item.setVinculo(VinculoProduto.MANUAL);
+        return conferencia.montar(importacao);
+    }
+
+    /** Lotes digitados (ou corrigidos) na conferência, em quantidade na unidade da nota; lista vazia remove. */
+    @Transactional
+    public ImportacaoNfeResponse informarLotes(Long id, Long itemId, LotesItemNfeRequest request) {
+        ImportacaoNfe importacao = pendenteParaAtualizar(id);
+        ImportacaoNfeItem item = importacao.getItens().stream().filter(i -> i.getId().equals(itemId)).findFirst()
+                .orElseThrow(() -> NotFoundException.of("Item da importação", itemId));
+        var lotes = request.lotes();
+        BigDecimal soma = lotes.stream().map(LotesItemNfeRequest.Lote::quantidade).reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (!lotes.isEmpty() && soma.compareTo(item.getQuantidade()) != 0) {
+            throw new BusinessException(ComprasErrorCode.NFE_LOTE_INVALIDO,
+                    "A soma dos lotes deve ser igual à quantidade da nota ("
+                            + item.getQuantidade().stripTrailingZeros().toPlainString() + ")");
+        }
+        if (lotes.stream().map(l -> l.codigo().strip()).distinct().count() != lotes.size()) {
+            throw new BusinessException(ComprasErrorCode.NFE_LOTE_INVALIDO, "Há lote repetido");
+        }
+        item.getLotes().clear();
+        repository.flush();
+        lotes.forEach(l -> item.getLotes().add(ImportacaoNfeLote.builder().item(item).codigo(l.codigo().strip())
+                .quantidade(l.quantidade()).dataFabricacao(l.dataFabricacao()).dataValidade(l.dataValidade()).build()));
+        repository.flush();
         return conferencia.montar(importacao);
     }
 

@@ -159,6 +159,18 @@ export function useVincularItem(id: number) {
   })
 }
 
+export interface LoteInformado {
+  codigo: string
+  quantidade: number
+  dataValidade?: string
+}
+
+export function useInformarLotes(id: number) {
+  return useAcao(async ({ itemId, lotes }: { itemId: number; lotes: LoteInformado[] }) =>
+    (await comprasApi.put<ImportacaoNfe>(`${BASE}/${id}/itens/${itemId}/lotes`, { lotes })).data,
+  )
+}
+
 export function useVincularPedido(id: number) {
   return useAcao(async (pedidoId: number | null) => (await comprasApi.put<ImportacaoNfe>(`${BASE}/${id}/pedido`, { pedidoId })).data)
 }

@@ -19,6 +19,8 @@ public enum ComprasErrorCode implements ErrorCode {
     PEDIDO_ITEM_APENAS_EM_RASCUNHO("Só é possível adicionar/remover item de pedido em RASCUNHO", HttpStatus.CONFLICT),
     RECEBIMENTO_QUANTIDADE_EXCEDE_PEDIDO("A quantidade recebida excede a quantidade pendente do item", HttpStatus.UNPROCESSABLE_ENTITY),
     NFE_XML_INVALIDO("XML de NF-e inválido", HttpStatus.UNPROCESSABLE_ENTITY),
+    NFE_LOTE_OBRIGATORIO("Informe o lote do item antes de confirmar", HttpStatus.UNPROCESSABLE_ENTITY),
+    NFE_LOTE_INVALIDO("Lotes inválidos", HttpStatus.UNPROCESSABLE_ENTITY),
     NFE_NAO_AUTORIZADA("A nota não está autorizada na SEFAZ (cancelada, denegada ou sem protocolo)", HttpStatus.UNPROCESSABLE_ENTITY),
     NFE_DESTINATARIO_DIVERGENTE("A nota não foi emitida para esta empresa", HttpStatus.UNPROCESSABLE_ENTITY),
     NFE_JA_IMPORTADA("Esta NF-e já deu entrada", HttpStatus.CONFLICT),

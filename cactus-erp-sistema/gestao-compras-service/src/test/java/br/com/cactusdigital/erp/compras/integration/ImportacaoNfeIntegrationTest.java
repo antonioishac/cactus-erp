@@ -64,6 +64,7 @@ class ImportacaoNfeIntegrationTest {
         registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
         registry.add("spring.datasource.username", MYSQL::getUsername);
         registry.add("spring.datasource.password", MYSQL::getPassword);
+        registry.add("spring.rabbitmq.listener.simple.auto-startup", () -> "false");
     }
 
     @MockitoBean CadastroClient cadastroClient;
@@ -205,6 +206,23 @@ class ImportacaoNfeIntegrationTest {
         assertThat(coluna("SELECT situacao FROM pedido_compra WHERE id = ?", pedido)).isEqualTo("ENVIADO");
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM recebimento_compra WHERE pedido_id = ?", Integer.class, pedido))
                 .isZero();
+    }
+
+    @Test
+    void produtoComLoteObrigatorioSoEntraDepoisDeInformarOLote() throws Exception {
+        when(cadastroClient.buscarProduto(anyLong())).thenAnswer(c -> new CadastroClient.Produto(
+                c.getArgument(0), "Controlado", null, java.util.List.of(), true, true));
+        String previa = ok(upload(NfeSintetica.xml(23)));
+        long id = numero(previa, "^\\{\"id\":(\\d+)");
+        assertThat(chamar(confirmar(id, CONFIRMAR)).getResponse().getContentAsString()).contains("NFE_LOTE_OBRIGATORIO");
+
+        var itens = jdbc.queryForList("SELECT id, quantidade FROM importacao_nfe_item WHERE importacao_id = ?", id);
+        for (var item : itens) {
+            ok(json(put("/api/v1/importacoes-nfe/" + id + "/itens/" + item.get("id") + "/lotes"),
+                    "{\"lotes\":[{\"codigo\":\"L1\",\"quantidade\":" + item.get("quantidade")
+                            + ",\"dataValidade\":\"2027-01-01\"}]}"));
+        }
+        assertThat(ok(confirmar(id, CONFIRMAR))).contains("\"situacao\":\"CONFIRMADA\"");
     }
 
     private static long numero(String json, String regex) {

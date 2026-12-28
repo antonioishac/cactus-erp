@@ -96,6 +96,13 @@ public class ImportacaoNfeController {
         return service.vincularItem(id, itemId, request);
     }
 
+    @PutMapping("/{id}/itens/{itemId}/lotes")
+    @PreAuthorize("hasAuthority('COMPRAS_RECEBER')")
+    public ImportacaoNfeResponse informarLotes(@PathVariable Long id, @PathVariable Long itemId,
+            @Valid @RequestBody br.com.cactusdigital.erp.compras.dto.LotesItemNfeRequest request) {
+        return service.informarLotes(id, itemId, request);
+    }
+
     @PutMapping("/{id}/pedido")
     @PreAuthorize("hasAuthority('COMPRAS_RECEBER')")
     public ImportacaoNfeResponse vincularPedido(@PathVariable Long id, @RequestBody VincularPedidoNfeRequest request) {

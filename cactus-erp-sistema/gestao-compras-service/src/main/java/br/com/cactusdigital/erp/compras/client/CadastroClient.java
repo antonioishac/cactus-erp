@@ -25,10 +25,15 @@ public class CadastroClient {
     public record CodigoBarras(String codigo, BigDecimal fator) {
     }
 
-    public record Produto(Long id, String nome, String gtin, List<CodigoBarras> codigosBarras) {
+    public record Produto(Long id, String nome, String gtin, List<CodigoBarras> codigosBarras, Boolean controlaLote,
+            Boolean controlaValidade) {
+
+        public Produto(Long id, String nome, String gtin, List<CodigoBarras> codigosBarras) {
+            this(id, nome, gtin, codigosBarras, false, false);
+        }
 
         public Produto(Long id, String nome, String gtin) {
-            this(id, nome, gtin, List.of());
+            this(id, nome, gtin, List.of(), false, false);
         }
 
         /** Unidades de estoque que o código representa: 1 no GTIN principal, o fator na embalagem; vazio se não é deste produto. */
