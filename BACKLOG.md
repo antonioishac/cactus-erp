@@ -23,7 +23,7 @@ exceto a obrigação legal marcada com 🔴.
 - [x] FIN-G3 Régua de cobrança interna: fila de vencidos por etapa (1/8/16/31 dias, fixas) e histórico de contatos/promessas — `/financeiro/cobranca`. Promessa com data passada é recusada. Envio automático de mensagem depende de provedor externo.
 - [ ] FIN-G4 Orçamento (orçado × realizado) por conta/centro de custo.
 - [ ] FIN-G5 DRE por centro de custo e exportação PDF/Excel.
-- [ ] FIN-G6 Lançamentos recorrentes (aluguel, assinaturas) em contas a pagar/receber.
+- [x] FIN-G6 Lançamentos recorrentes em contas a pagar/receber (`/financeiro/recorrentes`), geração mensal a pedido e sem duplicar. Falta: geração automática por agendamento.
 
 ## Painel
 

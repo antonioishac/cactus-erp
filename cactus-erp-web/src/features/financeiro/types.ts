@@ -896,3 +896,19 @@ export interface RegistroCobrancaResponse {
   promessaPara: string | null
   registradoPor: string | null
 }
+
+export interface TituloRecorrenteRequest {
+  empresaId: number
+  tipo: 'PAGAR' | 'RECEBER'
+  pessoaId: number
+  naturezaFinanceiraId: number
+  tipoDocumentoId: number
+  descricao: string
+  valor: number
+  diaVencimento: number
+  inicio: string
+  fim?: string | null
+  ativo: boolean
+}
+
+export type TituloRecorrente = Omit<TituloRecorrenteRequest, 'empresaId'> & { id: number }

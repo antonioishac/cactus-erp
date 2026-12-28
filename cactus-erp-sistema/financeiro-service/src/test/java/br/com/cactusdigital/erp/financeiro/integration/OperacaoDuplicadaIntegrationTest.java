@@ -63,6 +63,19 @@ class OperacaoDuplicadaIntegrationTest {
     }
 
     @Test
+    void recorrenciaGeraUmTituloPorCompetencia() throws Exception {
+        criar(json("/api/v1/titulos-recorrentes",
+                "{\"empresaId\":1,\"tipo\":\"PAGAR\",\"pessoaId\":1,\"naturezaFinanceiraId\":1,\"tipoDocumentoId\":1,"
+                        + "\"descricao\":\"Aluguel\",\"valor\":10,\"diaVencimento\":31,\"inicio\":\"2026-02\",\"ativo\":true}"));
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(json("/api/v1/titulos-recorrentes/gerar", "{\"empresaId\":1,\"competencia\":\"2026-02\"}")
+                    .with(tesoureiro())).andExpect(status().isOk());
+        }
+        assertThat(jdbc.queryForList("select data_vencimento from conta_pagar where descricao = 'Aluguel'", java.sql.Date.class))
+                .containsExactly(java.sql.Date.valueOf("2026-02-28"));
+    }
+
+    @Test
     void resgateSimultaneoEntraUmaVez() throws Exception {
         long conta = conta();
         long aplicacao = criar(json("/api/v1/aplicacoes-financeiras",

@@ -694,3 +694,21 @@ export async function buscarFaixasAtraso(filtro: TitulosEmAbertoFiltro): Promise
   })
   return data
 }
+
+export async function listarTitulosRecorrentes(empresaId: number): Promise<import('./types').TituloRecorrente[]> {
+  const { data } = await financeiroApi.get('/api/v1/titulos-recorrentes', { params: { empresaId } })
+  return data
+}
+
+export async function salvarTituloRecorrente(id: number | undefined, request: import('./types').TituloRecorrenteRequest) {
+  if (id) await financeiroApi.put(`/api/v1/titulos-recorrentes/${id}`, request)
+  else await financeiroApi.post('/api/v1/titulos-recorrentes', request)
+}
+
+export async function gerarTitulosRecorrentes(
+  empresaId: number,
+  competencia: string,
+): Promise<{ gerados: number; jaExistentes: number }> {
+  const { data } = await financeiroApi.post('/api/v1/titulos-recorrentes/gerar', { empresaId, competencia })
+  return data
+}

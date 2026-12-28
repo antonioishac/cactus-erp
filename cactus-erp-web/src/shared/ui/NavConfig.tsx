@@ -619,6 +619,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['FINANCEIRO_CONSULTAR'],
       },
       {
+        key: 'financeiro-recorrentes',
+        label: 'Recorrentes',
+        path: '/financeiro/recorrentes',
+        requiredAuthorities: ['FINANCEIRO_CONSULTAR'],
+      },
+      {
         key: 'financeiro-naturezas',
         label: 'Naturezas Financeiras',
         path: '/financeiro/naturezas-financeiras',

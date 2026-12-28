@@ -138,6 +138,7 @@ const EstagiosFunilListPage = lazy(() => import('@features/crm/EstagiosFunilList
 const ContasReceberListPage = lazy(() => import('@features/financeiro/ContasReceberListPage'))
 const ContaReceberFormPage = lazy(() => import('@features/financeiro/ContaReceberFormPage'))
 const ContaReceberDetailPage = lazy(() => import('@features/financeiro/ContaReceberDetailPage'))
+const TitulosRecorrentesPage = lazy(() => import('@features/financeiro/TitulosRecorrentesPage'))
 const ContasPagarListPage = lazy(() => import('@features/financeiro/ContasPagarListPage'))
 const ContaPagarFormPage = lazy(() => import('@features/financeiro/ContaPagarFormPage'))
 const ContaPagarDetailPage = lazy(() => import('@features/financeiro/ContaPagarDetailPage'))
@@ -674,6 +675,7 @@ const router = createBrowserRouter([
           { path: 'contas-receber/novo', element: <ContaReceberFormPage /> },
           { path: 'contas-receber/:id', element: <ContaReceberDetailPage /> },
           { path: 'contas-pagar', element: <ContasPagarListPage /> },
+          { path: 'recorrentes', element: <TitulosRecorrentesPage /> },
           { path: 'contas-pagar/novo', element: <ContaPagarFormPage /> },
           { path: 'contas-pagar/:id', element: <ContaPagarDetailPage /> },
           { path: 'naturezas-financeiras', element: <NaturezasFinanceirasListPage /> },
