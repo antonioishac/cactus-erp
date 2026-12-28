@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
  */
 public enum EstoqueErrorCode implements ErrorCode {
 
+    REQUISICAO_SITUACAO_INVALIDA("A requisição já foi atendida ou cancelada", HttpStatus.CONFLICT),
     PERIODO_FECHADO("O estoque desse período está fechado", HttpStatus.UNPROCESSABLE_ENTITY),
     FECHAMENTO_DATA_INVALIDA("Só é possível fechar até uma data anterior a hoje", HttpStatus.UNPROCESSABLE_ENTITY),
     DEPOSITO_CODIGO_DUPLICADO("Já existe um depósito com esse código nessa empresa", HttpStatus.CONFLICT),

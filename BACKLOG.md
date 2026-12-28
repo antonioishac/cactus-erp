@@ -1482,4 +1482,4 @@ Em ordem de prioridade.
 - [x] PRD-23 Coprodutos e subprodutos no apontamento (quantidade e % do custo; V10 produção), com estorno. Sem teste em navegador; Bloco K não os declara. Reiniciar controle-estoque e producao.
 - [x] PRD-24 Falta de material antes de liberar (`GET /api/v1/ordens/{id}/disponibilidade`): necessário × saldo livre do depósito de insumos; avisa, não bloqueia. Sem teste em navegador. Reiniciar o producao.
 - [x] EST-23 Fechamento de período (Estoque → Configuração, `/api/v1/fechamentos`, V18): até a data fechada não se estorna lançamento nem se aplica inventário aberto nela; movimentos de hoje seguem. Independe do fechamento contábil (manual). Sem teste em navegador. Reiniciar o controle-estoque.
-- [ ] EST-24 Requisição de consumo interno por centro de custo.
+- [x] EST-24 Consumo interno por centro de custo (Estoque → Consumo interno, `/api/v1/requisicoes-consumo`, V19): solicita, atende (baixa) ou cancela; resumo por centro. Sem estorno (corrigir por ajuste), sem lançamento contábil e sem teste em navegador; a tela exige acesso à contabilidade para listar os centros. Reiniciar o controle-estoque.

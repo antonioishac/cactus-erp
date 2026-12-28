@@ -81,6 +81,23 @@ class MovimentoEstoqueIntegrationTest {
     @Autowired br.com.cactusdigital.erp.estoque.service.TransformacaoEstoqueService transformacoes;
     @Autowired br.com.cactusdigital.erp.estoque.service.FechamentoEstoqueService fechamentos;
 
+    @Autowired br.com.cactusdigital.erp.estoque.service.RequisicaoConsumoService requisicoes;
+
+    @Test
+    void consumoInternoSoBaixaNoAtendimentoESomaPorCentroDeCusto() {
+        movimentos.registrar(new EstoqueMovimentoRequest(950L, depositoId, null, null, TipoMovimentoEstoque.ENTRADA, null,
+                BigDecimal.TEN, new BigDecimal("3"), OrigemMovimentoEstoque.COMPRA, null, null, null), 1L);
+        var pedido = requisicoes.solicitar(new br.com.cactusdigital.erp.estoque.dto.RequisicaoConsumoRequest(depositoId, 7L,
+                "Limpeza", null, List.of(new br.com.cactusdigital.erp.estoque.dto.RequisicaoConsumoRequest.Item(950L,
+                        new BigDecimal("4")))));
+        assertThat(coluna("quantidade", 950L)).isEqualByComparingTo("10");
+        assertThat(requisicoes.atender(pedido.id(), 1L).custoTotal()).isEqualByComparingTo("12");
+        assertThat(coluna("quantidade", 950L)).isEqualByComparingTo("6");
+        assertThatThrownBy(() -> requisicoes.atender(pedido.id(), 1L)).hasMessageContaining("atendida");
+        assertThat(requisicoes.resumo(1L, LocalDate.now().minusDays(1), LocalDate.now().plusDays(1))).singleElement()
+                .satisfies(c -> assertThat(c.custoTotal()).isEqualByComparingTo("12"));
+    }
+
     @Test
     void periodoFechadoRecusaEstornoDeLancamentoDele() {
         movimentos.registrar(new EstoqueMovimentoRequest(940L, depositoId, null, null, TipoMovimentoEstoque.ENTRADA, null,

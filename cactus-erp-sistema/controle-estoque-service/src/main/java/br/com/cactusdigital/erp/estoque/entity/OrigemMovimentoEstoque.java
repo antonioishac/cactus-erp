@@ -54,5 +54,7 @@ public enum OrigemMovimentoEstoque {
     TRANSFORMACAO,
     /** Coproduto/subproduto de um apontamento e seu estorno, idempotentes; {@code origemId} = o coproduto apontado. */
     PRODUCAO_COPRODUTO,
-    ESTORNO_COPRODUTO
+    ESTORNO_COPRODUTO,
+    /** Requisição de consumo interno; {@code origemId} = requisição. */
+    CONSUMO_INTERNO
 }
