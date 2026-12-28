@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.crm.entity;
 
+import org.hibernate.annotations.Filter;
 import br.com.cactusdigital.erp.common.domain.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -34,9 +35,13 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
+@Filter(name = EscopoCrm.NOME)
 @Entity
 @Table(name = "oportunidade")
 public class Oportunidade extends BaseEntity {
+
+    @Column(name = "empresa_id", updatable = false)
+    private Long empresaId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "lead_id")

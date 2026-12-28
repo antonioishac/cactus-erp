@@ -1,5 +1,8 @@
 package br.com.cactusdigital.erp.crm.entity;
 
+import org.hibernate.annotations.Filter;
+import org.hibernate.annotations.FilterDef;
+import org.hibernate.annotations.ParamDef;
 import br.com.cactusdigital.erp.common.domain.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -33,9 +36,19 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
+@FilterDef(name = EscopoCrm.NOME, autoEnabled = true, applyToLoadByKey = true,
+        defaultCondition = EscopoCrm.CONDICAO,
+        parameters = {
+                @ParamDef(name = "empresaId", type = Long.class, resolver = EscopoCrm.Empresa.class),
+                @ParamDef(name = "semEmpresa", type = Integer.class, resolver = EscopoCrm.VeSemEmpresa.class)
+        })
+@Filter(name = EscopoCrm.NOME)
 @Entity
 @Table(name = "crm_lead") // "lead" é palavra reservada no MySQL 8.0.2+ (função de janela LEAD/LAG) — achado real ao subir a migration
 public class Lead extends BaseEntity {
+
+    @Column(name = "empresa_id", updatable = false)
+    private Long empresaId;
 
     @Column(name = "nome", nullable = false, length = 120)
     private String nome;

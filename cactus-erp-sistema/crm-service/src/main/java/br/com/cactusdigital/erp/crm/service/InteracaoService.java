@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.crm.service;
 
+import br.com.cactusdigital.erp.crm.entity.EscopoCrm;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.crm.dto.InteracaoRequest;
 import br.com.cactusdigital.erp.crm.dto.InteracaoResponse;
@@ -46,6 +47,7 @@ public class InteracaoService {
         Oportunidade oportunidade = request.oportunidadeId() != null ? oportunidadeService.buscarEntidade(request.oportunidadeId()) : null;
 
         Interacao interacao = Interacao.builder()
+                .empresaId(oportunidade != null ? oportunidade.getEmpresaId() : lead.getEmpresaId())
                 .lead(lead)
                 .oportunidade(oportunidade)
                 .tipo(request.tipo())

@@ -29,6 +29,7 @@ exceto a obrigação legal marcada com 🔴.
 - [ ] CCG-10 Compras: devolução a fornecedor sem NF-e (baixa de estoque + abatimento no contas a pagar; o documento fiscal depende do contador).
 - [ ] CCG-11 Compras: cotação respondida pelo fornecedor por link (rota pública com token; envio por e-mail depende de SMTP).
 - [ ] CCG-12 Compras: mostrar no pedido as contas a pagar geradas (hoje só no financeiro).
+- [x] CCG-13 CRM por empresa (lead, oportunidade, atividade, interação): registro novo fica na empresa ativa e os filhos herdam a do pai. **Decisão** para o legado: o schema do CRM não tem de onde derivar a empresa (vendedor e usuário são de outros serviços), então fica sem empresa e só aparece para quem tem `CRM_GERENCIAR`. Estágios do funil seguem compartilhados.
 
 ## Financeiro / Contábil / BI: lacunas frente a ERPs de mercado (2026-12-28, priorizado)
 

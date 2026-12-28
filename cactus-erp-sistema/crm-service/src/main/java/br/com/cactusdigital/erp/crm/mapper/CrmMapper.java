@@ -31,9 +31,11 @@ public interface CrmMapper {
     LeadResponse toResponse(Lead lead);
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "empresaId", ignore = true)
     Lead toEntity(LeadRequest request);
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "empresaId", ignore = true)
     void atualizar(LeadRequest request, @MappingTarget Lead entity);
 
     @Mapping(target = "leadId", source = "lead.id")

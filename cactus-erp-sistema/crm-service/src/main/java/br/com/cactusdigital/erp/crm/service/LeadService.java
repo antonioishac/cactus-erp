@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.crm.service;
 
+import br.com.cactusdigital.erp.crm.entity.EscopoCrm;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
@@ -43,7 +44,9 @@ public class LeadService {
 
     @Transactional
     public LeadResponse criar(LeadRequest request) {
-        return mapper.toResponse(repository.save(mapper.toEntity(request)));
+        Lead lead = mapper.toEntity(request);
+        lead.setEmpresaId(EscopoCrm.empresaDoUsuario());
+        return mapper.toResponse(repository.save(lead));
     }
 
     @Transactional

@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.crm.service;
 
+import br.com.cactusdigital.erp.crm.entity.EscopoCrm;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
@@ -81,6 +82,7 @@ public class OportunidadeService {
         Lead lead = request.leadId() != null ? leadService.buscarEntidade(request.leadId()) : null;
 
         Oportunidade oportunidade = Oportunidade.builder()
+                .empresaId(lead != null ? lead.getEmpresaId() : EscopoCrm.empresaDoUsuario())
                 .lead(lead)
                 .clienteId(request.clienteId())
                 .vendedorId(request.vendedorId())
