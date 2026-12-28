@@ -279,3 +279,22 @@ export interface RegrasFiltro {
   evento?: EventoContabil
   situacao?: Situacao
 }
+
+export interface OrcamentoRequest {
+  empresaId: number
+  competencia: string
+  contaId: number
+  centroCustoId?: number
+  valor: number
+}
+
+export interface OrcamentoLinha {
+  contaId: number
+  codigo: string
+  nome: string
+  tipo: 'RECEITA' | 'DESPESA'
+  orcado: number
+  realizado: number
+  desvio: number
+  percentual: number | null
+}

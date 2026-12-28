@@ -222,3 +222,21 @@ export async function exportarRazao(
     dataFim,
   })
 }
+
+// --- Orçamento ---
+
+export async function compararOrcamento(
+  empresaId: number,
+  mesInicio: string,
+  mesFim: string,
+  centroCustoId?: number,
+): Promise<import('./types').OrcamentoLinha[]> {
+  const { data } = await contabilidadeApi.get(`${BASE}/orcamentos/comparativo`, {
+    params: { empresaId, mesInicio, mesFim, centroCustoId },
+  })
+  return data
+}
+
+export async function definirOrcamento(request: import('./types').OrcamentoRequest): Promise<void> {
+  await contabilidadeApi.put(`${BASE}/orcamentos`, request)
+}

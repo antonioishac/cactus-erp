@@ -41,6 +41,20 @@ public interface PartidaContabilRepository extends JpaRepository<PartidaContabil
     List<Object[]> somarDebitoCredito(
             @Param("empresaId") Long empresaId, @Param("dataInicio") LocalDate dataInicio, @Param("dataFim") LocalDate dataFim);
 
+    /** {@link #somarDebitoCredito} restrita a um centro de custo; {@code null} soma tudo. */
+    @Query("""
+            SELECT p.conta.id,
+                   COALESCE(SUM(CASE WHEN p.tipoPartida = br.com.cactusdigital.erp.contabilidade.entity.TipoPartida.DEBITO THEN p.valor END), 0),
+                   COALESCE(SUM(CASE WHEN p.tipoPartida = br.com.cactusdigital.erp.contabilidade.entity.TipoPartida.CREDITO THEN p.valor END), 0)
+            FROM PartidaContabil p
+            WHERE p.conta.empresaId = :empresaId
+              AND p.lancamentoContabil.dataLancamento BETWEEN :dataInicio AND :dataFim
+              AND (:centroCustoId IS NULL OR p.centroCusto.id = :centroCustoId)
+            GROUP BY p.conta.id
+            """)
+    List<Object[]> somarDebitoCreditoPorCentro(@Param("empresaId") Long empresaId, @Param("dataInicio") LocalDate dataInicio,
+            @Param("dataFim") LocalDate dataFim, @Param("centroCustoId") Long centroCustoId);
+
     /** Mesma agregação, mas de tudo ANTES de {@code dataLimite} — usada pra compor o saldo de abertura do período (registro {@code I150} da ECD). */
     @Query("""
             SELECT p.conta.id,

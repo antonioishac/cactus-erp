@@ -182,6 +182,7 @@ const LancamentosListPage = lazy(() => import('@features/contabilidade/Lancament
 const LancamentoFormPage = lazy(() => import('@features/contabilidade/LancamentoFormPage'))
 const LancamentoDetailPage = lazy(() => import('@features/contabilidade/LancamentoDetailPage'))
 const BalancetePage = lazy(() => import('@features/contabilidade/BalancetePage'))
+const OrcamentoPage = lazy(() => import('@features/contabilidade/OrcamentoPage'))
 const DrePage = lazy(() => import('@features/contabilidade/DrePage'))
 const RazaoPage = lazy(() => import('@features/contabilidade/RazaoPage'))
 const LojasListPage = lazy(() => import('@features/loja-virtual/LojasListPage'))
@@ -720,6 +721,7 @@ const router = createBrowserRouter([
           { path: 'balancete', element: <BalancetePage /> },
           { path: 'razao', element: <RazaoPage /> },
           { path: 'dre', element: <DrePage /> },
+          { path: 'orcamento', element: <OrcamentoPage /> },
         ],
       },
       {

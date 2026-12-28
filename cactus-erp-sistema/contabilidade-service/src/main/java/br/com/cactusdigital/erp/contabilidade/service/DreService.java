@@ -70,7 +70,7 @@ public class DreService {
                 .collect(Collectors.toMap(linha -> (Long) linha[0], Function.identity()));
     }
 
-    private static BigDecimal valor(Object[] soma, boolean receita) {
+    static BigDecimal valor(Object[] soma, boolean receita) {
         if (soma == null) {
             return BigDecimal.ZERO;
         }

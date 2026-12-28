@@ -61,6 +61,25 @@ class IsolamentoEmpresaIntegrationTest {
     @Autowired JdbcTemplate jdbc;
 
     @Test
+    void orcamentoEComparadoEGravadoUmaVez() throws Exception {
+        jdbc.update("insert into plano_conta (empresa_id, codigo, nome, tipo, natureza, conta_analitica, situacao, "
+                + "data_criacao, data_atualizacao) values (1, '9.9', 'Teste', 'DESPESA', 'DEVEDORA', 1, 'A', now(), now())");
+        Long conta = jdbc.queryForObject("select id from plano_conta where empresa_id = 1 and codigo = '9.9'", Long.class);
+        var gerente = jwt().jwt(j -> j.claim("usuarioId", 1L).claim("empresaId", 1L)).authorities(
+                new SimpleGrantedAuthority("CONTABIL_GERENCIAR"), new SimpleGrantedAuthority("CONTABIL_CONSULTAR"));
+        for (int valor : new int[] {100, 150}) {
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/orcamentos")
+                    .contentType("application/json").with(gerente)
+                    .content("{\"empresaId\":1,\"competencia\":\"2026-03\",\"contaId\":" + conta + ",\"valor\":" + valor + "}"))
+                    .andExpect(status().isNoContent());
+        }
+        String corpo = mvc.perform(get("/api/v1/orcamentos/comparativo").param("empresaId", "1")
+                        .param("mesInicio", "2026-03").param("mesFim", "2026-03").with(gerente))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(corpo).contains("\"orcado\":150");
+    }
+
+    @Test
     void registroDeOutraEmpresaNaoEEncontradoPorId() throws Exception {
         jdbc.update("insert into centro_custo (empresa_id, codigo, nome, situacao, data_criacao, data_atualizacao) "
                 + "values (2, 'X', 'Alheio', 'A', now(), now())");

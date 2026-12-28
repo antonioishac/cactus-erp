@@ -34,6 +34,7 @@ public enum ContabilidadeErrorCode implements ErrorCode {
     REGRA_PARTIDAS_SEM_DEBITO_OU_CREDITO("A regra precisa de pelo menos uma partida de débito e uma de crédito", HttpStatus.UNPROCESSABLE_ENTITY),
     REGRA_RATEIO_PERCENTUAL_INVALIDO("Em cada grupo (tipo + base de valor) os percentuais de rateio precisam somar exatamente 100", HttpStatus.UNPROCESSABLE_ENTITY),
     REGRA_PARTIDA_DOBRADA_DIVERGENTE("As partidas da regra não fecham: débitos e créditos precisam cobrir os mesmos componentes do valor", HttpStatus.UNPROCESSABLE_ENTITY),
+    ORCAMENTO_CONTA_SEM_RESULTADO("Só contas de receita ou despesa recebem orçamento", HttpStatus.UNPROCESSABLE_ENTITY),
     EVENTO_COMPONENTES_INCONSISTENTES("Principal + juros + multa - desconto precisa ser igual ao valor do evento", HttpStatus.UNPROCESSABLE_ENTITY);
 
     private final String mensagemPadrao;
