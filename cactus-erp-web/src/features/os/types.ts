@@ -68,9 +68,18 @@ export interface OsAberturaResponse {
   orcamentoAprovado: boolean
   dataAprovacaoOrcamento?: string
   valorTotal: number
+  faturada: boolean
   equipamentos: OsAberturaEquipamentoResponse[]
   itens: OsProdutoServicoResponse[]
   evolucoes: OsEvolucaoResponse[]
+}
+
+/** `depositoId` obrigatório quando a OS tem peças; `faturar=false` só baixa o estoque. */
+export interface EncerrarOsRequest {
+  depositoId?: number
+  faturar?: boolean
+  primeiroVencimento?: string
+  parcelas?: number
 }
 
 export interface OsAberturaEquipamentoRequest {

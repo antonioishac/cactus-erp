@@ -12,5 +12,7 @@ public enum OrigemContaReceber {
      * {@code RegistroSincronizacao.id} no sincronizacao-service. */
     FIADO_PDV,
     /** ICMS-ST cobrado pela NF-e além do valor da venda; {@code origemId} = venda. */
-    VENDA_ST
+    VENDA_ST,
+    /** Encerramento de ordem de serviço; {@code origemId} = OS. */
+    ORDEM_SERVICO
 }

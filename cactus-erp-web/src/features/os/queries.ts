@@ -32,6 +32,7 @@ import {
 } from './api'
 import type { OsAberturaFiltro } from './api'
 import type {
+  EncerrarOsRequest,
   OsAberturaEquipamentoRequest,
   OsAberturaRequest,
   OsEquipamentoRequest,
@@ -178,7 +179,7 @@ export function useAprovarOrcamentoOsAbertura(id: number) {
 export function useEncerrarOsAbertura(id: number) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => encerrarOsAbertura(id),
+    mutationFn: (request: EncerrarOsRequest) => encerrarOsAbertura(id, request),
     onSuccess: (atualizada) => {
       queryClient.setQueryData(queryKeyOsAbertura(id), atualizada)
       queryClient.invalidateQueries({ queryKey: QUERY_KEY_OS_ABERTURAS })

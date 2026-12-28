@@ -1,6 +1,7 @@
 package br.com.cactusdigital.erp.os.controller;
 
 import br.com.cactusdigital.erp.common.rest.PageResponse;
+import br.com.cactusdigital.erp.os.dto.EncerrarOsRequest;
 import br.com.cactusdigital.erp.os.dto.OsAberturaEquipamentoRequest;
 import br.com.cactusdigital.erp.os.dto.OsAberturaEquipamentoResponse;
 import br.com.cactusdigital.erp.os.dto.OsAberturaRequest;
@@ -101,18 +102,18 @@ public class OsAberturaController {
         return service.aprovarOrcamento(id);
     }
 
-    @Operation(summary = "Encerrar a OS", description = "Marca dataFim como hoje")
+    @Operation(summary = "Encerrar a OS", description = "Marca dataFim como hoje, baixa as peças do estoque e gera o contas a receber (falha não deixa efeito)")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Ordem de serviço encerrada"),
             @ApiResponse(responseCode = "404", description = "Ordem de serviço não encontrada", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
     @PostMapping("/{id}/encerrar")
     @PreAuthorize("hasAuthority('OS_ABRIR')")
-    public OsAberturaResponse encerrar(@PathVariable Long id) {
-        return service.encerrar(id);
+    public OsAberturaResponse encerrar(@PathVariable Long id, @Valid @RequestBody(required = false) EncerrarOsRequest request) {
+        return service.encerrar(id, request);
     }
 
-    @Operation(summary = "Reabrir OS encerrada", description = "Limpa a data de encerramento e registra o motivo na evolução")
+    @Operation(summary = "Reabrir OS encerrada", description = "Cancela o título, devolve as peças ao estoque, limpa o encerramento e registra o motivo na evolução")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Ordem de serviço reaberta"),
             @ApiResponse(responseCode = "409", description = "A OS não está encerrada", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))

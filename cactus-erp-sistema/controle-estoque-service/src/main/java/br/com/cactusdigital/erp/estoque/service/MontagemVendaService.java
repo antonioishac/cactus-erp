@@ -72,6 +72,7 @@ public class MontagemVendaService {
         OrigemMovimentoEstoque venda = switch (origem) {
             case ESTORNO_VENDA -> OrigemMovimentoEstoque.VENDA;
             case ESTORNO_VENDA_ONLINE -> OrigemMovimentoEstoque.VENDA_ONLINE;
+            case ESTORNO_ORDEM_SERVICO -> OrigemMovimentoEstoque.ORDEM_SERVICO;
             default -> null;
         };
         if (venda != null && origemId != null) {

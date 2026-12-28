@@ -26,6 +26,7 @@ public record OsAberturaResponse(
         boolean orcamentoAprovado,
         Instant dataAprovacaoOrcamento,
         BigDecimal valorTotal,
+        boolean faturada,
         List<OsAberturaEquipamentoResponse> equipamentos,
         List<OsProdutoServicoResponse> itens,
         List<OsEvolucaoResponse> evolucoes) {

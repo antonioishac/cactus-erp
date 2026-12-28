@@ -2,6 +2,7 @@ import { cadastroBaseApi, osApi } from '@shared/api/httpClients'
 import { baixarArquivo, type FormatoRelatorio } from '@shared/api/download'
 import type { PageResponse } from '@shared/api/pageResponse'
 import type {
+  EncerrarOsRequest,
   ClienteResumo,
   ColaboradorResumo,
   OsAberturaEquipamentoRequest,
@@ -149,8 +150,8 @@ export async function aprovarOrcamentoOsAbertura(id: number): Promise<OsAbertura
   return data
 }
 
-export async function encerrarOsAbertura(id: number): Promise<OsAberturaResponse> {
-  const { data } = await osApi.post<OsAberturaResponse>(`/api/v1/os-aberturas/${id}/encerrar`)
+export async function encerrarOsAbertura(id: number, request: EncerrarOsRequest): Promise<OsAberturaResponse> {
+  const { data } = await osApi.post<OsAberturaResponse>(`/api/v1/os-aberturas/${id}/encerrar`, request)
   return data
 }
 

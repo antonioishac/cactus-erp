@@ -56,7 +56,8 @@ public class InsightsEstoqueService {
         List<SugestaoReposicaoResponse> resultado = new ArrayList<>();
         for (Object[] linha : repository.consumo(empresaId, Instant.now().minus(diasHistorico, ChronoUnit.DAYS),
                 TipoMovimentoEstoque.SAIDA, TipoMovimentoEstoque.DEVOLUCAO, OrigemMovimentoEstoque.ESTORNO_COMPRA,
-                List.of(OrigemMovimentoEstoque.ESTORNO_VENDA, OrigemMovimentoEstoque.ESTORNO_VENDA_ONLINE))) {
+                List.of(OrigemMovimentoEstoque.ESTORNO_VENDA, OrigemMovimentoEstoque.ESTORNO_VENDA_ONLINE,
+                        OrigemMovimentoEstoque.ESTORNO_ORDEM_SERVICO))) {
             BigDecimal consumido = (BigDecimal) linha[1];
             if (consumido == null || consumido.signum() <= 0) {
                 continue;
@@ -92,7 +93,8 @@ public class InsightsEstoqueService {
         Map<Long, Map<LocalDate, BigDecimal>> consumo = new HashMap<>();
         for (Object[] l : repository.consumoPorHora(empresaId, janela.atStartOfDay(zona).toInstant(),
                 TipoMovimentoEstoque.SAIDA, TipoMovimentoEstoque.DEVOLUCAO, OrigemMovimentoEstoque.ESTORNO_COMPRA,
-                List.of(OrigemMovimentoEstoque.ESTORNO_VENDA, OrigemMovimentoEstoque.ESTORNO_VENDA_ONLINE))) {
+                List.of(OrigemMovimentoEstoque.ESTORNO_VENDA, OrigemMovimentoEstoque.ESTORNO_VENDA_ONLINE,
+                        OrigemMovimentoEstoque.ESTORNO_ORDEM_SERVICO))) {
             consumo.computeIfAbsent((Long) l[0], k -> new HashMap<>())
                     .merge(LocalDate.ofInstant((Instant) l[1], zona), (BigDecimal) l[2], BigDecimal::add);
         }

@@ -34,7 +34,8 @@ public class FechamentoEstoqueService {
             OrigemMovimentoEstoque.ESTORNO_COMPRA, OrigemMovimentoEstoque.COMPRA,
             OrigemMovimentoEstoque.ESTORNO_PRODUCAO_CONSUMO, OrigemMovimentoEstoque.PRODUCAO_CONSUMO,
             OrigemMovimentoEstoque.ESTORNO_PRODUCAO_ENTRADA, OrigemMovimentoEstoque.PRODUCAO_ENTRADA,
-            OrigemMovimentoEstoque.ESTORNO_COPRODUTO, OrigemMovimentoEstoque.PRODUCAO_COPRODUTO);
+            OrigemMovimentoEstoque.ESTORNO_COPRODUTO, OrigemMovimentoEstoque.PRODUCAO_COPRODUTO,
+            OrigemMovimentoEstoque.ESTORNO_ORDEM_SERVICO, OrigemMovimentoEstoque.ORDEM_SERVICO);
 
     private final FechamentoEstoqueRepository repository;
     private final EstoqueMovimentoRepository movimentoRepository;

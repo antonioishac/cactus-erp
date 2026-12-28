@@ -1,0 +1,142 @@
+package br.com.cactusdigital.erp.os.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import br.com.cactusdigital.erp.common.exception.BusinessException;
+import br.com.cactusdigital.erp.common.exception.ConflictException;
+import br.com.cactusdigital.erp.os.client.EstoqueClient;
+import br.com.cactusdigital.erp.os.client.FinanceiroClient;
+import br.com.cactusdigital.erp.os.exception.OsErrorCode;
+import java.math.BigDecimal;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.mysql.MySQLContainer;
+
+/** Encerramento da OS: peças e título, compensação na falha e estorno na reabertura. */
+@Testcontainers
+@SpringBootTest
+class FaturamentoOsIntegrationTest {
+
+    @Container
+    static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.0.22");
+
+    @DynamicPropertySource
+    static void propriedades(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
+        registry.add("spring.datasource.username", MYSQL::getUsername);
+        registry.add("spring.datasource.password", MYSQL::getPassword);
+    }
+
+    @MockitoBean EstoqueClient estoque;
+    @MockitoBean FinanceiroClient financeiro;
+    @Autowired WebApplicationContext contexto;
+    @Autowired JdbcTemplate jdbc;
+    MockMvc mvc;
+
+    @BeforeEach
+    void preparar() {
+        mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
+        when(estoque.empresaDoDeposito(5L)).thenReturn(1L);
+    }
+
+    @Test
+    void encerraBaixandoPecaEGerandoParcelasEReabreEstornando() throws Exception {
+        long osId = criarOsComPeca();
+
+        enviar(post("/api/v1/os-aberturas/" + osId + "/encerrar")).andExpect(status().is(422));
+        encerrar(osId).andExpect(status().isOk());
+
+        var titulos = ArgumentCaptor.forClass(FinanceiroClient.Titulos.class);
+        verify(financeiro).gerar(titulos.capture());
+        assertThat(titulos.getValue().parcelas()).hasSize(3);
+        assertThat(titulos.getValue().parcelas().stream().map(FinanceiroClient.Parcela::valor)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)).isEqualByComparingTo("100");
+        assertThat(contar(osId)).isEqualTo(1);
+
+        doThrow(new ConflictException(OsErrorCode.TITULO_COM_BAIXA)).when(financeiro).cancelar(osId);
+        reabrir(osId).andExpect(status().isConflict());
+        verify(estoque, never()).devolver(any(), any(), any(), any(), any());
+        assertThat(contar(osId)).isEqualTo(1);
+
+        doNothing().when(financeiro).cancelar(osId);
+        reabrir(osId).andExpect(status().isOk());
+        verify(estoque).devolver(any(), any(), any(), any(), any());
+        assertThat(contar(osId)).isZero();
+    }
+
+    @Test
+    void falhaNoFinanceiroDevolveAPecaEMantemAOsAberta() throws Exception {
+        long osId = criarOsComPeca();
+        doThrow(new BusinessException(OsErrorCode.FALHA_INTEGRACAO_FINANCEIRO)).when(financeiro).gerar(any());
+
+        encerrar(osId).andExpect(status().isBadGateway());
+
+        verify(estoque).devolver(any(), any(), any(), any(), any());
+        verify(financeiro).cancelar(anyLong());
+        assertThat(contar(osId)).isZero();
+        assertThat(jdbc.queryForObject("SELECT data_fim IS NULL FROM os_abertura WHERE id = ?", Boolean.class, osId)).isTrue();
+    }
+
+    private ResultActions encerrar(long osId) throws Exception {
+        return enviar(post("/api/v1/os-aberturas/" + osId + "/encerrar")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"depositoId\":5,\"parcelas\":3}"));
+    }
+
+    private ResultActions reabrir(long osId) throws Exception {
+        return enviar(post("/api/v1/os-aberturas/" + osId + "/reabrir")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"ajuste\"}"));
+    }
+
+    private ResultActions enviar(MockHttpServletRequestBuilder requisicao) throws Exception {
+        return mvc.perform(requisicao.with(jwt().authorities(
+                new SimpleGrantedAuthority("OS_ABRIR"), new SimpleGrantedAuthority("OS_GERENCIAR"))));
+    }
+
+    private int contar(long osId) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM os_baixa_estoque WHERE os_abertura_id = ?", Integer.class, osId);
+    }
+
+    private long criarOsComPeca() throws Exception {
+        jdbc.update("INSERT INTO os_status (nome, situacao, data_criacao, data_atualizacao) VALUES ('Aberta','A',NOW(6),NOW(6))");
+        long statusId = jdbc.queryForObject("SELECT MAX(id) FROM os_status", Long.class);
+        String criada = enviar(post("/api/v1/os-aberturas").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"osStatusId\":%d,\"empresaId\":1,\"clienteId\":1}".formatted(statusId)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        Matcher m = Pattern.compile("\"id\":(\\d+)").matcher(criada);
+        assertThat(m.find()).isTrue();
+        long osId = Long.parseLong(m.group(1));
+        enviar(post("/api/v1/os-aberturas/" + osId + "/itens").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"tipo\":\"PRODUTO\",\"produtoId\":9,\"quantidade\":2,\"valorUnitario\":50}"))
+                .andExpect(status().isCreated());
+        return osId;
+    }
+}

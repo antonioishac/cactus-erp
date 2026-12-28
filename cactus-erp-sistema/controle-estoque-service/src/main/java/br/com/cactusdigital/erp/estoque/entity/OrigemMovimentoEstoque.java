@@ -58,5 +58,8 @@ public enum OrigemMovimentoEstoque {
     PRODUCAO_COPRODUTO,
     ESTORNO_COPRODUTO,
     /** Requisição de consumo interno; {@code origemId} = requisição. */
-    CONSUMO_INTERNO
+    CONSUMO_INTERNO,
+    /** Peça usada em ordem de serviço e seu estorno, idempotentes; {@code origemId} = baixa no os-service. */
+    ORDEM_SERVICO,
+    ESTORNO_ORDEM_SERVICO
 }

@@ -1746,7 +1746,7 @@ export interface components {
             /** Format: int64 */
             clienteId?: number;
             /** @enum {string} */
-            origemTipo?: "VENDA" | "PEDIDO_LOJA" | "MANUAL" | "RENEGOCIACAO" | "FIADO_PDV";
+            origemTipo?: "VENDA" | "PEDIDO_LOJA" | "MANUAL" | "RENEGOCIACAO" | "FIADO_PDV" | "ORDEM_SERVICO";
             /** Format: int64 */
             origemId?: number;
             numeroDocumento?: string;

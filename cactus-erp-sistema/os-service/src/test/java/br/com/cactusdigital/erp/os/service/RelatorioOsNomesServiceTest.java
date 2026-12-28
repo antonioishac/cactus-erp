@@ -26,7 +26,7 @@ class RelatorioOsNomesServiceTest {
     }
 
     private static OsAberturaResponse linha(Long clienteId) {
-        return new OsAberturaResponse(1L, 1L, "Aberta", 1L, clienteId, 2L, "1", LocalDate.now(), null, null, null, null, null, null, null, null, null, false, null, BigDecimal.TEN, List.of(), List.of(), List.of());
+        return new OsAberturaResponse(1L, 1L, "Aberta", 1L, clienteId, 2L, "1", LocalDate.now(), null, null, null, null, null, null, null, null, null, false, null, BigDecimal.TEN, false, List.of(), List.of(), List.of());
     }
 
     @Test

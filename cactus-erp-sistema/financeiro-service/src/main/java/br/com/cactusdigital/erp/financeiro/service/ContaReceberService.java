@@ -175,6 +175,36 @@ public class ContaReceberService {
                 .toList();
     }
 
+    /** Títulos da OS encerrada. Idempotente: com título ativo, devolve os existentes. */
+    @Transactional
+    public List<ContaReceberResponse> gerarDeOs(br.com.cactusdigital.erp.financeiro.dto.GerarContasReceberDeOsRequest request) {
+        List<ContaReceber> ativas = repository.findByOrigemTipoAndOrigemId(OrigemContaReceber.ORDEM_SERVICO, request.osId())
+                .stream().filter(c -> c.getSituacao() != SituacaoTitulo.CANCELADA).toList();
+        if (!ativas.isEmpty()) {
+            return ativas.stream().map(this::mapComJurosMulta).toList();
+        }
+        return request.parcelas().stream()
+                .map(parcela -> mapComJurosMulta(repository.save(ContaReceber.builder()
+                        .empresaId(request.empresaId())
+                        .clienteId(request.clienteId())
+                        .origemTipo(OrigemContaReceber.ORDEM_SERVICO)
+                        .origemId(request.osId())
+                        .numeroDocumento("OS #" + request.osId() + " - Parcela " + parcela.numeroParcela())
+                        .descricao("Parcela " + parcela.numeroParcela() + " da ordem de serviço #" + request.osId())
+                        .dataEmissao(request.dataEmissao())
+                        .dataVencimento(parcela.dataVencimento())
+                        .valorOriginal(parcela.valor())
+                        .valorSaldo(parcela.valor())
+                        .build())))
+                .toList();
+    }
+
+    /** OS reaberta: 409 se algum título tem baixa ou foi renegociado. Idempotente. */
+    @Transactional
+    public int cancelarPorOs(Long osId) {
+        return cancelarEstrito(OrigemContaReceber.ORDEM_SERVICO, osId, "OS #" + osId + " reaberta");
+    }
+
     /** Título de um pedido pago na loja virtual. Idempotente: a loja reenvia quando não recebe a resposta. */
     @Transactional
     public ContaReceberResponse gerarDePedidoLoja(br.com.cactusdigital.erp.financeiro.dto.GerarContaReceberPedidoLojaRequest request) {

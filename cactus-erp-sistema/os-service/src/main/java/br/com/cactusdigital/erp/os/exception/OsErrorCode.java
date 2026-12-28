@@ -14,7 +14,13 @@ public enum OsErrorCode implements ErrorCode {
     ITEM_PRODUTO_SEM_PRODUTO_ID("produtoId é obrigatório para item do tipo PRODUTO", HttpStatus.UNPROCESSABLE_ENTITY),
     ORCAMENTO_JA_APROVADO("O orçamento desta OS já está aprovado", HttpStatus.CONFLICT),
     ENCERRADA("Esta OS já foi encerrada", HttpStatus.CONFLICT),
-    NAO_ENCERRADA("Só uma OS encerrada pode ser reaberta", HttpStatus.CONFLICT);
+    NAO_ENCERRADA("Só uma OS encerrada pode ser reaberta", HttpStatus.CONFLICT),
+    DEPOSITO_OBRIGATORIO("Informe o depósito de onde saem as peças", HttpStatus.UNPROCESSABLE_ENTITY),
+    DEPOSITO_DE_OUTRA_EMPRESA("O depósito não é da filial da OS", HttpStatus.UNPROCESSABLE_ENTITY),
+    SALDO_INSUFICIENTE("Saldo insuficiente para baixar as peças da OS", HttpStatus.UNPROCESSABLE_ENTITY),
+    TITULO_COM_BAIXA("O título desta OS já tem baixa ou foi renegociado: estorne no financeiro antes", HttpStatus.CONFLICT),
+    FALHA_INTEGRACAO_ESTOQUE("Falha na integração com o estoque", HttpStatus.BAD_GATEWAY),
+    FALHA_INTEGRACAO_FINANCEIRO("Falha na integração com o financeiro", HttpStatus.BAD_GATEWAY);
 
     private final String mensagemPadrao;
     private final HttpStatus httpStatusPadrao;

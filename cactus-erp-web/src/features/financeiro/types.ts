@@ -15,13 +15,14 @@ export const SITUACAO_TITULO_LABEL: Record<SituacaoTitulo, string> = {
 
 /** `VENDA` — gerada automaticamente pelo vendas-service (1 por parcela). `PEDIDO_LOJA`/`MANUAL`
  * (avulso ou parcelado via `gerarParcelado`). `RENEGOCIACAO` — nascido de `renegociar()`. */
-export type OrigemContaReceber = 'VENDA' | 'PEDIDO_LOJA' | 'MANUAL' | 'RENEGOCIACAO' | 'FIADO_PDV'
+export type OrigemContaReceber = 'VENDA' | 'PEDIDO_LOJA' | 'MANUAL' | 'RENEGOCIACAO' | 'FIADO_PDV' | 'ORDEM_SERVICO'
 export const ORIGEM_CONTA_RECEBER_LABEL: Record<OrigemContaReceber, string> = {
   VENDA: 'Venda',
   PEDIDO_LOJA: 'Pedido (Loja Virtual)',
   MANUAL: 'Manual',
   RENEGOCIACAO: 'Renegociação',
   FIADO_PDV: 'Fiado (PDV)',
+  ORDEM_SERVICO: 'Ordem de serviço',
 }
 
 /** `COMPRA` — gerada automaticamente pelo gestao-compras-service quando um PedidoCompra vira

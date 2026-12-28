@@ -3,6 +3,7 @@ package br.com.cactusdigital.erp.os.service;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
+import br.com.cactusdigital.erp.os.dto.EncerrarOsRequest;
 import br.com.cactusdigital.erp.os.dto.OsAberturaEquipamentoRequest;
 import br.com.cactusdigital.erp.os.dto.OsAberturaEquipamentoResponse;
 import br.com.cactusdigital.erp.os.dto.OsAberturaRequest;
@@ -61,6 +62,7 @@ public class OsAberturaService {
     private final OsStatusService osStatusService;
     private final OsEquipamentoService osEquipamentoService;
     private final OsMapper mapper;
+    private final OsFaturamentoService faturamentoService;
 
     @Transactional(readOnly = true)
     public Page<OsAberturaResponse> listar(Long clienteId, Long empresaId, Long osStatusId, Long colaboradorId,
@@ -128,8 +130,10 @@ public class OsAberturaService {
     }
 
     @Transactional
-    public OsAberturaResponse encerrar(Long id) {
+    public OsAberturaResponse encerrar(Long id, EncerrarOsRequest request) {
         OsAbertura osAbertura = bloquearAberta(id);
+        faturamentoService.faturar(osAbertura,
+                request != null ? request : new EncerrarOsRequest(null, null, null, null));
         osAbertura.setDataFim(LocalDate.now());
         return mapper.toResponse(osAbertura);
     }
@@ -141,6 +145,7 @@ public class OsAberturaService {
         if (osAbertura.getDataFim() == null) {
             throw new ConflictException(OsErrorCode.NAO_ENCERRADA);
         }
+        faturamentoService.desfazer(osAbertura);
         osAbertura.setDataFim(null);
         adicionarEvolucao(id, new OsEvolucaoRequest("OS reaberta: " + motivo.trim(), false));
         return mapper.toResponse(osAbertura);

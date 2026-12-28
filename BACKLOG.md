@@ -11,7 +11,7 @@ exceto a obrigação legal marcada com 🔴.
 - [x] COM-01 Proposta comercial em PDF do orçamento de venda + orçamento isolado por empresa (vendas V11; os antigos sem venda seguem visíveis a todas).
 - [x] COM-02 OS: contratos de manutenção preventiva (`/os/contratos`), abertura diária da OS (os V3); períodos atrasados viram uma OS só.
 - [x] COM-03 CRM por empresa (entregue como CCG-13, crm V3, commit daf40ca6); registros antigos sem empresa só para `CRM_GERENCIAR`.
-- [ ] COM-04 OS: faturar (título a receber/NFS-e) e baixar peças do estoque ao encerrar.
+- [x] COM-04 OS: encerrar baixa as peças (`ORDEM_SERVICO`, depósito escolhido) e gera título a receber (parcelas mensais; `faturar` desligável), com saga; reabrir cancela o título (409 se houver baixa) e devolve o estoque (os V4). Fora: NFS-e automática no encerramento (segue o botão "Gerar NFS-e"), lançamento contábil da OS e baixa retroativa das OS já encerradas. Resposta perdida do estoque na baixa não é compensada (mesma limitação de vendas).
 - [ ] COM-05 Vendas: alçada de desconto por vendedor; validade do orçamento vencendo sozinha.
 - [x] COM-06 CRM: orçamento gerado da oportunidade (rascunho no vendas-service com o token do usuário; crm guarda `orcamento_id`, V4), previsão ponderada por mês e perdas por categoria (`/crm/previsao`). Itens são incluídos na tela do orçamento.
 

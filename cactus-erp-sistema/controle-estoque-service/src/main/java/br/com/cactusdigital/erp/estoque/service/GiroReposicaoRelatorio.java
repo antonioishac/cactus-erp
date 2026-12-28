@@ -190,7 +190,8 @@ public class GiroReposicaoRelatorio {
         Instant limite = fim.plusDays(1).atStartOfDay(ZONA).toInstant();
         return repository.consumoPorHora(empresaId, inicio.atStartOfDay(ZONA).toInstant(),
                 TipoMovimentoEstoque.SAIDA, TipoMovimentoEstoque.DEVOLUCAO, OrigemMovimentoEstoque.ESTORNO_COMPRA,
-                List.of(OrigemMovimentoEstoque.ESTORNO_VENDA, OrigemMovimentoEstoque.ESTORNO_VENDA_ONLINE))
+                List.of(OrigemMovimentoEstoque.ESTORNO_VENDA, OrigemMovimentoEstoque.ESTORNO_VENDA_ONLINE,
+                        OrigemMovimentoEstoque.ESTORNO_ORDEM_SERVICO))
                 .stream().filter(c -> ((Instant) c[1]).isBefore(limite)).toList();
     }
 

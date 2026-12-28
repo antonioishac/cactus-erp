@@ -108,6 +108,11 @@ public class OsAbertura extends BaseEntity {
     @Column(name = "valor_total", nullable = false, precision = 18, scale = 6)
     private BigDecimal valorTotal = BigDecimal.ZERO;
 
+    /** O encerramento gerou título a receber. */
+    @Builder.Default
+    @Column(name = "faturada", nullable = false)
+    private boolean faturada = false;
+
     @Builder.Default
     @OneToMany(mappedBy = "osAbertura", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<OsAberturaEquipamento> equipamentos = new ArrayList<>();

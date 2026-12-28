@@ -62,7 +62,8 @@ public class EstoqueMovimentoService {
             OrigemMovimentoEstoque.PRODUCAO_CONSUMO, OrigemMovimentoEstoque.PRODUCAO_ENTRADA,
             OrigemMovimentoEstoque.ESTORNO_PRODUCAO_CONSUMO, OrigemMovimentoEstoque.ESTORNO_PRODUCAO_ENTRADA,
             OrigemMovimentoEstoque.DEVOLUCAO_NFE,
-            OrigemMovimentoEstoque.PRODUCAO_COPRODUTO, OrigemMovimentoEstoque.ESTORNO_COPRODUTO);
+            OrigemMovimentoEstoque.PRODUCAO_COPRODUTO, OrigemMovimentoEstoque.ESTORNO_COPRODUTO,
+            OrigemMovimentoEstoque.ORDEM_SERVICO, OrigemMovimentoEstoque.ESTORNO_ORDEM_SERVICO);
 
     private final EstoqueMovimentoRepository movimentoRepository;
     private final SaldoEstoqueRepository saldoRepository;
@@ -82,10 +83,12 @@ public class EstoqueMovimentoService {
     private final FechamentoEstoqueService fechamentoService;
 
     private static final Set<OrigemMovimentoEstoque> BAIXAS_DE_VENDA = EnumSet.of(
-            OrigemMovimentoEstoque.VENDA, OrigemMovimentoEstoque.VENDA_PDV, OrigemMovimentoEstoque.VENDA_ONLINE);
+            OrigemMovimentoEstoque.VENDA, OrigemMovimentoEstoque.VENDA_PDV, OrigemMovimentoEstoque.VENDA_ONLINE,
+            OrigemMovimentoEstoque.ORDEM_SERVICO);
     private static final Set<OrigemMovimentoEstoque> ESTORNOS_DE_VENDA = EnumSet.of(
             OrigemMovimentoEstoque.ESTORNO_VENDA, OrigemMovimentoEstoque.ESTORNO_VENDA_ONLINE,
-            OrigemMovimentoEstoque.DEVOLUCAO_PDV, OrigemMovimentoEstoque.DEVOLUCAO_NFE);
+            OrigemMovimentoEstoque.DEVOLUCAO_PDV, OrigemMovimentoEstoque.DEVOLUCAO_NFE,
+            OrigemMovimentoEstoque.ESTORNO_ORDEM_SERVICO);
 
     @Transactional(readOnly = true)
     public Page<EstoqueMovimentoResponse> listarPorProdutoEDeposito(Long produtoId, Long depositoId, Pageable pageable) {

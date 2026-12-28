@@ -39,8 +39,9 @@ import {
   useTrocarStatusOsAbertura,
 } from './queries'
 import ReabrirOsModal from './modals/ReabrirOsModal'
+import EncerrarOsModal from './modals/EncerrarOsModal'
 import { TIPO_ITEM_OS_LABEL } from './types'
-import type { OsAberturaEquipamentoResponse, OsProdutoServicoResponse } from './types'
+import type { EncerrarOsRequest, OsAberturaEquipamentoResponse, OsProdutoServicoResponse } from './types'
 import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
@@ -58,6 +59,7 @@ export default function OsAberturaDetailPage() {
   const [modalItemAberto, setModalItemAberto] = useState(false)
   const [modalEvolucaoAberto, setModalEvolucaoAberto] = useState(false)
   const [modalReabrirAberto, setModalReabrirAberto] = useState(false)
+  const [modalEncerrarAberto, setModalEncerrarAberto] = useState(false)
   const [modalNotaServicoAberto, setModalNotaServicoAberto] = useState(false)
 
   const { data: os, isLoading, error: erroRegistro } = useOsAbertura(osId)
@@ -87,9 +89,10 @@ export default function OsAberturaDetailPage() {
     }
   }
 
-  async function handleEncerrar() {
+  async function handleEncerrar(request: EncerrarOsRequest) {
     try {
-      await encerrar.mutateAsync()
+      await encerrar.mutateAsync(request)
+      setModalEncerrarAberto(false)
       message.success('Ordem de serviço encerrada.')
     } catch (erro) {
       message.error(erro instanceof Error ? erro.message : 'Falha ao encerrar ordem de serviço.')
@@ -167,6 +170,7 @@ export default function OsAberturaDetailPage() {
             ) : (
               <Tag color="processing">Em aberto</Tag>
             )}
+            {os.faturada && <Tag color="success">Contas a receber geradas</Tag>}
           </Space>
           <Space>
             <Tooltip title={!podeAbrir ? 'Sem permissão' : os.orcamentoAprovado ? 'Orçamento já aprovado' : undefined}>
@@ -183,11 +187,9 @@ export default function OsAberturaDetailPage() {
               <Button onClick={() => setModalReabrirAberto(true)}>Reabrir</Button>
             )}
             <Tooltip title={!podeAbrir ? 'Sem permissão' : encerrada ? 'Já encerrada' : undefined}>
-              <Popconfirm title="Encerrar esta ordem de serviço?" onConfirm={handleEncerrar} disabled={!podeAbrir || encerrada}>
-                <Button icon={<FlagOutlined />} disabled={!podeAbrir || encerrada} loading={encerrar.isPending}>
-                  Encerrar
-                </Button>
-              </Popconfirm>
+              <Button icon={<FlagOutlined />} disabled={!podeAbrir || encerrada} onClick={() => setModalEncerrarAberto(true)}>
+                Encerrar
+              </Button>
             </Tooltip>
             <Tooltip
               title={
@@ -354,6 +356,14 @@ export default function OsAberturaDetailPage() {
       <AdicionarItemOsModal open={modalItemAberto} osAberturaId={osId} onClose={() => setModalItemAberto(false)} />
       <AdicionarEvolucaoModal open={modalEvolucaoAberto} osAberturaId={osId} onClose={() => setModalEvolucaoAberto(false)} />
       <GerarNotaServicoModal open={modalNotaServicoAberto} osAberturaId={osId} onClose={() => setModalNotaServicoAberto(false)} />
+      {modalEncerrarAberto && (
+        <EncerrarOsModal
+          os={os}
+          salvando={encerrar.isPending}
+          onConfirmar={handleEncerrar}
+          onFechar={() => setModalEncerrarAberto(false)}
+        />
+      )}
       <ReabrirOsModal
         aberto={modalReabrirAberto}
         salvando={reabrir.isPending}

@@ -125,6 +125,21 @@ public class ContaReceberController {
         return new EstornoCompensacaoResponse(service.reduzirPorVenda(vendaId, request.valor()));
     }
 
+    @Operation(summary = "Gerar os títulos de uma OS encerrada", description = "Idempotente por OS")
+    @PostMapping("/de-os")
+    @PreAuthorize("hasAuthority('FINANCEIRO_LANCAR')")
+    public ResponseEntity<List<ContaReceberResponse>> gerarDeOs(
+            @Valid @RequestBody br.com.cactusdigital.erp.financeiro.dto.GerarContasReceberDeOsRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.gerarDeOs(request));
+    }
+
+    @Operation(summary = "Cancelar os títulos de uma OS reaberta", description = "409 se já houve baixa. Idempotente")
+    @PostMapping("/de-os/{osId}/cancelar")
+    @PreAuthorize("hasAuthority('FINANCEIRO_LANCAR')")
+    public EstornoCompensacaoResponse cancelarDeOs(@PathVariable Long osId) {
+        return new EstornoCompensacaoResponse(service.cancelarPorOs(osId));
+    }
+
     @Operation(summary = "Gerar o título de um pedido da loja virtual", description = "Idempotente por pedido")
     @PostMapping("/de-pedido-loja")
     @PreAuthorize("hasAuthority('FINANCEIRO_LANCAR')")

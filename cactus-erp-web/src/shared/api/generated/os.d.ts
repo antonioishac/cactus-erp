@@ -438,6 +438,15 @@ export interface components {
             numeroSerie?: string;
             tipoCobertura?: string;
         };
+        EncerrarOsRequest: {
+            /** Format: int64 */
+            depositoId?: number;
+            faturar?: boolean;
+            /** Format: date */
+            primeiroVencimento?: string;
+            /** Format: int32 */
+            parcelas?: number;
+        };
         OsAberturaResponse: {
             /** Format: int64 */
             id?: number;
@@ -468,6 +477,7 @@ export interface components {
             /** Format: date-time */
             dataAprovacaoOrcamento?: string;
             valorTotal?: number;
+            faturada?: boolean;
             equipamentos?: components["schemas"]["OsAberturaEquipamentoResponse"][];
             itens?: components["schemas"]["OsProdutoServicoResponse"][];
             evolucoes?: components["schemas"]["OsEvolucaoResponse"][];
@@ -1102,7 +1112,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EncerrarOsRequest"];
+            };
+        };
         responses: {
             /** @description Ordem de serviço encerrada */
             200: {

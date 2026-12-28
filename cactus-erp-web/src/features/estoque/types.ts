@@ -65,6 +65,8 @@ export type OrigemMovimentoEstoque =
   | 'KIT'
   | 'VENDA'
   | 'ESTORNO_VENDA'
+  | 'ORDEM_SERVICO'
+  | 'ESTORNO_ORDEM_SERVICO'
   | 'ESTORNO_COMPRA'
   | 'COMPRA_NFE'
   | 'VENDA_ONLINE'
@@ -90,6 +92,8 @@ export const ORIGEM_MOVIMENTO_LABEL: Record<OrigemMovimentoEstoque, string> = {
   KIT: 'Kit',
   VENDA: 'Venda',
   ESTORNO_VENDA: 'Estorno de venda',
+  ORDEM_SERVICO: 'Ordem de serviço',
+  ESTORNO_ORDEM_SERVICO: 'Estorno (ordem de serviço)',
   ESTORNO_COMPRA: 'Estorno de compra',
   COMPRA_NFE: 'Entrada por NF-e',
   VENDA_ONLINE: 'Venda (loja virtual)',
