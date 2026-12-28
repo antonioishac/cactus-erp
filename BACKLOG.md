@@ -6,6 +6,16 @@ ao achar um item novo, entre aqui primeiro e só depois detalhe embaixo.
 Última reorganização: 2026-12-15. Nada aqui impede o uso normal do sistema,
 exceto a obrigação legal marcada com 🔴.
 
+## Compras / Cadastro / GED: lacunas frente a ERPs de mercado (2026-12-28, priorizado)
+
+- [x] CCG-1 GED: busca por texto/pasta/tipo e vencimento de documentos (a lista sem filtro ocultava os anexados).
+- [x] CCG-2 Cadastro: reajuste de preços de venda em massa, com prévia (web: Produtos > Reajustar preços; filtro por nome).
+- [x] CCG-3 Compras: mapa comparativo de preços na cotação.
+- [ ] CCG-4 GED sem separação por empresa (`documento`, pasta e tipo não têm `empresa_id`): decidir o que é compartilhado e migrar.
+- [ ] CCG-5 GED: aviso ativo de vencimento (sino/Insights) e edição de metadados (não há PUT de documento).
+- [ ] CCG-6 Compras: avaliação de fornecedor (atraso e % atendido a partir de pedidos x recebimentos).
+- [ ] CCG-7 Cadastro: histórico de preço de venda e filtro por subgrupo/marca na tela de reajuste (a API já aceita).
+
 ## Financeiro / Contábil / BI: lacunas frente a ERPs de mercado (2026-12-28, priorizado)
 
 - [x] FIN-G1 DRE gerencial (receitas × despesas das contas, contra o período anterior) — `/contabilidade/dre`.
