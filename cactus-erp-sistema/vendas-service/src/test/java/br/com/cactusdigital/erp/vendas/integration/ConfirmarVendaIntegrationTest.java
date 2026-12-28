@@ -57,6 +57,7 @@ class ConfirmarVendaIntegrationTest {
     }
 
     @MockitoBean EstoqueClient estoqueClient;
+    @MockitoBean br.com.cactusdigital.erp.vendas.client.DisponibilidadeFilialClient disponibilidadeClient;
     @MockitoBean FinanceiroClient financeiroClient;
     @MockitoBean br.com.cactusdigital.erp.vendas.client.FiscalClient fiscalClient;
     @MockitoBean ContabilidadeClient contabilidadeClient;
@@ -109,6 +110,17 @@ class ConfirmarVendaIntegrationTest {
                 """.formatted(condicao, vendedor)));
         enviar("/api/v1/vendas/" + venda + "/itens", "{\"produtoId\":1,\"depositoId\":1,\"quantidade\":3,\"valorUnitario\":10.00}");
         return venda;
+    }
+
+    @Test
+    void naoConfirmaProdutoQueAFilialNaoVende() throws Exception {
+        long venda = vendaComItem();
+        Mockito.when(disponibilidadeClient.indisponiveis(Mockito.eq(1L), Mockito.any())).thenReturn(java.util.List.of(1L));
+
+        mvc.perform(post("/api/v1/vendas/" + venda + "/confirmar").with(vendedor()))
+                .andExpect(status().isUnprocessableEntity());
+
+        Mockito.verify(estoqueClient, Mockito.never()).registrarSaida(Mockito.any());
     }
 
     @Test

@@ -83,6 +83,7 @@ public class VendaService {
     private final VendedorService vendedorService;
     private final VendaOrcamentoService orcamentoService;
     private final EstoqueClient estoqueClient;
+    private final br.com.cactusdigital.erp.vendas.client.DisponibilidadeFilialClient disponibilidadeClient;
     private final br.com.cactusdigital.erp.vendas.client.FiscalClient fiscalClient;
     private final FinanceiroClient financeiroClient;
     private final SagaOrchestrator sagaOrchestrator;
@@ -173,6 +174,7 @@ public class VendaService {
     public VendaItemResponse adicionarItem(Long vendaId, VendaItemRequest request) {
         VendaCabecalho venda = buscarEntidade(vendaId);
         exigirSituacao(venda, SituacaoVenda.RASCUNHO, VendasErrorCode.VENDA_ITEM_APENAS_EM_RASCUNHO);
+        exigirDisponivelNaFilial(venda, List.of(request.produtoId()));
 
         BigDecimal subtotalItem = request.quantidade().multiply(request.valorUnitario());
         BigDecimal descontoItem = calcularValorDesconto(subtotalItem, request.taxaDesconto());
@@ -219,6 +221,9 @@ public class VendaService {
         VendaCabecalho venda = buscarEntidade(vendaId);
         exigirSituacao(venda, SituacaoVenda.RASCUNHO, VendasErrorCode.VENDA_ITEM_APENAS_EM_RASCUNHO);
         VendaItem item = buscarItemEntidade(vendaId, itemId);
+        if (!item.getProdutoId().equals(request.produtoId())) {
+            exigirDisponivelNaFilial(venda, List.of(request.produtoId()));
+        }
 
         BigDecimal subtotalItem = request.quantidade().multiply(request.valorUnitario());
         BigDecimal descontoItem = calcularValorDesconto(subtotalItem, request.taxaDesconto());
@@ -296,6 +301,7 @@ public class VendaService {
                         "Item de produto " + item.getProdutoId() + " sem depósito definido — não é possível confirmar a venda");
             }
         }
+        exigirDisponivelNaFilial(venda, venda.getItens().stream().map(VendaItem::getProdutoId).distinct().toList());
 
         gerarComissao(venda);
         sagaOrchestrator.executar("CONFIRMAR_VENDA", venda, construirPassosConfirmacao(venda),
@@ -309,6 +315,15 @@ public class VendaService {
                 venda.getDataVenda() != null ? venda.getDataVenda() : java.time.LocalDate.now(),
                 "Venda #" + venda.getId()));
         return mapper.toResponse(venda);
+    }
+
+    private void exigirDisponivelNaFilial(VendaCabecalho venda, List<Long> produtoIds) {
+        List<Long> bloqueados = disponibilidadeClient.indisponiveis(venda.getEmpresaId(), produtoIds);
+        if (!bloqueados.isEmpty()) {
+            throw new BusinessException(VendasErrorCode.VENDA_PRODUTO_INDISPONIVEL_NA_FILIAL,
+                    "Esta filial não vende o(s) produto(s): " + bloqueados.stream().map(String::valueOf)
+                            .collect(java.util.stream.Collectors.joining(", ")));
+        }
     }
 
     private List<SagaStep<VendaCabecalho>> construirPassosConfirmacao(VendaCabecalho venda) {

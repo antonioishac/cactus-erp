@@ -21,6 +21,7 @@ public enum VendasErrorCode implements ErrorCode {
     VENDA_SEPARACAO_DIVERGENTE("Há itens faltando: confira todos antes de concluir", HttpStatus.UNPROCESSABLE_ENTITY),
     VENDA_SEM_ITENS("A venda não tem itens — não é possível confirmar", HttpStatus.UNPROCESSABLE_ENTITY),
     VENDA_ITEM_SEM_DEPOSITO("Todo item precisa de um depósito definido antes de confirmar a venda", HttpStatus.UNPROCESSABLE_ENTITY),
+    VENDA_PRODUTO_INDISPONIVEL_NA_FILIAL("Há produto que esta filial não vende", HttpStatus.UNPROCESSABLE_ENTITY),
     VENDA_ITEM_APENAS_EM_RASCUNHO("Só é possível adicionar/remover item, ou definir o frete, de venda em RASCUNHO", HttpStatus.CONFLICT),
     VENDA_CANCELAMENTO_APENAS_EM_RASCUNHO(
             "Só é possível cancelar venda em RASCUNHO — após confirmada, o estoque e a comissão já foram gerados; "
