@@ -319,6 +319,24 @@ export interface LoteRequest {
   situacao: Situacao
 }
 
+export interface RastreioLoteResponse {
+  loteId: number
+  codigo: string
+  produtoId: number
+  dataValidade?: string
+  saldos: { deposito: string; quantidade: number }[]
+  insumos: { ordem: string; produtoId: number; loteId?: number; loteCodigo?: string; quantidade: number }[]
+  movimentos: {
+    data: string
+    tipo: string
+    origem: string
+    origemId?: number
+    deposito: string
+    quantidade: number
+    observacao?: string
+  }[]
+}
+
 export interface LoteResponse extends LoteRequest {
   id: number
 }

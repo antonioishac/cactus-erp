@@ -16,6 +16,9 @@ public interface SaldoEstoqueLoteRepository extends JpaRepository<SaldoEstoqueLo
             """)
     java.util.List<SaldoEstoqueLote> buscarFefoParaBaixa(Long produtoId, Long depositoId);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "deposito")
+    List<SaldoEstoqueLote> findByLoteId(Long loteId);
+
     Optional<SaldoEstoqueLote> findByProdutoIdAndDepositoIdAndLoteId(Long produtoId, Long depositoId, Long loteId);
 
     List<SaldoEstoqueLote> findByProdutoIdAndDepositoId(Long produtoId, Long depositoId);

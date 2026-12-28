@@ -20,6 +20,7 @@ import {
   listarDepositosDeTransferencia,
   criarDeposito,
   criarLote,
+  rastrearLote,
   criarTransferencia,
   enviarTransferencia,
   finalizarInventario,
@@ -427,4 +428,8 @@ export function useFichaMovimentacao(
     queryFn: () => buscarFichaMovimentacao(produtoId as number, dataInicio as string, dataFim as string, depositoId),
     enabled: !!produtoId && !!dataInicio && !!dataFim,
   })
+}
+
+export function useRastreioLote(id: number) {
+  return useQuery({ queryKey: ['estoque', 'lotes', 'rastreio', id], queryFn: () => rastrearLote(id) })
 }

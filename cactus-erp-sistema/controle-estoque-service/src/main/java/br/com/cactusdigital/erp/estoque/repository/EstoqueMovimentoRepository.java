@@ -25,6 +25,14 @@ public interface EstoqueMovimentoRepository extends JpaRepository<EstoqueMovimen
             @org.springframework.data.repository.query.Param("depositoId") Long depositoId,
             @org.springframework.data.repository.query.Param("empresaId") Long empresaId, Pageable pageable);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "deposito")
+    List<EstoqueMovimento> findByLoteIdOrderByDataMovimentoAscIdAsc(Long loteId);
+
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"deposito", "lote"})
+    List<EstoqueMovimento> findByOrigemTipoInAndObservacaoIn(
+            java.util.Collection<br.com.cactusdigital.erp.estoque.entity.OrigemMovimentoEstoque> origens,
+            java.util.Collection<String> observacoes);
+
     Page<EstoqueMovimento> findByProdutoIdAndDepositoId(Long produtoId, Long depositoId, Pageable pageable);
 
     Page<EstoqueMovimento> findByProdutoId(Long produtoId, Pageable pageable);

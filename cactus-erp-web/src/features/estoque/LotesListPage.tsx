@@ -8,6 +8,7 @@ import EtiquetasModal from '@shared/etiquetas/EtiquetasModal'
 import AsyncSelect from '@shared/ui/AsyncSelect'
 import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
 import LoteModal from './modals/LoteModal'
+import RastreioLoteModal from './modals/RastreioLoteModal'
 import { useBuscaProdutosParaSelecao, useLotes, useLotesProximosDoVencimento } from './queries'
 import type { LoteResponse } from './types'
 
@@ -27,6 +28,7 @@ export default function LotesListPage() {
 
   const [selecionados, setSelecionados] = useState<LoteResponse[]>([])
   const [imprimindo, setImprimindo] = useState(false)
+  const [rastreado, setRastreado] = useState<number | undefined>(undefined)
 
   const { data: produtos, isLoading: carregandoProdutos } = useBuscaProdutosParaSelecao(termoProduto)
   const listaNormal = useLotes(produtoId, pagina, TAMANHO_PAGINA)
@@ -139,10 +141,25 @@ export default function LotesListPage() {
               dataIndex: 'situacao',
               render: (v) => <Tag color={v === 'ATIVO' ? 'success' : 'default'}>{v === 'ATIVO' ? 'Ativo' : 'Inativo'}</Tag>,
             },
+            {
+              key: 'rastreio',
+              render: (_, lote) => (
+                <Button
+                  type="link"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setRastreado(lote.id)
+                  }}
+                >
+                  Rastrear
+                </Button>
+              ),
+            },
           ]}
         />
       </Card>
 
+      {rastreado && <RastreioLoteModal loteId={rastreado} onClose={() => setRastreado(undefined)} />}
       {imprimindo && (
         <EtiquetasModal
           itens={selecionados.map((l) => ({ produtoId: l.produtoId, lote: l.codigo, validade: l.dataValidade, quantidade: 1 }))}

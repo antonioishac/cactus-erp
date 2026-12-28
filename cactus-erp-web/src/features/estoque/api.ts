@@ -17,6 +17,7 @@ import type {
   InventarioFisicoResponse,
   LoteRequest,
   LoteResponse,
+  RastreioLoteResponse,
   MovimentosFiltro,
   NumeroSerieRequest,
   NumeroSerieResponse,
@@ -269,6 +270,11 @@ export async function listarLotesProximosDoVencimento(
   const { data } = await estoqueApi.get<PageResponse<LoteResponse>>(`/api/v1/lotes/produto/${produtoId}/vencimento-proximo`, {
     params: { dias, page: pagina, size: tamanho },
   })
+  return data
+}
+
+export async function rastrearLote(id: number): Promise<RastreioLoteResponse> {
+  const { data } = await estoqueApi.get<RastreioLoteResponse>(`/api/v1/lotes/${id}/rastreio`)
   return data
 }
 

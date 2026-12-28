@@ -3,6 +3,8 @@ package br.com.cactusdigital.erp.estoque.controller;
 import br.com.cactusdigital.erp.common.rest.PageResponse;
 import br.com.cactusdigital.erp.estoque.dto.LoteRequest;
 import br.com.cactusdigital.erp.estoque.dto.LoteResponse;
+import br.com.cactusdigital.erp.estoque.dto.RastreioLoteResponse;
+import br.com.cactusdigital.erp.estoque.service.RastreioLoteService;
 import br.com.cactusdigital.erp.estoque.service.LoteService;
 import br.com.cactusdigital.erp.estoque.service.InsightsEstoqueService;
 import br.com.cactusdigital.erp.estoque.service.RelatorioEstoqueNomesService;
@@ -39,6 +41,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class LoteController {
 
     private final LoteService service;
+    private final RastreioLoteService rastreioService;
     private final InsightsEstoqueService insightsService;
     private final RelatorioEstoqueNomesService nomesService;
 
@@ -87,6 +90,13 @@ public class LoteController {
     @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
     public LoteResponse buscarPorId(@PathVariable Long id) {
         return service.buscarPorId(id);
+    }
+
+    @Operation(summary = "Rastrear lote", description = "Saldo, movimentos até a venda e insumos das ordens que o produziram")
+    @GetMapping("/{id}/rastreio")
+    @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
+    public RastreioLoteResponse rastrear(@PathVariable Long id) {
+        return rastreioService.rastrear(id);
     }
 
     @Operation(summary = "Criar lote")
