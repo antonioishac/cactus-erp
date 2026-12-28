@@ -11,6 +11,7 @@ import { FornecedorResumoCell } from './ResumoCells'
 import AdicionarFornecedorCotacaoModal from './modals/AdicionarFornecedorCotacaoModal'
 import AdicionarItemFornecedorCotacaoModal from './modals/AdicionarItemFornecedorCotacaoModal'
 import GerarPedidoModal from './modals/GerarPedidoModal'
+import MapaCotacaoCard from './MapaCotacaoCard'
 import { useCancelarCotacao, useCotacao } from './queries'
 import { SITUACAO_COTACAO_LABEL } from './types'
 import type { FornecedorCotacaoItemResponse, FornecedorCotacaoResponse } from './types'
@@ -117,6 +118,8 @@ export default function CotacaoDetailPage() {
           </Flex>
         </Card>
       )}
+
+      {cotacao.fornecedores.length > 1 && <MapaCotacaoCard fornecedores={cotacao.fornecedores} />}
 
       {cotacao.fornecedores.map((fornecedor: FornecedorCotacaoResponse) => (
         <Card
