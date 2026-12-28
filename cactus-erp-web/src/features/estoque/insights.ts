@@ -89,6 +89,27 @@ export function useSugestaoReposicao(empresaId: number | undefined, prazoDias = 
   }
 }
 
+export interface PerdaSuspeita {
+  dimensao: 'PRODUTO' | 'TURNO' | 'DEPOSITO'
+  produtoId: number | null
+  chave: string
+  ocorrencias: number
+  produtos: number
+  quantidade: number | null
+  /** nulo sem a permissão CUSTO_CONSULTAR */
+  valor: number | null
+}
+
+export function usePerdasSuspeitas(empresaId: number | undefined, dias = 180) {
+  return useQuery({
+    queryKey: ['estoque-insights-perdas', empresaId, dias],
+    queryFn: async () =>
+      (await estoqueApi.get<PerdaSuspeita[]>('/api/v1/insights/perdas-suspeitas', { params: { empresaId, dias } })).data,
+    placeholderData: keepPreviousData,
+    enabled: empresaId !== undefined,
+  })
+}
+
 export function useEstoqueParado(empresaId: number | undefined, dias = 60) {
   return useQuery({
     queryKey: ['estoque-insights-parado', empresaId, dias],

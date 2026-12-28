@@ -1420,7 +1420,7 @@ Detalhe: `docs/claude/estoque-wms.md`.
 - [x] INO-10 Perguntar ao estoque em linguagem natural (aba "Pergunte ao estoque", `POST /agentes/perguntar/estoque`; consultas fixas, sem IA responde por regras). Pendente: voz; consulta geral de vencimento no controle-estoque (hoje varre `/lotes`).
 - [x] INO-11 Entrada pelo celular (/m, aba "Entrada"): chave do DANFE por câmera (code_128/QR) ou digitação, busca nas importações e no DF-e, ou envio do XML; abre a prévia existente.
 - [ ] INO-11b OCR de foto da nota (sem chave legível nem XML): não implementado; exige serviço de OCR/visão e conferência item a item.
-- [ ] INO-12 Perdas suspeitas: divergência recorrente por produto, turno ou depósito.
+- [x] INO-12 Perdas suspeitas: aba em Reposição/validade (`GET /api/v1/insights/perdas-suspeitas`), 3+ perdas/ajustes para menos em 180 dias por produto, turno (hora do registro) e depósito; valor só com CUSTO_CONSULTAR. Falta: turno real do operador, teste ao vivo; reiniciar o controle-estoque. (2026-12-28)
 
 ## Relatórios de estoque e mobile (2026-12-24)
 

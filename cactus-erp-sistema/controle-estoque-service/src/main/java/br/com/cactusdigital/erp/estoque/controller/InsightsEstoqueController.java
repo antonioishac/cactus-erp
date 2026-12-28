@@ -66,6 +66,20 @@ public class InsightsEstoqueController {
                 .toList());
     }
 
+    @Operation(summary = "Perdas suspeitas",
+            description = "Faltas recorrentes (perdas e ajustes para menos) por produto, turno do registro e depósito")
+    @GetMapping("/perdas-suspeitas")
+    @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
+    public List<br.com.cactusdigital.erp.estoque.dto.PerdaSuspeitaResponse> perdasSuspeitas(
+            @RequestParam Long empresaId,
+            @RequestParam(defaultValue = "180") @Min(30) @Max(730) int dias,
+            @RequestParam(defaultValue = "3") @Min(2) @Max(50) int minimo,
+            Authentication autenticacao) {
+        boolean custo = PermissaoCusto.podeVer(autenticacao);
+        return nomesService.perdas(service.perdasSuspeitas(empresaId, dias, minimo).stream()
+                .map(p -> custo ? p : p.semValor()).toList());
+    }
+
     @Operation(summary = "Estoque negativo", description = "Saldos abaixo de zero por depósito, o mais negativo primeiro")
     @GetMapping("/estoque-negativo")
     @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")

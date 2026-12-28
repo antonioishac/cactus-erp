@@ -5,6 +5,8 @@ import { useAuth } from '@features/auth/useAuth'
 import { pecaAte, useRuptura } from './ruptura'
 import {
   useEstoqueParado,
+  usePerdasSuspeitas,
+  type PerdaSuspeita,
   useSugestaoReposicao,
   useVencimentos,
   type EstoqueParado,
@@ -38,6 +40,8 @@ const colunaSugestao = {
 
 const total = (valores: (number | null)[]) => valores.reduce<number>((s, v) => s + (v ?? 0), 0)
 
+const DIMENSOES: Record<PerdaSuspeita['dimensao'], string> = { PRODUTO: 'Produto', TURNO: 'Turno', DEPOSITO: 'Depósito' }
+
 function Dias({ rotulo, valor, minimo, onChange }: { rotulo: string; valor: number; minimo: number; onChange: (v: number) => void }) {
   return (
     <Flex gap={8} align="center">
@@ -50,6 +54,9 @@ function Dias({ rotulo, valor, minimo, onChange }: { rotulo: string; valor: numb
 
 export default function InsightsPage() {
   const { empresaAtivaId } = useAuth()
+  const [periodoPerdas, setPeriodoPerdas] = useState(180)
+  const perdas = usePerdasSuspeitas(empresaAtivaId ?? undefined, periodoPerdas)
+  const veCustoPerdas = perdas.data?.some((p) => p.valor !== null) ?? false
   const [prazo, setPrazo] = useState(7)
   const [cobertura, setCobertura] = useState(30)
   const [semSaida, setSemSaida] = useState(60)
@@ -67,9 +74,9 @@ export default function InsightsPage() {
   return (
     <Flex vertical gap={16}>
       <Title level={3} style={{ margin: 0 }}>
-        Reposição, validade e estoque parado
+        Reposição, validade, perdas e estoque parado
       </Title>
-      {(reposicao.error || parados.error || vencimentos.error) && <Alert type="error" showIcon title="Não foi possível calcular os indicadores." />}
+      {(reposicao.error || parados.error || vencimentos.error || perdas.error) && <Alert type="error" showIcon title="Não foi possível calcular os indicadores." />}
       <Card>
         <Tabs
           items={[
@@ -175,6 +182,46 @@ export default function InsightsPage() {
                         ? [{ title: 'Valor em risco (custo)', dataIndex: 'valorEmRisco', align: 'right' as const, render: reais }]
                         : []),
                       colunaSugestao,
+                    ]}
+                  />
+                </Flex>
+              ),
+            },
+            {
+              key: 'perdas',
+              label: `Perdas suspeitas (${perdas.data?.length ?? 0})`,
+              children: (
+                <Flex vertical gap={12}>
+                  <Flex gap={8} align="center">
+                    <span>Últimos</span>
+                    <InputNumber min={30} max={730} value={periodoPerdas} onChange={(v) => setPeriodoPerdas(v ?? periodoPerdas)} style={{ width: 80 }} />
+                    <span>dias</span>
+                  </Flex>
+                  <Text type="secondary">
+                    Três ou mais perdas ou ajustes para menos no mesmo produto, turno ou depósito. No produto, as sobras abatem a
+                    falta. O turno é o da hora do registro. É um indício para conferir, não uma acusação.
+                  </Text>
+                  <Table<PerdaSuspeita>
+                    rowKey={(p) => `${p.dimensao}-${p.produtoId ?? p.chave}`}
+                    loading={perdas.isLoading}
+                    dataSource={perdas.data ?? []}
+                    scroll={{ x: true }}
+                    locale={{ emptyText: 'Nenhuma falta recorrente no período' }}
+                    columns={[
+                      {
+                        title: 'Por',
+                        dataIndex: 'dimensao',
+                        render: (d: PerdaSuspeita['dimensao']) => DIMENSOES[d],
+                        filters: Object.entries(DIMENSOES).map(([value, text]) => ({ value, text })),
+                        onFilter: (valor, p) => p.dimensao === valor,
+                      },
+                      { title: 'Onde', dataIndex: 'chave' },
+                      { title: 'Ocorrências', dataIndex: 'ocorrencias', align: 'right' },
+                      { title: 'Produtos', dataIndex: 'produtos', align: 'right' },
+                      { title: 'Falta', dataIndex: 'quantidade', align: 'right', render: (v: number | null) => (v === null ? '—' : numero(v)) },
+                      ...(veCustoPerdas
+                        ? [{ title: 'Valor (custo)', dataIndex: 'valor', align: 'right' as const, render: reais }]
+                        : []),
                     ]}
                   />
                 </Flex>

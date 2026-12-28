@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.estoque.service;
 
+import br.com.cactusdigital.erp.estoque.dto.PerdaSuspeitaResponse;
 import br.com.cactusdigital.erp.estoque.dto.PrevisaoRupturaResponse;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -39,6 +40,13 @@ public class InsightsEstoqueService {
     private static final int FOLGA_ATENCAO_DIAS = 7;
 
     private final InsightsEstoqueRepository repository;
+
+    @Transactional(readOnly = true)
+    public List<PerdaSuspeitaResponse> perdasSuspeitas(Long empresaId, int dias, int minimo) {
+        return PerdasSuspeitas.analisar(repository.ajustesEPerdas(empresaId, Instant.now().minus(dias, ChronoUnit.DAYS),
+                List.of(TipoMovimentoEstoque.AJUSTE, TipoMovimentoEstoque.PERDA),
+                OrigemMovimentoEstoque.DESCARTE_BLOQUEIO), minimo);
+    }
 
     @Transactional(readOnly = true)
     public List<SugestaoReposicaoResponse> reposicao(Long empresaId, int diasHistorico, int prazoDias, int coberturaDias) {

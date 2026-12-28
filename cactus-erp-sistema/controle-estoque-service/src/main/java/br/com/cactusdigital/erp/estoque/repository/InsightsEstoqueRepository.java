@@ -56,6 +56,21 @@ public interface InsightsEstoqueRepository extends Repository<EstoqueMovimento, 
     List<Object[]> historico(@Param("empresaId") Long empresaId, @Param("saida") TipoMovimentoEstoque saida,
             @Param("estornoCompra") OrigemMovimentoEstoque estornoCompra);
 
+    /**
+     * Ajustes e perdas desde {@code inicio}, sem os descartes de saldo bloqueado (perda já conhecida). Cada linha:
+     * {@code [produtoId, depositoId, depositoNome, tipo, direcao, quantidade, custoUnitario, dataMovimento]}.
+     */
+    @Query("""
+            SELECT m.produtoId, d.id, d.nome, m.tipoMovimento, m.direcaoAjuste, m.quantidade,
+                   COALESCE(m.custoUnitario, s.custoMedioPonderado), m.dataMovimento
+            FROM EstoqueMovimento m JOIN m.deposito d
+            LEFT JOIN SaldoEstoque s ON s.produtoId = m.produtoId AND s.deposito = d
+            WHERE d.empresaId = :empresaId AND m.dataMovimento >= :inicio
+              AND m.tipoMovimento IN :tipos AND m.origemTipo <> :descarte
+            """)
+    List<Object[]> ajustesEPerdas(@Param("empresaId") Long empresaId, @Param("inicio") Instant inicio,
+            @Param("tipos") List<TipoMovimentoEstoque> tipos, @Param("descarte") OrigemMovimentoEstoque descarte);
+
     @Query("""
             SELECT new br.com.cactusdigital.erp.estoque.dto.EstoqueNegativoResponse(s.produtoId, '', s.deposito.nome, s.quantidade)
             FROM SaldoEstoque s

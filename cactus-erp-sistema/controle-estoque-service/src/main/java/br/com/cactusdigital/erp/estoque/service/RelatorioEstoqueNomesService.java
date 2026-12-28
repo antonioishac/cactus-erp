@@ -75,6 +75,16 @@ public class RelatorioEstoqueNomesService {
                 d.dataValidade(), d.diasParaVencer(), d.quantidade(), d.valorEmRisco(), d.sugestao(), d.motivo()));
     }
 
+    public List<br.com.cactusdigital.erp.estoque.dto.PerdaSuspeitaResponse> perdas(
+            List<br.com.cactusdigital.erp.estoque.dto.PerdaSuspeitaResponse> dados) {
+        Map<Long, String> nomes = NomeResolver.resolver(produtos, dados.stream()
+                .map(br.com.cactusdigital.erp.estoque.dto.PerdaSuspeitaResponse::produtoId)
+                .filter(java.util.Objects::nonNull).toList());
+        return dados.stream()
+                .map(d -> d.produtoId() == null ? d : d.comNome(NomeResolver.nomeOuId(nomes, d.produtoId())))
+                .toList();
+    }
+
     public List<EstoqueNegativoResponse> negativos(List<EstoqueNegativoResponse> dados) {
         Map<Long, String> nomes = NomeResolver.resolver(produtos, dados.stream().map(EstoqueNegativoResponse::produtoId).toList());
         return dados.stream().map(d -> new EstoqueNegativoResponse(d.produtoId(), NomeResolver.nomeOuId(nomes, d.produtoId()),
