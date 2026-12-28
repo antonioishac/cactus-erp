@@ -50,8 +50,15 @@ public class DocumentoController {
     @GetMapping
     @PreAuthorize("hasAuthority('GED_CONSULTAR')")
     public PageResponse<DocumentoResponse> listar(
-            @RequestParam(required = false) String entidadeTipo, @RequestParam(required = false) Long entidadeId, Pageable pageable) {
-        return PageResponse.of(service.listar(entidadeTipo, entidadeId, pageable));
+            @RequestParam(required = false) String entidadeTipo, @RequestParam(required = false) Long entidadeId,
+            @RequestParam(required = false) String termo, @RequestParam(required = false) Long tipoDocumentoId,
+            @RequestParam(required = false) Long pastaId,
+            @RequestParam(required = false) br.com.cactusdigital.erp.common.domain.Situacao situacao,
+            @RequestParam(required = false)
+            @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
+            java.time.LocalDate vencimentoAte,
+            Pageable pageable) {
+        return PageResponse.of(service.listar(entidadeTipo, entidadeId, termo, tipoDocumentoId, pastaId, situacao, vencimentoAte, pageable));
     }
 
     @Operation(summary = "Buscar documento por id", description = "Inclui o histórico de versões")

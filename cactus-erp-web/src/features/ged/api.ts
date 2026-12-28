@@ -72,7 +72,7 @@ export async function listarDocumentos(
   tamanho = 10,
 ): Promise<PageResponse<DocumentoResponse>> {
   const { data } = await gedApi.get<PageResponse<DocumentoResponse>>('/api/v1/documentos', {
-    params: { entidadeTipo: filtro.entidadeTipo, entidadeId: filtro.entidadeId, page: pagina, size: tamanho },
+    params: { ...filtro, page: pagina, size: tamanho },
   })
   return data
 }

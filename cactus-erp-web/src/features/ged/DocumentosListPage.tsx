@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Card, Flex, Input, InputNumber, Select, Table, Tag, Tooltip, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
+import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import SituacaoTag from '@shared/ui/SituacaoTag'
@@ -40,6 +41,49 @@ export default function DocumentosListPage() {
 
       <Card>
         <Flex gap={12} wrap="wrap" style={{ marginBottom: 16 }}>
+          <Input.Search
+            placeholder="Nome, descrição ou palavra-chave"
+            allowClear
+            style={{ maxWidth: 300 }}
+            onSearch={(v) => {
+              setFiltro((f) => ({ ...f, termo: v || undefined }))
+              setPagina(0)
+            }}
+          />
+          <Select
+            allowClear
+            style={{ width: 190 }}
+            placeholder="Pasta"
+            options={pastas?.map((p) => ({ value: p.id, label: p.nome }))}
+            onChange={(v: number | undefined) => {
+              setFiltro((f) => ({ ...f, pastaId: v }))
+              setPagina(0)
+            }}
+          />
+          <Select
+            allowClear
+            style={{ width: 190 }}
+            placeholder="Tipo de documento"
+            options={tipos?.map((t) => ({ value: t.id, label: t.nome }))}
+            onChange={(v: number | undefined) => {
+              setFiltro((f) => ({ ...f, tipoDocumentoId: v }))
+              setPagina(0)
+            }}
+          />
+          <Select
+            allowClear
+            style={{ width: 190 }}
+            placeholder="Vencimento"
+            options={[
+              { value: 0, label: 'Vencidos (até hoje)' },
+              { value: 30, label: 'Vencem em 30 dias' },
+              { value: 90, label: 'Vencem em 90 dias' },
+            ]}
+            onChange={(dias: number | undefined) => {
+              setFiltro((f) => ({ ...f, vencimentoAte: dias === undefined ? undefined : dayjs().add(dias, 'day').format('YYYY-MM-DD') }))
+              setPagina(0)
+            }}
+          />
           <Input
             placeholder="Filtrar por tipo de entidade (ex: PRODUTO)"
             allowClear
@@ -108,6 +152,15 @@ export default function DocumentosListPage() {
             { title: 'Tipo', dataIndex: 'tipoDocumentoNome' },
             { title: 'Pasta', dataIndex: 'pastaNome', render: (v) => v || '— (raiz)' },
             { title: 'Versões', key: 'versoes', render: (_, d) => d.versoes.length },
+            {
+              title: 'Vence em',
+              dataIndex: 'dataFimVigencia',
+              render: (v?: string) => {
+                if (!v) return '—'
+                const dias = dayjs(v).diff(dayjs().startOf('day'), 'day')
+                return <Tag color={dias < 0 ? 'error' : dias <= 30 ? 'warning' : 'default'}>{dayjs(v).format('DD/MM/YYYY')}</Tag>
+              },
+            },
             {
               title: 'Assinado',
               dataIndex: 'assinado',

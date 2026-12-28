@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.ArrayList;
@@ -63,6 +65,20 @@ class VersaoDocumentoIntegrationTest {
 
     private static MockMultipartFile arquivo() {
         return new MockMultipartFile("arquivo", "contrato.txt", "text/plain", "conteudo".getBytes());
+    }
+
+    @Test
+    void listaSemFiltroTrazAnexadosEFiltraPorTermoEVencimento() throws Exception {
+        long vencido = criarDocumento("Alvara antigo");
+        long anexado = criarDocumento("Alvara anexado");
+        jdbc.update("UPDATE documento SET data_fim_vigencia = '2020-01-01' WHERE id = ?", vencido);
+        jdbc.update("UPDATE documento SET entidade_tipo = 'PRODUTO', entidade_id = 1 WHERE id = ?", anexado);
+
+        mvc.perform(get("/api/v1/documentos").param("termo", "alvara").with(usuario()))
+                .andExpect(jsonPath("$.totalRegistros").value(2));
+        mvc.perform(get("/api/v1/documentos").param("termo", "alvara").param("vencimentoAte", "2021-01-01").with(usuario()))
+                .andExpect(jsonPath("$.totalRegistros").value(1))
+                .andExpect(jsonPath("$.conteudo[0].id").value(vencido));
     }
 
     @Test

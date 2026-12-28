@@ -70,6 +70,10 @@ export interface DocumentoResponse {
 }
 
 export interface DocumentosFiltro {
+  termo?: string
+  tipoDocumentoId?: number
+  pastaId?: number
+  vencimentoAte?: string
   entidadeTipo?: string
   entidadeId?: number
 }

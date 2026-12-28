@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import java.time.LocalDate;
 
 public interface DocumentoRepository extends JpaRepository<Documento, Long> {
 
@@ -18,7 +19,22 @@ public interface DocumentoRepository extends JpaRepository<Documento, Long> {
     @Query("SELECT d FROM Documento d WHERE d.id = :id")
     Optional<Documento> buscarParaAtualizar(@Param("id") Long id);
 
-    Page<Documento> findByEntidadeTipoAndEntidadeId(String entidadeTipo, Long entidadeId, Pageable pageable);
+    /** Todo filtro é opcional. {@code vencimentoAte} traz só documentos com fim de vigência até a data. */
+    @Query("""
+            SELECT d FROM Documento d
+            WHERE (:entidadeTipo IS NULL OR d.entidadeTipo = :entidadeTipo)
+            AND (:entidadeId IS NULL OR d.entidadeId = :entidadeId)
+            AND (:termo IS NULL OR d.nome LIKE CONCAT('%', :termo, '%')
+                 OR d.palavrasChave LIKE CONCAT('%', :termo, '%') OR d.descricao LIKE CONCAT('%', :termo, '%'))
+            AND (:tipoDocumentoId IS NULL OR d.tipoDocumento.id = :tipoDocumentoId)
+            AND (:pastaId IS NULL OR d.pasta.id = :pastaId)
+            AND (:situacao IS NULL OR d.situacao = :situacao)
+            AND (:vencimentoAte IS NULL OR d.dataFimVigencia <= :vencimentoAte)
+            """)
+    Page<Documento> pesquisar(
+            @Param("entidadeTipo") String entidadeTipo, @Param("entidadeId") Long entidadeId, @Param("termo") String termo,
+            @Param("tipoDocumentoId") Long tipoDocumentoId, @Param("pastaId") Long pastaId,
+            @Param("situacao") Situacao situacao, @Param("vencimentoAte") LocalDate vencimentoAte, Pageable pageable);
 
     /** {@code LEFT JOIN FETCH} pra evitar N+1 ao montar a página com as versões já
      * carregadas — ver {@link br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport}. */

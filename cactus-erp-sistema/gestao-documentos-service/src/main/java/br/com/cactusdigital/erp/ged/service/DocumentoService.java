@@ -52,10 +52,16 @@ public class DocumentoService {
     private final GedMapper mapper;
 
     @Transactional(readOnly = true)
-    public Page<DocumentoResponse> listar(String entidadeTipo, Long entidadeId, Pageable pageable) {
-        Page<Documento> pagina = repository.findByEntidadeTipoAndEntidadeId(entidadeTipo, entidadeId, pageable);
+    public Page<DocumentoResponse> listar(String entidadeTipo, Long entidadeId, String termo, Long tipoDocumentoId, Long pastaId,
+            br.com.cactusdigital.erp.common.domain.Situacao situacao, java.time.LocalDate vencimentoAte, Pageable pageable) {
+        Page<Documento> pagina = repository.pesquisar(vazioParaNulo(entidadeTipo), entidadeId, vazioParaNulo(termo),
+                tipoDocumentoId, pastaId, situacao, vencimentoAte, pageable);
         return PaginatedFetchSupport.comColecoesCarregadas(
                 pagina, Documento::getId, repository::buscarComVersoes, mapper::toResponse);
+    }
+
+    private static String vazioParaNulo(String valor) {
+        return valor == null || valor.isBlank() ? null : valor.trim();
     }
 
     @Transactional(readOnly = true)
