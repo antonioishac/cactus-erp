@@ -116,6 +116,16 @@ public class EstoqueMovimentoService {
     @Transactional
     public EstoqueMovimentoResponse registrar(EstoqueMovimentoRequest request, Long usuarioId, boolean aceitarSaldoNegativo,
             String chave) {
+        return registrar(request, usuarioId, aceitarSaldoNegativo, chave, null);
+    }
+
+    /**
+     * @param itemVendaPdv item da venda no PDV (loja:dispositivo:item): a devolução usa a composição que aquele item
+     *                     baixou, não a atual.
+     */
+    @Transactional
+    public EstoqueMovimentoResponse registrar(EstoqueMovimentoRequest request, Long usuarioId, boolean aceitarSaldoNegativo,
+            String chave, String itemVendaPdv) {
         if (request.tipoMovimento() == TipoMovimentoEstoque.AJUSTE && request.direcaoAjuste() == null) {
             throw new BusinessException(EstoqueErrorCode.AJUSTE_DIRECAO_OBRIGATORIA);
         }
@@ -138,9 +148,14 @@ public class EstoqueMovimentoService {
                 return null;
             }
             Map<Long, BigDecimal> insumos = montagemService.insumos(deposito.getEmpresaId(), request.produtoId(),
-                    request.quantidade(), request.origemTipo(), request.origemId());
+                    request.quantidade(), request.origemTipo(), request.origemId(), itemVendaPdv);
             if (!insumos.isEmpty()) {
-                return lancarInsumos(request, deposito, insumos, usuarioId, aceitarSaldoNegativo, chave);
+                return lancarInsumos(request, deposito, insumos, usuarioId, aceitarSaldoNegativo, chave, itemVendaPdv);
+            }
+            if (itemVendaPdv != null && sentido < 0) {
+                // vendido sem composição: a devolução devolve o próprio produto, mesmo que ganhe ficha depois
+                montagemService.anotar(request.origemTipo(), null, null, request.produtoId(), request.quantidade(),
+                        request.produtoId(), request.quantidade(), itemVendaPdv);
             }
         }
         quarentenaService.antesDoMovimento(request, deposito);
@@ -151,7 +166,8 @@ public class EstoqueMovimentoService {
 
     /** O produto montado não se movimenta; devolve o primeiro lançamento de insumo. */
     private EstoqueMovimentoResponse lancarInsumos(EstoqueMovimentoRequest request, Deposito deposito,
-            Map<Long, BigDecimal> insumos, Long usuarioId, boolean aceitarSaldoNegativo, String chave) {
+            Map<Long, BigDecimal> insumos, Long usuarioId, boolean aceitarSaldoNegativo, String chave,
+            String itemVendaPdv) {
         int sentido = sinalDoMovimento(request.tipoMovimento(), request.direcaoAjuste());
         if (request.reservaTipo() != null && request.reservaOrigemId() != null) {
             saldoRepository.buscarParaAtualizar(request.produtoId(), deposito.getId()).ifPresent(saldo -> {
@@ -174,7 +190,8 @@ public class EstoqueMovimentoService {
                     request.tipoMovimento(), request.direcaoAjuste(), insumo.getValue(), null,
                     request.origemTipo(), request.origemId(), null, texto), deposito, usuarioId, aceitarSaldoNegativo);
             montagemService.anotar(request.origemTipo(), request.origemId(), chave, request.produtoId(),
-                    request.quantidade().multiply(sinalBaixa), insumo.getKey(), insumo.getValue().multiply(sinalBaixa));
+                    request.quantidade().multiply(sinalBaixa), insumo.getKey(), insumo.getValue().multiply(sinalBaixa),
+                    itemVendaPdv);
             if (primeiro == null) {
                 primeiro = movimento;
             }

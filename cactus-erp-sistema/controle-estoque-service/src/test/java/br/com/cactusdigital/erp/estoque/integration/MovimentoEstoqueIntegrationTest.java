@@ -512,6 +512,30 @@ class MovimentoEstoqueIntegrationTest {
         }
     }
 
+    @Test
+    void devolucaoDoPdvUsaAComposicaoDoItemVendido() throws Exception {
+        composicao("""
+                {"componenteId":8431,"quantidade":2,"versao":1,"vigenciaInicio":"2020-01-01"}""");
+        movimentoPdv(TipoMovimentoEstoque.SAIDA, "3", OrigemMovimentoEstoque.VENDA_PDV);
+        BigDecimal aposVenda = saldo(8431L);
+        composicao("""
+                {"componenteId":8432,"quantidade":5,"versao":2,"vigenciaInicio":"2020-01-01"}""");
+        BigDecimal outro = saldo(8432L);
+        movimentoPdv(TipoMovimentoEstoque.DEVOLUCAO, "1", OrigemMovimentoEstoque.DEVOLUCAO_PDV);
+        assertThat(saldo(8431L)).isEqualByComparingTo(aposVenda.add(new BigDecimal("2")));
+        assertThat(saldo(8432L)).isEqualByComparingTo(outro);
+    }
+
+    private void movimentoPdv(TipoMovimentoEstoque tipo, String quantidade, OrigemMovimentoEstoque origem) {
+        movimentos.registrar(new EstoqueMovimentoRequest(8420L, depositoId, null, null, tipo, null,
+                new BigDecimal(quantidade), null, origem, null, null, null), null, true, null, "1:PDV1:10");
+    }
+
+    private BigDecimal saldo(long produtoId) {
+        return jdbc.queryForList("SELECT quantidade FROM saldo_estoque WHERE produto_id = ? AND deposito_id = ?",
+                BigDecimal.class, produtoId, depositoId).stream().findFirst().orElse(BigDecimal.ZERO);
+    }
+
     private void composicao(String itens) throws Exception {
         mvc.perform(put("/api/v1/composicoes-venda").with(movimentador()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"empresaId\":%d,\"produtoId\":8420,\"itens\":[%s]}".formatted(

@@ -55,7 +55,20 @@ public class MontagemVendaService {
      * O estorno de uma venda conhecida devolve o que ela de fato consumiu, mesmo que a ficha tenha mudado.
      */
     Map<Long, BigDecimal> insumos(Long empresaId, Long produtoId, BigDecimal quantidade,
-            OrigemMovimentoEstoque origem, Long origemId) {
+            OrigemMovimentoEstoque origem, Long origemId, String itemVendaPdv) {
+        if (origem == OrigemMovimentoEstoque.DEVOLUCAO_PDV && itemVendaPdv != null) {
+            Map<Long, BigDecimal> consumido = new TreeMap<>();
+            jdbc.sql("select componente_id, sum(quantidade) q, sum(quantidade_pai) pai from montagem_baixa "
+                    + "where referencia = ? and origem_tipo = ? and produto_id = ? group by componente_id")
+                    .params(itemVendaPdv, OrigemMovimentoEstoque.VENDA_PDV.name(), produtoId)
+                    .query(rs -> {
+                        consumido.put(rs.getLong("componente_id"), rs.getBigDecimal("q").multiply(quantidade)
+                                .divide(rs.getBigDecimal("pai"), 6, RoundingMode.HALF_UP));
+                    });
+            if (!consumido.isEmpty()) {
+                return consumido.keySet().equals(Set.of(produtoId)) ? Map.of() : consumido;
+            }
+        }
         OrigemMovimentoEstoque venda = switch (origem) {
             case ESTORNO_VENDA -> OrigemMovimentoEstoque.VENDA;
             case ESTORNO_VENDA_ONLINE -> OrigemMovimentoEstoque.VENDA_ONLINE;
@@ -204,9 +217,10 @@ public class MontagemVendaService {
     }
 
     void anotar(OrigemMovimentoEstoque origem, Long origemId, String chave, Long produtoId, BigDecimal quantidadePai,
-            Long componenteId, BigDecimal quantidade) {
+            Long componenteId, BigDecimal quantidade, String referencia) {
         jdbc.sql("insert into montagem_baixa (origem_tipo, origem_id, chave, produto_id, quantidade_pai, componente_id, "
-                + "quantidade) values (?, ?, ?, ?, ?, ?, ?)")
-                .params(origem.name(), origemId, chave, produtoId, quantidadePai, componenteId, quantidade).update();
+                + "quantidade, referencia) values (?, ?, ?, ?, ?, ?, ?, ?)")
+                .params(origem.name(), origemId, chave, produtoId, quantidadePai, componenteId, quantidade, referencia)
+                .update();
     }
 }

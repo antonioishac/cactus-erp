@@ -57,7 +57,11 @@ public class OutboxRelayService {
             String routingKey = routingKeyPara(registro.getTipoRegistro());
             ObjectNode mensagem = (ObjectNode) objectMapper.readTree(registro.getPayload());
             mensagem.put("registroId", registro.getId());
-            if (registro.getTipoRegistro() != TipoRegistroSincronizacao.ESTOQUE_MOVIMENTO) {
+            if (registro.getTipoRegistro() == TipoRegistroSincronizacao.ESTOQUE_MOVIMENTO) {
+                // A devolução acha a composição pelo item da venda, cujo id é local de cada banco de PDV.
+                mensagem.put("lojaId", registro.getLojaId());
+                mensagem.put("dispositivoId", registro.getDispositivoId());
+            } else {
                 // Financeiro e vendas têm uma fila só cada: o consumidor despacha pelo tipo, e precisa da
                 // loja (= empresaId no ERP). idOrigem vai junto porque a devolução acha a venda por ele.
                 mensagem.put("tipoRegistro", registro.getTipoRegistro().name());

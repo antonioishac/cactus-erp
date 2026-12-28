@@ -28,5 +28,13 @@ public record EstoqueMovimentoMensagem(
         BigDecimal custoUnitario,
         String origemTipo,
         Long origemId,
-        String observacao) {
+        String observacao,
+        Long lojaId,
+        String dispositivoId,
+        Long vendaItemPdv) {
+
+    /** O id do item é local de cada banco de PDV. Nulo em PDV ou sincronização antigos. */
+    String itemVendaPdv() {
+        return vendaItemPdv == null || dispositivoId == null ? null : lojaId + ":" + dispositivoId + ":" + vendaItemPdv;
+    }
 }

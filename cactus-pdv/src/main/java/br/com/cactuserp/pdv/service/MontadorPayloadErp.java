@@ -331,6 +331,7 @@ public class MontadorPayloadErp {
         p.put("origemTipo", "S".equals(tipo) && e.get("ID_PDV_VENDA_DETALHE") != null ? "VENDA_PDV"
                 : "D".equals(tipo) ? "DEVOLUCAO_PDV" : "AJUSTE_MANUAL");
         p.put("observacao", e.get("OBSERVACAO"));
+        p.put("vendaItemPdv", e.get("ID_PDV_VENDA_DETALHE"));
         return p;
     }
 

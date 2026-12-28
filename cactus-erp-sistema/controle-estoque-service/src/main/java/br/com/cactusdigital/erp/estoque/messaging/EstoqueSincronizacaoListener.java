@@ -57,7 +57,8 @@ public class EstoqueSincronizacaoListener {
 
         // usuarioId nulo: movimento originado do PDV via serviço-a-serviço, sem JWT
         // humano por trás — ver Javadoc de EstoqueMovimentoMensagem.
-        estoqueMovimentoService.registrar(request, null, true, "PDV:" + mensagem.registroId());
+        estoqueMovimentoService.registrar(request, null, true, "PDV:" + mensagem.registroId(),
+                mensagem.itemVendaPdv());
 
         publicarConfirmacao(mensagem.registroId());
         log.info("Movimento de estoque sincronizado do PDV — registroId={}, produtoId={}", mensagem.registroId(), mensagem.produtoId());
