@@ -5,6 +5,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { biApi } from '@shared/api/httpClients'
 import { moeda } from '@shared/format/moeda'
+import HistoricoEstoque from './HistoricoEstoque'
 
 const { Title, Text } = Typography
 
@@ -110,6 +111,7 @@ export default function IndicadoresEstoquePage() {
           </Card>
         ))}
       </Flex>
+      {dados?.comCusto && empresaId != null && <HistoricoEstoque empresaId={empresaId} />}
       <Table<Ruptura>
         rowKey="produtoId"
         loading={consulta.isFetching}

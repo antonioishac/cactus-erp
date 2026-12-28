@@ -67,6 +67,8 @@ public class EtlService {
     private final FaturamentoDiarioRepository faturamentoDiarioRepository;
     private final FaturamentoDimensaoEtlService faturamentoDimensaoEtlService;
 
+    private final EstoqueDiarioEtlService estoqueDiarioEtlService;
+
     @Value("${cactus.bi.faturamento.janela-dias:35}")
     private int janelaDiasFaturamento;
     @Value("${cactus.bi.faturamento.fuso-horario:America/Sao_Paulo}")
@@ -83,12 +85,16 @@ public class EtlService {
     @Transactional
     public void executar(LocalDate dataReferencia) {
         atualizarDimensoes();
-        gerarEstoqueValorSnapshot(dataReferencia);
+        // saldo_estoque é a posição atual: reprocessar data passada apagaria o histórico
+        if (!dataReferencia.isBefore(LocalDate.now(ZoneId.of(fusoHorario)))) {
+            gerarEstoqueValorSnapshot(dataReferencia);
+        }
         gerarCurvaAbcSnapshot(dataReferencia);
         gerarComprasFornecedorResumo(YearMonth.from(dataReferencia));
         LocalDate inicioJanela = dataReferencia.minusDays(janelaDiasFaturamento - 1L);
         gerarFaturamentoDiario(inicioJanela, dataReferencia);
         faturamentoDimensaoEtlService.gerar(inicioJanela, dataReferencia);
+        estoqueDiarioEtlService.gerar(inicioJanela, dataReferencia);
         log.info("ETL do BI concluído pra dataReferencia={}", dataReferencia);
     }
 
