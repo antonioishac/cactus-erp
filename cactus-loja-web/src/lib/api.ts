@@ -278,6 +278,7 @@ export const vitrine = {
   },
   resumoAvaliacoes: (id: number) => get<ResumoAvaliacoes>(`/produtos/${id}/avaliacoes/resumo`),
   relacionados: (id: number) => get<Produto[]>(`/produtos/${id}/relacionados`),
+  levaTambem: (varianteIds: number[]) => get<Produto[]>(`/leve-tambem?varianteIds=${varianteIds.join(",")}`),
   quemComprouTambem: (id: number) => get<Produto[]>(`/produtos/${id}/quem-comprou-tambem`),
   sugestoes: (q: string) => get<Sugestoes>(`/busca/sugestoes?q=${encodeURIComponent(q)}`),
 };

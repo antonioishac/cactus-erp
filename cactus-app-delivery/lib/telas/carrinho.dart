@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../estado.dart';
+import '../models.dart';
 import '../util.dart';
 import '../widgets.dart';
 import 'checkout.dart';
+import 'produto.dart';
 
 class TelaCarrinho extends StatelessWidget {
   const TelaCarrinho(this.estado, {super.key});
@@ -84,9 +86,52 @@ class TelaCarrinho extends StatelessWidget {
               onPressed: estado.fechada || falta > 0 ? null : () => abrir(context, TelaCheckout(estado)),
               child: Text(estado.fechada ? 'Loja fechada' : 'Continuar'),
             ),
+            _LeveTambem(estado, c.itens.map((i) => i.varianteId).join(',')),
           ],
         );
       },
     ),
+  );
+}
+
+/// Sugestões a partir do carrinho. Enfeite de venda: falha não aparece.
+class _LeveTambem extends StatefulWidget {
+  _LeveTambem(this.estado, this.variantes) : super(key: ValueKey(variantes));
+  final Estado estado;
+  final String variantes;
+
+  @override
+  State<_LeveTambem> createState() => _LeveTambemState();
+}
+
+class _LeveTambemState extends State<_LeveTambem> {
+  late final Future<List<Produto>> _sugestoes = _buscar();
+
+  Future<List<Produto>> _buscar() async {
+    try {
+      final api = widget.estado.api;
+      final r = await api.get('${api.vitrine}/leve-tambem?varianteIds=${widget.variantes}');
+      return [for (final p in r) Produto.de(p)];
+    } on ApiException {
+      return [];
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Produto>>(
+    future: _sugestoes,
+    builder: (context, s) {
+      final produtos = s.data ?? const <Produto>[];
+      if (produtos.isEmpty) return const SizedBox.shrink();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 16),
+          Text('Leve também', style: Theme.of(context).textTheme.titleMedium),
+          for (final p in produtos)
+            ListaProduto(widget.estado, p, aoTocar: () => abrir(context, TelaProduto(widget.estado, p.id))),
+        ],
+      );
+    },
   );
 }

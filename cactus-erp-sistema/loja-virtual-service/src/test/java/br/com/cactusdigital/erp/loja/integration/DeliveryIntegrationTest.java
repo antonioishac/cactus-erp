@@ -125,6 +125,11 @@ class DeliveryIntegrationTest {
             mvc.perform(get(base + "/produtos?" + filtro)).andExpect(jsonPath("$.totalRegistros").value(1))
                     .andExpect(jsonPath("$.conteudo[0].nome").value("Q"));
         }
+        // carrinho com P: sugere Q; com os dois, nada sobra
+        mvc.perform(get(base + "/leve-tambem?varianteIds=" + varianteId)).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].nome").value("Q"));
+        long varianteQ = jdbc.queryForObject("SELECT MAX(id) FROM variante_produto_loja", Long.class);
+        mvc.perform(get(base + "/leve-tambem?varianteIds=" + varianteId + "," + varianteQ)).andExpect(jsonPath("$.length()").value(0));
         mvc.perform(get(base + "/facetas")).andExpect(jsonPath("$.precoMinimo").value(48.13))
                 .andExpect(jsonPath("$.precoMaximo").value(50.0));
     }

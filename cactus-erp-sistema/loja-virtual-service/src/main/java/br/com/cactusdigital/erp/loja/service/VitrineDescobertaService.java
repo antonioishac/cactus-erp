@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +37,7 @@ public class VitrineDescobertaService {
     private final VitrineEstatisticas estatisticas;
     private final VitrineProdutoAssembler assembler;
     private final ProdutoLojaRepository produtoRepository;
+    private final br.com.cactusdigital.erp.loja.repository.VarianteProdutoLojaRepository varianteRepository;
 
     @Transactional(readOnly = true)
     public SugestoesBuscaResponse sugerir(String subdominio, String termo) {
@@ -77,13 +79,39 @@ public class VitrineDescobertaService {
         Loja loja = vitrine.lojaAtiva(subdominio);
         ativo(loja, produtoId);
         int n = limitar(limite);
-        List<Long> ids = estatisticas.compradosJunto(loja.getId(), produtoId, n);
+        List<Long> ids = estatisticas.compradosJunto(loja.getId(), List.of(produtoId), n);
         if (ids.isEmpty()) {
             return relacionados(subdominio, produtoId, n);
         }
         Map<Long, ProdutoLoja> porId = produtoRepository.buscarComVariantes(ids).stream()
                 .collect(Collectors.toMap(ProdutoLoja::getId, Function.identity()));
         return assembler.montar(loja, ids.stream().map(porId::get).filter(java.util.Objects::nonNull).toList());
+    }
+
+    /**
+     * "Leve também" do carrinho: o que sai nos mesmos pedidos dos itens, completado pelos mais vendidos. Só produto
+     * disponível e que ainda não está no carrinho.
+     */
+    @Transactional(readOnly = true)
+    public List<ProdutoVitrineResponse> levaTambem(String subdominio, List<Long> varianteIds, int limite) {
+        Loja loja = vitrine.lojaAtiva(subdominio);
+        int n = limitar(limite);
+        Set<Long> noCarrinho = varianteRepository.findAllById(varianteIds.stream().limit(50).toList()).stream()
+                .map(v -> v.getProdutoLoja().getId()).collect(Collectors.toSet());
+        if (noCarrinho.isEmpty()) {
+            return List.of();
+        }
+        List<Long> juntos = estatisticas.compradosJunto(loja.getId(), noCarrinho, MAX_ITENS);
+        Map<Long, ProdutoLoja> porId = juntos.isEmpty() ? Map.of() : produtoRepository.buscarComVariantes(juntos).stream()
+                .collect(Collectors.toMap(ProdutoLoja::getId, Function.identity()));
+        Map<Long, ProdutoLoja> candidatos = new LinkedHashMap<>();
+        juntos.stream().map(porId::get).filter(java.util.Objects::nonNull).forEach(p -> candidatos.put(p.getId(), p));
+        FiltroVitrine disponiveis = new FiltroVitrine(null, null, null, null, true, Map.of(), FiltroVitrine.Ordem.MAIS_VENDIDOS,
+                List.of(), null, false, false);
+        busca.buscar(loja.getId(), disponiveis, PageRequest.of(0, n + noCarrinho.size() + candidatos.size())).getContent()
+                .stream().filter(p -> !noCarrinho.contains(p.getId())).forEach(p -> candidatos.putIfAbsent(p.getId(), p));
+        return assembler.montar(loja, List.copyOf(candidatos.values())).stream()
+                .filter(ProdutoVitrineResponse::disponivel).limit(n).toList();
     }
 
     /** Mais vendidos da loja, ou de uma categoria (com subcategorias). */

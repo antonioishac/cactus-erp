@@ -159,16 +159,7 @@ class _TelaInicioState extends State<TelaInicio> {
             child: Text('Nenhum produto encontrado.', textAlign: TextAlign.center),
           ),
         for (final p in produtos)
-          ListTile(
-            leading: Imagem(
-              p.imagens.isEmpty ? null : api.url('${api.vitrine}/imagens/${p.imagens.first}'),
-              tamanho: 56,
-            ),
-            title: Text(p.nome),
-            subtitle: Text(p.disponivel ? moeda(p.preco) : 'Indisponível'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => abrir(context, TelaProduto(widget.estado, p.id)),
-          ),
+          ListaProduto(widget.estado, p, aoTocar: () => abrir(context, TelaProduto(widget.estado, p.id))),
         if (pagina['ultimaPagina'] == false && _tamanho < 90)
           TextButton(onPressed: () => setState(() => _tamanho += 30), child: const Text('Ver mais')),
       ],

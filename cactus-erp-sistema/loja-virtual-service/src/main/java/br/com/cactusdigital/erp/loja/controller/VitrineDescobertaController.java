@@ -57,6 +57,14 @@ public class VitrineDescobertaController {
         return descoberta.quemComprouTambem(subdominio, produtoId, limite);
     }
 
+    @Operation(summary = "Leve também (carrinho)", description = "A partir das variantes do carrinho: comprados juntos, completando "
+            + "com os mais vendidos; só disponíveis e fora do carrinho")
+    @GetMapping("/leve-tambem")
+    public List<ProdutoVitrineResponse> levaTambem(@PathVariable String subdominio,
+            @RequestParam List<Long> varianteIds, @RequestParam(defaultValue = "4") int limite) {
+        return descoberta.levaTambem(subdominio, varianteIds, limite);
+    }
+
     @Operation(summary = "Simular frete por CEP e itens", description = "Retirada na loja + Econômico/Padrão/Expresso do provedor, com "
             + "prazo e valor; aplica o frete grátis da loja e informa quanto falta para atingi-lo. O valor do pedido é sempre recalculado no checkout")
     @PostMapping("/frete/cotacao")

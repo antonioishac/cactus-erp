@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'estado.dart';
+import 'models.dart';
 import 'util.dart';
 
 /// Carrega dados com estados de carregando, erro/offline (tentar de novo), vazio e puxar para atualizar.
@@ -142,3 +143,23 @@ class _BotaoAcaoState extends State<BotaoAcao> {
 }
 
 void abrir(BuildContext context, Widget tela) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => tela));
+
+/// Linha de produto do cardápio.
+class ListaProduto extends StatelessWidget {
+  const ListaProduto(this.estado, this.produto, {super.key, required this.aoTocar});
+  final Estado estado;
+  final Produto produto;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: Imagem(
+      produto.imagens.isEmpty ? null : estado.api.url('${estado.api.vitrine}/imagens/${produto.imagens.first}'),
+      tamanho: 56,
+    ),
+    title: Text(produto.nome),
+    subtitle: Text(produto.disponivel ? moeda(produto.preco) : 'Indisponível'),
+    trailing: const Icon(Icons.chevron_right),
+    onTap: aoTocar,
+  );
+}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Breadcrumb } from "@/components/Breadcrumb";
+import { CartaoProduto } from "@/components/CartaoProdutoLoja";
 import { FreteCep } from "@/components/FreteCep";
 import { IcCarrinho, IcEscudo } from "@/components/Icones";
 import { alterarItem, guardarCupom, salvarContato } from "@/lib/acoes";
@@ -28,6 +29,7 @@ export default async function CarrinhoPage() {
   }
 
   const { cupom } = await rascunho();
+  const sugestoes = await vitrine.levaTambem(carrinho.itens.map((i) => i.varianteProdutoLojaId)).catch(() => []);
   // O total vem da soma dos itens: o valorTotal do carrinho só é consolidado no pedido.
   const subtotal = carrinho.itens.reduce((s, i) => s + i.valorTotal, 0);
   const combo = carrinho.descontoCombos ?? 0;
@@ -111,6 +113,12 @@ export default async function CarrinhoPage() {
           </form>
         </aside>
       </div>
+      {sugestoes.length > 0 && (
+        <section aria-labelledby="leve-t" style={{ marginTop: 36 }}>
+          <h2 id="leve-t" style={{ marginBottom: 18 }}>Leve também</h2>
+          <div className="grade">{sugestoes.map((p) => <CartaoProduto key={p.id} p={p} />)}</div>
+        </section>
+      )}
     </>
   );
 }

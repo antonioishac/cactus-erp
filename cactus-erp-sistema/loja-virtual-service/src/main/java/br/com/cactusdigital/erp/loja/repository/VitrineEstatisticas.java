@@ -36,15 +36,15 @@ public class VitrineEstatisticas {
 
     /** Ids de produtos que aparecem nos mesmos pedidos do produto dado, do mais ao menos frequente. */
     @SuppressWarnings("unchecked")
-    public List<Long> compradosJunto(Long lojaId, Long produtoId, int limite) {
+    public List<Long> compradosJunto(Long lojaId, Collection<Long> produtoIds, int limite) {
         return em.createQuery("SELECT v2.produtoLoja.id FROM ItemPedido i2 "
                         + "JOIN VarianteProdutoLoja v2 ON v2.id = i2.varianteProdutoLojaId "
-                        + "WHERE i2.pedido.lojaId = :loja AND i2.pedido.situacao IN :vendas AND v2.produtoLoja.id <> :produto "
+                        + "WHERE i2.pedido.lojaId = :loja AND i2.pedido.situacao IN :vendas AND v2.produtoLoja.id NOT IN :produtos "
                         + "AND v2.produtoLoja.situacao = :ativo AND i2.pedido.id IN ("
                         + "SELECT i1.pedido.id FROM ItemPedido i1 WHERE i1.varianteProdutoLojaId IN "
-                        + "(SELECT v1.id FROM VarianteProdutoLoja v1 WHERE v1.produtoLoja.id = :produto)) "
+                        + "(SELECT v1.id FROM VarianteProdutoLoja v1 WHERE v1.produtoLoja.id IN :produtos)) "
                         + "GROUP BY v2.produtoLoja.id ORDER BY COUNT(DISTINCT i2.pedido.id) DESC, v2.produtoLoja.id")
-                .setParameter("loja", lojaId).setParameter("vendas", VitrineBusca.VENDAS).setParameter("produto", produtoId)
+                .setParameter("loja", lojaId).setParameter("vendas", VitrineBusca.VENDAS).setParameter("produtos", produtoIds)
                 .setParameter("ativo", br.com.cactusdigital.erp.common.domain.Situacao.ATIVO)
                 .setMaxResults(limite).getResultList();
     }
