@@ -253,3 +253,7 @@ export async function compararOrcamento(
 export async function definirOrcamento(request: import('./types').OrcamentoRequest): Promise<void> {
   await contabilidadeApi.put(`${BASE}/orcamentos`, request)
 }
+
+export async function baixarLancamentosCsv(empresaId: number, dataInicio: string, dataFim: string) {
+  await baixarArquivo(contabilidadeApi, '/api/v1/lancamentos-contabeis/exportar-csv', 'lancamentos.csv', { empresaId, dataInicio, dataFim })
+}

@@ -35,6 +35,19 @@ import org.springframework.web.bind.annotation.RestController;
 public class LancamentoContabilController {
 
     private final LancamentoContabilService service;
+    private final br.com.cactusdigital.erp.contabilidade.service.ExportacaoLancamentosService exportacaoService;
+
+    @Operation(summary = "Lançamentos do período em CSV (uma linha por partida) para o sistema do contador")
+    @GetMapping(value = "/exportar-csv", produces = "text/csv;charset=UTF-8")
+    @PreAuthorize("hasAuthority('CONTABIL_CONSULTAR')")
+    public ResponseEntity<byte[]> exportarCsv(@RequestParam Long empresaId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
+        return ResponseEntity.ok()
+                .header("Content-Disposition",
+                        "attachment; filename=\"lancamentos-" + dataInicio + "-a-" + dataFim + ".csv\"")
+                .body(exportacaoService.gerarCsv(empresaId, dataInicio, dataFim));
+    }
 
     @Operation(summary = "Listar lançamentos contábeis", description = "dataInicio/dataFim opcionais — sem eles, lista tudo da empresa")
     @ApiResponse(responseCode = "200", description = "Página de lançamentos, com as partidas já carregadas")

@@ -1526,4 +1526,4 @@ Em ordem de prioridade.
 - [x] CNT-02 Numeração com buracos (`GET /api/v1/contador/numeracao`, mesma tela): NF-e/NFC-e do ERP descontando inutilizações homologadas, e números parados em rascunho/enviada/erro/rejeição. NFC-e emitida pelo PDV não entra.
 - [x] CNT-03 Validade do certificado (`GET /api/v1/contador/certificado`, card na tela Fiscal > Contador): A1 com alerta 30 dias antes; A3 não é aberto. Só aparece na tela (sem e-mail/notificação).
 - [x] CNT-04 Resumo por CFOP/CST (`GET /api/v1/contador/resumo-cfop` + `/pdf` e `/xlsx`, botões na tela Fiscal > Contador): NF-e e NFC-e autorizadas. NFC-e sem CFOP/ST/IPI (o item não os guarda); NFC-e do PDV não entra.
-- [ ] CNT-05 Contabilidade: exportar lançamentos do período em CSV para o sistema do contador; exportação da DRE já existe, balancete e razão também.
+- [x] CNT-05 Lançamentos do período em CSV (`GET /api/v1/lancamentos-contabeis/exportar-csv`, botão "Exportar CSV" em Contabilidade > Lançamentos): uma linha por partida, estornos incluídos, até 1 ano. Layout genérico, sem formato específico de sistema contábil.

@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Card, DatePicker, Flex, Table, Tag, Tooltip, Typography } from 'antd'
-import { PlusOutlined } from '@ant-design/icons'
+import { App, Button, Card, DatePicker, Flex, Table, Tag, Tooltip, Typography } from 'antd'
+import { DownloadOutlined, PlusOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import { useLancamentos } from './queries'
+import { baixarLancamentosCsv } from './api'
 import { SITUACAO_LANCAMENTO_LABEL, formatarOrigem } from './types'
 import type { OrigemLancamentoContabil } from './types'
 import type { LancamentoContabilResponse } from './types'
@@ -18,6 +19,7 @@ const COR_SITUACAO: Record<string, string> = { LANCADO: 'success', ESTORNADO: 'd
 
 export default function LancamentosListPage() {
   const navigate = useNavigate()
+  const { message } = App.useApp()
   const { empresaAtivaId, authorities } = useAuth()
   const podeLancar = hasAuthority(authorities, 'CONTABIL_LANCAR')
   const [pagina, setPagina] = useState(0)
@@ -52,7 +54,7 @@ export default function LancamentosListPage() {
       </Flex>
 
       <Card>
-        <Flex style={{ marginBottom: 16 }}>
+        <Flex gap={12} wrap="wrap" style={{ marginBottom: 16 }}>
           <RangePicker
             format="DD/MM/YYYY"
             value={periodo}
@@ -61,6 +63,17 @@ export default function LancamentosListPage() {
               setPagina(0)
             }}
           />
+          <Button
+            icon={<DownloadOutlined />}
+            disabled={!periodo || !empresaAtivaId}
+            onClick={() =>
+              baixarLancamentosCsv(empresaAtivaId!, periodo![0].format('YYYY-MM-DD'), periodo![1].format('YYYY-MM-DD')).catch(() =>
+                message.error('Não foi possível exportar. Confira o período (até um ano).'),
+              )
+            }
+          >
+            Exportar CSV
+          </Button>
         </Flex>
 
         <Table<LancamentoContabilResponse>
