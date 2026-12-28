@@ -26,6 +26,15 @@ public interface BloqueioEstoqueRepository extends JpaRepository<BloqueioEstoque
             @Param("situacao") SituacaoBloqueio situacao,
             @Param("empresaId") Long empresaId, Pageable pageable);
 
+    /** Linhas [loteId, quantidade retida] dos bloqueios ativos com lote. */
+    @Query("""
+            SELECT b.loteId, SUM(b.quantidade - b.quantidadeLiberada - b.quantidadeDescartada) FROM BloqueioEstoque b
+            WHERE b.produtoId = :produtoId AND b.depositoId = :depositoId AND b.loteId IS NOT NULL
+            AND b.situacao = br.com.cactusdigital.erp.estoque.entity.SituacaoBloqueio.ATIVO
+            GROUP BY b.loteId
+            """)
+    List<Object[]> retidoPorLote(@Param("produtoId") Long produtoId, @Param("depositoId") Long depositoId);
+
     /** Só a chave, sem carregar a entidade: o saldo precisa ser travado antes do bloqueio. */
     @Query("SELECT b.produtoId, b.depositoId FROM BloqueioEstoque b WHERE b.id = :id")
     List<Object[]> chave(@Param("id") Long id);

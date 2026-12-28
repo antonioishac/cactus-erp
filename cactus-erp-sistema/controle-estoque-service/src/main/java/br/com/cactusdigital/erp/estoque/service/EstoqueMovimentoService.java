@@ -21,11 +21,13 @@ import br.com.cactusdigital.erp.estoque.mapper.EstoqueMapper;
 import br.com.cactusdigital.erp.estoque.repository.CamadaCustoFifoRepository;
 import br.com.cactusdigital.erp.estoque.repository.ConfiguracaoEstoqueEmpresaRepository;
 import br.com.cactusdigital.erp.estoque.repository.EstoqueMovimentoRepository;
+import br.com.cactusdigital.erp.estoque.repository.BloqueioEstoqueRepository;
 import br.com.cactusdigital.erp.estoque.repository.LoteRepository;
 import br.com.cactusdigital.erp.estoque.repository.NumeroSerieRepository;
 import br.com.cactusdigital.erp.estoque.repository.SaldoEstoqueLoteRepository;
 import br.com.cactusdigital.erp.estoque.repository.SaldoEstoqueRepository;
 import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.LinkedHashMap;
 import java.util.ArrayList;
 import java.time.LocalDate;
@@ -66,6 +68,7 @@ public class EstoqueMovimentoService {
     private final SaldoEstoqueLoteRepository saldoLoteRepository;
     private final DepositoService depositoService;
     private final LoteRepository loteRepository;
+    private final BloqueioEstoqueRepository bloqueioRepository;
     private final NumeroSerieRepository numeroSerieRepository;
     private final ConfiguracaoEstoqueEmpresaRepository configuracaoRepository;
     private final CamadaCustoFifoRepository camadaFifoRepository;
@@ -323,11 +326,14 @@ public class EstoqueMovimentoService {
         if (lote == null && sinal < 0) {
             boolean venda = request.origemTipo() == OrigemMovimentoEstoque.VENDA
                     || request.origemTipo() == OrigemMovimentoEstoque.VENDA_ONLINE;
+            Map<Long, BigDecimal> retido = bloqueioRepository.retidoPorLote(request.produtoId(), deposito.getId()).stream()
+                    .collect(Collectors.toMap(l -> (Long) l[0], l -> (BigDecimal) l[1]));
             for (SaldoEstoqueLote saldoLote : saldoLoteRepository.buscarFefoParaBaixa(request.produtoId(), deposito.getId())) {
                 LocalDate validade = saldoLote.getLote().getDataValidade();
                 // venda da retaguarda e da loja não escolhe lote vencido
                 if (!venda || validade == null || !validade.isBefore(LocalDate.now())) {
-                    disponivel.put(saldoLote.getLote(), saldoLote.getQuantidade());
+                    disponivel.put(saldoLote.getLote(), saldoLote.getQuantidade()
+                            .subtract(retido.getOrDefault(saldoLote.getLote().getId(), BigDecimal.ZERO)));
                 }
             }
         } else if (lote == null && request.origemId() != null) {

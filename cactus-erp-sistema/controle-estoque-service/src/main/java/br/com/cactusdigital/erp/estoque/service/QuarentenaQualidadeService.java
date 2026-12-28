@@ -15,6 +15,8 @@ import br.com.cactusdigital.erp.estoque.repository.BloqueioEstoqueRepository;
 import br.com.cactusdigital.erp.estoque.repository.InspecaoQualidadeRepository;
 import br.com.cactusdigital.erp.estoque.repository.PlanoInspecaoRepository;
 import br.com.cactusdigital.erp.estoque.repository.SaldoEstoqueRepository;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -77,6 +79,7 @@ public class QuarentenaQualidadeService {
         bloqueio.setMotivo(MotivoBloqueio.QUARENTENA);
         bloqueio.setObservacao("Aguardando inspeção de qualidade");
         bloqueio.setQuantidade(request.quantidade());
+        bloqueio.setLoteId(request.loteId());
         bloqueio = bloqueios.save(bloqueio);
         InspecaoQualidade inspecao = new InspecaoQualidade();
         inspecao.setEmpresaId(deposito.getEmpresaId());
@@ -86,6 +89,17 @@ public class QuarentenaQualidadeService {
         inspecao.setOrigemTipo(origem);
         inspecao.setOrigemId(request.origemId());
         inspecao.setQuantidade(request.quantidade());
+        inspecao.setChecklist(plano.isExigirChecklist() ? plano.getInstrucoes() : null);
+        inspecao.setQuantidadeAmostra(amostra(request.quantidade(), plano.getAmostraPercentual()));
         inspecoes.save(inspecao);
+    }
+
+    /** Arredonda para cima; quantidade inteira gera amostra inteira. */
+    static BigDecimal amostra(BigDecimal quantidade, BigDecimal percentual) {
+        if (percentual == null) {
+            return null;
+        }
+        int casas = quantidade.stripTrailingZeros().scale() <= 0 ? 0 : 6;
+        return quantidade.multiply(percentual).divide(BigDecimal.valueOf(100), casas, RoundingMode.CEILING).min(quantidade);
     }
 }

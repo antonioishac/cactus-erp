@@ -20,6 +20,9 @@ interface Inspecao {
   quantidade: number
   situacao: Situacao
   instrucoes?: string
+  itensChecklist: string[]
+  quantidadeAmostra?: number
+  resultadoChecklist?: string
   parecer?: string
   dataCriacao: string
 }
@@ -32,6 +35,8 @@ interface Plano {
   inspecionarProducao: boolean
   inspecionarCompra: boolean
   ativo: boolean
+  amostraPercentual?: number | null
+  exigirChecklist?: boolean
 }
 
 const erro = (e: unknown) =>
@@ -83,10 +88,12 @@ export default function QualidadePage() {
   })
 
   const decidir = async () => {
-    const corpo = await form.validateFields()
+    const valores = await form.validateFields()
+    const itens = decisao!.inspecao.itensChecklist
+    const corpo = { ...valores, conformidade: itens.map((_, n) => !!valores.conformidade?.[n]) }
     acao.mutate({ metodo: 'post', url: `/api/v1/qualidade/inspecoes/${decisao!.inspecao.id}/${decisao!.tipo}`, corpo })
   }
-  const marcar = (nome: 'inspecionarProducao' | 'inspecionarCompra' | 'ativo', rotulo: string) => (
+  const marcar = (nome: 'inspecionarProducao' | 'inspecionarCompra' | 'ativo' | 'exigirChecklist', rotulo: string) => (
     <Checkbox checked={plano?.[nome]} onChange={(e) => setPlano((p) => ({ ...p, [nome]: e.target.checked }))}>
       {rotulo}
     </Checkbox>
@@ -128,6 +135,7 @@ export default function QualidadePage() {
                       expandedRowRender: (i) => (
                         <Typography.Paragraph style={{ whiteSpace: 'pre-line', margin: 0 }}>
                           {i.instrucoes}
+                          {i.resultadoChecklist && `\n\nChecklist:\n${i.resultadoChecklist}`}
                           {i.parecer && `\n\nParecer: ${i.parecer}`}
                         </Typography.Paragraph>
                       ),
@@ -136,6 +144,7 @@ export default function QualidadePage() {
                       { title: 'Produto', dataIndex: 'produtoNome' },
                       { title: 'Origem', render: (_, i) => `${ORIGENS[i.origemTipo] ?? i.origemTipo} #${i.origemId ?? '—'}` },
                       { title: 'Quantidade', dataIndex: 'quantidade', align: 'right' },
+                      { title: 'Amostra', dataIndex: 'quantidadeAmostra', align: 'right', render: (v?: number) => v ?? 'Tudo' },
                       { title: 'Entrada', dataIndex: 'dataCriacao', render: (v: string) => dayjs(v).format('DD/MM/YYYY HH:mm') },
                       { title: 'Situação', dataIndex: 'situacao', render: (v: Situacao) => <Tag>{SITUACOES[v]}</Tag> },
                       {
@@ -209,6 +218,11 @@ export default function QualidadePage() {
         onCancel={() => setDecisao(undefined)}
       >
         <Form form={form} layout="vertical" preserve={false}>
+          {decisao?.inspecao.itensChecklist.map((item, n) => (
+            <Form.Item key={n} name={['conformidade', n]} valuePropName="checked" style={{ marginBottom: 4 }}>
+              <Checkbox>{item} — conforme</Checkbox>
+            </Form.Item>
+          ))}
           <Form.Item name="parecer" label="Parecer" rules={[{ required: decisao?.tipo === 'reprovar' }]}>
             <Input.TextArea rows={3} maxLength={500} />
           </Form.Item>
@@ -253,6 +267,15 @@ export default function QualidadePage() {
           />
           {marcar('inspecionarProducao', 'Inspecionar o que entra da produção')}
           {marcar('inspecionarCompra', 'Inspecionar o que entra por compra')}
+          {marcar('exigirChecklist', 'Exigir marcação de cada linha como item de checklist')}
+          <InputNumber
+            min={0.01}
+            max={100}
+            addonAfter="% de amostra"
+            placeholder="Tudo"
+            value={plano?.amostraPercentual}
+            onChange={(v) => setPlano((p) => ({ ...p, amostraPercentual: v }))}
+          />
           {marcar('ativo', 'Ativo')}
         </Flex>
       </Modal>

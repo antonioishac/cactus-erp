@@ -45,6 +45,16 @@ public class InspecaoQualidade extends BaseEntity {
     @Column(name = "situacao", nullable = false, length = 10)
     private SituacaoInspecao situacao = SituacaoInspecao.PENDENTE;
 
+    /** Itens copiados do plano na entrada, um por linha. */
+    @Column(name = "checklist", length = 1000)
+    private String checklist;
+
+    @Column(name = "quantidade_amostra", precision = 18, scale = 6)
+    private BigDecimal quantidadeAmostra;
+
+    @Column(name = "resultado_checklist", length = 4000)
+    private String resultadoChecklist;
+
     @Column(name = "parecer", length = 500)
     private String parecer;
 

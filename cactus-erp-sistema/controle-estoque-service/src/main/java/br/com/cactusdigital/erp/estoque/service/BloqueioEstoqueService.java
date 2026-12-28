@@ -66,7 +66,7 @@ public class BloqueioEstoqueService {
     public BloqueioResponse descartar(Long id, BaixaBloqueioRequest request, Long usuarioId) {
         Baixa baixa = baixar(id, request.quantidade(), true);
         BloqueioEstoque b = baixa.bloqueio();
-        movimentoService.registrar(new EstoqueMovimentoRequest(b.getProdutoId(), b.getDepositoId(), null, null,
+        movimentoService.registrar(new EstoqueMovimentoRequest(b.getProdutoId(), b.getDepositoId(), b.getLoteId(), null,
                 TipoMovimentoEstoque.PERDA, null, baixa.quantidade(), null, OrigemMovimentoEstoque.DESCARTE_BLOQUEIO,
                 b.getId(), request.aprovadorId(), "Descarte de " + b.getMotivo().name().toLowerCase()), usuarioId);
         return resposta(b);

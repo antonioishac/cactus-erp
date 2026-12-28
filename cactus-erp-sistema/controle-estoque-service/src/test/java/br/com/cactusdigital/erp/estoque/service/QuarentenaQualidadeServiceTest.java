@@ -11,10 +11,13 @@ import br.com.cactusdigital.erp.estoque.repository.InspecaoQualidadeRepository;
 import br.com.cactusdigital.erp.estoque.repository.PlanoInspecaoRepository;
 import br.com.cactusdigital.erp.estoque.repository.SaldoEstoqueRepository;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
+import br.com.cactusdigital.erp.common.exception.BusinessException;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -44,6 +47,15 @@ class QuarentenaQualidadeServiceTest {
 
         service.depoisDoMovimento(entrada(OrigemMovimentoEstoque.PRODUCAO_ENTRADA), deposito);
         assertEquals(new BigDecimal("3"), saldo.getQuantidadeBloqueada());
+    }
+
+    @Test
+    void calculaAmostraEExigeChecklistCompleto() {
+        assertEquals(new BigDecimal("2"), QuarentenaQualidadeService.amostra(new BigDecimal("15"), BigDecimal.TEN));
+        assertThrows(BusinessException.class,
+                () -> InspecaoQualidadeService.resultadoChecklist("cor\npeso", List.of(true, false), true));
+        assertEquals("OK - cor\nNÃO CONFORME - peso",
+                InspecaoQualidadeService.resultadoChecklist("cor\npeso", List.of(true, false), false));
     }
 
     private static EstoqueMovimentoRequest entrada(OrigemMovimentoEstoque origem) {

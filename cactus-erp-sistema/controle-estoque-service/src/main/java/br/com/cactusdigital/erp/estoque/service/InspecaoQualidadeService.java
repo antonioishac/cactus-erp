@@ -14,7 +14,10 @@ import br.com.cactusdigital.erp.estoque.exception.EstoqueErrorCode;
 import br.com.cactusdigital.erp.estoque.repository.InspecaoQualidadeRepository;
 import br.com.cactusdigital.erp.estoque.repository.PlanoInspecaoRepository;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -50,6 +53,8 @@ public class InspecaoQualidadeService {
         plano.setInspecionarProducao(request.inspecionarProducao());
         plano.setInspecionarCompra(request.inspecionarCompra());
         plano.setAtivo(request.ativo());
+        plano.setAmostraPercentual(request.amostraPercentual());
+        plano.setExigirChecklist(request.exigirChecklist());
         return resposta(planos.save(plano), nomes.nomeProduto(plano.getProdutoId()));
     }
 
@@ -85,6 +90,8 @@ public class InspecaoQualidadeService {
         if (inspecao.getSituacao() != SituacaoInspecao.PENDENTE) {
             throw new BusinessException(EstoqueErrorCode.BLOQUEIO_QUANTIDADE_INVALIDA, "Inspeção já encerrada");
         }
+        inspecao.setResultadoChecklist(
+                resultadoChecklist(inspecao.getChecklist(), request.conformidade(), situacao == SituacaoInspecao.APROVADA));
         inspecao.setSituacao(situacao);
         inspecao.setParecer(request.parecer());
         inspecao.setUsuarioId(usuarioId);
@@ -92,16 +99,40 @@ public class InspecaoQualidadeService {
         return inspecao;
     }
 
+    /** {@code conformidade} segue a ordem dos itens; aprovar exige todos conformes. */
+    static String resultadoChecklist(String checklist, List<Boolean> conformidade, boolean aprovando) {
+        List<String> itens = itens(checklist);
+        if (itens.isEmpty()) {
+            return null;
+        }
+        if (conformidade == null || conformidade.size() != itens.size() || conformidade.stream().anyMatch(java.util.Objects::isNull)) {
+            throw new BusinessException(EstoqueErrorCode.BLOQUEIO_QUANTIDADE_INVALIDA, "Marque todos os itens do checklist");
+        }
+        if (aprovando && conformidade.contains(false)) {
+            throw new BusinessException(EstoqueErrorCode.BLOQUEIO_QUANTIDADE_INVALIDA,
+                    "Há item não conforme: a inspeção não pode ser aprovada");
+        }
+        return IntStream.range(0, itens.size())
+                .mapToObj(n -> (conformidade.get(n) ? "OK - " : "NÃO CONFORME - ") + itens.get(n))
+                .collect(Collectors.joining("\n"));
+    }
+
+    private static List<String> itens(String checklist) {
+        return checklist == null ? List.of() : checklist.lines().map(String::strip).filter(l -> !l.isEmpty()).toList();
+    }
+
     private InspecaoResponse resposta(InspecaoQualidade i, String produtoNome) {
         String instrucoes = planos.findByEmpresaIdAndProdutoId(i.getEmpresaId(), i.getProdutoId())
                 .map(PlanoInspecao::getInstrucoes).orElse(null);
         return new InspecaoResponse(i.getId(), i.getProdutoId(), produtoNome, i.getDepositoId(), i.getOrigemTipo(),
-                i.getOrigemId(), i.getQuantidade(), i.getSituacao(), instrucoes, i.getParecer(), i.getDataCriacao(),
+                i.getOrigemId(), i.getQuantidade(), i.getSituacao(), instrucoes, itens(i.getChecklist()),
+                i.getQuantidadeAmostra(), i.getResultadoChecklist(), i.getParecer(), i.getDataCriacao(),
                 i.getDataDecisao());
     }
 
     private static PlanoInspecaoResponse resposta(PlanoInspecao p, String produtoNome) {
         return new PlanoInspecaoResponse(p.getId(), p.getProdutoId(), produtoNome, p.getInstrucoes(),
-                p.isInspecionarProducao(), p.isInspecionarCompra(), p.isAtivo());
+                p.isInspecionarProducao(), p.isInspecionarCompra(), p.isAtivo(),
+                p.getAmostraPercentual(), p.isExigirChecklist());
     }
 }

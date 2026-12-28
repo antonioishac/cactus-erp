@@ -26,6 +26,10 @@ public class BloqueioEstoque extends BaseEntity {
     @Column(name = "deposito_id", nullable = false)
     private Long depositoId;
 
+    /** Lote que está retido; o descarte baixa dele e o FEFO não o consome. */
+    @Column(name = "lote_id")
+    private Long loteId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "motivo", nullable = false, length = 15)
     private MotivoBloqueio motivo;
