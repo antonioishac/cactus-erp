@@ -45,4 +45,11 @@ public interface NotaFiscalConsumidorRepository extends JpaRepository<NotaFiscal
             @org.springframework.data.repository.query.Param("empresaId") Long empresaId,
             @org.springframework.data.repository.query.Param("inicio") java.time.Instant inicio,
             @org.springframework.data.repository.query.Param("fim") java.time.Instant fim);
+
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT new br.com.cactusdigital.erp.fiscal.dto.NumeroUsado(n.modelo, n.serie, n.numero, n.situacao, n.id)
+            FROM NotaFiscalConsumidor n WHERE n.empresaId = :empresaId
+            """)
+    java.util.List<br.com.cactusdigital.erp.fiscal.dto.NumeroUsado> numerosUsados(
+            @org.springframework.data.repository.query.Param("empresaId") Long empresaId);
 }

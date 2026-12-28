@@ -277,3 +277,17 @@ export async function cancelarMdfe(id: number, request: CancelarMdfeRequest): Pr
 export async function baixarPacoteContador(empresaId: number, dataInicio: string, dataFim: string, danfe: boolean) {
   await baixarArquivo(fiscalApi, '/api/v1/contador/pacote', 'contador.zip', { empresaId, dataInicio, dataFim, danfe })
 }
+
+export interface NumeracaoSerie {
+  modelo: string
+  serie: string
+  primeiro: number
+  ultimo: number
+  buracos: { inicial: number; ultimo: number }[]
+  pendentes: { numero: number; situacao: string; notaId: number }[]
+}
+
+export async function conferirNumeracao(empresaId: number) {
+  const { data } = await fiscalApi.get<NumeracaoSerie[]>('/api/v1/contador/numeracao', { params: { empresaId } })
+  return data
+}

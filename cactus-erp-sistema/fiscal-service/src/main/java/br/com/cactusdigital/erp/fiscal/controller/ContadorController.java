@@ -1,9 +1,12 @@
 package br.com.cactusdigital.erp.fiscal.controller;
 
+import br.com.cactusdigital.erp.fiscal.dto.NumeracaoSerieResponse;
+import br.com.cactusdigital.erp.fiscal.service.NumeracaoFiscalService;
 import br.com.cactusdigital.erp.fiscal.service.PacoteContadorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.LocalDate;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +23,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class ContadorController {
 
     private final PacoteContadorService pacoteService;
+    private final NumeracaoFiscalService numeracaoService;
+
+    @Operation(summary = "Números de NF-e/NFC-e pulados ou parados, por série")
+    @GetMapping("/numeracao")
+    @PreAuthorize("hasAuthority('FISCAL_CONSULTAR')")
+    public List<NumeracaoSerieResponse> numeracao(@RequestParam Long empresaId) {
+        return numeracaoService.conferir(empresaId);
+    }
 
     @Operation(summary = "ZIP com XML, DANFE e índice das notas do período")
     @GetMapping(value = "/pacote", produces = "application/zip")

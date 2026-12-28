@@ -45,7 +45,7 @@ exceto a obrigação legal marcada com 🔴.
 Já existia: comparativo com o período anterior, ranking de vendedor/produto/forma de pagamento, canais B2B/PDV, /m com vendas de hoje e ontem.
 
 - [x] BI-01 Meta mensal por filial com realizado, projeção, quanto falta por dia e mês contra o mês anterior (Faturamento e /m); "vendido hoje" recarrega a cada 15 min (antes só na carga das 02h).
-- [ ] BI-02 Loja online/app no faturamento.
+- [x] BI-02 Loja online/app no faturamento (canal LOJA; BI lê `cactus_loja`). Falta: loja no ranking por produto/forma de pagamento (o total do ranking não inclui a loja).
 - [ ] BI-03 Comparativo entre filiais num painel: o isolamento por empresa prende o usuário à filial ativa; falta definir permissão de visão do grupo.
 - [ ] BI-04 Margem bruta por dia/vendedor/produto (só com CUSTO_CONSULTAR; falta custo congelado no item da venda).
 - [ ] BI-05 Vendedor no PDV (ranking hoje é só B2B) e vendas por hora do dia.
@@ -1523,7 +1523,7 @@ Em ordem de prioridade.
 
 ## Fiscal / Contábil: entregas ao lojista e ao contador, sem SEFAZ (2026-12-28)
 - [x] CNT-01 Pacote do contador (`GET /api/v1/contador/pacote`, tela Fiscal > Contador): ZIP com XML das NF-e (autorização e cancelamento), inutilizações, DANFE opcional e índice CSV de NF-e/NFC-e; até 1 ano, 5.000 notas, 500 DANFE. XML de NFC-e/NFS-e/CT-e/MDF-e e CC-e ficam fora (o ERP não os guarda ou falta incluir).
-- [ ] CNT-02 Relatório de numeração com buracos (NF-e/NFC-e do ERP, descontando inutilizações) e números parados em rascunho/erro/rejeição.
+- [x] CNT-02 Numeração com buracos (`GET /api/v1/contador/numeracao`, mesma tela): NF-e/NFC-e do ERP descontando inutilizações homologadas, e números parados em rascunho/enviada/erro/rejeição. NFC-e emitida pelo PDV não entra.
 - [ ] CNT-03 Painel de validade do certificado (A1: `notAfter` por empresa, sem abrir A3/pedir PIN) com alerta 30 dias antes.
 - [ ] CNT-04 Resumo do período por CFOP/CST (produtos, ICMS, ST, IPI, IBS/CBS) em PDF/XLSX para conferência do contador.
 - [ ] CNT-05 Contabilidade: exportar lançamentos do período em CSV para o sistema do contador; exportação da DRE já existe, balancete e razão também.

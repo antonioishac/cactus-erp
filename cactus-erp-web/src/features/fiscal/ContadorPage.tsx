@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { App, Button, Card, Checkbox, Flex, Input, InputNumber, Typography } from 'antd'
-import { baixarPacoteContador } from './api'
+import { App, Button, Card, Checkbox, Flex, Input, InputNumber, Table, Typography } from 'antd'
+import { baixarPacoteContador, conferirNumeracao, type NumeracaoSerie } from './api'
 
 const { Title, Text } = Typography
 
@@ -12,6 +12,21 @@ export default function ContadorPage() {
   const [dataFim, setDataFim] = useState('')
   const [danfe, setDanfe] = useState(false)
   const [baixando, setBaixando] = useState(false)
+
+  const [series, setSeries] = useState<NumeracaoSerie[]>()
+  const [conferindo, setConferindo] = useState(false)
+
+  async function conferir() {
+    if (!empresaId) return
+    setConferindo(true)
+    try {
+      setSeries(await conferirNumeracao(empresaId))
+    } catch {
+      message.error('Não foi possível conferir a numeração.')
+    } finally {
+      setConferindo(false)
+    }
+  }
 
   async function baixar() {
     if (!empresaId) return
@@ -47,6 +62,37 @@ export default function ContadorPage() {
         <Text type="secondary">
           XML das NF-e (autorização e cancelamento), inutilizações e índice CSV das NF-e e NFC-e. Os XML das NFC-e do PDV ficam no caixa.
         </Text>
+      </Card>
+
+      <Card
+        title="Numeração de NF-e e NFC-e"
+        extra={
+          <Button loading={conferindo} disabled={!empresaId} onClick={conferir}>
+            Conferir
+          </Button>
+        }
+      >
+        <Table<NumeracaoSerie>
+          rowKey={(s) => `${s.modelo}-${s.serie}`}
+          dataSource={series}
+          pagination={false}
+          scroll={{ x: true }}
+          locale={{ emptyText: series ? 'Nenhuma nota numerada' : 'Informe a empresa e clique em Conferir' }}
+          columns={[
+            { title: 'Modelo', dataIndex: 'modelo', render: (v: string) => (v === '65' ? 'NFC-e' : 'NF-e') },
+            { title: 'Série', dataIndex: 'serie' },
+            { title: 'Usados', render: (_, s) => `${s.primeiro} a ${s.ultimo}` },
+            {
+              title: 'Pulados (inutilizar)',
+              render: (_, s) =>
+                s.buracos.map((b) => (b.inicial === b.ultimo ? `${b.inicial}` : `${b.inicial}–${b.ultimo}`)).join(', ') || '—',
+            },
+            {
+              title: 'Parados',
+              render: (_, s) => s.pendentes.map((n) => `${n.numero} (${n.situacao.toLowerCase()})`).join(', ') || '—',
+            },
+          ]}
+        />
       </Card>
     </Flex>
   )
