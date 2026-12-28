@@ -59,6 +59,7 @@ export default function FaturamentoPage() {
             options={[
               { value: 'B2B', label: 'B2B (Vendas)' },
               { value: 'PDV', label: 'PDV (Balcão)' },
+              { value: 'LOJA', label: 'Loja online/app' },
             ]}
           />
           <ExportarRelatorioButtons onExportar={(formato) => exportarFaturamento(filtro, formato)} />
@@ -83,7 +84,7 @@ export default function FaturamentoPage() {
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <Card loading={isLoading}>
-            <Statistic title="Devoluções (PDV)" value={moeda(data?.valorDevolvido ?? 0)} />
+            <Statistic title="Devoluções" value={moeda(data?.valorDevolvido ?? 0)} />
           </Card>
         </Col>
       </Row>
@@ -101,7 +102,7 @@ export default function FaturamentoPage() {
             {
               title: 'Canal',
               dataIndex: 'canal',
-              render: (v: CanalVenda) => <Tag color={v === 'PDV' ? 'green' : 'blue'}>{v}</Tag>,
+              render: (v: CanalVenda) => <Tag color={v === 'PDV' ? 'green' : v === 'LOJA' ? 'purple' : 'blue'}>{v}</Tag>,
             },
             { title: 'Vendas', dataIndex: 'quantidadeVendas', align: 'right' },
             { title: 'Valor bruto', dataIndex: 'valorBruto', align: 'right', render: moeda },

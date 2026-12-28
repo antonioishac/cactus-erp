@@ -23,6 +23,8 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.util.Collection;
+import org.springframework.dao.DataAccessException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -68,6 +70,7 @@ public class EtlService {
     private final FaturamentoDimensaoEtlService faturamentoDimensaoEtlService;
 
     private final EstoqueDiarioEtlService estoqueDiarioEtlService;
+    private final FaturamentoLojaColetor faturamentoLojaColetor;
 
     @Value("${cactus.bi.faturamento.janela-dias:35}")
     private int janelaDiasFaturamento;
@@ -279,7 +282,19 @@ public class EtlService {
             linha.setEmpresaId(chave.empresaId());
             linha.setCanal(chave.canal());
         });
-        faturamentoDiarioRepository.deleteByPeriodo(inicio, fim);
+        // Loja fora do ar não pode travar a carga nem apagar o que já foi apurado dela.
+        Collection<FaturamentoDiario> loja = null;
+        try {
+            loja = faturamentoLojaColetor.coletar(inicio, fim);
+        } catch (DataAccessException e) {
+            log.warn("Faturamento da loja virtual não atualizado: {}", e.getMessage());
+        }
+        if (loja == null) {
+            faturamentoDiarioRepository.deleteByPeriodoExcetoCanal(inicio, fim, FaturamentoLojaColetor.CANAL);
+        } else {
+            faturamentoDiarioRepository.deleteByPeriodo(inicio, fim);
+            faturamentoDiarioRepository.saveAll(loja);
+        }
         faturamentoDiarioRepository.saveAll(porChave.values());
     }
 

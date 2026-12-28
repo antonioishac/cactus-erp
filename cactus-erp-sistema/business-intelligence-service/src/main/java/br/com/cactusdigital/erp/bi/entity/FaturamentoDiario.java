@@ -33,7 +33,7 @@ public class FaturamentoDiario extends BaseEntity {
     @Column(name = "empresa_id", nullable = false)
     private Long empresaId;
 
-    @Column(name = "canal", nullable = false, length = 3)
+    @Column(name = "canal", nullable = false, length = 10)
     private String canal;
 
     @Column(name = "quantidade_vendas", nullable = false)

@@ -26,4 +26,8 @@ public interface FaturamentoDiarioRepository extends JpaRepository<FaturamentoDi
     @Modifying
     @Query("DELETE FROM FaturamentoDiario f WHERE f.dataReferencia BETWEEN :inicio AND :fim")
     void deleteByPeriodo(@Param("inicio") LocalDate inicio, @Param("fim") LocalDate fim);
+
+    @Modifying
+    @Query("DELETE FROM FaturamentoDiario f WHERE f.dataReferencia BETWEEN :inicio AND :fim AND f.canal <> :canal")
+    void deleteByPeriodoExcetoCanal(@Param("inicio") LocalDate inicio, @Param("fim") LocalDate fim, @Param("canal") String canal);
 }

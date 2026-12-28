@@ -62,7 +62,7 @@ export interface ComprasFornecedorFiltro {
 }
 
 /** `B2B` = venda do vendas-service; `PDV` = venda de balcão sincronizada do cactus-pdv. */
-export type CanalVenda = 'B2B' | 'PDV'
+export type CanalVenda = 'B2B' | 'PDV' | 'LOJA'
 
 /** Uma linha por dia × empresa × canal. Valores do PDV já são líquidos de devolução. */
 export interface FaturamentoDiarioIndicadorResponse {

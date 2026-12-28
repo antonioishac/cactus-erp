@@ -90,6 +90,10 @@ cactus:
         url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/cactus_vendas?useUnicode=true&characterEncoding=utf8&preserveInstants=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
         username: ${CACTUS_VENDAS_DB_USER:cactus_vendas_app}
         password: ${CACTUS_VENDAS_DB_PASSWORD:cactus_vendas_local}
+      loja:
+        url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/cactus_loja?useUnicode=true&characterEncoding=utf8&preserveInstants=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+        username: ${CACTUS_LOJA_VIRTUAL_DB_USER:cactus_loja_app}
+        password: ${CACTUS_LOJA_VIRTUAL_DB_PASSWORD:cactus_loja_local}
     faturamento:
       # Quantos dias para trás cada execução recalcula. Venda do PDV chega por sync
       # (pode atrasar se a loja ficou offline) e devolução muda o líquido de uma venda

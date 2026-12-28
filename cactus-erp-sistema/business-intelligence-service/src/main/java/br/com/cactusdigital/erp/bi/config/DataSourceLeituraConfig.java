@@ -73,6 +73,13 @@ public class DataSourceLeituraConfig {
     @Value("${cactus.bi.fontes.vendas.password}")
     private String passwordVendas;
 
+    @Value("${cactus.bi.fontes.loja.url}")
+    private String urlLoja;
+    @Value("${cactus.bi.fontes.loja.username}")
+    private String usernameLoja;
+    @Value("${cactus.bi.fontes.loja.password}")
+    private String passwordLoja;
+
     @Bean
     @Primary
     public DataSource dataSource() {
@@ -117,6 +124,16 @@ public class DataSourceLeituraConfig {
     @Bean
     public JdbcTemplate vendasJdbcTemplate() {
         return new JdbcTemplate(vendasDataSource());
+    }
+
+    @Bean
+    public DataSource lojaDataSource() {
+        return construir("bi-leitura-loja", urlLoja, usernameLoja, passwordLoja, true);
+    }
+
+    @Bean
+    public JdbcTemplate lojaJdbcTemplate() {
+        return new JdbcTemplate(lojaDataSource());
     }
 
     private DataSource construir(String nomePool, String url, String username, String password, boolean somenteLeitura) {
