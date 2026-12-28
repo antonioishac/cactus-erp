@@ -38,6 +38,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
         "spring.datasource.hikari.maximum-pool-size=3"})
 class RetomadaVendaIT {
 
+    @Autowired ImportadorCadastroErp importador;
     @Autowired VendaService vendaService;
     @Autowired PdvMovimentoService movimentoService;
     @Autowired FechamentoMovimentoService fechamentoService;
@@ -55,15 +56,37 @@ class RetomadaVendaIT {
 
     @BeforeEach
     void abrir() {
-        operador = operadorRepo.findByLogin("caixa.tatiane").orElseThrow();
-        gerente = operadorRepo.findByLogin("gerente.marcos").orElseThrow();
+        operador = semear("caixa.tatiane", "O");
+        gerente = semear("gerente.marcos", "G");
         PdvCaixa caixa = caixaRepo.findAllByOrderByNomeAsc().get(0);
         jdbc.update("UPDATE PDV_MOVIMENTO SET STATUS_MOVIMENTO = 'F' WHERE ID_PDV_CAIXA = ? AND STATUS_MOVIMENTO <> 'F'", caixa.getId());
         mov = movimentoService.abrirMovimento(operador, caixa, gerente, new BigDecimal("50.00"), "PDV-RETOMADA");
         sessao.iniciarSessao(mov);
         produto = produtoRepo.findAll().stream()
                 .filter(p -> p.getValorVenda() != null && p.getValorVenda().signum() > 0 && p.getValorVenda().compareTo(new BigDecimal("50")) < 0)
-                .findFirst().orElseThrow();
+                .findFirst().orElseGet(this::semearProduto);
+    }
+
+    private PdvOperador semear(String login, String nivel) {
+        return operadorRepo.findByLogin(login).orElseGet(() -> {
+            jdbc.update("INSERT INTO COLABORADOR (NOME, NIVEL_AUTORIZACAO) VALUES (?, ?)", login, nivel);
+            jdbc.update("INSERT INTO PDV_OPERADOR (ID_COLABORADOR, LOGIN, SENHA) VALUES (LAST_INSERT_ID(), ?, 'x')", login);
+            return operadorRepo.findByLogin(login).orElseThrow();
+        });
+    }
+
+    private Produto semearProduto() {
+        jdbc.update("INSERT INTO PRODUTO_TIPO (DESCRICAO) VALUES ('TIPO IT')");
+        jdbc.update("INSERT INTO TRIBUT_GRUPO_TRIBUTARIO (DESCRICAO) VALUES ('GRUPO IT')");
+        try {
+            importador.importarProduto(new com.fasterxml.jackson.databind.ObjectMapper().readTree(
+                    "{\"id\": 9000003, \"nome\": \"PRODUTO IT ESPERA\", \"descricaoPdv\": \"IT ESPERA\", "
+                            + "\"produtoUnidadeSigla\": \"UN\", \"valorVenda\": 10.00, \"quantidadeEstoque\": 100, \"situacao\": \"ATIVO\"}"));
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+        Long id = jdbc.queryForObject("SELECT ID FROM PRODUTO WHERE ID_ERP = 9000003", Long.class);
+        return produtoRepo.findById(id).orElseThrow();
     }
 
     @AfterEach
@@ -109,6 +132,26 @@ class RetomadaVendaIT {
                 List.of(new VendaService.PagamentoLancado(dinheiro, total)));
         assertThat(fechada.getStatusVenda().name()).isEqualTo("F");
         assertThat(vendaService.buscarCupomAberto(mov)).isEmpty();
+    }
+
+    @Test
+    void vendaEmEsperaLiberaOCaixaEVoltaIntacta() {
+        PdvVendaCabecalho cupom = vendaService.abrirCupomSeNaoExistir(mov);
+        sessao.setCupomAtivo(cupom);
+        vendaService.adicionarItem(cupom, produto, new BigDecimal("2"));
+        vendaService.colocarEmEspera(cupom, "senhora de azul");
+
+        assertThat(vendaService.buscarCupomAberto(mov)).isEmpty();
+        assertThat(fechamentoService.temCupomAberto(mov)).isTrue();
+        assertThat(vendaService.listarEmEspera(mov)).extracting(PdvVendaCabecalho::getId).containsExactly(cupom.getId());
+
+        PdvVendaCabecalho proximo = vendaService.abrirCupomSeNaoExistir(mov);
+        assertThat(proximo.getId()).isNotEqualTo(cupom.getId());
+
+        PdvVendaCabecalho volta = vendaService.retomarDaEspera(cupom.getId(), mov);
+        assertThat(vendaService.buscarCupomAberto(mov).orElseThrow().getId()).isEqualTo(volta.getId());
+        assertThat(vendaService.listarDetalhes(volta)).hasSize(1);
+        assertThat(vendaService.listarEmEspera(mov)).isEmpty();
     }
 
     private BigDecimal total(Long id) {

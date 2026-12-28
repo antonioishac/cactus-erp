@@ -185,7 +185,7 @@ public class FechamentoMovimentoService {
         // Regra fiscal: bloqueia se há cupom A
         if (temCupomAberto(mov)) {
             throw new IllegalStateException(
-                    "Existe cupom em aberto neste movimento. Retome ou cancele o cupom "
+                    "Existe cupom em aberto (ou venda em espera, Ctrl+E) neste movimento. Retome ou cancele "
                             + "antes de fechar o caixa.");
         }
 

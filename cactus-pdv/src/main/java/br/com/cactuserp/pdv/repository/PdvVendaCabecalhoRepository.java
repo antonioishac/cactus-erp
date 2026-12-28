@@ -32,7 +32,7 @@ public interface PdvVendaCabecalhoRepository extends JpaRepository<PdvVendaCabec
      * <p>A regra de negócio garante no máximo 1 cupom aberto por movimento
      * — se houver mais de um (situação anômala), retornamos o mais recente.
      */
-    Optional<PdvVendaCabecalho> findFirstByPdvMovimentoAndStatusVendaOrderByIdDesc(
+    Optional<PdvVendaCabecalho> findFirstByPdvMovimentoAndStatusVendaAndEmEsperaDesdeIsNullOrderByIdDesc(
             PdvMovimento pdvMovimento, StatusVenda statusVenda);
 
     /**
@@ -52,6 +52,9 @@ public interface PdvVendaCabecalhoRepository extends JpaRepository<PdvVendaCabec
      * Conta quantas vendas existem no movimento com determinado status.
      * Útil para validações ("não pode fechar movimento com cupom em aberto").
      */
+    List<PdvVendaCabecalho> findByPdvMovimentoAndStatusVendaAndEmEsperaDesdeIsNotNullOrderByEmEsperaDesdeAsc(
+            PdvMovimento pdvMovimento, StatusVenda statusVenda);
+
     long countByPdvMovimentoAndStatusVenda(PdvMovimento pdvMovimento, StatusVenda statusVenda);
 
     /**

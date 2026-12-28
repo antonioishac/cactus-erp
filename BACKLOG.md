@@ -29,10 +29,10 @@ exceto a obrigação legal marcada com 🔴.
 
 ### Lacunas do PDV frente ao mercado (2026-12-28)
 - [x] Bar/restaurante: comanda de produção (mesa/comanda, menu F2 > 6), só itens novos e aviso de cancelamento; usa `CACTUS_PDV_IMPRESSORA_COZINHA`. Reiniciar o PDV (migration V15). Não visto na tela nem em impressora.
-- [ ] Mercado/varejo: venda em espera (pausar o cupom e atender o próximo).
+- [x] Mercado/varejo: venda em espera (Ctrl+E pausa e retoma; bloqueia o fechamento do caixa). Reiniciar o PDV (migration V16). Coberto por `RetomadaVendaIT`; não visto na tela.
 - [ ] Varejo: orçamento/pré-venda convertível em venda.
 - [ ] Varejo: vendedor por venda/item (comissão).
-- [ ] Mercado/varejo: promoção por vigência (preço com data, leve X pague Y); depende do cadastro no ERP e do sync.
+- [ ] Mercado/varejo: leve X pague Y e combos (preço por quantidade e por vigência já existe nas faixas de preço).
 - [ ] Bar: adicionais/opcionais estruturados e meio a meio (hoje só observação livre); couvert.
 
 ### Pedidos da loja no PDV (2026-12-28)

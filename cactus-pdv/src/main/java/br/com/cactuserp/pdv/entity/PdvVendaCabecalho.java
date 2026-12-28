@@ -253,6 +253,21 @@ public class PdvVendaCabecalho {
         detalhe.setPdvVendaCabecalho(this);
     }
 
+    /** Preenchido enquanto a venda está em espera (pausada para atender o próximo). */
+    @Column(name = "EM_ESPERA_DESDE")
+    private java.time.LocalDateTime emEsperaDesde;
+
+    @Column(name = "IDENTIFICACAO_ESPERA", length = 60)
+    private String identificacaoEspera;
+
+    public java.time.LocalDateTime getEmEsperaDesde() { return emEsperaDesde; }
+
+    public void setEmEsperaDesde(java.time.LocalDateTime v) { this.emEsperaDesde = v; }
+
+    public String getIdentificacaoEspera() { return identificacaoEspera; }
+
+    public void setIdentificacaoEspera(String v) { this.identificacaoEspera = v; }
+
     /** Atalho — true quando o cupom ainda pode receber itens. */
     public boolean estaAberto() {
         return statusVenda == StatusVenda.A;

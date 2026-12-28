@@ -100,7 +100,53 @@ public class VendaService {
     public Optional<PdvVendaCabecalho> buscarCupomAberto(PdvMovimento movimento) {
         if (movimento == null) return Optional.empty();
         return cabecalhoRepository
-                .findFirstByPdvMovimentoAndStatusVendaOrderByIdDesc(movimento, StatusVenda.A);
+                .findFirstByPdvMovimentoAndStatusVendaAndEmEsperaDesdeIsNullOrderByIdDesc(movimento, StatusVenda.A);
+    }
+
+    // ====================================================================
+    //  Venda em espera
+    // ====================================================================
+
+    /** Pausa a venda: o caixa fica livre para o próximo cliente e o cupom segue aberto (bloqueia o fechamento). */
+    @Transactional
+    public void colocarEmEspera(PdvVendaCabecalho cupom, String identificacao) {
+        PdvVendaCabecalho atual = cabecalhoRepository.findById(cupom.getId()).orElseThrow();
+        if (!atual.estaAberto()) {
+            throw new IllegalStateException("Só venda em andamento pode ir para a espera.");
+        }
+        if (listarDetalhes(atual).stream().noneMatch(d -> d.getCancelado() != SimNao.S)) {
+            throw new IllegalStateException("Venda sem itens não vai para a espera.");
+        }
+        String id = identificacao == null ? "" : identificacao.trim();
+        atual.setIdentificacaoEspera(id.isEmpty() ? null : id.substring(0, Math.min(60, id.length())));
+        atual.setEmEsperaDesde(java.time.LocalDateTime.now());
+        cabecalhoRepository.save(atual);
+        LOGGER.info("Cupom #{} colocado em espera", atual.getId());
+    }
+
+    public List<PdvVendaCabecalho> listarEmEspera(PdvMovimento movimento) {
+        if (movimento == null) return List.of();
+        return cabecalhoRepository
+                .findByPdvMovimentoAndStatusVendaAndEmEsperaDesdeIsNotNullOrderByEmEsperaDesdeAsc(movimento, StatusVenda.A);
+    }
+
+    /** Traz a venda de volta ao caixa; recusa se houver outra em andamento com itens. */
+    @Transactional
+    public PdvVendaCabecalho retomarDaEspera(Long idCupom, PdvMovimento movimento) {
+        Optional<PdvVendaCabecalho> emCurso = buscarCupomAberto(movimento);
+        if (emCurso.isPresent()) {
+            if (listarDetalhes(emCurso.get()).stream().anyMatch(d -> d.getCancelado() != SimNao.S)) {
+                throw new IllegalStateException("Finalize ou coloque em espera a venda atual antes de retomar outra.");
+            }
+            cancelarCupom(emCurso.get());
+        }
+        PdvVendaCabecalho cupom = cabecalhoRepository.findById(idCupom).orElseThrow();
+        if (!cupom.estaAberto() || cupom.getEmEsperaDesde() == null) {
+            throw new IllegalStateException("Essa venda não está mais em espera.");
+        }
+        cupom.setEmEsperaDesde(null);
+        org.hibernate.Hibernate.initialize(cupom.getCliente());
+        return cabecalhoRepository.save(cupom);
     }
 
     public List<PdvVendaDetalhe> listarDetalhes(PdvVendaCabecalho cupom) {

@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.controllers;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import br.com.cactuserp.pdv.config.SessaoPdv;
 import br.com.cactuserp.pdv.config.StageManager;
 import br.com.cactuserp.pdv.config.util.AutorizacaoGerencialDialog;
@@ -671,6 +673,13 @@ public class Pdv4Controller implements Initializable {
             // Ctrl+T → Operações TEF (pendências, reimpressão, transações do dia)
             if (event.getCode() == KeyCode.T && event.isControlDown()) {
                 handleTefOperacoes();
+                event.consume();
+                return;
+            }
+
+            // Ctrl+E → venda em espera (pausa a atual ou retoma uma pausada)
+            if (event.getCode() == KeyCode.E && event.isControlDown()) {
+                alternarEspera();
                 event.consume();
                 return;
             }
@@ -1392,6 +1401,49 @@ public class Pdv4Controller implements Initializable {
                 cupom.getId(), autorizador.get().getColaborador().getNome());
 
         resetarParaProximaVenda();
+    }
+
+    /** Ctrl+E: com itens na tela pausa a venda; com o caixa livre, lista as pausadas para retomar. */
+    private void alternarEspera() {
+        if (!sessaoPdv.movimentoEstaAberto()) return;
+        PdvVendaCabecalho cupom = sessaoPdv.getCupomAtivoOuNulo();
+        try {
+            if (cupom != null && itensVenda.stream().anyMatch(i -> !i.isCancelado())) {
+                TextInputDialog d = new TextInputDialog(clienteAtual != null ? clienteAtual.getNome() : "");
+                d.setTitle("Venda em espera");
+                d.setHeaderText("Pausar a venda de " + formatarMoeda(calcularTotalLiquido()) + "?");
+                d.setContentText("Identificação (opcional):");
+                Optional<String> id = d.showAndWait();
+                if (id.isEmpty()) return;
+                vendaService.colocarEmEspera(cupom, id.get());
+                resetarParaProximaVenda();
+                return;
+            }
+            Map<String, Long> opcoes = new LinkedHashMap<>();
+            for (PdvVendaCabecalho c : vendaService.listarEmEspera(sessaoPdv.getMovimentoAtivo())) {
+                opcoes.put("#" + c.getId() + "  " + c.getEmEsperaDesde().format(DateTimeFormatter.ofPattern("HH:mm"))
+                        + "  " + formatarMoeda(c.getValorTotalDocumento())
+                        + (c.getIdentificacaoEspera() == null ? "" : "  " + c.getIdentificacaoEspera()), c.getId());
+            }
+            if (opcoes.isEmpty()) {
+                new Alert(Alert.AlertType.INFORMATION, "Não há venda em espera.").showAndWait();
+                return;
+            }
+            ChoiceDialog<String> escolha = new ChoiceDialog<>(opcoes.keySet().iterator().next(), opcoes.keySet());
+            escolha.setTitle("Vendas em espera");
+            escolha.setHeaderText("Qual venda retomar?");
+            Optional<String> sel = escolha.showAndWait();
+            if (sel.isEmpty()) return;
+            PdvVendaCabecalho retomado =
+                    vendaService.retomarDaEspera(opcoes.get(sel.get()), sessaoPdv.getMovimentoAtivo());
+            resetarParaProximaVenda();
+            clienteAtual = retomado.getCliente();
+            sessaoPdv.setCupomAtivo(retomado);
+            repopularUiAPartirDoBanco(retomado);
+            atualizarHeader();
+        } catch (IllegalStateException ex) {
+            new Alert(Alert.AlertType.WARNING, ex.getMessage()).showAndWait();
+        }
     }
 
     private void resetarParaProximaVenda() {
