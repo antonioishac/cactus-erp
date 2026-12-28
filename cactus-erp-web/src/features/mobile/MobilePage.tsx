@@ -23,7 +23,7 @@ const ABAS = [
   { value: 'repor', label: 'Repor', authorities: ['ESTOQUE_CONSULTAR'], Conteudo: EstoqueBaixoTab },
   { value: 'tarefas', label: 'Tarefas', authorities: ['ESTOQUE_CONSULTAR', 'COMPRAS_RECEBER'], Conteudo: TarefasTab },
   { value: 'entrada', label: 'Entrada', authorities: ['COMPRAS_RECEBER'], Conteudo: EntradaNotaTab },
-  { value: 'contagem', label: 'Contagem', authorities: ['ESTOQUE_INVENTARIO_GERENCIAR'], Conteudo: ContagemTab },
+  { value: 'contagem', label: 'Contagem', authorities: ['ESTOQUE_INVENTARIO_GERENCIAR', 'ESTOQUE_INVENTARIO_CONTAR'], Conteudo: ContagemTab },
   { value: 'separacao', label: 'Separação', authorities: ['VENDAS_VENDER'], Conteudo: SeparacaoTab },
   { value: 'estoque', label: 'Consulta', authorities: ['ESTOQUE_CONSULTAR'], Conteudo: EstoqueTab },
   { value: 'vendidos', label: 'Vendidos', authorities: ['BI_CONSULTAR'], Conteudo: MaisVendidosTab },

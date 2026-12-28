@@ -71,9 +71,9 @@ public class ControleRelatorio {
             Instant fim) {
         return switch (modelo) {
             case CONTROLE_INVENTARIOS -> inventarios(empresaId,
-                    repository.itensInventario(empresaId, inicio, fim, depositoId, produtoId));
+                    itensVisiveis(empresaId, inicio, fim, depositoId, produtoId));
             case CONTROLE_ACURACIDADE -> acuracidade(
-                    repository.itensInventario(empresaId, inicio, fim, depositoId, produtoId));
+                    itensVisiveis(empresaId, inicio, fim, depositoId, produtoId));
             case CONTROLE_LOTE_VALIDADE -> repository.saldosLote(empresaId, depositoId, produtoId).stream()
                     .map(s -> validade(s, LocalDate.now(ZoneOffset.UTC))).toList();
             case CONTROLE_RASTREABILIDADE -> repository
@@ -88,6 +88,14 @@ public class ControleRelatorio {
                     EnumSet.allOf(TipoMovimentoEstoque.class), inicio, fim, depositoId, produtoId));
             default -> throw new IllegalArgumentException(modelo.name());
         };
+    }
+
+    /** Contagem cega em andamento fica fora do relatório de quem não gerencia o inventário. */
+    private List<InventarioFisicoItem> itensVisiveis(Long empresaId, Instant inicio, Instant fim, Long depositoId,
+            Long produtoId) {
+        return repository.itensInventario(empresaId, inicio, fim, depositoId, produtoId).stream()
+                .filter(i -> !ContagemCega.oculta(i.getInventario().getTipo(), i.getInventario().getSituacao()))
+                .toList();
     }
 
     private List<Map<String, Object>> inventarios(Long empresaId, List<InventarioFisicoItem> itens) {

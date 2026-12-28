@@ -41,6 +41,8 @@ export default function InventarioDetailPage() {
   const { authorities } = useAuth()
   const podeGerenciar = hasAuthority(authorities, 'ESTOQUE_INVENTARIO_GERENCIAR')
 
+  const podeApontar = podeGerenciar || hasAuthority(authorities, 'ESTOQUE_INVENTARIO_CONTAR')
+
   const { data: inventario, isLoading } = useInventario(inventarioId)
   const iniciarContagem = useIniciarContagemInventario(inventarioId)
   const lancarContagem = useLancarContagemInventario(inventarioId)
@@ -190,7 +192,7 @@ export default function InventarioDetailPage() {
       )}
 
       <Card>
-        {podeContar && podeGerenciar && (
+        {podeContar && podeApontar && (
           <Input
             aria-label="Ler código de barras"
             placeholder="Leia o código de barras para somar à contagem"
@@ -228,7 +230,7 @@ export default function InventarioDetailPage() {
               key: 'quantidadeContada',
               align: 'right' as const,
               render: (_, item) =>
-                podeContar && podeGerenciar ? (
+                podeContar && podeApontar ? (
                   <InputNumber
                     size="small"
                     min={0}
@@ -239,7 +241,7 @@ export default function InventarioDetailPage() {
                   (item.quantidadeContada ?? '—')
                 ),
             },
-            ...(podeContar && podeGerenciar
+            ...(podeContar && podeApontar
               ? [
                   {
                     title: 'Ações',

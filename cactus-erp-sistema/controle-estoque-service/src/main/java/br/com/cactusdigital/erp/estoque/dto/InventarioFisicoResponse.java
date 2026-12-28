@@ -17,4 +17,10 @@ public record InventarioFisicoResponse(
         Instant dataFechamento,
         List<InventarioFisicoItemResponse> itens,
         boolean porEndereco) {
+
+    public InventarioFisicoResponse semSaldo() {
+        return new InventarioFisicoResponse(id, empresaId, depositoId, depositoNome, tipo, situacao, responsavelId,
+                dataAbertura, dataFechamento, itens.stream().map(InventarioFisicoItemResponse::semSaldo).toList(),
+                porEndereco);
+    }
 }

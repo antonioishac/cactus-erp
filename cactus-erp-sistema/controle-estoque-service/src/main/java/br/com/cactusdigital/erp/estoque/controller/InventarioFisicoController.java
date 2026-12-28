@@ -4,6 +4,7 @@ import br.com.cactusdigital.erp.common.rest.PageResponse;
 import br.com.cactusdigital.erp.estoque.dto.InventarioFisicoAbrirRequest;
 import br.com.cactusdigital.erp.estoque.dto.InventarioFisicoContagemRequest;
 import br.com.cactusdigital.erp.estoque.dto.InventarioFisicoResponse;
+import br.com.cactusdigital.erp.estoque.service.ContagemCega;
 import br.com.cactusdigital.erp.estoque.service.InventarioFisicoService;
 import br.com.cactusdigital.erp.estoque.service.ContagemSugeridaService;
 import br.com.cactusdigital.erp.estoque.service.RelatorioEstoqueNomesService;
@@ -58,7 +59,7 @@ public class InventarioFisicoController {
     @GetMapping
     @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
     public PageResponse<InventarioFisicoResponse> listarPorDeposito(@RequestParam Long depositoId, Pageable pageable) {
-        return PageResponse.of(service.listarPorDeposito(depositoId, pageable));
+        return PageResponse.of(service.listarPorDeposito(depositoId, pageable).map(InventarioFisicoController::visivel));
     }
 
     @Operation(summary = "Buscar inventário por id", description = "Inclui os itens com o snapshot de saldo e a contagem, se já lançada")
@@ -70,7 +71,7 @@ public class InventarioFisicoController {
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
     public InventarioFisicoResponse buscarPorId(@PathVariable Long id) {
-        return service.buscarPorId(id);
+        return visivel(service.buscarPorId(id));
     }
 
     @Operation(summary = "Abrir inventário", description = "Tira um snapshot do saldo atual de todo produto com estoque no depósito — cada um vira um item a contar")
@@ -107,7 +108,7 @@ public class InventarioFisicoController {
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
     @PutMapping("/{id}/itens/{itemId}/contagem")
-    @PreAuthorize("hasAuthority('ESTOQUE_INVENTARIO_GERENCIAR')")
+    @PreAuthorize("hasAnyAuthority('ESTOQUE_INVENTARIO_GERENCIAR', 'ESTOQUE_INVENTARIO_CONTAR')")
     public ResponseEntity<Void> lancarContagem(
             @PathVariable Long id, @PathVariable Long itemId, @Valid @RequestBody InventarioFisicoContagemRequest request, @AuthenticationPrincipal Jwt jwt) {
         Long contadorId = jwt.getClaim("usuarioId");
@@ -143,5 +144,9 @@ public class InventarioFisicoController {
     @PreAuthorize("hasAuthority('ESTOQUE_INVENTARIO_GERENCIAR')")
     public InventarioFisicoResponse cancelar(@PathVariable Long id) {
         return service.cancelar(id);
+    }
+
+    private static InventarioFisicoResponse visivel(InventarioFisicoResponse resposta) {
+        return ContagemCega.oculta(resposta.tipo(), resposta.situacao()) ? resposta.semSaldo() : resposta;
     }
 }

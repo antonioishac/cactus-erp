@@ -18,6 +18,11 @@ public record InventarioFisicoItemResponse(
         /** Só em inventário por endereço: onde mais o produto está (códigos, sem quantidades). */
         List<String> outrosEnderecos) {
 
+    public InventarioFisicoItemResponse semSaldo() {
+        return new InventarioFisicoItemResponse(id, produtoId, loteId, null, quantidadeContada,
+                null, contadorId, dataContagem, outrosEnderecos);
+    }
+
     public InventarioFisicoItemResponse comOutrosEnderecos(List<String> enderecos) {
         return new InventarioFisicoItemResponse(id, produtoId, loteId, quantidadeSistema, quantidadeContada,
                 quantidadeDivergencia, contadorId, dataContagem, enderecos);

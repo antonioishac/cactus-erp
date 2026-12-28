@@ -286,7 +286,8 @@ export interface InventarioFisicoItemResponse {
   id: number
   produtoId: number
   loteId?: number
-  quantidadeSistema: number
+  /** Ausente para quem só conta, em contagem cega em andamento. */
+  quantidadeSistema?: number
   quantidadeContada?: number
   quantidadeDivergencia?: number
   contadorId?: number
