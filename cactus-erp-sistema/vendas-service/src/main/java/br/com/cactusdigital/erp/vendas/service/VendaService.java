@@ -179,7 +179,9 @@ public class VendaService {
 
         depositoOrigemService.exigirAcesso(venda.getEmpresaId(), request.depositoId());
         BigDecimal subtotalItem = request.quantidade().multiply(request.valorUnitario());
-        BigDecimal descontoItem = calcularValorDesconto(subtotalItem, request.taxaDesconto());
+        // Item sem desconto próprio herda o "Desconto (%)" do cabeçalho, que sozinho não entra no total.
+        BigDecimal taxa = request.taxaDesconto() != null ? request.taxaDesconto() : venda.getTaxaDesconto();
+        BigDecimal descontoItem = calcularValorDesconto(subtotalItem, taxa);
 
         VendaItem item = VendaItem.builder()
                 .venda(venda)
@@ -187,7 +189,7 @@ public class VendaService {
                 .depositoId(request.depositoId())
                 .quantidade(request.quantidade())
                 .valorUnitario(request.valorUnitario())
-                .taxaDesconto(request.taxaDesconto())
+                .taxaDesconto(taxa)
                 .valorSubtotal(subtotalItem)
                 .valorDesconto(descontoItem)
                 .valorTotal(subtotalItem.subtract(descontoItem))

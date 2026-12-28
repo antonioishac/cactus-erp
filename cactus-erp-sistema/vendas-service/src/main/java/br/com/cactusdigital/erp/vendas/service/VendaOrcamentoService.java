@@ -90,14 +90,16 @@ public class VendaOrcamentoService {
         exigirSituacao(orcamento, SituacaoOrcamento.RASCUNHO, VendasErrorCode.ORCAMENTO_ITEM_APENAS_EM_RASCUNHO);
 
         BigDecimal subtotalItem = request.quantidade().multiply(request.valorUnitario());
-        BigDecimal descontoItem = calcularValorDesconto(subtotalItem, request.taxaDesconto());
+        // Item sem desconto próprio herda o "Desconto (%)" do cabeçalho, que sozinho não entra no total.
+        BigDecimal taxa = request.taxaDesconto() != null ? request.taxaDesconto() : orcamento.getTaxaDesconto();
+        BigDecimal descontoItem = calcularValorDesconto(subtotalItem, taxa);
 
         VendaOrcamentoItem item = VendaOrcamentoItem.builder()
                 .orcamento(orcamento)
                 .produtoId(request.produtoId())
                 .quantidade(request.quantidade())
                 .valorUnitario(request.valorUnitario())
-                .taxaDesconto(request.taxaDesconto())
+                .taxaDesconto(taxa)
                 .valorSubtotal(subtotalItem)
                 .valorDesconto(descontoItem)
                 .valorTotal(subtotalItem.subtract(descontoItem))
