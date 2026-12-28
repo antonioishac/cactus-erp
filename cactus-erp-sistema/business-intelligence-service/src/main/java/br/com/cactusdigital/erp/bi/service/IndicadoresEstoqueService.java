@@ -12,7 +12,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -32,7 +31,6 @@ import org.springframework.web.client.RestClient;
 @Service
 public class IndicadoresEstoqueService {
 
-    static final int LIMITE_PAGINAS = 25;
     private static final ZoneId ZONA = ZoneId.of("America/Sao_Paulo");
     private static final BigDecimal CEM = BigDecimal.valueOf(100);
 
@@ -49,13 +47,14 @@ public class IndicadoresEstoqueService {
         this.cadastro = cadastroJdbcTemplate;
     }
 
-    record Deposito(Long id) {
-    }
-
     record Previsao(Long produtoId, Integer diasAteRuptura, LocalDate dataRuptura, String confianca) {
     }
 
-    record Pagina<T>(List<T> conteudo, int totalPaginas) {
+    /** Resposta de GET /api/v1/indicadores/estoque/base (controle-estoque-service). */
+    record Base(List<Long> depositos, List<Inventario> inventarios, List<PerdaBase> perdas, boolean truncado) {
+    }
+
+    record PerdaBase(BigDecimal quantidade, BigDecimal custoUnitario, Instant dataMovimento) {
     }
 
     record Inventario(String situacao, Instant dataFechamento, List<Item> itens) {
@@ -79,31 +78,18 @@ public class IndicadoresEstoqueService {
         LocalDate inicio = LocalDate.ofInstant(de, ZONA);
         LocalDate hoje = LocalDate.now(ZONA);
 
-        List<Long> depositos = ler(token, new ParameterizedTypeReference<List<Deposito>>() {
-        }, "/api/v1/depositos/empresa/{e}/ativos", empresaId).stream().map(Deposito::id).toList();
+        // Uma chamada agregada ao controle-estoque (depósitos ativos, inventários finalizados e perdas desde 'de')
+        Base base = ler(token, new ParameterizedTypeReference<Base>() {
+        }, "/api/v1/indicadores/estoque/base?empresaId={e}&de={de}", empresaId, de);
+        List<Long> depositos = base.depositos();
         List<Previsao> previsoes = ler(token, new ParameterizedTypeReference<List<Previsao>>() {
         }, "/api/v1/insights/ruptura?empresaId={e}", empresaId);
 
-        boolean truncado = false;
-        List<Inventario> inventarios = new ArrayList<>();
-        List<Movimento> movimentos = new ArrayList<>();
-        for (Long deposito : depositos) {
-            Pagina<Inventario> pagina = ler(token, new ParameterizedTypeReference<Pagina<Inventario>>() {
-            }, "/api/v1/inventarios?depositoId={d}&size=100&sort=dataAbertura,desc", deposito);
-            inventarios.addAll(pagina.conteudo());
-            truncado |= pagina.totalPaginas() > 1;
-
-            for (int p = 0; p < LIMITE_PAGINAS; p++) {
-                Pagina<Movimento> lote = ler(token, new ParameterizedTypeReference<Pagina<Movimento>>() {
-                }, "/api/v1/movimentos?depositoId={d}&page={p}&size=200&sort=dataMovimento,desc", deposito, p);
-                movimentos.addAll(lote.conteudo());
-                if (p + 1 >= lote.totalPaginas() || lote.conteudo().isEmpty()
-                        || lote.conteudo().getLast().dataMovimento().isBefore(de)) {
-                    break;
-                }
-                truncado |= p + 1 == LIMITE_PAGINAS;
-            }
-        }
+        boolean truncado = base.truncado();
+        List<Inventario> inventarios = base.inventarios().stream().map(i -> new Inventario(i.situacao(),
+                i.dataFechamento(), i.itens())).toList();
+        List<Movimento> movimentos = base.perdas().stream().map(p -> new Movimento("PERDA", p.quantidade(),
+                p.custoUnitario(), p.dataMovimento())).toList();
 
         BigDecimal cmv = null;
         int semCusto = 0;

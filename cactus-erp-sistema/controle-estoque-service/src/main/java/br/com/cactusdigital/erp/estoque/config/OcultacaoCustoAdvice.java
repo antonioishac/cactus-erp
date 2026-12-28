@@ -3,6 +3,7 @@ package br.com.cactusdigital.erp.estoque.config;
 import br.com.cactusdigital.erp.common.report.PermissaoCusto;
 import br.com.cactusdigital.erp.common.rest.PageResponse;
 import br.com.cactusdigital.erp.estoque.dto.CurvaAbcItemResponse;
+import br.com.cactusdigital.erp.estoque.dto.IndicadoresEstoqueBaseResponse;
 import br.com.cactusdigital.erp.estoque.dto.CustoMedioResponse;
 import br.com.cactusdigital.erp.estoque.dto.EstoqueMovimentoResponse;
 import br.com.cactusdigital.erp.estoque.dto.SaldoEstoqueResponse;
@@ -66,6 +67,7 @@ public class OcultacaoCustoAdvice implements ResponseBodyAdvice<Object> {
             case TransferenciaDadosFiscaisResponse f -> new TransferenciaDadosFiscaisResponse(f.transferenciaId(),
                     f.exigeNfe(), f.empresaOrigemId(), f.empresaDestinoId(), f.cfopMesmaUf(), f.cfopOutraUf(),
                     f.produtoId(), f.loteId(), f.quantidade(), null, null, f.situacao(), f.dataEnvio());
+            case IndicadoresEstoqueBaseResponse b -> b.semCustos();
             case CurvaAbcItemResponse a -> new CurvaAbcItemResponse(a.produtoId(), null, a.percentualParticipacao(),
                     a.percentualAcumulado(), a.classificacao());
             default -> corpo;
