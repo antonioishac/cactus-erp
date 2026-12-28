@@ -21,6 +21,7 @@ import {
   type Operador,
   type Pedido,
 } from './centralRelatorios'
+import ExportacoesRelatorio from './ExportacoesRelatorio'
 import { useBuscaProdutosParaSelecao, useDepositosAtivos } from './queries'
 
 const { Title, Text } = Typography
@@ -319,6 +320,13 @@ export default function CentralRelatoriosPage() {
           )}
         </Flex>
       </Card>
+
+      <ExportacoesRelatorio
+        empresaId={empresaAtivaId}
+        modelo={codigo}
+        montarPedido={montarPedido}
+        titulos={Object.fromEntries((modelos ?? []).map((m) => [m.codigo, m.titulo]))}
+      />
 
       {emitido && (
         <Card>

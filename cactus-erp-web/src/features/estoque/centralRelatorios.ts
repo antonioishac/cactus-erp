@@ -102,3 +102,34 @@ export const salvarVisao = async (visao: VisaoRequest, id?: number) =>
 export const excluirVisao = async (id: number) => {
   await estoqueApi.delete(`${BASE}/visoes/${id}`)
 }
+
+export interface Exportacao {
+  id: number
+  modelo: string
+  formato: 'PDF' | 'XLSX' | 'CSV'
+  frequencia: Frequencia | null
+  situacao: 'PENDENTE' | 'CONCLUIDO' | 'ERRO'
+  geradoEm: string | null
+  proximaExecucao: string | null
+  erro: string | null
+}
+
+export type Frequencia = 'DIARIA' | 'SEMANAL' | 'MENSAL'
+
+export const listarExportacoes = async () => (await estoqueApi.get<Exportacao[]>(`${BASE}/exportacoes`)).data
+
+export const pedirExportacao = async (pedido: {
+  modelo: string
+  formato: Exportacao['formato']
+  pedido: Pedido
+  frequencia?: Frequencia
+}) => {
+  await estoqueApi.post(`${BASE}/exportacoes`, pedido)
+}
+
+export const baixarExportacao = (e: Exportacao) =>
+  baixarArquivo(estoqueApi, `${BASE}/exportacoes/${e.id}/arquivo`, `${e.modelo.toLowerCase()}.${e.formato.toLowerCase()}`)
+
+export const excluirExportacao = async (id: number) => {
+  await estoqueApi.delete(`${BASE}/exportacoes/${id}`)
+}
