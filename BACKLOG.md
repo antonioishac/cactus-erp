@@ -8,6 +8,10 @@ exceto a obrigação legal marcada com 🔴.
 
 ## Painel
 
+### Pedidos da loja no PDV (2026-12-28)
+- [x] Menu F12 > Pedidos da Loja: pedidos da filial (token de caixa, via `/api/v1/sync/pedidos-loja`), aviso de pedido novo, avançar etapa e imprimir comanda; offline mostra a última lista; não gera venda nem mexe em estoque. Reiniciar seguranca (authority `LOJA_PDV_OPERAR`), loja-virtual, sincronizacao e o PDV. Sem teste ao vivo.
+- Falta: cancelar pelo caixa, impressão automática/impressora de cozinha, acerto do dinheiro recebido na entrega no caixa (hoje só marca entregue).
+
 ### 🔴 Obrigação legal (depende de certificado/NT, não de código só)
 - Reforma Tributária IBS/CBS: fase 1 da NF-e entregue e auditada (v1.61, 12/12/2026) e NFC-e do PDV feita (23/12/2026).
   Abertas: CBS 2027, NT do Simples (obrigatório 04/01/2027), modo Regime Normal da Loja, CST com grupos próprios,

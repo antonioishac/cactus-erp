@@ -85,6 +85,12 @@ public enum MenuPrincipalItem {
             EnumSet.of(NivelAutorizacao.G, NivelAutorizacao.S),
             false
     ),
+    /** Pedidos da loja virtual/app desta filial (consulta online ao ERP). */
+    PEDIDOS_LOJA(
+            Secao.CUPOM, "Pedidos da Loja", "mdi2s-shopping", "#fac775", 'P',
+            EnumSet.of(NivelAutorizacao.G, NivelAutorizacao.S, NivelAutorizacao.O),
+            false
+    ),
     /** Vincula/remove o cartão de identificação usado para autorizar ações gerenciais (cartão + senha). */
     CARTAO_AUTORIZACAO(
             Secao.SISTEMA, "Cartão Autoriz.", "mdi2c-card-account-details", "#cecbf6", 'K',

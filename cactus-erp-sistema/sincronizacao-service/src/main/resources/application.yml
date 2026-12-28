@@ -60,6 +60,12 @@ spring:
             client-secret: ${CACTUS_SERVICE_CLIENT_SECRET:cactus-service-secret-local-dev}
             authorization-grant-type: client_credentials
             scope: internal
+          loja-virtual-service:
+            provider: seguranca-service
+            client-id: sincronizacao-service
+            client-secret: ${CACTUS_SERVICE_CLIENT_SECRET:cactus-service-secret-local-dev}
+            authorization-grant-type: client_credentials
+            scope: internal
         provider:
           seguranca-service:
             token-uri: ${CACTUS_SEGURANCA_TOKEN_URI:http://localhost:8082/oauth2/token}
@@ -81,6 +87,8 @@ cactus:
       base-url: ${CACTUS_ESTOQUE_BASE_URL:http://localhost:8083}
     seguranca-service:
       base-url: ${CACTUS_SEGURANCA_BASE_URL:http://localhost:8082}
+    loja-virtual-service:
+      base-url: ${CACTUS_LOJA_VIRTUAL_BASE_URL:http://localhost:8092}
   sincronizacao:
     # Intervalo do job de relay do outbox (ver OutboxRelayService) — curto de propósito,
     # é o que garante que um POST /sync/lotes recebido com o broker fora do ar publique

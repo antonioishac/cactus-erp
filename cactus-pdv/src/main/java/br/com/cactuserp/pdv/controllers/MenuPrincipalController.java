@@ -54,6 +54,7 @@ public class MenuPrincipalController {
     @Autowired private StageManager stageManager;
     @Autowired private br.com.cactuserp.pdv.service.ReimpressaoCupomService reimpressaoCupomService;
     @Autowired private PdvMovimentoService pdvMovimentoService;
+    @Autowired private PedidosLojaJanela pedidosLojaJanela;
 
     @FXML private Label lblBadgeStatus;
     @FXML private Label lblHeaderInfo;
@@ -290,6 +291,7 @@ public class MenuPrincipalController {
             case CONSULTA_PRODUTO:        handleConsultaProduto();        break;
             case BLOQUEAR:                handleBloquear();               break;
             case SINCRONIZACAO_ERP:       handleSincronizacaoErp();       break;
+            case PEDIDOS_LOJA:            handlePedidosLoja();            break;
             case CARTAO_AUTORIZACAO:      handleCartaoAutorizacao();      break;
             case CONFIGURACOES:           handleConfiguracoes();          break;
             case SAIR:                    handleSair();                   break;
@@ -626,6 +628,12 @@ public class MenuPrincipalController {
         LOGGER.info("Abrindo Sincronização com o ERP");
         fecharMenu();
         stageManager.showSincronizacaoErp();
+    }
+
+    private void handlePedidosLoja() {
+        fecharMenu();
+        pedidosLojaJanela.abrir(javafx.stage.Window.getWindows().stream()
+                .filter(w -> w instanceof javafx.stage.Stage && w.isShowing()).findFirst().orElse(null));
     }
 
     private void handleCartaoAutorizacao() {

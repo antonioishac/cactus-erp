@@ -50,6 +50,15 @@ public class ClientesConfig {
     }
 
     @Bean
+    public RestClient lojaRestClient(
+            OAuth2AuthorizedClientManager sincronizacaoAuthorizedClientManager,
+            @Value("${cactus.clients.loja-virtual-service.base-url}") String baseUrl) {
+        return ServiceOAuth2ClientSupport.applyBearerToken(RestClient.builder(), sincronizacaoAuthorizedClientManager, "loja-virtual-service")
+                .baseUrl(baseUrl)
+                .build();
+    }
+
+    @Bean
     public RestClient segurancaRestClient(
             OAuth2AuthorizedClientManager sincronizacaoAuthorizedClientManager,
             @Value("${cactus.clients.seguranca-service.base-url}") String baseUrl) {
