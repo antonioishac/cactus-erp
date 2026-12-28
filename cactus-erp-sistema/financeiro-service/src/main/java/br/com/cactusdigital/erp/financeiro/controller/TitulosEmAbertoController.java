@@ -57,6 +57,17 @@ public class TitulosEmAbertoController {
         return service.listar(tipo, empresaId, dataInicio, dataFim, pessoaId);
     }
 
+    @Operation(summary = "Resumo por faixa de atraso", description = "A vencer, 1 a 30, 31 a 60, 61 a 90 e acima de 90 dias")
+    @ApiResponse(responseCode = "200", description = "Cinco faixas com quantidade, saldo e valor atualizado")
+    @GetMapping("/faixas-atraso")
+    @PreAuthorize("hasAuthority('FINANCEIRO_CONSULTAR')")
+    public List<br.com.cactusdigital.erp.financeiro.dto.FaixaAtrasoResponse> faixasDeAtraso(
+            @RequestParam TipoTituloRelatorio tipo,
+            @RequestParam Long empresaId,
+            @RequestParam(required = false) Long pessoaId) {
+        return service.porFaixaDeAtraso(tipo, empresaId, pessoaId);
+    }
+
     @Operation(summary = "Exportar títulos em aberto em PDF")
     @ApiResponse(responseCode = "200", description = "Arquivo PDF gerado")
     @GetMapping(value = "/pdf", produces = "application/pdf")

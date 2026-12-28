@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.financeiro.service;
 
+import br.com.cactusdigital.erp.financeiro.dto.FaixaAtrasoResponse;
 import br.com.cactusdigital.erp.financeiro.dto.TipoTituloRelatorio;
 import br.com.cactusdigital.erp.financeiro.dto.TituloEmAbertoResponse;
 import br.com.cactusdigital.erp.financeiro.entity.SituacaoTitulo;
@@ -74,6 +75,34 @@ public class TitulosEmAbertoService {
                 .sorted(Comparator.comparing(TituloEmAbertoResponse::dataVencimento)
                         .thenComparing(TituloEmAbertoResponse::tituloId))
                 .toList();
+    }
+
+    /** Resumo dos títulos em aberto por faixa de dias de atraso; as cinco faixas sempre vêm, mesmo zeradas. */
+    @Transactional(readOnly = true)
+    public List<FaixaAtrasoResponse> porFaixaDeAtraso(TipoTituloRelatorio tipo, Long empresaId, Long pessoaId) {
+        return agruparPorFaixa(listar(tipo, empresaId, null, null, pessoaId));
+    }
+
+    static List<FaixaAtrasoResponse> agruparPorFaixa(List<TituloEmAbertoResponse> titulos) {
+        String[] nomes = {"A_VENCER", "1_A_30", "31_A_60", "61_A_90", "ACIMA_DE_90"};
+        int[] limites = {0, 30, 60, 90, Integer.MAX_VALUE};
+        List<FaixaAtrasoResponse> faixas = new java.util.ArrayList<>();
+        int minimo = Integer.MIN_VALUE;
+        for (int i = 0; i < nomes.length; i++) {
+            int de = minimo;
+            int ate = limites[i];
+            List<TituloEmAbertoResponse> daFaixa = titulos.stream()
+                    .filter(t -> {
+                        int dias = t.diasAtraso() == null ? 0 : t.diasAtraso().intValue();
+                        return (de == Integer.MIN_VALUE || dias > de) && dias <= ate;
+                    })
+                    .toList();
+            faixas.add(new FaixaAtrasoResponse(nomes[i], daFaixa.size(),
+                    daFaixa.stream().map(TituloEmAbertoResponse::valorSaldo).reduce(BigDecimal.ZERO, BigDecimal::add),
+                    daFaixa.stream().map(TituloEmAbertoResponse::valorAtualizado).reduce(BigDecimal.ZERO, BigDecimal::add)));
+            minimo = ate;
+        }
+        return faixas;
     }
 
     private BigDecimal valorOuDefault(BigDecimal overrideDoTitulo, BigDecimal defaultDaEmpresa) {
