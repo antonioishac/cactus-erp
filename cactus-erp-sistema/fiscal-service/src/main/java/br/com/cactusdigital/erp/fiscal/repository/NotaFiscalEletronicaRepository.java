@@ -101,4 +101,15 @@ public interface NotaFiscalEletronicaRepository extends JpaRepository<NotaFiscal
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT e FROM NotaFiscalEletronica e WHERE e.id = :id")
     Optional<NotaFiscalEletronica> buscarParaAtualizar(@Param("id") Long id);
+
+    /** Notas emitidas ou canceladas no período (pacote do contador). */
+    @Query("""
+            SELECT n FROM NotaFiscalEletronica n
+            WHERE n.empresaId = :empresaId
+              AND ((n.dataEmissao >= :inicio AND n.dataEmissao < :fim)
+                OR (n.dataCancelamento >= :inicio AND n.dataCancelamento < :fim))
+            ORDER BY n.serie, n.numero
+            """)
+    List<NotaFiscalEletronica> buscarDoContador(@Param("empresaId") Long empresaId,
+            @Param("inicio") Instant inicio, @Param("fim") Instant fim);
 }

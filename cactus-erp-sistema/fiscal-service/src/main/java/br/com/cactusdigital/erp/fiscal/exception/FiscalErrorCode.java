@@ -22,6 +22,7 @@ public enum FiscalErrorCode implements ErrorCode {
     FALHA_INTEGRACAO_OS("Falha ao consultar a OS no os-service", HttpStatus.BAD_GATEWAY),
     FALHA_COMUNICACAO_ACBR("Falha ao comunicar com o ACBr Monitor", HttpStatus.BAD_GATEWAY),
     CERTIFICADO_NAO_CONFIGURADO("A empresa não tem certificado digital A1 configurado para emissão", HttpStatus.UNPROCESSABLE_ENTITY),
+    PACOTE_CONTADOR_INVALIDO("Não foi possível montar o pacote do contador", HttpStatus.UNPROCESSABLE_ENTITY),
     CERTIFICADO_INVALIDO("O certificado digital da empresa não pôde ser usado (arquivo, senha ou validade)", HttpStatus.UNPROCESSABLE_ENTITY),
     CERTIFICADO_A3_NAO_SUPORTADO("Certificado A3 (token/cartão) indisponível neste servidor: use um certificado A1 ou um alias A3 (WINDOWS_MY/PKCS11) configurado em cactus.fiscal.certificados", HttpStatus.UNPROCESSABLE_ENTITY),
     CERTIFICADO_SOMENTE_HOMOLOGACAO("Este certificado só pode ser usado em homologação (tpAmb=2): operação em produção recusada", HttpStatus.UNPROCESSABLE_ENTITY),

@@ -123,6 +123,7 @@ const NotaServicoDetailPage = lazy(() => import('@features/fiscal/NotaServicoDet
 const ListasServicoMunicipalListPage = lazy(
   () => import('@features/fiscal/ListasServicoMunicipalListPage'),
 )
+const ContadorPage = lazy(() => import('@features/fiscal/ContadorPage'))
 const NotasPeriodoPage = lazy(() => import('@features/fiscal/NotasPeriodoPage'))
 const OsAberturasListPage = lazy(() => import('@features/os/OsAberturasListPage'))
 const OsAberturaFormPage = lazy(() => import('@features/os/OsAberturaFormPage'))
@@ -626,6 +627,7 @@ const router = createBrowserRouter([
           { path: 'notas-servico/:id', element: <NotaServicoDetailPage /> },
           { path: 'listas-servico', element: <ListasServicoMunicipalListPage /> },
           { path: 'notas-periodo', element: <NotasPeriodoPage /> },
+          { path: 'contador', element: <ContadorPage /> },
         ],
       },
       {

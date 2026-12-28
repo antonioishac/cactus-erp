@@ -273,3 +273,7 @@ export async function cancelarMdfe(id: number, request: CancelarMdfeRequest): Pr
   const { data } = await fiscalApi.post<MdfeCabecalhoResponse>(`/api/v1/mdfes/${id}/cancelar`, request)
   return data
 }
+
+export async function baixarPacoteContador(empresaId: number, dataInicio: string, dataFim: string, danfe: boolean) {
+  await baixarArquivo(fiscalApi, '/api/v1/contador/pacote', 'contador.zip', { empresaId, dataInicio, dataFim, danfe })
+}

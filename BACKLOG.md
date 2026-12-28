@@ -1520,3 +1520,10 @@ Em ordem de prioridade.
 - [x] PRD-24 Falta de material antes de liberar (`GET /api/v1/ordens/{id}/disponibilidade`): necessário × saldo livre do depósito de insumos; avisa, não bloqueia. Sem teste em navegador. Reiniciar o producao.
 - [x] EST-23 Fechamento de período (Estoque → Configuração, `/api/v1/fechamentos`, V18): até a data fechada não se estorna lançamento nem se aplica inventário aberto nela; movimentos de hoje seguem. Independe do fechamento contábil (manual). Sem teste em navegador. Reiniciar o controle-estoque.
 - [x] EST-24 Consumo interno por centro de custo (Estoque → Consumo interno, `/api/v1/requisicoes-consumo`, V19): solicita, atende (baixa) ou cancela; resumo por centro. Sem estorno (corrigir por ajuste), sem lançamento contábil e sem teste em navegador; a tela exige acesso à contabilidade para listar os centros. Reiniciar o controle-estoque.
+
+## Fiscal / Contábil: entregas ao lojista e ao contador, sem SEFAZ (2026-12-28)
+- [x] CNT-01 Pacote do contador (`GET /api/v1/contador/pacote`, tela Fiscal > Contador): ZIP com XML das NF-e (autorização e cancelamento), inutilizações, DANFE opcional e índice CSV de NF-e/NFC-e; até 1 ano, 5.000 notas, 500 DANFE. XML de NFC-e/NFS-e/CT-e/MDF-e e CC-e ficam fora (o ERP não os guarda ou falta incluir).
+- [ ] CNT-02 Relatório de numeração com buracos (NF-e/NFC-e do ERP, descontando inutilizações) e números parados em rascunho/erro/rejeição.
+- [ ] CNT-03 Painel de validade do certificado (A1: `notAfter` por empresa, sem abrir A3/pedir PIN) com alerta 30 dias antes.
+- [ ] CNT-04 Resumo do período por CFOP/CST (produtos, ICMS, ST, IPI, IBS/CBS) em PDF/XLSX para conferência do contador.
+- [ ] CNT-05 Contabilidade: exportar lançamentos do período em CSV para o sistema do contador; exportação da DRE já existe, balancete e razão também.

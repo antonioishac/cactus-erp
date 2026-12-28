@@ -1,0 +1,34 @@
+package br.com.cactusdigital.erp.fiscal.controller;
+
+import br.com.cactusdigital.erp.fiscal.service.PacoteContadorService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.LocalDate;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@Tag(name = "Contador", description = "Entrega de documentos fiscais à contabilidade")
+@RestController
+@RequestMapping("/api/v1/contador")
+@RequiredArgsConstructor
+public class ContadorController {
+
+    private final PacoteContadorService pacoteService;
+
+    @Operation(summary = "ZIP com XML, DANFE e índice das notas do período")
+    @GetMapping(value = "/pacote", produces = "application/zip")
+    @PreAuthorize("hasAuthority('FISCAL_CONSULTAR')")
+    public ResponseEntity<byte[]> pacote(@RequestParam Long empresaId, @RequestParam LocalDate dataInicio,
+            @RequestParam LocalDate dataFim, @RequestParam(defaultValue = "false") boolean danfe) {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"contador-" + empresaId + "-" + dataInicio + "-a-" + dataFim + ".zip\"")
+                .body(pacoteService.gerar(empresaId, dataInicio, dataFim, danfe));
+    }
+}

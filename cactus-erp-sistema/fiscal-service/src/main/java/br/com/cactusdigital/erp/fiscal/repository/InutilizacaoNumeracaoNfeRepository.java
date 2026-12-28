@@ -20,4 +20,7 @@ public interface InutilizacaoNumeracaoNfeRepository extends JpaRepository<Inutil
             """)
     boolean existeHomologadaSobreposta(@Param("empresaId") Long empresaId, @Param("serie") String serie,
                                        @Param("inicial") Long inicial, @Param("final") Long numeroFinal);
+
+    java.util.List<InutilizacaoNumeracaoNfe> findByEmpresaIdAndSituacao(Long empresaId,
+            br.com.cactusdigital.erp.fiscal.entity.SituacaoInutilizacao situacao);
 }

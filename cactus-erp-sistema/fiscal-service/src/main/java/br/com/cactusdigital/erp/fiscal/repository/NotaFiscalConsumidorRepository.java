@@ -35,4 +35,14 @@ public interface NotaFiscalConsumidorRepository extends JpaRepository<NotaFiscal
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT e FROM NotaFiscalConsumidor e WHERE e.id = :id")
     Optional<NotaFiscalConsumidor> buscarParaAtualizar(@Param("id") Long id);
+
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT n FROM NotaFiscalConsumidor n
+            WHERE n.empresaId = :empresaId AND n.dataEmissao >= :inicio AND n.dataEmissao < :fim
+            ORDER BY n.serie, n.numero
+            """)
+    java.util.List<br.com.cactusdigital.erp.fiscal.entity.NotaFiscalConsumidor> buscarDoContador(
+            @org.springframework.data.repository.query.Param("empresaId") Long empresaId,
+            @org.springframework.data.repository.query.Param("inicio") java.time.Instant inicio,
+            @org.springframework.data.repository.query.Param("fim") java.time.Instant fim);
 }

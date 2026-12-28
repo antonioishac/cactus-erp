@@ -509,6 +509,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['FISCAL_CONSULTAR'],
       },
       {
+        key: 'fiscal-contador',
+        label: 'Contador',
+        path: '/fiscal/contador',
+        requiredAuthorities: ['FISCAL_CONSULTAR'],
+      },
+      {
         key: 'fiscal-listas-servico',
         label: 'Lista de Serviço Municipal',
         path: '/fiscal/listas-servico',
