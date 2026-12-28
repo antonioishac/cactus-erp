@@ -29,7 +29,7 @@ import org.testcontainers.mysql.MySQLContainer;
 
 /** Acesso do comprador por link: uso único, validade, isolamento entre lojas e nada revelado sobre o e-mail. */
 @Testcontainers
-@SpringBootTest
+@SpringBootTest(properties = "spring.rabbitmq.listener.simple.auto-startup=false")
 class ContaClienteIntegrationTest {
 
     @Container
@@ -111,6 +111,48 @@ class ContaClienteIntegrationTest {
         mvc.perform(post("/api/v1/vitrine/{s}/sair", sub).header("X-Sessao-Cliente", sessao)).andExpect(status().isNoContent());
         mvc.perform(get("/api/v1/vitrine/{s}/meus-pedidos", sub).header("X-Sessao-Cliente", sessao))
                 .andExpect(status().isUnprocessableContent());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions codigo(String para, String codigo) throws Exception {
+        return mvc.perform(post("/api/v1/vitrine/{s}/acesso/codigo", sub).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"%s\",\"codigo\":\"%s\"}".formatted(para, codigo)));
+    }
+
+    private String codigoEnviado() {
+        var m = Pattern.compile("código (\\d{6})")
+                .matcher(jdbc.queryForObject("SELECT corpo FROM notificacao_loja ORDER BY id DESC LIMIT 1", String.class));
+        assertThat(m.find()).isTrue();
+        return m.group(1);
+    }
+
+    @Test
+    void codigoEntraUmaVezEPedidoMostraEntregador() throws Exception {
+        long loja = jdbc.queryForObject("SELECT loja_id FROM pedido ORDER BY id DESC LIMIT 1", Long.class);
+        jdbc.update("INSERT INTO entregador (loja_id, nome, data_criacao, data_atualizacao) VALUES (?, 'João', NOW(6), NOW(6))", loja);
+        jdbc.update("UPDATE pedido SET entregador_id = (SELECT MAX(id) FROM entregador) WHERE loja_id = ?", loja);
+        pedir(sub, email);
+        String certo = codigoEnviado();
+        String corpo = codigo(email, certo).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        codigo(email, certo).andExpect(status().isUnprocessableContent());
+        mvc.perform(get("/api/v1/vitrine/{s}/meus-pedidos", sub)
+                        .header("X-Sessao-Cliente", corpo.replaceAll(".*\"sessao\":\"([^\"]+)\".*", "$1")))
+                .andExpect(jsonPath("$.conteudo[0].entregador", is("João")));
+    }
+
+    @Test
+    void codigoEsgotaEmCincoErrosExpiraENaoRevelaConta() throws Exception {
+        pedir(sub, email);
+        String certo = codigoEnviado();
+        String errado = certo.equals("000000") ? "000001" : "000000";
+        codigo("ninguem@x.com", certo).andExpect(status().isUnprocessableContent());
+        for (int i = 0; i < 5; i++) {
+            codigo(email, errado).andExpect(status().isUnprocessableContent());
+        }
+        codigo(email, certo).andExpect(status().isUnprocessableContent());
+
+        pedir(sub, email);
+        jdbc.update("UPDATE acesso_cliente SET expira_em = expira_em - INTERVAL 11 MINUTE");
+        codigo(email, codigoEnviado()).andExpect(status().isUnprocessableContent());
     }
 
     @Test

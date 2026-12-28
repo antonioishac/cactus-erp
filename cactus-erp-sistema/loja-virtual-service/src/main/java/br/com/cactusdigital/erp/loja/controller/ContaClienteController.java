@@ -45,6 +45,13 @@ public class ContaClienteController {
         return new SessaoClienteResponse(service.confirmar(subdominio, request.token()));
     }
 
+    @Operation(summary = "Trocar e-mail + código de 6 dígitos por uma sessão (app)")
+    @PostMapping("/acesso/codigo")
+    public SessaoClienteResponse confirmarCodigo(
+            @PathVariable String subdominio, @Valid @RequestBody br.com.cactusdigital.erp.loja.dto.ConfirmarCodigoRequest request) {
+        return new SessaoClienteResponse(service.confirmarCodigo(subdominio, request.email(), request.codigo()));
+    }
+
     @Operation(summary = "Pedidos do comprador da sessão, mais recentes primeiro")
     @GetMapping("/meus-pedidos")
     public PageResponse<MeuPedidoResponse> pedidos(

@@ -56,4 +56,4 @@ String? textoTempo(Map<String, dynamic> p) =>
 String tokenDeAcesso(String colado) {
   final texto = colado.trim();
   return Uri.tryParse(texto)?.queryParameters['token'] ?? texto;
-}
+}

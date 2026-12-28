@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../estado.dart';
-import '../util.dart';
 import '../widgets.dart';
 import 'vantagens.dart';
 
-/// Acesso sem senha: o e-mail recebe um link; o cliente cola o link (ou o código) aqui.
+/// Acesso sem senha: o e-mail recebe um código de 6 dígitos.
 class Identificacao extends StatefulWidget {
   const Identificacao(this.estado, {super.key});
   final Estado estado;
@@ -45,14 +44,16 @@ class _IdentificacaoState extends State<Identificacao> {
         }),
         if (_enviado) ...[
           const SizedBox(height: 16),
-          const Text('Se houver pedidos com esse e-mail, enviamos o acesso. Copie o link recebido e cole abaixo.'),
+          const Text('Se houver pedidos com esse e-mail, enviamos um código de 6 dígitos. Ele vale por 10 minutos.'),
           TextField(
             controller: _codigo,
-            autocorrect: false,
-            decoration: const InputDecoration(labelText: 'Link ou código do e-mail'),
+            keyboardType: TextInputType.number,
+            maxLength: 6,
+            autofillHints: const [AutofillHints.oneTimeCode],
+            decoration: const InputDecoration(labelText: 'Código'),
           ),
           const SizedBox(height: 8),
-          BotaoAcao('Entrar', () => e.entrar(tokenDeAcesso(_codigo.text))),
+          BotaoAcao('Entrar', () => e.entrar(_email.text.trim(), _codigo.text.trim())),
         ],
       ],
     );

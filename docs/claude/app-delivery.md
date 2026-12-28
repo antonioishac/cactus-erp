@@ -56,7 +56,7 @@ permitir) → Acompanhamento → Meus pedidos (repetir pedido) → Perfil.
   - [x] Entregadores (2026-12-28): cadastro por loja, atribuição no detalhe do pedido, página `/entregador/:token` do
     ERP web (link revogável, 24 h por padrão, só os pedidos dele), código de 4 dígitos do cliente (5 tentativas),
     comanda de impressão e acerto (taxa de entrega x dinheiro recebido; a taxa paga é o frete do pedido).
-  - [ ] Faltam marketplace e rastreio no mapa; nome do entregador em "meus pedidos".
+  - [ ] Faltam marketplace e rastreio no mapa.
 
 ## Contratos novos (APP-04 e APP-05)
 
@@ -144,3 +144,9 @@ O aviso "Pedido recebido" sai antes do vínculo e só chega a quem está logado.
 `cactus-app-delivery/tool/loja.py` + `lojas/<slug>.json` (nome, ids, subdomínio, URL, cores, logo) geram ícones, splash e o build;
 assinatura Android por `android/key.<slug>.properties` (fora do git). Guia, fichas e modelos (rascunho jurídico) em `publicacao/`.
 Ainda não validado: build Android/iOS de verdade (licenças do SDK e Mac). Pendem contas de loja e revisão jurídica.
+
+## Login por código, repetir pedido e entregador (2026-12-28)
+- O e-mail de acesso leva o link (web, 30 min) e um código de 6 dígitos (app, 10 min, 5 tentativas; só o do último pedido vale).
+  `POST /vitrine/{sub}/acesso/codigo` `{"email","codigo"}` -> `{"sessao"}`; erro 422 igual para conta inexistente.
+- `meus-pedidos`: itens com `varianteId` (além de `opcoes` e `observacao`) e pedido com `entregador` (nome, pode ser null).
+  O app repete a mesma variante com opções e observação.

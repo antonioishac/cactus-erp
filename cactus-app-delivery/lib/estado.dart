@@ -137,20 +137,20 @@ class Estado extends ChangeNotifier {
     return token;
   }
 
-  /// Repete um pedido. Devolve os itens que o cliente precisa escolher à mão (sumiu ou tem várias opções).
+  /// Repete um pedido. Devolve os itens que o cliente precisa escolher à mão (sumiu, esgotou ou mudou).
   Future<List<String>> repetir(List<dynamic> itensPedido) async {
     final faltaram = <String>[];
     for (final i in itensPedido) {
       try {
         final p = Produto.de(await api.get('${api.vitrine}/produtos/${i['produtoId']}'));
-        // O pedido não informa a variante: só repete sozinho quando não há dúvida.
-        if (p.variantes.length != 1 || !p.variantes.single.disponivel) {
+        final variante = p.variantes.where((v) => v.id == i['varianteId'] && v.disponivel).firstOrNull;
+        if (variante == null) {
           faltaram.add('${i['nome']}');
           continue;
         }
         // opção que saiu do cardápio ou grupo obrigatório novo: o servidor recusa e o item vai para "faltaram"
         await adicionar(
-          p.variantes.single.id,
+          variante.id,
           i['quantidade'] as num,
           opcoes: [for (final o in i['opcoes'] ?? []) o['opcaoId'] as int],
           observacao: i['observacao'] ?? '',
@@ -163,8 +163,8 @@ class Estado extends ChangeNotifier {
     return faltaram;
   }
 
-  Future<void> entrar(String token) async {
-    final r = await api.post('${api.vitrine}/acesso/confirmar', corpo: {'token': token});
+  Future<void> entrar(String email, String codigo) async {
+    final r = await api.post('${api.vitrine}/acesso/codigo', corpo: {'email': email, 'codigo': codigo});
     sessao = r['sessao'];
     await cofre.gravar('sessao', sessao);
     push.registrar(sessao).ignore(); // liga o aparelho ao cliente

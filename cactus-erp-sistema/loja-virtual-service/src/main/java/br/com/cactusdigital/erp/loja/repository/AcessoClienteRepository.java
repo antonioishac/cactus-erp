@@ -20,6 +20,10 @@ public interface AcessoClienteRepository extends JpaRepository<AcessoCliente, Lo
     @Query("SELECT a FROM AcessoCliente a WHERE a.tokenHash = :hash AND a.tipo = :tipo")
     Optional<AcessoCliente> buscarParaConsumir(@Param("hash") String hash, @Param("tipo") TipoAcesso tipo);
 
+    /** O pedido de acesso mais recente ainda aberto: só o código dele vale. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<AcessoCliente> findFirstByClienteLojaIdAndTipoAndEncerradoEmIsNullOrderByIdDesc(Long clienteLojaId, TipoAcesso tipo);
+
     long countByClienteLojaIdAndTipoAndEncerradoEmIsNullAndExpiraEmAfter(Long clienteLojaId, TipoAcesso tipo, Instant agora);
 
     @Modifying

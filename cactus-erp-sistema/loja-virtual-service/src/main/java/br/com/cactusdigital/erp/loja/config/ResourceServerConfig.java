@@ -32,7 +32,7 @@ public class ResourceServerConfig {
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/vitrine/**").permitAll()
                 // Conta do comprador: a credencial é o link/sessão, não um JWT.
                 .requestMatchers(org.springframework.http.HttpMethod.POST,
-                        "/api/v1/vitrine/*/acesso", "/api/v1/vitrine/*/acesso/confirmar", "/api/v1/vitrine/*/sair",
+                        "/api/v1/vitrine/*/acesso", "/api/v1/vitrine/*/acesso/confirmar", "/api/v1/vitrine/*/acesso/codigo", "/api/v1/vitrine/*/sair",
                         "/api/v1/vitrine/*/meus-pedidos/*/devolucao",
                         "/api/v1/vitrine/*/meus-pedidos/*/avaliacoes", "/api/v1/vitrine/*/frete/cotacao")
                 .permitAll()

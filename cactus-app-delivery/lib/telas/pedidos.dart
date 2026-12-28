@@ -45,6 +45,7 @@ class TelaPedidos extends StatelessWidget {
                               ),
                               Text('${dataHora(p['dataCriacao'])} · ${moeda(p['valorTotal'])}'),
                               if (textoTempo(p) != null) Text(textoTempo(p)!),
+                              if (p['entregador'] != null) Text('Entregador: ${p['entregador']}'),
                               for (final i in p['itens'])
                                 Text(
                                   '${quantidade(i['quantidade'])}× ${i['nome']}'

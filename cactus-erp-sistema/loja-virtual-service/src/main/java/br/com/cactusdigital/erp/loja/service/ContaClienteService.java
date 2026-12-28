@@ -56,6 +56,8 @@ public class ContaClienteService {
     static final Duration VALIDADE_LINK = Duration.ofMinutes(30);
     static final Duration VALIDADE_SESSAO = Duration.ofDays(30);
     static final int LINKS_ATIVOS_MAXIMOS = 3;
+    static final Duration VALIDADE_CODIGO = Duration.ofMinutes(10);
+    static final int TENTATIVAS_CODIGO = 5;
     private static final SecureRandom SORTEIO = new SecureRandom();
     private static final java.util.Set<SituacaoPedido> EM_ANDAMENTO = java.util.EnumSet.of(
             SituacaoPedido.AGUARDANDO_PAGAMENTO, SituacaoPedido.PAGO, SituacaoPedido.EM_SEPARACAO, SituacaoPedido.ENVIADO);
@@ -71,6 +73,7 @@ public class ContaClienteService {
     private final AvaliacaoService avaliacaoService;
     private final br.com.cactusdigital.erp.loja.repository.AvaliacaoProdutoRepository avaliacaoRepository;
     private final br.com.cactusdigital.erp.loja.repository.VarianteProdutoLojaRepository varianteRepository;
+    private final br.com.cactusdigital.erp.loja.repository.EntregadorRepository entregadorRepository;
 
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
@@ -103,6 +106,27 @@ public class ContaClienteService {
         return criar(link.getClienteLojaId(), TipoAcesso.SESSAO, VALIDADE_SESSAO);
     }
 
+    /**
+     * Mesmo erro para e-mail desconhecido, código errado, vencido ou esgotado. A tentativa errada é gravada apesar da
+     * exceção; com 3 pedidos ativos e 5 tentativas cada, são no máximo 15 palpites por conta a cada 30 minutos.
+     */
+    @Transactional(noRollbackFor = BusinessException.class)
+    public String confirmarCodigo(String subdominio, String email, String codigo) {
+        Loja loja = buscarLoja(subdominio);
+        AcessoCliente link = clienteRepository.findByLojaIdAndEmail(loja.getId(), email.trim())
+                .flatMap(c -> repository.findFirstByClienteLojaIdAndTipoAndEncerradoEmIsNullOrderByIdDesc(c.getId(), TipoAcesso.LINK))
+                .filter(this::vigente)
+                .filter(a -> a.getCodigoHash() != null && a.getTentativas() < TENTATIVAS_CODIGO
+                        && a.getExpiraEm().minus(VALIDADE_LINK).plus(VALIDADE_CODIGO).isAfter(Instant.now()))
+                .orElseThrow(ContaClienteService::invalido);
+        if (!link.getCodigoHash().equals(hash(link.getTokenHash() + codigo))) {
+            link.setTentativas(link.getTentativas() + 1);
+            throw invalido();
+        }
+        link.setEncerradoEm(Instant.now());
+        return criar(link.getClienteLojaId(), TipoAcesso.SESSAO, VALIDADE_SESSAO);
+    }
+
     @Transactional(readOnly = true)
     public Page<MeuPedidoResponse> pedidos(String subdominio, String sessao, Pageable pageable) {
         ClienteLoja cliente = clienteDaLoja(sessaoVigente(sessao), buscarLoja(subdominio));
@@ -111,8 +135,13 @@ public class ContaClienteService {
                 .findByPedidoIdIn(pagina.getContent().stream().map(Pedido::getId).toList()).stream()
                 .collect(Collectors.toMap(Devolucao::getPedidoId, Function.identity()));
         java.util.Set<Long> avaliados = new java.util.HashSet<>(avaliacaoRepository.produtosAvaliadosPor(cliente.getId()));
+        Map<Long, String> entregadores = entregadorRepository
+                .findAllById(pagina.getContent().stream().map(Pedido::getEntregadorId).filter(java.util.Objects::nonNull).toList())
+                .stream().collect(Collectors.toMap(e -> e.getId(), e -> e.getNome()));
         return PaginatedFetchSupport.comColecoesCarregadas(pagina, Pedido::getId, pedidoRepository::buscarComItens,
-                p -> paraResposta(p, devolucoes.get(p.getId()), avaliados));
+                p -> paraResposta(p, devolucoes.get(p.getId()), avaliados,
+                        p.getEntregadorId() == null || p.getSituacao() == SituacaoPedido.CANCELADO
+                                ? null : entregadores.get(p.getEntregadorId())));
     }
 
     @Transactional
@@ -199,6 +228,9 @@ public class ContaClienteService {
 
     private void enviarLink(Loja loja, ClienteLoja cliente) {
         String token = criar(cliente.getId(), TipoAcesso.LINK, VALIDADE_LINK);
+        String codigo = "%06d".formatted(SORTEIO.nextInt(1_000_000));
+        repository.findByTokenHashAndTipo(hash(token), TipoAcesso.LINK)
+                .ifPresent(a -> a.setCodigoHash(hash(a.getTokenHash() + codigo)));
         String link = urlVitrine.replace("{subdominio}", loja.getSubdominio()) + "/entrar?token=" + token;
         notificacaoRepository.save(NotificacaoLoja.builder()
                 .evento(EventoNotificacao.ACESSO_CONTA)
@@ -206,6 +238,7 @@ public class ContaClienteService {
                 .assunto("Seu acesso aos pedidos — " + loja.getNome())
                 .corpo("Olá, " + cliente.getNome() + "!\n\nPara ver os seus pedidos, abra o link abaixo. "
                         + "Ele vale por " + VALIDADE_LINK.toMinutes() + " minutos e só funciona uma vez.\n\n" + link
+                        + "\n\nNo aplicativo, digite o código " + codigo + " (vale por " + VALIDADE_CODIGO.toMinutes() + " minutos)."
                         + "\n\nSe você não pediu este acesso, ignore esta mensagem.\n\n" + loja.getNome())
                 .build());
     }
@@ -263,7 +296,8 @@ public class ContaClienteService {
                 .orElseThrow(() -> NotFoundException.of("Loja", subdominio));
     }
 
-    private MeuPedidoResponse paraResposta(Pedido p, Devolucao d, java.util.Set<Long> avaliados) {
+    private MeuPedidoResponse paraResposta(Pedido p, Devolucao d, java.util.Set<Long> avaliados,
+            String entregador) {
         Map<Long, Long> produtoDaVariante = varianteRepository
                 .produtosDasVariantes(p.getItens().stream().map(i -> i.getVarianteProdutoLojaId()).toList()).stream()
                 .collect(Collectors.toMap(par -> (Long) par[0], par -> (Long) par[1]));
@@ -274,13 +308,14 @@ public class ContaClienteService {
                         .map(i -> {
                             Long produto = produtoDaVariante.get(i.getVarianteProdutoLojaId());
                             return new MeuPedidoResponse.Item(i.getId(), i.getNomeSnapshot(), i.getQuantidade(), i.getValorTotal(), produto,
-                                    entregue && produto != null && !avaliados.contains(produto), i.getOpcoes(), i.getObservacao());
+                                    entregue && produto != null && !avaliados.contains(produto), i.getOpcoes(), i.getObservacao(),
+                                    i.getVarianteProdutoLojaId());
                         })
                         .toList(),
                 d == null && devolucaoService.podeDevolver(p),
                 d == null ? null : d.getSituacao(),
                 d == null ? null : d.getResposta(),
-                d == null ? null : d.getCodigoVale(), p.getEtapa(), p.getTempoEstimadoMin(), p.getFormaPagamento());
+                d == null ? null : d.getCodigoVale(), p.getEtapa(), p.getTempoEstimadoMin(), p.getFormaPagamento(), entregador);
     }
 
     private static BusinessException invalido() {

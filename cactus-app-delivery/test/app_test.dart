@@ -21,10 +21,8 @@ class CofreMemoria implements Cofre {
 http.Response json(Object corpo, [int status = 200]) => http.Response.bytes(utf8.encode(jsonEncode(corpo)), status);
 
 void main() {
-  test('formatos e token de acesso', () {
+  test('formatos', () {
     expect(moeda(1234.5), r'R$ 1.234,50');
-    expect(tokenDeAcesso(' https://x.com/entrar?token=abc '), 'abc');
-    expect(tokenDeAcesso('abc'), 'abc');
   });
 
   test('erro da API usa o detail do 4xx e esconde o do 5xx', () async {

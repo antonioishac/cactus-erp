@@ -37,4 +37,12 @@ public class AcessoCliente extends BaseEntity {
 
     @Column(name = "encerrado_em")
     private Instant encerradoEm;
+
+    /** Só em LINK: hash do código de 6 dígitos enviado junto. */
+    @Column(name = "codigo_hash", length = 64, columnDefinition = "char(64)")
+    private String codigoHash;
+
+    @lombok.Builder.Default
+    @Column(name = "tentativas", nullable = false)
+    private int tentativas = 0;
 }
