@@ -4,6 +4,7 @@ import br.com.cactusdigital.erp.common.security.IsolamentoPorEmpresa;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * Ponto de entrada do financeiro-service. Mesmo padrão de {@code scanBasePackages}/
@@ -13,6 +14,7 @@ import org.springframework.boot.persistence.autoconfigure.EntityScan;
  * descoberto pelo Hibernate).
  */
 @IsolamentoPorEmpresa
+@EnableScheduling
 @SpringBootApplication(scanBasePackages = "br.com.cactusdigital.erp")
 @EntityScan(basePackages = "br.com.cactusdigital.erp")
 public class CactusFinanceiroApplication {

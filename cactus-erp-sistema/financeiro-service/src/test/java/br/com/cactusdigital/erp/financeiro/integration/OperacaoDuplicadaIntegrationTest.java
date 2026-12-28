@@ -46,10 +46,12 @@ class OperacaoDuplicadaIntegrationTest {
         registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
         registry.add("spring.datasource.username", MYSQL::getUsername);
         registry.add("spring.datasource.password", MYSQL::getPassword);
+        registry.add("spring.rabbitmq.listener.simple.auto-startup", () -> "false");
     }
 
     @Autowired WebApplicationContext contexto;
     @Autowired JdbcTemplate jdbc;
+    @Autowired br.com.cactusdigital.erp.financeiro.service.TituloRecorrenteAgendamento agendamento;
     MockMvc mvc;
 
     @BeforeEach
@@ -73,6 +75,20 @@ class OperacaoDuplicadaIntegrationTest {
         }
         assertThat(jdbc.queryForList("select data_vencimento from conta_pagar where descricao = 'Aluguel'", java.sql.Date.class))
                 .containsExactly(java.sql.Date.valueOf("2026-02-28"));
+    }
+
+    @Test
+    void agendamentoGeraOMesCorrenteUmaVezPorEmpresa() throws Exception {
+        for (int empresa = 7; empresa <= 8; empresa++) {
+            criar(json("/api/v1/titulos-recorrentes",
+                    "{\"empresaId\":" + empresa + ",\"tipo\":\"PAGAR\",\"pessoaId\":1,\"naturezaFinanceiraId\":1,"
+                            + "\"tipoDocumentoId\":1,\"descricao\":\"Internet\",\"valor\":10,\"diaVencimento\":5,"
+                            + "\"inicio\":\"2020-01\",\"ativo\":true}"));
+        }
+        agendamento.rodar();
+        agendamento.rodar();
+        assertThat(jdbc.queryForList("select empresa_id from conta_pagar where descricao = 'Internet' order by 1", Long.class))
+                .containsExactly(7L, 8L);
     }
 
     @Test

@@ -20,7 +20,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Lançamentos recorrentes: um título por modelo e por competência, gerado a pedido. */
+/** Lançamentos recorrentes: um título por modelo e por competência, gerado a pedido ou pelo agendamento. */
 @Service
 @RequiredArgsConstructor
 public class TituloRecorrenteService {
