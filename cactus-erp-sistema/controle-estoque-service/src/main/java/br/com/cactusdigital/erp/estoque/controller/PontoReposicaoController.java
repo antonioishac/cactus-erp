@@ -50,6 +50,15 @@ public class PontoReposicaoController {
         return nomesService.abaixoDoPonto(service.reposicao(empresaId, depositoId).stream().limit(500).toList());
     }
 
+    @Operation(summary = "Transferir antes de comprar", description = "Sobra das outras filiais do usuário para "
+            + "cada item da lista de reposição")
+    @GetMapping("/reposicao/entre-filiais")
+    @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
+    public List<br.com.cactusdigital.erp.estoque.dto.SugestaoTransferenciaResponse> entreFiliais(
+            @RequestParam Long empresaId, @RequestParam(required = false) Long depositoId) {
+        return service.entreFiliais(empresaId, depositoId);
+    }
+
     @Operation(summary = "Definir mínimo, máximo e ponto de pedido")
     @PutMapping("/produto/{produtoId}/deposito/{depositoId}")
     @PreAuthorize("hasAuthority('ESTOQUE_GERENCIAR')")

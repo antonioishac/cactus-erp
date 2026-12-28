@@ -34,6 +34,22 @@ export async function listarReposicao(empresaId: number, depositoId?: number) {
   return data
 }
 
+export interface SugestaoTransferencia {
+  produtoId: number
+  depositoId: number
+  origemEmpresaId: number
+  origemDepositoId: number
+  origemDepositoNome: string
+  quantidade: number
+}
+
+export async function listarTransferencias(empresaId: number, depositoId?: number) {
+  const { data } = await estoqueApi.get<SugestaoTransferencia[]>('/api/v1/pontos-reposicao/reposicao/entre-filiais', {
+    params: { empresaId, depositoId },
+  })
+  return data
+}
+
 export async function listarPontos(empresaId: number, depositoId: number | undefined, page: number) {
   const { data } = await estoqueApi.get<{ conteudo: PontoReposicao[]; totalElementos: number }>(
     '/api/v1/pontos-reposicao',

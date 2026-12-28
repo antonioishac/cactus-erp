@@ -1,10 +1,12 @@
 package br.com.cactusdigital.erp.estoque.service;
 
 import br.com.cactusdigital.erp.common.exception.BusinessException;
+import br.com.cactusdigital.erp.common.domain.Situacao;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.estoque.dto.PontoReposicaoRequest;
 import br.com.cactusdigital.erp.estoque.dto.PontoReposicaoResponse;
 import br.com.cactusdigital.erp.estoque.dto.ReposicaoDepositoResponse;
+import br.com.cactusdigital.erp.estoque.dto.SugestaoTransferenciaResponse;
 import br.com.cactusdigital.erp.estoque.entity.Deposito;
 import br.com.cactusdigital.erp.estoque.entity.PontoReposicao;
 import br.com.cactusdigital.erp.estoque.entity.SaldoEstoque;
@@ -14,12 +16,14 @@ import br.com.cactusdigital.erp.estoque.repository.PontoReposicaoRepository;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.ParameterizedTypeReference;
@@ -42,6 +46,7 @@ public class PontoReposicaoService {
     private final PontoReposicaoRepository repository;
     private final DepositoRepository depositoRepository;
     private final RestClient cadastroBaseRestClient;
+    private final EmpresasDoUsuario empresasDoUsuario;
 
     @Transactional(readOnly = true)
     public Page<PontoReposicaoResponse> listar(Long empresaId, Long depositoId, Long produtoId, Pageable pageable) {
@@ -91,8 +96,8 @@ public class PontoReposicaoService {
             SaldoEstoque s = saldos.get(par);
             Deposito deposito = p != null ? p.getDeposito() : s.getDeposito();
             BigDecimal disponivel = s == null ? BigDecimal.ZERO : s.getQuantidadeDisponivel();
-            BigDecimal minimo = p != null && p.getEstoqueMinimo() != null ? p.getEstoqueMinimo() : doProduto.get(par.produtoId());
-            BigDecimal ponto = p != null && p.getPontoPedido() != null ? p.getPontoPedido() : minimo;
+            BigDecimal minimo = minimo(p, doProduto.get(par.produtoId()));
+            BigDecimal ponto = ponto(p, minimo);
             BigDecimal maximo = p == null ? null : p.getEstoqueMaximo();
             BigDecimal sugerida = sugerir(disponivel, ponto, maximo);
             if (sugerida != null) {
@@ -102,6 +107,75 @@ public class PontoReposicaoService {
         }
         resultado.sort(Comparator.comparing((ReposicaoDepositoResponse r) -> r.quantidadeDisponivel().subtract(r.pontoPedido())));
         return resultado;
+    }
+
+    /**
+     * O que as outras filiais do usuário podem ceder antes de comprar: só a sobra acima do ponto de pedido delas,
+     * a maior primeiro, sem prometer a mesma sobra duas vezes.
+     */
+    @Transactional(readOnly = true)
+    public List<SugestaoTransferenciaResponse> entreFiliais(Long empresaId, Long depositoId) {
+        List<ReposicaoDepositoResponse> faltas = reposicao(empresaId, depositoId).stream().limit(500).toList();
+        if (faltas.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> produtos = faltas.stream().map(ReposicaoDepositoResponse::produtoId).collect(Collectors.toSet());
+        Map<Long, BigDecimal> doProduto = minimosDosProdutos(List.copyOf(produtos));
+        List<Sobra> sobras = new ArrayList<>();
+        empresasDoUsuario.listar().stream()
+                .filter(a -> a.pode("ESTOQUE_CONSULTAR") && !a.empresaId().equals(empresaId))
+                .forEach(a -> {
+                    Map<List<Long>, PontoReposicao> parametros = repository.daEmpresa(a.empresaId(), null).stream()
+                            .collect(Collectors.toMap(p -> List.of(p.getProdutoId(), p.getDeposito().getId()), p -> p));
+                    for (SaldoEstoque s : repository.saldos(a.empresaId(), null)) {
+                        Deposito d = s.getDeposito();
+                        if (!produtos.contains(s.getProdutoId()) || d.getSituacao() != Situacao.ATIVO) {
+                            continue;
+                        }
+                        PontoReposicao p = parametros.get(List.of(s.getProdutoId(), d.getId()));
+                        BigDecimal ponto = ponto(p, minimo(p, doProduto.get(s.getProdutoId())));
+                        BigDecimal sobra = s.getQuantidadeDisponivel().subtract(ponto == null ? BigDecimal.ZERO : ponto);
+                        if (sobra.signum() > 0) {
+                            sobras.add(new Sobra(s.getProdutoId(), a.empresaId(), d.getId(), d.getNome(), sobra));
+                        }
+                    }
+                });
+        return distribuir(faltas, sobras);
+    }
+
+    record Sobra(Long produtoId, Long empresaId, Long depositoId, String depositoNome, BigDecimal quantidade) {
+    }
+
+    /** {@code faltas} já vem da mais urgente para a menos. */
+    static List<SugestaoTransferenciaResponse> distribuir(List<ReposicaoDepositoResponse> faltas, List<Sobra> sobras) {
+        Map<Long, List<Sobra>> porProduto = new HashMap<>();
+        sobras.stream().sorted(Comparator.comparing(Sobra::quantidade).reversed())
+                .forEach(s -> porProduto.computeIfAbsent(s.produtoId(), k -> new ArrayList<>()).add(s));
+        List<SugestaoTransferenciaResponse> resultado = new ArrayList<>();
+        for (ReposicaoDepositoResponse falta : faltas) {
+            BigDecimal resta = falta.quantidadeSugerida();
+            List<Sobra> origens = porProduto.getOrDefault(falta.produtoId(), List.of());
+            for (int i = 0; i < origens.size() && resta.signum() > 0; i++) {
+                Sobra s = origens.get(i);
+                BigDecimal quantidade = resta.min(s.quantidade());
+                if (quantidade.signum() > 0) {
+                    resultado.add(new SugestaoTransferenciaResponse(falta.produtoId(), falta.depositoId(),
+                            s.empresaId(), s.depositoId(), s.depositoNome(), quantidade));
+                    origens.set(i, new Sobra(s.produtoId(), s.empresaId(), s.depositoId(), s.depositoNome(),
+                            s.quantidade().subtract(quantidade)));
+                    resta = resta.subtract(quantidade);
+                }
+            }
+        }
+        return resultado;
+    }
+
+    private static BigDecimal minimo(PontoReposicao p, BigDecimal doProduto) {
+        return p != null && p.getEstoqueMinimo() != null ? p.getEstoqueMinimo() : doProduto;
+    }
+
+    private static BigDecimal ponto(PontoReposicao p, BigDecimal minimo) {
+        return p != null && p.getPontoPedido() != null ? p.getPontoPedido() : minimo;
     }
 
     /** {@code null} = não precisa repor. */

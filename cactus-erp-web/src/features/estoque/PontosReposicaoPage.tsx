@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, App, Button, Card, Flex, InputNumber, Modal, Popconfirm, Select, Table, Tabs, Typography } from 'antd'
 import { useAuth } from '@features/auth/useAuth'
 import { useBuscaColaboradoresParaSelecao, useCriarRequisicao } from '@features/compras/queries'
+import { Link } from 'react-router-dom'
+import { NomeEmpresa } from './SaldoFiliais'
 import { useBuscaProdutosParaSelecao, useDepositosAtivos } from './queries'
 import {
   descontarPendentes,
@@ -10,6 +12,7 @@ import {
   listarPendentes,
   listarPontos,
   listarReposicao,
+  listarTransferencias,
   salvarPonto,
   type PontoReposicao,
   type ReposicaoDeposito,
@@ -59,6 +62,12 @@ export default function PontosReposicaoPage() {
     enabled: empresaId !== undefined,
     retry: false,
   })
+  const transferencias = useQuery({
+    queryKey: ['pontos-reposicao-lista', 'filiais', empresaId, depositoId],
+    queryFn: () => listarTransferencias(empresaId!, depositoId),
+    enabled: empresaId !== undefined,
+    retry: false,
+  })
   const pontos = useQuery({
     queryKey: ['pontos-reposicao', empresaId, depositoId, pagina],
     queryFn: () => listarPontos(empresaId!, depositoId, pagina - 1),
@@ -69,7 +78,11 @@ export default function PontosReposicaoPage() {
   const criar = useCriarRequisicao()
 
   const linhas = descontarPendentes(reposicao.data ?? [], pendentes.data ?? [])
-  const quantidade = (r: ReposicaoDeposito) => quantidades[chave(r)] ?? r.quantidadeSugerida
+  const origens = (r: ReposicaoDeposito) =>
+    (transferencias.data ?? []).filter((t) => t.produtoId === r.produtoId && t.depositoId === r.depositoId)
+  // o que outra filial cobre não entra na compra; dá para digitar outro valor
+  const quantidade = (r: ReposicaoDeposito) =>
+    quantidades[chave(r)] ?? Math.max(0, r.quantidadeSugerida - origens(r).reduce((s, t) => s + t.quantidade, 0))
   const selecionadas = linhas.filter((r) => marcados.includes(chave(r)) && quantidade(r) > 0)
 
   const atualizar = () => {
@@ -171,6 +184,17 @@ export default function PontosReposicaoPage() {
                       { title: 'Ponto de pedido', dataIndex: 'pontoPedido', align: 'right', render: numero },
                       { title: 'Máximo', dataIndex: 'estoqueMaximo', align: 'right', render: numero },
                       { title: 'Já pedido', dataIndex: 'emPedido', align: 'right', render: (v: number) => (v ? numero(v) : '—') },
+                      {
+                        title: 'Transferir antes',
+                        render: (_, r) =>
+                          origens(r).map((t) => (
+                            <div key={t.origemDepositoId}>
+                              <Link to="/estoque/transferencias">
+                                {numero(t.quantidade)} de <NomeEmpresa id={t.origemEmpresaId} /> ({t.origemDepositoNome})
+                              </Link>
+                            </div>
+                          )),
+                      },
                       {
                         title: 'Comprar',
                         render: (_, r) => (

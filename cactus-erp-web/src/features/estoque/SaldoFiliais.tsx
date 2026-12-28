@@ -4,7 +4,7 @@ import { moeda } from '@shared/format/moeda'
 import { useEmpresa } from '@features/empresas/queries'
 import { listarSaldoFiliais, type SaldoFilial } from './api'
 
-function NomeEmpresa({ id }: { id: number }) {
+export function NomeEmpresa({ id }: { id: number }) {
   const { data } = useEmpresa(id)
   return <>{data?.nomeFantasia || data?.razaoSocial || `Empresa ${id}`}</>
 }
