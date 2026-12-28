@@ -20,7 +20,8 @@ public record MeuPedidoResponse(
         String devolucaoResposta,
         String codigoVale,
         br.com.cactusdigital.erp.loja.entity.EtapaDelivery etapa,
-        Integer tempoEstimadoMin) {
+        Integer tempoEstimadoMin,
+        br.com.cactusdigital.erp.loja.entity.FormaPagamentoLoja formaPagamento) {
 
     /** @param produtoId nulo quando o produto saiu do catálogo */
     public record Item(Long id, String nome, BigDecimal quantidade, BigDecimal valorTotal, Long produtoId, boolean podeAvaliar, java.util.List<br.com.cactusdigital.erp.loja.entity.OpcaoEscolhida> opcoes, String observacao) {

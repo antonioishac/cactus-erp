@@ -79,6 +79,7 @@ class Loja {
   Loja.de(Map<String, dynamic> j)
     : id = j['id'],
       aberta = j['aberta'] ?? true,
+      pagamentoNaEntrega = j['pagamentoNaEntrega'] ?? false,
       proximaAbertura = j['proximaAbertura'],
       pedidoMinimo = j['entrega']?['pedidoMinimo'] ?? 0,
       tempoEntrega = j['entrega']?['tempoEntregaMin'],
@@ -87,7 +88,7 @@ class Loja {
       bairros = [for (final b in j['entrega']?['bairros'] ?? []) Bairro.de(b)];
 
   final int id;
-  final bool aberta;
+  final bool aberta, pagamentoNaEntrega;
   final String? proximaAbertura;
   final bool somenteBairro;
   final num pedidoMinimo;

@@ -37,5 +37,6 @@ public record PedidoResponse(
         List<ItemPedidoResponse> itens,
         Instant dataCriacao,
         br.com.cactusdigital.erp.loja.entity.EtapaDelivery etapa,
-        Integer tempoEstimadoMin) {
+        Integer tempoEstimadoMin,
+        java.math.BigDecimal trocoPara) {
 }

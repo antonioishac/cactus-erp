@@ -90,6 +90,7 @@ public class MercadoPagoGatewayPagamento implements GatewayPagamento {
             case BOLETO -> "bolbradesco";
             case CARTAO_CREDITO -> throw new UnsupportedOperationException(
                     "Cartão no Mercado Pago exige token gerado no navegador (SDK JS); não suportado nesta porta");
+            case DINHEIRO, MAQUININHA -> throw new UnsupportedOperationException("Pago na entrega; não há cobrança");
         };
         Map<String, Object> corpo = new LinkedHashMap<>();
         corpo.put("transaction_amount", valor.setScale(2, RoundingMode.HALF_UP));

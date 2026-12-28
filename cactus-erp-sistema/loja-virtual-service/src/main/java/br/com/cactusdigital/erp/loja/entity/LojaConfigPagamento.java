@@ -56,6 +56,10 @@ public class LojaConfigPagamento extends BaseEntity {
     @Column(name = "boleto_ativo", nullable = false)
     private boolean boletoAtivo = true;
 
+    @lombok.Builder.Default
+    @Column(name = "na_entrega_ativo", nullable = false)
+    private boolean naEntregaAtivo = false;
+
     @Column(name = "boleto_vencimento_dias", nullable = false)
     @lombok.Builder.Default
     private int boletoVencimentoDias = 3;

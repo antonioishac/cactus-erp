@@ -23,5 +23,7 @@ public record FinalizarCompraRequest(
         /** Código do serviço de frete escolhido na cotação (opcional; sem ele o pedido fica sem frete). */
         @Size(max = 30) String servicoFrete,
         /** Código de cupom de desconto (opcional). */
-        @Size(max = 30) String cupom) {
+        @Size(max = 30) String cupom,
+        /** Só com {@code DINHEIRO}: troco para quanto (opcional). */
+        @jakarta.validation.constraints.Digits(integer = 10, fraction = 2) java.math.BigDecimal trocoPara) {
 }

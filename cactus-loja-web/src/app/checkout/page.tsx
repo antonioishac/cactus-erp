@@ -47,6 +47,7 @@ export default async function CheckoutPage({ searchParams }: Props) {
       <CheckoutFluxo
         fechada={!aberta}
         entrega={loja?.entrega}
+        naEntrega={loja?.pagamentoNaEntrega}
         itens={carrinho.itens.map((i) => ({ id: i.id, detalhe: detalheItem(i), nome: i.nomeProduto, sku: i.skuVariante, quantidade: i.quantidade, valorTotal: i.valorTotal }))}
         subtotal={subtotal}
         digitado={digitado}

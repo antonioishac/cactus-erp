@@ -99,6 +99,8 @@ public class IntegracaoFinanceiraService {
             case PIX -> 1;
             case BOLETO -> 2;
             case CARTAO_CREDITO -> 30;
+            case DINHEIRO -> 0;
+            case MAQUININHA -> 1;
         };
     }
 }

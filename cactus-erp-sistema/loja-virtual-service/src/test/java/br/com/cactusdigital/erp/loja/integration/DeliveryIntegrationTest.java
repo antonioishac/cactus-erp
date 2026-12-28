@@ -29,7 +29,7 @@ import org.testcontainers.mysql.MySQLContainer;
 
 /** Taxa por bairro e pedido mínimo, calculados no servidor. */
 @Testcontainers
-@SpringBootTest
+@SpringBootTest(properties = "spring.rabbitmq.listener.simple.auto-startup=false")
 class DeliveryIntegrationTest {
 
     @Container
@@ -112,6 +112,22 @@ class DeliveryIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.valorTotal", is(107.5)))
                 .andExpect(jsonPath("$.tempoEstimadoMin", is(25)));
+    }
+
+    @Test
+    void pagamentoNaEntregaSoQuandoALojaLiga() throws Exception {
+        String token = carrinhoComDuasUnidades();
+        String dinheiro = "{\"nome\":\"C\",\"email\":\"c@x.com\",\"formaPagamento\":\"DINHEIRO\",\"trocoPara\":";
+        var finalizar = post("/api/v1/carrinhos/" + token + "/finalizar-compra").contentType(MediaType.APPLICATION_JSON);
+        mvc.perform(finalizar.content(dinheiro + "200}")).andExpect(status().isUnprocessableEntity());
+        jdbc.update("INSERT INTO loja_config_pagamento (loja_id, na_entrega_ativo, data_criacao, data_atualizacao) VALUES (?, 1, NOW(6), NOW(6))", lojaId);
+        mvc.perform(finalizar.content(dinheiro + "90}")).andExpect(status().isUnprocessableEntity());
+        mvc.perform(finalizar.content(dinheiro + "200}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.situacao", is("PAGO")))
+                .andExpect(jsonPath("$.dataPagamento").value(org.hamcrest.Matchers.nullValue()));
+        assertThat(jdbc.queryForObject("SELECT estoque_quantidade FROM variante_produto_loja WHERE id = ?", BigDecimal.class, varianteId))
+                .isEqualByComparingTo("8");
     }
 
     @Test

@@ -58,6 +58,8 @@ public class CarrinhoService {
     private final LojaVirtualMapper mapper;
     private final OpcaoProdutoService opcaoService;
     private final FuncionamentoService funcionamentoService;
+    private final ConfigPagamentoService configPagamentoService;
+    private final PedidoService pedidoService;
     private final EntregaService entregaService;
     private final ContaClienteService contaCliente;
     private final br.com.cactusdigital.erp.loja.repository.ClienteLojaRepository clienteLojaRepository;
@@ -156,6 +158,11 @@ public class CarrinhoService {
             throw new BusinessException(LojaVirtualErrorCode.LOJA_FECHADA);
         }
 
+        if (request.formaPagamento().naEntrega()
+                && !configPagamentoService.da(carrinho.getLojaId()).isNaEntregaAtivo()) {
+            throw new BusinessException(LojaVirtualErrorCode.FORMA_PAGAMENTO_DESATIVADA);
+        }
+
         ClienteLoja cliente = clienteLojaService.buscarOuCriar(carrinho.getLojaId(), request);
 
         Pedido pedido = Pedido.builder()
@@ -236,9 +243,20 @@ public class CarrinhoService {
         }
         pedido.setValorTotal(subtotal.subtract(desconto).add(frete));
 
+        if (request.formaPagamento() == br.com.cactusdigital.erp.loja.entity.FormaPagamentoLoja.DINHEIRO
+                && request.trocoPara() != null) {
+            if (request.trocoPara().compareTo(pedido.getValorTotal()) < 0) {
+                throw new BusinessException(LojaVirtualErrorCode.TROCO_MENOR_QUE_TOTAL);
+            }
+            pedido.setTrocoPara(request.trocoPara());
+        }
+
         Pedido pedidoSalvo = pedidoRepository.save(pedido);
         notificacaoService.registrar(pedidoSalvo, br.com.cactusdigital.erp.loja.entity.EventoNotificacao.PEDIDO_CRIADO);
         carrinho.setSituacao(SituacaoCarrinho.FINALIZADO);
+        if (request.formaPagamento().naEntrega()) {
+            pedidoService.liberarNaEntrega(pedidoSalvo);
+        }
         return mapper.toResponse(pedidoSalvo);
     }
 

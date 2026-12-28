@@ -275,7 +275,7 @@ public class ContaClienteService {
                 d == null && devolucaoService.podeDevolver(p),
                 d == null ? null : d.getSituacao(),
                 d == null ? null : d.getResposta(),
-                d == null ? null : d.getCodigoVale(), p.getEtapa(), p.getTempoEstimadoMin());
+                d == null ? null : d.getCodigoVale(), p.getEtapa(), p.getTempoEstimadoMin(), p.getFormaPagamento());
     }
 
     private static BusinessException invalido() {

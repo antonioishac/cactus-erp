@@ -109,12 +109,13 @@ class Estado extends ChangeNotifier {
     await atualizarCarrinho();
   }
 
-  /// Fecha o pedido em PIX e gera a cobrança. Devolve o token do pedido.
+  /// Fecha o pedido; em PIX (padrão) já gera a cobrança. Devolve o token do pedido.
   Future<String> finalizar(Map<String, dynamic> dados) async {
     final token = carrinho!.token;
+    final forma = dados['formaPagamento'] ?? 'PIX';
     await api.post(
       '/carrinhos/$token/finalizar-compra',
-      corpo: {...dados, 'formaPagamento': 'PIX', 'cupom': cupom.isEmpty ? null : cupom},
+      corpo: {...dados, 'formaPagamento': forma, 'cupom': cupom.isEmpty ? null : cupom},
     );
     tokenPedido = token;
     carrinho = null;
@@ -122,6 +123,7 @@ class Estado extends ChangeNotifier {
     await cofre.gravar('pedido', token);
     await cofre.gravar('carrinho', null);
     notifyListeners();
+    if (forma != 'PIX') return token; // na entrega: nada a cobrar agora
     try {
       await api.post(
         '/carrinhos/$token/pagamento',

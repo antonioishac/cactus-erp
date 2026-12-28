@@ -53,6 +53,24 @@ void main() {
     expect([cofre.dados['pedido'], cofre.dados['carrinho']], ['t1', null]);
   });
 
+  test('na entrega não gera cobrança e mostra o pedido como confirmado', () async {
+    final chamadas = <http.Request>[];
+    final estado = Estado(
+      Api(
+        cliente: MockClient((r) async {
+          chamadas.add(r);
+          return r.method == 'GET' ? json({'token': 't1', 'situacao': 'ABERTO', 'itens': []}) : json({});
+        }),
+      ),
+      CofreMemoria()..dados['carrinho'] = 't1',
+    );
+    await estado.atualizarCarrinho();
+    await estado.finalizar({'nome': 'Ana', 'formaPagamento': 'DINHEIRO'});
+    expect(chamadas.length, 2);
+    expect(jsonDecode(chamadas[1].body)['formaPagamento'], 'DINHEIRO');
+    expect(statusPedido({'situacao': 'PAGO', 'formaPagamento': 'DINHEIRO'}), 'Confirmado');
+  });
+
   test('preço das opções: MAIOR cobra a mais cara, SOMA soma; texto do item', () {
     GrupoOpcao grupo(String regra) => GrupoOpcao.de({
       'regraPreco': regra,

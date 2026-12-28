@@ -41,6 +41,7 @@ export interface ConfigPagamento {
   antifraudeValorRecusa: number
   pixAtivo: boolean
   cartaoAtivo: boolean
+  naEntregaAtivo: boolean
   boletoAtivo: boolean
 }
 

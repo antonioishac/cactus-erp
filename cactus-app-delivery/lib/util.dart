@@ -40,8 +40,11 @@ String statusPedido(Map<String, dynamic> p) => switch ((p['situacao'], p['etapa'
   ('PAGO' || 'EM_SEPARACAO', 'EM_PREPARO') => 'Em preparo',
   ('PAGO' || 'EM_SEPARACAO', 'PRONTO') => p['servicoFrete'] == 'RETIRADA_NA_LOJA' ? 'Pronto para retirada' : 'Pronto',
   ('EM_SEPARACAO', 'SAIU_PARA_ENTREGA') => 'Saiu para entrega',
+  ('PAGO', _) when pagaNaEntrega(p) => 'Confirmado',
   _ => situacao(p['situacao']),
 };
+
+bool pagaNaEntrega(Map<String, dynamic> p) => const ['DINHEIRO', 'MAQUININHA'].contains(p['formaPagamento']);
 
 /// "Tempo estimado: 40 min" (null sem estimativa ou com o pedido encerrado).
 String? textoTempo(Map<String, dynamic> p) =>

@@ -67,16 +67,30 @@ public class PedidoService {
         Pedido pedido = buscarEntidadeParaAtualizar(id);
         exigirSituacao(pedido, SituacaoPedido.AGUARDANDO_PAGAMENTO);
 
-        for (ItemPedido item : pedido.getItens()) {
-            varianteService.confirmarConsumo(item.getVarianteProdutoLojaId(), item.getQuantidade());
-        }
-
-        integracaoEstoque.registrarVenda(pedido);
-        integracaoFinanceira.registrarVenda(pedido);
+        baixar(pedido);
         pedido.setSituacao(SituacaoPedido.PAGO);
         notificacaoService.registrar(pedido, br.com.cactusdigital.erp.loja.entity.EventoNotificacao.PEDIDO_PAGO);
         pedido.setDataPagamento(Instant.now());
         return mapper.toResponse(pedido);
+    }
+
+    /**
+     * Pagamento na entrega: o pedido é confirmado no checkout (baixa estoque e abre o título a receber) e fica
+     * {@code PAGO} = liberado para preparo, sem {@code dataPagamento} nem aviso de pagamento; o dinheiro entra
+     * em {@link #marcarEntregue}.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public void liberarNaEntrega(Pedido pedido) {
+        baixar(pedido);
+        pedido.setSituacao(SituacaoPedido.PAGO);
+    }
+
+    private void baixar(Pedido pedido) {
+        for (ItemPedido item : pedido.getItens()) {
+            varianteService.confirmarConsumo(item.getVarianteProdutoLojaId(), item.getQuantidade());
+        }
+        integracaoEstoque.registrarVenda(pedido);
+        integracaoFinanceira.registrarVenda(pedido);
     }
 
     @Transactional
@@ -132,7 +146,7 @@ public class PedidoService {
                 .orElseThrow(() -> br.com.cactusdigital.erp.common.exception.NotFoundException.of("Pedido do carrinho", tokenCarrinho));
         return new br.com.cactusdigital.erp.loja.dto.AcompanhamentoPedidoResponse(p.getId(), p.getSituacao(), p.getValorTotal(),
                 p.getServicoFrete(), p.getPrazoFreteDias(), p.getTransportadora(), p.getCodigoRastreio(), p.getDataCriacao(),
-                p.getEtapa(), p.getTempoEstimadoMin());
+                p.getEtapa(), p.getTempoEstimadoMin(), p.getFormaPagamento(), p.getTrocoPara());
     }
 
     @Transactional
@@ -148,6 +162,9 @@ public class PedidoService {
         pedido.setSituacao(SituacaoPedido.ENTREGUE);
         pedido.setEtapa(null);
         pedido.setDataEntrega(Instant.now());
+        if (pedido.getFormaPagamento().naEntrega() && pedido.getDataPagamento() == null) {
+            pedido.setDataPagamento(pedido.getDataEntrega());
+        }
         notificacaoService.registrar(pedido, br.com.cactusdigital.erp.loja.entity.EventoNotificacao.PEDIDO_ENTREGUE);
         return mapper.toResponse(pedido);
     }
@@ -165,7 +182,9 @@ public class PedidoService {
     public PedidoResponse cancelar(Long id, CancelarPedidoRequest request) {
         Pedido pedido = buscarEntidadeParaAtualizar(id);
         SituacaoPedido situacaoAnterior = pedido.getSituacao();
-        if (situacaoAnterior == SituacaoPedido.ENVIADO || situacaoAnterior == SituacaoPedido.ENTREGUE
+        // na entrega e ainda não recebido: o comprador pode recusar com o pedido já na rua
+        boolean recusaNaPorta = situacaoAnterior == SituacaoPedido.ENVIADO && pedido.getFormaPagamento().naEntrega();
+        if (situacaoAnterior == SituacaoPedido.ENVIADO && !recusaNaPorta || situacaoAnterior == SituacaoPedido.ENTREGUE
                 || situacaoAnterior == SituacaoPedido.CANCELADO || situacaoAnterior == SituacaoPedido.DEVOLVIDO) {
             throw new ConflictException(LojaVirtualErrorCode.PEDIDO_SITUACAO_INVALIDA);
         }

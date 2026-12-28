@@ -46,7 +46,7 @@ permitir) → Acompanhamento → Meus pedidos (repetir pedido) → Perfil.
 - [ ] APP-05 Horário de funcionamento e loja aberta/fechada. **Backend e admin prontos (2026-12-28)**; falta o app.
 - [ ] APP-06 Retirada, taxa por bairro, pedido mínimo, tempo estimado. **Backend e admin prontos (2026-12-28)**; falta o app.
 - [x] APP-07 Situações de delivery e painel de pedidos do lojista (falta só o app exibir a `etapa`).
-- [ ] APP-08 Cartão no app (SDK/tokenização do gateway) e pagamento na entrega.
+- [ ] APP-08 Cartão no app (SDK/tokenização do gateway) e pagamento na entrega. **Na entrega pronto (2026-12-28)**; falta o cartão no app (depende do gateway real).
 - [ ] APP-09 Push de status e de promoções (Firebase).
 - [ ] APP-10 Pedido → Venda no ERP (depende da decisão NFC-e × NF-e, ver BACKLOG/E0) e cliente no CRM
   (depende da base legal LGPD). Estoque e financeiro já saem pelo modo canal.
@@ -119,3 +119,9 @@ Código em `cactus-app-delivery/`; `flutter analyze` e `flutter test` passam. Ai
 Android e Mac pendentes) nem contra o serviço real. Só PIX. Lacunas de backend: `meus-pedidos` não devolve a variante (repetir
 pedido só é automático com produto de variante única) e o acesso do cliente é por link no e-mail, que o app pede para colar
 (falta código curto ou deep link).
+
+## Pagamento na entrega (APP-08, parte)
+Ligado por loja (`naEntregaAtivo` em `/lojas/{id}/configuracao/pagamento`, padrão desligado; a vitrine expõe `pagamentoNaEntrega`).
+`finalizar-compra` aceita `formaPagamento` `DINHEIRO` (com `trocoPara` opcional, não menor que o total) ou `MAQUININHA`: o pedido já
+nasce `PAGO` (= liberado para preparo; baixa estoque e abre o título), sem `dataPagamento`, que é gravada em `marcar-entregue`. Pode ser
+cancelado mesmo em `ENVIADO` (recusa na porta). Risco: o pedido sai sem garantia de pagamento, por isso é opção do lojista.

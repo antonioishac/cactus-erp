@@ -13,13 +13,18 @@ interface Item { id: number; nome: string; sku: string; quantidade: number; valo
 type Dados = Record<string, string>;
 
 const ETAPAS = ["Identificação", "Entrega", "Pagamento", "Revisão"];
+const NA_ENTREGA = [
+  { id: "DINHEIRO", nome: "Dinheiro na entrega", info: "Pague ao receber; informe se precisa de troco", Icone: IcCartao },
+  { id: "MAQUININHA", nome: "Cartão na entrega (maquininha)", info: "Pague na maquininha ao receber", Icone: IcCartao },
+];
 const PAGAMENTOS = [
   { id: "PIX", nome: "PIX", info: "Aprovação imediata, QR Code e copia e cola", Icone: IcPix },
   { id: "CARTAO_CREDITO", nome: "Cartão de crédito", info: "Parcele em até 12x (juros conforme a loja)", Icone: IcCartao },
   { id: "BOLETO", nome: "Boleto bancário", info: "Compensa em até 2 dias úteis", Icone: IcCartao },
 ];
 
-export function CheckoutFluxo({ fechada, itens, subtotal, digitado, cepInicial, opcoesIniciais, erroFrete, entrega }: {
+export function CheckoutFluxo({ fechada, itens, subtotal, digitado, cepInicial, opcoesIniciais, erroFrete, entrega, naEntrega }: {
+  naEntrega?: boolean;
   entrega?: Entrega | null;
   fechada?: boolean;
   itens: Item[];
@@ -47,6 +52,7 @@ export function CheckoutFluxo({ fechada, itens, subtotal, digitado, cepInicial, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d.cep]);
 
+  const pagamentos = naEntrega ? [...PAGAMENTOS, ...NA_ENTREGA] : PAGAMENTOS;
   const set = (k: string, v: string) => setD((a) => ({ ...a, [k]: v }));
   const retirada = d.servicoFrete === "RETIRADA_NA_LOJA";
   const escolhida = opcoes.find((o) => o.servico === d.servicoFrete);
@@ -242,7 +248,7 @@ export function CheckoutFluxo({ fechada, itens, subtotal, digitado, cepInicial, 
           <h2 id="t2" style={{ fontSize: "1.2rem" }}>3. Pagamento</h2>
           <fieldset style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: 10 }}>
             <legend className="so-leitor">Forma de pagamento</legend>
-            {PAGAMENTOS.map(({ id, nome, info, Icone }) => (
+            {pagamentos.map(({ id, nome, info, Icone }) => (
               <label key={id} className="cartao-opcao">
                 <input type="radio" name="formaPagamento" value={id} checked={d.formaPagamento === id} onChange={() => set("formaPagamento", id)} />
                 <Icone width={26} height={26} style={{ color: "var(--marca-texto)" }} />
@@ -250,6 +256,12 @@ export function CheckoutFluxo({ fechada, itens, subtotal, digitado, cepInicial, 
               </label>
             ))}
           </fieldset>
+          {naEntrega && d.formaPagamento === "DINHEIRO" && (
+            <div className="campo">
+              <label htmlFor="c-troco">Troco para quanto? <span className="suave">(opcional)</span></label>
+              <input id="c-troco" name="trocoPara" value={d.trocoPara ?? ""} onChange={(e) => set("trocoPara", e.target.value)} inputMode="decimal" maxLength={10} style={{ maxWidth: 160 }} />
+            </div>
+          )}
           <div className="campo">
             <label htmlFor="c-cupom">Cupom de desconto <span className="suave">(opcional)</span></label>
             <input id="c-cupom" name="cupom" value={d.cupom ?? ""} onChange={(e) => set("cupom", e.target.value.toUpperCase())} maxLength={30} autoComplete="off" style={{ maxWidth: 260 }} />
@@ -267,7 +279,7 @@ export function CheckoutFluxo({ fechada, itens, subtotal, digitado, cepInicial, 
               {!retirada && d.logradouro && <><br /><span className="suave">{d.logradouro}, {d.numero}{d.complemento ? ` — ${d.complemento}` : ""} · {d.bairro} · {d.municipio}/{d.uf} · CEP {d.cep}</span></>}
               {retirada && <><br /><span className="suave">Retirada na loja</span></>}
             </dd>
-            <dt>Pagamento</dt><dd>{PAGAMENTOS.find((p) => p.id === d.formaPagamento)?.nome}{d.cupom ? ` · cupom ${d.cupom}` : ""}</dd>
+            <dt>Pagamento</dt><dd>{pagamentos.find((p) => p.id === d.formaPagamento)?.nome}{d.cupom ? ` · cupom ${d.cupom}` : ""}</dd>
           </dl>
           <p className="suave">Ao confirmar, você concorda com a compra dos itens ao lado. O cupom e promoções são conferidos neste momento.</p>
         </section>

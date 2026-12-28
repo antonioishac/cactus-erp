@@ -28,6 +28,8 @@ class _TelaCheckoutState extends State<TelaCheckout> {
   };
   List<dynamic> _opcoes = [];
   String? _frete;
+  String _forma = 'PIX';
+  final _troco = TextEditingController();
 
   @override
   void initState() {
@@ -60,6 +62,7 @@ class _TelaCheckoutState extends State<TelaCheckout> {
     for (final c in _c.values) {
       c.dispose();
     }
+    _troco.dispose();
     super.dispose();
   }
 
@@ -118,6 +121,8 @@ class _TelaCheckoutState extends State<TelaCheckout> {
       'municipioEntrega': end('municipio'),
       'ufEntrega': end('uf')?.toUpperCase(),
       'servicoFrete': _frete,
+      'formaPagamento': _forma,
+      if (_forma == 'DINHEIRO') 'trocoPara': num.tryParse(_troco.text.trim().replaceAll(',', '.')),
     });
     if (!mounted) return;
     Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => TelaPagamento(widget.estado, token)));
@@ -229,7 +234,26 @@ class _TelaCheckoutState extends State<TelaCheckout> {
                 _campo('municipio', 'Cidade', max: 80, obrigatorio: true),
                 _campo('uf', 'UF', max: 2, obrigatorio: true, valida: (v) => v.length == 2 ? null : '2 letras'),
               ],
-              const ListTile(leading: Icon(Icons.pix), title: Text('Pagamento por PIX')),
+              if (_loja?.pagamentoNaEntrega ?? false) ...[
+                RadioGroup<String>(
+                  groupValue: _forma,
+                  onChanged: (f) => setState(() => _forma = f!),
+                  child: const Column(
+                    children: [
+                      RadioListTile(value: 'PIX', title: Text('PIX agora')),
+                      RadioListTile(value: 'DINHEIRO', title: Text('Dinheiro na entrega')),
+                      RadioListTile(value: 'MAQUININHA', title: Text('Cartão na entrega (maquininha)')),
+                    ],
+                  ),
+                ),
+                if (_forma == 'DINHEIRO')
+                  TextFormField(
+                    controller: _troco,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(labelText: 'Troco para quanto? (opcional)'),
+                  ),
+              ] else
+                const ListTile(leading: Icon(Icons.pix), title: Text('Pagamento por PIX')),
               FaixaFechada(widget.estado),
               ListenableBuilder(
                 listenable: widget.estado,

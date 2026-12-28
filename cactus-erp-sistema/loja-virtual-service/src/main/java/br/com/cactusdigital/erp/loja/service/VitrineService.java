@@ -55,7 +55,8 @@ public class VitrineService {
         return new LojaVitrineResponse(loja.getId(), loja.getNome(), loja.getSubdominio(), loja.getEmailContato(), loja.getTelefone(),
                 loja.getCorPrimaria(), loja.getLogoChave(), pagamento.getParcelasSemJuros(), pagamento.getParcelasMax(),
                 pagamento.getParcelaMinima(), funcionamento.aberta(), funcionamento.turnos(), funcionamento.proximaAbertura(),
-                entregaService.da(loja.getId()), configuracaoService.da(loja.getId()).isRetiradaAtiva());
+                entregaService.da(loja.getId()), configuracaoService.da(loja.getId()).isRetiradaAtiva(),
+                pagamento.isNaEntregaAtivo());
     }
 
     @Transactional(readOnly = true)

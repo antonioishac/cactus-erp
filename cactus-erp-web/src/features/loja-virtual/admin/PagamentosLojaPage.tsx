@@ -35,6 +35,9 @@ function Formulario({ lojaId, podeGerenciar }: { lojaId: number; podeGerenciar: 
             <Form.Item name="pixAtivo" label="PIX" {...sw}>
               <Switch />
             </Form.Item>
+            <Form.Item name="naEntregaAtivo" label="Pagar na entrega (dinheiro ou maquininha)" extra="O pedido já entra confirmado, sem pagamento online." {...sw}>
+              <Switch />
+            </Form.Item>
             <Form.Item name="pixExpiracaoMinutos" label="PIX expira em (minutos)">
               <InputNumber min={5} max={1440} />
             </Form.Item>

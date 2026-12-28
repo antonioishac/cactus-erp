@@ -76,6 +76,10 @@ public class Pedido extends BaseEntity {
     @Column(name = "forma_pagamento", nullable = false, length = 15)
     private FormaPagamentoLoja formaPagamento;
 
+    /** Só com {@code DINHEIRO}: valor com que o comprador vai pagar, para levar o troco. */
+    @Column(name = "troco_para", precision = 18, scale = 6)
+    private BigDecimal trocoPara;
+
     @Builder.Default
     @Column(name = "valor_subtotal", nullable = false, precision = 18, scale = 6)
     private BigDecimal valorSubtotal = BigDecimal.ZERO;

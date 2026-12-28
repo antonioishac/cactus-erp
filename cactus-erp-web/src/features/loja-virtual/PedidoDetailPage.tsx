@@ -56,7 +56,8 @@ export default function PedidoDetailPage() {
     }
   }
 
-  const podeCancelar = podeGerenciar && pedido.situacao !== 'ENVIADO' && pedido.situacao !== 'ENTREGUE' && pedido.situacao !== 'CANCELADO' && pedido.situacao !== 'DEVOLVIDO'
+  const naEntrega = pedido.formaPagamento === 'DINHEIRO' || pedido.formaPagamento === 'MAQUININHA'
+  const podeCancelar = podeGerenciar && (pedido.situacao !== 'ENVIADO' || naEntrega) && pedido.situacao !== 'ENTREGUE' && pedido.situacao !== 'CANCELADO' && pedido.situacao !== 'DEVOLVIDO'
 
   return (
     <Flex vertical gap={16}>
@@ -101,7 +102,7 @@ export default function PedidoDetailPage() {
           <Descriptions.Item label="Cliente">{pedido.clienteNome}</Descriptions.Item>
           <Descriptions.Item label="E-mail">{pedido.clienteEmail}</Descriptions.Item>
           <Descriptions.Item label="Data">{dayjs(pedido.dataCriacao).format('DD/MM/YYYY HH:mm')}</Descriptions.Item>
-          <Descriptions.Item label="Forma de pagamento">{FORMA_PAGAMENTO_LOJA_LABEL[pedido.formaPagamento]}</Descriptions.Item>
+          <Descriptions.Item label="Forma de pagamento">{FORMA_PAGAMENTO_LOJA_LABEL[pedido.formaPagamento]}{pedido.trocoPara ? ` (troco para R$ ${pedido.trocoPara.toFixed(2).replace('.', ',')})` : ''}</Descriptions.Item>
           <Descriptions.Item label="Situação">
             <Tag color={COR_SITUACAO[pedido.situacao]}>{SITUACAO_PEDIDO_LABEL[pedido.situacao]}</Tag>
           </Descriptions.Item>

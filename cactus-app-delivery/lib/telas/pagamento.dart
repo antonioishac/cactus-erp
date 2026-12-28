@@ -78,6 +78,11 @@ class _TelaPagamentoState extends State<TelaPagamento> {
                 children: [
                   Text('Pedido ${p['pedidoId']}', style: Theme.of(context).textTheme.titleLarge),
                   Text('${statusPedido(p)} · ${moeda(p['valorTotal'])}'),
+                  if (pagaNaEntrega(p) && !const ['ENTREGUE', 'CANCELADO', 'DEVOLVIDO'].contains(p['situacao']))
+                    Text(
+                      'Pague na entrega: ${p['formaPagamento'] == 'DINHEIRO' ? 'dinheiro' : 'cartão na maquininha'}'
+                      '${p['trocoPara'] != null ? ' (troco para ${moeda(p['trocoPara'])})' : ''}',
+                    ),
                   if (textoTempo(p) != null) Text(textoTempo(p)!),
                   if (p['codigoRastreio'] != null) Text('Rastreio: ${p['codigoRastreio']}'),
                   if (_erro != null) Text(_erro!, style: TextStyle(color: Theme.of(context).colorScheme.error)),

@@ -24,10 +24,12 @@ export const TIPO_ATRIBUTO_LABEL: Record<TipoAtributo, string> = {
   LISTA: 'Lista (opções fixas)',
 }
 
-export type FormaPagamentoLoja = 'PIX' | 'CARTAO_CREDITO' | 'BOLETO'
+export type FormaPagamentoLoja = 'PIX' | 'CARTAO_CREDITO' | 'BOLETO' | 'DINHEIRO' | 'MAQUININHA'
 export const FORMA_PAGAMENTO_LOJA_LABEL: Record<FormaPagamentoLoja, string> = {
   PIX: 'Pix',
   CARTAO_CREDITO: 'Cartão de Crédito',
+  DINHEIRO: 'Dinheiro na entrega',
+  MAQUININHA: 'Maquininha na entrega',
   BOLETO: 'Boleto',
 }
 
@@ -345,6 +347,7 @@ export interface PedidoResponse {
   municipioEntrega?: string
   ufEntrega?: string
   formaPagamento: FormaPagamentoLoja
+  trocoPara?: number | null
   valorSubtotal: number
   valorFrete: number
   valorDesconto?: number

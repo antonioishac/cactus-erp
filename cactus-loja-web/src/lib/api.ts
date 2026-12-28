@@ -5,6 +5,7 @@ import { subdominio } from "@/lib/loja-do-host";
 const API = process.env.LOJA_API_URL ?? "http://localhost:8092";
 
 export interface Loja {
+  pagamentoNaEntrega?: boolean;
   id: number;
   nome: string;
   subdominio: string;

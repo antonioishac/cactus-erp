@@ -19,5 +19,7 @@ public record LojaVitrineResponse(Long id, String nome, String subdominio, Strin
         java.time.LocalDateTime proximaAbertura,
         /** pedido mínimo, tempos estimados e taxas por bairro; nulos/lista vazia sem configuração */
         EntregaDto entrega,
-        boolean retiradaAtiva) {
+        boolean retiradaAtiva,
+        /** aceita dinheiro ou maquininha na entrega/retirada */
+        boolean pagamentoNaEntrega) {
 }

@@ -127,7 +127,7 @@ export async function salvarContato(form: FormData) {
 }
 
 const CAMPOS_CHECKOUT = ["nome", "email", "cpf", "telefone", "logradouro", "numero", "complemento", "bairro",
-  "municipio", "uf", "formaPagamento", "servicoFrete", "cupom"];
+  "municipio", "uf", "formaPagamento", "servicoFrete", "cupom", "trocoPara"];
 
 export async function finalizar(form: FormData) {
   // Cookie httpOnly e curto: os dados são do próprio comprador e somem ao concluir o pedido.
@@ -161,6 +161,7 @@ export async function finalizar(form: FormData) {
       formaPagamento: texto(form, "formaPagamento"),
       servicoFrete,
       cupom: opcional(form, "cupom"),
+      trocoPara: texto(form, "formaPagamento") === "DINHEIRO" ? Number(texto(form, "trocoPara").replace(",", ".")) || null : null,
     });
     await gravarCookie(COOKIE_PEDIDO, token!, 30 * DIAS);
     await apagarCookie(COOKIE_CARRINHO);

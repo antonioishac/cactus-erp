@@ -4,5 +4,13 @@ package br.com.cactusdigital.erp.loja.entity;
 public enum FormaPagamentoLoja {
     PIX,
     CARTAO_CREDITO,
-    BOLETO
+    BOLETO,
+    /** Na entrega ou retirada, em dinheiro. */
+    DINHEIRO,
+    /** Na entrega ou retirada, na maquininha. */
+    MAQUININHA;
+
+    public boolean naEntrega() {
+        return this == DINHEIRO || this == MAQUININHA;
+    }
 }

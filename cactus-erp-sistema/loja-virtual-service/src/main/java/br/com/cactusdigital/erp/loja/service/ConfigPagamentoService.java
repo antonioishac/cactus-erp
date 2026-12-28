@@ -61,6 +61,9 @@ public class ConfigPagamentoService {
         c.setPixAtivo(r.pixAtivo() == null || r.pixAtivo());
         c.setCartaoAtivo(r.cartaoAtivo() == null || r.cartaoAtivo());
         c.setBoletoAtivo(r.boletoAtivo() == null || r.boletoAtivo());
+        if (r.naEntregaAtivo() != null) {
+            c.setNaEntregaAtivo(r.naEntregaAtivo());
+        }
         c.setAntifraudeValorAnalise(r.antifraudeValorAnalise());
         c.setAntifraudeValorRecusa(r.antifraudeValorRecusa());
         return paraResposta(repository.save(c));
@@ -75,6 +78,6 @@ public class ConfigPagamentoService {
     private ConfigPagamentoResponse paraResposta(LojaConfigPagamento c) {
         return new ConfigPagamentoResponse(c.getLojaId(), c.getParcelasMax(), c.getParcelasSemJuros(), c.getJurosMensalPercent(),
                 c.getParcelaMinima(), c.getPixExpiracaoMinutos(), c.getBoletoVencimentoDias(), c.getAntifraudeValorAnalise(),
-                c.getAntifraudeValorRecusa(), c.isPixAtivo(), c.isCartaoAtivo(), c.isBoletoAtivo());
+                c.getAntifraudeValorRecusa(), c.isPixAtivo(), c.isCartaoAtivo(), c.isBoletoAtivo(), c.isNaEntregaAtivo());
     }
 }

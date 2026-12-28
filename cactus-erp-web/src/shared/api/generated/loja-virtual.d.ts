@@ -1797,7 +1797,7 @@ export interface components {
             municipioEntrega?: string;
             ufEntrega?: string;
             /** @enum {string} */
-            formaPagamento?: "PIX" | "CARTAO_CREDITO" | "BOLETO";
+            formaPagamento?: "PIX" | "CARTAO_CREDITO" | "BOLETO" | "DINHEIRO" | "MAQUININHA";
             valorSubtotal?: number;
             valorDesconto?: number;
             cupomCodigo?: string;
@@ -1816,6 +1816,7 @@ export interface components {
             itens?: components["schemas"]["ItemPedidoResponse"][];
             /** Format: date-time */
             dataCriacao?: string;
+            trocoPara?: number;
         };
         CancelarPedidoRequest: {
             motivo: string;

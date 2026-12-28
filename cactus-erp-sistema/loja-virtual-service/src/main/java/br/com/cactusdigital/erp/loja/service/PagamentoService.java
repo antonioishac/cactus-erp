@@ -102,6 +102,8 @@ public class PagamentoService {
                 case PIX -> ligadas.isPixAtivo();
                 case CARTAO_CREDITO -> ligadas.isCartaoAtivo();
                 case BOLETO -> ligadas.isBoletoAtivo();
+                // na entrega o pedido sai confirmado no checkout; não há cobrança online
+                case DINHEIRO, MAQUININHA -> false;
             };
             if (!permitida) {
                 throw new BusinessException(LojaVirtualErrorCode.FORMA_PAGAMENTO_DESATIVADA);

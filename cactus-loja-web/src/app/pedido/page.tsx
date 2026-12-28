@@ -49,6 +49,7 @@ export default async function PedidoPage() {
       if (!(e instanceof ErroApi)) throw e;
     }
   }
+  const naEntrega = pedido.formaPagamento === "DINHEIRO" || pedido.formaPagamento === "MAQUININHA";
   const passo = PASSOS.indexOf(pedido.situacao);
   const cancelado = pedido.situacao === "CANCELADO" || pedido.situacao === "DEVOLVIDO";
 
@@ -60,7 +61,7 @@ export default async function PedidoPage() {
           <div>
             <h1>Pedido #{pedido.pedidoId}</h1>
             <p className="suave">
-              Situação: <SituacaoPedido situacao={pedido.situacao} pagamento={pagamento?.situacao} etapa={pedido.etapa} retirada={pedido.servicoFrete === "RETIRADA_NA_LOJA"} />. Enviamos as atualizações para o seu e-mail.
+              Situação: <SituacaoPedido situacao={pedido.situacao} pagamento={pagamento?.situacao} etapa={pedido.etapa} naEntrega={naEntrega} retirada={pedido.servicoFrete === "RETIRADA_NA_LOJA"} />. Enviamos as atualizações para o seu e-mail.
             </p>
             {!cancelado && pedido.situacao !== "ENTREGUE" && (
               <>
@@ -70,9 +71,14 @@ export default async function PedidoPage() {
             )}
           </div>
 
+          {naEntrega && !cancelado && pedido.situacao !== "ENTREGUE" && (
+            <p className="aviso">Pagamento na entrega: {pedido.formaPagamento === "DINHEIRO" ? "dinheiro" : "cartão na maquininha"}
+              {pedido.trocoPara ? ` (troco para ${moeda(pedido.trocoPara)})` : ""}.</p>
+          )}
+
           {!cancelado && (
             <ol className="etapas" aria-label="Andamento do pedido">
-              {["Pedido feito", "Pago", "Separação", "Enviado", "Entregue"].map((n, i) => (
+              {["Pedido feito", naEntrega ? "Confirmado" : "Pago", "Separação", "Enviado", "Entregue"].map((n, i) => (
                 <li key={n} className={i < Math.max(passo, 0) ? "feita" : i === Math.max(passo, 0) ? "atual" : ""}>
                   <span className="num">{i + 1}</span>
                   <span className="rot">{n}</span>

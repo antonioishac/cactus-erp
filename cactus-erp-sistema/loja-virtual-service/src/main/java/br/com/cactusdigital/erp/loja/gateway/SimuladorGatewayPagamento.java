@@ -107,6 +107,7 @@ public class SimuladorGatewayPagamento implements GatewayPagamento {
                                 ResultadoCobranca.Situacao.APROVADO, null)
                         : new ResultadoCobranca(referencia, null, ResultadoCobranca.Situacao.RECUSADO, motivo);
             }
+            case DINHEIRO, MAQUININHA -> throw new IllegalStateException("Pago na entrega; não há cobrança");
         };
     }
 

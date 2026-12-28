@@ -102,14 +102,18 @@ public class NotificacaoPedidoService {
         var marca = new EmailHtml.Marca(loja == null ? "Loja" : loja.getNome(), loja == null ? null : loja.getCorPrimaria(), lojaUrl);
         String numero = "#" + pedido.getId();
         var email = switch (evento) {
-            case PEDIDO_CRIADO -> EmailHtml.novo(marca, "Recebemos o seu pedido " + numero, "Obrigado pela compra! Falta só o pagamento.");
+            case PEDIDO_CRIADO -> EmailHtml.novo(marca, "Recebemos o seu pedido " + numero, pedido.getFormaPagamento() != null && pedido.getFormaPagamento().naEntrega()
+                    ? "Obrigado pela compra! O pagamento é na entrega." : "Obrigado pela compra! Falta só o pagamento.");
             case PEDIDO_PAGO -> EmailHtml.novo(marca, "Pagamento confirmado", "Pedido " + numero + " pago — já vamos separar.");
             case PEDIDO_ENVIADO -> EmailHtml.novo(marca, "Seu pedido foi enviado", "Pedido " + numero + " a caminho.");
             case PEDIDO_ENTREGUE -> EmailHtml.novo(marca, "Pedido entregue", "Pedido " + numero + " entregue.");
             case PEDIDO_CANCELADO -> EmailHtml.novo(marca, "Pedido " + numero + " cancelado", "Seu pedido foi cancelado.");
             default -> EmailHtml.novo(marca, assunto, assunto);
         };
-        paragrafos.forEach(email::paragrafo);
+        // o texto padrão do pedido criado manda aguardar o pagamento; não vale para quem paga na entrega
+        if (!(evento == EventoNotificacao.PEDIDO_CRIADO && pedido.getFormaPagamento() != null && pedido.getFormaPagamento().naEntrega())) {
+            paragrafos.forEach(email::paragrafo);
+        }
         if (evento == EventoNotificacao.PEDIDO_CANCELADO && pedido.getMotivoCancelamento() != null) {
             email.paragrafo("Motivo: " + pedido.getMotivoCancelamento());
         }

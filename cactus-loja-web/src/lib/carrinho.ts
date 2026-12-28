@@ -53,6 +53,8 @@ export interface Acompanhamento {
   codigoRastreio: string | null;
   tempoEstimadoMin?: number | null;
   etapa?: string | null;
+  formaPagamento?: string | null;
+  trocoPara?: number | null;
 }
 
 /** Erro da API com a mensagem legível do ProblemDetail. */
