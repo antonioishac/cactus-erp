@@ -16,6 +16,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /** Sempre na empresa do token; quem não gerencia estoque só alcança as próprias tarefas e as sem responsável. */
 @Service
@@ -25,7 +27,11 @@ public class TarefaService {
     private final TarefaFotoRepository fotos;
     private final EscopoUsuario escopo;
 
-    public TarefaService(TarefaRepository tarefas, TarefaFotoRepository fotos, EscopoUsuario escopo) {
+    private final AlertaPushNotificador push;
+
+    public TarefaService(TarefaRepository tarefas, TarefaFotoRepository fotos, EscopoUsuario escopo,
+            AlertaPushNotificador push) {
+        this.push = push;
         this.tarefas = tarefas;
         this.fotos = fotos;
         this.escopo = escopo;
@@ -41,18 +47,24 @@ public class TarefaService {
     public TarefaResponse criar(TarefaRequest r) {
         String codigos = r.codigos() == null || r.codigos().isEmpty() ? null
                 : String.join(",", r.codigos().stream().map(String::trim).toList());
-        return resposta(tarefas.save(Tarefa.builder()
+        Tarefa nova = tarefas.save(Tarefa.builder()
                 .empresaId(escopo.empresaId()).tipo(r.tipo()).status(Tarefa.Status.PENDENTE)
                 .titulo(r.titulo().trim()).instrucao(r.instrucao()).codigos(codigos)
                 .responsavelId(r.responsavelId()).responsavelNome(r.responsavelNome()).prazo(r.prazo())
-                .build()));
+                .build());
+        avisarResponsavel(nova);
+        return resposta(nova);
     }
 
     @Transactional
     public TarefaResponse atribuir(Long id, AtribuirTarefaRequest r) {
         Tarefa t = pendente(id);
+        boolean mudou = !java.util.Objects.equals(t.getResponsavelId(), r.responsavelId());
         t.setResponsavelId(r.responsavelId());
         t.setResponsavelNome(r.responsavelId() == null ? null : r.responsavelNome());
+        if (mudou) {
+            avisarResponsavel(t);
+        }
         return resposta(t);
     }
 
@@ -91,6 +103,21 @@ public class TarefaService {
         Tarefa t = alcancavel(id);
         return fotos.findById(t.getId()).orElseThrow(() -> new BusinessException(MobileErrorCode.TAREFA_NAO_ENCONTRADA))
                 .getConteudo();
+    }
+
+    /** Só depois do commit; quem atribui a si mesmo não precisa de aviso. */
+    private void avisarResponsavel(Tarefa t) {
+        Long responsavel = t.getResponsavelId();
+        if (responsavel == null || responsavel.equals(escopo.usuarioId())) {
+            return;
+        }
+        Long empresaId = t.getEmpresaId();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                push.avisarTarefa(empresaId, responsavel);
+            }
+        });
     }
 
     private Tarefa pendente(Long id) {

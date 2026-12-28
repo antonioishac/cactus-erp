@@ -109,6 +109,32 @@ public class AlertaPushNotificador {
         });
     }
 
+    /**
+     * Avisa só os aparelhos de quem recebeu a tarefa, na empresa dela. Texto genérico (tela bloqueada);
+     * no silêncio ou com "outros" desligado o aviso é descartado, pois a tarefa continua na lista.
+     */
+    public void avisarTarefa(Long empresaId, Long usuarioId) {
+        if (!envio.habilitado()) {
+            return;
+        }
+        executor.submit(() -> {
+            try {
+                notificarTarefa(empresaId, usuarioId, Instant.now());
+            } catch (RuntimeException e) {
+                log.warn("Falha ao avisar tarefa por push na empresa {}: {}", empresaId, e.getMessage());
+            }
+        });
+    }
+
+    void notificarTarefa(Long empresaId, Long usuarioId, Instant agora) {
+        PushPreferencia p = preferencias.findByEmpresaIdAndUsuarioId(empresaId, usuarioId).orElse(null);
+        if (p != null && (!p.aceita(CategoriaAviso.OUTROS) || p.emSilencio(LocalTime.ofInstant(agora, fuso)))) {
+            return;
+        }
+        publicar(destinos(empresaId).getOrDefault(usuarioId, List.of()),
+                "Nova tarefa no Cactus ERP", "Você recebeu uma tarefa", "/m");
+    }
+
     /** Resumo diário para todos os aparelhos da empresa; o corpo não pode levar valores. */
     public void avisarResumo(Long empresaId, String corpo) {
         if (envio.habilitado()) {
