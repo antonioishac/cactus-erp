@@ -1,14 +1,14 @@
 import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Card, Flex, Input, Segmented, Table, Tag, Typography } from 'antd'
+import { Card, Flex, Input, Segmented, Statistic, Table, Tag, Typography } from 'antd'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import AsyncSelect from '@shared/ui/AsyncSelect'
 import ExportarRelatorioButtons from '@shared/ui/ExportarRelatorioButtons'
 import { exportarTitulosEmAberto } from './api'
 import { ClienteResumoCell, FornecedorResumoCell } from './ResumoCells'
-import { useBuscaClientesParaSelecao, useBuscaFornecedoresParaSelecao, useTitulosEmAberto } from './queries'
+import { useBuscaClientesParaSelecao, useBuscaFornecedoresParaSelecao, useFaixasAtraso, useTitulosEmAberto } from './queries'
 import { SITUACAO_TITULO_LABEL } from './types'
 import type { TipoTituloRelatorio, TituloEmAbertoResponse, TitulosEmAbertoFiltro } from './types'
 
@@ -45,6 +45,7 @@ export default function TitulosEmAbertoPage() {
     : undefined
   const { data, isLoading } = useTitulosEmAberto(filtro)
   const titulos = data ?? []
+  const { data: faixas } = useFaixasAtraso(filtro)
 
   function trocarTipo(novo: TipoTituloRelatorio) {
     setTipo(novo)
@@ -61,6 +62,19 @@ export default function TitulosEmAbertoPage() {
       <Title level={3} style={{ margin: 0 }}>
         Títulos em Aberto
       </Title>
+
+      {faixas && (
+        <Flex gap={12} wrap="wrap">
+          {faixas.map((f) => (
+            <Card key={f.faixa} size="small" style={{ flex: 1, minWidth: 180 }}>
+              <Statistic title={f.faixa} value={moeda(f.valorAtualizado)} />
+              <Text type="secondary">
+                {f.quantidade} título(s) · saldo {moeda(f.valorSaldo)}
+              </Text>
+            </Card>
+          ))}
+        </Flex>
+      )}
 
       <Card>
         <Flex gap={12} align="center" wrap="wrap" style={{ marginBottom: 16 }}>

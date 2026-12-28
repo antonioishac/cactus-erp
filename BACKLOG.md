@@ -1445,6 +1445,6 @@ Regras: `docs/claude/estoque-relatorios-mobile.md`.
 ## NF-e → estoque/financeiro (2026-12-24)
 - [x] Devolução AUTORIZADA devolve estoque e abate os títulos da venda; ICMS-ST vira título `VENDA_ST` (cancelado com a nota). Reprocesso: `POST /notas-fiscais/{id}/integracao`.
 - [ ] Botão/aviso de pendência (`integracaoErro`) no web; título com baixa ou renegociado exige acerto manual; conferir ao vivo.
-- [x] 2026-12-28 Financeiro: resumo por faixa de atraso (`GET /api/v1/relatorios/titulos-em-aberto/faixas-atraso`). Pendente: tela no web.
-- [x] 2026-12-28 OS: fila com filtros (`empresaId`, `osStatusId`, `colaboradorId`, `abertas`, `atrasadas`). Pendente: tela no web.
-- [x] 2026-12-28 CRM: agenda de atividades (`responsavelId`, `concluida`, `atrasadas`) e reabrir oportunidade (`POST /oportunidades/{id}/reabrir`, gerência). Pendente: telas no web.
+- [x] 2026-12-28 Financeiro: resumo por faixa de atraso (`GET /api/v1/relatorios/titulos-em-aberto/faixas-atraso`). Tela no web feita (cartões em Títulos em Aberto).
+- [x] 2026-12-28 OS: fila com filtros (`empresaId`, `osStatusId`, `colaboradorId`, `abertas`, `atrasadas`). Tela no web feita.
+- [x] 2026-12-28 CRM: agenda de atividades (`responsavelId`, `concluida`, `atrasadas`) e reabrir oportunidade (`POST /oportunidades/{id}/reabrir`, gerência). Telas no web feitas (Agenda de Atividades; Reabrir na lista de oportunidades).

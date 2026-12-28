@@ -841,3 +841,10 @@ export interface TaxaAdquirenciaResponse {
   prazoDias?: number | null
   ativo: boolean
 }
+
+export interface FaixaAtrasoResponse {
+  faixa: string
+  quantidade: number
+  valorSaldo: number
+  valorAtualizado: number
+}

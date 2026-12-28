@@ -38,6 +38,7 @@ import type {
   FluxoCaixaPeriodoResponse,
   TituloEmAbertoResponse,
   TitulosEmAbertoFiltro,
+  FaixaAtrasoResponse,
   FormaPagamentoResumo,
   FornecedorResumo,
   GerarAjusteConciliacaoRequest,
@@ -652,4 +653,12 @@ export async function atualizarTaxaAdquirencia(id: number, request: TaxaAdquiren
 
 export async function inativarTaxaAdquirencia(id: number): Promise<void> {
   await financeiroApi.delete(`/api/v1/taxas-adquirencia/${id}`)
+}
+
+export async function buscarFaixasAtraso(filtro: TitulosEmAbertoFiltro): Promise<FaixaAtrasoResponse[]> {
+  const { tipo, empresaId, pessoaId } = filtro
+  const { data } = await financeiroApi.get<FaixaAtrasoResponse[]>('/api/v1/relatorios/titulos-em-aberto/faixas-atraso', {
+    params: { tipo, empresaId, pessoaId },
+  })
+  return data
 }

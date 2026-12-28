@@ -4,6 +4,9 @@ import { useNavigate } from 'react-router-dom'
 import { Button, Card, Flex, Select, Table, Tag, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
+import { useAuth } from '@features/auth/useAuth'
+import { hasAuthority } from '@features/auth/authority'
+import ReabrirOportunidadeModal from './modals/ReabrirOportunidadeModal'
 import ExportarRelatorioButtons from '@shared/ui/ExportarRelatorioButtons'
 import { ClienteResumoCell, VendedorResumoCell } from './ResumoCells'
 import { exportarFunilOportunidades } from './api'
@@ -23,6 +26,9 @@ const COR_SITUACAO: Record<string, string> = {
 /** Lista flat, alternativa ao Kanban (`/crm/funil`) — útil pra ordenar/filtrar sem depender da visão de coluna. */
 export default function OportunidadesListPage() {
   const navigate = useNavigate()
+  const { authorities } = useAuth()
+  const podeGerenciar = hasAuthority(authorities, 'CRM_GERENCIAR')
+  const [reabrindoId, setReabrindoId] = useState<number | undefined>(undefined)
   const [pagina, setPagina] = useState(0)
   const [situacaoRelatorio, setSituacaoRelatorio] = useState<SituacaoOportunidade | undefined>(undefined)
   const { data, isLoading, isPlaceholderData } = useOportunidades(pagina, TAMANHO_PAGINA)
@@ -89,9 +95,30 @@ export default function OportunidadesListPage() {
                 <Tag color={COR_SITUACAO[situacao]}>{SITUACAO_OPORTUNIDADE_LABEL[situacao]}</Tag>
               ),
             },
+            ...(podeGerenciar
+              ? [
+                  {
+                    title: 'Ações',
+                    key: 'acoes',
+                    render: (_: unknown, o: OportunidadeResponse) =>
+                      o.situacao !== 'ABERTA' && (
+                        <Button
+                          size="small"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setReabrindoId(o.id)
+                          }}
+                        >
+                          Reabrir
+                        </Button>
+                      ),
+                  },
+                ]
+              : []),
           ]}
         />
       </Card>
+      <ReabrirOportunidadeModal oportunidadeId={reabrindoId} onClose={() => setReabrindoId(undefined)} />
     </Flex>
   )
 }

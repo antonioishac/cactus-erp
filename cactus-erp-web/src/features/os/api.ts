@@ -77,13 +77,21 @@ export async function excluirOsEquipamento(id: number): Promise<void> {
 
 // --- OsAbertura (agregado) ---
 
+export interface OsAberturaFiltro {
+  clienteId?: number
+  osStatusId?: number
+  colaboradorId?: number
+  abertas?: boolean
+  atrasadas?: boolean
+}
+
 export async function listarOsAberturas(
-  clienteId: number | undefined,
+  filtro: OsAberturaFiltro,
   pagina: number,
   tamanho = 10,
 ): Promise<PageResponse<OsAberturaResponse>> {
   const { data } = await osApi.get<PageResponse<OsAberturaResponse>>('/api/v1/os-aberturas', {
-    params: { clienteId, page: pagina, size: tamanho },
+    params: { ...filtro, page: pagina, size: tamanho },
   })
   return data
 }

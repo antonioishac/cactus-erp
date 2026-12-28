@@ -1,12 +1,12 @@
 import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Card, Flex, Table, Tag, Typography } from 'antd'
+import { Button, Card, Flex, Segmented, Select, Table, Tag, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import AsyncSelect from '@shared/ui/AsyncSelect'
 import { ClienteResumoCell } from './ResumoCells'
-import { useBuscaClientesParaSelecao, useOsAberturas } from './queries'
+import { useBuscaClientesParaSelecao, useBuscaColaboradoresParaSelecao, useOsAberturas, useTodosOsStatus } from './queries'
 import type { OsAberturaResponse } from './types'
 
 const { Title } = Typography
@@ -19,7 +19,22 @@ export default function OsAberturasListPage() {
   const [termoCliente, setTermoCliente] = useState<string | undefined>(undefined)
   const { data: clientes, isLoading: carregandoClientes } = useBuscaClientesParaSelecao(termoCliente)
 
-  const { data, isLoading, isPlaceholderData } = useOsAberturas(clienteId, pagina, TAMANHO_PAGINA)
+  const [fila, setFila] = useState<'TODAS' | 'ABERTAS' | 'ATRASADAS' | 'ENCERRADAS'>('ABERTAS')
+  const [osStatusId, setOsStatusId] = useState<number | undefined>(undefined)
+  const [colaboradorId, setColaboradorId] = useState<number | undefined>(undefined)
+  const [termoColaborador, setTermoColaborador] = useState<string | undefined>(undefined)
+  const { data: statusOs } = useTodosOsStatus()
+  const { data: colaboradores, isLoading: carregandoColaboradores } = useBuscaColaboradoresParaSelecao(termoColaborador)
+
+  const { data, isLoading, isPlaceholderData } = useOsAberturas(
+    {
+      clienteId,
+      osStatusId,
+      colaboradorId,
+      abertas: fila === 'ABERTAS' ? true : fila === 'ENCERRADAS' ? false : undefined,
+      atrasadas: fila === 'ATRASADAS' || undefined,
+    },
+    pagina, TAMANHO_PAGINA)
 
   return (
     <Flex vertical gap={16}>
@@ -33,8 +48,47 @@ export default function OsAberturasListPage() {
       </Flex>
 
       <Card>
-        <Flex style={{ marginBottom: 16 }} gap={12} align="center">
-          <span>Filtrar por cliente:</span>
+        <Flex style={{ marginBottom: 16 }} gap={12} align="center" wrap="wrap">
+          <Segmented
+            value={fila}
+            onChange={(v) => {
+              setFila(v as typeof fila)
+              setPagina(0)
+            }}
+            options={[
+              { label: 'Em aberto', value: 'ABERTAS' },
+              { label: 'Atrasadas', value: 'ATRASADAS' },
+              { label: 'Encerradas', value: 'ENCERRADAS' },
+              { label: 'Todas', value: 'TODAS' },
+            ]}
+          />
+          <Select
+            allowClear
+            placeholder="Todos os status"
+            style={{ width: 200 }}
+            value={osStatusId}
+            onChange={(v) => {
+              setOsStatusId(v)
+              setPagina(0)
+            }}
+            options={statusOs?.map((s) => ({ value: s.id, label: s.nome }))}
+          />
+          <AsyncSelect
+            style={{ width: 240 }}
+            allowClear
+            placeholder="Todos os colaboradores"
+            opcoes={colaboradores}
+            carregando={carregandoColaboradores}
+            termo={termoColaborador}
+            onTermoChange={setTermoColaborador}
+            toOption={(c) => ({ value: c.id, label: c.nome })}
+            value={colaboradorId}
+            onChange={(v) => {
+              setColaboradorId(v as number | undefined)
+              setPagina(0)
+            }}
+          />
+          <span>Cliente:</span>
           <AsyncSelect
             style={{ width: 280 }}
             allowClear
@@ -71,7 +125,16 @@ export default function OsAberturasListPage() {
             { title: 'Cliente', key: 'cliente', render: (_, os) => <ClienteResumoCell clienteId={os.clienteId} /> },
             { title: 'Status', dataIndex: 'osStatusNome', render: (v) => <Tag>{v}</Tag> },
             { title: 'Data de início', dataIndex: 'dataInicio', render: (v?: string) => (v ? dayjs(v).format('DD/MM/YYYY') : '—') },
-            { title: 'Previsão', dataIndex: 'dataPrevisao', render: (v?: string) => (v ? dayjs(v).format('DD/MM/YYYY') : '—') },
+            {
+              title: 'Previsão',
+              dataIndex: 'dataPrevisao',
+              render: (v: string | undefined, os) => (
+                <Flex gap={4}>
+                  {v ? dayjs(v).format('DD/MM/YYYY') : '—'}
+                  {v && !os.dataFim && dayjs(v).isBefore(dayjs(), 'day') && <Tag color="volcano">Atrasada</Tag>}
+                </Flex>
+              ),
+            },
             { title: 'Total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },
             {
               title: 'Orçamento',

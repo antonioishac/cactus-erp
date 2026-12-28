@@ -30,6 +30,7 @@ import {
   removerItemOs,
   trocarStatusOsAbertura,
 } from './api'
+import type { OsAberturaFiltro } from './api'
 import type {
   OsAberturaEquipamentoRequest,
   OsAberturaRequest,
@@ -128,10 +129,10 @@ export function useExcluirOsEquipamento() {
 
 // --- OsAbertura ---
 
-export function useOsAberturas(clienteId: number | undefined, pagina: number, tamanho = 10) {
+export function useOsAberturas(filtro: OsAberturaFiltro, pagina: number, tamanho = 10) {
   return useQuery({
-    queryKey: [...QUERY_KEY_OS_ABERTURAS, clienteId, pagina, tamanho],
-    queryFn: () => listarOsAberturas(clienteId, pagina, tamanho),
+    queryKey: [...QUERY_KEY_OS_ABERTURAS, filtro, pagina, tamanho],
+    queryFn: () => listarOsAberturas(filtro, pagina, tamanho),
     placeholderData: (dadosAnteriores) => dadosAnteriores,
   })
 }

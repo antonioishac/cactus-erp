@@ -25,6 +25,8 @@ import {
   excluirLead,
   excluirOportunidade,
   listarAtividades,
+  listarAgendaAtividades,
+  reabrirOportunidade,
   listarEstagiosFunil,
   listarEstagiosFunilOrdenado,
   listarInteracoes,
@@ -384,5 +386,34 @@ export function useBuscaUsuariosParaSelecao(busca: string | undefined) {
     queryKey: ['usuarios-para-selecao-crm', busca],
     queryFn: () => buscarUsuariosParaSelecao(busca),
     enabled: busca !== undefined && busca.length >= 2,
+  })
+}
+
+const QUERY_KEY_AGENDA = ['crm-agenda-atividades'] as const
+
+export function useAgendaAtividades(filtro: Parameters<typeof listarAgendaAtividades>[0], pagina: number, tamanho = 20) {
+  return useQuery({
+    queryKey: [...QUERY_KEY_AGENDA, filtro, pagina, tamanho],
+    queryFn: () => listarAgendaAtividades(filtro, pagina, tamanho),
+    placeholderData: (dadosAnteriores) => dadosAnteriores,
+  })
+}
+
+export function useConcluirAtividadeAgenda() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => concluirAtividade(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY_AGENDA }),
+  })
+}
+
+export function useReabrirOportunidade() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, estagioFunilId }: { id: number; estagioFunilId: number }) => reabrirOportunidade(id, estagioFunilId),
+    onSuccess: (atualizada) => {
+      queryClient.setQueryData(queryKeyOportunidade(atualizada.id), atualizada)
+      invalidarFunilEOportunidades(queryClient)
+    },
   })
 }

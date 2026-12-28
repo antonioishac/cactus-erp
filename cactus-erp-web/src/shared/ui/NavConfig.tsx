@@ -389,6 +389,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['CRM_CONSULTAR'],
       },
       {
+        key: 'crm-atividades',
+        label: 'Agenda de Atividades',
+        path: '/crm/atividades',
+        requiredAuthorities: ['CRM_CONSULTAR'],
+      },
+      {
         key: 'crm-leads',
         label: 'Leads',
         path: '/crm/leads',

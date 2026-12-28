@@ -16,6 +16,7 @@ import {
   buscarContaReceber,
   buscarFluxoCaixa,
   buscarTitulosEmAberto,
+  buscarFaixasAtraso,
   buscarFormasPagamentoParaSelecao,
   buscarFornecedorResumo,
   buscarFornecedoresParaSelecao,
@@ -942,5 +943,13 @@ export function useInativarTaxaAdquirencia() {
   return useMutation({
     mutationFn: (id: number) => inativarTaxaAdquirencia(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY_TAXAS_ADQUIRENCIA }),
+  })
+}
+
+export function useFaixasAtraso(filtro: TitulosEmAbertoFiltro | undefined) {
+  return useQuery({
+    queryKey: ['financeiro-titulos-faixas-atraso', filtro?.tipo, filtro?.empresaId, filtro?.pessoaId],
+    queryFn: () => buscarFaixasAtraso(filtro as TitulosEmAbertoFiltro),
+    enabled: filtro !== undefined,
   })
 }

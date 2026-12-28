@@ -242,3 +242,19 @@ export async function exportarFunilOportunidades(
 ): Promise<void> {
   await baixarArquivo(crmApi, `/api/v1/relatorios/funil-oportunidades/${formato}`, `funil-oportunidades.${formato}`, { situacao })
 }
+
+export async function listarAgendaAtividades(
+  filtro: { responsavelId?: number; concluida?: boolean; atrasadas?: boolean },
+  pagina: number,
+  tamanho = 20,
+): Promise<PageResponse<AtividadeResponse>> {
+  const { data } = await crmApi.get<PageResponse<AtividadeResponse>>('/api/v1/atividades', {
+    params: { ...filtro, page: pagina, size: tamanho, sort: 'dataHora,asc' },
+  })
+  return data
+}
+
+export async function reabrirOportunidade(id: number, estagioFunilId: number): Promise<OportunidadeResponse> {
+  const { data } = await crmApi.post<OportunidadeResponse>(`/api/v1/oportunidades/${id}/reabrir`, { estagioFunilId })
+  return data
+}
