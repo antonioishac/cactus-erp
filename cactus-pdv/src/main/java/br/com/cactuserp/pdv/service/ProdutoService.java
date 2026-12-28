@@ -75,6 +75,19 @@ public class ProdutoService {
         return produtoRepository.listarSemCodigoDeBarras(PageRequest.of(0, limite));
     }
 
+    public Map<Long, String> categoriasDe(List<Produto> produtos) {
+        if (produtos.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, String> categorias = new HashMap<>();
+        for (Object[] linha : produtoRepository.categoriasDe(produtos.stream().map(Produto::getId).toList())) {
+            if (linha[1] != null) {
+                categorias.put(((Number) linha[0]).longValue(), linha[1].toString());
+            }
+        }
+        return categorias;
+    }
+
     public List<Produto> buscarPorDescricao(String descricao) {
         return produtoRepository.buscarPorDescricao(descricao).stream().filter(ProdutoService::vendavel).toList();
     }

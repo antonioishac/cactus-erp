@@ -1,5 +1,6 @@
 package br.com.cactuserp.pdv.service;
 
+import java.util.Map;
 import br.com.cactuserp.pdv.entity.PdvCaixa;
 import br.com.cactuserp.pdv.entity.Produto;
 import br.com.cactuserp.pdv.entity.TipoPagamento;
@@ -72,6 +73,11 @@ public class QuiosqueService {
     /** Produtos que o cliente escolhe por toque, sem leitor. */
     public List<Produto> produtosSemCodigo() {
         return produtoService.listarSemCodigoDeBarras(LIMITE_SEM_CODIGO);
+    }
+
+    /** Grupo de cada produto (abas do diálogo); quem não tem grupo só aparece em "Todos". */
+    public Map<Long, String> categorias(List<Produto> produtos) {
+        return produtoService.categoriasDe(produtos);
     }
 
     private Optional<Produto> buscar(String texto) {

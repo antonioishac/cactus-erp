@@ -17,6 +17,7 @@ import br.com.cactuserp.pdv.service.EmissaoFiscalService;
 import br.com.cactuserp.pdv.service.ImpressaoService;
 import br.com.cactuserp.pdv.service.IntervencaoService;
 import br.com.cactuserp.pdv.service.LoginService;
+import br.com.cactuserp.pdv.service.ProdutoImagemService;
 import br.com.cactuserp.pdv.service.QuiosqueService;
 import br.com.cactuserp.pdv.service.VendaService;
 import br.com.cactuserp.pdv.service.VendaService.PagamentoLancado;
@@ -70,6 +71,7 @@ public class QuiosqueController {
     private final VendaTefOrquestrador orquestrador;
     private final EmissaoFiscalService emissaoFiscalService;
     private final ImpressaoService impressaoService;
+    private final ProdutoImagemService produtoImagemService;
     private final TefComprovanteService comprovanteService;
     private final LoginService loginService;
     private final IntervencaoService intervencaoService;
@@ -87,12 +89,14 @@ public class QuiosqueController {
                               VendaTefOrquestrador orquestrador, EmissaoFiscalService emissaoFiscalService,
                               ImpressaoService impressaoService, TefComprovanteService comprovanteService,
                               LoginService loginService, IntervencaoService intervencaoService,
+                              ProdutoImagemService produtoImagemService,
                               @Value("${cactus.pdv.tef.hiperlink.timeout-transacao-segundos:120}") int tefTimeoutSegundos,
                               @Value("${cactus.pdv.quiosque.inatividade-segundos:120}") int inatividadeSegundos) {
         this.sessaoPdv = sessaoPdv;
         this.stageManager = stageManager;
         this.quiosqueModo = quiosqueModo;
         this.quiosqueService = quiosqueService;
+        this.produtoImagemService = produtoImagemService;
         this.vendaService = vendaService;
         this.orquestrador = orquestrador;
         this.emissaoFiscalService = emissaoFiscalService;
@@ -227,9 +231,12 @@ public class QuiosqueController {
     @FXML
     private void escolherSemCodigo() {
         Produto[] escolhido = new Produto[1];
-        semContagem(() -> escolhido[0] = ProdutoSemCodigoDialog
-                .pedir(tfLeitura.getScene().getWindow(), quiosqueService.produtosSemCodigo())
-                .orElse(null));
+        semContagem(() -> {
+            var produtos = quiosqueService.produtosSemCodigo();
+            escolhido[0] = ProdutoSemCodigoDialog.pedir(tfLeitura.getScene().getWindow(), produtos,
+                            quiosqueService.categorias(produtos), produtoImagemService::buscarImagemProdutoAsync)
+                    .orElse(null);
+        });
         if (escolhido[0] != null) {
             lancar(escolhido[0].getDescricaoPdv(),
                     () -> quiosqueService.escolher(sessaoPdv.getCaixaAtual(), escolhido[0]));

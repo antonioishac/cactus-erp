@@ -18,6 +18,11 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long> {
             + "AND (p.situacao IS NULL OR p.situacao <> 'I') AND p.valorVenda > 0 ORDER BY p.descricaoPdv")
     List<Produto> listarSemCodigoDeBarras(Pageable pagina);
 
+    /** Pares (id do produto, nome do grupo) para as abas do quiosque. */
+    @Query(value = "SELECT p.ID, g.NOME FROM PRODUTO p JOIN PRODUTO_SUBGRUPO s ON s.ID = p.ID_PRODUTO_SUBGRUPO "
+            + "JOIN PRODUTO_GRUPO g ON g.ID = s.ID_PRODUTO_GRUPO WHERE p.ID IN (:ids)", nativeQuery = true)
+    List<Object[]> categoriasDe(@Param("ids") List<Long> ids);
+
     Optional<Produto> findByGtin(String codigo);
 
     boolean existsByGtin(String codigo);

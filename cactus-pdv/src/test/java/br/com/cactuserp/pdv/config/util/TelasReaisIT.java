@@ -97,7 +97,8 @@ class TelasReaisIT {
                         org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.ImpressaoService.class),
                         org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.tef.TefComprovanteService.class),
                         org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.LoginService.class),
-                        org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.IntervencaoService.class), 120, 120));
+                        org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.IntervencaoService.class), 
+                        org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.ProdutoImagemService.class), 120, 120));
                 javafx.scene.Scene cena = new javafx.scene.Scene(loader.load(), 1024, 700);
                 cena.getStylesheets().add(getClass().getResource("/fxml/styles/Quiosque.css").toExternalForm());
                 principalStage.setScene(cena);
