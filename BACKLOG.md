@@ -1481,5 +1481,5 @@ Em ordem de prioridade.
 - [x] PRD-22 "Onde é usado" (Produção → Fichas técnicas, `GET /api/v1/fichas/onde-usado`): fichas vigentes que consomem o insumo, direta ou via subficha, com consumo por unidade. Sem teste em navegador. Reiniciar o producao-service.
 - [x] PRD-23 Coprodutos e subprodutos no apontamento (quantidade e % do custo; V10 produção), com estorno. Sem teste em navegador; Bloco K não os declara. Reiniciar controle-estoque e producao.
 - [x] PRD-24 Falta de material antes de liberar (`GET /api/v1/ordens/{id}/disponibilidade`): necessário × saldo livre do depósito de insumos; avisa, não bloqueia. Sem teste em navegador. Reiniciar o producao.
-- [ ] EST-23 Fechamento de período do estoque (bloquear estornos e ajustes de mês já contabilizado).
+- [x] EST-23 Fechamento de período (Estoque → Configuração, `/api/v1/fechamentos`, V18): até a data fechada não se estorna lançamento nem se aplica inventário aberto nela; movimentos de hoje seguem. Independe do fechamento contábil (manual). Sem teste em navegador. Reiniciar o controle-estoque.
 - [ ] EST-24 Requisição de consumo interno por centro de custo.

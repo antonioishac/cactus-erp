@@ -79,6 +79,7 @@ public class EstoqueMovimentoService {
     private final MontagemVendaService montagemService;
     private final QuarentenaQualidadeService quarentenaService;
     private final EnderecoEstoqueService enderecoService;
+    private final FechamentoEstoqueService fechamentoService;
 
     private static final Set<OrigemMovimentoEstoque> BAIXAS_DE_VENDA = EnumSet.of(
             OrigemMovimentoEstoque.VENDA, OrigemMovimentoEstoque.VENDA_PDV, OrigemMovimentoEstoque.VENDA_ONLINE);
@@ -205,6 +206,7 @@ public class EstoqueMovimentoService {
         Lote lote = buscarLoteOpcional(request.loteId());
         NumeroSerie numeroSerie = buscarNumeroSerieOpcional(request.numeroSerieId());
 
+        fechamentoService.exigirEstornoAberto(deposito.getEmpresaId(), request.origemTipo(), request.origemId());
         exigirControles(request, lote, numeroSerie);
 
         SaldoEstoque saldo = buscarOuCriarSaldo(request.produtoId(), deposito);

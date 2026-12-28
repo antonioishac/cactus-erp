@@ -55,6 +55,7 @@ public class InventarioFisicoService {
     private final EstoqueMapper mapper;
     private final SelecaoContagemCiclica selecaoCiclica;
     private final SaldoEnderecoRepository saldoEnderecoRepository;
+    private final FechamentoEstoqueService fechamentoService;
 
     @Transactional(readOnly = true)
     public Page<InventarioFisicoResponse> listarPorDeposito(Long depositoId, Pageable pageable) {
@@ -148,6 +149,9 @@ public class InventarioFisicoService {
             if (item.getQuantidadeContada() == null) {
                 throw new BusinessException(EstoqueErrorCode.INVENTARIO_ITEM_NAO_CONTADO);
             }
+        }
+        if (itens.stream().anyMatch(item -> item.getQuantidadeDivergencia().signum() != 0)) {
+            fechamentoService.exigirAberto(inventario.getDeposito().getEmpresaId(), inventario.getDataCriacao());
         }
         for (InventarioFisicoItem item : itens) {
             BigDecimal divergencia = item.getQuantidadeDivergencia();

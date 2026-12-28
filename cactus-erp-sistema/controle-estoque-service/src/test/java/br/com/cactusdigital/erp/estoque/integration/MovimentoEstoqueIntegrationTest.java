@@ -79,6 +79,22 @@ class MovimentoEstoqueIntegrationTest {
     }
 
     @Autowired br.com.cactusdigital.erp.estoque.service.TransformacaoEstoqueService transformacoes;
+    @Autowired br.com.cactusdigital.erp.estoque.service.FechamentoEstoqueService fechamentos;
+
+    @Test
+    void periodoFechadoRecusaEstornoDeLancamentoDele() {
+        movimentos.registrar(new EstoqueMovimentoRequest(940L, depositoId, null, null, TipoMovimentoEstoque.ENTRADA, null,
+                BigDecimal.TEN, BigDecimal.ONE, OrigemMovimentoEstoque.COMPRA, 9400L, null, null), 1L);
+        jdbc.update("UPDATE estoque_movimento SET data_movimento = data_movimento - INTERVAL 40 DAY WHERE produto_id = 940");
+        var ontem = LocalDate.now().minusDays(1);
+        fechamentos.fechar(new br.com.cactusdigital.erp.estoque.dto.FechamentoEstoqueRequest(1L, ontem, null));
+        var estorno = new EstoqueMovimentoRequest(940L, depositoId, null, null, TipoMovimentoEstoque.SAIDA, null,
+                BigDecimal.TEN, null, OrigemMovimentoEstoque.ESTORNO_COMPRA, 9400L, null, null);
+        assertThatThrownBy(() -> movimentos.registrar(estorno, 1L)).isInstanceOf(BusinessException.class)
+                .hasMessageContaining("fechado");
+        fechamentos.fechar(new br.com.cactusdigital.erp.estoque.dto.FechamentoEstoqueRequest(1L, null, "reabre"));
+        movimentos.registrar(estorno, 1L);
+    }
 
     @Test
     void desmontagemLevaOCustoAosDestinosEDesfazTudoSeFaltarSaldo() {

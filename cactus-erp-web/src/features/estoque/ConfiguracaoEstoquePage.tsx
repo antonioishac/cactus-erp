@@ -6,6 +6,7 @@ import { hasAuthority } from '@features/auth/authority'
 import { useAtualizarConfiguracaoEstoque, useConfiguracaoEstoque } from './queries'
 import { METODO_CUSTEIO_LABEL } from './types'
 import type { ConfiguracaoEstoqueEmpresaRequest } from './types'
+import FechamentoEstoqueCard from './FechamentoEstoqueCard'
 
 const { Title } = Typography
 
@@ -96,6 +97,10 @@ export default function ConfiguracaoEstoquePage() {
           </Tooltip>
         </Form>
       </Card>
+
+      {empresaAtivaId != null && (
+        <FechamentoEstoqueCard empresaId={empresaAtivaId} podeGerenciar={podeSalvar} />
+      )}
     </Flex>
   )
 }
