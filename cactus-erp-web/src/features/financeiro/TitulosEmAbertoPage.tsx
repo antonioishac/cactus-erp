@@ -14,6 +14,14 @@ import type { TipoTituloRelatorio, TituloEmAbertoResponse, TitulosEmAbertoFiltro
 
 const { Title, Text } = Typography
 
+const FAIXA_LABEL: Record<string, string> = {
+  A_VENCER: 'A vencer',
+  '1_A_30': '1 a 30 dias',
+  '31_A_60': '31 a 60 dias',
+  '61_A_90': '61 a 90 dias',
+  ACIMA_DE_90: 'Mais de 90 dias',
+}
+
 /**
  * Relatório de títulos ABERTA/PARCIAL (Contas a Receber ou a Pagar) por vencimento —
  * `GET /relatorios/titulos-em-aberto` do financeiro-service, calculado sob demanda.
@@ -67,7 +75,7 @@ export default function TitulosEmAbertoPage() {
         <Flex gap={12} wrap="wrap">
           {faixas.map((f) => (
             <Card key={f.faixa} size="small" style={{ flex: 1, minWidth: 180 }}>
-              <Statistic title={f.faixa} value={moeda(f.valorAtualizado)} />
+              <Statistic title={FAIXA_LABEL[f.faixa] ?? f.faixa} value={moeda(f.valorAtualizado)} />
               <Text type="secondary">
                 {f.quantidade} título(s) · saldo {moeda(f.valorSaldo)}
               </Text>
