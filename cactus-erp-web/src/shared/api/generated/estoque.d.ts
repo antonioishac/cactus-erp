@@ -253,26 +253,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/kits/{produtoKitId}/baixar": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Baixar kit
-         * @description Gera SAIDA em cascata pra cada componente, na quantidade vendida × quantidade do componente
-         */
-        post: operations["baixar"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/inventarios": {
         parameters: {
             query?: never;
@@ -1075,11 +1055,6 @@ export interface components {
             /** Format: int64 */
             produtoComponenteId?: number;
             quantidade?: number;
-        };
-        BaixarKitRequest: {
-            /** Format: int64 */
-            depositoId: number;
-            quantidade: number;
         };
         InventarioFisicoAbrirRequest: {
             /** Format: int64 */
@@ -2015,48 +1990,6 @@ export interface operations {
                 };
             };
             /** @description Um produto não pode ser componente de si mesmo */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ProblemDetail"];
-                };
-            };
-        };
-    };
-    baixar: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                produtoKitId: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BaixarKitRequest"];
-            };
-        };
-        responses: {
-            /** @description Baixa realizada */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Depósito não encontrado */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Saldo insuficiente de algum componente */
             422: {
                 headers: {
                     [name: string]: unknown;

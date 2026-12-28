@@ -6,7 +6,6 @@ import {
   atualizarDeposito,
   atualizarLote,
   atualizarSituacaoNumeroSerie,
-  baixarKit,
   buscarConfiguracaoEstoque,
   buscarDeposito,
   buscarInventario,
@@ -38,10 +37,10 @@ import {
   listarTransferencias,
   receberTransferencia,
   registrarMovimento,
+  sugerirContagem,
   removerComponenteKit,
 } from './api'
 import type {
-  BaixarKitRequest,
   ConfiguracaoEstoqueEmpresaRequest,
   DepositoRequest,
   DepositosFiltro,
@@ -247,6 +246,14 @@ export function useBuscaUsuariosParaSelecao(busca: string | undefined) {
 
 // --- Inventário Físico (Fase B) ---
 
+export function useContagemSugerida(depositoId: number | undefined, habilitado: boolean) {
+  return useQuery({
+    queryKey: ['inventarios', 'sugestao', depositoId ?? -1],
+    queryFn: () => sugerirContagem(depositoId as number),
+    enabled: habilitado && depositoId !== undefined,
+  })
+}
+
 export function useInventarios(depositoId: number | undefined, pagina: number, tamanho = 10) {
   return useQuery({
     queryKey: ['inventarios', depositoId ?? -1, pagina, tamanho],
@@ -396,17 +403,6 @@ export function useRemoverComponenteKit(produtoKitId: number) {
   return useMutation({
     mutationFn: (componenteId: number) => removerComponenteKit(produtoKitId, componenteId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['kit-componentes', produtoKitId] }),
-  })
-}
-
-export function useBaixarKit(produtoKitId: number) {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (request: BaixarKitRequest) => baixarKit(produtoKitId, request),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEY_SALDOS })
-      queryClient.invalidateQueries({ queryKey: QUERY_KEY_MOVIMENTOS })
-    },
   })
 }
 

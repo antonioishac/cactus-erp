@@ -3,7 +3,6 @@ import { baixarArquivo, type FormatoRelatorio } from '@shared/api/download'
 import type { PageResponse } from '@shared/api/pageResponse'
 import type { ProdutoResumo } from '@shared/api/produtoLookup'
 import type {
-  BaixarKitRequest,
   ConfiguracaoEstoqueEmpresaRequest,
   ConfiguracaoEstoqueEmpresaResponse,
   CurvaAbcItemResponse,
@@ -12,6 +11,7 @@ import type {
   DepositosFiltro,
   EstoqueMovimentoRequest,
   EstoqueMovimentoResponse,
+  ContagemSugerida,
   InventarioFisicoAbrirRequest,
   InventarioFisicoContagemRequest,
   InventarioFisicoResponse,
@@ -214,6 +214,11 @@ export async function buscarInventario(id: number): Promise<InventarioFisicoResp
   return data
 }
 
+export async function sugerirContagem(depositoId: number): Promise<ContagemSugerida[]> {
+  const { data } = await estoqueApi.get<ContagemSugerida[]>('/api/v1/inventarios/sugestao', { params: { depositoId } })
+  return data
+}
+
 export async function abrirInventario(request: InventarioFisicoAbrirRequest): Promise<InventarioFisicoResponse> {
   const { data } = await estoqueApi.post<InventarioFisicoResponse>('/api/v1/inventarios', request)
   return data
@@ -323,10 +328,6 @@ export async function adicionarComponenteKit(
 
 export async function removerComponenteKit(produtoKitId: number, componenteId: number): Promise<void> {
   await estoqueApi.delete(`/api/v1/kits/${produtoKitId}/componentes/${componenteId}`)
-}
-
-export async function baixarKit(produtoKitId: number, request: BaixarKitRequest): Promise<void> {
-  await estoqueApi.post(`/api/v1/kits/${produtoKitId}/baixar`, request)
 }
 
 // --- Curva ABC (Fase B, relatório) ---

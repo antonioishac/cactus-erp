@@ -9,7 +9,6 @@ type S = components['schemas']
 type Aceito<Enviado, Esperado> = [Enviado] extends [Esperado] ? true : never
 type CamposExistem<Manual, Gerado> = [keyof Manual] extends [keyof Gerado] ? true : never
 
-export const estoque_BaixarKitRequest: Aceito<estoque.BaixarKitRequest, S['BaixarKitRequest']> = true
 export const estoque_ConfiguracaoEstoqueEmpresaRequest: Aceito<estoque.ConfiguracaoEstoqueEmpresaRequest, S['ConfiguracaoEstoqueEmpresaRequest']> = true
 export const estoque_ConfiguracaoEstoqueEmpresaResponse: CamposExistem<estoque.ConfiguracaoEstoqueEmpresaResponse, S['ConfiguracaoEstoqueEmpresaResponse']> = true
 export const estoque_CurvaAbcItemResponse: CamposExistem<estoque.CurvaAbcItemResponse, S['CurvaAbcItemResponse']> = true

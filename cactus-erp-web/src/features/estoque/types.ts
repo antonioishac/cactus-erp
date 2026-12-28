@@ -261,7 +261,15 @@ export const SITUACAO_INVENTARIO_LABEL: Record<SituacaoInventario, string> = {
   CANCELADO: 'Cancelado',
 }
 
+export interface ContagemSugerida {
+  produtoId: number
+  produtoNome: string
+  pontos: number
+  motivos: string[]
+}
+
 export interface InventarioFisicoAbrirRequest {
+  produtoIds?: number[]
   empresaId: number
   depositoId: number
   tipo: TipoInventario
@@ -349,11 +357,6 @@ export interface ProdutoKitComponenteResponse {
   id: number
   produtoKitId: number
   produtoComponenteId: number
-  quantidade: number
-}
-
-export interface BaixarKitRequest {
-  depositoId: number
   quantidade: number
 }
 
