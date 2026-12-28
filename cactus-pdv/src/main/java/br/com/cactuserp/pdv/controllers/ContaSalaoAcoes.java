@@ -8,6 +8,7 @@ import br.com.cactuserp.pdv.entity.ContaAbertaParte;
 import br.com.cactuserp.pdv.entity.ModoDivisaoConta;
 import br.com.cactuserp.pdv.entity.PdvOperador;
 import br.com.cactuserp.pdv.entity.StatusParteConta;
+import br.com.cactuserp.pdv.service.ComandaProducaoFormatter;
 import br.com.cactuserp.pdv.service.ContaAbertaService;
 import br.com.cactuserp.pdv.service.DivisaoContaService;
 import br.com.cactuserp.pdv.service.EscPosBuilder;
@@ -35,6 +36,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -63,11 +65,14 @@ public class ContaSalaoAcoes {
     private final LoginService loginService;
     private final SessaoPdv sessaoPdv;
     private final StageManager stageManager;
+    private final String impressoraCozinha;
 
     public ContaSalaoAcoes(ContaAbertaService contaService, DivisaoContaService divisaoService,
                            IntegracaoContaPdvService integracaoService, ImpressaoService impressaoService,
                            TipoPagamentoService tipoPagamentoService, LoginService loginService,
-                           SessaoPdv sessaoPdv, StageManager stageManager) {
+                           SessaoPdv sessaoPdv, StageManager stageManager,
+                           @Value("${cactus.pdv.pedidos-loja.impressora-cozinha:}") String impressoraCozinha) {
+        this.impressoraCozinha = impressoraCozinha;
         this.contaService = contaService;
         this.divisaoService = divisaoService;
         this.integracaoService = integracaoService;
@@ -100,7 +105,10 @@ public class ContaSalaoAcoes {
         Button bDiv = botao("3  Dividir a conta");
         Button bTransf = botao("4  Transferir itens para outra conta");
         Button bJuntar = botao("5  Juntar com outra conta");
-        box.getChildren().addAll(bPre, bTaxa, bDiv, bTransf, bJuntar);
+        int pendentes = ComandaProducaoFormatter.pendentes(conta).size();
+        Button bProd = botao("6  Enviar para cozinha/bar (" + pendentes + ")");
+        bProd.setDisable(pendentes == 0);
+        box.getChildren().addAll(bPre, bTaxa, bDiv, bTransf, bJuntar, bProd);
         dlg.getDialogPane().setContent(box);
         dlg.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
         bPre.setOnAction(e -> { dlg.close(); preConta(idConta); });
@@ -108,6 +116,7 @@ public class ContaSalaoAcoes {
         bDiv.setOnAction(e -> { dlg.close(); dividir(idConta, aoMudar); });
         bTransf.setOnAction(e -> { dlg.close(); transferir(idConta, aoMudar); });
         bJuntar.setOnAction(e -> { dlg.close(); juntar(idConta, aoMudar); });
+        bProd.setOnAction(e -> { dlg.close(); enviarProducao(idConta); });
         dlg.getDialogPane().addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, ev -> {
             switch (ev.getCode()) {
                 case DIGIT1, NUMPAD1 -> bPre.fire();
@@ -115,11 +124,38 @@ public class ContaSalaoAcoes {
                 case DIGIT3, NUMPAD3 -> bDiv.fire();
                 case DIGIT4, NUMPAD4 -> bTransf.fire();
                 case DIGIT5, NUMPAD5 -> bJuntar.fire();
+                case DIGIT6, NUMPAD6 -> bProd.fire();
                 default -> { }
             }
         });
         dlg.showAndWait();
         aoMudar.run();
+    }
+
+    // ------------------------------------------------------------------ produção
+
+    /** Imprime na cozinha/bar o que ainda não foi enviado; só marca o que saiu (ou o que o operador anotou). */
+    public void enviarProducao(Long idConta) {
+        ContaAberta conta = contaService.buscarComItens(idConta).orElseThrow();
+        List<ContaAbertaItem> itens = ComandaProducaoFormatter.pendentes(conta);
+        if (itens.isEmpty()) return;
+        List<String> linhas = ComandaProducaoFormatter.linhas(conta, itens, java.time.LocalDateTime.now());
+        EscPosBuilder b = new EscPosBuilder().inicializar();
+        for (String s : linhas) b.linha(s);
+        b.novaLinha().novaLinha().cortarPapel();
+        boolean saiu = false;
+        try {
+            saiu = impressaoService.imprimirEm(sessaoPdv.getCaixaAtual(), impressoraCozinha, b.build());
+        } catch (RuntimeException e) {
+            LOGGER.warn("Comanda de produção não impressa: {}", e.toString());
+        }
+        if (!saiu) {
+            Alert a = new Alert(Alert.AlertType.CONFIRMATION,
+                    String.join("\n", linhas) + "\n\nA comanda não foi impressa. Marcar como enviada (anotada à mão)?");
+            a.setHeaderText("Impressora indisponível");
+            if (a.showAndWait().filter(ButtonType.OK::equals).isEmpty()) return;
+        }
+        contaService.marcarEnviadosProducao(idConta, itens.stream().map(ContaAbertaItem::getId).toList());
     }
 
     // ------------------------------------------------------------------ pré-conta / taxa

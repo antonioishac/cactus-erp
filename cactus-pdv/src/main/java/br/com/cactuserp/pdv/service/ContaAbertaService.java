@@ -380,6 +380,18 @@ public class ContaAbertaService {
                 item.getId(), conta.getId());
     }
 
+    /** Marca como enviados (ou cancelamento avisado) os itens que saíram na comanda de produção. */
+    @Transactional
+    public void marcarEnviadosProducao(Long idConta, java.util.Collection<Long> idsItens) {
+        ContaAberta conta = contaRepository.findById(idConta).orElseThrow();
+        java.time.LocalDateTime agora = java.time.LocalDateTime.now();
+        for (ContaAbertaItem item : conta.getItens()) {
+            if (!idsItens.contains(item.getId())) continue;
+            if (item.aguardaProducao()) item.setEnviadoProducaoEm(agora);
+            else if (item.aguardaAvisoCancelamento()) item.setCancelamentoAvisadoEm(agora);
+        }
+    }
+
     // ====================================================================
     //  Cancelamento / cleanup
     // ====================================================================

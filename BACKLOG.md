@@ -27,6 +27,14 @@ exceto a obrigação legal marcada com 🔴.
 
 ## Painel
 
+### Lacunas do PDV frente ao mercado (2026-12-28)
+- [x] Bar/restaurante: comanda de produção (mesa/comanda, menu F2 > 6), só itens novos e aviso de cancelamento; usa `CACTUS_PDV_IMPRESSORA_COZINHA`. Reiniciar o PDV (migration V15). Não visto na tela nem em impressora.
+- [ ] Mercado/varejo: venda em espera (pausar o cupom e atender o próximo).
+- [ ] Varejo: orçamento/pré-venda convertível em venda.
+- [ ] Varejo: vendedor por venda/item (comissão).
+- [ ] Mercado/varejo: promoção por vigência (preço com data, leve X pague Y); depende do cadastro no ERP e do sync.
+- [ ] Bar: adicionais/opcionais estruturados e meio a meio (hoje só observação livre); couvert.
+
 ### Pedidos da loja no PDV (2026-12-28)
 - [x] Menu F12 > Pedidos da Loja: pedidos da filial (token de caixa, via `/api/v1/sync/pedidos-loja`), aviso de pedido novo, avançar etapa e imprimir comanda; offline mostra a última lista; não gera venda nem mexe em estoque. Reiniciar seguranca (authority `LOJA_PDV_OPERAR`), loja-virtual, sincronizacao e o PDV. Sem teste ao vivo.
 - [x] Cancelar pelo caixa (F8, motivo + autorização de gerente), impressora de cozinha (`CACTUS_PDV_IMPRESSORA_COZINHA`) e impressão automática de pedido novo (`CACTUS_PDV_COMANDA_AUTOMATICA=true`, em um só caixa). Reiniciar loja-virtual, sincronizacao e o PDV. Sem teste ao vivo.

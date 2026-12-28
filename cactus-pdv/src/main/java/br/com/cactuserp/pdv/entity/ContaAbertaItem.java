@@ -95,6 +95,22 @@ public class ContaAbertaItem {
     @Column(name = "MOTIVO_CANCELAMENTO", length = 255)
     private String motivoCancelamento;
 
+    /** Quando o item saiu na comanda de produção; nulo = ainda não enviado. */
+    @Column(name = "ENVIADO_PRODUCAO_EM")
+    private java.time.LocalDateTime enviadoProducaoEm;
+
+    /** Quando a produção foi avisada do cancelamento de um item já enviado. */
+    @Column(name = "CANCELAMENTO_AVISADO_EM")
+    private java.time.LocalDateTime cancelamentoAvisadoEm;
+
+    public boolean aguardaProducao() {
+        return situacao == SituacaoItemConta.A && enviadoProducaoEm == null;
+    }
+
+    public boolean aguardaAvisoCancelamento() {
+        return situacao == SituacaoItemConta.C && enviadoProducaoEm != null && cancelamentoAvisadoEm == null;
+    }
+
     public ContaAbertaItem() {}
 
     public boolean estaAtivo() { return situacao == SituacaoItemConta.A; }
