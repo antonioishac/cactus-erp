@@ -79,8 +79,13 @@ public class CarrinhoController {
             @ApiResponse(responseCode = "422", description = "Estoque insuficiente", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
     @PostMapping("/{token}/itens")
-    public ResponseEntity<ItemCarrinhoResponse> adicionarItem(@PathVariable String token, @Valid @RequestBody AdicionarItemCarrinhoRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.adicionarItem(token, request));
+    public ResponseEntity<ItemCarrinhoResponse> adicionarItem(@PathVariable String token, @Valid @RequestBody AdicionarItemCarrinhoRequest request,
+            @org.springframework.web.bind.annotation.RequestHeader(value = "X-Sessao-Cliente", required = false) String sessao) {
+        ItemCarrinhoResponse item = service.adicionarItem(token, request);
+        if (sessao != null) {
+            service.vincularComprador(token, sessao);
+        }
+        return ResponseEntity.status(HttpStatus.CREATED).body(item);
     }
 
     @Operation(summary = "Atualizar quantidade de um item do carrinho")

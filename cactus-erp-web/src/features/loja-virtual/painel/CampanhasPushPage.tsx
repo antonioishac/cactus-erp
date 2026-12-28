@@ -6,6 +6,7 @@ import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import { lojaApi } from '@shared/api/httpClients'
 import SeletorLoja from '../SeletorLoja'
+import AutomacoesPushCard from './AutomacoesPushCard'
 import { useTodasLojas } from '../queries'
 
 const { Title, Text } = Typography
@@ -136,6 +137,7 @@ export default function CampanhasPushPage() {
               },
             ]}
           />
+          <AutomacoesPushCard key={lojaId} lojaId={lojaId} podeGerenciar={podeGerenciar} />
           {limites && (
             <Card title="Limites de envio">
               <Form key={lojaId} layout="inline" initialValues={limites} disabled={!podeGerenciar}

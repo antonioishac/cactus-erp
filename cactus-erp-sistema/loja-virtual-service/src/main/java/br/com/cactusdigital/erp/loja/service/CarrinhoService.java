@@ -59,6 +59,8 @@ public class CarrinhoService {
     private final OpcaoProdutoService opcaoService;
     private final FuncionamentoService funcionamentoService;
     private final EntregaService entregaService;
+    private final ContaClienteService contaCliente;
+    private final br.com.cactusdigital.erp.loja.repository.ClienteLojaRepository clienteLojaRepository;
 
     @Transactional
     public CarrinhoResponse criar(CriarCarrinhoRequest request) {
@@ -262,6 +264,15 @@ public class CarrinhoService {
                     br.com.cactusdigital.erp.loja.exception.LojaVirtualErrorCode.CARRINHO_JA_FINALIZADO);
         }
         carrinho.setEmail(email.trim().toLowerCase());
+    }
+
+    /** Comprador logado no app: liga o carrinho ao e-mail dele (lembretes de abandono). */
+    @Transactional
+    public void vincularComprador(String token, String sessao) {
+        Carrinho carrinho = buscarEntidade(token);
+        contaCliente.clienteDaSessao(carrinho.getLojaId(), sessao)
+                .flatMap(clienteLojaRepository::findById)
+                .ifPresent(c -> carrinho.setEmail(c.getEmail().trim().toLowerCase()));
     }
 
     private Carrinho buscarEntidade(String token) {

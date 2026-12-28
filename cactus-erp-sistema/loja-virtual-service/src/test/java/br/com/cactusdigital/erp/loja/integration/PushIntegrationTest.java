@@ -66,6 +66,43 @@ class PushIntegrationTest {
         assertThat(enviadas(loja)).containsExactly(1, 0); // a segunda esbarra no limite de 1 por dia
     }
 
+    @Autowired br.com.cactusdigital.erp.loja.service.PushAutomacaoService automacoes;
+
+    @Test
+    void automacoesExigemConsentimentoERespeitamOLimite() {
+        String sub = "pusha4" + System.nanoTime();
+        loja(sub);
+        long loja = jdbc.queryForObject("SELECT id FROM loja WHERE subdominio = ?", Long.class, sub);
+        jdbc.update("""
+                INSERT INTO push_dispositivo (loja_id, token, token_hash, plataforma, aceita_marketing, ativo, data_criacao, data_atualizacao)
+                VALUES (?, 'a', 'a', 'ANDROID', 1, 1, NOW(6), NOW(6)), (?, 'b', 'b', 'ANDROID', 0, 1, NOW(6), NOW(6))
+                """, loja, loja);
+        // todos os tipos ligados: valida as consultas; só o cupom tem alvo aqui
+        for (var t : br.com.cactusdigital.erp.loja.entity.TipoAutomacaoPush.values()) {
+            jdbc.update("""
+                    INSERT INTO push_automacao (loja_id, tipo, ativa, titulo, texto, prazo, data_criacao, data_atualizacao)
+                    VALUES (?, ?, 1, 'T', 't', 3, NOW(6), NOW(6))
+                    """, loja, t.name());
+        }
+        for (String codigo : new String[] {"C1", "C2"}) {
+            jdbc.update("""
+                    INSERT INTO cupom_loja (loja_id, codigo, tipo, valor, valido_ate, usos_realizados, situacao, automatico, data_criacao, data_atualizacao)
+                    VALUES (?, ?, 'PERCENTUAL', 10, CURDATE() + INTERVAL 1 DAY, 0, 'A', 0, NOW(6), NOW(6))
+                    """, loja, codigo);
+        }
+        var meioDia = java.time.ZonedDateTime.now(java.time.ZoneId.of("America/Sao_Paulo")).withHour(12);
+        automacoes.processar(meioDia.withHour(23));
+        assertThat(notificacoesDa(loja)).isZero();
+        automacoes.processar(meioDia);
+        automacoes.processar(meioDia);
+        assertThat(notificacoesDa(loja)).isEqualTo(1); // limite de 1 por dia e só quem consentiu
+    }
+
+    private int notificacoesDa(long loja) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM push_notificacao n JOIN push_dispositivo d ON d.id = n.dispositivo_id "
+                + "WHERE d.loja_id = ?", Integer.class, loja);
+    }
+
     private java.util.List<Integer> enviadas(long loja) {
         return jdbc.queryForList("SELECT destinatarios FROM push_campanha WHERE loja_id = ? ORDER BY id", Integer.class, loja);
     }

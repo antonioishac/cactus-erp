@@ -1,6 +1,8 @@
 package br.com.cactusdigital.erp.loja.controller;
 
 import br.com.cactusdigital.erp.loja.dto.PushCampanhaDtos;
+import br.com.cactusdigital.erp.loja.entity.TipoAutomacaoPush;
+import br.com.cactusdigital.erp.loja.service.PushAutomacaoService;
 import br.com.cactusdigital.erp.loja.service.PushCampanhaService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -17,6 +19,20 @@ import org.springframework.web.bind.annotation.*;
 public class PushCampanhaController {
 
     private final PushCampanhaService service;
+    private final PushAutomacaoService automacoes;
+
+    @GetMapping("/automacoes")
+    @PreAuthorize("hasAuthority('LOJA_CONSULTAR')")
+    public List<PushCampanhaDtos.Automacao> automacoes(@PathVariable Long lojaId) {
+        return automacoes.listar(lojaId);
+    }
+
+    @PutMapping("/automacoes/{tipo}")
+    @PreAuthorize("hasAuthority('LOJA_GERENCIAR')")
+    public PushCampanhaDtos.Automacao salvarAutomacao(@PathVariable Long lojaId, @PathVariable TipoAutomacaoPush tipo,
+            @Valid @RequestBody PushCampanhaDtos.ConfigAutomacao request) {
+        return automacoes.salvar(lojaId, tipo, request);
+    }
 
     @GetMapping("/campanhas")
     @PreAuthorize("hasAuthority('LOJA_CONSULTAR')")

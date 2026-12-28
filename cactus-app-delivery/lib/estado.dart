@@ -97,6 +97,7 @@ class Estado extends ChangeNotifier {
           if (opcoes.isNotEmpty) 'opcoes': opcoes,
           if (observacao.isNotEmpty) 'observacao': observacao,
         },
+        sessao: sessao,
       );
     }
     await atualizarCarrinho();

@@ -44,7 +44,9 @@ automações (ligar/desligar, texto, prazo) e limites.
 - [x] PUSH-3 Campanhas com segmentos, agendamento, limites e métricas (V47; tela em `/loja-virtual/campanhas-app`).
   Fuso único `America/Sao_Paulo`; aniversariantes ficam de fora (não há data de nascimento); sair da conta apaga o
   histórico do aparelho, inclusive das métricas.
-- [ ] PUSH-4 Automações (carrinho abandonado, inativo, boas-vindas, avaliação, cupom vencendo).
+- [x] PUSH-4 Automações (carrinho abandonado, inativo, boas-vindas, avaliação, cupom vencendo) (V48; mesma tela das
+  campanhas). Contam nos limites junto com as campanhas; cada ocorrência sai uma vez. Carrinho só é ligado ao
+  comprador logado (o app envia a sessão ao adicionar item) ou que informou o e-mail.
 - [ ] PUSH-5 Adaptador FCM e configuração do Firebase no app (depende do projeto Firebase e, no iOS, de
   chave APNs da conta Apple).
 - [ ] PUSH-6 (depois) Fidelidade, cashback e indicação.

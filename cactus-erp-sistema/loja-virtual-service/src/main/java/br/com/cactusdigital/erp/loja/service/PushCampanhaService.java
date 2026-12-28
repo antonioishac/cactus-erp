@@ -133,8 +133,7 @@ public class PushCampanhaService {
                 }
                 // O limite é por comprador (ou por aparelho anônimo); vários aparelhos dele recebem a mesma campanha.
                 String quem = d.getClienteLojaId() != null ? "c" + d.getClienteLojaId() : "d" + d.getId();
-                if (avaliados.add(quem) && recebidas(d, agora.toInstant().minus(Duration.ofDays(1))) < l.getPorDia()
-                        && recebidas(d, agora.toInstant().minus(Duration.ofDays(7))) < l.getPorSemana()) {
+                if (avaliados.add(quem) && dentroDoLimite(d, l, agora.toInstant())) {
                     liberados.add(quem);
                 }
                 if (liberados.contains(quem)) {
@@ -152,10 +151,17 @@ public class PushCampanhaService {
         return de <= ate ? hora >= de && hora < ate : hora >= de || hora < ate;
     }
 
+    /** O marketing (campanhas e automações) já recebido pelo comprador ainda cabe nos limites da loja? */
+    boolean dentroDoLimite(PushDispositivo d, PushLimite l, Instant agora) {
+        return recebidas(d, agora.minus(Duration.ofDays(1))) < l.getPorDia()
+                && recebidas(d, agora.minus(Duration.ofDays(7))) < l.getPorSemana();
+    }
+
     private long recebidas(PushDispositivo d, Instant desde) {
         String filtro = d.getClienteLojaId() != null ? "d.clienteLojaId = :quem" : "d.id = :quem";
-        return em.createQuery("select count(distinct n.campanhaId) from PushNotificacao n, PushDispositivo d "
-                        + "where d.id = n.dispositivoId and n.dataCriacao > :desde and " + filtro, Long.class)
+        return em.createQuery("select count(distinct n.chave) from PushNotificacao n, PushDispositivo d "
+                        + "where d.id = n.dispositivoId and n.dataCriacao > :desde "
+                        + "and (n.campanhaId is not null or n.chave like 'A:%') and " + filtro, Long.class)
                 .setParameter("desde", desde)
                 .setParameter("quem", d.getClienteLojaId() != null ? d.getClienteLojaId() : d.getId())
                 .getSingleResult();
@@ -229,7 +235,7 @@ public class PushCampanhaService {
                 (Long) n[0], (Long) n[1], (Long) n[2], ((Number) pedidos[0]).longValue(), (BigDecimal) pedidos[1], descadastros);
     }
 
-    private PushLimite limite(Long lojaId) {
+    PushLimite limite(Long lojaId) {
         return limites.findByLojaId(lojaId).orElseGet(() ->
                 PushLimite.builder().lojaId(lojaId).porDia(1).porSemana(3).silencioDe(21).silencioAte(9).build());
     }
