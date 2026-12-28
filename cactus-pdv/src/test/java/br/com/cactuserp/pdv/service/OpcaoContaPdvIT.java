@@ -1,0 +1,136 @@
+package br.com.cactuserp.pdv.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import br.com.cactuserp.pdv.PdvApplication;
+import br.com.cactuserp.pdv.config.SessaoPdv;
+import br.com.cactuserp.pdv.entity.ContaAberta;
+import br.com.cactuserp.pdv.entity.PdvCaixa;
+import br.com.cactuserp.pdv.entity.PdvMovimento;
+import br.com.cactuserp.pdv.entity.PdvOperador;
+import br.com.cactuserp.pdv.entity.PdvVendaCabecalho;
+import br.com.cactuserp.pdv.entity.Produto;
+import br.com.cactuserp.pdv.entity.SimNao;
+import br.com.cactuserp.pdv.entity.TipoPagamento;
+import br.com.cactuserp.pdv.repository.PdvCaixaRepository;
+import br.com.cactuserp.pdv.repository.PdvOperadorRepository;
+import br.com.cactuserp.pdv.repository.ProdutoRepository;
+import br.com.cactuserp.pdv.repository.TipoPagamentoRepository;
+import java.math.BigDecimal;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/** Item com adicional: o preço da conta chega ao cupom e não agrupa com o item simples. */
+@EnabledIfEnvironmentVariable(named = "DB_PASSWORD", matches = ".+")
+@SpringBootTest(classes = PdvApplication.class, properties = {
+        "spring.datasource.url=jdbc:mysql://localhost:3306/cactus_pdv_e2e",
+        "spring.datasource.username=root",
+        "spring.datasource.password=${DB_PASSWORD}",
+        "spring.datasource.hikari.maximum-pool-size=3"})
+class OpcaoContaPdvIT {
+
+    @Autowired ImportadorCadastroErp importador;
+    @Autowired ContaAbertaService contaService;
+    @Autowired IntegracaoContaPdvService integracao;
+    @Autowired VendaService vendaService;
+    @Autowired PdvMovimentoService movimentoService;
+    @Autowired FechamentoMovimentoService fechamentoService;
+    @Autowired SessaoPdv sessao;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired PdvCaixaRepository caixaRepo;
+    @Autowired PdvOperadorRepository operadorRepo;
+    @Autowired ProdutoRepository produtoRepo;
+    @Autowired TipoPagamentoRepository formaRepo;
+
+    PdvOperador operador;
+    PdvOperador gerente;
+    PdvMovimento mov;
+    Produto produto;
+
+    @BeforeEach
+    void abrir() {
+        operador = semear("caixa.tatiane", "O");
+        gerente = semear("gerente.marcos", "G");
+        PdvCaixa caixa = caixaRepo.findAllByOrderByNomeAsc().get(0);
+        jdbc.update("UPDATE PDV_MOVIMENTO SET STATUS_MOVIMENTO = 'F' WHERE ID_PDV_CAIXA = ? AND STATUS_MOVIMENTO <> 'F'", caixa.getId());
+        mov = movimentoService.abrirMovimento(operador, caixa, gerente, new BigDecimal("50.00"), "PDV-OPCOES");
+        sessao.iniciarSessao(mov);
+        if (jdbc.queryForObject("SELECT COUNT(*) FROM LOJA_CONFIGURACAO", Integer.class) == 0) {
+            jdbc.update("INSERT INTO LOJA_CONFIGURACAO () VALUES ()");
+        }
+        jdbc.update("UPDATE LOJA_CONFIGURACAO SET PERMITE_COMANDAS='S'");
+        produto = produtoRepo.findAll().stream()
+                .filter(p -> p.getValorVenda() != null && p.getValorVenda().signum() > 0 && p.getValorVenda().compareTo(new BigDecimal("50")) < 0)
+                .findFirst().orElseGet(this::semearProduto);
+    }
+
+    private PdvOperador semear(String login, String nivel) {
+        return operadorRepo.findByLogin(login).orElseGet(() -> {
+            jdbc.update("INSERT INTO COLABORADOR (NOME, NIVEL_AUTORIZACAO) VALUES (?, ?)", login, nivel);
+            jdbc.update("INSERT INTO PDV_OPERADOR (ID_COLABORADOR, LOGIN, SENHA) VALUES (LAST_INSERT_ID(), ?, 'x')", login);
+            return operadorRepo.findByLogin(login).orElseThrow();
+        });
+    }
+
+    private Produto semearProduto() {
+        jdbc.update("INSERT INTO PRODUTO_TIPO (DESCRICAO) VALUES ('TIPO IT')");
+        jdbc.update("INSERT INTO TRIBUT_GRUPO_TRIBUTARIO (DESCRICAO) VALUES ('GRUPO IT')");
+        try {
+            importador.importarProduto(new com.fasterxml.jackson.databind.ObjectMapper().readTree(
+                    "{\"id\": 9000003, \"nome\": \"PRODUTO IT ESPERA\", \"descricaoPdv\": \"IT ESPERA\", "
+                            + "\"produtoUnidadeSigla\": \"UN\", \"valorVenda\": 10.00, \"quantidadeEstoque\": 100, \"situacao\": \"ATIVO\"}"));
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+        Long id = jdbc.queryForObject("SELECT ID FROM PRODUTO WHERE ID_ERP = 9000003", Long.class);
+        return produtoRepo.findById(id).orElseThrow();
+    }
+
+    @AfterEach
+    void fechar() {
+        try {
+            vendaService.buscarCupomAberto(mov).ifPresent(vendaService::cancelarCupom);
+            fechamentoService.fecharMovimento(mov, mov.getValorFundoInicial(), gerente);
+        } catch (RuntimeException e) {
+            jdbc.update("UPDATE PDV_MOVIMENTO SET STATUS_MOVIMENTO = 'F' WHERE ID = ?", mov.getId());
+        } finally {
+            sessao.limparCupom();
+            sessao.encerrarSessao();
+        }
+    }
+
+    @Test
+    void adicionalVaiAoCupomComOPrecoDaContaESemAgrupar() {
+        ContaAberta conta = contaService.abrirContaComanda("IT-OPC-" + System.currentTimeMillis() % 100000, operador);
+        lancar(conta, OpcaoProdutoService.Selecao.NENHUMA);
+        lancar(conta, new OpcaoProdutoService.Selecao(new BigDecimal("3.50"), "Borda: Catupiry"));
+
+        PdvVendaCabecalho cupom = integracao.importarParaCupom(conta.getId());
+        vendaService.adicionarItem(cupom, produto, BigDecimal.ONE);
+
+        var itens = vendaService.listarDetalhes(cupom);
+        BigDecimal base = produto.getValorVenda();
+        org.assertj.core.api.Assertions.assertThat(itens).hasSize(2);
+        org.assertj.core.api.Assertions.assertThat(itens).anySatisfy(i -> {
+            org.assertj.core.api.Assertions.assertThat(i.getValorOpcoes()).isEqualByComparingTo("3.50");
+            org.assertj.core.api.Assertions.assertThat(i.getValorUnitario()).isEqualByComparingTo(base.add(new BigDecimal("3.50")));
+            org.assertj.core.api.Assertions.assertThat(i.getQuantidade()).isEqualByComparingTo("1");
+        });
+        org.assertj.core.api.Assertions.assertThat(itens).anySatisfy(i ->
+                org.assertj.core.api.Assertions.assertThat(i.getQuantidade()).isEqualByComparingTo("2"));
+        org.assertj.core.api.Assertions.assertThat(
+                contaService.buscarComItens(conta.getId()).orElseThrow().getItens())
+                .anySatisfy(i -> org.assertj.core.api.Assertions.assertThat(i.getObservacao()).isEqualTo("Borda: Catupiry"));
+    }
+
+    private void lancar(ContaAberta conta, OpcaoProdutoService.Selecao selecao) {
+        contaService.lancarItem(contaService.buscarComItens(conta.getId()).orElseThrow(), produto, BigDecimal.ONE,
+                null, null, operador, selecao, false);
+    }
+}

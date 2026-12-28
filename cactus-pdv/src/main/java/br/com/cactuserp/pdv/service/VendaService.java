@@ -272,12 +272,21 @@ public class VendaService {
         validarAdicaoDeItem(cupom, produto, quantidade);
 
         Optional<PdvVendaDetalhe> existente = detalheRepository
-                .findByPdvVendaCabecalhoAndProdutoAndCancelado(cupom, produto, SimNao.N);
+                .findFirstByPdvVendaCabecalhoAndProdutoAndCanceladoAndValorOpcoes(
+                        cupom, produto, SimNao.N, BigDecimal.ZERO);
 
         if (existente.isPresent()) {
             return agruparItemExistente(cupom, existente.get(), quantidade);
         }
-        return inserirItemNovo(cupom, produto, quantidade);
+        return inserirItemNovo(cupom, produto, quantidade, BigDecimal.ZERO);
+    }
+
+    /** Item com adicionais: preço do produto mais o acréscimo, sempre em linha própria. */
+    @Transactional
+    public ResultadoAdicaoItem adicionarItemComOpcoes(PdvVendaCabecalho cupom, Produto produto,
+                                                      BigDecimal quantidade, BigDecimal valorOpcoes) {
+        validarAdicaoDeItem(cupom, produto, quantidade);
+        return inserirItemNovo(cupom, produto, quantidade, valorOpcoes);
     }
 
     /**
@@ -287,10 +296,11 @@ public class VendaService {
      */
     private ResultadoAdicaoItem inserirItemNovo(PdvVendaCabecalho cupom,
                                                 Produto produto,
-                                                BigDecimal quantidade) {
+                                                BigDecimal quantidade,
+                                                BigDecimal valorOpcoes) {
         FaixaPrecoService.ResultadoFaixa faixa =
                 faixaPrecoService.calcular(produto, quantidade);
-        BigDecimal valorUnitario = faixa.getPrecoUnitario();
+        BigDecimal valorUnitario = faixa.getPrecoUnitario().add(valorOpcoes);
         BigDecimal valorTotal = valorUnitario.multiply(quantidade).setScale(2, RoundingMode.DOWN);
 
         int proximoItem = (int) detalheRepository.countByPdvVendaCabecalho(cupom) + 1;
@@ -303,6 +313,7 @@ public class VendaService {
         detalhe.setGtin(produto.getGtin());
         detalhe.setQuantidade(quantidade);
         detalhe.setValorUnitario(valorUnitario);
+        detalhe.setValorOpcoes(valorOpcoes);
         detalhe.setValorTotal(valorTotal);
         detalhe.setValorTotalItem(valorTotal);
         detalhe.setCancelado(SimNao.N);

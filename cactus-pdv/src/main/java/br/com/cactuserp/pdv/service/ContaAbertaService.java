@@ -298,6 +298,15 @@ public class ContaAbertaService {
                                       BigDecimal valorUnitario,
                                       String observacao,
                                       PdvOperador operadorLancamento) {
+        return lancarItem(conta, produto, quantidade, valorUnitario, observacao, operadorLancamento,
+                OpcaoProdutoService.Selecao.NENHUMA, false);
+    }
+
+    /** Com adicionais (somados ao preço unitário). {@code semProducao}: item que não vai à cozinha (couvert). */
+    @Transactional
+    public ContaAbertaItem lancarItem(ContaAberta conta, Produto produto, BigDecimal quantidade,
+                                      BigDecimal valorUnitario, String observacao, PdvOperador operadorLancamento,
+                                      OpcaoProdutoService.Selecao opcoes, boolean semProducao) {
         if (conta == null) throw new IllegalArgumentException("Conta obrigatória.");
         if (produto == null) throw new IllegalArgumentException("Produto obrigatório.");
         if (operadorLancamento == null) throw new IllegalArgumentException("Operador obrigatório.");
@@ -313,6 +322,15 @@ public class ContaAbertaService {
         if (valorUnitario == null) {
             valorUnitario = produto.getValorVenda() != null
                     ? produto.getValorVenda() : BigDecimal.ZERO;
+        }
+
+        valorUnitario = valorUnitario.add(opcoes.acrescimo());
+        if (!opcoes.descricao().isEmpty()) {
+            observacao = observacao == null || observacao.isBlank()
+                    ? opcoes.descricao() : opcoes.descricao() + " | " + observacao;
+        }
+        if (observacao != null && observacao.length() > 255) {
+            observacao = observacao.substring(0, 255);
         }
 
         BigDecimal total = valorUnitario.multiply(quantidade)
@@ -331,6 +349,8 @@ public class ContaAbertaService {
         item.setQuantidade(quantidade);
         item.setValorUnitario(valorUnitario);
         item.setValorTotal(total);
+        item.setValorOpcoes(opcoes.acrescimo());
+        if (semProducao) item.setEnviadoProducaoEm(java.time.LocalDateTime.now());
         item.setSituacao(SituacaoItemConta.A);
         item.setObservacao(observacao);
         item.setOperadorLancamento(operadorLancamento);

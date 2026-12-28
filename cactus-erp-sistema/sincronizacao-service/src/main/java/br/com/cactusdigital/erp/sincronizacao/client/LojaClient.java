@@ -28,6 +28,14 @@ public class LojaClient {
         }
     }
 
+    public String opcoes(Long empresaId) {
+        try {
+            return restClient.get().uri("/api/v1/pdv-opcoes?empresaId={e}", empresaId).retrieve().body(String.class);
+        } catch (RestClientException ex) {
+            throw new BusinessException(SincronizacaoErrorCode.FALHA_INTEGRACAO_LOJA, ex.getMessage());
+        }
+    }
+
     public void cancelar(Long empresaId, Long pedidoId, String motivo) {
         try {
             restClient.post().uri("/api/v1/pdv-pedidos/{id}/cancelar?empresaId={e}", pedidoId, empresaId)

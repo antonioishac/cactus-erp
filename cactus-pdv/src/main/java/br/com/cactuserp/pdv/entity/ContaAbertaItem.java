@@ -65,6 +65,10 @@ public class ContaAbertaItem {
     @Column(name = "VALOR_TOTAL", precision = 18, scale = 6, nullable = false)
     private BigDecimal valorTotal;
 
+    /** Acréscimo unitário dos adicionais, já incluído no valor unitário. */
+    @Column(name = "VALOR_OPCOES", precision = 18, scale = 6, nullable = false)
+    private BigDecimal valorOpcoes = BigDecimal.ZERO;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "SITUACAO", length = 1, nullable = false, columnDefinition = "CHAR(1)")
     private SituacaoItemConta situacao = SituacaoItemConta.A;

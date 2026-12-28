@@ -190,8 +190,10 @@ public class IntegracaoContaPdvService {
         cupom = cabecalhoRepository.save(cupom);
 
         for (ContaAbertaItem itemOrigem : itens) {
-            VendaService.ResultadoAdicaoItem result = vendaService.adicionarItem(
-                    cupom, itemOrigem.getProduto(), itemOrigem.getQuantidade());
+            VendaService.ResultadoAdicaoItem result = itemOrigem.getValorOpcoes().signum() > 0
+                    ? vendaService.adicionarItemComOpcoes(cupom, itemOrigem.getProduto(), itemOrigem.getQuantidade(),
+                            itemOrigem.getValorOpcoes())
+                    : vendaService.adicionarItem(cupom, itemOrigem.getProduto(), itemOrigem.getQuantidade());
             PdvVendaDetalhe detalhe = result.getDetalhe();
             if (detalhe.getContaAbertaItem() == null) {
                 PdvVendaDetalhe gerenciado = detalheRepository.findById(detalhe.getId()).orElse(null);

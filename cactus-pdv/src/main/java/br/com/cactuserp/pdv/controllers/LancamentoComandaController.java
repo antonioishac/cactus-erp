@@ -146,6 +146,7 @@ public class LancamentoComandaController implements Initializable {
 
     public void carregar(Long idConta) {
         this.idConta = idConta;
+        acoes.atualizarOpcoes();
         recarregarConta();
 
         Platform.runLater(() -> {
@@ -322,8 +323,15 @@ public class LancamentoComandaController implements Initializable {
                     ? tfObservacao.getText().trim() : null;
             if (obs != null && obs.isEmpty()) obs = null;
 
+            var opcoes = acoes.escolherOpcoes(prodOpt.get());
+            if (opcoes.isEmpty()) {
+                mostrarMensagem("Lançamento cancelado", true);
+                tfCodigo.requestFocus();
+                return;
+            }
+
             contaService.lancarItem(conta, prodOpt.get(), qtd, null, obs,
-                    sessaoPdv.getOperadorAtual());
+                    sessaoPdv.getOperadorAtual(), opcoes.get(), false);
 
             tfCodigo.clear();
             tfQuantidade.setText("1");

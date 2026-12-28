@@ -1,5 +1,8 @@
 package br.com.cactuserp.pdv.controllers;
 
+import br.com.cactuserp.pdv.entity.Produto;
+import br.com.cactuserp.pdv.service.OpcaoProdutoService;
+import br.com.cactuserp.pdv.service.ProdutoService;
 import br.com.cactuserp.pdv.config.SessaoPdv;
 import br.com.cactuserp.pdv.config.StageManager;
 import br.com.cactuserp.pdv.entity.ContaAberta;
@@ -66,13 +69,21 @@ public class ContaSalaoAcoes {
     private final SessaoPdv sessaoPdv;
     private final StageManager stageManager;
     private final String impressoraCozinha;
+    private final OpcaoProdutoService opcaoService;
+    private final ProdutoService produtoService;
+    private final String produtoCouvert;
 
     public ContaSalaoAcoes(ContaAbertaService contaService, DivisaoContaService divisaoService,
                            IntegracaoContaPdvService integracaoService, ImpressaoService impressaoService,
                            TipoPagamentoService tipoPagamentoService, LoginService loginService,
                            SessaoPdv sessaoPdv, StageManager stageManager,
-                           @Value("${cactus.pdv.pedidos-loja.impressora-cozinha:}") String impressoraCozinha) {
+                           @Value("${cactus.pdv.pedidos-loja.impressora-cozinha:}") String impressoraCozinha,
+                           OpcaoProdutoService opcaoService, ProdutoService produtoService,
+                           @Value("${cactus.pdv.couvert.produto:}") String produtoCouvert) {
         this.impressoraCozinha = impressoraCozinha;
+        this.opcaoService = opcaoService;
+        this.produtoService = produtoService;
+        this.produtoCouvert = produtoCouvert.trim();
         this.contaService = contaService;
         this.divisaoService = divisaoService;
         this.integracaoService = integracaoService;
@@ -108,7 +119,9 @@ public class ContaSalaoAcoes {
         int pendentes = ComandaProducaoFormatter.pendentes(conta).size();
         Button bProd = botao("6  Enviar para cozinha/bar (" + pendentes + ")");
         bProd.setDisable(pendentes == 0);
-        box.getChildren().addAll(bPre, bTaxa, bDiv, bTransf, bJuntar, bProd);
+        Button bCouvert = botao("7  Lançar couvert");
+        bCouvert.setDisable(produtoCouvert.isEmpty());
+        box.getChildren().addAll(bPre, bTaxa, bDiv, bTransf, bJuntar, bProd, bCouvert);
         dlg.getDialogPane().setContent(box);
         dlg.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
         bPre.setOnAction(e -> { dlg.close(); preConta(idConta); });
@@ -117,6 +130,7 @@ public class ContaSalaoAcoes {
         bTransf.setOnAction(e -> { dlg.close(); transferir(idConta, aoMudar); });
         bJuntar.setOnAction(e -> { dlg.close(); juntar(idConta, aoMudar); });
         bProd.setOnAction(e -> { dlg.close(); enviarProducao(idConta); });
+        bCouvert.setOnAction(e -> { dlg.close(); guardado(() -> couvert(idConta)); });
         dlg.getDialogPane().addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, ev -> {
             switch (ev.getCode()) {
                 case DIGIT1, NUMPAD1 -> bPre.fire();
@@ -125,11 +139,75 @@ public class ContaSalaoAcoes {
                 case DIGIT4, NUMPAD4 -> bTransf.fire();
                 case DIGIT5, NUMPAD5 -> bJuntar.fire();
                 case DIGIT6, NUMPAD6 -> bProd.fire();
+                case DIGIT7, NUMPAD7 -> bCouvert.fire();
                 default -> { }
             }
         });
         dlg.showAndWait();
         aoMudar.run();
+    }
+
+    // ------------------------------------------------------------------ adicionais / couvert
+
+    /** Atualiza a cópia das opções do delivery sem travar a tela; sem ERP, vale a última. */
+    public void atualizarOpcoes() {
+        if (!opcaoService.configurado()) return;
+        java.util.concurrent.CompletableFuture.runAsync(opcaoService::atualizar).exceptionally(e -> {
+            LOGGER.warn("Opções do delivery não atualizadas: {}", e.toString());
+            return null;
+        });
+    }
+
+    /** Pergunta, só pelo teclado, os adicionais do produto; vazio = o operador desistiu do item. */
+    public Optional<OpcaoProdutoService.Selecao> escolherOpcoes(Produto produto) {
+        List<OpcaoProdutoService.Grupo> grupos = opcaoService.grupos(produto.getId());
+        List<List<OpcaoProdutoService.Opcao>> escolhas = new ArrayList<>();
+        for (OpcaoProdutoService.Grupo g : grupos) {
+            StringBuilder texto = new StringBuilder(g.nome()).append(" (de ").append(g.min()).append(" a ")
+                    .append(g.max()).append(g.cobraSoOMaior() ? ", cobra o mais caro" : "").append(")");
+            for (int i = 0; i < g.opcoes().size(); i++) {
+                OpcaoProdutoService.Opcao o = g.opcoes().get(i);
+                texto.append('\n').append(i + 1).append(" - ").append(o.nome());
+                if (o.preco().signum() > 0) texto.append("  + ").append(MOEDA.format(o.preco()));
+            }
+            String erro = null;
+            while (true) {
+                TextInputDialog d = new TextInputDialog();
+                d.setTitle("Adicionais");
+                d.setHeaderText((erro == null ? "" : erro + "\n\n") + texto);
+                d.setContentText("Números (ex: 1,3):");
+                Optional<String> digitado = d.showAndWait();
+                if (digitado.isEmpty()) return Optional.empty();
+                try {
+                    escolhas.add(OpcaoProdutoService.escolher(g, digitado.get()));
+                    break;
+                } catch (IllegalArgumentException e) {
+                    erro = e.getMessage();
+                }
+            }
+        }
+        return Optional.of(OpcaoProdutoService.montar(grupos, escolhas));
+    }
+
+    /** Couvert é um produto do cadastro, lançado uma vez por pessoa e sem comanda de cozinha. */
+    private void couvert(Long idConta) {
+        Produto produto = produtoService.buscarPorCodigoBarras(produtoCouvert)
+                .map(ProdutoService.LeituraCodigo::produto)
+                .or(() -> produtoCouvert.matches("\\d{1,9}")
+                        ? produtoService.buscarPorCodigoBalanca(Integer.valueOf(produtoCouvert)) : Optional.empty())
+                .orElseThrow(() -> new IllegalStateException("Produto do couvert não encontrado: " + produtoCouvert));
+        ContaAberta conta = contaService.buscarComItens(idConta).orElseThrow();
+        TextInputDialog t = new TextInputDialog(
+                conta.getNumeroPessoas() == null ? "1" : String.valueOf(conta.getNumeroPessoas()));
+        t.setHeaderText("Couvert " + MOEDA.format(produto.getValorVenda()) + " — quantas pessoas?");
+        Optional<String> n = t.showAndWait();
+        if (n.isEmpty()) return;
+        BigDecimal pessoas = lerValor(n.get());
+        if (pessoas.signum() <= 0 || pessoas.stripTrailingZeros().scale() > 0) {
+            throw new IllegalArgumentException("Informe o número de pessoas.");
+        }
+        contaService.lancarItem(conta, produto, pessoas, null, null, sessaoPdv.getOperadorAtual(),
+                OpcaoProdutoService.Selecao.NENHUMA, true);
     }
 
     // ------------------------------------------------------------------ produção

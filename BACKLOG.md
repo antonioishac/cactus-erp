@@ -55,10 +55,11 @@ Já existia: comparativo com o período anterior, ranking de vendedor/produto/fo
 ### Lacunas do PDV frente ao mercado (2026-12-28)
 - [x] Bar/restaurante: comanda de produção (mesa/comanda, menu F2 > 6), só itens novos e aviso de cancelamento; usa `CACTUS_PDV_IMPRESSORA_COZINHA`. Reiniciar o PDV (migration V15). Não visto na tela nem em impressora.
 - [x] Mercado/varejo: venda em espera (Ctrl+E pausa e retoma; bloqueia o fechamento do caixa). Reiniciar o PDV (migration V16). Coberto por `RetomadaVendaIT`; não visto na tela.
-- [ ] Varejo: orçamento/pré-venda convertível em venda.
-- [ ] Varejo: vendedor por venda/item (comissão).
-- [ ] Mercado/varejo: leve X pague Y e combos (preço por quantidade e por vigência já existe nas faixas de preço).
-- [ ] Bar: adicionais/opcionais estruturados e meio a meio (hoje só observação livre); couvert.
+- [ ] Varejo: orçamento/pré-venda convertível em venda. Não entregue no PDV: a venda em espera só pausa no mesmo caixa. Falta importar o orçamento do ERP (vendas-service) ou salvar pré-venda e convertê-la no caixa.
+- [ ] Varejo: vendedor por venda/item (comissão). Não entregue: só o operador é gravado; falta campo no cupom/item, escolha na tela, envio ao ERP e comissão.
+- [ ] Mercado/varejo: leve X pague Y e combos (preço por quantidade e por vigência já existe nas faixas de preço). Não entregue no PDV: combos existem só na loja/app (loja V55); falta o PDV sincronizar e aplicar.
+- [x] Bar: adicionais/opcionais e meio a meio em mesa/comanda (cadastro da loja, variante ligada ao produto do ERP; sync `/api/v1/sync/opcoes-loja`) e couvert (F2 > 7, `CACTUS_PDV_COUVERT_PRODUTO` = código de barras do produto). Reiniciar loja-virtual, sincronizacao e o PDV (V17). Não visto na tela. Falta: venda direta no caixa e quiosque não perguntam opções; taxa de serviço incide sobre o couvert. (2026-12-28)
+- [ ] PDV: bipar de novo um produto já importado de conta com taxa de serviço agrupa a linha e descarta o acréscimo rateado nela (anterior a esta entrega; visto em teste).
 
 ### Pedidos da loja no PDV (2026-12-28)
 - [x] Menu F12 > Pedidos da Loja: pedidos da filial (token de caixa, via `/api/v1/sync/pedidos-loja`), aviso de pedido novo, avançar etapa e imprimir comanda; offline mostra a última lista; não gera venda nem mexe em estoque. Reiniciar seguranca (authority `LOJA_PDV_OPERAR`), loja-virtual, sincronizacao e o PDV. Sem teste ao vivo.

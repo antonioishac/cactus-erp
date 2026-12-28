@@ -66,6 +66,10 @@ public class PdvVendaDetalhe {
     @Column(name = "VALOR_TOTAL", precision = 18, scale = 6)
     private BigDecimal valorTotal;
 
+    /** Acréscimo unitário dos adicionais, já incluído no valor unitário; linha com adicional não agrupa. */
+    @Column(name = "VALOR_OPCOES", precision = 18, scale = 6, nullable = false)
+    private BigDecimal valorOpcoes = BigDecimal.ZERO;
+
     @Column(name = "VALOR_TOTAL_ITEM", precision = 18, scale = 6)
     private BigDecimal valorTotalItem;
 
