@@ -60,11 +60,16 @@ public class MaisVendidosService {
     private static final String LOJA_ITENS = """
             FROM pedido v JOIN loja l ON l.id = v.loja_id JOIN item_pedido i ON i.pedido_id = v.id
             JOIN variante_produto_loja vp ON vp.id = i.variante_produto_loja_id
+            LEFT JOIN (SELECT di.item_pedido_id, SUM(di.quantidade) AS devolvida FROM devolucao dv
+                       JOIN devolucao_item di ON di.devolucao_id = dv.id WHERE dv.situacao = 'CONCLUIDA'
+                       GROUP BY di.item_pedido_id) d ON d.item_pedido_id = i.id
             WHERE l.empresa_id IS NOT NULL AND vp.produto_erp_id IS NOT NULL
-              AND v.situacao IN ('PAGO', 'EM_SEPARACAO', 'ENVIADO', 'ENTREGUE')
+              AND v.situacao IN ('PAGO', 'EM_SEPARACAO', 'ENVIADO', 'ENTREGUE', 'DEVOLVIDO')
               AND COALESCE(v.data_pagamento, v.data_criacao) >= ? AND COALESCE(v.data_pagamento, v.data_criacao) < ?
             """;
-    private static final String LOJA_SOMAS = "SUM(i.quantidade) AS quantidade, SUM(i.valor_total) AS valor ";
+    private static final String LOJA_SOMAS = 
+            "SUM(i.quantidade - COALESCE(d.devolvida, 0)) AS quantidade, "
+                    + "SUM(i.valor_total - COALESCE(d.devolvida, 0) * i.preco_unitario) AS valor ";
 
     private final JdbcTemplate loja;
     private final JdbcTemplate vendas;
