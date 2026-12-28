@@ -4,6 +4,8 @@ import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport;
+import br.com.cactusdigital.erp.financeiro.dto.AbaterDevolucaoRequest;
+import br.com.cactusdigital.erp.financeiro.dto.AbatimentoDevolucaoResponse;
 import br.com.cactusdigital.erp.financeiro.dto.AtualizarClassificacaoTituloRequest;
 import br.com.cactusdigital.erp.financeiro.dto.BaixaRequest;
 import br.com.cactusdigital.erp.financeiro.dto.CancelarTituloRequest;
@@ -95,6 +97,45 @@ public class ContaPagarService {
         }
         contas.sort(java.util.Comparator.comparing(ContaPagar::getDataVencimento).thenComparing(ContaPagar::getId));
         return contas;
+    }
+
+    /**
+     * Abate o valor devolvido nos títulos em aberto do pedido, do vencimento mais distante para o mais próximo.
+     * Idempotente por devolução. O que não couber (título já pago) volta a cargo do chamador como crédito.
+     */
+    @Transactional
+    public AbatimentoDevolucaoResponse abaterDevolucao(AbaterDevolucaoRequest request) {
+        List<ContaPagar> titulos = titulosDoPedido(request.pedidoCompraId(), request.importacaoIds()).stream()
+                .filter(c -> c.getEmpresaId().equals(request.empresaId()))
+                .map(c -> buscarEntidadeParaAtualizar(c.getId()))
+                .toList();
+        List<BaixaContaPagar> anteriores = baixaRepository.findByDevolucaoCompraId(request.devolucaoId());
+        if (!anteriores.isEmpty()) {
+            return new AbatimentoDevolucaoResponse(anteriores.stream().filter(b -> !b.isEstornado())
+                    .map(BaixaContaPagar::getValorDesconto).reduce(BigDecimal.ZERO, BigDecimal::add));
+        }
+        BigDecimal restante = request.valor();
+        for (int i = titulos.size() - 1; i >= 0 && restante.signum() > 0; i--) {
+            ContaPagar conta = titulos.get(i);
+            if (conta.getSituacao() != SituacaoTitulo.ABERTA && conta.getSituacao() != SituacaoTitulo.PARCIAL) {
+                continue;
+            }
+            BigDecimal parte = restante.min(conta.getValorSaldo());
+            if (parte.signum() <= 0) {
+                continue;
+            }
+            conta.getBaixas().add(baixaRepository.save(BaixaContaPagar.builder()
+                    .contaPagar(conta)
+                    .dataBaixa(LocalDate.now())
+                    .valorBaixa(BigDecimal.ZERO)
+                    .valorDesconto(parte)
+                    .devolucaoCompraId(request.devolucaoId())
+                    .observacao("Devolução ao fornecedor #" + request.devolucaoId())
+                    .build()));
+            recalcularTotais(conta);
+            restante = restante.subtract(parte);
+        }
+        return new AbatimentoDevolucaoResponse(request.valor().subtract(restante));
     }
 
     @Transactional

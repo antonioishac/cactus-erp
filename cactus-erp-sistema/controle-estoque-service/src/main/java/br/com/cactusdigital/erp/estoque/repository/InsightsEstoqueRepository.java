@@ -21,7 +21,7 @@ public interface InsightsEstoqueRepository extends Repository<EstoqueMovimento, 
             SELECT m.produtoId, SUM(CASE WHEN m.tipoMovimento = :saida THEN m.quantidade ELSE -m.quantidade END)
             FROM EstoqueMovimento m
             WHERE m.deposito.empresaId = :empresaId AND m.dataMovimento >= :inicio
-              AND ((m.tipoMovimento = :saida AND m.origemTipo <> :estornoCompra)
+              AND ((m.tipoMovimento = :saida AND m.origemTipo <> :estornoCompra AND m.origemTipo <> br.com.cactusdigital.erp.estoque.entity.OrigemMovimentoEstoque.DEVOLUCAO_COMPRA)
                    OR m.tipoMovimento = :devolucao OR m.origemTipo IN :estornosVenda)
             GROUP BY m.produtoId
             """)
@@ -36,7 +36,7 @@ public interface InsightsEstoqueRepository extends Repository<EstoqueMovimento, 
                    SUM(CASE WHEN m.tipoMovimento = :saida THEN m.quantidade ELSE -m.quantidade END)
             FROM EstoqueMovimento m
             WHERE m.deposito.empresaId = :empresaId AND m.dataMovimento >= :inicio
-              AND ((m.tipoMovimento = :saida AND m.origemTipo <> :estornoCompra)
+              AND ((m.tipoMovimento = :saida AND m.origemTipo <> :estornoCompra AND m.origemTipo <> br.com.cactusdigital.erp.estoque.entity.OrigemMovimentoEstoque.DEVOLUCAO_COMPRA)
                    OR m.tipoMovimento = :devolucao OR m.origemTipo IN :estornosVenda)
             GROUP BY m.produtoId, cast(m.dataMovimento as LocalDate), extract(hour from m.dataMovimento)
             """)
@@ -48,7 +48,7 @@ public interface InsightsEstoqueRepository extends Repository<EstoqueMovimento, 
     /** Cada linha: {@code [produtoId, primeiroMovimento, ultimaSaida]}. */
     @Query("""
             SELECT m.produtoId, MIN(m.dataMovimento),
-                   MAX(CASE WHEN m.tipoMovimento = :saida AND m.origemTipo <> :estornoCompra THEN m.dataMovimento ELSE NULL END)
+                   MAX(CASE WHEN m.tipoMovimento = :saida AND m.origemTipo <> :estornoCompra AND m.origemTipo <> br.com.cactusdigital.erp.estoque.entity.OrigemMovimentoEstoque.DEVOLUCAO_COMPRA THEN m.dataMovimento ELSE NULL END)
             FROM EstoqueMovimento m
             WHERE m.deposito.empresaId = :empresaId
             GROUP BY m.produtoId

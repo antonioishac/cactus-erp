@@ -1,0 +1,54 @@
+package br.com.cactusdigital.erp.compras.entity;
+
+import br.com.cactusdigital.erp.common.domain.BaseEntity;
+import br.com.cactusdigital.erp.common.domain.FiltroEmpresa;
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+import lombok.*;
+import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.Filter;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Devolução a fornecedor sem NF-e: baixa o estoque e abate o contas a pagar. Imutável depois de registrada. */
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@SuperBuilder
+@Filter(name = FiltroEmpresa.NOME)
+@Entity
+@Table(name = "devolucao_compra")
+public class DevolucaoCompra extends BaseEntity {
+
+    @Column(name = "empresa_id", nullable = false)
+    private Long empresaId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "pedido_id", nullable = false)
+    private PedidoCompra pedido;
+
+    @Column(name = "chave", nullable = false, length = 64)
+    private String chave;
+
+    @Column(name = "data_devolucao", nullable = false)
+    private LocalDate dataDevolucao;
+
+    @Column(name = "motivo", nullable = false, length = 250)
+    private String motivo;
+
+    @Column(name = "usuario_id")
+    private Long usuarioId;
+
+    @Column(name = "valor_total", nullable = false, precision = 18, scale = 6)
+    private BigDecimal valorTotal;
+
+    @Builder.Default
+    @Column(name = "valor_abatido", nullable = false, precision = 18, scale = 6)
+    private BigDecimal valorAbatido = BigDecimal.ZERO;
+
+    @Builder.Default
+    @OneToMany(mappedBy = "devolucao", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<DevolucaoCompraItem> itens = new ArrayList<>();
+}

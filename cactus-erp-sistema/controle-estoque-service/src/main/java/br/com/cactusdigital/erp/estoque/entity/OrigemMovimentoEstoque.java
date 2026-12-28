@@ -31,6 +31,8 @@ public enum OrigemMovimentoEstoque {
     KIT,
     ESTORNO_VENDA,
     ESTORNO_COMPRA,
+    /** Devolução a fornecedor sem NF-e; {@code origemId} = devolução no gestao-compras-service. */
+    DEVOLUCAO_COMPRA,
     /** Entrada pelo XML da NF-e do fornecedor; {@code origemId} = importação no gestao-compras-service. */
     COMPRA_NFE,
     /** Venda da loja virtual (modo canal); {@code origemId} = item do pedido. Idempotente. */

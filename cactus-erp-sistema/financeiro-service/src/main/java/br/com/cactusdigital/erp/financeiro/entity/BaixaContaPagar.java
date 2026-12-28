@@ -68,6 +68,10 @@ public class BaixaContaPagar extends BaseEntity {
     @Column(name = "observacao", length = 250)
     private String observacao;
 
+    /** Preenchido quando a "baixa" é abatimento de devolução: só desconto, sem dinheiro saindo. */
+    @Column(name = "devolucao_compra_id")
+    private Long devolucaoCompraId;
+
     @Column(name = "usuario_id")
     private Long usuarioId;
 

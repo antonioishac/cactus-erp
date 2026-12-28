@@ -1,6 +1,8 @@
 package br.com.cactusdigital.erp.financeiro.controller;
 
 import br.com.cactusdigital.erp.common.rest.PageResponse;
+import br.com.cactusdigital.erp.financeiro.dto.AbaterDevolucaoRequest;
+import br.com.cactusdigital.erp.financeiro.dto.AbatimentoDevolucaoResponse;
 import br.com.cactusdigital.erp.financeiro.dto.AtualizarClassificacaoTituloRequest;
 import br.com.cactusdigital.erp.financeiro.dto.BaixaRequest;
 import br.com.cactusdigital.erp.financeiro.dto.CancelarTituloRequest;
@@ -72,6 +74,13 @@ public class ContaPagarController {
     public List<ContaPagarResponse> dePedido(@PathVariable Long pedidoCompraId,
             @RequestParam(required = false) List<Long> importacaoIds) {
         return service.dePedido(pedidoCompraId, importacaoIds);
+    }
+
+    @Operation(summary = "Abater devolução a fornecedor nos títulos do pedido (chamado pelo gestao-compras-service)")
+    @PostMapping("/abater-devolucao")
+    @PreAuthorize("hasAuthority('FINANCEIRO_LANCAR')")
+    public AbatimentoDevolucaoResponse abaterDevolucao(@Valid @RequestBody AbaterDevolucaoRequest request) {
+        return service.abaterDevolucao(request);
     }
 
     @Operation(summary = "Criar conta a pagar manual")

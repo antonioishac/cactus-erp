@@ -152,6 +152,23 @@ class BaixaContaPagarIntegrationTest {
     }
 
     @Test
+    void abatimentoDeDevolucaoEIdempotenteELimitadoAoSaldo() throws Exception {
+        long[] b = base();
+        long titulo = novoTitulo(b[2], b[0], b[1], "100.00");
+        jdbc.update("UPDATE conta_pagar SET origem_tipo = 'COMPRA', origem_id = 900 WHERE id = ?", titulo);
+        String corpo = "{\"devolucaoId\":55,\"empresaId\":1,\"pedidoCompraId\":900,\"valor\":130}";
+        for (int i = 0; i < 2; i++) {
+            String resposta = mvc.perform(post("/api/v1/contas-pagar/abater-devolucao").with(admin())
+                    .contentType(MediaType.APPLICATION_JSON).content(corpo)).andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(resposta).containsPattern("\"valorAbatido\":100(\\.0+)?}");
+        }
+        assertThat(jdbc.queryForObject("SELECT situacao FROM conta_pagar WHERE id = ?", String.class, titulo)).isEqualTo("PAGA");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM baixa_conta_pagar WHERE devolucao_compra_id = 55", Integer.class))
+                .isEqualTo(1);
+    }
+
+    @Test
     void baixasSimultaneasDoValorTotalAceitamApenasUma() throws Exception {
         long[] b = base();
         long titulo = novoTitulo(b[2], b[0], b[1], "100.00");

@@ -10,6 +10,7 @@ import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
 import { ColaboradorResumoCell, FornecedorResumoCell } from './ResumoCells'
 import AdicionarItemPedidoModal from './modals/AdicionarItemPedidoModal'
 import NovoRecebimentoModal from './modals/NovoRecebimentoModal'
+import DevolucoesPedidoCard from './DevolucoesPedidoCard'
 import ContasPagarPedidoCard from './ContasPagarPedidoCard'
 import {
   useAprovarPedido,
@@ -295,6 +296,10 @@ export default function PedidoDetailPage() {
             ]}
           />
         </Card>
+      )}
+
+      {(pedido.situacao === 'RECEBIDO_TOTAL' || pedido.situacao === 'PARCIALMENTE_RECEBIDO') && (
+        <DevolucoesPedidoCard pedidoId={pedidoId} empresaId={pedido.empresaId} itens={pedido.itens} podeDevolver={podeReceber} />
       )}
 
       {mostrarRecebimentos && hasAuthority(authorities, 'FINANCEIRO_CONSULTAR') && <ContasPagarPedidoCard pedidoId={pedidoId} />}

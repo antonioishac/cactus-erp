@@ -52,6 +52,20 @@ public class FinanceiroClient {
         }
     }
 
+    private record Abatimento(java.math.BigDecimal valorAbatido) {
+    }
+
+    /** Idempotente por devolução; devolve quanto coube nos títulos em aberto. */
+    public java.math.BigDecimal abaterDevolucao(AbaterDevolucaoClientRequest request) {
+        try {
+            return financeiroRestClient.post().uri("/api/v1/contas-pagar/abater-devolucao").body(request)
+                    .retrieve().body(Abatimento.class).valorAbatido();
+        } catch (RestClientException ex) {
+            throw new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_FINANCEIRO,
+                    "Falha ao abater a devolução no financeiro-service: " + ex.getMessage());
+        }
+    }
+
     public void gerarContasPagarDeNfe(GerarContasPagarNfeClientRequest request) {
         try {
             financeiroRestClient.post().uri("/api/v1/contas-pagar/gerar-de-nfe").body(request)

@@ -143,6 +143,37 @@ class RecebimentoCompraIntegrationTest {
     }
 
     @Test
+    void devolucaoBaixaEstoqueUmaVezSoENuncaAcimaDoRecebido() throws Exception {
+        long[] ids = pedidoEnviado();
+        String url = "/api/v1/pedidos/" + ids[0] + "/devolucoes";
+        String corpo = """
+                {"chave":"k1","motivo":"avaria","itens":[{"pedidoCompraItemId":%d,"quantidade":4,"depositoId":1}]}
+                """.formatted(ids[1]);
+        org.mockito.Mockito.when(estoqueClient.buscarDeposito(1L)).thenReturn(new EstoqueClient.Deposito(1L, 1L));
+        org.mockito.Mockito.when(financeiroClient.abaterDevolucao(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(new BigDecimal("15"));
+        // sem contas a pagar (pedido ainda não fechado) não devolve
+        mvc.perform(post(url).with(operador()).contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isConflict());
+        enviar("/api/v1/recebimentos", recebimento(ids[0], ids[1], "10"));
+        org.mockito.Mockito.clearInvocations(estoqueClient);
+
+        String primeira = enviar(url, corpo);
+        String repetida = enviar(url, corpo);
+
+        assertThat(primeira).containsPattern("\"valorTotal\":20(\\.0+)?,").containsPattern("\"valorCredito\":5(\\.0+)?,");
+        assertThat(primeiroId(repetida, "\"id\":(\\d+)")).isEqualTo(primeiroId(primeira, "\"id\":(\\d+)"));
+        org.mockito.Mockito.verify(estoqueClient, org.mockito.Mockito.times(1))
+                .registrarSaida(org.mockito.ArgumentMatchers.any());
+        mvc.perform(post(url).with(operador()).contentType(MediaType.APPLICATION_JSON)
+                .content(corpo.replace("k1", "k2").replace("\"quantidade\":4", "\"quantidade\":7")))
+                .andExpect(status().isUnprocessableEntity());
+        empresaDoToken = 2L;
+        mvc.perform(post(url).with(operador()).contentType(MediaType.APPLICATION_JSON).content(corpo.replace("k1", "k3")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void pendentesDescontamORecebidoEIgnoramRascunho() throws Exception {
         empresaDoToken = 7L;
         String pedido = enviar("/api/v1/pedidos", """

@@ -61,6 +61,7 @@ export type OrigemMovimentoEstoque =
   | 'TRANSFERENCIA'
   | 'INVENTARIO'
   | 'DEVOLUCAO_PDV'
+  | 'DEVOLUCAO_COMPRA'
   | 'KIT'
   | 'VENDA'
   | 'ESTORNO_VENDA'
@@ -85,6 +86,7 @@ export const ORIGEM_MOVIMENTO_LABEL: Record<OrigemMovimentoEstoque, string> = {
   TRANSFERENCIA: 'Transferência',
   INVENTARIO: 'Inventário',
   DEVOLUCAO_PDV: 'Devolução (PDV)',
+  DEVOLUCAO_COMPRA: 'Devolução a fornecedor',
   KIT: 'Kit',
   VENDA: 'Venda',
   ESTORNO_VENDA: 'Estorno de venda',
