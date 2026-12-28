@@ -3,12 +3,16 @@ package br.com.cactusdigital.erp.bi.controller;
 import br.com.cactusdigital.erp.bi.dto.CanalVenda;
 import br.com.cactusdigital.erp.bi.dto.FaturamentoComparativoResponse;
 import br.com.cactusdigital.erp.bi.dto.FaturamentoDimensaoResponse;
+import br.com.cactusdigital.erp.bi.dto.MargemDiariaResponse;
 import br.com.cactusdigital.erp.bi.entity.DimensaoFaturamento;
 import br.com.cactusdigital.erp.bi.service.FaturamentoDimensaoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import br.com.cactusdigital.erp.common.report.PermissaoCusto;
 import java.time.LocalDate;
+import java.util.List;
+import org.springframework.security.core.Authentication;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -39,8 +43,8 @@ public class FaturamentoDimensaoController {
     public FaturamentoDimensaoResponse porVendedor(
             @RequestParam(required = false) LocalDate dataInicio, @RequestParam(required = false) LocalDate dataFim,
             @RequestParam(required = false) Long empresaId, @RequestParam(required = false) CanalVenda canal,
-            @RequestParam(defaultValue = "false") boolean comparar, Pageable pageable) {
-        return ranking(DimensaoFaturamento.VENDEDOR, dataInicio, dataFim, empresaId, canal, comparar, pageable);
+            @RequestParam(defaultValue = "false") boolean comparar, Pageable pageable, Authentication autenticacao) {
+        return ranking(DimensaoFaturamento.VENDEDOR, dataInicio, dataFim, empresaId, canal, comparar, PermissaoCusto.podeVer(autenticacao), pageable);
     }
 
     @Operation(summary = "Faturamento por produto", description = DESCRICAO_RANKING
@@ -51,8 +55,8 @@ public class FaturamentoDimensaoController {
     public FaturamentoDimensaoResponse porProduto(
             @RequestParam(required = false) LocalDate dataInicio, @RequestParam(required = false) LocalDate dataFim,
             @RequestParam(required = false) Long empresaId, @RequestParam(required = false) CanalVenda canal,
-            @RequestParam(defaultValue = "false") boolean comparar, Pageable pageable) {
-        return ranking(DimensaoFaturamento.PRODUTO, dataInicio, dataFim, empresaId, canal, comparar, pageable);
+            @RequestParam(defaultValue = "false") boolean comparar, Pageable pageable, Authentication autenticacao) {
+        return ranking(DimensaoFaturamento.PRODUTO, dataInicio, dataFim, empresaId, canal, comparar, PermissaoCusto.podeVer(autenticacao), pageable);
     }
 
     @Operation(summary = "Faturamento por forma de pagamento", description = DESCRICAO_RANKING
@@ -63,8 +67,8 @@ public class FaturamentoDimensaoController {
     public FaturamentoDimensaoResponse porFormaPagamento(
             @RequestParam(required = false) LocalDate dataInicio, @RequestParam(required = false) LocalDate dataFim,
             @RequestParam(required = false) Long empresaId, @RequestParam(required = false) CanalVenda canal,
-            @RequestParam(defaultValue = "false") boolean comparar, Pageable pageable) {
-        return ranking(DimensaoFaturamento.FORMA_PAGAMENTO, dataInicio, dataFim, empresaId, canal, comparar, pageable);
+            @RequestParam(defaultValue = "false") boolean comparar, Pageable pageable, Authentication autenticacao) {
+        return ranking(DimensaoFaturamento.FORMA_PAGAMENTO, dataInicio, dataFim, empresaId, canal, comparar, PermissaoCusto.podeVer(autenticacao), pageable);
     }
 
     @Operation(summary = "Comparativo de faturamento com o período anterior",
@@ -79,9 +83,21 @@ public class FaturamentoDimensaoController {
         return service.comparativo(inicioOuPadrao(dataInicio), fimOuPadrao(dataFim), empresaId, canal);
     }
 
+    @Operation(summary = "Margem bruta por dia", description = "Custo do dia da venda (movimento de estoque), só sobre itens com "
+            + "custo conhecido. Exige CUSTO_CONSULTAR. Default: mês atual até hoje")
+    @ApiResponse(responseCode = "200", description = "Uma linha por dia")
+    @GetMapping("/margem-diaria")
+    @PreAuthorize("hasAuthority('BI_CONSULTAR') and hasAuthority('CUSTO_CONSULTAR')")
+    public List<MargemDiariaResponse> margemDiaria(
+            @RequestParam(required = false) LocalDate dataInicio, @RequestParam(required = false) LocalDate dataFim,
+            @RequestParam(required = false) Long empresaId, @RequestParam(required = false) CanalVenda canal) {
+        return service.margemDiaria(inicioOuPadrao(dataInicio), fimOuPadrao(dataFim), empresaId, canal);
+    }
+
     private FaturamentoDimensaoResponse ranking(DimensaoFaturamento dimensao, LocalDate dataInicio, LocalDate dataFim,
-                                                Long empresaId, CanalVenda canal, boolean comparar, Pageable pageable) {
-        return service.ranking(dimensao, inicioOuPadrao(dataInicio), fimOuPadrao(dataFim), empresaId, canal, comparar, pageable);
+                                                Long empresaId, CanalVenda canal, boolean comparar, boolean comCusto,
+                                                Pageable pageable) {
+        return service.ranking(dimensao, inicioOuPadrao(dataInicio), fimOuPadrao(dataFim), empresaId, canal, comparar, comCusto, pageable);
     }
 
     private LocalDate inicioOuPadrao(LocalDate dataInicio) {

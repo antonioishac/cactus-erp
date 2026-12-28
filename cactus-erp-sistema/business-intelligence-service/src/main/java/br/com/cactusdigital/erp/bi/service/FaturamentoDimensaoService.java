@@ -6,6 +6,7 @@ import br.com.cactusdigital.erp.bi.dto.FaturamentoComparativoResponse;
 import br.com.cactusdigital.erp.bi.dto.FaturamentoDimensaoItemResponse;
 import br.com.cactusdigital.erp.bi.dto.FaturamentoDimensaoResponse;
 import br.com.cactusdigital.erp.bi.dto.FaturamentoIndicadorResponse;
+import br.com.cactusdigital.erp.bi.dto.MargemDiariaResponse;
 import br.com.cactusdigital.erp.bi.dto.PeriodoResponse;
 import br.com.cactusdigital.erp.bi.dto.Variacao;
 import br.com.cactusdigital.erp.bi.entity.DimensaoFaturamento;
@@ -40,7 +41,7 @@ public class FaturamentoDimensaoService {
 
     @Transactional(readOnly = true)
     public FaturamentoDimensaoResponse ranking(DimensaoFaturamento dimensao, LocalDate inicio, LocalDate fim,
-                                               Long empresaId, CanalVenda canal, boolean comparar, Pageable pageable) {
+                                               Long empresaId, CanalVenda canal, boolean comparar, boolean comCusto, Pageable pageable) {
         PeriodoResponse periodo = PeriodoResponse.validado(inicio, fim);
         String canalFiltro = canal != null ? canal.name() : null;
         // A ordem do ranking é fixa na query (maior valor primeiro); só a paginação vem do cliente.
@@ -65,7 +66,7 @@ public class FaturamentoDimensaoService {
         Map<String, BigDecimal> anteriores = valorAnteriorPorChave;
         boolean comparando = comparar;
         List<FaturamentoDimensaoItemResponse> itens = pagina.getContent().stream()
-                .map(linha -> toItem(linha, total, comparando, anteriores))
+                .map(linha -> toItem(linha, total, comparando, anteriores, comCusto))
                 .toList();
 
         return new FaturamentoDimensaoResponse(periodo, anterior, total, totalAnterior,
@@ -85,14 +86,37 @@ public class FaturamentoDimensaoService {
                 Variacao.de(atual.ticketMedio(), anteriorResultado.ticketMedio()));
     }
 
+    @Transactional(readOnly = true)
+    public List<MargemDiariaResponse> margemDiaria(LocalDate inicio, LocalDate fim, Long empresaId, CanalVenda canal) {
+        PeriodoResponse.validado(inicio, fim);
+        return repository.porDia(inicio, fim, empresaId, canal != null ? canal.name() : null).stream()
+                .map(linha -> {
+                    BigDecimal custeado = (BigDecimal) linha[2];
+                    BigDecimal custo = (BigDecimal) linha[3];
+                    BigDecimal margem = margem(custeado, custo);
+                    return new MargemDiariaResponse((LocalDate) linha[0], (BigDecimal) linha[1], custeado, custo, margem,
+                            percentual(margem, custeado));
+                }).toList();
+    }
+
+    private static BigDecimal margem(BigDecimal valorCusteado, BigDecimal custo) {
+        return valorCusteado == null || custo == null ? null : valorCusteado.subtract(custo);
+    }
+
+    private static BigDecimal percentual(BigDecimal margem, BigDecimal base) {
+        return margem == null || base.signum() == 0 ? null : margem.multiply(CEM).divide(base, 2, RoundingMode.HALF_UP);
+    }
+
     private FaturamentoDimensaoItemResponse toItem(AgregadoDimensao linha, BigDecimal total, boolean comparar,
-                                                   Map<String, BigDecimal> anteriores) {
+                                                   Map<String, BigDecimal> anteriores, boolean comCusto) {
+        BigDecimal margem = comCusto ? margem(linha.valorCusteado(), linha.custo()) : null;
         BigDecimal participacao = total.signum() == 0 ? BigDecimal.ZERO
                 : linha.valor().multiply(CEM).divide(total, 2, RoundingMode.HALF_UP);
         BigDecimal ticket = linha.quantidadeVendas() == 0 ? BigDecimal.ZERO
                 : linha.valor().divide(BigDecimal.valueOf(linha.quantidadeVendas()), 2, RoundingMode.HALF_UP);
         BigDecimal valorAnterior = comparar ? anteriores.getOrDefault(linha.chave(), BigDecimal.ZERO) : null;
         return new FaturamentoDimensaoItemResponse(linha.chave(), linha.nome(), linha.quantidadeVendas(), linha.quantidadeItens(),
-                linha.valor(), ticket, participacao, valorAnterior, comparar ? Variacao.de(linha.valor(), valorAnterior) : null);
+                linha.valor(), ticket, participacao, valorAnterior, comparar ? Variacao.de(linha.valor(), valorAnterior) : null,
+                margem, percentual(margem, linha.valorCusteado()));
     }
 }

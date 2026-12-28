@@ -123,6 +123,9 @@ export interface FaturamentoDimensaoItemResponse {
   participacaoPercentual: number
   valorAnterior: number | null
   variacao: Variacao | null
+  /** Só com CUSTO_CONSULTAR, em produto e vendedor. */
+  margem: number | null
+  margemPercentual: number | null
 }
 
 export interface FaturamentoDimensaoResponse {
@@ -140,6 +143,15 @@ export interface FaturamentoDimensaoFiltro {
   empresaId?: number
   canal?: CanalVenda
   comparar: boolean
+}
+
+export interface MargemDiariaResponse {
+  data: string
+  valor: number
+  valorCusteado: number | null
+  custo: number | null
+  margem: number | null
+  margemPercentual: number | null
 }
 
 export type SentidoVariacao = 'alta' | 'queda' | 'estavel'

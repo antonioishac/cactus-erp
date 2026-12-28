@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { buscarPainelVendas, definirMetaVenda, buscarFaturamento, buscarFaturamentoDimensao, executarEtl, listarComprasFornecedor, listarCurvaAbc, listarDepositosAtivos, listarEstoqueValor } from './api'
+import { buscarPainelVendas, definirMetaVenda, buscarFaturamento, buscarFaturamentoDimensao,
+  buscarMargemDiaria, executarEtl, listarComprasFornecedor, listarCurvaAbc, listarDepositosAtivos, listarEstoqueValor } from './api'
 import type { ComprasFornecedorFiltro, CurvaAbcFiltro, DimensaoFaturamento, FaturamentoDimensaoFiltro, EstoqueValorFiltro, EtlExecucaoRequest, FaturamentoFiltro } from './types'
 
 export function useEstoqueValor(filtro: EstoqueValorFiltro, pagina: number, tamanho = 10) {
@@ -33,6 +34,10 @@ export function useFaturamento(filtro: FaturamentoFiltro | undefined) {
     enabled: filtro !== undefined,
     placeholderData: (dadosAnteriores) => dadosAnteriores,
   })
+}
+
+export function useMargemDiaria(filtro: FaturamentoFiltro) {
+  return useQuery({ queryKey: ['bi-faturamento', 'margem', filtro], queryFn: () => buscarMargemDiaria(filtro), retry: false })
 }
 
 export function useFaturamentoDimensao(dimensao: DimensaoFaturamento, filtro: FaturamentoDimensaoFiltro, pagina: number, tamanho = 10) {

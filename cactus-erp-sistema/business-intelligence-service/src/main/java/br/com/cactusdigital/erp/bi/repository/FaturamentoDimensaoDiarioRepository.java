@@ -20,7 +20,8 @@ public interface FaturamentoDimensaoDiarioRepository extends JpaRepository<Fatur
      * Parâmetros nulos = sem filtro. */
     @Query(value = """
             SELECT new br.com.cactusdigital.erp.bi.dto.AgregadoDimensao(
-                f.chave, MAX(f.nome), SUM(f.quantidadeVendas), SUM(f.quantidadeItens), SUM(f.valor))
+                f.chave, MAX(f.nome), SUM(f.quantidadeVendas), SUM(f.quantidadeItens), SUM(f.valor),
+                SUM(f.custo), SUM(f.valorCusteado))
             FROM FaturamentoDimensaoDiario f
             WHERE f.dimensao = :dimensao AND f.dataReferencia BETWEEN :inicio AND :fim
               AND (:empresaId IS NULL OR f.empresaId = :empresaId)
@@ -41,7 +42,8 @@ public interface FaturamentoDimensaoDiarioRepository extends JpaRepository<Fatur
     /** Mesmo agregado, restrito às chaves informadas (período anterior das linhas da página). */
     @Query("""
             SELECT new br.com.cactusdigital.erp.bi.dto.AgregadoDimensao(
-                f.chave, MAX(f.nome), SUM(f.quantidadeVendas), SUM(f.quantidadeItens), SUM(f.valor))
+                f.chave, MAX(f.nome), SUM(f.quantidadeVendas), SUM(f.quantidadeItens), SUM(f.valor),
+                SUM(f.custo), SUM(f.valorCusteado))
             FROM FaturamentoDimensaoDiario f
             WHERE f.dimensao = :dimensao AND f.dataReferencia BETWEEN :inicio AND :fim
               AND f.chave IN :chaves
@@ -61,6 +63,20 @@ public interface FaturamentoDimensaoDiarioRepository extends JpaRepository<Fatur
             """)
     BigDecimal total(@Param("dimensao") DimensaoFaturamento dimensao, @Param("inicio") LocalDate inicio,
                      @Param("fim") LocalDate fim, @Param("empresaId") Long empresaId, @Param("canal") String canal);
+
+    /** Por dia, do eixo produto: {@code [data, valor, valorCusteado, custo]}. */
+    @Query("""
+            SELECT f.dataReferencia, SUM(f.valor), SUM(f.valorCusteado), SUM(f.custo)
+            FROM FaturamentoDimensaoDiario f
+            WHERE f.dimensao = br.com.cactusdigital.erp.bi.entity.DimensaoFaturamento.PRODUTO
+              AND f.dataReferencia BETWEEN :inicio AND :fim
+              AND (:empresaId IS NULL OR f.empresaId = :empresaId)
+              AND (:canal IS NULL OR f.canal = :canal)
+            GROUP BY f.dataReferencia
+            ORDER BY f.dataReferencia
+            """)
+    List<Object[]> porDia(@Param("inicio") LocalDate inicio, @Param("fim") LocalDate fim,
+                          @Param("empresaId") Long empresaId, @Param("canal") String canal);
 
     /** Bulk delete — ver Javadoc de {@code EstoqueValorSnapshotRepository#deleteByDataReferencia}. */
     @Modifying

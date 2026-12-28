@@ -15,6 +15,7 @@ import type {
   FaturamentoDimensaoResponse,
   FaturamentoFiltro,
   FaturamentoIndicadorResponse,
+  MargemDiariaResponse,
   PainelVendasResponse,
 } from './types'
 
@@ -67,6 +68,12 @@ export async function exportarComprasFornecedor(filtro: ComprasFornecedorFiltro,
 
 export async function buscarFaturamento(filtro: FaturamentoFiltro): Promise<FaturamentoIndicadorResponse> {
   const { data } = await biApi.get<FaturamentoIndicadorResponse>('/api/v1/indicadores/faturamento', { params: filtro })
+  return data
+}
+
+/** Só responde com CUSTO_CONSULTAR (403 sem ela). */
+export async function buscarMargemDiaria(filtro: FaturamentoFiltro): Promise<MargemDiariaResponse[]> {
+  const { data } = await biApi.get<MargemDiariaResponse[]>('/api/v1/indicadores/faturamento/margem-diaria', { params: filtro })
   return data
 }
 

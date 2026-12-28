@@ -54,4 +54,11 @@ public class FaturamentoDimensaoDiario extends BaseEntity {
 
     @Column(name = "valor", nullable = false, precision = 18, scale = 6)
     private BigDecimal valor;
+
+    /** Custo dos itens com custo conhecido; nulo = nenhum. */
+    @Column(name = "custo", precision = 18, scale = 6)
+    private BigDecimal custo;
+
+    @Column(name = "valor_custeado", precision = 18, scale = 6)
+    private BigDecimal valorCusteado;
 }

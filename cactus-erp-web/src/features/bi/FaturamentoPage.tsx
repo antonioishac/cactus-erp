@@ -5,7 +5,7 @@ import { useAuth } from '@features/auth/useAuth'
 import ExportarRelatorioButtons from '@shared/ui/ExportarRelatorioButtons'
 import { exportarFaturamento } from './api'
 import PainelMetaCard from './PainelMetaCard'
-import { useFaturamento } from './queries'
+import { useFaturamento, useMargemDiaria } from './queries'
 import type { CanalVenda, FaturamentoDiarioIndicadorResponse, FaturamentoFiltro } from './types'
 
 const { Title, Text } = Typography
@@ -31,6 +31,7 @@ export default function FaturamentoPage() {
     canal,
   }
   const { data, isLoading, isPlaceholderData } = useFaturamento(filtro)
+  const margem = useMargemDiaria(filtro)
 
   return (
     <Flex vertical gap={16}>
@@ -88,6 +89,30 @@ export default function FaturamentoPage() {
           </Card>
         </Col>
       </Row>
+
+      {!!margem.data?.length && (
+        <Card title="Margem bruta por dia" extra={<Text type="secondary">só sobre itens com custo conhecido</Text>}>
+          <Table
+            rowKey="data"
+            size="small"
+            dataSource={margem.data}
+            pagination={{ pageSize: 31, hideOnSinglePage: true }}
+            columns={[
+              { title: 'Data', dataIndex: 'data', render: (v: string) => dayjs(v).format('DD/MM/YYYY') },
+              { title: 'Vendido (itens)', dataIndex: 'valor', align: 'right', render: moeda },
+              { title: 'Com custo', dataIndex: 'valorCusteado', align: 'right', render: (v) => (v === null ? '—' : moeda(v)) },
+              { title: 'Custo', dataIndex: 'custo', align: 'right', render: (v) => (v === null ? '—' : moeda(v)) },
+              { title: 'Margem', dataIndex: 'margem', align: 'right', render: (v) => (v === null ? '—' : moeda(v)) },
+              {
+                title: 'Margem %',
+                dataIndex: 'margemPercentual',
+                align: 'right',
+                render: (v: number | null) => (v === null ? '—' : `${v.toLocaleString('pt-BR')}%`),
+              },
+            ]}
+          />
+        </Card>
+      )}
 
       <Card title="Por dia">
         <Table<FaturamentoDiarioIndicadorResponse>

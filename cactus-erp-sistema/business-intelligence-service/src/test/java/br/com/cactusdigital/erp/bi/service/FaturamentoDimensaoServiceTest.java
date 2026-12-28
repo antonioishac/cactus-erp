@@ -50,7 +50,7 @@ class FaturamentoDimensaoServiceTest {
                 .thenReturn(new PageImpl<>(List.of(agregado("7", "Ana", 4, "0", "300"), agregado("8", "Bia", 1, "0", "100")), pageable, 2));
         when(repository.total(DimensaoFaturamento.VENDEDOR, INICIO, FIM, 1L, "B2B")).thenReturn(new BigDecimal("400"));
 
-        FaturamentoDimensaoResponse resposta = service.ranking(DimensaoFaturamento.VENDEDOR, INICIO, FIM, 1L, CanalVenda.B2B, false, pageable);
+        FaturamentoDimensaoResponse resposta = service.ranking(DimensaoFaturamento.VENDEDOR, INICIO, FIM, 1L, CanalVenda.B2B, false, false, pageable);
 
         assertThat(resposta.periodoAnterior()).isNull();
         assertThat(resposta.variacaoTotal()).isNull();
@@ -73,7 +73,7 @@ class FaturamentoDimensaoServiceTest {
         when(repository.porChaves(eq(DimensaoFaturamento.PRODUTO), eq(ANT_INICIO), eq(ANT_FIM), eq(null), eq(null), anyCollection()))
                 .thenReturn(List.of(agregado("1", "Arroz", 4, "10", "200")));
 
-        FaturamentoDimensaoResponse resposta = service.ranking(DimensaoFaturamento.PRODUTO, INICIO, FIM, null, null, true, pageable);
+        FaturamentoDimensaoResponse resposta = service.ranking(DimensaoFaturamento.PRODUTO, INICIO, FIM, null, null, true, false, pageable);
 
         assertThat(resposta.periodoAnterior().inicio()).isEqualTo(ANT_INICIO);
         assertThat(resposta.periodoAnterior().fim()).isEqualTo(ANT_FIM);
@@ -94,7 +94,7 @@ class FaturamentoDimensaoServiceTest {
         when(repository.ranking(any(), any(), any(), any(), any(), any())).thenReturn(new PageImpl<>(List.of(), pageable, 0));
         when(repository.total(any(), any(), any(), any(), any())).thenReturn(BigDecimal.ZERO);
 
-        FaturamentoDimensaoResponse resposta = service.ranking(DimensaoFaturamento.FORMA_PAGAMENTO, INICIO, FIM, null, null, false, pageable);
+        FaturamentoDimensaoResponse resposta = service.ranking(DimensaoFaturamento.FORMA_PAGAMENTO, INICIO, FIM, null, null, false, false, pageable);
 
         verify(repository).ranking(DimensaoFaturamento.FORMA_PAGAMENTO, INICIO, FIM, null, null, PageRequest.of(2, 5));
         assertThat(resposta.valorTotal()).isEqualByComparingTo("0");
@@ -103,7 +103,7 @@ class FaturamentoDimensaoServiceTest {
 
     @Test
     void rankingComPeriodoInvertidoLancaErroDeNegocio() {
-        assertThatThrownBy(() -> service.ranking(DimensaoFaturamento.VENDEDOR, FIM, INICIO, null, null, false, PageRequest.of(0, 10)))
+        assertThatThrownBy(() -> service.ranking(DimensaoFaturamento.VENDEDOR, FIM, INICIO, null, null, false, false, PageRequest.of(0, 10)))
                 .isInstanceOf(BusinessException.class);
     }
 

@@ -82,6 +82,19 @@ export default function FaturamentoDimensaoPage() {
         />
       ),
     },
+    ...(dimensao !== 'por-forma-pagamento' && itens.some((i) => i.margem !== null)
+      ? [
+          {
+            title: 'Margem bruta',
+            key: 'margem',
+            align: 'right' as const,
+            render: (_: unknown, i: FaturamentoDimensaoItemResponse) =>
+              i.margem === null
+                ? '—'
+                : `${moeda(i.margem)}${i.margemPercentual === null ? '' : ` (${i.margemPercentual.toLocaleString('pt-BR')}%)`}`,
+          },
+        ]
+      : []),
     ...(comparar
       ? [
           {

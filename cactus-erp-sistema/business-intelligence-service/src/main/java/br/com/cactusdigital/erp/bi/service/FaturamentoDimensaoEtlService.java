@@ -6,6 +6,7 @@ import br.com.cactusdigital.erp.bi.entity.ProdutoDim;
 import br.com.cactusdigital.erp.bi.repository.FaturamentoDimensaoDiarioRepository;
 import br.com.cactusdigital.erp.bi.repository.ProdutoDimRepository;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -50,6 +51,7 @@ public class FaturamentoDimensaoEtlService {
     private final JdbcTemplate cadastroJdbcTemplate;
     private final JdbcTemplate vendasJdbcTemplate;
     private final JdbcTemplate lojaJdbcTemplate;
+    private final CustoVendaColetor custoVendaColetor;
     private final ProdutoDimRepository produtoDimRepository;
     private final FaturamentoDimensaoDiarioRepository repository;
 
@@ -72,6 +74,7 @@ public class FaturamentoDimensaoEtlService {
         coletarProdutoLoja(acumulado, fuso, deTs, ateTs);
         coletarFormaLoja(acumulado, fuso, deTs, ateTs);
 
+        custear(acumulado, custoVendaColetor.coletar(inicio, fim, fuso), inicio, fim, fuso, deTs, ateTs);
         resolverNomes(acumulado);
 
         List<FaturamentoDimensaoDiario> linhas = acumulado.entrySet().stream()
@@ -80,7 +83,8 @@ public class FaturamentoDimensaoEtlService {
                         .dimensao(e.getKey().dimensao()).chave(e.getKey().chave())
                         .nome(truncar(e.getValue().nome))
                         .quantidadeVendas(e.getValue().quantidadeVendas).quantidadeItens(e.getValue().quantidadeItens)
-                        .valor(e.getValue().valor).build())
+                        .valor(e.getValue().valor)
+                        .custo(e.getValue().custo).valorCusteado(e.getValue().valorCusteado).build())
                 .toList();
         repository.deleteByPeriodo(inicio, fim);
         repository.saveAll(linhas);
@@ -231,6 +235,55 @@ public class FaturamentoDimensaoEtlService {
                 de, ate);
     }
 
+    // ------------------------------------------------------------------------------ custo (margem)
+
+    /** Produto custeia a própria linha; vendedor soma o custo dos itens das vendas dele. */
+    private void custear(Map<Chave, Linha> acumulado, CustoVendaColetor.Custos custos, LocalDate inicio, LocalDate fim,
+                         ZoneId fuso, Timestamp de, Timestamp ate) {
+        acumulado.forEach((chave, linha) -> {
+            if (chave.dimensao() == DimensaoFaturamento.PRODUTO && !chave.chave().startsWith("V-")) {
+                linha.custear(custos.unitario(chave.empresaId(), Long.parseLong(chave.chave()), chave.dia()),
+                        linha.quantidadeItens, linha.valor);
+            }
+        });
+        vendasJdbcTemplate.query(
+                """
+                SELECT c.data_venda, c.empresa_id, c.vendedor_id, i.produto_id, SUM(i.quantidade) AS itens,
+                       SUM(COALESCE(i.valor_total, i.quantidade * i.valor_unitario)) AS valor
+                FROM venda_item i JOIN venda_cabecalho c ON c.id = i.venda_id
+                WHERE c.situacao = 'CONFIRMADA' AND c.data_venda BETWEEN ? AND ?
+                GROUP BY c.data_venda, c.empresa_id, c.vendedor_id, i.produto_id
+                """,
+                (RowCallbackHandler) rs -> custearVendedor(acumulado, custos, new Chave(dia(rs), rs.getLong("empresa_id"), B2B,
+                        DimensaoFaturamento.VENDEDOR, String.valueOf(rs.getLong("vendedor_id"))), rs),
+                inicio, fim);
+        vendasJdbcTemplate.query(
+                """
+                SELECT v.empresa_id, v.data_hora_venda, v.pdv_operador_id, i.produto_id,
+                       i.quantidade - i.quantidade_devolvida AS itens,
+                       i.valor_total - COALESCE((SELECT SUM(d.valor_devolvido) FROM venda_pdv_devolucao d
+                                                 WHERE d.venda_pdv_item_id = i.id), 0) AS valor
+                FROM venda_pdv_item i JOIN venda_pdv v ON v.id = i.venda_pdv_id
+                WHERE v.situacao = 'FECHADA' AND i.cancelado = 0 AND v.pdv_operador_id IS NOT NULL
+                  AND v.data_hora_venda >= ? AND v.data_hora_venda < ?
+                """,
+                (RowCallbackHandler) rs -> {
+                    long empresaId = rs.getLong("empresa_id");
+                    custearVendedor(acumulado, custos, new Chave(diaLocal(rs, fuso), empresaId, PDV, DimensaoFaturamento.VENDEDOR,
+                            "OP-" + empresaId + "-" + rs.getLong("pdv_operador_id")), rs);
+                },
+                de, ate);
+    }
+
+    private static void custearVendedor(Map<Chave, Linha> acumulado, CustoVendaColetor.Custos custos, Chave chave,
+                                        ResultSet rs) throws SQLException {
+        Linha linha = acumulado.get(chave);
+        if (linha != null) {
+            linha.custear(custos.unitario(chave.empresaId(), rs.getLong("produto_id"), chave.dia()),
+                    rs.getBigDecimal("itens"), rs.getBigDecimal("valor"));
+        }
+    }
+
     // ------------------------------------------------------------------------- nomes / util
 
     /** Nomes só do que apareceu na janela; forma de pagamento sem cadastro mantém a descrição do próprio fato. */
@@ -332,9 +385,20 @@ public class FaturamentoDimensaoEtlService {
         private int quantidadeVendas;
         private BigDecimal quantidadeItens = BigDecimal.ZERO;
         private BigDecimal valor = BigDecimal.ZERO;
+        private BigDecimal custo;
+        private BigDecimal valorCusteado;
 
         private Linha(String nome) {
             this.nome = nome;
+        }
+
+        private void custear(BigDecimal unitario, BigDecimal quantidade, BigDecimal valorDosItens) {
+            if (unitario == null || quantidade == null || valorDosItens == null) {
+                return;
+            }
+            BigDecimal total = unitario.multiply(quantidade).setScale(6, RoundingMode.HALF_UP);
+            custo = custo == null ? total : custo.add(total);
+            valorCusteado = valorCusteado == null ? valorDosItens : valorCusteado.add(valorDosItens);
         }
     }
 }

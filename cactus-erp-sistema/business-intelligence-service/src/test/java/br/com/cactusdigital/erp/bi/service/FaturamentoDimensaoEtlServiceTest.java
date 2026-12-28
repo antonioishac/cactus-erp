@@ -33,9 +33,11 @@ class FaturamentoDimensaoEtlServiceTest {
 
     private final FakeJdbc vendas = new FakeJdbc();
     private final FakeJdbc cadastro = new FakeJdbc();
+    private final FakeJdbc estoque = new FakeJdbc();
     private final ProdutoDimRepository produtoDimRepository = mock(ProdutoDimRepository.class);
     private final FaturamentoDimensaoDiarioRepository repository = mock(FaturamentoDimensaoDiarioRepository.class);
-    private final FaturamentoDimensaoEtlService etl = new FaturamentoDimensaoEtlService(cadastro, vendas, new FakeJdbc(), produtoDimRepository, repository);
+    private final FaturamentoDimensaoEtlService etl = new FaturamentoDimensaoEtlService(cadastro, vendas, new FakeJdbc(),
+            new CustoVendaColetor(estoque), produtoDimRepository, repository);
 
     FaturamentoDimensaoEtlServiceTest() {
         ReflectionTestUtils.setField(etl, "fusoHorario", "America/Sao_Paulo");
@@ -57,6 +59,8 @@ class FaturamentoDimensaoEtlServiceTest {
         vendas.add("FROM vendedor", row("id", 7L, "colaborador_id", 70L));
         cadastro.add("FROM colaborador", row("id", 70L, "nome", "Ana Souza"));
         cadastro.add("FROM forma_pagamento", row("id", 9L, "descricao", "Pix"));
+        estoque.add("FROM estoque_movimento", row("empresa_id", 1L, "produto_id", 50L, "momento", tardeLocal,
+                "custo", new BigDecimal("100"), "quantidade", new BigDecimal("10")));
         when(produtoDimRepository.findByProdutoIdIn(any())).thenReturn(List.of(ProdutoDim.builder().produtoId(50L).nome("Arroz 5kg").build()));
 
         etl.gerar(DIA.minusDays(30), DIA);
@@ -80,6 +84,8 @@ class FaturamentoDimensaoEtlServiceTest {
         assertThat(produtoPdv.getQuantidadeVendas()).isEqualTo(2);
         assertThat(produtoPdv.getQuantidadeItens()).isEqualByComparingTo("3");
         assertThat(produtoPdv.getValor()).isEqualByComparingTo("120");
+        assertThat(produtoPdv.getCusto()).isEqualByComparingTo("30");
+        assertThat(produtoPdv.getValorCusteado()).isEqualByComparingTo("120");
 
         assertThat(achar(salvos, DimensaoFaturamento.FORMA_PAGAMENTO, "B2B", "COND-4").getNome()).isEqualTo("30 dias");
         FaturamentoDimensaoDiario pix = achar(salvos, DimensaoFaturamento.FORMA_PAGAMENTO, "PDV", "FP-9");
