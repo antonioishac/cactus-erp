@@ -74,6 +74,13 @@ public class Oportunidade extends BaseEntity {
     @Column(name = "situacao", nullable = false, length = 10)
     private SituacaoOportunidade situacao = SituacaoOportunidade.ABERTA;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "categoria_perda", length = 20)
+    private CategoriaPerda categoriaPerda;
+
+    @Column(name = "orcamento_id")
+    private Long orcamentoId;
+
     @Column(name = "motivo_perda", length = 250)
     private String motivoPerda;
 

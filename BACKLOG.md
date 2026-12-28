@@ -10,10 +10,10 @@ exceto a obrigação legal marcada com 🔴.
 
 - [x] COM-01 Proposta comercial em PDF do orçamento de venda + orçamento isolado por empresa (vendas V11; os antigos sem venda seguem visíveis a todas).
 - [x] COM-02 OS: contratos de manutenção preventiva (`/os/contratos`), abertura diária da OS (os V3); períodos atrasados viram uma OS só.
-- [ ] COM-03 CRM sem `empresa_id` (leads, oportunidades, atividades): filiais enxergam tudo.
+- [x] COM-03 CRM por empresa (entregue como CCG-13, crm V3, commit daf40ca6); registros antigos sem empresa só para `CRM_GERENCIAR`.
 - [ ] COM-04 OS: faturar (título a receber/NFS-e) e baixar peças do estoque ao encerrar.
 - [ ] COM-05 Vendas: alçada de desconto por vendedor; validade do orçamento vencendo sozinha.
-- [ ] COM-06 CRM: gerar orçamento a partir da oportunidade; previsão ponderada e motivos de perda.
+- [x] COM-06 CRM: orçamento gerado da oportunidade (rascunho no vendas-service com o token do usuário; crm guarda `orcamento_id`, V4), previsão ponderada por mês e perdas por categoria (`/crm/previsao`). Itens são incluídos na tela do orçamento.
 
 ## Compras / Cadastro / GED: lacunas frente a ERPs de mercado (2026-12-28, priorizado)
 

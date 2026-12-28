@@ -9,5 +9,6 @@ public record FunilEstagioResponse(
         String estagioFunilNome,
         Integer ordem,
         BigDecimal valorEstimadoTotal,
+        BigDecimal valorPonderadoTotal,
         List<OportunidadeResponse> oportunidades) {
 }

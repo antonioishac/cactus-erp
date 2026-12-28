@@ -63,9 +63,42 @@ class IsolamentoEmpresaCrmIntegrationTest {
         mvc.perform(get("/api/v1/oportunidades/" + oportunidade).with(usuario(2L))).andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/relatorios/funil-oportunidades").with(usuario(2L))).andExpect(jsonPath("$.length()").value(0));
 
+        verificarOrcamentoPrevisaoEPerdas(mvc, estagio, oportunidade);
+
         jdbc.update("UPDATE crm_lead SET empresa_id = NULL WHERE id = ?", lead);
         mvc.perform(get("/api/v1/leads/" + lead).with(usuario(1L))).andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/leads/" + lead).with(usuario(2L, "CRM_GERENCIAR"))).andExpect(status().isOk());
+    }
+
+    private void verificarOrcamentoPrevisaoEPerdas(MockMvc mvc, long estagio, long oportunidade) throws Exception {
+        String vinculo = "/api/v1/oportunidades/" + oportunidade + "/orcamento";
+        mvc.perform(post(vinculo).with(usuario(2L)).contentType(MediaType.APPLICATION_JSON).content("{\"orcamentoId\":7}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(post(vinculo).with(usuario(1L)).contentType(MediaType.APPLICATION_JSON).content("{\"orcamentoId\":7}"))
+                .andExpect(jsonPath("$.orcamentoId").value(7));
+
+        criar(mvc, "/api/v1/oportunidades", ("{\"nome\":\"Ponderada\",\"estagioFunilId\":%d,\"valorEstimado\":1000,"
+                + "\"probabilidadePercentual\":25,\"dataPrevisaoFechamento\":\"2030-03-10\"}").formatted(estagio));
+        mvc.perform(get("/api/v1/oportunidades/previsao").with(usuario(1L)))
+                .andExpect(jsonPath("$[0].semProbabilidade").value(1))
+                .andExpect(jsonPath("$[1].mes").value("2030-03"))
+                .andExpect(jsonPath("$[1].valorPonderado").value(250.0));
+
+        jdbc.update("INSERT INTO estagio_funil (nome, ordem, tipo_encerramento, situacao, data_criacao, data_atualizacao) "
+                + "VALUES ('Perda',9,'PERDIDO','A',NOW(6),NOW(6))");
+        long perda = jdbc.queryForObject("SELECT MAX(id) FROM estagio_funil", Long.class);
+        mvc.perform(post("/api/v1/oportunidades/" + oportunidade + "/mover-estagio").with(usuario(1L))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"estagioFunilId\":%d,\"motivoPerda\":\"caro\",\"categoriaPerda\":\"PRECO\"}".formatted(perda)))
+                .andExpect(jsonPath("$.categoriaPerda").value("PRECO"));
+        mvc.perform(get("/api/v1/oportunidades/perdas").with(usuario(1L)))
+                .andExpect(jsonPath("$[0].categoria").value("PRECO"))
+                .andExpect(jsonPath("$[0].quantidade").value(1));
+        mvc.perform(get("/api/v1/oportunidades/perdas?ate=2000-01-01").with(usuario(1L)))
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/v1/oportunidades/perdas").with(usuario(2L))).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(post(vinculo).with(usuario(1L)).contentType(MediaType.APPLICATION_JSON).content("{\"orcamentoId\":8}"))
+                .andExpect(status().isConflict());
     }
 
     private static RequestPostProcessor usuario(long empresaId, String... extras) {

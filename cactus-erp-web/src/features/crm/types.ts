@@ -92,6 +92,32 @@ export const SITUACAO_OPORTUNIDADE_LABEL: Record<SituacaoOportunidade, string> =
 }
 
 /** `leadId` é opcional — uma oportunidade pode nascer direto de um `clienteId` já existente, sem passar por Lead. */
+export type CategoriaPerda = 'PRECO' | 'CONCORRENTE' | 'PRAZO' | 'SEM_ORCAMENTO' | 'SEM_RETORNO' | 'PRODUTO' | 'OUTRO'
+
+export const CATEGORIA_PERDA_LABEL: Record<CategoriaPerda, string> = {
+  PRECO: 'Preço',
+  CONCORRENTE: 'Perdeu para concorrente',
+  PRAZO: 'Prazo de entrega',
+  SEM_ORCAMENTO: 'Cliente sem verba',
+  SEM_RETORNO: 'Sem retorno do cliente',
+  PRODUTO: 'Produto não atende',
+  OUTRO: 'Outro',
+}
+
+export interface PrevisaoFunilResponse {
+  mes?: string
+  quantidade: number
+  semProbabilidade: number
+  valorTotal: number
+  valorPonderado: number
+}
+
+export interface MotivoPerdaResumoResponse {
+  categoria: CategoriaPerda
+  quantidade: number
+  valorTotal: number
+}
+
 export interface OportunidadeRequest {
   leadId?: number
   clienteId?: number
@@ -117,12 +143,15 @@ export interface OportunidadeResponse {
   estagioFunilNome: string
   situacao: SituacaoOportunidade
   motivoPerda?: string
+  categoriaPerda?: CategoriaPerda
+  orcamentoId?: number
   dataFechamento?: string
   observacao?: string
 }
 
 export interface MoverEstagioRequest {
   estagioFunilId: number
+  categoriaPerda?: CategoriaPerda
   motivoPerda?: string
 }
 
@@ -132,6 +161,7 @@ export interface FunilEstagioResponse {
   estagioFunilNome: string
   ordem: number
   valorEstimadoTotal?: number
+  valorPonderadoTotal?: number
   oportunidades: OportunidadeResponse[]
 }
 

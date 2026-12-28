@@ -5,7 +5,10 @@ import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.crm.dto.FunilEstagioResponse;
+import br.com.cactusdigital.erp.crm.dto.MotivoPerdaResumoResponse;
 import br.com.cactusdigital.erp.crm.dto.MoverEstagioRequest;
+import br.com.cactusdigital.erp.crm.dto.PrevisaoFunilResponse;
+import br.com.cactusdigital.erp.crm.entity.CategoriaPerda;
 import br.com.cactusdigital.erp.crm.dto.OportunidadeRequest;
 import br.com.cactusdigital.erp.crm.dto.OportunidadeResponse;
 import br.com.cactusdigital.erp.crm.entity.EstagioFunil;
@@ -17,7 +20,14 @@ import br.com.cactusdigital.erp.crm.exception.CrmErrorCode;
 import br.com.cactusdigital.erp.crm.mapper.CrmMapper;
 import br.com.cactusdigital.erp.crm.repository.OportunidadeRepository;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.util.Comparator;
+import java.util.Objects;
+import java.util.TreeMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -65,15 +75,71 @@ public class OportunidadeService {
         return estagios.stream()
                 .map(estagio -> {
                     List<Oportunidade> doEstagio = porEstagio.getOrDefault(estagio.getId(), List.of());
-                    BigDecimal total = doEstagio.stream()
-                            .map(Oportunidade::getValorEstimado)
-                            .filter(java.util.Objects::nonNull)
-                            .reduce(BigDecimal.ZERO, BigDecimal::add);
                     return new FunilEstagioResponse(
-                            estagio.getId(), estagio.getNome(), estagio.getOrdem(), total,
+                            estagio.getId(), estagio.getNome(), estagio.getOrdem(), somaValor(doEstagio), somaPonderada(doEstagio),
                             doEstagio.stream().map(mapper::toResponse).toList());
                 })
                 .toList();
+    }
+
+    /** Pipeline aberto por mês de fechamento previsto; o valor ponderado é valor × probabilidade (sem probabilidade conta zero). */
+    @Transactional(readOnly = true)
+    public List<PrevisaoFunilResponse> previsao() {
+        Map<String, List<Oportunidade>> porMes = repository.findBySituacaoOrderByEstagioFunil_OrdemAsc(SituacaoOportunidade.ABERTA).stream()
+                .collect(Collectors.groupingBy(o -> o.getDataPrevisaoFechamento() == null ? ""
+                        : YearMonth.from(o.getDataPrevisaoFechamento()).toString(), TreeMap::new, Collectors.toList()));
+        return porMes.entrySet().stream()
+                .map(e -> new PrevisaoFunilResponse(
+                        e.getKey().isEmpty() ? null : e.getKey(),
+                        e.getValue().size(),
+                        e.getValue().stream().filter(o -> o.getProbabilidadePercentual() == null).count(),
+                        somaValor(e.getValue()),
+                        somaPonderada(e.getValue())))
+                .toList();
+    }
+
+    /** Perdas por categoria no período (datas de fechamento, inclusivas); sem datas considera todas. */
+    @Transactional(readOnly = true)
+    public List<MotivoPerdaResumoResponse> perdas(LocalDate de, LocalDate ate) {
+        ZoneId fuso = ZoneId.of("America/Sao_Paulo");
+        Instant inicio = de == null ? null : de.atStartOfDay(fuso).toInstant();
+        Instant fim = ate == null ? null : ate.plusDays(1).atStartOfDay(fuso).toInstant();
+        Map<CategoriaPerda, List<Oportunidade>> porCategoria = repository
+                .findBySituacaoOrderByEstagioFunil_OrdemAsc(SituacaoOportunidade.PERDIDA).stream()
+                .filter(o -> inicio == null || (o.getDataFechamento() != null && !o.getDataFechamento().isBefore(inicio)))
+                .filter(o -> fim == null || (o.getDataFechamento() != null && o.getDataFechamento().isBefore(fim)))
+                .collect(Collectors.groupingBy(o -> o.getCategoriaPerda() == null ? CategoriaPerda.OUTRO : o.getCategoriaPerda()));
+        return porCategoria.entrySet().stream()
+                .map(e -> new MotivoPerdaResumoResponse(e.getKey(), e.getValue().size(), somaValor(e.getValue())))
+                .sorted(Comparator.comparingLong(MotivoPerdaResumoResponse::quantidade).reversed()
+                        .thenComparing(MotivoPerdaResumoResponse::categoria))
+                .toList();
+    }
+
+    /** Guarda o orçamento criado no vendas-service para esta oportunidade (substitui o anterior). */
+    @Transactional
+    public OportunidadeResponse vincularOrcamento(Long id, Long orcamentoId) {
+        Oportunidade oportunidade = bloquear(id);
+        if (oportunidade.getSituacao() == SituacaoOportunidade.PERDIDA) {
+            throw new ConflictException(CrmErrorCode.ORCAMENTO_OPORTUNIDADE_PERDIDA);
+        }
+        oportunidade.setOrcamentoId(orcamentoId);
+        return mapper.toResponse(oportunidade);
+    }
+
+    private static BigDecimal somaValor(List<Oportunidade> oportunidades) {
+        return oportunidades.stream()
+                .map(Oportunidade::getValorEstimado)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private static BigDecimal somaPonderada(List<Oportunidade> oportunidades) {
+        return oportunidades.stream()
+                .filter(o -> o.getValorEstimado() != null && o.getProbabilidadePercentual() != null)
+                .map(o -> o.getValorEstimado().multiply(o.getProbabilidadePercentual()).movePointLeft(2))
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
     }
 
     @Transactional
@@ -141,6 +207,7 @@ public class OportunidadeService {
             }
             oportunidade.setSituacao(SituacaoOportunidade.PERDIDA);
             oportunidade.setMotivoPerda(request.motivoPerda());
+            oportunidade.setCategoriaPerda(request.categoriaPerda() != null ? request.categoriaPerda() : CategoriaPerda.OUTRO);
             oportunidade.setDataFechamento(Instant.now());
         }
 
@@ -162,6 +229,7 @@ public class OportunidadeService {
         oportunidade.setEstagioFunil(destino);
         oportunidade.setSituacao(SituacaoOportunidade.ABERTA);
         oportunidade.setMotivoPerda(null);
+        oportunidade.setCategoriaPerda(null);
         oportunidade.setDataFechamento(null);
         return mapper.toResponse(oportunidade);
     }

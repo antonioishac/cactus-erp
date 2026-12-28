@@ -14,7 +14,9 @@ import type {
   InteracaoResponse,
   LeadRequest,
   LeadResponse,
+  MotivoPerdaResumoResponse,
   MoverEstagioRequest,
+  PrevisaoFunilResponse,
   OportunidadeRequest,
   OportunidadeResponse,
   SituacaoOportunidade,
@@ -104,6 +106,21 @@ export async function listarOportunidades(pagina: number, tamanho = 10): Promise
 
 export async function buscarVisaoFunil(): Promise<FunilEstagioResponse[]> {
   const { data } = await crmApi.get<FunilEstagioResponse[]>('/api/v1/oportunidades/funil')
+  return data
+}
+
+export async function buscarPrevisaoFunil(): Promise<PrevisaoFunilResponse[]> {
+  const { data } = await crmApi.get<PrevisaoFunilResponse[]>('/api/v1/oportunidades/previsao')
+  return data
+}
+
+export async function buscarMotivosPerda(de?: string, ate?: string): Promise<MotivoPerdaResumoResponse[]> {
+  const { data } = await crmApi.get<MotivoPerdaResumoResponse[]>('/api/v1/oportunidades/perdas', { params: { de, ate } })
+  return data
+}
+
+export async function vincularOrcamento(id: number, orcamentoId: number): Promise<OportunidadeResponse> {
+  const { data } = await crmApi.post<OportunidadeResponse>(`/api/v1/oportunidades/${id}/orcamento`, { orcamentoId })
   return data
 }
 

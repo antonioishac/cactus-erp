@@ -428,6 +428,10 @@ export interface components {
             };
         };
         OportunidadeResponse: {
+            /** @enum {string} */
+            categoriaPerda?: "PRECO" | "CONCORRENTE" | "PRAZO" | "SEM_ORCAMENTO" | "SEM_RETORNO" | "PRODUTO" | "OUTRO";
+            /** Format: int64 */
+            orcamentoId?: number;
             /** Format: int64 */
             id?: number;
             /** Format: int64 */
@@ -502,6 +506,8 @@ export interface components {
             situacao?: "ATIVO" | "INATIVO";
         };
         MoverEstagioRequest: {
+            /** @enum {string} */
+            categoriaPerda?: "PRECO" | "CONCORRENTE" | "PRAZO" | "SEM_ORCAMENTO" | "SEM_RETORNO" | "PRODUTO" | "OUTRO";
             /** Format: int64 */
             estagioFunilId: number;
             motivoPerda?: string;
@@ -593,6 +599,7 @@ export interface components {
             ultimaPagina?: boolean;
         };
         FunilEstagioResponse: {
+            valorPonderadoTotal?: number;
             /** Format: int64 */
             estagioFunilId?: number;
             estagioFunilNome?: string;

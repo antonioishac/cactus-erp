@@ -18,6 +18,7 @@ public enum CrmErrorCode implements ErrorCode {
     OPORTUNIDADE_JA_FECHADA("Esta oportunidade já foi ganha ou perdida — não é possível mover de estágio", HttpStatus.CONFLICT),
     OPORTUNIDADE_NAO_FECHADA("Só é possível reabrir uma oportunidade ganha ou perdida", HttpStatus.CONFLICT),
     REABERTURA_EXIGE_ESTAGIO_ABERTO("Para reabrir, escolha um estágio que não encerre a oportunidade", HttpStatus.UNPROCESSABLE_ENTITY),
+    ORCAMENTO_OPORTUNIDADE_PERDIDA("Não é possível gerar orçamento de uma oportunidade perdida", HttpStatus.CONFLICT),
     MOTIVO_PERDA_OBRIGATORIO("motivoPerda é obrigatório ao mover a oportunidade para um estágio de perda", HttpStatus.UNPROCESSABLE_ENTITY),
     ATIVIDADE_SEM_VINCULO("A atividade precisa estar vinculada a um leadId e/ou oportunidadeId", HttpStatus.UNPROCESSABLE_ENTITY),
     ATIVIDADE_JA_CONCLUIDA("Esta atividade já está concluída", HttpStatus.CONFLICT),

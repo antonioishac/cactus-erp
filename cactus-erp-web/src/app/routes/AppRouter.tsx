@@ -133,6 +133,7 @@ const OsStatusListPage = lazy(() => import('@features/os/OsStatusListPage'))
 const OsContratosPage = lazy(() => import('@features/os/OsContratosPage'))
 const OsEquipamentosListPage = lazy(() => import('@features/os/OsEquipamentosListPage'))
 const RelatorioOsPeriodoPage = lazy(() => import('@features/os/RelatorioOsPeriodoPage'))
+const PrevisaoFunilPage = lazy(() => import('@features/crm/PrevisaoFunilPage'))
 const OportunidadesKanbanPage = lazy(() => import('@features/crm/OportunidadesKanbanPage'))
 const AgendaAtividadesPage = lazy(() => import('@features/crm/AgendaAtividadesPage'))
 const OportunidadesListPage = lazy(() => import('@features/crm/OportunidadesListPage'))
@@ -668,6 +669,7 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <Navigate to="funil" replace /> },
           { path: 'funil', element: <OportunidadesKanbanPage /> },
+          { path: 'previsao', element: <PrevisaoFunilPage /> },
           { path: 'atividades', element: <AgendaAtividadesPage /> },
           { path: 'oportunidades', element: <OportunidadesListPage /> },
           { path: 'oportunidades/novo', element: <OportunidadeFormPage /> },

@@ -19,7 +19,7 @@ import org.springframework.web.client.RestClient;
 class RelatorioOportunidadeNomesServiceTest {
 
     private static OportunidadeResponse linha(Long clienteId) {
-        return new OportunidadeResponse(1L, null, clienteId, null, "Op", BigDecimal.TEN, BigDecimal.ONE, LocalDate.now(), 1L, "Novo", null, null, null, null);
+        return new OportunidadeResponse(1L, null, clienteId, null, "Op", BigDecimal.TEN, BigDecimal.ONE, LocalDate.now(), 1L, "Novo", null, null, null, null, null, null);
     }
 
     @Test

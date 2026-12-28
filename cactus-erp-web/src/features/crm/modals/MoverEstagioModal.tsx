@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { App, Form, Input, Modal, Select } from 'antd'
 import { useEstagiosFunilOrdenado, useMoverEstagioOportunidade } from '../queries'
+import { CATEGORIA_PERDA_LABEL } from '../types'
 import type { MoverEstagioRequest } from '../types'
 
 interface MoverEstagioModalProps {
@@ -66,6 +67,11 @@ export default function MoverEstagioModal({ open, oportunidadeId, estagioAtualId
               .map((e) => ({ value: e.id, label: e.nome }))}
           />
         </Form.Item>
+        {exigeMotivo && (
+          <Form.Item name="categoriaPerda" label="Categoria da perda" rules={[{ required: true, message: 'Selecione a categoria' }]}>
+            <Select options={Object.entries(CATEGORIA_PERDA_LABEL).map(([value, label]) => ({ value, label }))} />
+          </Form.Item>
+        )}
         {exigeMotivo && (
           <Form.Item name="motivoPerda" label="Motivo da perda" rules={[{ required: true, message: 'Informe o motivo da perda' }, { max: 250 }]}>
             <Input.TextArea rows={3} maxLength={250} showCount />

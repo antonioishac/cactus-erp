@@ -395,6 +395,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['CRM_CONSULTAR'],
       },
       {
+        key: 'crm-previsao',
+        label: 'Previsão e Perdas',
+        path: '/crm/previsao',
+        requiredAuthorities: ['CRM_CONSULTAR'],
+      },
+      {
         key: 'crm-oportunidades',
         label: 'Oportunidades',
         path: '/crm/oportunidades',

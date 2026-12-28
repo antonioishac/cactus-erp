@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.crm.dto;
 
+import br.com.cactusdigital.erp.crm.entity.CategoriaPerda;
 import br.com.cactusdigital.erp.crm.entity.SituacaoOportunidade;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -19,5 +20,7 @@ public record OportunidadeResponse(
         SituacaoOportunidade situacao,
         String motivoPerda,
         Instant dataFechamento,
-        String observacao) {
+        String observacao,
+        CategoriaPerda categoriaPerda,
+        Long orcamentoId) {
 }

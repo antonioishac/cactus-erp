@@ -4,6 +4,9 @@ import {
   atualizarEstagioFunil,
   atualizarLead,
   atualizarOportunidade,
+  buscarMotivosPerda,
+  buscarPrevisaoFunil,
+  vincularOrcamento,
   buscarClienteResumo,
   buscarClientesParaSelecao,
   buscarLead,
@@ -204,6 +207,25 @@ export function useOportunidade(id: number | undefined) {
 function invalidarFunilEOportunidades(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: QUERY_KEY_OPORTUNIDADES })
   queryClient.invalidateQueries({ queryKey: QUERY_KEY_FUNIL })
+}
+
+export function usePrevisaoFunil() {
+  return useQuery({ queryKey: [...QUERY_KEY_FUNIL, 'previsao'], queryFn: buscarPrevisaoFunil })
+}
+
+export function useMotivosPerda(de?: string, ate?: string) {
+  return useQuery({ queryKey: [...QUERY_KEY_FUNIL, 'perdas', de, ate], queryFn: () => buscarMotivosPerda(de, ate) })
+}
+
+export function useVincularOrcamento(id: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (orcamentoId: number) => vincularOrcamento(id, orcamentoId),
+    onSuccess: (atualizada) => {
+      queryClient.setQueryData(queryKeyOportunidade(id), atualizada)
+      invalidarFunilEOportunidades(queryClient)
+    },
+  })
 }
 
 export function useCriarOportunidade() {

@@ -1,7 +1,7 @@
 import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { App, Button, Card, Empty, Flex, Skeleton, Tag, Typography, theme } from 'antd'
+import { App, Button, Card, Empty, Flex, Skeleton, Tag, Tooltip, Typography, theme } from 'antd'
 import { PlusOutlined, SwapOutlined } from '@ant-design/icons'
 import { DndContext, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { useAuth } from '@features/auth/useAuth'
@@ -99,7 +99,11 @@ function ColunaFunil({ coluna, podeProspectar, onNavegar, onMover }: ColunaFunil
             <Tag>{coluna.oportunidades.length}</Tag>
           </Flex>
         }
-        extra={coluna.valorEstimadoTotal != null ? moeda(coluna.valorEstimadoTotal) : undefined}
+        extra={
+          coluna.valorEstimadoTotal != null ? (
+            <Tooltip title={`Ponderado pela probabilidade: ${moeda(coluna.valorPonderadoTotal ?? 0)}`}>{moeda(coluna.valorEstimadoTotal)}</Tooltip>
+          ) : undefined
+        }
         styles={{ body: { minHeight: 200, background: isOver ? token.colorPrimaryBg : token.colorFillQuaternary, transition: 'background 0.15s' } }}
       >
         <Flex vertical gap={8}>

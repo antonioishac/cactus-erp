@@ -20,7 +20,7 @@ import {
   Tooltip,
   Typography,
 } from 'antd'
-import { ArrowLeftOutlined, SaveOutlined, SwapOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, FileTextOutlined, SaveOutlined, SwapOutlined } from '@ant-design/icons'
 import type { Dayjs } from 'dayjs'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
@@ -28,6 +28,7 @@ import { hasAuthority } from '@features/auth/authority'
 import AsyncSelect from '@shared/ui/AsyncSelect'
 import AtividadesSection from './AtividadesSection'
 import InteracoesSection from './InteracoesSection'
+import GerarOrcamentoModal from './modals/GerarOrcamentoModal'
 import MoverEstagioModal from './modals/MoverEstagioModal'
 import {
   useAtualizarOportunidade,
@@ -38,7 +39,7 @@ import {
   useOportunidade,
   useVendedoresComNome,
 } from './queries'
-import { SITUACAO_OPORTUNIDADE_LABEL } from './types'
+import { CATEGORIA_PERDA_LABEL, SITUACAO_OPORTUNIDADE_LABEL } from './types'
 import type { OportunidadeRequest } from './types'
 import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
@@ -70,6 +71,8 @@ export default function OportunidadeFormPage() {
   const { authorities } = useAuth()
   const podeProspectar = hasAuthority(authorities, 'CRM_PROSPECTAR')
   const podeGerenciar = hasAuthority(authorities, 'CRM_GERENCIAR')
+  const podeOrcar = hasAuthority(authorities, 'VENDAS_ORCAR')
+  const [modalOrcamentoAberto, setModalOrcamentoAberto] = useState(false)
 
   const { data: oportunidade, isLoading: carregando, error: erroRegistro } = useOportunidade(oportunidadeId)
   const { data: estagios } = useEstagiosFunilOrdenado()
@@ -179,6 +182,16 @@ export default function OportunidadeFormPage() {
                   </Button>
                 </Tooltip>
               )}
+              {oportunidade?.orcamentoId && (
+                <Button icon={<FileTextOutlined />} onClick={() => navigate(`/vendas/orcamentos/${oportunidade.orcamentoId}`)}>
+                  Ver orçamento #{oportunidade.orcamentoId}
+                </Button>
+              )}
+              {oportunidade && oportunidade.situacao !== 'PERDIDA' && podeProspectar && podeOrcar && (
+                <Button icon={<FileTextOutlined />} onClick={() => setModalOrcamentoAberto(true)}>
+                  {oportunidade.orcamentoId ? 'Gerar outro orçamento' : 'Gerar orçamento'}
+                </Button>
+              )}
               <Tooltip title={podeProspectar ? undefined : 'Você não tem permissão para gerenciar oportunidades'}>
                 <Button type="primary" icon={<SaveOutlined />} loading={salvando} disabled={!podeProspectar} onClick={handleSalvar}>
                   Salvar
@@ -187,7 +200,8 @@ export default function OportunidadeFormPage() {
             </Space>
           </Flex>
 
-          {oportunidade?.motivoPerda && <Typography.Paragraph type="danger">Motivo da perda: {oportunidade.motivoPerda}</Typography.Paragraph>}
+          {oportunidade?.motivoPerda && <Typography.Paragraph type="danger">Motivo da perda: {oportunidade.categoriaPerda && `${CATEGORIA_PERDA_LABEL[oportunidade.categoriaPerda]} — `}
+              {oportunidade.motivoPerda}</Typography.Paragraph>}
 
           <Row gutter={12}>
             <Col span={12}>
@@ -258,6 +272,9 @@ export default function OportunidadeFormPage() {
         <>
           <AtividadesSection oportunidadeId={oportunidadeId} podeGerenciar={podeProspectar} />
           <InteracoesSection oportunidadeId={oportunidadeId} podeGerenciar={podeProspectar} />
+          {oportunidade && (
+            <GerarOrcamentoModal open={modalOrcamentoAberto} oportunidade={oportunidade} onClose={() => setModalOrcamentoAberto(false)} />
+          )}
           <MoverEstagioModal
             open={modalMoverAberto}
             oportunidadeId={oportunidadeId}

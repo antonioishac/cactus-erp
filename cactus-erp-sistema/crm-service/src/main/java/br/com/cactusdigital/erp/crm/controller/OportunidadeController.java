@@ -2,7 +2,13 @@ package br.com.cactusdigital.erp.crm.controller;
 
 import br.com.cactusdigital.erp.common.rest.PageResponse;
 import br.com.cactusdigital.erp.crm.dto.FunilEstagioResponse;
+import br.com.cactusdigital.erp.crm.dto.MotivoPerdaResumoResponse;
 import br.com.cactusdigital.erp.crm.dto.MoverEstagioRequest;
+import br.com.cactusdigital.erp.crm.dto.PrevisaoFunilResponse;
+import br.com.cactusdigital.erp.crm.dto.VincularOrcamentoRequest;
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.bind.annotation.RequestParam;
 import br.com.cactusdigital.erp.crm.dto.OportunidadeRequest;
 import br.com.cactusdigital.erp.crm.dto.OportunidadeResponse;
 import br.com.cactusdigital.erp.crm.service.OportunidadeService;
@@ -51,6 +57,29 @@ public class OportunidadeController {
     @PreAuthorize("hasAuthority('CRM_CONSULTAR')")
     public List<FunilEstagioResponse> visaoFunil() {
         return service.visaoFunil();
+    }
+
+    @Operation(summary = "Previsão ponderada do funil", description = "Oportunidades abertas por mês de fechamento previsto")
+    @GetMapping("/previsao")
+    @PreAuthorize("hasAuthority('CRM_CONSULTAR')")
+    public List<PrevisaoFunilResponse> previsao() {
+        return service.previsao();
+    }
+
+    @Operation(summary = "Motivos de perda", description = "Quantidade e valor perdido por categoria, filtrável pela data de fechamento")
+    @GetMapping("/perdas")
+    @PreAuthorize("hasAuthority('CRM_CONSULTAR')")
+    public List<MotivoPerdaResumoResponse> perdas(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate de,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate) {
+        return service.perdas(de, ate);
+    }
+
+    @Operation(summary = "Vincular o orçamento gerado", description = "O orçamento é criado no vendas-service com o token do próprio usuário; aqui fica só a referência")
+    @PostMapping("/{id}/orcamento")
+    @PreAuthorize("hasAuthority('CRM_PROSPECTAR')")
+    public OportunidadeResponse vincularOrcamento(@PathVariable Long id, @Valid @RequestBody VincularOrcamentoRequest request) {
+        return service.vincularOrcamento(id, request.orcamentoId());
     }
 
     @Operation(summary = "Buscar oportunidade por id")
