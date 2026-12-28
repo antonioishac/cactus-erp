@@ -110,6 +110,7 @@ public class InventarioFisicoService {
                     .build();
             inventario.getItens().add(item);
         }
+        repository.flush(); // gera os ids dos itens antes de montar a resposta
         return comOutrosEnderecos(inventario);
     }
 

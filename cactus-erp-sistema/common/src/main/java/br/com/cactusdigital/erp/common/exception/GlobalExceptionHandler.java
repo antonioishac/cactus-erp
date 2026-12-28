@@ -1,6 +1,7 @@
 package br.com.cactusdigital.erp.common.exception;
 
 import jakarta.validation.ConstraintViolationException;
+import java.util.stream.Collectors;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -192,6 +194,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleTypeMismatch(
             TypeMismatchException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         String mensagem = "O parâmetro '" + ex.getPropertyName() + "' tem um valor com tipo inválido";
+        ProblemDetail problemDetail = ProblemDetailFactory.build(HttpStatus.BAD_REQUEST, ErroComumCode.PARAMETRO_INVALIDO, mensagem, request);
+        return handleExceptionInternal(ex, problemDetail, headers, status, request);
+    }
+
+    /** Violação de {@code @Min/@Max} etc. em parâmetro de rota/consulta. */
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(
+            HandlerMethodValidationException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        String mensagem = ex.getParameterValidationResults().stream()
+                .map(r -> "O parâmetro '" + r.getMethodParameter().getParameterName() + "' é inválido: "
+                        + r.getResolvableErrors().getFirst().getDefaultMessage())
+                .collect(Collectors.joining("; "));
         ProblemDetail problemDetail = ProblemDetailFactory.build(HttpStatus.BAD_REQUEST, ErroComumCode.PARAMETRO_INVALIDO, mensagem, request);
         return handleExceptionInternal(ex, problemDetail, headers, status, request);
     }
