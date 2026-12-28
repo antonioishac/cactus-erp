@@ -37,7 +37,8 @@ Admin (ERP, autenticado, por loja): campanhas (criar, agendar, cancelar, testar 
 automações (ligar/desligar, texto, prazo) e limites.
 
 ## Fatias
-- [ ] PUSH-1 Backend: dispositivos, preferências, central, outbox, `SIMULADOR`, push de status do pedido.
+- [x] PUSH-1 Backend: dispositivos, preferências, central, outbox, `SIMULADOR`, push de status do pedido (V46).
+  Só aparelhos logados recebem status (compra como visitante não liga o aparelho a ninguém).
 - [x] PUSH-2 App: registro, consentimento, central, preferências, abrir no destino. Provedor em `lib/push.dart`
   (`SemPush` por padrão; `PUSH_SIMULADO=true` para testar). `CUPOM` abre o carrinho e `PEDIDO` a aba de pedidos.
 - [ ] PUSH-3 Campanhas com segmentos, agendamento, limites e métricas (backend e tela no ERP).

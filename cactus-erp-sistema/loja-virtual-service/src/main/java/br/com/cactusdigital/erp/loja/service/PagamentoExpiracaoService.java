@@ -21,6 +21,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 @RequiredArgsConstructor
 public class PagamentoExpiracaoService {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private PushService pushService;
+
     private final PagamentoPedidoRepository repository;
     private final TransactionTemplate transacao;
 
@@ -44,6 +47,7 @@ public class PagamentoExpiracaoService {
                         && p.getExpiraEm().isBefore(Instant.now()))
                 .map(p -> {
                     p.transitar(SituacaoPagamento.EXPIRADO);
+                    pushService.pagamento(p);
                     log.info("Pagamento {} (pedido {}) expirou", p.getId(), p.getPedidoId());
                     return true;
                 }).orElse(false);

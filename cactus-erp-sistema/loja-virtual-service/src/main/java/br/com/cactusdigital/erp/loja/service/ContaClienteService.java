@@ -72,6 +72,10 @@ public class ContaClienteService {
     private final br.com.cactusdigital.erp.loja.repository.AvaliacaoProdutoRepository avaliacaoRepository;
     private final br.com.cactusdigital.erp.loja.repository.VarianteProdutoLojaRepository varianteRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private PushService pushService;
+
     @Value("${cactus.loja.vitrine.url}")
     private String urlVitrine;
 
@@ -158,6 +162,7 @@ public class ContaClienteService {
             throw new BusinessException(LojaVirtualErrorCode.CONTA_COM_PEDIDO_EM_ANDAMENTO);
         }
         String email = cliente.getEmail();
+        pushService.esquecerCliente(cliente.getId());
         notificacaoRepository.anonimizarDoComprador(cliente.getId(), email);
         carrinhoRepository.esquecerEmail(cliente.getLojaId(), email);
         avaliacaoRepository.deleteByClienteLojaId(cliente.getId());
@@ -211,6 +216,19 @@ public class ContaClienteService {
                 .expiraEm(Instant.now().plus(validade))
                 .build());
         return token;
+    }
+
+    /** Comprador da sessão nesta loja; sessão ausente, inválida ou de outra loja vale como anônimo. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<Long> clienteDaSessao(Long lojaId, String sessao) {
+        if (sessao == null || sessao.isBlank()) {
+            return java.util.Optional.empty();
+        }
+        return repository.findByTokenHashAndTipo(hash(sessao), TipoAcesso.SESSAO)
+                .filter(this::vigente)
+                .flatMap(a -> clienteRepository.findById(a.getClienteLojaId()))
+                .filter(c -> c.getLojaId().equals(lojaId))
+                .map(ClienteLoja::getId);
     }
 
     private AcessoCliente sessaoVigente(String sessao) {

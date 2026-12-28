@@ -28,6 +28,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class ConciliacaoPagamentoService {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private PushService pushService;
+
     private final PagamentoPedidoRepository pagamentoRepository;
     private final PedidoRepository pedidoRepository;
     private final PedidoService pedidoService;
@@ -43,6 +46,7 @@ public class ConciliacaoPagamentoService {
             if (atual == SituacaoPagamento.PENDENTE || atual == SituacaoPagamento.EM_ANALISE) {
                 pagamento.setMotivoRecusa("Recusado pelo provedor de pagamento");
                 pagamento.transitar(SituacaoPagamento.RECUSADO);
+                pushService.pagamento(pagamento);
                 return true;
             }
             return false;

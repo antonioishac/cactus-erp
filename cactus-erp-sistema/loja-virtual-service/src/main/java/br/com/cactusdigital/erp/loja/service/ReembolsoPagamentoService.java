@@ -23,6 +23,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ReembolsoPagamentoService {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private PushService pushService;
+
     private final PagamentoPedidoRepository repository;
     private final Map<String, GatewayPagamento> gateways;
 
@@ -93,6 +96,7 @@ public class ReembolsoPagamentoService {
         }
         pagamento.setValorReembolsado(pagamento.getValor());
         pagamento.setSituacao(SituacaoPagamento.REEMBOLSADO);
+        pushService.pagamento(pagamento);
     }
 
     /**

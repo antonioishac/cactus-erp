@@ -37,6 +37,8 @@ public class ResourceServerConfig {
                         "/api/v1/vitrine/*/meus-pedidos/*/avaliacoes", "/api/v1/vitrine/*/frete/cotacao")
                 .permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/v1/vitrine/*/minha-conta").permitAll()
+                // Push do app: a credencial é o token do aparelho (conferido no serviço).
+                .requestMatchers("/api/v1/vitrine/*/push/**").permitAll()
                 // Webhook do gateway de pagamento: autenticado por assinatura HMAC, não por JWT.
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/pagamentos/webhook/**",
                         "/api/v1/pagamentos/cartao/tokens").permitAll()

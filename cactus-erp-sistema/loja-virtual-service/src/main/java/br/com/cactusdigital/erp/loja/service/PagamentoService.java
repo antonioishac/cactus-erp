@@ -54,6 +54,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class PagamentoService {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private PushService pushService;
+
     private static final ZoneId BRASIL = ZoneId.of("America/Sao_Paulo");
 
     private final CarrinhoRepository carrinhoRepository;
@@ -238,6 +241,7 @@ public class PagamentoService {
             pagamento.setReferenciaExterna("ANTIFRAUDE-" + UUID.randomUUID());
             pagamento.setMotivoRecusa("Pagamento recusado pela análise de risco");
             pagamento.transitar(SituacaoPagamento.RECUSADO);
+            pushService.pagamento(pagamento);
             return pagamentoRepository.save(pagamento);
         }
 
@@ -251,6 +255,7 @@ public class PagamentoService {
             case RECUSADO -> {
                 pagamento.setMotivoRecusa(resultado.motivoRecusa());
                 pagamento.transitar(SituacaoPagamento.RECUSADO);
+                pushService.pagamento(pagamento);
             }
             case APROVADO -> {
                 if (avaliacao.decisao() == Antifraude.Decisao.ANALISAR) {

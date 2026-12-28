@@ -38,6 +38,7 @@ public class PedidoService {
     private final IntegracaoEstoqueService integracaoEstoque;
     private final IntegracaoFinanceiraService integracaoFinanceira;
     private final LojaVirtualMapper mapper;
+    private final PushService pushService;
 
     @Transactional(readOnly = true)
     public Page<PedidoResponse> listar(Long lojaId, Pageable pageable) {
@@ -83,6 +84,7 @@ public class PedidoService {
         Pedido pedido = buscarEntidadeParaAtualizar(id);
         exigirSituacao(pedido, SituacaoPedido.PAGO);
         pedido.setSituacao(SituacaoPedido.EM_SEPARACAO);
+        pushService.etapa(pedido, br.com.cactusdigital.erp.loja.entity.EtapaDelivery.EM_PREPARO);
         return mapper.toResponse(pedido);
     }
 
@@ -112,11 +114,13 @@ public class PedidoService {
                 throw new ConflictException(LojaVirtualErrorCode.PEDIDO_SITUACAO_INVALIDA);
             }
             pedido.setSituacao(SituacaoPedido.ENVIADO);
+            pedido.setEtapa(etapa);
             notificacaoService.registrar(pedido, br.com.cactusdigital.erp.loja.entity.EventoNotificacao.PEDIDO_ENVIADO);
         } else {
             pedido.setSituacao(SituacaoPedido.EM_SEPARACAO);
         }
         pedido.setEtapa(etapa);
+        pushService.etapa(pedido, etapa);
         return mapper.toResponse(pedido);
     }
 

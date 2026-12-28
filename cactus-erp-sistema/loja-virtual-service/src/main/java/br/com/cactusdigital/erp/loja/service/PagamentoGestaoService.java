@@ -22,6 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class PagamentoGestaoService {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private PushService pushService;
+
     private final PagamentoPedidoRepository pagamentoRepository;
     private final PedidoRepository pedidoRepository;
     private final PedidoService pedidoService;
@@ -65,6 +68,7 @@ public class PagamentoGestaoService {
             reembolsoService.estornarAutorizacao(p);
             p.setMotivoRecusa(motivo == null || motivo.isBlank() ? "Recusado na análise de risco" : motivo);
             p.transitar(SituacaoPagamento.RECUSADO);
+            pushService.pagamento(p);
         }
         return assembler.montar(p, pedido.getSituacao(), null);
     }

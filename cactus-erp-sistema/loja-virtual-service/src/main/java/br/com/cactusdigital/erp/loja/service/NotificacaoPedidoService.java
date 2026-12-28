@@ -43,6 +43,7 @@ public class NotificacaoPedidoService {
 
     private final NotificacaoLojaRepository repository;
     private final EnviadorEmail enviador;
+    private final PushService pushService;
     private final LojaRepository lojaRepository;
     private final ConfiguracaoLojaService configuracaoService;
     private final PedidoRepository pedidoRepository;
@@ -61,6 +62,7 @@ public class NotificacaoPedidoService {
     /** @param mensagem texto da loja incluído no corpo (devoluções) */
     @Transactional
     public void registrar(Pedido pedido, EventoNotificacao evento, String mensagem) {
+        pushService.pedido(pedido, evento);
         ConfiguracaoLoja config = configuracaoService.da(pedido.getLojaId());
         if (evento == EventoNotificacao.PEDIDO_CRIADO) {
             avisarLojista(pedido, config);
