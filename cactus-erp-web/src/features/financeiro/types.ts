@@ -866,3 +866,33 @@ export interface ProjecaoCaixaResponse {
   primeiraDataNegativa: string | null
   dias: ProjecaoCaixaDia[]
 }
+
+export type CanalCobranca = 'TELEFONE' | 'WHATSAPP' | 'EMAIL' | 'PRESENCIAL' | 'CARTA'
+
+export interface ItemFilaCobranca {
+  contaReceberId: number
+  clienteId: number
+  numeroDocumento: string | null
+  dataVencimento: string
+  diasAtraso: number
+  valorAtualizado: number
+  etapa: 'LEMBRETE' | 'SEGUNDO_AVISO' | 'NOTIFICACAO' | 'NEGOCIACAO'
+  ultimoContato: string | null
+  promessaPara: string | null
+  pendente: boolean
+}
+
+export interface RegistroCobrancaRequest {
+  canal: CanalCobranca
+  observacao: string
+  promessaPara?: string
+}
+
+export interface RegistroCobrancaResponse {
+  id: number
+  dataContato: string
+  canal: CanalCobranca
+  observacao: string
+  promessaPara: string | null
+  registradoPor: string | null
+}

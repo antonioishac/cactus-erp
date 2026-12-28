@@ -691,6 +691,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['FINANCEIRO_CONSULTAR'],
       },
       {
+        key: 'financeiro-cobranca',
+        label: 'Régua de Cobrança',
+        path: '/financeiro/cobranca',
+        requiredAuthorities: ['FINANCEIRO_CONSULTAR'],
+      },
+      {
         key: 'financeiro-conciliacao',
         label: 'Conciliação Bancária',
         path: '/financeiro/conciliacao-bancaria',
@@ -826,6 +832,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         key: 'loja-virtual-pedidos',
         label: 'Pedidos',
         path: '/loja-virtual/pedidos/quadro',
+        requiredAuthorities: ['LOJA_CONSULTAR'],
+      },
+      {
+        key: 'loja-virtual-entregadores',
+        label: 'Entregadores',
+        path: '/loja-virtual/entregadores',
         requiredAuthorities: ['LOJA_CONSULTAR'],
       },
       {

@@ -37,7 +37,7 @@ export const SUBGRUPOS: Record<string, { titulo: string; filhos: string[] }[]> =
     { titulo: 'Ajustes', filhos: ['estoque-configuracao'] },
   ],
   financeiro: [
-    { titulo: 'Contas', filhos: ['financeiro-contas-receber', 'financeiro-contas-pagar', 'financeiro-titulos-em-aberto'] },
+    { titulo: 'Contas', filhos: ['financeiro-contas-receber', 'financeiro-contas-pagar', 'financeiro-titulos-em-aberto', 'financeiro-cobranca'] },
     { titulo: 'Caixa e bancos', filhos: ['financeiro-contas-bancarias', 'financeiro-movimentos', 'financeiro-transferencias', 'financeiro-aplicacoes', 'financeiro-cheques-emitidos', 'financeiro-cheques-recebidos'] },
     { titulo: 'Conciliação e cartões', filhos: ['financeiro-conciliacao', 'financeiro-edi', 'financeiro-recebiveis-cartao', 'financeiro-taxas-adquirencia'] },
     { titulo: 'Posição', filhos: ['financeiro-posicao-caixa', 'financeiro-fluxo-caixa'] },

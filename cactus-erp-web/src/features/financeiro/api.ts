@@ -37,6 +37,9 @@ import type {
   ExtratoBancarioItemResponse,
   FluxoCaixaPeriodoResponse,
   ProjecaoCaixaResponse,
+  ItemFilaCobranca,
+  RegistroCobrancaRequest,
+  RegistroCobrancaResponse,
   TituloEmAbertoResponse,
   TitulosEmAbertoFiltro,
   FaixaAtrasoResponse,
@@ -433,6 +436,23 @@ export async function buscarFluxoCaixa(
     params: { empresaId, dataInicio, dataFim, agrupamento },
   })
   return data
+}
+
+export async function buscarFilaCobranca(empresaId: number): Promise<ItemFilaCobranca[]> {
+  const { data } = await financeiroApi.get<ItemFilaCobranca[]>('/api/v1/cobranca/fila', { params: { empresaId } })
+  return data
+}
+
+export async function buscarHistoricoCobranca(contaReceberId: number): Promise<RegistroCobrancaResponse[]> {
+  const { data } = await financeiroApi.get<RegistroCobrancaResponse[]>(`/api/v1/cobranca/titulos/${contaReceberId}/registros`)
+  return data
+}
+
+export async function registrarCobranca(contaReceberId: number, request: RegistroCobrancaRequest): Promise<void> {
+  await financeiroApi.post(`/api/v1/cobranca/titulos/${contaReceberId}/registros`, {
+    ...request,
+    promessaPara: request.promessaPara || null,
+  })
 }
 
 export async function buscarProjecaoCaixa(

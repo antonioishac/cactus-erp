@@ -165,6 +165,7 @@ const AplicacoesFinanceirasListPage = lazy(
 )
 const PosicaoCaixaPage = lazy(() => import('@features/financeiro/PosicaoCaixaPage'))
 const FluxoCaixaPage = lazy(() => import('@features/financeiro/FluxoCaixaPage'))
+const CobrancaPage = lazy(() => import('@features/financeiro/CobrancaPage'))
 const TitulosEmAbertoPage = lazy(() => import('@features/financeiro/TitulosEmAbertoPage'))
 const ConciliacaoBancariaPage = lazy(() => import('@features/financeiro/ConciliacaoBancariaPage'))
 const EdiBancarioPage = lazy(() => import('@features/financeiro/EdiBancarioPage'))
@@ -193,6 +194,8 @@ const MensalidadesListPage = lazy(() => import('@features/loja-virtual/Mensalida
 const MobilePage = lazy(() => import('@features/mobile/MobilePage'))
 const DevolucoesListPage = lazy(() => import('@features/loja-virtual/DevolucoesListPage'))
 const VisaoGeralLojaPage = lazy(() => import('@features/loja-virtual/painel/VisaoGeralLojaPage'))
+const EntregadoresPage = lazy(() => import('@features/loja-virtual/painel/EntregadoresPage'))
+const EntregadorPage = lazy(() => import('@features/entregador/EntregadorPage'))
 const PedidosQuadroPage = lazy(() => import('@features/loja-virtual/painel/PedidosQuadroPage'))
 const BannersPage = lazy(() => import('@features/loja-virtual/painel/BannersPage'))
 const CampanhasPushPage = lazy(() => import('@features/loja-virtual/painel/CampanhasPushPage'))
@@ -374,6 +377,15 @@ const router = createBrowserRouter([
   { path: '/callback', element: <CallbackPage /> },
   { path: '/logout', element: <LogoutPage /> },
   { path: '/silent-renew', element: <SilentRenewPage /> },
+  // Página do entregador: sem login, a credencial é o token do link.
+  {
+    path: '/entregador/:token',
+    element: (
+      <Suspense fallback={<Spin style={{ display: 'block', marginTop: 48 }} />}>
+        <EntregadorPage />
+      </Suspense>
+    ),
+  },
   {
     path: '/m',
     element: (
@@ -678,6 +690,7 @@ const router = createBrowserRouter([
           { path: 'posicao-caixa', element: <PosicaoCaixaPage /> },
           { path: 'fluxo-caixa', element: <FluxoCaixaPage /> },
           { path: 'titulos-em-aberto', element: <TitulosEmAbertoPage /> },
+          { path: 'cobranca', element: <CobrancaPage /> },
           { path: 'conciliacao-bancaria', element: <ConciliacaoBancariaPage /> },
           { path: 'conciliacao-assistida', element: <ConciliacaoAssistidaPage /> },
           { path: 'edi-bancario', element: <EdiBancarioPage /> },
@@ -720,6 +733,7 @@ const router = createBrowserRouter([
           { path: 'fidelidade', element: <FidelidadePage /> },
           { path: 'marca', element: <MarcaLojaPage /> },
           { path: 'pedidos/quadro', element: <PedidosQuadroPage /> },
+          { path: 'entregadores', element: <EntregadoresPage /> },
           { path: 'lojas', element: <LojasListPage /> },
           { path: 'categorias', element: <CategoriasListPage /> },
           { path: 'atributos', element: <AtributosCategoriaListPage /> },
