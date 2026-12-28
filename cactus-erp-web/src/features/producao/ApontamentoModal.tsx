@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { App, Form, Input, InputNumber, Modal } from 'antd'
+import { App, Button, Form, Input, InputNumber, Modal, Space } from 'antd'
 import type { AppError } from '@shared/api/problemDetail'
 import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
 import { apontar, type Ordem } from './ordens'
 import { useAcao } from './queries'
+import ProdutoSelect from './ProdutoSelect'
 
 interface Campos {
   quantidadeBoa: number
@@ -13,6 +14,7 @@ interface Campos {
   validade?: string
   consumos?: Record<number, number | undefined>
   horas?: Record<number, number | undefined>
+  coprodutos?: { produtoId: number; quantidade: number; percentualCusto?: number }[]
 }
 
 export default function ApontamentoModal({
@@ -47,6 +49,7 @@ export default function ApontamentoModal({
           quantidadeRefugo: c.quantidadeRefugo ?? 0,
           motivoRefugo: c.motivoRefugo,
           lote: c.lote || undefined,
+          coprodutos: c.coprodutos?.length ? c.coprodutos : undefined,
           validade: c.validade || undefined,
           consumos: informado
             ? materiais.map((m) => ({
@@ -105,6 +108,39 @@ export default function ApontamentoModal({
         <Form.Item name="validade" label="Validade">
           <Input type="date" />
         </Form.Item>
+        <p>Coprodutos e subprodutos (o rateio tira essa parte do custo do produto da ordem):</p>
+        <Form.List name="coprodutos">
+          {(campos, { add, remove }) => (
+            <>
+              {campos.map((campo) => (
+                <Space key={campo.key} align="start" wrap>
+                  <Form.Item
+                    name={[campo.name, 'produtoId']}
+                    rules={[{ required: true }]}
+                    style={{ width: 240 }}
+                  >
+                    <ProdutoSelect placeholder="Produto" />
+                  </Form.Item>
+                  <Form.Item name={[campo.name, 'quantidade']} rules={[{ required: true }]}>
+                    <InputNumber min={0.000001} decimalSeparator="," placeholder="Quantidade" />
+                  </Form.Item>
+                  <Form.Item name={[campo.name, 'percentualCusto']}>
+                    <InputNumber
+                      min={0}
+                      max={99.99}
+                      decimalSeparator=","
+                      placeholder="% do custo"
+                    />
+                  </Form.Item>
+                  <Button onClick={() => remove(campo.name)}>Remover</Button>
+                </Space>
+              ))}
+              <Form.Item>
+                <Button onClick={() => add()}>Adicionar coproduto</Button>
+              </Form.Item>
+            </>
+          )}
+        </Form.List>
         <p>Consumo real (em branco, usa o previsto proporcional):</p>
         {materiais.map((m) => (
           <Form.Item

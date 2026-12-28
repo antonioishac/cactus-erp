@@ -40,7 +40,11 @@ public class OrdemMapper {
                 a.getCustoMaterial(), a.isCustoCompleto(), a.getSituacao(), a.getMensagem(), a.getDataCriacao(),
                 a.getCriadoPor(), a.getConsumos().stream()
                         .map(c -> new ApontamentoResponse.Consumo(c.getProdutoId(), c.getQuantidade(), c.getCustoUnitario(), c.getLotes()))
-                        .toList(), a.getAvisoContabil(), a.getCustoOperacao(), a.getLoteCodigo(), a.getLoteValidade());
+                        .toList(), a.getAvisoContabil(), a.getCustoOperacao(), a.getLoteCodigo(), a.getLoteValidade(),
+                a.getCoprodutos().stream()
+                        .map(c -> new ApontamentoResponse.Coproduto(c.getProdutoId(), c.getQuantidade(),
+                                c.getPercentualCusto(), c.getCustoUnitario()))
+                        .toList());
     }
 
     /** Previsto x consumido por insumo, incluindo o que foi consumido fora da ficha. */
@@ -106,7 +110,7 @@ public class OrdemMapper {
         BigDecimal material = soma(validos.stream().map(Apontamento::getCustoMaterial).toList());
         BigDecimal operacao = soma(validos.stream().map(Apontamento::getCustoOperacao).toList());
         BigDecimal boa = o.getQuantidadeProduzida();
-        BigDecimal unitario = boa.signum() > 0 ? material.add(operacao).divide(boa, 6, RoundingMode.HALF_UP) : null;
+        BigDecimal unitario = boa.signum() > 0 ? soma(validos.stream().map(Apontamento::custoPrincipal).toList()).divide(boa, 6, RoundingMode.HALF_UP) : null;
         BigDecimal previsto = o.getCustoPrevistoUnitario();
         BigDecimal variacao = variacao(previsto, unitario);
         return new OrdemResponse.Custo(previsto, material, unitario, variacao,

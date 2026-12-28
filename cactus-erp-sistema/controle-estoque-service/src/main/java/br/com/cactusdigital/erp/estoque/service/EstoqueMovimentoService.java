@@ -61,7 +61,8 @@ public class EstoqueMovimentoService {
             OrigemMovimentoEstoque.VENDA_ONLINE, OrigemMovimentoEstoque.ESTORNO_VENDA_ONLINE,
             OrigemMovimentoEstoque.PRODUCAO_CONSUMO, OrigemMovimentoEstoque.PRODUCAO_ENTRADA,
             OrigemMovimentoEstoque.ESTORNO_PRODUCAO_CONSUMO, OrigemMovimentoEstoque.ESTORNO_PRODUCAO_ENTRADA,
-            OrigemMovimentoEstoque.DEVOLUCAO_NFE);
+            OrigemMovimentoEstoque.DEVOLUCAO_NFE,
+            OrigemMovimentoEstoque.PRODUCAO_COPRODUTO, OrigemMovimentoEstoque.ESTORNO_COPRODUTO);
 
     private final EstoqueMovimentoRepository movimentoRepository;
     private final SaldoEstoqueRepository saldoRepository;

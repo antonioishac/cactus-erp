@@ -218,6 +218,12 @@ export default function OrdemDetailPage() {
                 <>
                   {a.lote}
                   {a.validade && <div>val. {a.validade.split('-').reverse().join('/')}</div>}
+                  {a.coprodutos?.map((c) => (
+                    <div key={c.produtoId}>
+                      Saiu junto: <ProdutoResumoCell produtoId={c.produtoId} /> ({c.quantidade},{' '}
+                      {c.percentualCusto}% do custo)
+                    </div>
+                  ))}
                   {a.consumos
                     ?.filter((c) => c.lotes)
                     .map((c) => (

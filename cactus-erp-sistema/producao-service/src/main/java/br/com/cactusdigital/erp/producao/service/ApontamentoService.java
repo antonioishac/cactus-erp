@@ -18,8 +18,10 @@ import java.math.MathContext;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -104,7 +106,29 @@ public class ApontamentoService {
             }
         });
         horas(ordem, apontamento, request, processada);
+        coprodutos(ordem, apontamento, request);
         return repository.save(apontamento).getId();
+    }
+
+    private static void coprodutos(OrdemProducao ordem, Apontamento apontamento, ApontamentoRequest request) {
+        if (request.coprodutos() == null || request.coprodutos().isEmpty()) {
+            return;
+        }
+        Set<Long> produtos = new HashSet<>();
+        produtos.add(ordem.getProdutoId());
+        BigDecimal soma = BigDecimal.ZERO;
+        for (var c : request.coprodutos()) {
+            BigDecimal percentual = c.percentualCusto() != null ? c.percentualCusto() : BigDecimal.ZERO;
+            soma = soma.add(percentual);
+            if (!produtos.add(c.produtoId())) {
+                throw new BusinessException(ProducaoErrorCode.COPRODUTO_INVALIDO);
+            }
+            apontamento.adicionarCoproduto(c.produtoId(), c.quantidade(), percentual);
+        }
+        // o produto da ordem sempre fica com alguma parte do custo, e sem quantidade boa não há o que ratear
+        if (soma.compareTo(BigDecimal.valueOf(100)) >= 0 || request.quantidadeBoa().signum() <= 0) {
+            throw new BusinessException(ProducaoErrorCode.COPRODUTO_INVALIDO);
+        }
     }
 
     private void horas(OrdemProducao ordem, Apontamento apontamento, ApontamentoRequest request, BigDecimal processada) {
@@ -188,7 +212,7 @@ public class ApontamentoService {
 
         /** {@code null} sem quantidade boa ou com insumo sem custo: custo parcial não vai para o cadastro. */
         static CustoAcabado de(OrdemProducao ordem, Apontamento apontamento) {
-            BigDecimal total = apontamento.getCustoMaterial().add(apontamento.getCustoOperacao());
+            BigDecimal total = apontamento.custoPrincipal();
             if (!apontamento.isCustoCompleto() || apontamento.getQuantidadeBoa().signum() <= 0 || total.signum() <= 0) {
                 return null;
             }

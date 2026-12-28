@@ -4,6 +4,7 @@ import br.com.cactusdigital.erp.producao.client.EstoqueMovimentos;
 import br.com.cactusdigital.erp.producao.client.EstoqueMovimentos.Lancamento;
 import br.com.cactusdigital.erp.producao.entity.Apontamento;
 import br.com.cactusdigital.erp.producao.entity.ApontamentoConsumo;
+import br.com.cactusdigital.erp.producao.entity.ApontamentoCoproduto;
 import br.com.cactusdigital.erp.producao.entity.OrdemProducao;
 import br.com.cactusdigital.erp.producao.entity.SituacaoApontamento;
 import br.com.cactusdigital.erp.producao.entity.SituacaoOrdem;
@@ -75,8 +76,10 @@ public class SagaProducao {
         apontamento.setCustoMaterial(custo.setScale(6, RoundingMode.HALF_UP));
         apontamento.setCustoCompleto(completo);
         BigDecimal boa = apontamento.getQuantidadeBoa();
+        // antes da entrada principal: uma recusa aqui ainda é compensável por inteiro
+        lancarCoprodutos(ordem, apontamento);
         if (boa.signum() > 0) {
-            BigDecimal total = custo.add(apontamento.getCustoOperacao());
+            BigDecimal total = apontamento.custoPrincipal();
             BigDecimal unitario = total.signum() > 0 ? total.divide(boa, 6, RoundingMode.HALF_UP) : null;
             if (apontamento.getLoteCodigo() != null) {
                 apontamento.setLoteId(estoque.lote(ordem.getProdutoId(), apontamento.getLoteCodigo(), LocalDate.now(),
@@ -91,6 +94,22 @@ public class SagaProducao {
         ordem.setQuantidadeProduzida(ordem.getQuantidadeProduzida().add(boa));
         ordem.setQuantidadeRefugo(ordem.getQuantidadeRefugo().add(apontamento.getQuantidadeRefugo()));
         ordem.setSituacao(SituacaoOrdem.EM_PRODUCAO);
+    }
+
+    private void lancarCoprodutos(OrdemProducao ordem, Apontamento apontamento) {
+        BigDecimal total = apontamento.getCustoMaterial().add(apontamento.getCustoOperacao());
+        for (ApontamentoCoproduto c : apontamento.getCoprodutos()) {
+            c.setCustoUnitario(total.signum() > 0 ? total.multiply(c.getPercentualCusto()).movePointLeft(2)
+                    .divide(c.getQuantidade(), 6, RoundingMode.HALF_UP) : null);
+            c.setMovimentoId(estoque.lancar(new Lancamento(c.getProdutoId(), ordem.getDepositoAcabadoId(), "ENTRADA",
+                    c.getQuantidade(), c.getCustoUnitario(), "PRODUCAO_COPRODUTO", c.getId(), observacao(ordem))).id());
+        }
+    }
+
+    private void retirarCoprodutos(OrdemProducao ordem, Apontamento apontamento) {
+        apontamento.getCoprodutos().stream().filter(c -> c.getMovimentoId() != null).forEach(c -> estoque.lancar(
+                new Lancamento(c.getProdutoId(), ordem.getDepositoAcabadoId(), "SAIDA", c.getQuantidade(), null,
+                        "ESTORNO_COPRODUTO", c.getId(), observacao(ordem))));
     }
 
     /** Só para rastreabilidade: se a consulta falhar, o apontamento segue sem a informação. */
@@ -110,6 +129,7 @@ public class SagaProducao {
 
     private void compensar(OrdemProducao ordem, Apontamento apontamento) {
         try {
+            retirarCoprodutos(ordem, apontamento);
             devolverInsumos(ordem, apontamento);
             apontamento.setSituacao(SituacaoApontamento.FALHOU);
         } catch (BusinessException e) {
@@ -123,6 +143,15 @@ public class SagaProducao {
         if (apontamento.getMovimentoEntradaId() != null) {
             estoque.lancar(new Lancamento(ordem.getProdutoId(), ordem.getDepositoAcabadoId(), "SAIDA", boa, null,
                     "ESTORNO_PRODUCAO_ENTRADA", apontamento.getId(), observacao(ordem)).noLote(apontamento.getLoteId()));
+        }
+        try {
+            retirarCoprodutos(ordem, apontamento);
+        } catch (BusinessException e) {
+            // o acabado já saiu: não dá para voltar a concluído, fica estornando até o reprocesso
+            if (apontamento.getMovimentoEntradaId() == null || e.getErrorCode() != ProducaoErrorCode.ESTOQUE_RECUSOU) {
+                throw e;
+            }
+            throw new BusinessException(ProducaoErrorCode.ESTORNO_INCOMPLETO, e.getMessage());
         }
         devolverInsumos(ordem, apontamento);
         apontamento.setSituacao(SituacaoApontamento.ESTORNADO);

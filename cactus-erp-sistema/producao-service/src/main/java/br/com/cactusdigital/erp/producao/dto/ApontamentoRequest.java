@@ -15,7 +15,12 @@ import java.util.List;
 public record ApontamentoRequest(@NotBlank @Size(max = 64) String chave,
         @NotNull @DecimalMin("0") BigDecimal quantidadeBoa, @DecimalMin("0") BigDecimal quantidadeRefugo,
         @Size(max = 250) String motivoRefugo, List<@Valid Consumo> consumos,
-        List<@Valid Hora> horas, @Size(max = 60) String lote, java.time.LocalDate validade) {
+        List<@Valid Hora> horas, @Size(max = 60) String lote, java.time.LocalDate validade, List<@Valid Coproduto> coprodutos) {
+
+    /** Saiu junto do produto da ordem; {@code percentualCusto} nulo ou zero = subproduto sem custo. */
+    public record Coproduto(@NotNull Long produtoId, @NotNull @DecimalMin(value = "0.000001") BigDecimal quantidade,
+            @DecimalMin("0") BigDecimal percentualCusto) {
+    }
 
     /** Tempo real por centro; sem nenhuma, vale o previsto proporcional. */
     public record Hora(@NotNull Long centroId, @NotNull @DecimalMin("0") BigDecimal minutos) {

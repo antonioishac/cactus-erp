@@ -51,5 +51,8 @@ public enum OrigemMovimentoEstoque {
     CONSIGNACAO_RETORNO,
     CONSIGNACAO_ACERTO,
     /** Desmontagem/fracionamento; {@code origemId} = transformação. */
-    TRANSFORMACAO
+    TRANSFORMACAO,
+    /** Coproduto/subproduto de um apontamento e seu estorno, idempotentes; {@code origemId} = o coproduto apontado. */
+    PRODUCAO_COPRODUTO,
+    ESTORNO_COPRODUTO
 }

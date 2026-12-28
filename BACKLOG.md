@@ -1479,7 +1479,7 @@ Em ordem de prioridade.
 
 - [x] EST-22 Desmontagem/fracionamento (Estoque → Desmontagem, `/api/v1/transformacoes`, V17): um produto vira vários no mesmo depósito, custo rateado por quantidade ou percentual, numa transação. Sem estorno (corrigir por ajuste) e sem informar lote/validade; sem teste em navegador. Reiniciar o controle-estoque.
 - [x] PRD-22 "Onde é usado" (Produção → Fichas técnicas, `GET /api/v1/fichas/onde-usado`): fichas vigentes que consomem o insumo, direta ou via subficha, com consumo por unidade. Sem teste em navegador. Reiniciar o producao-service.
-- [ ] PRD-23 Coprodutos e subprodutos no apontamento da OP, com rateio do custo.
+- [x] PRD-23 Coprodutos e subprodutos no apontamento (quantidade e % do custo; V10 produção), com estorno. Sem teste em navegador; Bloco K não os declara. Reiniciar controle-estoque e producao.
 - [ ] PRD-24 Falta de material antes de liberar a OP (necessário × disponível, por item).
 - [ ] EST-23 Fechamento de período do estoque (bloquear estornos e ajustes de mês já contabilizado).
 - [ ] EST-24 Requisição de consumo interno por centro de custo.

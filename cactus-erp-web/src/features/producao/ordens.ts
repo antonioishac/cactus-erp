@@ -36,6 +36,7 @@ export interface Apontamento {
   mensagem: string | null
   avisoContabil?: string | null
   dataCriacao: string
+  coprodutos?: { produtoId: number; quantidade: number; percentualCusto: number }[]
 }
 
 export interface Material {
@@ -95,6 +96,7 @@ export interface ApontamentoRequest {
   motivoRefugo?: string
   consumos?: { produtoId: number; quantidade: number }[]
   horas?: { centroId: number; minutos: number }[]
+  coprodutos?: { produtoId: number; quantidade: number; percentualCusto?: number }[]
 }
 
 export type AcaoOrdem = 'liberar' | 'concluir' | 'cancelar'

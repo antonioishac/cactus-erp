@@ -78,6 +78,27 @@ class OrdemProducaoIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void coprodutoLevaParteDoCustoEOEstornoDesfaz() throws Exception {
+        String ficha = id(enviar("/api/v1/fichas", """
+                {"empresaId":30,"produtoId":900,"descricao":"Co","tipo":"PRODUCAO","rendimento":10,"itens":[
+                 {"produtoId":601,"quantidade":2,"unidade":"KG"}]}
+                """).andExpect(status().isCreated()));
+        String ordem = "/api/v1/ordens/" + id(enviar("/api/v1/ordens",
+                "{\"fichaId\":%s,\"quantidade\":10,\"depositoInsumoId\":1,\"depositoAcabadoId\":2}".formatted(ficha)));
+        enviar(ordem + "/liberar", "").andExpect(status().isOk());
+        String corpo = "{\"chave\":\"c%s\",\"quantidadeBoa\":10,\"coprodutos\":[{\"produtoId\":901,\"quantidade\":2,\"percentualCusto\":%s}]}";
+        enviar(ordem + "/apontamentos", corpo.formatted("0", "100")).andExpect(status().isUnprocessableEntity());
+        String apontamento = id(enviar(ordem + "/apontamentos", corpo.formatted("1", "20"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.coprodutos[0].custoUnitario").value(1.0)));
+        assertThat(razao.values().stream().filter(l -> l.produtoId() == 900).findFirst().orElseThrow().custoUnitario())
+                .isEqualByComparingTo("0.8");
+        enviar(ordem + "/apontamentos/" + apontamento + "/estornar", "").andExpect(jsonPath("$.situacao").value("ESTORNADO"));
+        assertThat(saldo(901)).isEqualByComparingTo("0");
+        assertThat(saldo(900)).isEqualByComparingTo("0");
+        enviar(ordem + "/cancelar", "").andExpect(status().isOk()); // o banco é dos outros testes também
+    }
+
+    @Test
     void previaDoBlocoKSomaProducaoEConsumoDoPeriodo() throws Exception {
         String ficha = id(enviar("/api/v1/fichas", """
                 {"empresaId":30,"produtoId":800,"descricao":"K","tipo":"PRODUCAO","rendimento":10,"itens":[

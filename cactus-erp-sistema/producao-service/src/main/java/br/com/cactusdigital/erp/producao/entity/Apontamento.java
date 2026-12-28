@@ -71,6 +71,28 @@ public class Apontamento extends BaseEntity {
     @OrderBy("id")
     private List<ApontamentoConsumo> consumos = new ArrayList<>();
 
+    @OneToMany(mappedBy = "apontamento", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
+    @org.hibernate.annotations.BatchSize(size = 100)
+    private List<ApontamentoCoproduto> coprodutos = new ArrayList<>();
+
+    public void adicionarCoproduto(Long produtoId, BigDecimal quantidade, BigDecimal percentualCusto) {
+        ApontamentoCoproduto coproduto = new ApontamentoCoproduto();
+        coproduto.setApontamento(this);
+        coproduto.setProdutoId(produtoId);
+        coproduto.setQuantidade(quantidade);
+        coproduto.setPercentualCusto(percentualCusto);
+        coprodutos.add(coproduto);
+    }
+
+    /** Custo que fica no produto da ordem: material e operação menos a parte dos coprodutos. */
+    public BigDecimal custoPrincipal() {
+        BigDecimal total = custoMaterial.add(custoOperacao);
+        BigDecimal percentual = coprodutos.stream().map(ApontamentoCoproduto::getPercentualCusto)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return total.subtract(total.multiply(percentual).movePointLeft(2)).setScale(6, java.math.RoundingMode.HALF_UP);
+    }
+
     public void adicionarConsumo(Long produtoId, BigDecimal quantidade) {
         ApontamentoConsumo consumo = new ApontamentoConsumo();
         consumo.setApontamento(this);
