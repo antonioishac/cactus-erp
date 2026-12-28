@@ -57,7 +57,7 @@ public class InventarioFisicoController {
     @Operation(summary = "Listar inventários de um depósito")
     @ApiResponse(responseCode = "200", description = "Página de inventários")
     @GetMapping
-    @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
+    @PreAuthorize("hasAnyAuthority('ESTOQUE_CONSULTAR', 'ESTOQUE_INVENTARIO_CONTAR')")
     public PageResponse<InventarioFisicoResponse> listarPorDeposito(@RequestParam Long depositoId, Pageable pageable) {
         return PageResponse.of(service.listarPorDeposito(depositoId, pageable).map(InventarioFisicoController::visivel));
     }
@@ -69,7 +69,7 @@ public class InventarioFisicoController {
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
+    @PreAuthorize("hasAnyAuthority('ESTOQUE_CONSULTAR', 'ESTOQUE_INVENTARIO_CONTAR')")
     public InventarioFisicoResponse buscarPorId(@PathVariable Long id) {
         return visivel(service.buscarPorId(id));
     }

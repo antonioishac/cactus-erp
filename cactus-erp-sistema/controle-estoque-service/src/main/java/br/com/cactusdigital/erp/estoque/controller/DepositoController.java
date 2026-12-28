@@ -50,7 +50,7 @@ public class DepositoController {
     @Operation(summary = "Listar depósitos ativos de uma empresa", description = "Sem paginação — uso típico: popular combo de seleção de depósito")
     @ApiResponse(responseCode = "200", description = "Lista de depósitos")
     @GetMapping("/empresa/{empresaId}/ativos")
-    @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
+    @PreAuthorize("hasAnyAuthority('ESTOQUE_CONSULTAR', 'ESTOQUE_INVENTARIO_CONTAR')")
     public List<DepositoResponse> listarAtivosDaEmpresa(@PathVariable Long empresaId) {
         return service.listarAtivosDaEmpresa(empresaId);
     }

@@ -26,6 +26,10 @@ class ContagemCegaTest {
     void escondeSoDeQuemNaoGerenciaEnquantoACegaEstaAberta() {
         logado("ESTOQUE_INVENTARIO_CONTAR");
         assertThat(ContagemCega.oculta(CEGA, EM_CONTAGEM)).isTrue();
+        assertThat(ContagemCega.oculta(CEGA, FINALIZADO)).isTrue();
+        assertThat(ContagemCega.oculta(POR_SALDO, EM_CONTAGEM)).isTrue();
+        logado("ESTOQUE_CONSULTAR");
+        assertThat(ContagemCega.oculta(CEGA, EM_CONTAGEM)).isTrue();
         assertThat(ContagemCega.oculta(CEGA, FINALIZADO)).isFalse();
         assertThat(ContagemCega.oculta(POR_SALDO, EM_CONTAGEM)).isFalse();
         logado("ESTOQUE_INVENTARIO_GERENCIAR");
