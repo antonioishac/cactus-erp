@@ -31,6 +31,7 @@ class TelaCarrinho extends StatelessWidget {
         if (c == null || c.itens.isEmpty) {
           return const Aviso(icone: Icons.shopping_cart_outlined, texto: 'Seu carrinho está vazio.');
         }
+        final falta = estado.loja?.falta(c.total) ?? 0;
         return ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(12),
@@ -71,8 +72,14 @@ class TelaCarrinho extends StatelessWidget {
               onChanged: (t) => estado.cupom = t.trim().toUpperCase(),
             ),
             ListTile(title: const Text('Subtotal'), trailing: Text(moeda(c.total))),
+            if (falta > 0)
+              Text(
+                'Pedido mínimo de ${moeda(estado.loja!.pedidoMinimo)}: faltam ${moeda(falta)}.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             FilledButton(
-              onPressed: estado.fechada ? null : () => abrir(context, TelaCheckout(estado)),
+              onPressed: estado.fechada || falta > 0 ? null : () => abrir(context, TelaCheckout(estado)),
               child: Text(estado.fechada ? 'Loja fechada' : 'Continuar'),
             ),
           ],

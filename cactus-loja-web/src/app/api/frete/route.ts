@@ -11,7 +11,9 @@ import { subdominio } from "@/lib/loja-do-host";
 export async function GET(req: Request) {
   const u = new URL(req.url).searchParams;
   const cep = (u.get("cep") ?? "").replace(/\D/g, "");
-  if (cep.length !== 8) return NextResponse.json({ erro: "Informe um CEP com 8 dígitos." }, { status: 400 });
+  const bairro = (u.get("bairro") ?? "").trim().slice(0, 80);
+  const porBairro = u.get("porBairro") === "1" || bairro !== "";
+  if (cep.length !== 8 && !porBairro) return NextResponse.json({ erro: "Informe um CEP com 8 dígitos." }, { status: 400 });
 
   let itens: { varianteId: number; quantidade: number }[];
   const variante = Number(u.get("variante"));
@@ -25,7 +27,7 @@ export async function GET(req: Request) {
   // Cupom: o do parâmetro (campo do checkout) ou o guardado no carrinho; a API só simula, não consome uso.
   const cupom = cupomNormalizado(u.get("cupom") ?? (await rascunho().catch(() => ({}) as Record<string, string>)).cupom);
   try {
-    const r = await chamar<Cotacao>("POST", `/vitrine/${await subdominio()}/frete/cotacao`, { cep, itens, ...(cupom ? { cupom } : {}) });
+    const r = await chamar<Cotacao>("POST", `/vitrine/${await subdominio()}/frete/cotacao`, { itens, ...(cep.length === 8 ? { cep } : {}), ...(bairro ? { bairro } : {}), ...(cupom ? { cupom } : {}) });
     return NextResponse.json(r, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     if (e instanceof ErroApi) return NextResponse.json({ erro: e.message }, { status: 422 });

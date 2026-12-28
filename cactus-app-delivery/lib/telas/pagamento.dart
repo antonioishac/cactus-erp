@@ -56,7 +56,7 @@ class _TelaPagamentoState extends State<TelaPagamento> {
     setState(() {});
     if (!const ['ENTREGUE', 'CANCELADO', 'DEVOLVIDO'].contains(_pedido?['situacao'])) {
       _timer?.cancel();
-      _timer = Timer(Duration(seconds: _pedido?['situacao'] == 'AGUARDANDO_PAGAMENTO' ? 5 : 30), _atualizar);
+      _timer = Timer(Duration(seconds: _pedido?['situacao'] == 'AGUARDANDO_PAGAMENTO' ? 5 : 15), _atualizar);
     }
   }
 
@@ -77,7 +77,8 @@ class _TelaPagamentoState extends State<TelaPagamento> {
                 padding: const EdgeInsets.all(16),
                 children: [
                   Text('Pedido ${p['pedidoId']}', style: Theme.of(context).textTheme.titleLarge),
-                  Text('${situacao(p['situacao'])} · ${moeda(p['valorTotal'])}'),
+                  Text('${statusPedido(p)} · ${moeda(p['valorTotal'])}'),
+                  if (textoTempo(p) != null) Text(textoTempo(p)!),
                   if (p['codigoRastreio'] != null) Text('Rastreio: ${p['codigoRastreio']}'),
                   if (_erro != null) Text(_erro!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                   const SizedBox(height: 16),

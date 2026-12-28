@@ -115,6 +115,25 @@ void main() {
     expect(await push.listar(), isEmpty);
   });
 
+  test('entrega: pedido mínimo, tempo por bairro e etapa do pedido', () {
+    final loja = Loja.de({
+      'id': 1,
+      'entrega': {
+        'pedidoMinimo': 30,
+        'somenteBairro': true,
+        'bairros': [
+          {'bairro': 'Centro', 'taxa': 5, 'tempoMinutos': 25},
+        ],
+      },
+    });
+    expect([loja.falta(20), loja.falta(30), loja.tempo('ENTREGA_BAIRRO', 'Centro')], [10, 0, 25]);
+    expect(
+      statusPedido({'situacao': 'EM_SEPARACAO', 'etapa': 'PRONTO', 'servicoFrete': 'RETIRADA_NA_LOJA'}),
+      'Pronto para retirada',
+    );
+    expect(statusPedido({'situacao': 'ENTREGUE', 'etapa': 'SAIU_PARA_ENTREGA'}), 'Entregue');
+  });
+
   testWidgets('sem conexão mostra aviso e tentar de novo', (tester) async {
     final api = Api(cliente: MockClient((_) async => throw http.ClientException('sem rede')));
     await tester.pumpWidget(App(Estado(api, CofreMemoria())));

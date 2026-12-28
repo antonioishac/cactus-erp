@@ -51,6 +51,8 @@ export interface Acompanhamento {
   prazoFreteDias: number | null;
   transportadora: string | null;
   codigoRastreio: string | null;
+  tempoEstimadoMin?: number | null;
+  etapa?: string | null;
 }
 
 /** Erro da API com a mensagem legível do ProblemDetail. */

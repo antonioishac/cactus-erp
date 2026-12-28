@@ -5,12 +5,14 @@ import { avaliar, excluirConta, pedirDevolucao, sair } from "@/lib/acoes";
 import { moeda } from "@/lib/api";
 import { COOKIE_CONTA, ErroApi, chamar, lerCookie } from "@/lib/carrinho";
 import { subdominio } from "@/lib/loja-do-host";
-import { SITUACAO } from "@/lib/situacao";
+import { rotuloSituacao } from "@/lib/situacao";
 
 interface MeuPedido {
   id: number;
   dataCriacao: string;
   situacao: string;
+  etapa?: string | null;
+  servicoFrete?: string | null;
   valorTotal: number;
   transportadora: string | null;
   codigoRastreio: string | null;
@@ -86,7 +88,7 @@ export default async function MeusPedidosPage({ searchParams }: Props) {
                 </>
               )}
             </span>
-            <span>{SITUACAO[p.situacao] ?? p.situacao}</span>
+            <span>{rotuloSituacao(p.situacao, p.etapa, p.servicoFrete === "RETIRADA_NA_LOJA")}</span>
             <span className="preco">{moeda(p.valorTotal)}</span>
             {p.itens
               .filter((i, indice) => i.podeAvaliar && p.itens.findIndex((x) => x.produtoId === i.produtoId) === indice)

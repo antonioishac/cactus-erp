@@ -139,7 +139,8 @@ export async function finalizar(form: FormData) {
   if (!servicoFrete) await avisar("Escolha a forma de entrega.", volta);
   if (servicoFrete !== "RETIRADA_NA_LOJA") {
     const falta = ["logradouro", "numero", "municipio", "uf"].some((campo) => !texto(form, campo));
-    if (falta || !cep) await avisar("Preencha o endereço de entrega.", volta);
+    // entrega por bairro não exige CEP; o servidor recusa quando ele é necessário
+    if (falta || (!cep && servicoFrete !== "ENTREGA_BAIRRO")) await avisar("Preencha o endereço de entrega.", volta);
   }
 
   await tentar(volta, async () => {
@@ -154,7 +155,7 @@ export async function finalizar(form: FormData) {
       numeroEntrega: opcional(form, "numero"),
       complementoEntrega: opcional(form, "complemento"),
       bairroEntrega: opcional(form, "bairro"),
-      cepEntrega: cep,
+      cepEntrega: cep || null,
       municipioEntrega: opcional(form, "municipio"),
       ufEntrega: opcional(form, "uf")?.toUpperCase() ?? null,
       formaPagamento: texto(form, "formaPagamento"),

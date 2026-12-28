@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AtualizarPedido } from "@/components/AtualizarPedido";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { IcPacote } from "@/components/Icones";
 import { PagamentoPedido } from "@/components/PagamentoPedido";
@@ -9,7 +10,7 @@ import { SituacaoPedido } from "@/components/SituacaoPedido";
 
 export const metadata = { title: "Meu pedido", robots: { index: false } };
 
-const NOME_FRETE: Record<string, string> = { RETIRADA_NA_LOJA: "Retirada na loja", ECONOMICO: "Econômico", PADRAO: "Padrão", EXPRESSO: "Expresso" };
+const NOME_FRETE: Record<string, string> = { RETIRADA_NA_LOJA: "Retirada na loja", ECONOMICO: "Econômico", PADRAO: "Padrão", EXPRESSO: "Expresso", ENTREGA_BAIRRO: "Entrega no bairro" };
 const PASSOS = ["AGUARDANDO_PAGAMENTO", "PAGO", "EM_SEPARACAO", "ENVIADO", "ENTREGUE"];
 
 export default async function PedidoPage() {
@@ -59,8 +60,14 @@ export default async function PedidoPage() {
           <div>
             <h1>Pedido #{pedido.pedidoId}</h1>
             <p className="suave">
-              Situação: <SituacaoPedido situacao={pedido.situacao} pagamento={pagamento?.situacao} />. Enviamos as atualizações para o seu e-mail.
+              Situação: <SituacaoPedido situacao={pedido.situacao} pagamento={pagamento?.situacao} etapa={pedido.etapa} retirada={pedido.servicoFrete === "RETIRADA_NA_LOJA"} />. Enviamos as atualizações para o seu e-mail.
             </p>
+            {!cancelado && pedido.situacao !== "ENTREGUE" && (
+              <>
+                {pedido.tempoEstimadoMin != null && <p>Tempo estimado: <strong>{pedido.tempoEstimadoMin} min</strong></p>}
+                <AtualizarPedido />
+              </>
+            )}
           </div>
 
           {!cancelado && (

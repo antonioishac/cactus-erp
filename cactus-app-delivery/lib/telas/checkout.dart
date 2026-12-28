@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../estado.dart';
+import '../models.dart';
 import '../util.dart';
 import '../widgets.dart';
 import 'pagamento.dart';
@@ -32,7 +33,12 @@ class _TelaCheckoutState extends State<TelaCheckout> {
   void initState() {
     super.initState();
     _preencher();
+    // entrega só por bairro: a retirada já pode ser oferecida sem CEP nem bairro
+    if (_porBairro) _calcular().ignore();
   }
+
+  Loja? get _loja => widget.estado.loja;
+  bool get _porBairro => _loja?.somenteBairro ?? false;
 
   /// Cliente identificado não digita o cadastro de novo.
   Future<void> _preencher() async {
@@ -61,19 +67,28 @@ class _TelaCheckoutState extends State<TelaCheckout> {
 
   Future<void> _calcular() async {
     final cep = digitos(_v('cep'));
-    if (cep.length != 8) {
+    final bairro = _v('bairro');
+    if (cep.length != 8 && !_porBairro && !(_loja?.bairros.any((b) => b.nome == bairro) ?? false)) {
       avisar(context, 'Informe o CEP com 8 números.');
       return;
     }
     final e = widget.estado;
-    final q = Uri(queryParameters: {'cep': cep, if (e.cupom.isNotEmpty) 'cupom': e.cupom}).query;
+    final q = Uri(
+      queryParameters: {
+        if (cep.length == 8) 'cep': cep,
+        if (bairro.isNotEmpty) 'bairro': bairro,
+        if (e.cupom.isNotEmpty) 'cupom': e.cupom,
+      },
+    ).query;
     final r = await e.api.get('/carrinhos/${e.carrinho!.token}/frete?$q') as List;
     if (!mounted) return;
     setState(() {
       _opcoes = r;
-      _frete = null;
+      _frete = r.any((o) => o['servico'] == 'ENTREGA_BAIRRO')
+          ? 'ENTREGA_BAIRRO'
+          : (r.any((o) => o['servico'] == _frete) ? _frete : null);
     });
-    if (r.isEmpty) avisar(context, 'Não entregamos neste CEP.');
+    if (r.isEmpty && (cep.length == 8 || bairro.isNotEmpty)) avisar(context, 'Não entregamos neste endereço.');
   }
 
   Future<void> _confirmar() async {
@@ -95,7 +110,7 @@ class _TelaCheckoutState extends State<TelaCheckout> {
       'email': _v('email'),
       'cpf': opc('cpf') == null ? null : digitos(_v('cpf')),
       'telefone': opc('telefone'),
-      'cepEntrega': digitos(_v('cep')),
+      'cepEntrega': digitos(_v('cep')).isEmpty ? null : digitos(_v('cep')),
       'logradouroEntrega': end('logradouro'),
       'numeroEntrega': end('numero'),
       'complementoEntrega': end('complemento'),
@@ -106,6 +121,11 @@ class _TelaCheckoutState extends State<TelaCheckout> {
     });
     if (!mounted) return;
     Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => TelaPagamento(widget.estado, token)));
+  }
+
+  String _minutos(String servico) {
+    final t = _loja?.tempo(servico, _v('bairro'));
+    return t == null ? '' : ' · cerca de $t min';
   }
 
   Widget _campo(
@@ -157,7 +177,30 @@ class _TelaCheckoutState extends State<TelaCheckout> {
                 teclado: TextInputType.number,
                 valida: (v) => v.isEmpty || digitos(v).length == 11 ? null : 'CPF tem 11 números',
               ),
-              _campo('cep', 'CEP', max: 9, teclado: TextInputType.number, obrigatorio: true),
+              if (_loja?.bairros.isNotEmpty ?? false)
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  decoration: InputDecoration(labelText: _porBairro ? 'Bairro (para entrega)' : 'Bairro com taxa fixa'),
+                  items: [
+                    for (final b in _loja!.bairros)
+                      DropdownMenuItem(value: b.nome, child: Text('${b.nome} · ${b.taxa == 0 ? 'grátis' : moeda(b.taxa)}')),
+                  ],
+                  onChanged: (b) async {
+                    _c['bairro']!.text = b ?? '';
+                    try {
+                      await _calcular();
+                    } on ApiException catch (e) {
+                      if (context.mounted) avisar(context, e.mensagem);
+                    }
+                  },
+                ),
+              _campo(
+                'cep',
+                _porBairro ? 'CEP (opcional)' : 'CEP',
+                max: 9,
+                teclado: TextInputType.number,
+                obrigatorio: !_porBairro && _frete != _retirada,
+              ),
               BotaoAcao('Calcular entrega', _calcular),
               RadioGroup<String>(
                 groupValue: _frete,
@@ -170,7 +213,8 @@ class _TelaCheckoutState extends State<TelaCheckout> {
                         title: Text(o['nome']),
                         subtitle: Text(
                           '${o['valor'] == 0 ? 'Grátis' : moeda(o['valor'])}'
-                          '${o['prazoDias'] > 0 ? ' · ${o['prazoDias']} dia(s)' : ''}',
+                          '${o['prazoDias'] > 0 ? ' · ${o['prazoDias']} dia(s)' : ''}'
+                          '${_minutos(o['servico'])}',
                         ),
                       ),
                   ],
@@ -180,7 +224,8 @@ class _TelaCheckoutState extends State<TelaCheckout> {
                 _campo('logradouro', 'Rua', obrigatorio: true),
                 _campo('numero', 'Número', max: 20, obrigatorio: true),
                 _campo('complemento', 'Complemento', max: 60),
-                _campo('bairro', 'Bairro', max: 80),
+                // o bairro com taxa já foi escolhido na lista acima
+                if (_frete != 'ENTREGA_BAIRRO') _campo('bairro', 'Bairro', max: 80),
                 _campo('municipio', 'Cidade', max: 80, obrigatorio: true),
                 _campo('uf', 'UF', max: 2, obrigatorio: true, valida: (v) => v.length == 2 ? null : '2 letras'),
               ],

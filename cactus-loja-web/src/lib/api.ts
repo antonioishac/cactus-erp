@@ -21,6 +21,15 @@ export interface Loja {
   /** false = fora do horário ou fechada na hora: o carrinho funciona, mas não finaliza */
   aberta?: boolean;
   proximaAbertura?: string | null;
+  entrega?: Entrega | null;
+}
+
+export interface Entrega {
+  pedidoMinimo: number | null;
+  tempoEntregaMin: number | null;
+  tempoRetiradaMin: number | null;
+  somenteBairro: boolean;
+  bairros: { bairro: string; taxa: number; tempoMinutos: number | null }[];
 }
 
 export interface GrupoOpcao {

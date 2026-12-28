@@ -5,6 +5,7 @@ import { finalizar } from "@/lib/acoes";
 import { moeda } from "@/lib/produto-util";
 import { avisoFreteCupom, cupomNormalizado, freteGratisPorCupom } from "@/lib/frete-cupom";
 import { cepValido, cpfValido, emailValido, mascaraCep, mascaraCpf, mascaraTelefone, soDigitos, telefoneValido } from "@/lib/validacao";
+import type { Entrega } from "@/lib/api";
 import { IcCartao, IcCheck, IcEscudo, IcPix } from "@/components/Icones";
 
 interface Opcao { servico: string; nome: string; valor: number; valorOriginal?: number; prazoDias: number; gratisPorCupom?: boolean }
@@ -18,7 +19,8 @@ const PAGAMENTOS = [
   { id: "BOLETO", nome: "Boleto bancário", info: "Compensa em até 2 dias úteis", Icone: IcCartao },
 ];
 
-export function CheckoutFluxo({ fechada, itens, subtotal, digitado, cepInicial, opcoesIniciais, erroFrete }: {
+export function CheckoutFluxo({ fechada, itens, subtotal, digitado, cepInicial, opcoesIniciais, erroFrete, entrega }: {
+  entrega?: Entrega | null;
   fechada?: boolean;
   itens: Item[];
   subtotal: number;
@@ -50,7 +52,18 @@ export function CheckoutFluxo({ fechada, itens, subtotal, digitado, cepInicial, 
   const escolhida = opcoes.find((o) => o.servico === d.servicoFrete);
   const frete = escolhida?.valor ?? 0;
 
+  const bairros = entrega?.bairros ?? [];
+  const porBairro = !!entrega?.somenteBairro && bairros.length > 0;
+  const bairroTaxa = bairros.find((b) => b.bairro === d.bairro);
+  const minutos = (servico: string) => servico === "RETIRADA_NA_LOJA" ? entrega?.tempoRetiradaMin
+    : servico === "ENTREGA_BAIRRO" ? bairroTaxa?.tempoMinutos ?? entrega?.tempoEntregaMin : null;
+  const faltaMinimo = Math.max(0, (entrega?.pedidoMinimo ?? 0) - subtotal);
   const cupomAtual = cupomNormalizado(d.cupom);
+  // Loja com taxa por bairro: recota ao escolher o bairro (e já na abertura, para oferecer a retirada sem CEP).
+  useEffect(() => {
+    if (porBairro || bairroTaxa) void cotar(d.cep ?? "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bairroTaxa?.bairro]);
   const ultimoCupom = useRef(cupomAtual);
   // Cupom alterado com CEP já calculado: recota o frete (a API só simula, não consome o cupom).
   useEffect(() => {
@@ -58,30 +71,39 @@ export function CheckoutFluxo({ fechada, itens, subtotal, digitado, cepInicial, 
     const t = setTimeout(() => {
       ultimoCupom.current = cupomAtual;
       if (cepValido(d.cep ?? "")) { ultimoCep.current = ""; void buscarCep(d.cep ?? ""); }
+      else if (porBairro) void cotar("");
     }, 600);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cupomAtual]);
 
-  async function buscarCep(valor: string) {
-    const dig = soDigitos(valor);
-    if (dig.length !== 8 || dig === ultimoCep.current) return;
-    ultimoCep.current = dig;
+  async function cotar(valorCep: string) {
+    const q = new URLSearchParams({ cep: soDigitos(valorCep) });
+    if (bairroTaxa) q.set("bairro", bairroTaxa.bairro);
+    if (porBairro) q.set("porBairro", "1");
+    if (cupomAtual) q.set("cupom", cupomAtual);
     setCarregandoFrete(true);
     setFreteErro("");
-    const [fr, end] = await Promise.all([
-      fetch(`/api/frete?cep=${dig}${cupomAtual ? `&cupom=${encodeURIComponent(cupomAtual)}` : ""}`).then(async (r) => ({ ok: r.ok, corpo: await r.json() })).catch(() => null),
-      fetch(`/api/cep?cep=${dig}`).then((r) => r.json()).catch(() => ({})),
-    ]);
+    const fr = await fetch(`/api/frete?${q}`).then(async (r) => ({ ok: r.ok, corpo: await r.json() })).catch(() => null);
     setCarregandoFrete(false);
     if (fr?.ok) {
       const lista: Opcao[] = fr.corpo.opcoes ?? fr.corpo;
       setOpcoes(lista);
-      setD((a) => (lista.some((o: Opcao) => o.servico === a.servicoFrete) ? a : { ...a, servicoFrete: "" }));
+      setD((a) => ({ ...a, servicoFrete: lista.some((o) => o.servico === "ENTREGA_BAIRRO") ? "ENTREGA_BAIRRO" : lista.some((o) => o.servico === a.servicoFrete) ? a.servicoFrete : "" }));
     } else {
       setOpcoes([]);
       setFreteErro(fr?.corpo?.erro ?? "Não foi possível calcular o frete agora.");
     }
+  }
+
+  async function buscarCep(valor: string) {
+    const dig = soDigitos(valor);
+    if (dig.length !== 8 || dig === ultimoCep.current) return;
+    ultimoCep.current = dig;
+    const [, end] = await Promise.all([
+      cotar(dig),
+      fetch(`/api/cep?cep=${dig}`).then((r) => r.json()).catch(() => ({})),
+    ]);
     setD((a) => ({
       ...a,
       logradouro: a.logradouro || end.logradouro || "",
@@ -100,7 +122,7 @@ export function CheckoutFluxo({ fechada, itens, subtotal, digitado, cepInicial, 
       if (d.telefone && !telefoneValido(d.telefone)) e.telefone = "Informe DDD + número.";
     }
     if (passo === 1) {
-      if (!cepValido(d.cep ?? "")) e.cep = "Informe um CEP com 8 dígitos.";
+      if (!cepValido(d.cep ?? "") && !retirada && (!porBairro || d.cep)) e.cep = "Informe um CEP com 8 dígitos.";
       else if (!d.servicoFrete) e.servicoFrete = opcoes.length ? "Escolha a forma de entrega." : "Calcule as opções de entrega pelo CEP.";
       if (d.servicoFrete && !retirada) {
         if (!d.logradouro?.trim()) e.logradouro = "Informe a rua.";
@@ -174,7 +196,16 @@ export function CheckoutFluxo({ fechada, itens, subtotal, digitado, cepInicial, 
         <section className="caixa etapa-painel" hidden={!painel(1)} aria-labelledby="t1" style={{ marginBottom: 16 }}>
           <h2 id="t1" style={{ fontSize: "1.2rem" }}>2. Entrega</h2>
           <div className="grade-form">
-            {campo("cep", "CEP", { cls: "c3 m2", auto: "postal-code", mascara: mascaraCep, inputMode: "numeric", maxLength: 9, onBlur: () => buscarCep(d.cep ?? "") })}
+            {bairros.length > 0 && (
+              <div className="campo c6">
+                <label htmlFor="c-bairro-taxa">{porBairro ? "Bairro (para entrega)" : "Bairro com taxa fixa"}</label>
+                <select id="c-bairro-taxa" value={bairroTaxa?.bairro ?? ""} onChange={(e) => set("bairro", e.target.value)}>
+                  <option value="">{porBairro ? "Escolha o bairro" : "Outro bairro"}</option>
+                  {bairros.map((b) => <option key={b.bairro} value={b.bairro}>{b.bairro} · {b.taxa === 0 ? "Grátis" : moeda(b.taxa)}</option>)}
+                </select>
+              </div>
+            )}
+            {campo("cep", "CEP", { cls: "c3 m2", auto: "postal-code", mascara: mascaraCep, inputMode: "numeric", maxLength: 9, onBlur: () => buscarCep(d.cep ?? ""), obrigatorio: !porBairro && !retirada })}
           </div>
           {carregandoFrete && <p className="suave" role="status">Calculando opções de entrega…</p>}
           {freteErro && <p className="erro-campo" role="alert">{freteErro}</p>}
@@ -187,7 +218,7 @@ export function CheckoutFluxo({ fechada, itens, subtotal, digitado, cepInicial, 
                   <input type="radio" name="frete-opcao" checked={d.servicoFrete === o.servico} onChange={() => { set("servicoFrete", o.servico); setErros((x) => ({ ...x, servicoFrete: "" })); }} />
                   <span className="corpo">
                     <strong>{o.nome}</strong>
-                    <span className="suave">{o.prazoDias > 0 ? `Chega em até ${o.prazoDias} ${o.prazoDias === 1 ? "dia útil" : "dias úteis"}` : "Sem prazo de entrega"}</span>
+                    <span className="suave">{o.prazoDias > 0 ? `Chega em até ${o.prazoDias} ${o.prazoDias === 1 ? "dia útil" : "dias úteis"}` : minutos(o.servico) ? `Cerca de ${minutos(o.servico)} min` : "Sem prazo de entrega"}</span>
                   </span>
                   <span className="valor" style={o.valor === 0 ? { color: "var(--ok)" } : undefined}>{freteGratisPorCupom(o, cupomAtual) && o.valorOriginal ? <span className="riscado">{moeda(o.valorOriginal)}</span> : null}{o.valor === 0 ? "Grátis" : moeda(o.valor)}</span>
                 </label>
@@ -200,7 +231,7 @@ export function CheckoutFluxo({ fechada, itens, subtotal, digitado, cepInicial, 
             {campo("logradouro", "Rua", { cls: "c4 m2", auto: "address-line1", obrigatorio: !retirada, maxLength: 150 })}
             {campo("numero", "Número", { cls: "c2 m2", obrigatorio: !retirada, maxLength: 20 })}
             {campo("complemento", "Complemento", { cls: "c3 m2", auto: "address-line2", obrigatorio: false, maxLength: 60 })}
-            {campo("bairro", "Bairro", { cls: "c3 m2", obrigatorio: !retirada, maxLength: 80 })}
+            {porBairro && bairroTaxa ? <input type="hidden" name="bairro" value={bairroTaxa.bairro} /> : campo("bairro", "Bairro", { cls: "c3 m2", obrigatorio: !retirada, maxLength: 80 })}
             {campo("municipio", "Cidade", { cls: "c4 m2", auto: "address-level2", obrigatorio: !retirada, maxLength: 80 })}
             {campo("uf", "UF", { cls: "c2 m2", auto: "address-level1", mascara: (v) => v.toUpperCase().slice(0, 2), obrigatorio: !retirada, maxLength: 2 })}
           </div>
@@ -241,17 +272,18 @@ export function CheckoutFluxo({ fechada, itens, subtotal, digitado, cepInicial, 
           <p className="suave">Ao confirmar, você concorda com a compra dos itens ao lado. O cupom e promoções são conferidos neste momento.</p>
         </section>
 
+        {faltaMinimo > 0 && <p className="erro-campo" role="alert">Pedido mínimo de {moeda(entrega!.pedidoMinimo!)}: faltam {moeda(faltaMinimo)}.</p>}
         {js ? (
           <div className="nav-etapas">
             {etapa > 0 ? <button type="button" className="botao sec" onClick={voltar}>← Voltar</button> : <Link href="/carrinho" className="botao sec">← Carrinho</Link>}
             {etapa < 3 ? (
               <button key="continuar" type="button" className="botao grande" onClick={avancar}>Continuar</button>
             ) : (
-              <button key="confirmar" type="submit" className="botao grande" disabled={enviando || fechada}>{enviando ? "Confirmando…" : "Confirmar pedido"}</button>
+              <button key="confirmar" type="submit" className="botao grande" disabled={enviando || fechada || faltaMinimo > 0}>{enviando ? "Confirmando…" : "Confirmar pedido"}</button>
             )}
           </div>
         ) : (
-          <button type="submit" className="botao grande bloco" disabled={fechada}>Confirmar pedido</button>
+          <button type="submit" className="botao grande bloco" disabled={fechada || faltaMinimo > 0}>Confirmar pedido</button>
         )}
       </form>
 

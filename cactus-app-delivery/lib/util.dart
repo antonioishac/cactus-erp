@@ -35,6 +35,20 @@ const _situacoes = {
 };
 String situacao(String? s) => _situacoes[s] ?? s ?? '';
 
+/// Situação com a etapa de preparo do delivery, quando a loja informa.
+String statusPedido(Map<String, dynamic> p) => switch ((p['situacao'], p['etapa'])) {
+  ('PAGO' || 'EM_SEPARACAO', 'EM_PREPARO') => 'Em preparo',
+  ('PAGO' || 'EM_SEPARACAO', 'PRONTO') => p['servicoFrete'] == 'RETIRADA_NA_LOJA' ? 'Pronto para retirada' : 'Pronto',
+  ('EM_SEPARACAO', 'SAIU_PARA_ENTREGA') => 'Saiu para entrega',
+  _ => situacao(p['situacao']),
+};
+
+/// "Tempo estimado: 40 min" (null sem estimativa ou com o pedido encerrado).
+String? textoTempo(Map<String, dynamic> p) =>
+    p['tempoEstimadoMin'] == null || const ['ENTREGUE', 'CANCELADO', 'DEVOLVIDO'].contains(p['situacao'])
+    ? null
+    : 'Tempo estimado: ${p['tempoEstimadoMin']} min';
+
 /// Aceita o link do e-mail de acesso inteiro ou só o código.
 String tokenDeAcesso(String colado) {
   final texto = colado.trim();

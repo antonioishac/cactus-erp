@@ -30,7 +30,8 @@ export default async function CheckoutPage({ searchParams }: Props) {
     }
   }
   const digitado = await rascunho();
-  const aberta = (await vitrine.loja().catch(() => null))?.aberta !== false;
+  const loja = await vitrine.loja().catch(() => null);
+  const aberta = loja?.aberta !== false;
   const subtotal = carrinho.itens.reduce((s, i) => s + i.valorTotal, 0);
 
   return (
@@ -45,6 +46,7 @@ export default async function CheckoutPage({ searchParams }: Props) {
       </noscript>
       <CheckoutFluxo
         fechada={!aberta}
+        entrega={loja?.entrega}
         itens={carrinho.itens.map((i) => ({ id: i.id, detalhe: detalheItem(i), nome: i.nomeProduto, sku: i.skuVariante, quantidade: i.quantidade, valorTotal: i.valorTotal }))}
         subtotal={subtotal}
         digitado={digitado}

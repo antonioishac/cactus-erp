@@ -79,11 +79,38 @@ class Loja {
   Loja.de(Map<String, dynamic> j)
     : id = j['id'],
       aberta = j['aberta'] ?? true,
-      proximaAbertura = j['proximaAbertura'];
+      proximaAbertura = j['proximaAbertura'],
+      pedidoMinimo = j['entrega']?['pedidoMinimo'] ?? 0,
+      tempoEntrega = j['entrega']?['tempoEntregaMin'],
+      tempoRetirada = j['entrega']?['tempoRetiradaMin'],
+      somenteBairro = (j['entrega']?['somenteBairro'] ?? false) && (j['entrega']?['bairros'] ?? []).isNotEmpty,
+      bairros = [for (final b in j['entrega']?['bairros'] ?? []) Bairro.de(b)];
 
   final int id;
   final bool aberta;
   final String? proximaAbertura;
+  final bool somenteBairro;
+  final num pedidoMinimo;
+  final int? tempoEntrega, tempoRetirada;
+  final List<Bairro> bairros;
+
+  /// Quanto falta para o pedido mínimo (0 = atingido).
+  num falta(num subtotal) => pedidoMinimo > subtotal ? pedidoMinimo - subtotal : 0;
+
+  /// Minutos estimados da opção de frete escolhida (null = sem estimativa).
+  int? tempo(String servico, String bairro) => switch (servico) {
+    'RETIRADA_NA_LOJA' => tempoRetirada,
+    'ENTREGA_BAIRRO' => bairros.where((b) => b.nome == bairro).firstOrNull?.tempo ?? tempoEntrega,
+    _ => null,
+  };
+}
+
+class Bairro {
+  Bairro.de(Map<String, dynamic> j) : nome = j['bairro'] ?? '', taxa = j['taxa'] ?? 0, tempo = j['tempoMinutos'];
+
+  final String nome;
+  final num taxa;
+  final int? tempo;
 }
 
 class ItemCarrinho {

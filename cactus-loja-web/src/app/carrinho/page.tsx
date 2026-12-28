@@ -74,9 +74,12 @@ export default async function CarrinhoPage() {
             <p className="suave">{lojaCfg && textoParcelas(subtotal, lojaCfg.parcelasSemJuros, lojaCfg.parcelaMinima) ? `No cartão: ${textoParcelas(subtotal, lojaCfg.parcelasSemJuros, lojaCfg.parcelaMinima)}. ` : ""}Também aceitamos PIX e boleto.</p>
             {lojaCfg?.aberta === false ? (
               <button type="button" className="botao grande bloco" disabled>Loja fechada agora</button>
-            ) : (
-              <Link href="/checkout" className="botao grande bloco">Finalizar compra</Link>
-            )}
+            ) : subtotal < (lojaCfg?.entrega?.pedidoMinimo ?? 0) ? (
+                <>
+                  <p className="erro-campo" role="status">Pedido mínimo de {moeda(lojaCfg!.entrega!.pedidoMinimo!)}: faltam {moeda(lojaCfg!.entrega!.pedidoMinimo! - subtotal)}.</p>
+                  <button type="button" className="botao grande bloco" disabled>Finalizar compra</button>
+                </>
+              ) : <Link href="/checkout" className="botao grande bloco">Finalizar compra</Link>}
             <p className="suave" style={{ display: "flex", gap: 8, alignItems: "center" }}><IcEscudo width={18} height={18} /> Pagamento protegido. Você revisa tudo antes de confirmar.</p>
           </div>
 
@@ -89,7 +92,12 @@ export default async function CarrinhoPage() {
             {cupom && <p className="suave">Cupom <strong>{cupom}</strong> guardado; é conferido ao confirmar o pedido.</p>}
           </form>
 
-          <FreteCep base="/api/frete?cep=" cupom={cupom} />
+          {lojaCfg?.entrega?.somenteBairro && lojaCfg.entrega.bairros.length > 0 ? (
+            <div className="caixa">
+              <strong>Taxa de entrega por bairro</strong>
+              <dl>{lojaCfg.entrega.bairros.map((b) => <div key={b.bairro}><dt>{b.bairro}</dt><dd>{b.taxa === 0 ? "Grátis" : moeda(b.taxa)}</dd></div>)}</dl>
+            </div>
+          ) : <FreteCep base="/api/frete?cep=" cupom={cupom} />}
 
           <form action={salvarContato} className="caixa">
             <label htmlFor="email" style={{ fontWeight: 650 }}>Quer terminar depois?</label>

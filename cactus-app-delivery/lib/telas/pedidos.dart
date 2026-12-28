@@ -40,10 +40,11 @@ class TelaPedidos extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Text(
-                                'Pedido ${p['id']} · ${situacao(p['situacao'])}',
+                                'Pedido ${p['id']} · ${statusPedido(p)}',
                                 style: Theme.of(context).textTheme.titleMedium,
                               ),
                               Text('${dataHora(p['dataCriacao'])} · ${moeda(p['valorTotal'])}'),
+                              if (textoTempo(p) != null) Text(textoTempo(p)!),
                               for (final i in p['itens'])
                                 Text(
                                   '${quantidade(i['quantidade'])}× ${i['nome']}'

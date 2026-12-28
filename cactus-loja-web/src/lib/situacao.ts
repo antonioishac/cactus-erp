@@ -15,3 +15,12 @@ export const EVENTO_PAGAMENTO = "loja:pagamento-situacao";
 export function situacaoExibida(situacaoPedido: string, situacaoPagamento?: string | null): string {
   return situacaoPedido === "AGUARDANDO_PAGAMENTO" && situacaoPagamento === "APROVADO" ? "PAGO" : situacaoPedido;
 }
+
+/** Rótulo do pedido considerando a etapa de preparo do delivery, quando a loja informa. */
+export function rotuloSituacao(situacao: string, etapa?: string | null, retirada = false): string {
+  const preparando = situacao === "PAGO" || situacao === "EM_SEPARACAO";
+  if (preparando && etapa === "EM_PREPARO") return "Em preparo";
+  if (preparando && etapa === "PRONTO") return retirada ? "Pronto para retirada" : "Pronto";
+  if (situacao === "EM_SEPARACAO" && etapa === "SAIU_PARA_ENTREGA") return "Saiu para entrega";
+  return SITUACAO[situacao] ?? situacao;
+}
