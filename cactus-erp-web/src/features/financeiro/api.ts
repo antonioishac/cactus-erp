@@ -36,6 +36,7 @@ import type {
   ExtratoBancarioImportacaoResponse,
   ExtratoBancarioItemResponse,
   FluxoCaixaPeriodoResponse,
+  ProjecaoCaixaResponse,
   TituloEmAbertoResponse,
   TitulosEmAbertoFiltro,
   FaixaAtrasoResponse,
@@ -430,6 +431,17 @@ export async function buscarFluxoCaixa(
 ): Promise<FluxoCaixaPeriodoResponse[]> {
   const { data } = await financeiroApi.get<FluxoCaixaPeriodoResponse[]>('/api/v1/relatorios/fluxo-caixa', {
     params: { empresaId, dataInicio, dataFim, agrupamento },
+  })
+  return data
+}
+
+export async function buscarProjecaoCaixa(
+  empresaId: number,
+  dias: number,
+  incluirVencidosReceber: boolean,
+): Promise<ProjecaoCaixaResponse> {
+  const { data } = await financeiroApi.get<ProjecaoCaixaResponse>('/api/v1/relatorios/fluxo-caixa/projecao', {
+    params: { empresaId, dias, incluirVencidosReceber },
   })
   return data
 }

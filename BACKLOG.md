@@ -9,7 +9,7 @@ exceto a obrigação legal marcada com 🔴.
 ## Financeiro / Contábil / BI: lacunas frente a ERPs de mercado (2026-12-28, priorizado)
 
 - [x] FIN-G1 DRE gerencial (receitas × despesas das contas, contra o período anterior) — `/contabilidade/dre`.
-- [ ] FIN-G2 Projeção de caixa partindo do saldo atual das contas, com vencidos e alerta de saldo negativo.
+- [x] FIN-G2 Projeção de caixa partindo do saldo atual das contas, com vencidos e alerta de saldo negativo (em Fluxo de Caixa). Recebíveis de cartão ainda não entram.
 - [ ] FIN-G3 Régua de cobrança interna: fila de vencidos por etapa e histórico de contatos/promessas.
 - [ ] FIN-G4 Orçamento (orçado × realizado) por conta/centro de custo.
 - [ ] FIN-G5 DRE por centro de custo e exportação PDF/Excel.

@@ -5,6 +5,7 @@ import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import ExportarRelatorioButtons from '@shared/ui/ExportarRelatorioButtons'
 import { exportarFluxoCaixa } from './api'
+import ProjecaoCaixaCard from './ProjecaoCaixaCard'
 import { useFluxoCaixa } from './queries'
 import type { AgrupamentoFluxoCaixa, FluxoCaixaPeriodoResponse } from './types'
 
@@ -28,6 +29,8 @@ export default function FluxoCaixaPage() {
       <Title level={3} style={{ margin: 0 }}>
         Fluxo de Caixa Projetado
       </Title>
+
+      <ProjecaoCaixaCard empresaId={empresaAtivaId ?? undefined} />
 
       <Card>
         <Flex gap={12} align="center" wrap="wrap" style={{ marginBottom: 16 }}>

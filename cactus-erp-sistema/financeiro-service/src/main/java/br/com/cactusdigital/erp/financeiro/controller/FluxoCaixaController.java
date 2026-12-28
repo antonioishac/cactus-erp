@@ -35,6 +35,7 @@ public class FluxoCaixaController {
     private static final DateTimeFormatter FORMATO_DATA_PERIODO = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final FluxoCaixaService service;
+    private final br.com.cactusdigital.erp.financeiro.service.ProjecaoCaixaService projecaoService;
     private final ReportEngine reportEngine;
     private final RelatorioFinanceiroNomesService nomesService;
 
@@ -72,6 +73,16 @@ public class FluxoCaixaController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
             @RequestParam(defaultValue = "MES") AgrupamentoFluxoCaixa agrupamento) {
         return exportar(empresaId, dataInicio, dataFim, agrupamento, ReportFormat.XLSX);
+    }
+
+    @Operation(summary = "Projeção de caixa", description = "Saldo atual das contas mais títulos em aberto, dia a dia")
+    @GetMapping("/fluxo-caixa/projecao")
+    @PreAuthorize("hasAuthority('FINANCEIRO_CONSULTAR')")
+    public br.com.cactusdigital.erp.financeiro.dto.ProjecaoCaixaResponse projecao(
+            @RequestParam Long empresaId,
+            @RequestParam(defaultValue = "90") int dias,
+            @RequestParam(defaultValue = "false") boolean incluirVencidosReceber) {
+        return projecaoService.projetar(empresaId, LocalDate.now(), dias, incluirVencidosReceber);
     }
 
     private ResponseEntity<byte[]> exportar(Long empresaId, LocalDate dataInicio, LocalDate dataFim,

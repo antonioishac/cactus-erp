@@ -848,3 +848,21 @@ export interface FaixaAtrasoResponse {
   valorSaldo: number
   valorAtualizado: number
 }
+
+export interface ProjecaoCaixaDia {
+  data: string
+  entradas: number
+  saidas: number
+  saldo: number
+}
+
+export interface ProjecaoCaixaResponse {
+  saldoAtual: number
+  vencidoAReceber: number
+  vencidoAPagar: number
+  saldoFinal: number
+  menorSaldo: number
+  dataMenorSaldo: string
+  primeiraDataNegativa: string | null
+  dias: ProjecaoCaixaDia[]
+}
