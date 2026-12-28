@@ -1472,3 +1472,14 @@ Regras: `docs/claude/estoque-relatorios-mobile.md`.
 - [x] 2026-12-28 Financeiro: resumo por faixa de atraso (`GET /api/v1/relatorios/titulos-em-aberto/faixas-atraso`). Tela no web feita (cartões em Títulos em Aberto).
 - [x] 2026-12-28 OS: fila com filtros (`empresaId`, `osStatusId`, `colaboradorId`, `abertas`, `atrasadas`). Tela no web feita.
 - [x] 2026-12-28 CRM: agenda de atividades (`responsavelId`, `concluida`, `atrasadas`) e reabrir oportunidade (`POST /oportunidades/{id}/reabrir`, gerência). Telas no web feitas (Agenda de Atividades; Reabrir na lista de oportunidades).
+
+## Lacunas de estoque e produção frente ao mercado (2026-12-28)
+
+Em ordem de prioridade.
+
+- [x] EST-22 Desmontagem/fracionamento (Estoque → Desmontagem, `/api/v1/transformacoes`, V17): um produto vira vários no mesmo depósito, custo rateado por quantidade ou percentual, numa transação. Sem estorno (corrigir por ajuste) e sem informar lote/validade; sem teste em navegador. Reiniciar o controle-estoque.
+- [ ] PRD-22 "Onde é usado": fichas que consomem um insumo, direta ou indiretamente.
+- [ ] PRD-23 Coprodutos e subprodutos no apontamento da OP, com rateio do custo.
+- [ ] PRD-24 Falta de material antes de liberar a OP (necessário × disponível, por item).
+- [ ] EST-23 Fechamento de período do estoque (bloquear estornos e ajustes de mês já contabilizado).
+- [ ] EST-24 Requisição de consumo interno por centro de custo.

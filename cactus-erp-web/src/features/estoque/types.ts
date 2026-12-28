@@ -76,6 +76,7 @@ export type OrigemMovimentoEstoque =
   | 'CONSIGNACAO_REMESSA'
   | 'CONSIGNACAO_RETORNO'
   | 'CONSIGNACAO_ACERTO'
+  | 'TRANSFORMACAO'
 
 export const ORIGEM_MOVIMENTO_LABEL: Record<OrigemMovimentoEstoque, string> = {
   COMPRA: 'Compra',
@@ -99,6 +100,7 @@ export const ORIGEM_MOVIMENTO_LABEL: Record<OrigemMovimentoEstoque, string> = {
   CONSIGNACAO_REMESSA: 'Remessa em consignação',
   CONSIGNACAO_RETORNO: 'Retorno de consignação',
   CONSIGNACAO_ACERTO: 'Acerto de consignação recebida',
+  TRANSFORMACAO: 'Desmontagem/fracionamento',
 }
 
 /** Ver `entity/SituacaoTransferencia.java`. */

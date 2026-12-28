@@ -67,6 +67,11 @@ public class OcultacaoCustoAdvice implements ResponseBodyAdvice<Object> {
             case TransferenciaDadosFiscaisResponse f -> new TransferenciaDadosFiscaisResponse(f.transferenciaId(),
                     f.exigeNfe(), f.empresaOrigemId(), f.empresaDestinoId(), f.cfopMesmaUf(), f.cfopOutraUf(),
                     f.produtoId(), f.loteId(), f.quantidade(), null, null, f.situacao(), f.dataEnvio());
+            case br.com.cactusdigital.erp.estoque.dto.TransformacaoResponse t ->
+                    new br.com.cactusdigital.erp.estoque.dto.TransformacaoResponse(t.id(), t.depositoId(), t.produtoId(),
+                            t.quantidade(), null, t.observacao(), t.data(), t.itens().stream()
+                                    .map(i -> new br.com.cactusdigital.erp.estoque.dto.TransformacaoResponse.Item(
+                                            i.produtoId(), i.quantidade(), null)).toList());
             case IndicadoresEstoqueBaseResponse b -> b.semCustos();
             case CurvaAbcItemResponse a -> new CurvaAbcItemResponse(a.produtoId(), null, a.percentualParticipacao(),
                     a.percentualAcumulado(), a.classificacao());

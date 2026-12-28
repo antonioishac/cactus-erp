@@ -49,5 +49,7 @@ public enum OrigemMovimentoEstoque {
     /** Consignação; {@code origemId} = consignação. */
     CONSIGNACAO_REMESSA,
     CONSIGNACAO_RETORNO,
-    CONSIGNACAO_ACERTO
+    CONSIGNACAO_ACERTO,
+    /** Desmontagem/fracionamento; {@code origemId} = transformação. */
+    TRANSFORMACAO
 }

@@ -78,6 +78,36 @@ class MovimentoEstoqueIntegrationTest {
         depositoId = jdbc.queryForObject("SELECT id FROM deposito WHERE empresa_id = 1 ORDER BY id LIMIT 1", Long.class);
     }
 
+    @Autowired br.com.cactusdigital.erp.estoque.service.TransformacaoEstoqueService transformacoes;
+
+    @Test
+    void desmontagemLevaOCustoAosDestinosEDesfazTudoSeFaltarSaldo() {
+        movimentos.registrar(new EstoqueMovimentoRequest(920L, depositoId, null, null, TipoMovimentoEstoque.ENTRADA, null,
+                new BigDecimal("2"), new BigDecimal("100"), OrigemMovimentoEstoque.COMPRA, null, null, null), 1L);
+        var feita = transformacoes.transformar(desmontar("2", "60", "40"), 1L);
+        assertThat(feita.custoTotal()).isEqualByComparingTo("200");
+        assertThat(coluna("quantidade", 920L)).isEqualByComparingTo("0");
+        assertThat(coluna("custo_medio_ponderado", 921L)).isEqualByComparingTo("20");
+        assertThat(coluna("custo_medio_ponderado", 922L)).isEqualByComparingTo("16");
+
+        assertThatThrownBy(() -> transformacoes.transformar(desmontar("1", "60", "40"), 1L))
+                .isInstanceOf(BusinessException.class);
+        assertThat(coluna("quantidade", 921L)).isEqualByComparingTo("6");
+        assertThatThrownBy(() -> transformacoes.transformar(desmontar("1", "60", "30"), 1L))
+                .hasMessageContaining("somando 100");
+    }
+
+    private br.com.cactusdigital.erp.estoque.dto.TransformacaoRequest desmontar(String qtd, String p1, String p2) {
+        return new br.com.cactusdigital.erp.estoque.dto.TransformacaoRequest(depositoId, 920L, new BigDecimal(qtd), List.of(
+                new br.com.cactusdigital.erp.estoque.dto.TransformacaoRequest.Item(921L, new BigDecimal("6"), new BigDecimal(p1)),
+                new br.com.cactusdigital.erp.estoque.dto.TransformacaoRequest.Item(922L, new BigDecimal("5"), new BigDecimal(p2))), null);
+    }
+
+    private BigDecimal coluna(String nome, long produto) {
+        return jdbc.queryForObject("SELECT " + nome + " FROM saldo_estoque WHERE produto_id = ? AND deposito_id = ?",
+                BigDecimal.class, produto, depositoId);
+    }
+
     @Test
     void saidaSemLoteBaixaFefoEEstornoDevolveAosMesmosLotes() {
         long tarde = lote(900L, "TARDE", LocalDate.now().plusDays(90));

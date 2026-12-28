@@ -54,6 +54,7 @@ const KitsPage = lazy(() => import('@features/estoque/KitsPage'))
 const CurvaAbcPage = lazy(() => import('@features/estoque/CurvaAbcPage'))
 const CentralRelatoriosPage = lazy(() => import('@features/estoque/CentralRelatoriosPage'))
 const InsightsPage = lazy(() => import('@features/estoque/InsightsPage'))
+const TransformacoesPage = lazy(() => import('@features/estoque/TransformacoesPage'))
 const ConsignacoesPage = lazy(() => import('@features/estoque/ConsignacoesPage'))
 const PontosReposicaoPage = lazy(() => import('@features/estoque/PontosReposicaoPage'))
 const QualidadePage = lazy(() => import('@features/estoque/QualidadePage'))
@@ -475,6 +476,7 @@ const router = createBrowserRouter([
           { path: 'relatorios', element: <CentralRelatoriosPage /> },
           { path: 'reposicao', element: <InsightsPage /> },
           { path: 'pontos-reposicao', element: <PontosReposicaoPage /> },
+          { path: 'transformacoes', element: <TransformacoesPage /> },
           { path: 'consignacoes', element: <ConsignacoesPage /> },
           { path: 'qualidade', element: <QualidadePage /> },
           { path: 'preco-margem', element: <PrecoMargemPage /> },

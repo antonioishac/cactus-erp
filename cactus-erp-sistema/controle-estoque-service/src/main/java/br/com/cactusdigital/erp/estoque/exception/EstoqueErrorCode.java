@@ -35,7 +35,11 @@ public enum EstoqueErrorCode implements ErrorCode {
     ENDERECO_DUPLICADO("Já existe esse endereço no depósito", HttpStatus.CONFLICT),
     ENDERECO_COM_SALDO("Endereço com saldo: retire os produtos ou inative", HttpStatus.UNPROCESSABLE_ENTITY),
     ENDERECO_INATIVO("Endereço inativo não recebe produtos", HttpStatus.UNPROCESSABLE_ENTITY),
-    ENDERECO_CAPACIDADE_EXCEDIDA("Quantidade acima da capacidade do endereço", HttpStatus.UNPROCESSABLE_ENTITY);
+    ENDERECO_CAPACIDADE_EXCEDIDA("Quantidade acima da capacidade do endereço", HttpStatus.UNPROCESSABLE_ENTITY),
+    TRANSFORMACAO_PRODUTO_REPETIDO("Cada produto só pode aparecer uma vez, e o destino não pode ser a origem",
+            HttpStatus.UNPROCESSABLE_ENTITY),
+    TRANSFORMACAO_RATEIO_INVALIDO("Informe o percentual de custo em todos os itens, somando 100, ou em nenhum",
+            HttpStatus.UNPROCESSABLE_ENTITY);
 
     private final String mensagemPadrao;
     private final HttpStatus httpStatusPadrao;
