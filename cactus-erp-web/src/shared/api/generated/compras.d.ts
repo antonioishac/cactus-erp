@@ -545,6 +545,7 @@ export interface components {
     schemas: {
         ConfiguracaoComprasEmpresaRequest: {
             limiteAprovacaoPedido?: number;
+            limiteDuplaAprovacao?: number;
         };
         ConfiguracaoComprasEmpresaResponse: {
             /** Format: int64 */
@@ -552,6 +553,7 @@ export interface components {
             /** Format: int64 */
             empresaId?: number;
             limiteAprovacaoPedido?: number;
+            limiteDuplaAprovacao?: number;
         };
         RequisicaoCompraItemRequest: {
             /** Format: int64 */
@@ -756,6 +758,7 @@ export interface components {
             aprovadorId?: number;
             /** Format: date-time */
             dataAprovacao?: string;
+            primeiroAprovadorId?: number;
             saldoEncerradoEm?: string;
             saldoEncerradoMotivo?: string;
             /** @enum {string} */

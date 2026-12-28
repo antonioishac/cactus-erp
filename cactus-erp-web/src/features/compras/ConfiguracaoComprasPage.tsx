@@ -73,6 +73,14 @@ export default function ConfiguracaoComprasPage() {
             <InputNumber<number> style={{ width: 320 }} min={0} precision={2} decimalSeparator="," />
           </Form.Item>
 
+          <Form.Item
+            name="limiteDuplaAprovacao"
+            label="Exigir dois aprovadores acima de (R$)"
+            tooltip="Pedido acima deste valor só é enviado depois de aprovado por duas pessoas diferentes. Deixe em branco pra um aprovador bastar."
+          >
+            <InputNumber<number> style={{ width: 320 }} min={0} precision={2} decimalSeparator="," />
+          </Form.Item>
+
           <Tooltip title={podeSalvar ? undefined : 'Você não tem permissão para gerenciar a configuração de compras'}>
             <Button type="primary" icon={<SaveOutlined />} loading={atualizar.isPending} disabled={!podeSalvar} onClick={handleSalvar}>
               Salvar

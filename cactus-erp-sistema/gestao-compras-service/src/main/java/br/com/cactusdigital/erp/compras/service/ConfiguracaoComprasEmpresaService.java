@@ -32,7 +32,7 @@ public class ConfiguracaoComprasEmpresaService {
     public ConfiguracaoComprasEmpresaResponse buscarPorEmpresa(Long empresaId) {
         return repository.findByEmpresaId(empresaId)
                 .map(mapper::toResponse)
-                .orElseGet(() -> new ConfiguracaoComprasEmpresaResponse(null, empresaId, null));
+                .orElseGet(() -> new ConfiguracaoComprasEmpresaResponse(null, empresaId, null, null));
     }
 
     @Transactional
@@ -40,7 +40,15 @@ public class ConfiguracaoComprasEmpresaService {
         ConfiguracaoComprasEmpresa configuracao = repository.findByEmpresaId(empresaId)
                 .orElseGet(() -> ConfiguracaoComprasEmpresa.builder().empresaId(empresaId).build());
         configuracao.setLimiteAprovacaoPedido(request.limiteAprovacaoPedido());
+        configuracao.setLimiteDuplaAprovacao(request.limiteDuplaAprovacao());
         return mapper.toResponse(repository.save(configuracao));
+    }
+
+    @Transactional(readOnly = true)
+    BigDecimal limiteDuplaAprovacaoDaEmpresa(Long empresaId) {
+        return repository.findByEmpresaId(empresaId)
+                .map(ConfiguracaoComprasEmpresa::getLimiteDuplaAprovacao)
+                .orElse(null);
     }
 
     /** Usado por {@code PedidoCompraService#enviar} — {@code null} se a empresa nunca

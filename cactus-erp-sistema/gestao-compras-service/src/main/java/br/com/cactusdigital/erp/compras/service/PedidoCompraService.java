@@ -218,7 +218,8 @@ public class PedidoCompraService {
         }
 
         BigDecimal limite = configuracaoService.limiteAprovacaoDaEmpresa(pedido.getEmpresaId());
-        boolean exigeAprovacao = limite != null && pedido.getValorTotal().compareTo(limite) > 0;
+        boolean exigeAprovacao = (limite != null && pedido.getValorTotal().compareTo(limite) > 0)
+                || exigeDuplaAprovacao(pedido);
         pedido.setSituacao(exigeAprovacao ? SituacaoPedidoCompra.AGUARDANDO_APROVACAO : SituacaoPedidoCompra.ENVIADO);
         return mapper.toResponse(pedido);
     }
@@ -227,10 +228,24 @@ public class PedidoCompraService {
     public PedidoCompraResponse aprovar(Long id, Long aprovadorId) {
         PedidoCompra pedido = buscarEntidadeParaAtualizar(id);
         exigirSituacao(pedido, SituacaoPedidoCompra.AGUARDANDO_APROVACAO, ComprasErrorCode.PEDIDO_SITUACAO_INVALIDA);
+        if (exigeDuplaAprovacao(pedido)) {
+            if (aprovadorId == null || aprovadorId.equals(pedido.getPrimeiroAprovadorId())) {
+                throw new ConflictException(ComprasErrorCode.PEDIDO_EXIGE_OUTRO_APROVADOR);
+            }
+            if (pedido.getPrimeiroAprovadorId() == null) {
+                pedido.setPrimeiroAprovadorId(aprovadorId);
+                return mapper.toResponse(pedido);
+            }
+        }
         pedido.setAprovadorId(aprovadorId);
         pedido.setDataAprovacao(Instant.now());
         pedido.setSituacao(SituacaoPedidoCompra.ENVIADO);
         return mapper.toResponse(pedido);
+    }
+
+    private boolean exigeDuplaAprovacao(PedidoCompra pedido) {
+        BigDecimal limite = configuracaoService.limiteDuplaAprovacaoDaEmpresa(pedido.getEmpresaId());
+        return limite != null && pedido.getValorTotal().compareTo(limite) > 0;
     }
 
     @Transactional

@@ -39,6 +39,7 @@ public record PedidoCompraResponse(
         BigDecimal valorTotal,
         Long aprovadorId,
         Instant dataAprovacao,
+        Long primeiroAprovadorId,
         Instant saldoEncerradoEm,
         String saldoEncerradoMotivo,
         SituacaoPedidoCompra situacao,

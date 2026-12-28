@@ -226,6 +226,7 @@ export interface PedidoCompraResponse extends PedidoCompraRequest {
   valorTotal: number
   aprovadorId?: number
   dataAprovacao?: string
+  primeiroAprovadorId?: number
   saldoEncerradoEm?: string
   saldoEncerradoMotivo?: string
   situacao: SituacaoPedidoCompra
@@ -280,12 +281,14 @@ export interface RecebimentoCompraResponse {
 /** `limiteAprovacaoPedido` nulo = sem exigência de aprovação. */
 export interface ConfiguracaoComprasEmpresaRequest {
   limiteAprovacaoPedido?: number
+  limiteDuplaAprovacao?: number
 }
 
 export interface ConfiguracaoComprasEmpresaResponse {
   id: number
   empresaId: number
   limiteAprovacaoPedido?: number
+  limiteDuplaAprovacao?: number
 }
 
 // --- Lookups cross-serviço, só pra alimentar Selects (padrão já usado em Estoque/Segurança — busca local, sem reaproveitar outras features) ---

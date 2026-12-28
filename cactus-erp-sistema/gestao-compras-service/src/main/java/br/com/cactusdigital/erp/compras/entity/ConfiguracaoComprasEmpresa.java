@@ -31,4 +31,8 @@ public class ConfiguracaoComprasEmpresa extends BaseEntity {
 
     @Column(name = "limite_aprovacao_pedido", precision = 18, scale = 6)
     private BigDecimal limiteAprovacaoPedido;
+
+    /** Acima deste valor o pedido exige dois aprovadores diferentes; nulo = um basta. */
+    @Column(name = "limite_dupla_aprovacao", precision = 18, scale = 6)
+    private BigDecimal limiteDuplaAprovacao;
 }

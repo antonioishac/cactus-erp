@@ -101,6 +101,27 @@ class GeracaoPedidoCompraIntegrationTest {
     }
 
     @Test
+    void acimaDoSegundoLimiteExigeDoisAprovadoresDiferentes() throws Exception {
+        jdbc.update("REPLACE INTO configuracao_compras_empresa (empresa_id, limite_dupla_aprovacao, data_criacao, data_atualizacao) VALUES (1, 1000, NOW(), NOW())");
+        long pedido = primeiroId(enviar("/api/v1/pedidos",
+                "{\"empresaId\":1,\"tipo\":\"NORMAL\",\"fornecedorId\":1,\"colaboradorId\":1,\"origemTipo\":\"AVULSO\"}"),
+                "\"id\":(\\d+)");
+        enviar("/api/v1/pedidos/" + pedido + "/itens", "{\"produtoId\":1,\"quantidade\":10,\"valorUnitario\":200}");
+        assertThat(enviar("/api/v1/pedidos/" + pedido + "/enviar", "")).contains("AGUARDANDO_APROVACAO");
+
+        assertThat(aprovar(pedido, 1L).getContentAsString()).contains("AGUARDANDO_APROVACAO");
+        assertThat(aprovar(pedido, 1L).getStatus()).isEqualTo(409);
+        assertThat(aprovar(pedido, 2L).getContentAsString()).contains("ENVIADO");
+        jdbc.update("DELETE FROM configuracao_compras_empresa");
+    }
+
+    private org.springframework.mock.web.MockHttpServletResponse aprovar(long pedido, long usuario) throws Exception {
+        return mvc.perform(post("/api/v1/pedidos/" + pedido + "/aprovar").with(jwt()
+                .jwt(j -> j.claim("usuarioId", usuario).claim("empresaId", 1L))
+                .authorities(new SimpleGrantedAuthority("COMPRAS_APROVAR")))).andReturn().getResponse();
+    }
+
+    @Test
     void cotacaoGeraUmPedidoSoMesmoComCliquesSimultaneos() throws Exception {
         long requisicao = requisicao();
         long cotacao = primeiroId(enviar("/api/v1/cotacoes", "{\"requisicaoId\":%d}".formatted(requisicao)), "\"id\":(\\d+)");

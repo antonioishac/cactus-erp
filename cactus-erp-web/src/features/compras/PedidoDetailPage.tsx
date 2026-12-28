@@ -90,7 +90,7 @@ export default function PedidoDetailPage() {
   async function handleAprovar() {
     try {
       await aprovar.mutateAsync()
-      message.success('Pedido aprovado.')
+      message.success('Aprovação registrada.')
     } catch (erro) {
       message.error(erro instanceof Error ? erro.message : 'Falha ao aprovar pedido.')
     }
@@ -190,6 +190,11 @@ export default function PedidoDetailPage() {
           <Descriptions.Item label="Total">
             <strong>{moeda(pedido.valorTotal)}</strong>
           </Descriptions.Item>
+          {pedido.situacao === 'AGUARDANDO_APROVACAO' && pedido.primeiroAprovadorId && (
+            <Descriptions.Item label="Primeira aprovação" span={3}>
+              #{pedido.primeiroAprovadorId} — falta um segundo aprovador
+            </Descriptions.Item>
+          )}
           {pedido.aprovadorId && (
             <>
               <Descriptions.Item label="Aprovador">#{pedido.aprovadorId}</Descriptions.Item>

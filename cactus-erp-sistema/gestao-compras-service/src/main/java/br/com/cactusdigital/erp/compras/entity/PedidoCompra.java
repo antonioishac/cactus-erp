@@ -128,6 +128,9 @@ public class PedidoCompra extends BaseEntity {
     @Column(name = "aprovador_id")
     private Long aprovadorId;
 
+    @Column(name = "primeiro_aprovador_id")
+    private Long primeiroAprovadorId;
+
     @Column(name = "data_aprovacao")
     private Instant dataAprovacao;
 
