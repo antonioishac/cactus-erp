@@ -82,6 +82,25 @@ class GeracaoPedidoCompraIntegrationTest {
     }
 
     @Test
+    void encerraSaldoDePedidoParcialCobrandoSoORecebido() throws Exception {
+        long pedido = primeiroId(enviar("/api/v1/pedidos",
+                "{\"empresaId\":1,\"tipo\":\"NORMAL\",\"fornecedorId\":1,\"colaboradorId\":1,\"origemTipo\":\"AVULSO\",\"dataPedido\":\"2026-01-10\",\"valorFrete\":10}"),
+                "\"id\":(\\d+)");
+        enviar("/api/v1/pedidos/" + pedido + "/itens", "{\"produtoId\":1,\"quantidade\":10,\"valorUnitario\":9}");
+        enviar("/api/v1/pedidos/" + pedido + "/enviar", "");
+        String motivo = "{\"motivo\":\"sem estoque\"}";
+        assertThat(status("/api/v1/pedidos/" + pedido + "/encerrar-saldo", motivo)).isEqualTo(409);
+        jdbc.update("UPDATE pedido_compra_item SET quantidade_recebida = 4 WHERE pedido_id = ?", pedido);
+        jdbc.update("UPDATE pedido_compra SET situacao = 'PARCIALMENTE_RECEBIDO' WHERE id = ?", pedido);
+
+        assertThat(enviar("/api/v1/pedidos/" + pedido + "/encerrar-saldo", motivo)).contains("RECEBIDO_TOTAL");
+
+        var captor = org.mockito.ArgumentCaptor.forClass(br.com.cactusdigital.erp.compras.client.GerarContasPagarClientRequest.class);
+        org.mockito.Mockito.verify(financeiroClient).gerarContasPagar(captor.capture());
+        assertThat(captor.getValue().parcelas().getFirst().valor()).isEqualByComparingTo("40");
+    }
+
+    @Test
     void cotacaoGeraUmPedidoSoMesmoComCliquesSimultaneos() throws Exception {
         long requisicao = requisicao();
         long cotacao = primeiroId(enviar("/api/v1/cotacoes", "{\"requisicaoId\":%d}".formatted(requisicao)), "\"id\":(\\d+)");

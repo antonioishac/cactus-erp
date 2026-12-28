@@ -226,6 +226,8 @@ export interface PedidoCompraResponse extends PedidoCompraRequest {
   valorTotal: number
   aprovadorId?: number
   dataAprovacao?: string
+  saldoEncerradoEm?: string
+  saldoEncerradoMotivo?: string
   situacao: SituacaoPedidoCompra
   itens: PedidoCompraItemResponse[]
 }

@@ -1,7 +1,7 @@
 import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { App, Breadcrumb, Button, Card, Descriptions, Flex, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
+import { App, Breadcrumb, Button, Card, Descriptions, Flex, Input, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
@@ -13,6 +13,7 @@ import NovoRecebimentoModal from './modals/NovoRecebimentoModal'
 import {
   useAprovarPedido,
   useCancelarPedido,
+  useEncerrarSaldoPedido,
   useEnviarPedido,
   usePedido,
   useRecebimentos,
@@ -52,6 +53,21 @@ export default function PedidoDetailPage() {
   const enviar = useEnviarPedido(pedidoId)
   const aprovar = useAprovarPedido(pedidoId)
   const cancelar = useCancelarPedido(pedidoId)
+  const encerrarSaldo = useEncerrarSaldoPedido(pedidoId)
+  const [motivoEncerramento, setMotivoEncerramento] = useState('')
+
+  async function handleEncerrarSaldo() {
+    if (!motivoEncerramento.trim()) {
+      message.warning('Informe o motivo.')
+      return
+    }
+    try {
+      await encerrarSaldo.mutateAsync(motivoEncerramento)
+      message.success('Saldo encerrado.')
+    } catch (erro) {
+      message.error(erro instanceof Error ? erro.message : 'Falha ao encerrar saldo.')
+    }
+  }
 
   async function handleRemoverItem(itemId: number) {
     try {
@@ -135,6 +151,17 @@ export default function PedidoDetailPage() {
                 </Button>
               </Tooltip>
             )}
+            {pedido.situacao === 'PARCIALMENTE_RECEBIDO' && podeGerenciar && (
+              <Popconfirm
+                title="Encerrar o que falta receber?"
+                description={
+                  <Input placeholder="Motivo" maxLength={255} value={motivoEncerramento} onChange={(e) => setMotivoEncerramento(e.target.value)} />
+                }
+                onConfirm={handleEncerrarSaldo}
+              >
+                <Button loading={encerrarSaldo.isPending}>Encerrar saldo</Button>
+              </Popconfirm>
+            )}
             {podeCancelar && (
               <Popconfirm title="Cancelar este pedido?" onConfirm={handleCancelar}>
                 <Button danger loading={cancelar.isPending}>
@@ -170,6 +197,11 @@ export default function PedidoDetailPage() {
                 {pedido.dataAprovacao ? dayjs(pedido.dataAprovacao).format('DD/MM/YYYY HH:mm') : '—'}
               </Descriptions.Item>
             </>
+          )}
+          {pedido.saldoEncerradoEm && (
+            <Descriptions.Item label="Saldo encerrado" span={3}>
+              {dayjs(pedido.saldoEncerradoEm).format('DD/MM/YYYY')} — {pedido.saldoEncerradoMotivo}
+            </Descriptions.Item>
           )}
           <Descriptions.Item label="Observação" span={3}>
             {pedido.observacao || '—'}

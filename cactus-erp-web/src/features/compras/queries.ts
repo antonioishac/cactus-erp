@@ -5,6 +5,7 @@ import {
   adicionarItemFornecedorCotacao,
   adicionarItemPedido,
   aprovarPedido,
+  encerrarSaldoPedido,
   atualizarConfiguracaoCompras,
   buscarColaboradorResumo,
   buscarColaboradoresParaSelecao,
@@ -223,6 +224,17 @@ export function useAprovarPedido(id: number) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: () => aprovarPedido(id),
+    onSuccess: (atualizado) => {
+      queryClient.setQueryData(queryKeyPedido(id), atualizado)
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY_PEDIDOS })
+    },
+  })
+}
+
+export function useEncerrarSaldoPedido(id: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (motivo: string) => encerrarSaldoPedido(id, motivo),
     onSuccess: (atualizado) => {
       queryClient.setQueryData(queryKeyPedido(id), atualizado)
       queryClient.invalidateQueries({ queryKey: QUERY_KEY_PEDIDOS })

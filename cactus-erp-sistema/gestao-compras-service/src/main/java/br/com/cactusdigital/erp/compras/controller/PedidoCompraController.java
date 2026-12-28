@@ -1,6 +1,7 @@
 package br.com.cactusdigital.erp.compras.controller;
 
 import br.com.cactusdigital.erp.common.rest.PageResponse;
+import br.com.cactusdigital.erp.compras.dto.EncerrarSaldoRequest;
 import br.com.cactusdigital.erp.compras.dto.PedidoCompraItemRequest;
 import br.com.cactusdigital.erp.compras.dto.PedidoCompraItemResponse;
 import br.com.cactusdigital.erp.compras.dto.PedidoCompraRequest;
@@ -161,6 +162,13 @@ public class PedidoCompraController {
     public PedidoCompraResponse aprovar(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
         Long aprovadorId = jwt.getClaim("usuarioId");
         return service.aprovar(id, aprovadorId);
+    }
+
+    @Operation(summary = "Encerrar saldo de pedido parcial", description = "Fecha o que não será entregue e gera contas a pagar só do recebido")
+    @PostMapping("/{id}/encerrar-saldo")
+    @PreAuthorize("hasAuthority('COMPRAS_GERENCIAR')")
+    public PedidoCompraResponse encerrarSaldo(@PathVariable Long id, @Valid @RequestBody EncerrarSaldoRequest request) {
+        return service.encerrarSaldo(id, request.motivo());
     }
 
     @Operation(summary = "Cancelar pedido", description = "Não permitido depois de já ter recebido algo")

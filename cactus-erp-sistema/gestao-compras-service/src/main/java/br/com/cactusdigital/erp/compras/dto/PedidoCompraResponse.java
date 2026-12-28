@@ -39,6 +39,8 @@ public record PedidoCompraResponse(
         BigDecimal valorTotal,
         Long aprovadorId,
         Instant dataAprovacao,
+        Instant saldoEncerradoEm,
+        String saldoEncerradoMotivo,
         SituacaoPedidoCompra situacao,
         String observacao,
         List<PedidoCompraItemResponse> itens) {

@@ -160,6 +160,11 @@ export async function aprovarPedido(id: number): Promise<PedidoCompraResponse> {
   return data
 }
 
+export async function encerrarSaldoPedido(id: number, motivo: string): Promise<PedidoCompraResponse> {
+  const { data } = await comprasApi.post<PedidoCompraResponse>(`/api/v1/pedidos/${id}/encerrar-saldo`, { motivo })
+  return data
+}
+
 export async function cancelarPedido(id: number): Promise<PedidoCompraResponse> {
   const { data } = await comprasApi.post<PedidoCompraResponse>(`/api/v1/pedidos/${id}/cancelar`)
   return data

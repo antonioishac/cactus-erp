@@ -18,7 +18,10 @@ import br.com.cactusdigital.erp.compras.entity.FornecedorCotacaoItem;
 import br.com.cactusdigital.erp.compras.entity.OrigemPedidoCompra;
 import br.com.cactusdigital.erp.compras.entity.PedidoCompra;
 import br.com.cactusdigital.erp.compras.entity.PedidoCompraItem;
+import br.com.cactusdigital.erp.compras.entity.SituacaoImportacaoNfe;
 import br.com.cactusdigital.erp.compras.entity.SituacaoPedidoCompra;
+import br.com.cactusdigital.erp.compras.event.ContabilizacaoSolicitadaEvent;
+import br.com.cactusdigital.erp.compras.repository.ImportacaoNfeRepository;
 import br.com.cactusdigital.erp.compras.exception.ComprasErrorCode;
 import br.com.cactusdigital.erp.compras.mapper.ComprasMapper;
 import br.com.cactusdigital.erp.compras.repository.PedidoCompraItemRepository;
@@ -30,6 +33,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -58,6 +62,8 @@ public class PedidoCompraService {
     private final CotacaoCompraService cotacaoCompraService;
     private final ConfiguracaoComprasEmpresaService configuracaoService;
     private final FinanceiroClient financeiroClient;
+    private final ImportacaoNfeRepository importacaoRepository;
+    private final ApplicationEventPublisher eventPublisher;
     private final ComprasMapper mapper;
 
     @Transactional(readOnly = true)
@@ -240,6 +246,40 @@ public class PedidoCompraService {
     }
 
     /**
+     * Encerra o que o fornecedor não vai entregar: o pedido sai das pendências e o que chegou vira conta a
+     * pagar (proporcional, com frete e despesas). Pedido recebido por XML já tem as contas das duplicatas.
+     */
+    @Transactional
+    public PedidoCompraResponse encerrarSaldo(Long id, String motivo) {
+        PedidoCompra pedido = buscarEntidadeParaAtualizar(id);
+        exigirSituacao(pedido, SituacaoPedidoCompra.PARCIALMENTE_RECEBIDO, ComprasErrorCode.PEDIDO_SITUACAO_INVALIDA);
+        pedido.setSituacao(SituacaoPedidoCompra.RECEBIDO_TOTAL);
+        pedido.setSaldoEncerradoEm(Instant.now());
+        pedido.setSaldoEncerradoMotivo(motivo.trim());
+
+        BigDecimal valorRecebido = valorRecebido(pedido);
+        boolean porNfe = importacaoRepository.existsByPedidoIdAndSituacao(id, SituacaoImportacaoNfe.CONFIRMADA);
+        if (!porNfe && valorRecebido.signum() > 0) {
+            eventPublisher.publishEvent(new ContabilizacaoSolicitadaEvent(pedido.getEmpresaId(), "COMPRA_RECEBIDA",
+                    pedido.getId(), valorRecebido, LocalDate.now(), "Pedido #" + pedido.getId()));
+            gerarContasPagar(pedido, valorRecebido); // por último: é a única chamada remota
+        }
+        return mapper.toResponse(pedido);
+    }
+
+    private BigDecimal valorRecebido(PedidoCompra pedido) {
+        BigDecimal pedidoLiquido = BigDecimal.ZERO;
+        BigDecimal recebidoLiquido = BigDecimal.ZERO;
+        for (PedidoCompraItem item : pedido.getItens()) {
+            pedidoLiquido = pedidoLiquido.add(item.getValorTotal());
+            recebidoLiquido = recebidoLiquido.add(item.getValorTotal().multiply(item.getQuantidadeRecebida())
+                    .divide(item.getQuantidade(), 6, RoundingMode.HALF_UP));
+        }
+        return pedidoLiquido.signum() == 0 ? BigDecimal.ZERO
+                : pedido.getValorTotal().multiply(recebidoLiquido).divide(pedidoLiquido, 2, RoundingMode.HALF_UP);
+    }
+
+    /**
      * Chamado pelo {@code RecebimentoCompraService} depois de gravar um recebimento —
      * recalcula se o pedido virou RECEBIDO_TOTAL ou continua PARCIALMENTE_RECEBIDO (só
      * mutação LOCAL, sem chamada cross-serviço — ver Javadoc da classe pro porquê disso
@@ -277,13 +317,17 @@ public class PedidoCompraService {
      * mesmo motivo (sem um campo de peso de distribuição confiável por parcela).
      */
     void gerarContasPagar(PedidoCompra pedido) {
+        gerarContasPagar(pedido, pedido.getValorTotal());
+    }
+
+    private void gerarContasPagar(PedidoCompra pedido, BigDecimal total) {
         LocalDate dataBase = pedido.getDataPedido() != null ? pedido.getDataPedido() : LocalDate.now();
         int quantidade = pedido.getQuantidadeParcelas() != null && pedido.getQuantidadeParcelas() > 0
                 ? pedido.getQuantidadeParcelas() : 1;
 
-        BigDecimal valorParcela = pedido.getValorTotal().divide(BigDecimal.valueOf(quantidade), 6, RoundingMode.DOWN);
+        BigDecimal valorParcela = total.divide(BigDecimal.valueOf(quantidade), 6, RoundingMode.DOWN);
         BigDecimal somaParcelas = valorParcela.multiply(BigDecimal.valueOf(quantidade));
-        BigDecimal ajusteUltimaParcela = pedido.getValorTotal().subtract(somaParcelas);
+        BigDecimal ajusteUltimaParcela = total.subtract(somaParcelas);
 
         List<ParcelaFinanceiroClientRequest> parcelas = new ArrayList<>();
         for (int i = 1; i <= quantidade; i++) {

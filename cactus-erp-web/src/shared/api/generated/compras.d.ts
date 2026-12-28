@@ -756,6 +756,8 @@ export interface components {
             aprovadorId?: number;
             /** Format: date-time */
             dataAprovacao?: string;
+            saldoEncerradoEm?: string;
+            saldoEncerradoMotivo?: string;
             /** @enum {string} */
             situacao?: "RASCUNHO" | "AGUARDANDO_APROVACAO" | "ENVIADO" | "PARCIALMENTE_RECEBIDO" | "RECEBIDO_TOTAL" | "CANCELADO";
             observacao?: string;

@@ -24,6 +24,11 @@ exceto a obrigação legal marcada com 🔴.
 - [x] CCG-5 GED: aviso de vencimento no sino (30 dias) e edição de metadados (`PUT /documentos/{id}`).
 - [x] CCG-6 Compras: avaliação de fornecedor (Pedidos > Avaliar fornecedores).
 - [x] CCG-7 Cadastro: histórico de preço de venda (aba Preços do produto) e reajuste por subgrupo/marca.
+- [x] CCG-8 Compras: encerrar saldo de pedido parcialmente recebido (antes ficava pendente para sempre e sem conta a pagar do que chegou).
+- [ ] CCG-9 Compras: alçada por valor com dupla aprovação (hoje há um limite só, um aprovador).
+- [ ] CCG-10 Compras: devolução a fornecedor sem NF-e (baixa de estoque + abatimento no contas a pagar; o documento fiscal depende do contador).
+- [ ] CCG-11 Compras: cotação respondida pelo fornecedor por link (rota pública com token; envio por e-mail depende de SMTP).
+- [ ] CCG-12 Compras: mostrar no pedido as contas a pagar geradas (hoje só no financeiro).
 
 ## Financeiro / Contábil / BI: lacunas frente a ERPs de mercado (2026-12-28, priorizado)
 

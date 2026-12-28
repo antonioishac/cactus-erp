@@ -131,6 +131,13 @@ public class PedidoCompra extends BaseEntity {
     @Column(name = "data_aprovacao")
     private Instant dataAprovacao;
 
+    /** Preenchido quando o saldo não entregue de um pedido parcial é encerrado. */
+    @Column(name = "saldo_encerrado_em")
+    private Instant saldoEncerradoEm;
+
+    @Column(name = "saldo_encerrado_motivo")
+    private String saldoEncerradoMotivo;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "situacao", nullable = false, length = 25)
     private SituacaoPedidoCompra situacao;
