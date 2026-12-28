@@ -50,6 +50,36 @@ class IsolamentoEmpresaIntegrationTest {
     }
 
     @Test
+    void orcamentoSoApareceNaEmpresaQueEmitiuEGeraPropostaPdf() throws Exception {
+        long condicao = criar("/api/v1/condicoes-pagamento", "{\"nome\":\"A vista\",\"situacao\":\"ATIVO\"}");
+        long vendedor = criar("/api/v1/vendedores", "{\"colaboradorId\":1,\"situacao\":\"ATIVO\"}");
+        long id = criar("/api/v1/orcamentos",
+                "{\"condicoesPagamentoId\":%d,\"vendedorId\":%d,\"clienteId\":1}".formatted(condicao, vendedor));
+        criar("/api/v1/orcamentos/" + id + "/itens", "{\"produtoId\":1,\"quantidade\":2,\"valorUnitario\":10}");
+
+        byte[] pdf = mvc.perform(get("/api/v1/orcamentos/" + id + "/pdf").with(usuario(1L)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        assertThat(new String(pdf, 0, 4)).isEqualTo("%PDF");
+        mvc.perform(get("/api/v1/orcamentos/" + id).with(usuario(2L))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/orcamentos/" + id + "/pdf").with(usuario(2L))).andExpect(status().isNotFound());
+    }
+
+    private static RequestPostProcessor usuario(long empresaId) {
+        return jwt().jwt(j -> j.claim("usuarioId", 1L).claim("empresaId", empresaId)).authorities(
+                new SimpleGrantedAuthority("VENDAS_CONSULTAR"), new SimpleGrantedAuthority("VENDAS_ORCAR"),
+                new SimpleGrantedAuthority("VENDAS_CONFIGURAR"), new SimpleGrantedAuthority("VENDAS_GERENCIAR"));
+    }
+
+    private long criar(String url, String corpo) throws Exception {
+        String resposta = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(url)
+                        .with(usuario(1L)).contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        var id = java.util.regex.Pattern.compile("\"id\":(\\d+)").matcher(resposta);
+        assertThat(id.find()).isTrue();
+        return Long.parseLong(id.group(1));
+    }
+
+    @Test
     void outraEmpresaNegada() throws Exception {
         mvc.perform(get("/api/v1/vendas-pdv").param("empresaId", "2").with(usuarioDaEmpresa1())).andExpect(status().isForbidden());
         int propria = mvc.perform(get("/api/v1/vendas-pdv").param("empresaId", "1").with(usuarioDaEmpresa1()))

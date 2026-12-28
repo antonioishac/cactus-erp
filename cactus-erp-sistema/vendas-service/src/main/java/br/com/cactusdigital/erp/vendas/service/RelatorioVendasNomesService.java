@@ -59,6 +59,13 @@ public class RelatorioVendasNomesService {
                 NomeResolver.nomeOuId(nomes, d.produtoId()), d.pdvOperadorId(), d.precoPraticado(), d.precoMedio())).toList();
     }
 
+    /** Linhas da proposta comercial: produto pelo nome ("#id" se o cadastro não responder). */
+    public List<Map<String, Object>> itensOrcamento(List<br.com.cactusdigital.erp.vendas.dto.VendaOrcamentoItemResponse> itens) {
+        Map<Long, String> nomes = NomeResolver.resolver(produtos, itens.stream().map(i -> i.produtoId()).toList());
+        return ReportRows.comColunas(itens, Map.of("produtoNome",
+                (Function<br.com.cactusdigital.erp.vendas.dto.VendaOrcamentoItemResponse, Object>) i -> NomeResolver.nomeOuId(nomes, i.produtoId())));
+    }
+
     public List<Map<String, Object>> vendasPeriodo(List<VendaPeriodoItemResponse> dados) {
         Map<Long, String> vendedores = nomesDeVendedores(dados.stream().map(VendaPeriodoItemResponse::vendedorId).toList());
         Map<Long, String> nomesClientes = NomeResolver.resolver(clientes, dados.stream().map(VendaPeriodoItemResponse::clienteId).toList());

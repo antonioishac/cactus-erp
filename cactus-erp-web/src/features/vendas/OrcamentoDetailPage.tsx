@@ -2,7 +2,7 @@ import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { App, Breadcrumb, Button, Card, Descriptions, Flex, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
-import { PlusOutlined } from '@ant-design/icons'
+import { FilePdfOutlined, PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
@@ -18,6 +18,7 @@ import {
   useOrcamento,
   useRemoverItemOrcamento,
 } from './queries'
+import { exportarPropostaOrcamento } from './api'
 import { SITUACAO_ORCAMENTO_LABEL } from './types'
 import type { VendaOrcamentoItemResponse } from './types'
 import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
@@ -99,7 +100,14 @@ export default function OrcamentoDetailPage() {
             </Title>
             <Tag color={COR_SITUACAO[orcamento.situacao]}>{SITUACAO_ORCAMENTO_LABEL[orcamento.situacao]}</Tag>
           </Space>
-          <Space>
+          <Space wrap>
+            <Button
+              icon={<FilePdfOutlined />}
+              disabled={orcamento.itens.length === 0}
+              onClick={() => exportarPropostaOrcamento(orcamentoId).catch(() => message.error('Falha ao gerar o PDF.'))}
+            >
+              Proposta em PDF
+            </Button>
             {orcamento.situacao === 'RASCUNHO' && (
               <Tooltip title={podeEnviar ? undefined : 'Adicione ao menos um item antes de enviar'}>
                 <Button type="primary" disabled={!podeEnviar} loading={enviar.isPending} onClick={() => handleTransicao(enviar, 'Orçamento enviado.', 'Falha ao enviar orçamento.')}>

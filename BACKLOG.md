@@ -6,6 +6,15 @@ ao achar um item novo, entre aqui primeiro e só depois detalhe embaixo.
 Última reorganização: 2026-12-15. Nada aqui impede o uso normal do sistema,
 exceto a obrigação legal marcada com 🔴.
 
+## CRM / OS / Vendas: lacunas frente a ERPs de mercado (2026-12-28, priorizado)
+
+- [x] COM-01 Proposta comercial em PDF do orçamento de venda + orçamento isolado por empresa (vendas V11; os antigos sem venda seguem visíveis a todas).
+- [ ] COM-02 OS: contrato de manutenção preventiva que abre OS periodicamente.
+- [ ] COM-03 CRM sem `empresa_id` (leads, oportunidades, atividades): filiais enxergam tudo.
+- [ ] COM-04 OS: faturar (título a receber/NFS-e) e baixar peças do estoque ao encerrar.
+- [ ] COM-05 Vendas: alçada de desconto por vendedor; validade do orçamento vencendo sozinha.
+- [ ] COM-06 CRM: gerar orçamento a partir da oportunidade; previsão ponderada e motivos de perda.
+
 ## Compras / Cadastro / GED: lacunas frente a ERPs de mercado (2026-12-28, priorizado)
 
 - [x] CCG-1 GED: busca por texto/pasta/tipo e vencimento de documentos (a lista sem filtro ocultava os anexados).

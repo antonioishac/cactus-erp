@@ -39,6 +39,32 @@ public class VendaOrcamentoController {
 
     private final VendaOrcamentoService service;
     private final VendaService vendaService;
+    private final br.com.cactusdigital.erp.common.report.ReportEngine reportEngine;
+    private final br.com.cactusdigital.erp.vendas.service.RelatorioVendasNomesService nomesService;
+
+    @Operation(summary = "Proposta comercial em PDF", description = "Documento para enviar ao cliente")
+    @GetMapping(value = "/{id}/pdf", produces = "application/pdf")
+    @PreAuthorize("hasAuthority('VENDAS_CONSULTAR')")
+    public ResponseEntity<byte[]> proposta(@PathVariable Long id) {
+        VendaOrcamentoResponse o = service.buscarPorId(id);
+        var data = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        var moeda = java.text.NumberFormat.getCurrencyInstance(java.util.Locale.of("pt", "BR"));
+        java.util.Map<String, Object> p = new java.util.HashMap<>();
+        p.put("P_TITULO", "Orçamento " + (o.codigo() != null && !o.codigo().isBlank() ? o.codigo() : "nº " + o.id()));
+        p.put("P_CLIENTE", nomesService.nomeCliente(o.clienteId()));
+        p.put("P_DATAS", "Emissão: " + (o.dataCadastro() != null ? o.dataCadastro().format(data) : "-")
+                + "   |   Validade: " + (o.validade() != null ? o.validade().format(data) : "não informada")
+                + "   |   Entrega: " + (o.dataEntrega() != null ? o.dataEntrega().format(data) : "a combinar"));
+        p.put("P_TOTAIS", "Subtotal: " + moeda.format(o.valorSubtotal()) + "\nDesconto: " + moeda.format(o.valorDesconto())
+                + "\nFrete: " + moeda.format(o.valorFrete() != null ? o.valorFrete() : java.math.BigDecimal.ZERO)
+                + "\nTotal: " + moeda.format(o.valorTotal()));
+        p.put("P_OBSERVACAO", o.observacao() == null ? "" : o.observacao());
+        var formato = br.com.cactusdigital.erp.common.report.ReportFormat.PDF;
+        byte[] pdf = reportEngine.gerar(getClass().getClassLoader(), "reports/orcamento-proposta.jrxml",
+                nomesService.itensOrcamento(o.itens()), p, formato);
+        return br.com.cactusdigital.erp.common.report.ReportHttpSupport.download(pdf, formato, "orcamento-" + o.id());
+    }
+
 
     @Operation(summary = "Listar orçamentos", description = "Opcionalmente filtrado por cliente")
     @ApiResponse(responseCode = "200", description = "Página de orçamentos")

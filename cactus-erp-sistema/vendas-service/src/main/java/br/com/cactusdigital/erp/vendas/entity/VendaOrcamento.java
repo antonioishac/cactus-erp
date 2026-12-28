@@ -33,6 +33,7 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
+@org.hibernate.annotations.Filter(name = br.com.cactusdigital.erp.common.domain.FiltroEmpresa.NOME)
 @Entity
 @Table(name = "venda_orcamento")
 public class VendaOrcamento extends BaseEntity {
@@ -44,6 +45,10 @@ public class VendaOrcamento extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "vendedor_id", nullable = false)
     private Vendedor vendedor;
+
+    /** Empresa que emitiu; nulo só em orçamentos anteriores à V11 (visíveis a todas). */
+    @Column(name = "empresa_id")
+    private Long empresaId;
 
     @Column(name = "cliente_id", nullable = false)
     private Long clienteId;

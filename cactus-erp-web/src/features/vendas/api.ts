@@ -256,6 +256,10 @@ export async function removerItemOrcamento(orcamentoId: number, itemId: number):
   await vendasApi.delete(`/api/v1/orcamentos/${orcamentoId}/itens/${itemId}`)
 }
 
+export async function exportarPropostaOrcamento(id: number): Promise<void> {
+  await baixarArquivo(vendasApi, `/api/v1/orcamentos/${id}/pdf`, `orcamento-${id}.pdf`, {})
+}
+
 export async function enviarOrcamento(id: number): Promise<VendaOrcamentoResponse> {
   const { data } = await vendasApi.post<VendaOrcamentoResponse>(`/api/v1/orcamentos/${id}/enviar`)
   return data

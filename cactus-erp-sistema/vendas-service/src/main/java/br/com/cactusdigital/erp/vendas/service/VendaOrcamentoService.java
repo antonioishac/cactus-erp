@@ -63,7 +63,9 @@ public class VendaOrcamentoService {
         VendaCondicoesPagamento condicoes = condicoesPagamentoService.buscarEntidade(request.condicoesPagamentoId());
         Vendedor vendedor = vendedorService.buscarEntidade(request.vendedorId());
 
+        Long empresaId = br.com.cactusdigital.erp.common.security.EscopoEmpresa.restrita();
         VendaOrcamento orcamento = VendaOrcamento.builder()
+                .empresaId(empresaId != null && empresaId > 0 ? empresaId : null)
                 .condicoesPagamento(condicoes)
                 .vendedor(vendedor)
                 .clienteId(request.clienteId())
