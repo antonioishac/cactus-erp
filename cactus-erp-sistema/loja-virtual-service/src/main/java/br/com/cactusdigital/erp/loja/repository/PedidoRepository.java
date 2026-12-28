@@ -26,6 +26,10 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     java.util.Optional<Pedido> findByCarrinhoId(Long carrinhoId);
 
+    List<Pedido> findByEntregadorIdAndSituacaoInOrderById(Long entregadorId, java.util.Collection<SituacaoPedido> situacoes);
+
+    List<Pedido> findByEntregadorIdAndSituacaoAndAcertoEmIsNullOrderById(Long entregadorId, SituacaoPedido situacao);
+
     /** Ids de pedidos ainda sem pagamento criados antes do limite — candidatos a expirar. */
     @Query("SELECT p.id FROM Pedido p WHERE p.situacao = :situacao AND p.dataCriacao < :limite ORDER BY p.id")
     List<Long> buscarIdsPorSituacaoCriadosAntes(@Param("situacao") SituacaoPedido situacao, @Param("limite") Instant limite);

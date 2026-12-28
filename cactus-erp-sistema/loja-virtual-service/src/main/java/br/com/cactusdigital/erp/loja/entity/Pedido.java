@@ -141,6 +141,21 @@ public class Pedido extends BaseEntity {
     @Column(name = "motivo_cancelamento", length = 250)
     private String motivoCancelamento;
 
+    @Column(name = "entregador_id")
+    private Long entregadorId;
+
+    /** Código que o comprador informa ao entregador para confirmar o recebimento. */
+    @Column(name = "codigo_entrega", length = 4)
+    private String codigoEntrega;
+
+    @Builder.Default
+    @Column(name = "tentativas_codigo", nullable = false)
+    private int tentativasCodigo = 0;
+
+    /** Quando a loja acertou a taxa e o dinheiro deste pedido com o entregador. */
+    @Column(name = "acerto_em")
+    private Instant acertoEm;
+
     @Builder.Default
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<ItemPedido> itens = new ArrayList<>();

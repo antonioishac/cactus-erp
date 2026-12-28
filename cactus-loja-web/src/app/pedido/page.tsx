@@ -76,6 +76,10 @@ export default async function PedidoPage() {
               {pedido.trocoPara ? ` (troco para ${moeda(pedido.trocoPara)})` : ""}.</p>
           )}
 
+          {!cancelado && pedido.entregadorNome && (
+            <p className="aviso">Entregador: {pedido.entregadorNome}.{pedido.codigoEntrega ? ` Informe o código ${pedido.codigoEntrega} ao receber.` : ""}</p>
+          )}
+
           {!cancelado && (
             <ol className="etapas" aria-label="Andamento do pedido">
               {["Pedido feito", naEntrega ? "Confirmado" : "Pago", "Separação", "Enviado", "Entregue"].map((n, i) => (

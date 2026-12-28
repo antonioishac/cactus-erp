@@ -17,5 +17,7 @@ public record AcompanhamentoPedidoResponse(
         br.com.cactusdigital.erp.loja.entity.EtapaDelivery etapa,
         Integer tempoEstimadoMin,
         br.com.cactusdigital.erp.loja.entity.FormaPagamentoLoja formaPagamento,
-        BigDecimal trocoPara) {
+        BigDecimal trocoPara,
+        String entregadorNome,
+        String codigoEntrega) {
 }

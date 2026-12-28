@@ -55,6 +55,8 @@ export interface Acompanhamento {
   etapa?: string | null;
   formaPagamento?: string | null;
   trocoPara?: number | null;
+  entregadorNome?: string | null;
+  codigoEntrega?: string | null;
 }
 
 /** Erro da API com a mensagem legível do ProblemDetail. */

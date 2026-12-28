@@ -43,6 +43,7 @@ public final class PoliticaPapelLoja {
             new Regra("/api/v1/pagamentos/webhooks/**", false, ADM, ADM),
             // Pedidos, devoluções, clientes e relatórios.
             new Regra("/api/v1/pedidos/**", false, PEDIDO, PEDIDO),
+            new Regra("/api/v1/entregadores/**", false, PEDIDO, PEDIDO),
             new Regra("/api/v1/devolucoes/**", false, PEDIDO, PEDIDO),
             new Regra("/api/v1/lojas/*/clientes", false, PEDIDO, PEDIDO),
             new Regra("/api/v1/lojas/*/carrinhos-abandonados", false, PEDIDO, PEDIDO),

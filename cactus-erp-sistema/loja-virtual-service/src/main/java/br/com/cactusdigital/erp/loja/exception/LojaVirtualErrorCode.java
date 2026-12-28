@@ -90,6 +90,9 @@ public enum LojaVirtualErrorCode implements ErrorCode {
     FRETE_REGRA_INVALIDA("Regra de frete inválida: o CEP inicial não pode ser maior que o final", HttpStatus.UNPROCESSABLE_ENTITY),
     CONFIGURACAO_LOJA_INVALIDA("Configuração da loja inválida", HttpStatus.UNPROCESSABLE_ENTITY),
     FORMA_PAGAMENTO_DESATIVADA("Esta forma de pagamento está desativada nesta loja", HttpStatus.UNPROCESSABLE_ENTITY),
+    ENTREGADOR_INDISPONIVEL("Entregador inativo ou de outra loja", HttpStatus.CONFLICT),
+    CODIGO_ENTREGA_INVALIDO("Código de entrega incorreto", HttpStatus.CONFLICT),
+    CODIGO_ENTREGA_BLOQUEADO("Código errado muitas vezes: peça para a loja reatribuir o pedido", HttpStatus.CONFLICT),
     PAGAMENTO_NAO_APLICAVEL("Esta operação não se aplica à forma de pagamento do pedido", HttpStatus.UNPROCESSABLE_ENTITY);
 
     private final String mensagemPadrao;

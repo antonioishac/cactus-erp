@@ -83,6 +83,8 @@ class _TelaPagamentoState extends State<TelaPagamento> {
                       'Pague na entrega: ${p['formaPagamento'] == 'DINHEIRO' ? 'dinheiro' : 'cartão na maquininha'}'
                       '${p['trocoPara'] != null ? ' (troco para ${moeda(p['trocoPara'])})' : ''}',
                     ),
+                  if (p['entregadorNome'] != null) Text('Entregador: ${p['entregadorNome']}'),
+                  if (p['codigoEntrega'] != null) Text('Código de entrega: ${p['codigoEntrega']}'),
                   if (textoTempo(p) != null) Text(textoTempo(p)!),
                   if (p['codigoRastreio'] != null) Text('Rastreio: ${p['codigoRastreio']}'),
                   if (_erro != null) Text(_erro!, style: TextStyle(color: Theme.of(context).colorScheme.error)),

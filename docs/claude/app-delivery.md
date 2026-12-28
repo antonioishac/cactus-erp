@@ -53,6 +53,10 @@ permitir) → Acompanhamento → Meus pedidos (repetir pedido) → Perfil.
 - [ ] APP-11 Publicação: ícones, política de privacidade, exclusão de conta dentro do app (exigência das duas
   lojas), build assinado, fichas das lojas.
 - [ ] APP-12 (depois) Marketplace com várias lojas, entregadores e rastreio no mapa.
+  - [x] Entregadores (2026-12-28): cadastro por loja, atribuição no detalhe do pedido, página `/entregador/:token` do
+    ERP web (link revogável, 24 h por padrão, só os pedidos dele), código de 4 dígitos do cliente (5 tentativas),
+    comanda de impressão e acerto (taxa de entrega x dinheiro recebido; a taxa paga é o frete do pedido).
+  - [ ] Faltam marketplace e rastreio no mapa; nome do entregador em "meus pedidos".
 
 ## Contratos novos (APP-04 e APP-05)
 

@@ -5,6 +5,7 @@ import { App, Breadcrumb, Button, Card, Descriptions, Flex, Skeleton, Space, Tab
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
+import PedidoEntrega from './painel/PedidoEntrega'
 import CancelarPedidoModal from './modals/CancelarPedidoModal'
 import EnvioPedidoModal from './modals/EnvioPedidoModal'
 import {
@@ -134,6 +135,8 @@ export default function PedidoDetailPage() {
           </Descriptions.Item>
         </Descriptions>
       </Card>
+
+      <PedidoEntrega pedido={pedido} podeGerenciar={podeGerenciar} />
 
       <Card title="Itens">
         <Table<ItemPedidoResponse>

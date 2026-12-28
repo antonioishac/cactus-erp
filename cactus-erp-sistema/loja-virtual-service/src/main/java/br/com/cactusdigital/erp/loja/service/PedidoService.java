@@ -39,6 +39,7 @@ public class PedidoService {
     private final IntegracaoFinanceiraService integracaoFinanceira;
     private final LojaVirtualMapper mapper;
     private final PushService pushService;
+    private final br.com.cactusdigital.erp.loja.repository.EntregadorRepository entregadores;
     private final FidelidadeService fidelidade;
 
     @Transactional(readOnly = true)
@@ -147,7 +148,10 @@ public class PedidoService {
                 .orElseThrow(() -> br.com.cactusdigital.erp.common.exception.NotFoundException.of("Pedido do carrinho", tokenCarrinho));
         return new br.com.cactusdigital.erp.loja.dto.AcompanhamentoPedidoResponse(p.getId(), p.getSituacao(), p.getValorTotal(),
                 p.getServicoFrete(), p.getPrazoFreteDias(), p.getTransportadora(), p.getCodigoRastreio(), p.getDataCriacao(),
-                p.getEtapa(), p.getTempoEstimadoMin(), p.getFormaPagamento(), p.getTrocoPara());
+                p.getEtapa(), p.getTempoEstimadoMin(), p.getFormaPagamento(), p.getTrocoPara(),
+                p.getEntregadorId() == null ? null
+                        : entregadores.findById(p.getEntregadorId()).map(br.com.cactusdigital.erp.loja.entity.Entregador::getNome).orElse(null),
+                p.getSituacao() == SituacaoPedido.ENTREGUE || p.getSituacao() == SituacaoPedido.CANCELADO ? null : p.getCodigoEntrega());
     }
 
     @Transactional

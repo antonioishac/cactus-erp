@@ -2869,3 +2869,8 @@ de-para com fator, pedido, divergências, confirmação, estorno e manifestaçã
 ## MOB-03: contagem sem rede (2026-12-26)
 
 `filaContagem.ts` (fila persistida em `localStorage`, total por linha: reenvio não duplica) + `useSincronizarContagem.ts` (envia ao abrir `/m`, ao reconectar e a cada 30 s). O inventário aberto e os códigos dos produtos ficam salvos no aparelho. Limites: a página precisa continuar aberta (não há cache do app), a última escrita vence entre aparelhos.
+
+## Entregadores (2026-12-28)
+
+Tela `/loja-virtual/entregadores` (cadastro, link, acerto), card "Entrega" no detalhe do pedido (atribuição e comanda) e
+página pública `/entregador/:token`, fora do `RequireAuth`, com axios próprio (não envia o token do ERP).
