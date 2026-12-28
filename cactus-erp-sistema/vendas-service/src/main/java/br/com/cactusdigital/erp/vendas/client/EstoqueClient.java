@@ -41,6 +41,19 @@ public class EstoqueClient {
         postMovimento(request, "Falha ao registrar entrada de estoque (compensação) no controle-estoque-service: ");
     }
 
+    private record DepositoDaEmpresa(Long empresaId) {
+    }
+
+    public Long empresaDoDeposito(Long depositoId) {
+        try {
+            return estoqueRestClient.get().uri("/api/v1/depositos/{id}", depositoId)
+                    .retrieve().body(DepositoDaEmpresa.class).empresaId();
+        } catch (RestClientException ex) {
+            throw new BusinessException(VendasErrorCode.FALHA_INTEGRACAO_ESTOQUE,
+                    "Não foi possível conferir o depósito no controle-estoque-service: " + ex.getMessage());
+        }
+    }
+
     /** Estado desejado da reserva da venda; lista vazia libera tudo. */
     public void reservarVenda(Long vendaId, ReservaClientRequest request) {
         estoqueRestClient.put()

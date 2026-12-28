@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { App, Col, Form, InputNumber, Modal, Row, Select } from 'antd'
+import { useQuery } from '@tanstack/react-query'
 import AsyncSelect from '@shared/ui/AsyncSelect'
+import { listarSaldoFiliais } from '@features/estoque/api'
+import { NomeEmpresa } from '@features/estoque/SaldoFiliais'
 import { useAdicionarItemVenda, useAtualizarItemVenda, useBuscaProdutosParaSelecao, useDepositosAtivos } from '../queries'
 import type { VendaItemRequest, VendaItemResponse } from '../types'
 
@@ -27,6 +30,13 @@ export default function AdicionarItemVendaModal({ open, vendaId, empresaId, item
   const [termo, setTermo] = useState<string | undefined>(undefined)
   const { data: produtos, isLoading: carregandoProdutos } = useBuscaProdutosParaSelecao(termo)
   const { data: depositos } = useDepositosAtivos(empresaId)
+  const produtoId = Form.useWatch('produtoId', form)
+  const { data: saldoFiliais } = useQuery({
+    queryKey: ['estoque', 'saldo-filiais', produtoId],
+    queryFn: () => listarSaldoFiliais(produtoId),
+    enabled: open && !!produtoId,
+  })
+  const deOutraFilial = (saldoFiliais ?? []).filter((s) => s.empresaId !== empresaId)
   const adicionar = useAdicionarItemVenda(vendaId)
   const atualizar = useAtualizarItemVenda(vendaId)
   const salvando = adicionar.isPending || atualizar.isPending
@@ -82,7 +92,19 @@ export default function AdicionarItemVendaModal({ open, vendaId, empresaId, item
           />
         </Form.Item>
         <Form.Item name="depositoId" label="Depósito" rules={[{ required: true, message: 'Selecione o depósito' }]}>
-          <Select options={depositos?.map((d) => ({ value: d.id, label: `${d.codigo} — ${d.nome}` }))} />
+          <Select
+            options={[
+              ...(depositos ?? []).map((d) => ({ value: d.id, label: <>{`${d.codigo} — ${d.nome}`}</> })),
+              ...deOutraFilial.map((s) => ({
+                value: s.depositoId,
+                label: (
+                  <>
+                    <NomeEmpresa id={s.empresaId} /> — {s.depositoNome} (disponível: {s.quantidadeDisponivel})
+                  </>
+                ),
+              })),
+            ]}
+          />
         </Form.Item>
         <Row gutter={12}>
           <Col span={8}>

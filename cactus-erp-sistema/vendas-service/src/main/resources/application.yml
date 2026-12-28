@@ -93,6 +93,8 @@ cactus:
       # O PDV manda data/hora local da loja; o ERP guarda Instant.
       fuso-horario: ${CACTUS_FUSO_HORARIO:America/Sao_Paulo}
   clients:
+    seguranca-service:
+      base-url: ${CACTUS_SEGURANCA_BASE_URL:http://localhost:8082}
     cadastro-base-service:
       base-url: ${CACTUS_CADASTRO_BASE_URL:http://localhost:8081}
     controle-estoque-service:

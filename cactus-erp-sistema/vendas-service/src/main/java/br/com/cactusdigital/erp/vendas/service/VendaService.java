@@ -83,6 +83,7 @@ public class VendaService {
     private final VendedorService vendedorService;
     private final VendaOrcamentoService orcamentoService;
     private final EstoqueClient estoqueClient;
+    private final DepositoOrigemService depositoOrigemService;
     private final br.com.cactusdigital.erp.vendas.client.DisponibilidadeFilialClient disponibilidadeClient;
     private final br.com.cactusdigital.erp.vendas.client.FiscalClient fiscalClient;
     private final FinanceiroClient financeiroClient;
@@ -176,6 +177,7 @@ public class VendaService {
         exigirSituacao(venda, SituacaoVenda.RASCUNHO, VendasErrorCode.VENDA_ITEM_APENAS_EM_RASCUNHO);
         exigirDisponivelNaFilial(venda, List.of(request.produtoId()));
 
+        depositoOrigemService.exigirAcesso(venda.getEmpresaId(), request.depositoId());
         BigDecimal subtotalItem = request.quantidade().multiply(request.valorUnitario());
         BigDecimal descontoItem = calcularValorDesconto(subtotalItem, request.taxaDesconto());
 
@@ -225,6 +227,9 @@ public class VendaService {
             exigirDisponivelNaFilial(venda, List.of(request.produtoId()));
         }
 
+        if (!request.depositoId().equals(item.getDepositoId())) {
+            depositoOrigemService.exigirAcesso(venda.getEmpresaId(), request.depositoId());
+        }
         BigDecimal subtotalItem = request.quantidade().multiply(request.valorUnitario());
         BigDecimal descontoItem = calcularValorDesconto(subtotalItem, request.taxaDesconto());
 
