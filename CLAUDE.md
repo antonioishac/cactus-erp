@@ -71,6 +71,7 @@ Para manter este arquivo leve (ele é carregado em TODA conversa), as análises,
 - `docs/claude/producao-pcp.md`: PRODUÇÃO (PCP) e custos industriais: nichos, comparação com ERPs grandes, o que já existe (kit simples), ficha técnica, ordem de produção, custo, formação de preço, backlog PRD-01..21 (2026-12-24).
 - `docs/claude/estoque-wms.md`: CONTROLE DE ESTOQUE competitivo: o que existe, lacunas (XML de entrada, de-para, endereçamento, reserva, códigos de barras), backlog EST-01..17 (2026-12-24).
 - `docs/claude/estoque-relatorios-mobile.md`: regras da central de relatórios de estoque (filtros, permissões) e do app mobile; REL-01..06, MOB-01..04 (2026-12-24).
+- `docs/claude/app-delivery.md`: APP DE DELIVERY Flutter (Android/iOS) white label sobre a loja virtual: arquitetura, lacunas, telas, backlog APP-01..12 e dependências do usuário (2026-12-28).
 
 Instalação em servidor (Docker Compose, backup e restauração): `deploy/README.md`. Serviço novo precisa entrar no `deploy/docker-compose.yml`, no `Caddyfile`, no `Dockerfile.proxy` (URL do web) e no `mysql-init.sh`.
 
