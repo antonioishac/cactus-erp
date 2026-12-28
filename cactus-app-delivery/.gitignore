@@ -44,7 +44,12 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# gerado por tool/loja.py
+/ios/Flutter/Loja.xcconfig
+
 # chaves e segredos
+*.jks
+*.keystore
 *.p12
 *.p8
 *.mobileprovision

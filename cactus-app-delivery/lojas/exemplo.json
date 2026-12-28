@@ -1,0 +1,11 @@
+{
+  "nome": "Pizzaria Exemplo",
+  "applicationId": "br.com.suaempresa.pizzariaexemplo",
+  "bundleId": "br.com.suaempresa.pizzariaexemplo",
+  "subdominio": "pizzaria-exemplo",
+  "apiUrl": "https://api.suaempresa.com.br",
+  "corPrimaria": "#C62828",
+  "corFundo": "#FFFFFF",
+  "logo": null,
+  "versao": "1.0.0+1"
+}

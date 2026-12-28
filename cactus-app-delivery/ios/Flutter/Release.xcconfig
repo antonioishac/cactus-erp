@@ -1,1 +1,5 @@
 #include "Generated.xcconfig"
+LOJA_NOME=Cactus Delivery
+LOJA_BUNDLE_ID=br.com.cactusdigital.cactusDelivery
+// white label: tool/loja.py sobrepõe os valores acima
+#include? "Loja.xcconfig"

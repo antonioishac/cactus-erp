@@ -1,0 +1,11 @@
+{
+  "nome": "Cactus Delivery",
+  "applicationId": "br.com.cactusdigital.cactus_delivery",
+  "bundleId": "br.com.cactusdigital.cactusDelivery",
+  "subdominio": "demo",
+  "apiUrl": "http://10.0.2.2:8092",
+  "corPrimaria": "#2E7D32",
+  "corFundo": "#FFFFFF",
+  "logo": null,
+  "versao": "1.0.0+1"
+}

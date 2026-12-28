@@ -135,3 +135,8 @@ recusa com pedido ou devolução em andamento. Ambos limpam os tokens locais.
 `POST /vitrine/{sub}/push/dispositivos/{id}/pedidos` `{"token":"<push>","carrinhoToken":"..."}` (204): o aparelho passa a receber o
 status daquele pedido. O app chama ao finalizar e a cada registro (último pedido). Sair, trocar de dono ou excluir a conta desfaz.
 O aviso "Pedido recebido" sai antes do vínculo e só chega a quem está logado. Envio real depende do Firebase (PUSH-5).
+
+## Preparação para publicação (APP-11, parte)
+`cactus-app-delivery/tool/loja.py` + `lojas/<slug>.json` (nome, ids, subdomínio, URL, cores, logo) geram ícones, splash e o build;
+assinatura Android por `android/key.<slug>.properties` (fora do git). Guia, fichas e modelos (rascunho jurídico) em `publicacao/`.
+Ainda não validado: build Android/iOS de verdade (licenças do SDK e Mac). Pendem contas de loja e revisão jurídica.
