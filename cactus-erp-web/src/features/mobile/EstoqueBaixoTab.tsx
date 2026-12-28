@@ -4,7 +4,7 @@ import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import AcoesEstoque, { type Acao } from './AcoesEstoque'
-import { gravarAdiados, lerAdiados, type Adiados, type ItemBaixo } from './estoqueBaixo'
+import { SEMPRE, gravarAdiados, lerAdiados, type Adiados, type ItemBaixo } from './estoqueBaixo'
 import { reais } from './resumo'
 import { useEstoqueBaixo } from './useEstoqueBaixo'
 
@@ -62,10 +62,10 @@ function Lista({ empresaId }: { empresaId: number }) {
       )}
       {(qtdAdiados > 0 || verAdiados) && (
         <Button type="link" onClick={() => setVerAdiados(!verAdiados)}>
-          {verAdiados ? 'Voltar à lista' : `Ver adiados (${qtdAdiados})`}
+          {verAdiados ? 'Voltar à lista' : `Ver adiados e ignorados (${qtdAdiados})`}
         </Button>
       )}
-      {visiveis.length === 0 && <Empty description={verAdiados ? 'Nenhum item adiado' : 'Nada para repor agora'} />}
+      {visiveis.length === 0 && <Empty description={verAdiados ? 'Nenhum item adiado ou ignorado' : 'Nada para repor agora'} />}
       {visiveis.map((i) => (
         <Card key={i.produtoId} size="small">
           <Flex vertical gap={8}>
@@ -75,7 +75,11 @@ function Lista({ empresaId }: { empresaId: number }) {
                 {i.urgencia === 'REPOR_AGORA' ? 'Repor agora' : 'Atenção'}
               </Tag>
             </Flex>
-            {i.vendaPorDia !== undefined && <Text type="danger">{reais(i.vendaPorDia)} de venda por dia em risco</Text>}
+            {i.lucroPorDia !== undefined ? (
+              <Text type="danger">{reais(i.lucroPorDia)} de lucro perdido por dia</Text>
+            ) : (
+              i.vendaPorDia !== undefined && <Text type="danger">{reais(i.vendaPorDia)} de venda por dia em risco</Text>
+            )}
             <Text type="secondary">
               Disponível {numero(i.quantidadeDisponivel)} · sai {numero(i.consumoDiario)}/dia · dura {numero(i.diasCobertura)} dia(s)
               {i.emPedido ? ` · já pedido ${numero(i.emPedido)}` : ''}
@@ -94,6 +98,9 @@ function Lista({ empresaId }: { empresaId: number }) {
                     ))}
                   <Button type="text" onClick={() => adiar(i.produtoId, dayjs().add(DIAS_ADIAR, 'day').format('YYYY-MM-DD'))}>
                     Adiar {DIAS_ADIAR} dias
+                  </Button>
+                  <Button type="text" onClick={() => adiar(i.produtoId, SEMPRE)}>
+                    Ignorar
                   </Button>
                 </>
               )}

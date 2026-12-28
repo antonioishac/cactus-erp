@@ -4,7 +4,7 @@ import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import { useSugestaoReposicao } from '@features/estoque/insights'
 import { buscarProduto } from '@features/produtos/api'
-import { ordenarPorVendaPerdida } from './estoqueBaixo'
+import { ordenarPorLucroPerdido } from './estoqueBaixo'
 import { lerLimiares } from './limiares'
 
 /** Uma consulta por produto: só os de maior saída recebem preço. */
@@ -20,10 +20,14 @@ export function useEstoqueBaixo() {
   const produtos = useQueries({
     queries: ids.map((id) => ({ queryKey: ['mobile-produto', id], queryFn: () => buscarProduto(id), staleTime: 5 * 60_000 })),
   })
-  const chavePrecos = JSON.stringify(ids.map((id, i) => [id, produtos[i]?.data?.valorVenda]))
-  const precos = useMemo(() => new Map(JSON.parse(chavePrecos) as [number, number | undefined][]), [chavePrecos])
+  // sem CUSTO_CONSULTAR a API devolve o custo nulo e a ordem fica pela venda
+  const chavePrecos = JSON.stringify(ids.map((id, i) => [id, produtos[i]?.data?.valorVenda, produtos[i]?.data?.valorCusto]))
+  const [precos, custos] = useMemo(() => {
+    const linhas = JSON.parse(chavePrecos) as [number, number | null, number | null][]
+    return [new Map(linhas.map((l) => [l[0], l[1] ?? undefined])), new Map(linhas.map((l) => [l[0], l[2] ?? undefined]))]
+  }, [chavePrecos])
   return {
-    itens: reposicao.data && ordenarPorVendaPerdida(reposicao.data, precos),
+    itens: reposicao.data && ordenarPorLucroPerdido(reposicao.data, precos, custos),
     isLoading: reposicao.isLoading,
     error: reposicao.error,
     atualizadoEm: reposicao.dataUpdatedAt,

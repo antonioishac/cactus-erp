@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adiadosVigentes, ordenarPorVendaPerdida } from './estoqueBaixo'
+import { adiadosVigentes, ordenarPorLucroPerdido } from './estoqueBaixo'
 
 const item = (produtoId: number, consumoDiario: number) => ({
   produtoId,
@@ -13,9 +13,15 @@ const item = (produtoId: number, consumoDiario: number) => ({
 
 describe('estoque baixo', () => {
   it('ordena pela venda em risco por dia, sem preço por último', () => {
-    const r = ordenarPorVendaPerdida([item(1, 10), item(2, 1), item(3, 50)], new Map([[1, 2], [2, 100]]))
+    const r = ordenarPorLucroPerdido([item(1, 10), item(2, 1), item(3, 50)], new Map([[1, 2], [2, 100]]))
     expect(r.map((x) => x.produtoId)).toEqual([2, 1, 3])
     expect(r[0]?.vendaPorDia).toBe(100)
+  })
+
+  it('ordena pelo lucro perdido quando há custo', () => {
+    const r = ordenarPorLucroPerdido([item(1, 1), item(2, 1)], new Map([[1, 100], [2, 50]]), new Map([[1, 90], [2, 10]]))
+    expect(r.map((x) => x.produtoId)).toEqual([2, 1])
+    expect(r[0]?.lucroPorDia).toBe(40)
   })
 
   it('descarta adiamentos vencidos', () => {
