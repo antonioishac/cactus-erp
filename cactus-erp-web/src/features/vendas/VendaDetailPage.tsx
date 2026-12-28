@@ -16,6 +16,8 @@ import { useCancelarVenda, useComissoes, useConfirmarVenda, useFreteVenda, useRe
 import { SITUACAO_COMISSAO_LABEL, SITUACAO_VENDA_LABEL } from './types'
 import type { VendaItemResponse } from './types'
 import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
+import AlertaAlcada from './AlertaAlcada'
+import { descontoPendente } from './alcada'
 
 const { Title } = Typography
 
@@ -103,8 +105,11 @@ export default function VendaDetailPage() {
     )
   }
 
+  const podeAprovarDesconto = hasAuthority(authorities, 'VENDAS_APROVAR_DESCONTO')
+  const pendente = venda.situacao === 'RASCUNHO' ? descontoPendente(venda) : undefined
+  const bloqueadoPorAlcada = pendente !== undefined && !podeAprovarDesconto
   const podeEditarItens = venda.situacao === 'RASCUNHO' && podeVender
-  const podeConfirmar = venda.situacao === 'RASCUNHO' && podeVender && venda.itens.length > 0 && venda.itens.every((item) => item.depositoId)
+  const podeConfirmar = venda.situacao === 'RASCUNHO' && podeVender && venda.itens.length > 0 && venda.itens.every((item) => item.depositoId) && !bloqueadoPorAlcada
   const podeCancelarAgora = venda.situacao === 'RASCUNHO' && podeCancelar
   const podeDefinirFrete = venda.situacao === 'RASCUNHO' && podeVender
   const podeGerarNotaFiscal = venda.situacao === 'CONFIRMADA' && podeEmitirFiscal
@@ -130,7 +135,7 @@ export default function VendaDetailPage() {
               </Button>
             )}
             {venda.situacao === 'RASCUNHO' && (
-              <Tooltip title={podeConfirmar ? undefined : 'Adicione ao menos um item, todos com depósito definido, antes de confirmar'}>
+              <Tooltip title={podeConfirmar ? undefined : bloqueadoPorAlcada ? 'Desconto acima da alçada' : 'Adicione ao menos um item, todos com depósito definido, antes de confirmar'}>
                 <Button type="primary" disabled={!podeConfirmar} loading={confirmar.isPending} onClick={handleConfirmar}>
                   Confirmar Venda
                 </Button>
@@ -172,6 +177,14 @@ export default function VendaDetailPage() {
             )}
           </Space>
         </Flex>
+
+        <AlertaAlcada
+          pendente={pendente}
+          alcada={venda.alcadaDesconto}
+          podeAprovar={podeAprovarDesconto}
+          aprovado={venda.descontoAprovado}
+          aprovadoPor={venda.descontoAprovadoPor}
+        />
 
         <Descriptions column={3} style={{ marginTop: 16 }}>
           <Descriptions.Item label="Cliente">

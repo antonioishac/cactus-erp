@@ -88,6 +88,7 @@ public interface VendasMapper {
 
     @Mapping(target = "condicoesPagamentoId", source = "condicoesPagamento.id")
     @Mapping(target = "vendedorId", source = "vendedor.id")
+    @Mapping(target = "alcadaDesconto", source = "vendedor.alcadaDesconto")
     VendaOrcamentoResponse toResponse(VendaOrcamento orcamento);
 
     VendaOrcamentoItemResponse toResponse(VendaOrcamentoItem item);
@@ -96,6 +97,7 @@ public interface VendasMapper {
     @Mapping(target = "condicoesPagamentoId", source = "condicoesPagamento.id")
     @Mapping(target = "notaFiscalTipoId", source = "notaFiscalTipo.id")
     @Mapping(target = "vendedorId", source = "vendedor.id")
+    @Mapping(target = "alcadaDesconto", source = "vendedor.alcadaDesconto")
     VendaResponse toResponse(VendaCabecalho venda);
 
     VendaItemResponse toResponse(VendaItem item);

@@ -22,6 +22,8 @@ import { exportarPropostaOrcamento } from './api'
 import { SITUACAO_ORCAMENTO_LABEL } from './types'
 import type { VendaOrcamentoItemResponse } from './types'
 import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
+import AlertaAlcada from './AlertaAlcada'
+import { descontoPendente } from './alcada'
 
 const { Title } = Typography
 
@@ -81,9 +83,12 @@ export default function OrcamentoDetailPage() {
     )
   }
 
+  const podeAprovarDesconto = hasAuthority(authorities, 'VENDAS_APROVAR_DESCONTO')
+  const pendente = ['RASCUNHO', 'ENVIADO'].includes(orcamento.situacao) ? descontoPendente(orcamento) : undefined
+  const bloqueadoPorAlcada = pendente !== undefined && !podeAprovarDesconto
   const podeEditarItens = orcamento.situacao === 'RASCUNHO' && podeOrcar
-  const podeEnviar = orcamento.situacao === 'RASCUNHO' && podeOrcar && orcamento.itens.length > 0
-  const podeAprovar = orcamento.situacao === 'ENVIADO' && podeOrcar
+  const podeEnviar = orcamento.situacao === 'RASCUNHO' && podeOrcar && orcamento.itens.length > 0 && !bloqueadoPorAlcada
+  const podeAprovar = orcamento.situacao === 'ENVIADO' && podeOrcar && !bloqueadoPorAlcada
   const podeExpirar = (orcamento.situacao === 'ENVIADO' || orcamento.situacao === 'APROVADO') && podeOrcar
   const podeCancelar = ['RASCUNHO', 'ENVIADO', 'APROVADO'].includes(orcamento.situacao) && podeOrcar
   const podeGerarVenda = orcamento.situacao === 'APROVADO' && podeVender
@@ -109,14 +114,14 @@ export default function OrcamentoDetailPage() {
               Proposta em PDF
             </Button>
             {orcamento.situacao === 'RASCUNHO' && (
-              <Tooltip title={podeEnviar ? undefined : 'Adicione ao menos um item antes de enviar'}>
+              <Tooltip title={podeEnviar ? undefined : bloqueadoPorAlcada ? 'Desconto acima da alçada' : 'Adicione ao menos um item antes de enviar'}>
                 <Button type="primary" disabled={!podeEnviar} loading={enviar.isPending} onClick={() => handleTransicao(enviar, 'Orçamento enviado.', 'Falha ao enviar orçamento.')}>
                   Enviar
                 </Button>
               </Tooltip>
             )}
             {orcamento.situacao === 'ENVIADO' && (
-              <Tooltip title={podeAprovar ? undefined : 'Sem permissão para aprovar orçamentos'}>
+              <Tooltip title={podeAprovar ? undefined : bloqueadoPorAlcada ? 'Desconto acima da alçada' : 'Sem permissão para aprovar orçamentos'}>
                 <Button type="primary" disabled={!podeAprovar} loading={aprovar.isPending} onClick={() => handleTransicao(aprovar, 'Orçamento aprovado.', 'Falha ao aprovar orçamento.')}>
                   Aprovar
                 </Button>
@@ -141,6 +146,14 @@ export default function OrcamentoDetailPage() {
             )}
           </Space>
         </Flex>
+
+        <AlertaAlcada
+          pendente={pendente}
+          alcada={orcamento.alcadaDesconto}
+          podeAprovar={podeAprovarDesconto}
+          aprovado={orcamento.descontoAprovado}
+          aprovadoPor={orcamento.descontoAprovadoPor}
+        />
 
         <Descriptions column={3} style={{ marginTop: 16 }}>
           <Descriptions.Item label="Cliente">

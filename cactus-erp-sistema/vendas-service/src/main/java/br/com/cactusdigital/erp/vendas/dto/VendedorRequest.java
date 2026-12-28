@@ -9,5 +9,6 @@ public record VendedorRequest(
         Long comissaoPerfilId,
         BigDecimal comissaoPercentual,
         BigDecimal metaVenda,
+        @jakarta.validation.constraints.DecimalMin("0") @jakarta.validation.constraints.DecimalMax("100") BigDecimal alcadaDesconto,
         @NotNull Situacao situacao) {
 }

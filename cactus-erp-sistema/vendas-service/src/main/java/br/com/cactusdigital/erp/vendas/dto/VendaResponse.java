@@ -33,6 +33,9 @@ public record VendaResponse(
         BigDecimal valorSeguro,
         Integer diaFixoParcela,
         String observacao,
+        BigDecimal alcadaDesconto,
+        BigDecimal descontoAprovado,
+        String descontoAprovadoPor,
         SituacaoVenda situacao,
         List<VendaItemResponse> itens) {
 }

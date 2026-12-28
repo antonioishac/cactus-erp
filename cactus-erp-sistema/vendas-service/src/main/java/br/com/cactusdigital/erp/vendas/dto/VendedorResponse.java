@@ -11,6 +11,7 @@ public record VendedorResponse(
         String comissaoPerfilNome,
         BigDecimal comissaoPercentual,
         BigDecimal metaVenda,
+        BigDecimal alcadaDesconto,
         Situacao situacao,
         Instant dataCriacao,
         Instant dataAtualizacao) {

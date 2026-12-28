@@ -211,6 +211,11 @@ export default function VendedorFormPage() {
                 <InputNumber<number> style={{ width: '100%' }} min={0} precision={2} decimalSeparator="," />
               </Form.Item>
             </Col>
+            <Col span={8}>
+              <Form.Item name="alcadaDesconto" label="Alçada de desconto (%)" extra="Acima disso exige aprovação. Vazio = sem limite.">
+                <InputNumber<number> style={{ width: '100%' }} min={0} max={100} precision={2} decimalSeparator="," />
+              </Form.Item>
+            </Col>
           </Row>
         </Form>
       </Card>

@@ -25,6 +25,9 @@ public record VendaOrcamentoResponse(
         BigDecimal valorDesconto,
         BigDecimal valorTotal,
         String observacao,
+        BigDecimal alcadaDesconto,
+        BigDecimal descontoAprovado,
+        String descontoAprovadoPor,
         SituacaoOrcamento situacao,
         List<VendaOrcamentoItemResponse> itens) {
 }

@@ -49,6 +49,10 @@ public class Vendedor extends BaseEntity {
     @Column(name = "comissao_percentual", precision = 18, scale = 6)
     private BigDecimal comissaoPercentual;
 
+    /** Maior desconto (%) que o vendedor concede sem aprovação; nulo = sem limite. */
+    @Column(name = "alcada_desconto", precision = 18, scale = 6)
+    private BigDecimal alcadaDesconto;
+
     @Column(name = "meta_venda", precision = 18, scale = 6)
     private BigDecimal metaVenda;
 

@@ -43,6 +43,7 @@ public class VendaOrcamentoService {
     private final VendaCondicoesPagamentoService condicoesPagamentoService;
     private final VendedorService vendedorService;
     private final VendasMapper mapper;
+    private final AlcadaDescontoService alcadaService;
 
     @Transactional(readOnly = true)
     public Page<VendaOrcamentoResponse> listar(Long clienteId, Pageable pageable) {
@@ -132,6 +133,8 @@ public class VendaOrcamentoService {
         if (orcamento.getItens().isEmpty()) {
             throw new BusinessException(VendasErrorCode.ORCAMENTO_SEM_ITENS);
         }
+        exigirNaValidade(orcamento);
+        exigirAlcada(orcamento);
         orcamento.setSituacao(SituacaoOrcamento.ENVIADO);
         return mapper.toResponse(orcamento);
     }
@@ -140,6 +143,8 @@ public class VendaOrcamentoService {
     public VendaOrcamentoResponse aprovar(Long id) {
         VendaOrcamento orcamento = buscarEntidade(id);
         exigirSituacao(orcamento, SituacaoOrcamento.ENVIADO, VendasErrorCode.ORCAMENTO_SITUACAO_INVALIDA);
+        exigirNaValidade(orcamento);
+        exigirAlcada(orcamento);
         orcamento.setSituacao(SituacaoOrcamento.APROVADO);
         return mapper.toResponse(orcamento);
     }
@@ -174,6 +179,28 @@ public class VendaOrcamentoService {
         VendaOrcamento orcamento = buscarEntidade(id);
         exigirSituacao(orcamento, SituacaoOrcamento.APROVADO, VendasErrorCode.ORCAMENTO_SITUACAO_INVALIDA);
         orcamento.setSituacao(SituacaoOrcamento.CONVERTIDO);
+    }
+
+    @Transactional
+    public int expirarVencidos(LocalDate hoje) {
+        return repository.expirarVencidos(hoje, java.time.Instant.now());
+    }
+
+    /** O agendamento roda de hora em hora: até lá, a validade vencida já barra as transições. */
+    void exigirNaValidade(VendaOrcamento orcamento) {
+        if (orcamento.getValidade() != null && orcamento.getValidade().isBefore(LocalDate.now())) {
+            throw new BusinessException(VendasErrorCode.ORCAMENTO_VENCIDO);
+        }
+    }
+
+    private void exigirAlcada(VendaOrcamento orcamento) {
+        alcadaService.validar(orcamento.getVendedor(),
+                        orcamento.getItens().stream().map(VendaOrcamentoItem::getTaxaDesconto).toList(),
+                        orcamento.getDescontoAprovado())
+                .ifPresent(aprovacao -> {
+                    orcamento.setDescontoAprovado(aprovacao.taxa());
+                    orcamento.setDescontoAprovadoPor(aprovacao.aprovador());
+                });
     }
 
     private void recalcularTotais(VendaOrcamento orcamento) {

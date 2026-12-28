@@ -96,6 +96,13 @@ public class VendaOrcamento extends BaseEntity {
     @Column(name = "valor_total", nullable = false, precision = 18, scale = 6)
     private BigDecimal valorTotal = BigDecimal.ZERO;
 
+    /** Maior desconto acima da alçada já aprovado, e por quem. */
+    @Column(name = "desconto_aprovado", precision = 18, scale = 6)
+    private BigDecimal descontoAprovado;
+
+    @Column(name = "desconto_aprovado_por", length = 100)
+    private String descontoAprovadoPor;
+
     @Column(name = "observacao", length = 250)
     private String observacao;
 

@@ -70,6 +70,7 @@ class ConfirmarVendaIntegrationTest {
     void montarMvc() {
         mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
         Mockito.reset(estoqueClient, financeiroClient, contabilidadeClient, fiscalClient);
+        Mockito.when(estoqueClient.empresaDoDeposito(1L)).thenReturn(1L);
     }
 
     private static volatile long empresaDoToken = 1L;

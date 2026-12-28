@@ -1005,6 +1005,7 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         VendedorRequest: {
+            alcadaDesconto?: number;
             /** Format: int64 */
             colaboradorId: number;
             /** Format: int64 */
@@ -1028,6 +1029,7 @@ export interface components {
             };
         };
         VendedorResponse: {
+            alcadaDesconto?: number;
             /** Format: int64 */
             id?: number;
             /** Format: int64 */
@@ -1277,6 +1279,9 @@ export interface components {
             observacao?: string;
         };
         VendaResponse: {
+            alcadaDesconto?: number;
+            descontoAprovado?: number;
+            descontoAprovadoPor?: string;
             /** Format: int64 */
             id?: number;
             /** Format: int64 */
@@ -1355,6 +1360,9 @@ export interface components {
             valorTotal?: number;
         };
         VendaOrcamentoResponse: {
+            alcadaDesconto?: number;
+            descontoAprovado?: number;
+            descontoAprovadoPor?: string;
             /** Format: int64 */
             id?: number;
             /** Format: int64 */

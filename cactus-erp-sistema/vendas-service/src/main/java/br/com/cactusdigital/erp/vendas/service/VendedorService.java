@@ -48,6 +48,7 @@ public class VendedorService {
                 .comissaoPerfil(resolverComissaoPerfil(request.comissaoPerfilId()))
                 .comissaoPercentual(request.comissaoPercentual())
                 .metaVenda(request.metaVenda())
+                .alcadaDesconto(request.alcadaDesconto())
                 .situacao(request.situacao())
                 .build();
         return mapper.toResponse(repository.save(vendedor));
@@ -63,6 +64,7 @@ public class VendedorService {
         vendedor.setComissaoPerfil(resolverComissaoPerfil(request.comissaoPerfilId()));
         vendedor.setComissaoPercentual(request.comissaoPercentual());
         vendedor.setMetaVenda(request.metaVenda());
+        vendedor.setAlcadaDesconto(request.alcadaDesconto());
         vendedor.setSituacao(request.situacao());
         return mapper.toResponse(vendedor);
     }

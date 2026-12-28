@@ -91,6 +91,7 @@ public class VendaService {
     private final SagaAuditoriaService sagaAuditoriaService;
     private final VendasMapper mapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final AlcadaDescontoService alcadaService;
 
     @Transactional(readOnly = true)
     public Page<VendaResponse> listar(Long clienteId, Pageable pageable) {
@@ -123,6 +124,7 @@ public class VendaService {
             throw new BusinessException(VendasErrorCode.ORCAMENTO_SEM_ITENS);
         }
 
+        orcamentoService.exigirNaValidade(orcamento);
         NotaFiscalTipo notaFiscalTipo = notaFiscalTipoService.buscarEntidade(request.notaFiscalTipoId());
         VendaCabecalho venda = VendaCabecalho.builder()
                 .empresaId(request.empresaId())
@@ -142,6 +144,8 @@ public class VendaService {
                 .tipoFrete(orcamento.getTipoFrete())
                 .valorFrete(orcamento.getValorFrete())
                 .observacao(orcamento.getObservacao())
+                .descontoAprovado(orcamento.getDescontoAprovado())
+                .descontoAprovadoPor(orcamento.getDescontoAprovadoPor())
                 .situacao(SituacaoVenda.RASCUNHO)
                 .build();
 
@@ -199,6 +203,7 @@ public class VendaService {
         // no INSERT de verdade, cascade+dirty-checking deixaria null até o commit).
         item = itemRepository.save(item);
         venda.getItens().add(item);
+        revogarAprovacaoSeAcimaDaAlcada(venda, taxa);
         recalcularTotais(venda);
         solicitarReserva(venda);
         return mapper.toResponse(item);
@@ -235,6 +240,13 @@ public class VendaService {
         BigDecimal subtotalItem = request.quantidade().multiply(request.valorUnitario());
         BigDecimal descontoItem = calcularValorDesconto(subtotalItem, request.taxaDesconto());
 
+        // Definir só o depósito (venda vinda de orçamento) mantém a aprovação herdada.
+        if (!item.getProdutoId().equals(request.produtoId())
+                || item.getQuantidade().compareTo(request.quantidade()) != 0
+                || item.getValorUnitario().compareTo(request.valorUnitario()) != 0
+                || coalesce(item.getTaxaDesconto()).compareTo(coalesce(request.taxaDesconto())) != 0) {
+            revogarAprovacaoSeAcimaDaAlcada(venda, request.taxaDesconto());
+        }
         item.setProdutoId(request.produtoId());
         item.setDepositoId(request.depositoId());
         item.setQuantidade(request.quantidade());
@@ -309,6 +321,13 @@ public class VendaService {
             }
         }
         exigirDisponivelNaFilial(venda, venda.getItens().stream().map(VendaItem::getProdutoId).distinct().toList());
+
+        alcadaService.validar(venda.getVendedor(), venda.getItens().stream().map(VendaItem::getTaxaDesconto).toList(),
+                        venda.getDescontoAprovado())
+                .ifPresent(aprovacao -> {
+                    venda.setDescontoAprovado(aprovacao.taxa());
+                    venda.setDescontoAprovadoPor(aprovacao.aprovador());
+                });
 
         gerarComissao(venda);
         sagaOrchestrator.executar("CONFIRMAR_VENDA", venda, construirPassosConfirmacao(venda),
@@ -481,6 +500,17 @@ public class VendaService {
             }
         });
         return passos;
+    }
+
+    private void revogarAprovacaoSeAcimaDaAlcada(VendaCabecalho venda, BigDecimal taxa) {
+        if (venda.getDescontoAprovado() == null) {
+            return;
+        }
+        BigDecimal alcada = venda.getVendedor().getAlcadaDesconto();
+        if (alcada != null && coalesce(taxa).compareTo(alcada) > 0) {
+            venda.setDescontoAprovado(null);
+            venda.setDescontoAprovadoPor(null);
+        }
     }
 
     private void solicitarReserva(VendaCabecalho venda) {

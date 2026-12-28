@@ -56,6 +56,7 @@ export interface VendedorRequest {
   comissaoPerfilId?: number
   comissaoPercentual?: number
   metaVenda?: number
+  alcadaDesconto?: number
   situacao: Situacao
 }
 
@@ -222,6 +223,9 @@ export interface VendaOrcamentoItemResponse extends VendaOrcamentoItemRequest {
 
 export interface VendaOrcamentoResponse extends VendaOrcamentoRequest {
   id: number
+  alcadaDesconto?: number
+  descontoAprovado?: number
+  descontoAprovadoPor?: string
   dataCadastro: string
   valorSubtotal: number
   valorComissao: number
@@ -283,6 +287,9 @@ export interface VendaItemResponse extends VendaItemRequest {
 
 export interface VendaResponse extends VendaRequest {
   id: number
+  alcadaDesconto?: number
+  descontoAprovado?: number
+  descontoAprovadoPor?: string
   vendaOrcamentoId?: number
   valorSubtotal: number
   valorComissao: number
