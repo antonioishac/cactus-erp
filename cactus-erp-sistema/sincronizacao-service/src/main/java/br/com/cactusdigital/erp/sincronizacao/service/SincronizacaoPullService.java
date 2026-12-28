@@ -91,7 +91,10 @@ public class SincronizacaoPullService {
         List<Long> produtoIds = upstream.conteudo().stream().map(ProdutoSincronizacaoResponse::id).toList();
         Map<Long, SaldoAgregadoSincronizacaoResponse> saldosPorProduto = saldosOuVazio(lojaId, produtoIds);
 
+        java.util.Set<Long> indisponiveis = new java.util.HashSet<>(cadastroBaseClient.produtosIndisponiveis(lojaId, produtoIds));
+
         List<ProdutoSincronizacaoResponse> comEstoque = upstream.conteudo().stream()
+                .map(produto -> indisponiveis.contains(produto.id()) ? produto.inativado() : produto)
                 .map(produto -> {
                     SaldoAgregadoSincronizacaoResponse saldo = saldosPorProduto.get(produto.id());
                     return produto.comEstoque(saldo != null ? saldo.quantidadeDisponivel() : BigDecimal.ZERO);
@@ -165,8 +168,11 @@ public class SincronizacaoPullService {
     public PullResponse<ProdutoBalancaSincronizacaoResponse> pullProdutosBalanca(Long lojaId, Instant desde, int pagina) {
         UpstreamPage<ProdutoSincronizacaoResponse> upstream = cadastroBaseClient.listarProdutos(desde, pagina, TAMANHO_PAGINA_PADRAO);
 
+        java.util.Set<Long> indisponiveis = new java.util.HashSet<>(cadastroBaseClient.produtosIndisponiveis(lojaId,
+                upstream.conteudo().stream().map(ProdutoSincronizacaoResponse::id).toList()));
+
         List<ProdutoBalancaSincronizacaoResponse> conteudo = upstream.conteudo().stream()
-                .filter(produto -> produto.codigoBalanca() != null)
+                .filter(produto -> produto.codigoBalanca() != null && !indisponiveis.contains(produto.id()))
                 .map(produto -> new ProdutoBalancaSincronizacaoResponse(
                         produto.codigoBalanca(),
                         truncar(produto.nome(), 20),

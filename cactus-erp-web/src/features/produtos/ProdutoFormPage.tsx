@@ -4,6 +4,7 @@ import { Alert, App, Breadcrumb, Button, Card, Flex, Form, Skeleton, Space, Swit
 import { ArrowLeftOutlined, SaveOutlined } from '@ant-design/icons'
 import { useValidacaoPorAba } from '@shared/hooks/useValidacaoPorAba'
 import { useAuth } from '@features/auth/useAuth'
+import { DisponibilidadeFilial } from './DisponibilidadeFilial'
 import { hasAuthority } from '@features/auth/authority'
 import DocumentosEntidadeSection from '@shared/ui/documentos/DocumentosEntidadeSection'
 import DadosGeraisTab from './tabs/DadosGeraisTab'
@@ -116,6 +117,7 @@ export default function ProdutoFormPage() {
               >
                 <Switch checkedChildren="Ativo" unCheckedChildren="Inativo" />
               </Form.Item>
+              {produtoId !== undefined && <DisponibilidadeFilial produtoId={produtoId} podeEditar={podeSalvar} />}
               <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/cadastro-base/produtos')}>
                 Cancelar
               </Button>

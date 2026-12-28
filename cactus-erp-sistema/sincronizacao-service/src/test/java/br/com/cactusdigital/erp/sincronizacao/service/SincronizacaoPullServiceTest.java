@@ -44,4 +44,19 @@ class SincronizacaoPullServiceTest {
         verify(produto).comEstoque(BigDecimal.ZERO);
         assertThat(resposta.proximoCursor()).isEqualTo(Instant.parse("2026-12-19T10:00:00Z"));
     }
+
+    @Test
+    void produtoForaDaFilialVaiInativoParaOPdv() {
+        ProdutoSincronizacaoResponse produto = mock(ProdutoSincronizacaoResponse.class);
+        ProdutoSincronizacaoResponse inativo = mock(ProdutoSincronizacaoResponse.class);
+        when(produto.id()).thenReturn(95L);
+        when(produto.inativado()).thenReturn(inativo);
+        when(inativo.id()).thenReturn(95L);
+        when(inativo.comEstoque(any())).thenReturn(inativo);
+        when(cadastro.listarProdutos(any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt()))
+                .thenReturn(new UpstreamPage<>(List.of(produto), 0, 100, 1, 1, true, true));
+        when(cadastro.produtosIndisponiveis(2L, List.of(95L))).thenReturn(List.of(95L));
+
+        assertThat(service.pullProdutos(2L, null, 0).conteudo()).containsExactly(inativo);
+    }
 }

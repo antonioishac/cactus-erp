@@ -37,6 +37,25 @@ public class CadastroBaseClient {
         });
     }
 
+    /** Dentre os ids, os produtos que a filial não vende. */
+    public java.util.List<Long> produtosIndisponiveis(Long empresaId, java.util.List<Long> produtoIds) {
+        if (produtoIds.isEmpty()) {
+            return java.util.List.of();
+        }
+        try {
+            return restClient.get()
+                    .uri(uriBuilder -> uriBuilder.path("/api/v1/produtos/indisponiveis")
+                            .queryParam("empresaId", empresaId)
+                            .queryParam("ids", produtoIds.toArray())
+                            .build())
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<java.util.List<Long>>() {
+                    });
+        } catch (RestClientException ex) {
+            throw new BusinessException(SincronizacaoErrorCode.FALHA_INTEGRACAO_CADASTRO_BASE, ex.getMessage());
+        }
+    }
+
     public UpstreamPage<ClienteSincronizacaoResponse> listarClientes(Instant desde, int pagina, int tamanho) {
         return get("/api/v1/clientes", desde, pagina, tamanho, new ParameterizedTypeReference<>() {
         });

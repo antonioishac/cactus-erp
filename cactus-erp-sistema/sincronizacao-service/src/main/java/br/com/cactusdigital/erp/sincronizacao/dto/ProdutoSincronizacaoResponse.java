@@ -62,6 +62,17 @@ public record ProdutoSincronizacaoResponse(
         List<Map<String, Object>> codigosBarras,
         Instant dataAtualizacao) {
 
+    /** Filial não vende o produto: vai como inativo, que o PDV já trata (não vende, mantém o histórico). */
+    public ProdutoSincronizacaoResponse inativado() {
+        return new ProdutoSincronizacaoResponse(
+                id, gtin, codigoInterno, produtoUnidadeSigla, produtoGrupoNome, produtoSubgrupoNome, produtoTipoDescricao, nome, descricao, descricaoPdv, ncmCodigo, cestCodigo, tipoItemSped, iat, ippt, exigeVerificacaoIdade,
+                totalizadorParcial, codigoBalanca, pafPSt, valorCusto, valorCompra, valorVenda, estoqueMinimo, estoqueMaximo,
+                cstIcmsPadrao, csosnPadrao, aliquotaIcmsPadrao, aliquotaIpiPadrao, aliquotaPisPadrao, aliquotaCofinsPadrao,
+                aliquotaIssqnPadrao, cstIbsCbsPadrao, classificacaoIbsCbsPadrao,
+                percentualReducaoIbsPadrao, percentualReducaoCbsPadrao, "INATIVO", quantidadeEstoque, faixasPreco, imagens, codigosBarras,
+                dataAtualizacao);
+    }
+
     /** Reconstrói com {@code quantidadeEstoque} composto — o valor desserializado
      * direto do cadastro-base-service vem sempre nulo (o campo não existe lá). */
     public ProdutoSincronizacaoResponse comEstoque(BigDecimal quantidadeEstoque) {

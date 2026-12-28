@@ -18,6 +18,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import br.com.cactusdigital.erp.cadastro.dto.DisponibilidadeFilialDTO;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mysql.MySQLContainer;
@@ -38,6 +39,8 @@ class ProdutoCodigoBarrasIntegrationTest {
     }
 
     @Autowired ProdutoService service;
+    @Autowired br.com.cactusdigital.erp.cadastro.service.DisponibilidadeFilialService disponibilidade;
+    @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
 
     @Test
     void cadastraBuscaRegravaERecusaDuplicado() {
@@ -69,6 +72,21 @@ class ProdutoCodigoBarrasIntegrationTest {
 
         assertThat(salvo.valorCompra()).isEqualByComparingTo("7");
         assertThat(salvo.valorCusto()).isEqualByComparingTo("8");
+    }
+
+    @Test
+    void disponivelPorPadraoEDesligaSoNaFilial() {
+        ProdutoResponse p = service.listar(null, null, null, null, null, null, PageRequest.of(0, 1)).getContent().get(0);
+        Long empresa = jdbc.sql("SELECT MIN(id) FROM empresa").query(Long.class).single();
+        assertThat(disponibilidade.consultar(p.id(), empresa).disponivel()).isTrue();
+
+        disponibilidade.definir(p.id(), new DisponibilidadeFilialDTO(empresa, false));
+        disponibilidade.definir(p.id(), new DisponibilidadeFilialDTO(empresa, false));
+
+        assertThat(disponibilidade.indisponiveis(empresa, List.of(p.id()))).containsExactly(p.id());
+        assertThat(disponibilidade.indisponiveis(empresa + 1000, List.of(p.id()))).isEmpty();
+        disponibilidade.definir(p.id(), new DisponibilidadeFilialDTO(empresa, true));
+        assertThat(disponibilidade.consultar(p.id(), empresa).disponivel()).isTrue();
     }
 
     private static ProdutoRequest pedido(ProdutoResponse p, List<ProdutoCodigoBarrasDTO> codigos) {
