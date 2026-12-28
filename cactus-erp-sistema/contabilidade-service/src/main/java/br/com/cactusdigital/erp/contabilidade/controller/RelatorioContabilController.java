@@ -76,7 +76,7 @@ public class RelatorioContabilController {
         List<BalanceteItemResponse> dados = service.balancete(empresaId, dataInicio, dataFim);
         Map<String, Object> parametros = new HashMap<>();
         parametros.put("P_PERIODO", periodo(dataInicio, dataFim));
-        parametros.put("P_FILTRO", "Empresa: #" + empresaId);
+        parametros.put("P_FILTRO", "Contas com movimento no período");
         parametros.put("P_DATA_GERACAO", dataGeracao());
         byte[] conteudo = reportEngine.gerar(getClass().getClassLoader(), "reports/balancete.jrxml", dados, parametros, formato);
         return ReportHttpSupport.download(conteudo, formato, "balancete");

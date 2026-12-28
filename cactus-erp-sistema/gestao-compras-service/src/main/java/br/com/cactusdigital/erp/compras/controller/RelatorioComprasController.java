@@ -89,10 +89,6 @@ public class RelatorioComprasController {
         return dataInicio.format(FORMATO_DATA_PERIODO) + " a " + dataFim.format(FORMATO_DATA_PERIODO);
     }
 
-    private String filtroOuTodos(Long id) {
-        return id != null ? "#" + id : "Todos";
-    }
-
     private String dataGeracao() {
         return LocalDateTime.now().format(FORMATO_DATA_GERACAO);
     }

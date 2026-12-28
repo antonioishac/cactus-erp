@@ -937,7 +937,7 @@ Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identifi
       futura do `cactus-pdv`, tratamento de MDF-e, e se a NFC-e do
       `fiscal-service`/`loja-virtual-service` também migra ou fica no builder
       ACBr atual. (2026-09-06, `ANALISE_SWCONSULTORIA_VS_ACBR.md`)
-- [ ] **Fase 17 — Módulo de Relatórios: rollout pros demais serviços +
+- [x] **Fase 17 — Módulo de Relatórios: rollout pros demais serviços +
       integração com o frontend** —
       fundação (`common.report`, JasperReports 6.21.4 + `JRMapCollectionDataSource`),
       piloto (`controle-estoque-service`, export PDF/Excel da Curva ABC) e
@@ -1027,6 +1027,8 @@ Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identifi
       botão de exportar na tela. Validado sem navegador (indisponível nesta
       sessão) via contrato de API real contra o backend local — ver
       `cactus-erp-web/CLAUDE.md`, Entrega 22.
+  Fechado em 2026-12-28: rollout e telas completos; Balancete deixou de imprimir "Empresa: #id"
+  (o cabeçalho já traz a empresa da sessão).
 - [x] **PDF/Excel dos relatórios mostram `#id` em vez de nome** (fiscal fechado em 2026-12-14) (vendedor,
       cliente, produto, fornecedor). A tela resolve os nomes via lookup
       cross-serviço; o arquivo exportado não, porque cada serviço só guarda a
