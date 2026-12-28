@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { App, Button, Card, Checkbox, Flex, Input, InputNumber, Table, Typography } from 'antd'
 import CertificadoCard from './CertificadoCard'
-import { baixarPacoteContador, conferirNumeracao, type NumeracaoSerie } from './api'
+import { baixarPacoteContador, baixarResumoCfop, conferirNumeracao, type NumeracaoSerie } from './api'
 
 const { Title, Text } = Typography
 
@@ -61,6 +61,19 @@ export default function ContadorPage() {
           <Button type="primary" loading={baixando} disabled={!empresaId || !dataInicio || !dataFim} onClick={baixar}>
             Baixar ZIP
           </Button>
+          {(['pdf', 'xlsx'] as const).map((formato) => (
+            <Button
+              key={formato}
+              disabled={!empresaId || !dataInicio || !dataFim}
+              onClick={() =>
+                baixarResumoCfop(empresaId!, dataInicio, dataFim, formato).catch(() =>
+                  message.error('Não foi possível gerar o resumo. Confira o período (até um ano).'),
+                )
+              }
+            >
+              Resumo CFOP/CST ({formato.toUpperCase()})
+            </Button>
+          ))}
         </Flex>
         <Text type="secondary">
           XML das NF-e (autorização e cancelamento), inutilizações e índice CSV das NF-e e NFC-e. Os XML das NFC-e do PDV ficam no caixa.

@@ -1525,5 +1525,5 @@ Em ordem de prioridade.
 - [x] CNT-01 Pacote do contador (`GET /api/v1/contador/pacote`, tela Fiscal > Contador): ZIP com XML das NF-e (autorização e cancelamento), inutilizações, DANFE opcional e índice CSV de NF-e/NFC-e; até 1 ano, 5.000 notas, 500 DANFE. XML de NFC-e/NFS-e/CT-e/MDF-e e CC-e ficam fora (o ERP não os guarda ou falta incluir).
 - [x] CNT-02 Numeração com buracos (`GET /api/v1/contador/numeracao`, mesma tela): NF-e/NFC-e do ERP descontando inutilizações homologadas, e números parados em rascunho/enviada/erro/rejeição. NFC-e emitida pelo PDV não entra.
 - [x] CNT-03 Validade do certificado (`GET /api/v1/contador/certificado`, card na tela Fiscal > Contador): A1 com alerta 30 dias antes; A3 não é aberto. Só aparece na tela (sem e-mail/notificação).
-- [ ] CNT-04 Resumo do período por CFOP/CST (produtos, ICMS, ST, IPI, IBS/CBS) em PDF/XLSX para conferência do contador.
+- [x] CNT-04 Resumo por CFOP/CST (`GET /api/v1/contador/resumo-cfop` + `/pdf` e `/xlsx`, botões na tela Fiscal > Contador): NF-e e NFC-e autorizadas. NFC-e sem CFOP/ST/IPI (o item não os guarda); NFC-e do PDV não entra.
 - [ ] CNT-05 Contabilidade: exportar lançamentos do período em CSV para o sistema do contador; exportação da DRE já existe, balancete e razão também.

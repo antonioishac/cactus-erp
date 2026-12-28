@@ -44,6 +44,7 @@ class PacoteContadorIntegrationTest {
         registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
         registry.add("spring.datasource.username", MYSQL::getUsername);
         registry.add("spring.datasource.password", MYSQL::getPassword);
+        registry.add("spring.rabbitmq.listener.simple.auto-startup", () -> "false");
     }
 
     @Autowired WebApplicationContext contexto;
@@ -80,6 +81,31 @@ class PacoteContadorIntegrationTest {
         mvc.perform(get("/api/v1/contador/pacote").param("empresaId", "2")
                         .param("dataInicio", "2026-03-01").param("dataFim", "2026-03-31").with(usuarioDaEmpresa1()))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void resumoSomaPorCfopSoDaPropriaEmpresa() throws Exception {
+        for (long empresa : new long[] {1L, 2L}) {
+            var nota = NotaFiscalEletronica.builder().empresaId(empresa).vendaId(90 + empresa).clienteId(1L)
+                    .serie("9").numero(empresa).situacao(SituacaoNotaFiscal.AUTORIZADA)
+                    .dataEmissao(Instant.parse("2026-05-10T12:00:00Z")).ambiente(AmbienteFiscal.values()[0]).build();
+            for (int n = 1; n <= 2; n++) {
+                nota.getItens().add(br.com.cactusdigital.erp.fiscal.entity.NotaFiscalEletronicaItem.builder()
+                        .notaFiscal(nota).numeroItem(n).produtoId(1L).descricao("Item").ncm("00000000").cfop("5102")
+                        .unidade("UN").cstIcms("00").quantidade(java.math.BigDecimal.ONE)
+                        .valorUnitario(java.math.BigDecimal.TEN).valorTotal(java.math.BigDecimal.TEN).build());
+            }
+            notas.save(nota);
+        }
+
+        mvc.perform(get("/api/v1/contador/resumo-cfop").param("empresaId", "1")
+                        .param("dataInicio", "2026-05-01").param("dataFim", "2026-05-31").with(usuarioDaEmpresa1()))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.length()").value(1))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].produtos").value(20.0));
+        mvc.perform(get("/api/v1/contador/resumo-cfop/xlsx").param("empresaId", "1")
+                        .param("dataInicio", "2026-05-01").param("dataFim", "2026-05-31").with(usuarioDaEmpresa1()))
+                .andExpect(status().isOk());
     }
 
     private void criar(Long empresaId, Long numero, String chave) {

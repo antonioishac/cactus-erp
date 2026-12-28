@@ -52,4 +52,18 @@ public interface NotaFiscalConsumidorRepository extends JpaRepository<NotaFiscal
             """)
     java.util.List<br.com.cactusdigital.erp.fiscal.dto.NumeroUsado> numerosUsados(
             @org.springframework.data.repository.query.Param("empresaId") Long empresaId);
+
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT new br.com.cactusdigital.erp.fiscal.dto.ResumoCfopItem(n.modelo, COALESCE(i.cstIcms, i.csosn),
+                   SUM(i.valorTotal), SUM(i.valorBaseIcms), SUM(i.valorIcms), SUM(i.valorIbs), SUM(i.valorCbs))
+            FROM NotaFiscalConsumidor n JOIN n.itens i
+            WHERE n.empresaId = :empresaId AND n.dataEmissao >= :inicio AND n.dataEmissao < :fim
+              AND n.situacao = br.com.cactusdigital.erp.fiscal.entity.SituacaoNotaFiscal.AUTORIZADA
+            GROUP BY n.modelo, COALESCE(i.cstIcms, i.csosn)
+            ORDER BY COALESCE(i.cstIcms, i.csosn)
+            """)
+    java.util.List<br.com.cactusdigital.erp.fiscal.dto.ResumoCfopItem> resumirPorCst(
+            @org.springframework.data.repository.query.Param("empresaId") Long empresaId,
+            @org.springframework.data.repository.query.Param("inicio") java.time.Instant inicio,
+            @org.springframework.data.repository.query.Param("fim") java.time.Instant fim);
 }

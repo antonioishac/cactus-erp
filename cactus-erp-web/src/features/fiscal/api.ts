@@ -278,6 +278,10 @@ export async function baixarPacoteContador(empresaId: number, dataInicio: string
   await baixarArquivo(fiscalApi, '/api/v1/contador/pacote', 'contador.zip', { empresaId, dataInicio, dataFim, danfe })
 }
 
+export async function baixarResumoCfop(empresaId: number, dataInicio: string, dataFim: string, formato: 'pdf' | 'xlsx') {
+  await baixarArquivo(fiscalApi, `/api/v1/contador/resumo-cfop/${formato}`, `resumo-cfop.${formato}`, { empresaId, dataInicio, dataFim })
+}
+
 export interface ValidadeCertificado {
   situacao: 'VALIDO' | 'VENCE_EM_BREVE' | 'VENCIDO' | 'A3_NAO_VERIFICADO' | 'NAO_CONFIGURADO' | 'ILEGIVEL'
   validoAte: string | null
