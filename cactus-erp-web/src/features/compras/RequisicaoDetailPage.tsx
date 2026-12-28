@@ -11,6 +11,7 @@ import NovaCotacaoModal from './modals/NovaCotacaoModal'
 import { useCancelarRequisicao, useCotacoes, useRequisicao } from './queries'
 import { SITUACAO_COTACAO_LABEL, SITUACAO_REQUISICAO_LABEL, TIPO_REQUISICAO_LABEL } from './types'
 import type { CotacaoCompraResponse, RequisicaoCompraItemResponse } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
 
@@ -37,7 +38,7 @@ export default function RequisicaoDetailPage() {
 
   const [modalCotacaoAberto, setModalCotacaoAberto] = useState(false)
 
-  const { data: requisicao, isLoading } = useRequisicao(requisicaoId)
+  const { data: requisicao, isLoading, error: erroRegistro } = useRequisicao(requisicaoId)
   const { data: cotacoes, isLoading: carregandoCotacoes } = useCotacoes(requisicaoId)
   const cancelar = useCancelarRequisicao(requisicaoId)
 
@@ -49,6 +50,8 @@ export default function RequisicaoDetailPage() {
       message.error(erro instanceof Error ? erro.message : 'Falha ao cancelar requisição.')
     }
   }
+
+  if (erroRegistro && !requisicao) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/compras/requisicoes" />
 
   if (isLoading || !requisicao) {
     return (

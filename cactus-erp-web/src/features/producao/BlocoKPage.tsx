@@ -43,7 +43,7 @@ export default function BlocoKPage() {
       <Alert
         type="info"
         showIcon
-        message="Conferência da produção (K230) e do consumo (K235) do mês. Não gera o arquivo do SPED; obrigatoriedade e leiaute devem ser confirmados com o contador."
+        title="Conferência da produção (K230) e do consumo (K235) do mês. Não gera o arquivo do SPED; obrigatoriedade e leiaute devem ser confirmados com o contador."
       />
       <Flex gap={8}>
         <DatePicker
@@ -60,9 +60,9 @@ export default function BlocoKPage() {
           Exportar CSV
         </Button>
       </Flex>
-      {error && <Alert type="error" message={(error as unknown as AppError).message} />}
+      {error && <Alert type="error" title={(error as unknown as AppError).message} />}
       {previa?.avisos.map((aviso) => (
-        <Alert key={aviso} type="warning" message={aviso} />
+        <Alert key={aviso} type="warning" title={aviso} />
       ))}
       <Card title="Itens produzidos (K230)">
         <Table

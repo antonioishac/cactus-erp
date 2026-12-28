@@ -14,6 +14,7 @@ import GerarPedidoModal from './modals/GerarPedidoModal'
 import { useCancelarCotacao, useCotacao } from './queries'
 import { SITUACAO_COTACAO_LABEL } from './types'
 import type { FornecedorCotacaoItemResponse, FornecedorCotacaoResponse } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
 
@@ -36,7 +37,7 @@ export default function CotacaoDetailPage() {
   const [fornecedorItemAlvo, setFornecedorItemAlvo] = useState<number | undefined>(undefined)
   const [fornecedorPedidoAlvo, setFornecedorPedidoAlvo] = useState<number | undefined>(undefined)
 
-  const { data: cotacao, isLoading } = useCotacao(cotacaoId)
+  const { data: cotacao, isLoading, error: erroRegistro } = useCotacao(cotacaoId)
   const cancelar = useCancelarCotacao(cotacaoId)
 
   async function handleCancelar() {
@@ -47,6 +48,8 @@ export default function CotacaoDetailPage() {
       message.error(erro instanceof Error ? erro.message : 'Falha ao cancelar cotação.')
     }
   }
+
+  if (erroRegistro && !cotacao) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/compras/requisicoes" />
 
   if (isLoading || !cotacao) {
     return (

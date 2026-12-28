@@ -9,6 +9,7 @@ import { hasAuthority } from '@features/auth/authority'
 import { useAtualizarContaBancaria, useBancos, useContaBancaria, useCriarContaBancaria } from './queries'
 import { TIPO_CONTA_BANCARIA_LABEL } from './types'
 import type { ContaBancariaRequest } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
 
@@ -28,7 +29,7 @@ export default function ContaBancariaFormPage() {
   const podeSalvar = hasAuthority(authorities, 'CAIXA_GERENCIAR')
   const tipoSelecionado = Form.useWatch('tipo', form)
 
-  const { data: conta, isLoading: carregando } = useContaBancaria(contaId)
+  const { data: conta, isLoading: carregando, error: erroRegistro } = useContaBancaria(contaId)
   const { data: bancos } = useBancos()
   const criar = useCriarContaBancaria()
   const atualizar = useAtualizarContaBancaria(contaId ?? -1)
@@ -58,6 +59,8 @@ export default function ContaBancariaFormPage() {
       message.error(erro instanceof Error ? erro.message : 'Falha ao salvar conta bancária.')
     }
   }
+
+  if (erroRegistro && !conta) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/financeiro/contas-bancarias" />
 
   if (modoEdicao && carregando) {
     return (

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Card, Checkbox, Flex, Form, Input, InputNumber, Modal, Select, Table, Tabs, Tag, Typography } from 'antd'
+import { Space, App, Button, Card, Checkbox, Flex, Form, Input, InputNumber, Modal, Select, Table, Tabs, Tag, Typography } from 'antd'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { estoqueApi } from '@shared/api/httpClients'
@@ -268,14 +268,16 @@ export default function QualidadePage() {
           {marcar('inspecionarProducao', 'Inspecionar o que entra da produção')}
           {marcar('inspecionarCompra', 'Inspecionar o que entra por compra')}
           {marcar('exigirChecklist', 'Exigir marcação de cada linha como item de checklist')}
-          <InputNumber
-            min={0.01}
-            max={100}
-            addonAfter="% de amostra"
-            placeholder="Tudo"
-            value={plano?.amostraPercentual}
-            onChange={(v) => setPlano((p) => ({ ...p, amostraPercentual: v }))}
-          />
+          <Space.Compact>
+            <InputNumber
+              min={0.01}
+              max={100}
+              placeholder="Tudo"
+              value={plano?.amostraPercentual}
+              onChange={(v) => setPlano((p) => ({ ...p, amostraPercentual: v }))}
+            />
+            <Space.Addon>% de amostra</Space.Addon>
+          </Space.Compact>
           {marcar('ativo', 'Ativo')}
         </Flex>
       </Modal>

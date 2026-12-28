@@ -13,6 +13,7 @@ import RhTab from './tabs/RhTab'
 import ComissaoTab from './tabs/ComissaoTab'
 import { useAtualizarColaborador, useColaborador, useCriarColaborador } from './queries'
 import type { ColaboradorRequest, ContatoDTO, EnderecoDTO, TelefoneDTO, TipoPessoa } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const VALORES_PADRAO_NOVO: Partial<ColaboradorRequest> = {
   tipoPessoa: 'FISICA',
@@ -29,7 +30,7 @@ export default function ColaboradorFormPage() {
   const { message } = App.useApp()
   const [form] = Form.useForm<ColaboradorRequest>()
 
-  const { data: colaborador, isLoading: carregando } = useColaborador(colaboradorId)
+  const { data: colaborador, isLoading: carregando, error: erroRegistro } = useColaborador(colaboradorId)
   const criar = useCriarColaborador()
   const atualizar = useAtualizarColaborador(colaboradorId ?? -1)
   const salvando = criar.isPending || atualizar.isPending
@@ -105,6 +106,8 @@ export default function ColaboradorFormPage() {
       message.error(mensagem)
     }
   }
+
+  if (erroRegistro && !colaborador) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/cadastro-base/colaboradores" />
 
   if (modoEdicao && carregando) {
     return (

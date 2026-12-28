@@ -20,6 +20,7 @@ import {
 } from './queries'
 import { SITUACAO_ORCAMENTO_LABEL } from './types'
 import type { VendaOrcamentoItemResponse } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
 
@@ -44,7 +45,7 @@ export default function OrcamentoDetailPage() {
   const [modalItemAberto, setModalItemAberto] = useState(false)
   const [modalGerarVendaAberto, setModalGerarVendaAberto] = useState(false)
 
-  const { data: orcamento, isLoading } = useOrcamento(orcamentoId)
+  const { data: orcamento, isLoading, error: erroRegistro } = useOrcamento(orcamentoId)
   const removerItem = useRemoverItemOrcamento(orcamentoId)
   const enviar = useEnviarOrcamento(orcamentoId)
   const aprovar = useAprovarOrcamento(orcamentoId)
@@ -68,6 +69,8 @@ export default function OrcamentoDetailPage() {
       message.error(erro instanceof Error ? erro.message : falha)
     }
   }
+
+  if (erroRegistro && !orcamento) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/vendas/orcamentos" />
 
   if (isLoading || !orcamento) {
     return (

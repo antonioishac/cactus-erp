@@ -32,6 +32,7 @@ import PrecoCard from './PrecoCard'
 import { useAcao, useCusto, useFicha, useHistorico } from './queries'
 import SimulacaoCard from './SimulacaoCard'
 import { TIPO_FICHA_LABEL, type CustoHistorico } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title, Paragraph } = Typography
 
@@ -42,7 +43,7 @@ export default function FichaDetailPage() {
   const { authorities } = useAuth()
   const podeGerenciar = hasAuthority(authorities, 'PRODUCAO_GERENCIAR')
   const [quantidade, setQuantidade] = useState<number>()
-  const { data: ficha } = useFicha(id)
+  const { data: ficha, error: erroRegistro } = useFicha(id)
   const { data: custo, error } = useCusto(id, quantidade)
   const { data: historico, isLoading: carregandoHistorico } = useHistorico(id)
   const copiar = useAcao(api.novaVersao)
@@ -58,6 +59,8 @@ export default function FichaDetailPage() {
       message.error((erro as AppError).message)
     }
   }
+
+  if (erroRegistro && !ficha) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/producao/fichas" />
 
   if (!ficha) return <Spin />
 

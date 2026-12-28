@@ -15,6 +15,7 @@ import DefinirFreteModal from './modals/DefinirFreteModal'
 import { useCancelarVenda, useComissoes, useConfirmarVenda, useFreteVenda, useRemoverItemVenda, useVenda } from './queries'
 import { SITUACAO_COMISSAO_LABEL, SITUACAO_VENDA_LABEL } from './types'
 import type { VendaItemResponse } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
 
@@ -45,7 +46,7 @@ export default function VendaDetailPage() {
   const [modalFreteAberto, setModalFreteAberto] = useState(false)
   const [modalCteAberto, setModalCteAberto] = useState(false)
 
-  const { data: venda, isLoading } = useVenda(vendaId)
+  const { data: venda, isLoading, error: erroRegistro } = useVenda(vendaId)
   const { data: frete } = useFreteVenda(vendaId)
   const { data: comissoes } = useComissoes({ vendedorId: venda?.vendedorId }, 0, 50)
   const removerItem = useRemoverItemVenda(vendaId)
@@ -91,6 +92,8 @@ export default function VendaDetailPage() {
       message.error(erro instanceof Error ? erro.message : 'Falha ao gerar NF-e.')
     }
   }
+
+  if (erroRegistro && !venda) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/vendas/vendas" />
 
   if (isLoading || !venda) {
     return (

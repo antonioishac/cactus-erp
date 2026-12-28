@@ -70,12 +70,18 @@ export default function OpcoesProduto({ produtoId, podeGerenciar }: { produtoId:
                       <Form.Item name={[g.name, 'nome']} rules={obrigatorio} noStyle>
                         <Input placeholder="Grupo (ex.: Borda)" maxLength={80} />
                       </Form.Item>
-                      <Form.Item name={[g.name, 'minEscolhas']} rules={obrigatorio} noStyle>
-                        <InputNumber min={0} precision={0} addonBefore="Mín." style={{ width: 120 }} />
-                      </Form.Item>
-                      <Form.Item name={[g.name, 'maxEscolhas']} rules={obrigatorio} noStyle>
-                        <InputNumber min={1} precision={0} addonBefore="Máx." style={{ width: 120 }} />
-                      </Form.Item>
+                      <Space.Compact>
+                        <Space.Addon>Mín.</Space.Addon>
+                        <Form.Item name={[g.name, 'minEscolhas']} rules={obrigatorio} noStyle>
+                          <InputNumber min={0} precision={0} style={{ width: 120 }} />
+                        </Form.Item>
+                      </Space.Compact>
+                      <Space.Compact>
+                        <Space.Addon>Máx.</Space.Addon>
+                        <Form.Item name={[g.name, 'maxEscolhas']} rules={obrigatorio} noStyle>
+                          <InputNumber min={1} precision={0} style={{ width: 120 }} />
+                        </Form.Item>
+                      </Space.Compact>
                       <Form.Item name={[g.name, 'regraPreco']} noStyle>
                         <Select
                           style={{ width: 210 }}
@@ -96,9 +102,12 @@ export default function OpcoesProduto({ produtoId, podeGerenciar }: { produtoId:
                             <Form.Item name={[o.name, 'nome']} rules={obrigatorio} noStyle>
                               <Input placeholder="Opção" maxLength={80} />
                             </Form.Item>
-                            <Form.Item name={[o.name, 'preco']} rules={obrigatorio} noStyle>
-                              <InputNumber min={0} precision={2} addonBefore="+ R$" />
-                            </Form.Item>
+                            <Space.Compact>
+                              <Space.Addon>+ R$</Space.Addon>
+                              <Form.Item name={[o.name, 'preco']} rules={obrigatorio} noStyle>
+                                <InputNumber min={0} precision={2} />
+                              </Form.Item>
+                            </Space.Compact>
                             <Form.Item name={[o.name, 'ativa']} valuePropName="checked" noStyle>
                               <Checkbox>Disponível</Checkbox>
                             </Form.Item>

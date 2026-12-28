@@ -9,6 +9,7 @@ import { ClienteResumoCell, TransportadoraResumoCell } from './ResumoCells'
 import { useCte, useEmitirCte } from './queries'
 import { AMBIENTE_FISCAL_LABEL, SITUACAO_NOTA_FISCAL_LABEL, TIPO_TOMADOR_CTE_LABEL } from './types'
 import type { CteComponenteResponse } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
 
@@ -31,7 +32,7 @@ export default function CteDetailPage() {
   const { authorities } = useAuth()
   const podeEmitir = hasAuthority(authorities, 'FISCAL_EMITIR')
 
-  const { data: cte, isLoading } = useCte(cteId)
+  const { data: cte, isLoading, error: erroRegistro } = useCte(cteId)
   const emitir = useEmitirCte(cteId)
 
   async function handleEmitir() {
@@ -42,6 +43,8 @@ export default function CteDetailPage() {
       message.error(erro instanceof Error ? erro.message : 'Falha ao emitir CT-e.')
     }
   }
+
+  if (erroRegistro && !cte) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/fiscal/ctes" />
 
   if (isLoading || !cte) {
     return (

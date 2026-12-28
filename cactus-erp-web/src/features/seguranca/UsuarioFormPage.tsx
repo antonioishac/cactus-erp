@@ -19,6 +19,7 @@ import {
   useUsuario,
 } from './queries'
 import type { UsuarioRequest } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 /** `papelInicialId`/`empresaInicialId` não são campos de `UsuarioRequest` — só existem
  * neste form pra viabilizar o atalho "criar usuário + já atribuir papel" (ver
@@ -48,7 +49,7 @@ export default function UsuarioFormPage() {
   const { authorities } = useAuth()
   const podeGerenciar = hasAuthority(authorities, 'SEGURANCA_GERENCIAR')
 
-  const { data: usuario, isLoading: carregando } = useUsuario(usuarioId)
+  const { data: usuario, isLoading: carregando, error: erroRegistro } = useUsuario(usuarioId)
   const criar = useCriarUsuario()
   const atualizar = useAtualizarUsuario(usuarioId ?? -1)
   const bloquear = useBloquearUsuario()
@@ -129,6 +130,8 @@ export default function UsuarioFormPage() {
       message.error(erro instanceof Error ? erro.message : 'Falha ao executar ação.')
     }
   }
+
+  if (erroRegistro && !usuario) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/seguranca/usuarios" />
 
   if (modoEdicao && carregando) {
     return (

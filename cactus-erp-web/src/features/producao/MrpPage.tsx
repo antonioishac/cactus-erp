@@ -114,9 +114,9 @@ export default function MrpPage() {
           Calcular
         </Button>
       </Flex>
-      {error && <Alert type="error" showIcon message={(error as unknown as AppError).message} />}
+      {error && <Alert type="error" showIcon title={(error as unknown as AppError).message} />}
       {data?.avisos.map((aviso) => (
-        <Alert key={aviso} type="warning" showIcon message={aviso} />
+        <Alert key={aviso} type="warning" showIcon title={aviso} />
       ))}
 
       <Card>

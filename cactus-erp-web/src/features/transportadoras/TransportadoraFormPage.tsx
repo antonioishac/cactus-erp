@@ -12,6 +12,7 @@ import DadosGeraisTab from './tabs/DadosGeraisTab'
 import DadosOperacionaisTab from './tabs/DadosOperacionaisTab'
 import { useAtualizarTransportadora, useCriarTransportadora, useTransportadora } from './queries'
 import type { ContatoDTO, EnderecoDTO, TelefoneDTO, TipoPessoa, TransportadoraRequest } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const VALORES_PADRAO_NOVO: Partial<TransportadoraRequest> = {
   tipoPessoa: 'FISICA',
@@ -33,7 +34,7 @@ export default function TransportadoraFormPage() {
   const { message } = App.useApp()
   const [form] = Form.useForm<TransportadoraRequest>()
 
-  const { data: transportadora, isLoading: carregando } = useTransportadora(transportadoraId)
+  const { data: transportadora, isLoading: carregando, error: erroRegistro } = useTransportadora(transportadoraId)
   const criar = useCriarTransportadora()
   const atualizar = useAtualizarTransportadora(transportadoraId ?? -1)
   const salvando = criar.isPending || atualizar.isPending
@@ -95,6 +96,8 @@ export default function TransportadoraFormPage() {
       message.error(mensagem)
     }
   }
+
+  if (erroRegistro && !transportadora) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/cadastro-base/transportadoras" />
 
   if (modoEdicao && carregando) {
     return (

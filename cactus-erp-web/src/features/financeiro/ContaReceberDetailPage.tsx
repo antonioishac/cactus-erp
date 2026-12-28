@@ -21,6 +21,7 @@ import {
 } from './queries'
 import { ORIGEM_CONTA_RECEBER_LABEL, SITUACAO_TITULO_LABEL } from './types'
 import type { BaixaResponse } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
 
@@ -46,7 +47,7 @@ export default function ContaReceberDetailPage() {
   const [modalClassificacaoAberto, setModalClassificacaoAberto] = useState(false)
   const [baixaEmEstorno, setBaixaEmEstorno] = useState<BaixaResponse | null>(null)
 
-  const { data: conta, isLoading } = useContaReceber(contaId)
+  const { data: conta, isLoading, error: erroRegistro } = useContaReceber(contaId)
   const registrarBaixa = useRegistrarBaixaContaReceber(contaId)
   const estornarBaixa = useEstornarBaixaContaReceber(contaId)
   const cancelar = useCancelarContaReceber(contaId)
@@ -61,6 +62,8 @@ export default function ContaReceberDetailPage() {
     if (!baixaEmEstorno) return
     await estornarBaixa.mutateAsync({ baixaId: baixaEmEstorno.id, request: { motivo } })
   }
+
+  if (erroRegistro && !conta) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/financeiro/contas-receber" />
 
   if (isLoading || !conta) {
     return (

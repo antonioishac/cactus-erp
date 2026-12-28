@@ -16,6 +16,7 @@ import {
 import { AVISO_CONTAGEM_DETALHE, AVISO_CONTAGEM_TOTAL, textoOutrosEnderecos } from './avisoEndereco'
 import { SITUACAO_INVENTARIO_LABEL, TIPO_INVENTARIO_LABEL } from './types'
 import type { InventarioFisicoItemResponse } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title, Text } = Typography
 
@@ -43,7 +44,7 @@ export default function InventarioDetailPage() {
 
   const podeApontar = podeGerenciar || hasAuthority(authorities, 'ESTOQUE_INVENTARIO_CONTAR')
 
-  const { data: inventario, isLoading } = useInventario(inventarioId)
+  const { data: inventario, isLoading, error: erroRegistro } = useInventario(inventarioId)
   const iniciarContagem = useIniciarContagemInventario(inventarioId)
   const lancarContagem = useLancarContagemInventario(inventarioId)
   const finalizar = useFinalizarInventario(inventarioId)
@@ -126,6 +127,8 @@ export default function InventarioDetailPage() {
       message.error(erro instanceof Error ? erro.message : 'Falha ao cancelar inventário.')
     }
   }
+
+  if (erroRegistro && !inventario) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/estoque/inventarios" />
 
   if (isLoading || !inventario) {
     return (

@@ -21,6 +21,7 @@ import {
 } from './queries'
 import { ORIGEM_CONTA_PAGAR_LABEL, SITUACAO_TITULO_LABEL } from './types'
 import type { BaixaResponse } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
 
@@ -48,7 +49,7 @@ export default function ContaPagarDetailPage() {
   const [modalClassificacaoAberto, setModalClassificacaoAberto] = useState(false)
   const [baixaEmEstorno, setBaixaEmEstorno] = useState<BaixaResponse | null>(null)
 
-  const { data: conta, isLoading } = useContaPagar(contaId)
+  const { data: conta, isLoading, error: erroRegistro } = useContaPagar(contaId)
   const registrarBaixa = useRegistrarBaixaContaPagar(contaId)
   const estornarBaixa = useEstornarBaixaContaPagar(contaId)
   const cancelar = useCancelarContaPagar(contaId)
@@ -63,6 +64,8 @@ export default function ContaPagarDetailPage() {
     if (!baixaEmEstorno) return
     await estornarBaixa.mutateAsync({ baixaId: baixaEmEstorno.id, request: { motivo } })
   }
+
+  if (erroRegistro && !conta) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/financeiro/contas-pagar" />
 
   if (isLoading || !conta) {
     return (

@@ -15,6 +15,7 @@ import LogoRelatoriosTab from './tabs/LogoRelatoriosTab'
 import AbaBloqueada from './AbaBloqueada'
 import { useAtualizarEmpresa, useCriarEmpresa, useEmpresa } from './queries'
 import type { EmpresaRequest } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const VALORES_PADRAO_NOVO: Partial<EmpresaRequest> = {
   tipoEstabelecimento: 'VAREJO',
@@ -41,7 +42,7 @@ export default function EmpresaFormPage() {
   const { message } = App.useApp()
   const [form] = Form.useForm<EmpresaRequest>()
 
-  const { data: empresa, isLoading: carregando } = useEmpresa(empresaId)
+  const { data: empresa, isLoading: carregando, error: erroRegistro } = useEmpresa(empresaId)
   const criar = useCriarEmpresa()
   const atualizar = useAtualizarEmpresa(empresaId ?? -1)
   const salvando = criar.isPending || atualizar.isPending
@@ -93,6 +94,8 @@ export default function EmpresaFormPage() {
       message.error(mensagem)
     }
   }
+
+  if (erroRegistro && !empresa) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/cadastro-base/empresas" />
 
   if (modoEdicao && carregando) {
     return (

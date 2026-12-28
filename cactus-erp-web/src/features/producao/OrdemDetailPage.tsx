@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import {
-  Alert,
   App,
   Button,
   Card,
@@ -31,6 +30,7 @@ import {
   type Material,
 } from './ordens'
 import { useAcao } from './queries'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const COMPONENTES = {
   MATERIAL: 'Material',
@@ -57,7 +57,8 @@ export default function OrdemDetailPage() {
     }
   }
 
-  if (error) return <Alert type="error" showIcon title={(error as unknown as AppError).message} />
+  if (error && !ordem) return <RegistroIndisponivel erro={error} voltarPara="/producao/ordens" />
+
   if (!ordem) return <Spin />
 
   const { situacao, custo } = ordem

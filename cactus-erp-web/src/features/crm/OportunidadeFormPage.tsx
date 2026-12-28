@@ -40,6 +40,7 @@ import {
 } from './queries'
 import { SITUACAO_OPORTUNIDADE_LABEL } from './types'
 import type { OportunidadeRequest } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
 
@@ -70,7 +71,7 @@ export default function OportunidadeFormPage() {
   const podeProspectar = hasAuthority(authorities, 'CRM_PROSPECTAR')
   const podeGerenciar = hasAuthority(authorities, 'CRM_GERENCIAR')
 
-  const { data: oportunidade, isLoading: carregando } = useOportunidade(oportunidadeId)
+  const { data: oportunidade, isLoading: carregando, error: erroRegistro } = useOportunidade(oportunidadeId)
   const { data: estagios } = useEstagiosFunilOrdenado()
   const { data: vendedores, isLoading: carregandoVendedores } = useVendedoresComNome()
   const criar = useCriarOportunidade()
@@ -124,6 +125,8 @@ export default function OportunidadeFormPage() {
       message.error(erro instanceof Error ? erro.message : 'Falha ao excluir oportunidade.')
     }
   }
+
+  if (erroRegistro && !oportunidade) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/crm/oportunidades" />
 
   if (modoEdicao && carregando) {
     return (

@@ -8,6 +8,7 @@ import { ClienteResumoCell } from './ResumoCells'
 import { useEmitirNotaServico, useNotaServico } from './queries'
 import { AMBIENTE_FISCAL_LABEL, SITUACAO_NOTA_FISCAL_LABEL } from './types'
 import type { NotaFiscalServicoItemResponse } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
 
@@ -36,7 +37,7 @@ export default function NotaServicoDetailPage() {
   const { authorities } = useAuth()
   const podeEmitir = hasAuthority(authorities, 'FISCAL_EMITIR')
 
-  const { data: nota, isLoading } = useNotaServico(notaId)
+  const { data: nota, isLoading, error: erroRegistro } = useNotaServico(notaId)
   const emitir = useEmitirNotaServico(notaId)
 
   async function handleEmitir() {
@@ -47,6 +48,8 @@ export default function NotaServicoDetailPage() {
       message.error(erro instanceof Error ? erro.message : 'Falha ao emitir NFS-e.')
     }
   }
+
+  if (erroRegistro && !nota) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/fiscal/notas-servico" />
 
   if (isLoading || !nota) {
     return (

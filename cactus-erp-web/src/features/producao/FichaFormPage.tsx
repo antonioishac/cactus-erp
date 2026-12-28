@@ -20,6 +20,7 @@ import * as api from './api'
 import ProdutoSelect from './ProdutoSelect'
 import { useAcao, useCentros, useFicha } from './queries'
 import { TIPO_FICHA_LABEL, type FichaRequest, type TipoFicha } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title, Text } = Typography
 
@@ -30,9 +31,11 @@ export default function FichaFormPage() {
   const navigate = useNavigate()
   const { message } = App.useApp()
   const { empresaAtivaId } = useAuth()
-  const { data: ficha, isLoading } = useFicha(id)
+  const { data: ficha, isLoading, error: erroRegistro } = useFicha(id)
   const { data: centros } = useCentros(ficha?.empresaId ?? empresaAtivaId)
   const salvar = useAcao((request: FichaRequest) => api.salvarFicha(id, request))
+
+  if (erroRegistro && !ficha) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/producao/fichas" />
 
   if (id && (isLoading || !ficha)) return <Spin />
 

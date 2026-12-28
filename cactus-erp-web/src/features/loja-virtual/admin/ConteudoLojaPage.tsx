@@ -90,8 +90,13 @@ function Paginas({ lojaId, podeGerenciar }: { lojaId: number; podeGerenciar: boo
               }}
             />
           </Form.Item>
-          <Form.Item name="slug" label="Endereço (slug)" rules={[{ required: true, pattern: /^[a-z0-9]+(-[a-z0-9]+)*$/, message: 'minúsculas, números e hífen' }]}>
-            <Input addonBefore="/pagina/" />
+          <Form.Item label="Endereço (slug)" required>
+            <Space.Compact block>
+              <Space.Addon>/pagina/</Space.Addon>
+              <Form.Item name="slug" noStyle rules={[{ required: true, pattern: /^[a-z0-9]+(-[a-z0-9]+)*$/, message: 'minúsculas, números e hífen' }]}>
+                <Input />
+              </Form.Item>
+            </Space.Compact>
           </Form.Item>
           <Form.Item name="conteudo" label="Conteúdo" extra="Texto simples; separe parágrafos com uma linha em branco." rules={[{ required: true, max: 20000 }]}>
             <Input.TextArea rows={10} />

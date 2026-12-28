@@ -11,6 +11,7 @@ import DesqualificarLeadModal from './modals/DesqualificarLeadModal'
 import { useAtualizarLead, useCriarLead, useExcluirLead, useLead, useQualificarLead, useVendedoresComNome } from './queries'
 import { ORIGEM_LEAD_LABEL, SITUACAO_LEAD_LABEL } from './types'
 import type { LeadRequest } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
 
@@ -35,7 +36,7 @@ export default function LeadFormPage() {
   const podeProspectar = hasAuthority(authorities, 'CRM_PROSPECTAR')
   const podeGerenciar = hasAuthority(authorities, 'CRM_GERENCIAR')
 
-  const { data: lead, isLoading: carregando } = useLead(leadId)
+  const { data: lead, isLoading: carregando, error: erroRegistro } = useLead(leadId)
   const { data: vendedores, isLoading: carregandoVendedores } = useVendedoresComNome()
   const criar = useCriarLead()
   const atualizar = useAtualizarLead(leadId ?? -1)
@@ -90,6 +91,8 @@ export default function LeadFormPage() {
       message.error(erro instanceof Error ? erro.message : 'Falha ao qualificar lead.')
     }
   }
+
+  if (erroRegistro && !lead) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/crm/leads" />
 
   if (modoEdicao && carregando) {
     return (

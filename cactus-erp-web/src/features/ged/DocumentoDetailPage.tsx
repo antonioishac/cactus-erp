@@ -9,6 +9,7 @@ import NovaVersaoModal from './modals/NovaVersaoModal'
 import { useBaixarUltimaVersao, useBaixarVersao, useDocumento, useExcluirDocumento } from './queries'
 import { TIPO_ACAO_VERSAO_LABEL } from './types'
 import type { DocumentoVersaoResponse } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
 
@@ -32,7 +33,7 @@ export default function DocumentoDetailPage() {
   const { authorities } = useAuth()
   const podeGerenciar = hasAuthority(authorities, 'GED_GERENCIAR')
 
-  const { data: documento, isLoading } = useDocumento(documentoId)
+  const { data: documento, isLoading, error: erroRegistro } = useDocumento(documentoId)
   const excluir = useExcluirDocumento()
   const baixarUltima = useBaixarUltimaVersao()
   const baixarVersaoEspecifica = useBaixarVersao()
@@ -70,6 +71,8 @@ export default function DocumentoDetailPage() {
       message.error(erro instanceof Error ? erro.message : 'Falha ao excluir documento.')
     }
   }
+
+  if (erroRegistro && !documento) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/ged/documentos" />
 
   if (isLoading || !documento) {
     return (

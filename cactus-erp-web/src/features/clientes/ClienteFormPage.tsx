@@ -13,6 +13,7 @@ import TelefonesTab from '@shared/ui/pessoa/TelefonesTab'
 import ComercialTab from './tabs/ComercialTab'
 import { useAnonimizarCliente, useAtualizarCliente, useCliente, useCriarCliente } from './queries'
 import type { ClienteRequest, ContatoDTO, EnderecoDTO, TelefoneDTO, TipoPessoa } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 /** Campos com valor default sensato pra um cliente novo. */
 const VALORES_PADRAO_NOVO: Partial<ClienteRequest> = {
@@ -41,7 +42,7 @@ export default function ClienteFormPage() {
   const [form] = Form.useForm<ClienteRequest>()
   const { abaAtiva, setAbaAtiva, validar } = useValidacaoPorAba(form, 'dados-gerais')
 
-  const { data: cliente, isLoading: carregando } = useCliente(clienteId)
+  const { data: cliente, isLoading: carregando, error: erroRegistro } = useCliente(clienteId)
   const criar = useCriarCliente()
   const atualizar = useAtualizarCliente(clienteId ?? -1)
   const salvando = criar.isPending || atualizar.isPending
@@ -113,6 +114,8 @@ export default function ClienteFormPage() {
       message.error(mensagem)
     }
   }
+
+  if (erroRegistro && !cliente) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/cadastro-base/clientes" />
 
   if (modoEdicao && carregando) {
     return (

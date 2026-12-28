@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Checkbox, Col, ConfigProvider, DatePicker, Divider, Flex, Form, Input, InputNumber, Row, Select, Skeleton } from 'antd'
+import { Space, Alert, App, Button, Checkbox, Col, ConfigProvider, DatePicker, Divider, Flex, Form, Input, InputNumber, Row, Select, Skeleton } from 'antd'
 import { PrinterOutlined, SaveOutlined } from '@ant-design/icons'
 import type { Dayjs } from 'dayjs'
 import { cadastroBaseApi } from '@shared/api/httpClients'
@@ -59,9 +59,9 @@ export default function RotulagemTab({
     if (data) form.setFieldsValue({ ...data, alergenicos: separar(data.alergenicos), podeConter: separar(data.podeConter) })
   }, [data, form])
 
-  if (produtoId === undefined) return <Alert type="info" showIcon message="Salve o produto antes de cadastrar a rotulagem." />
+  if (produtoId === undefined) return <Alert type="info" showIcon title="Salve o produto antes de cadastrar a rotulagem." />
   if (isLoading) return <Skeleton active />
-  if (isError) return <Alert type="error" showIcon message="Não foi possível carregar a rotulagem." />
+  if (isError) return <Alert type="error" showIcon title="Não foi possível carregar a rotulagem." />
 
   async function handleSalvar() {
     const v = await form.validateFields()
@@ -117,7 +117,7 @@ export default function RotulagemTab({
           <Checkbox>Contém lactose</Checkbox>
         </Form.Item>
         <Divider plain>Rotulagem frontal (“alto em”)</Divider>
-        <Alert type="warning" showIcon message="Marque conforme os critérios da IN 75/2020, confirmados pelo responsável técnico. O sistema não decide automaticamente." />
+        <Alert type="warning" showIcon title="Marque conforme os critérios da IN 75/2020, confirmados pelo responsável técnico. O sistema não decide automaticamente." />
         <Flex gap={16} wrap="wrap" style={{ marginTop: 8 }}>
           <Form.Item name="altoAcucar" valuePropName="checked">
             <Checkbox>Açúcar adicionado</Checkbox>
@@ -140,9 +140,18 @@ export default function RotulagemTab({
         <Flex gap={8} wrap="wrap" align="center">
           <Input style={{ width: 140 }} placeholder="Lote" onChange={(e) => ajustar({ lote: e.target.value })} />
           <DatePicker format="DD/MM/YYYY" placeholder="Validade" onChange={(v) => ajustar({ validade: v ?? undefined })} />
-          <InputNumber addonBefore="Qtd" min={1} max={999} precision={0} value={impressao.quantidade} onChange={(v) => ajustar({ quantidade: v ?? 1 })} />
-          <InputNumber addonBefore="Largura mm" min={40} max={210} value={impressao.larguraMm} onChange={(v) => ajustar({ larguraMm: v ?? 80 })} />
-          <InputNumber addonBefore="Altura mm" min={40} max={297} value={impressao.alturaMm} onChange={(v) => ajustar({ alturaMm: v ?? 120 })} />
+          <Space.Compact>
+            <Space.Addon>Qtd</Space.Addon>
+            <InputNumber min={1} max={999} precision={0} value={impressao.quantidade} onChange={(v) => ajustar({ quantidade: v ?? 1 })} />
+          </Space.Compact>
+          <Space.Compact>
+            <Space.Addon>Largura mm</Space.Addon>
+            <InputNumber min={40} max={210} value={impressao.larguraMm} onChange={(v) => ajustar({ larguraMm: v ?? 80 })} />
+          </Space.Compact>
+          <Space.Compact>
+            <Space.Addon>Altura mm</Space.Addon>
+            <InputNumber min={40} max={297} value={impressao.alturaMm} onChange={(v) => ajustar({ alturaMm: v ?? 120 })} />
+          </Space.Compact>
           <Button disabled={!data} icon={<PrinterOutlined />} onClick={imprimir}>
             Imprimir
           </Button>

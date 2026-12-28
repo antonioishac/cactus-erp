@@ -8,6 +8,7 @@ import EnderecosDoDeposito from './EnderecosDoDeposito'
 import { useAtualizarDeposito, useCriarDeposito, useDeposito } from './queries'
 import { TIPO_DEPOSITO_LABEL } from './types'
 import type { DepositoRequest } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const VALORES_PADRAO_NOVO: Partial<DepositoRequest> = { tipo: 'FILIAL', situacao: 'ATIVO' }
 
@@ -22,7 +23,7 @@ export default function DepositoFormPage() {
   const { empresaAtivaId, authorities } = useAuth()
   const podeSalvar = hasAuthority(authorities, 'ESTOQUE_GERENCIAR')
 
-  const { data: deposito, isLoading: carregando } = useDeposito(depositoId)
+  const { data: deposito, isLoading: carregando, error: erroRegistro } = useDeposito(depositoId)
   const criar = useCriarDeposito()
   const atualizar = useAtualizarDeposito(depositoId ?? -1)
   const salvando = criar.isPending || atualizar.isPending
@@ -52,6 +53,8 @@ export default function DepositoFormPage() {
       message.error(erro instanceof Error ? erro.message : 'Falha ao salvar depósito.')
     }
   }
+
+  if (erroRegistro && !deposito) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/estoque/depositos" />
 
   if (modoEdicao && carregando) {
     return (

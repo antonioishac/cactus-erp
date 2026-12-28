@@ -8,6 +8,7 @@ import AbaBloqueada from './AbaBloqueada'
 import FuncionalidadesTab from './tabs/FuncionalidadesTab'
 import { useAtualizarPapel, useCriarPapel, usePapel } from './queries'
 import type { PapelRequest } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const VALORES_PADRAO_NOVO: Partial<PapelRequest> = { situacao: 'ATIVO' }
 
@@ -26,7 +27,7 @@ export default function PapelFormPage() {
   const { authorities } = useAuth()
   const podeGerenciar = hasAuthority(authorities, 'SEGURANCA_GERENCIAR')
 
-  const { data: papel, isLoading: carregando } = usePapel(papelId)
+  const { data: papel, isLoading: carregando, error: erroRegistro } = usePapel(papelId)
   const criar = useCriarPapel()
   const atualizar = useAtualizarPapel(papelId ?? -1)
   const salvando = criar.isPending || atualizar.isPending
@@ -55,6 +56,8 @@ export default function PapelFormPage() {
       message.error(erro instanceof Error ? erro.message : 'Falha ao salvar papel.')
     }
   }
+
+  if (erroRegistro && !papel) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/seguranca/papeis" />
 
   if (modoEdicao && carregando) {
     return (

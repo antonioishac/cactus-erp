@@ -75,7 +75,7 @@ export default function EtiquetasModal({ itens, onClose }: { itens: ItemEtiqueta
             Mostrar preço de venda
           </Checkbox>
         </Flex>
-        {produtos.some((p) => p.isError) && <Alert type="error" showIcon message="Não foi possível carregar todos os produtos." />}
+        {produtos.some((p) => p.isError) && <Alert type="error" showIcon title="Não foi possível carregar todos os produtos." />}
         <Table
           rowKey="indice"
           size="small"

@@ -8,6 +8,7 @@ import ItensTabelaPrecoTab from './ItensTabelaPrecoTab'
 import { useAtualizarTabelaPreco, useCriarTabelaPreco, useTabelaPreco } from './queries'
 import { TIPO_AJUSTE_PRECO_LABEL } from './types'
 import type { TabelaPrecoProdutoDTO, TabelaPrecoRequest, TipoAjustePreco } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
 
@@ -28,7 +29,7 @@ export default function TabelaPrecoFormPage() {
   const { message } = App.useApp()
   const [form] = Form.useForm<TabelaPrecoRequest>()
 
-  const { data: tabela, isLoading: carregando } = useTabelaPreco(tabelaId)
+  const { data: tabela, isLoading: carregando, error: erroRegistro } = useTabelaPreco(tabelaId)
   const criar = useCriarTabelaPreco()
   const atualizar = useAtualizarTabelaPreco(tabelaId ?? -1)
   const salvando = criar.isPending || atualizar.isPending
@@ -67,6 +68,8 @@ export default function TabelaPrecoFormPage() {
       message.error(mensagem)
     }
   }
+
+  if (erroRegistro && !tabela) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/cadastro-base/tabelas-preco" />
 
   if (modoEdicao && carregando) {
     return (

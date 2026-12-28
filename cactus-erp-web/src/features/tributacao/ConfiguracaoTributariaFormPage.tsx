@@ -21,6 +21,7 @@ import {
   MODALIDADE_BASE_CALCULO_LABEL,
 } from './types'
 import type { ConfiguracaoTributariaRequest, IcmsConfiguracaoDTO } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 /** Valor do formulário: o cClassTrib vem achatado num campo só (a API usa `ibsCbs: { classificacaoTributaria }`). */
 type ValoresFormulario = Omit<ConfiguracaoTributariaRequest, 'icmsPorUf' | 'ibsCbs'> & { classificacaoIbsCbs?: string }
@@ -47,7 +48,7 @@ export default function ConfiguracaoTributariaFormPage() {
   const { authorities } = useAuth()
   const podeSalvar = hasAuthority(authorities, modoEdicao ? 'CADASTRO_TRIBUTACAO_EDITAR' : 'CADASTRO_TRIBUTACAO_CRIAR')
 
-  const { data: configuracao, isLoading: carregando } = useConfiguracaoTributaria(configuracaoId)
+  const { data: configuracao, isLoading: carregando, error: erroRegistro } = useConfiguracaoTributaria(configuracaoId)
   const { data: grupos } = useTodosGruposTributarios()
   const { data: operacoes } = useTodasOperacoesFiscais()
   const { data: classificacoes, isLoading: carregandoClassificacoes } = useClassificacoesIbsCbs()
@@ -109,6 +110,8 @@ export default function ConfiguracaoTributariaFormPage() {
       message.error(erro instanceof Error ? erro.message : 'Falha ao salvar configuração tributária.')
     }
   }
+
+  if (erroRegistro && !configuracao) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/cadastro-base/configuracoes-tributarias" />
 
   if (modoEdicao && carregando) {
     return (

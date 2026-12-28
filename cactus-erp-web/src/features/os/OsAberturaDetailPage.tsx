@@ -41,6 +41,7 @@ import {
 import ReabrirOsModal from './modals/ReabrirOsModal'
 import { TIPO_ITEM_OS_LABEL } from './types'
 import type { OsAberturaEquipamentoResponse, OsProdutoServicoResponse } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
 
@@ -59,7 +60,7 @@ export default function OsAberturaDetailPage() {
   const [modalReabrirAberto, setModalReabrirAberto] = useState(false)
   const [modalNotaServicoAberto, setModalNotaServicoAberto] = useState(false)
 
-  const { data: os, isLoading } = useOsAbertura(osId)
+  const { data: os, isLoading, error: erroRegistro } = useOsAbertura(osId)
   const { data: todosStatus } = useTodosOsStatus()
   const trocarStatus = useTrocarStatusOsAbertura(osId)
   const aprovarOrcamento = useAprovarOrcamentoOsAbertura(osId)
@@ -122,6 +123,8 @@ export default function OsAberturaDetailPage() {
       message.error(erro instanceof Error ? erro.message : 'Falha ao remover item.')
     }
   }
+
+  if (erroRegistro && !os) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/os/aberturas" />
 
   if (isLoading || !os) {
     return (

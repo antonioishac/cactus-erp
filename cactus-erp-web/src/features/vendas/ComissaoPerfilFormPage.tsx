@@ -16,6 +16,7 @@ import {
 } from './queries'
 import { TIPO_PAGAMENTO_VENDA_LABEL } from './types'
 import type { ComissaoObjetivoResponse, ComissaoPerfilRequest } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
 
@@ -37,7 +38,7 @@ export default function ComissaoPerfilFormPage() {
   const { authorities } = useAuth()
   const podeSalvar = hasAuthority(authorities, 'VENDAS_GERENCIAR')
 
-  const { data: perfil, isLoading: carregando } = useComissaoPerfil(perfilId)
+  const { data: perfil, isLoading: carregando, error: erroRegistro } = useComissaoPerfil(perfilId)
   const criar = useCriarComissaoPerfil()
   const atualizar = useAtualizarComissaoPerfil()
   const salvando = criar.isPending || atualizar.isPending
@@ -78,6 +79,8 @@ export default function ComissaoPerfilFormPage() {
       message.error(erro instanceof Error ? erro.message : 'Falha ao remover objetivo.')
     }
   }
+
+  if (erroRegistro && !perfil) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/vendas/comissao-perfis" />
 
   if (modoEdicao && carregando) {
     return (

@@ -8,6 +8,7 @@ import MotivoAcaoModal from './modals/MotivoAcaoModal'
 import { useEstornarLancamento, useLancamento } from './queries'
 import { SITUACAO_LANCAMENTO_LABEL, formatarOrigem, TIPO_PARTIDA_LABEL } from './types'
 import type { PartidaContabilResponse } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
 
@@ -21,8 +22,10 @@ export default function LancamentoDetailPage() {
   const [modalEstornoAberto, setModalEstornoAberto] = useState(false)
 
   const lancamentoId = id ? Number(id) : undefined
-  const { data: lancamento, isLoading } = useLancamento(lancamentoId)
+  const { data: lancamento, isLoading, error: erroRegistro } = useLancamento(lancamentoId)
   const estornar = useEstornarLancamento(lancamentoId ?? -1)
+
+  if (erroRegistro && !lancamento) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/contabilidade/lancamentos" />
 
   if (isLoading || !lancamento) {
     return <Skeleton active />

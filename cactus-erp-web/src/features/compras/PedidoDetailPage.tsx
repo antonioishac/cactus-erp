@@ -20,6 +20,7 @@ import {
 } from './queries'
 import { ORIGEM_PEDIDO_LABEL, SITUACAO_PEDIDO_LABEL, TIPO_PEDIDO_LABEL } from './types'
 import type { PedidoCompraItemResponse, RecebimentoCompraResponse } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
 
@@ -45,7 +46,7 @@ export default function PedidoDetailPage() {
   const [modalItemAberto, setModalItemAberto] = useState(false)
   const [modalRecebimentoAberto, setModalRecebimentoAberto] = useState(false)
 
-  const { data: pedido, isLoading } = usePedido(pedidoId)
+  const { data: pedido, isLoading, error: erroRegistro } = usePedido(pedidoId)
   const { data: recebimentos, isLoading: carregandoRecebimentos } = useRecebimentos(pedidoId)
   const removerItem = useRemoverItemPedido(pedidoId)
   const enviar = useEnviarPedido(pedidoId)
@@ -87,6 +88,8 @@ export default function PedidoDetailPage() {
       message.error(erro instanceof Error ? erro.message : 'Falha ao cancelar pedido.')
     }
   }
+
+  if (erroRegistro && !pedido) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/compras/pedidos" />
 
   if (isLoading || !pedido) {
     return (

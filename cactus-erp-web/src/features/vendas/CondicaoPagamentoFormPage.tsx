@@ -24,6 +24,7 @@ import { hasAuthority } from '@features/auth/authority'
 import { useAtualizarCondicaoPagamento, useCondicaoPagamento, useCriarCondicaoPagamento } from './queries'
 import { TIPO_PAGAMENTO_VENDA_LABEL } from './types'
 import type { VendaCondicoesPagamentoRequest } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
 
@@ -47,7 +48,7 @@ export default function CondicaoPagamentoFormPage() {
   const { authorities } = useAuth()
   const podeSalvar = hasAuthority(authorities, 'VENDAS_GERENCIAR')
 
-  const { data: condicao, isLoading: carregando } = useCondicaoPagamento(condicaoId)
+  const { data: condicao, isLoading: carregando, error: erroRegistro } = useCondicaoPagamento(condicaoId)
   const criar = useCriarCondicaoPagamento()
   const atualizar = useAtualizarCondicaoPagamento(condicaoId ?? -1)
   const salvando = criar.isPending || atualizar.isPending
@@ -75,6 +76,8 @@ export default function CondicaoPagamentoFormPage() {
       message.error(erro instanceof Error ? erro.message : 'Falha ao salvar condição de pagamento.')
     }
   }
+
+  if (erroRegistro && !condicao) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/vendas/condicoes-pagamento" />
 
   if (modoEdicao && carregando) {
     return (

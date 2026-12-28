@@ -13,6 +13,7 @@ import DadosGeraisTab from './tabs/DadosGeraisTab'
 import ComprasTab from './tabs/ComprasTab'
 import { useAtualizarFornecedor, useCriarFornecedor, useFornecedor } from './queries'
 import type { ContatoDTO, EnderecoDTO, FornecedorRequest, TelefoneDTO, TipoPessoa } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 /** Campos com valor default sensato pra um fornecedor novo. */
 const VALORES_PADRAO_NOVO: Partial<FornecedorRequest> = {
@@ -40,7 +41,7 @@ export default function FornecedorFormPage() {
   const estado = useLocation().state as { prefill?: Partial<FornecedorRequest> } | null
   const prefill = modoEdicao ? undefined : estado?.prefill
 
-  const { data: fornecedor, isLoading: carregando } = useFornecedor(fornecedorId)
+  const { data: fornecedor, isLoading: carregando, error: erroRegistro } = useFornecedor(fornecedorId)
   const criar = useCriarFornecedor()
   const atualizar = useAtualizarFornecedor(fornecedorId ?? -1)
   const salvando = criar.isPending || atualizar.isPending
@@ -106,6 +107,8 @@ export default function FornecedorFormPage() {
       message.error(mensagem)
     }
   }
+
+  if (erroRegistro && !fornecedor) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/cadastro-base/fornecedores" />
 
   if (modoEdicao && carregando) {
     return (

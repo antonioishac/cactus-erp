@@ -16,6 +16,7 @@ import { useAtualizarProduto, useCriarProduto, useProduto } from './queries'
 import RotulagemTab from './tabs/RotulagemTab'
 import CodigosBarrasTab from './tabs/CodigosBarrasTab'
 import type { ProdutoCodigoBarrasDTO, ProdutoFaixaPrecoDTO, ProdutoImagemDTO, ProdutoRequest } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const VALORES_PADRAO_NOVO: Partial<ProdutoRequest> = { situacao: 'ATIVO' }
 
@@ -41,7 +42,7 @@ export default function ProdutoFormPage() {
   const prefill = modoEdicao ? undefined : estado?.prefill
   const { abaAtiva, setAbaAtiva, validar } = useValidacaoPorAba(form, 'dados-gerais')
 
-  const { data: produto, isLoading: carregando } = useProduto(produtoId)
+  const { data: produto, isLoading: carregando, error: erroRegistro } = useProduto(produtoId)
   const criar = useCriarProduto()
   const atualizar = useAtualizarProduto(produtoId ?? -1)
   const salvando = criar.isPending || atualizar.isPending
@@ -85,6 +86,8 @@ export default function ProdutoFormPage() {
     }
   }
 
+  if (erroRegistro && !produto) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/cadastro-base/produtos" />
+
   if (modoEdicao && carregando) {
     return (
       <Card>
@@ -102,7 +105,7 @@ export default function ProdutoFormPage() {
         ]}
       />
 
-      {prefill && estado?.referencia && <Alert type="info" showIcon message={`Dados da nota: ${estado.referencia}`} />}
+      {prefill && estado?.referencia && <Alert type="info" showIcon title={`Dados da nota: ${estado.referencia}`} />}
 
       <Card>
         <Form form={form} layout="vertical" initialValues={{ ...VALORES_PADRAO_NOVO, ...prefill }} disabled={!podeSalvar}>

@@ -15,6 +15,7 @@ import {
 } from './queries'
 import { FORMA_PAGAMENTO_LOJA_LABEL, SITUACAO_PEDIDO_LABEL } from './types'
 import type { ItemPedidoResponse } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
 
@@ -38,10 +39,12 @@ export default function PedidoDetailPage() {
   const [modalEnvioAberto, setModalEnvioAberto] = useState(false)
 
   const pedidoId = id ? Number(id) : undefined
-  const { data: pedido, isLoading } = usePedido(pedidoId)
+  const { data: pedido, isLoading, error: erroRegistro } = usePedido(pedidoId)
   const confirmarPagamento = useConfirmarPagamentoPedido(pedidoId ?? -1)
   const marcarEmSeparacao = useMarcarPedidoEmSeparacao(pedidoId ?? -1)
   const marcarEntregue = useMarcarPedidoEntregue(pedidoId ?? -1)
+
+  if (erroRegistro && !pedido) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/loja-virtual/pedidos" />
 
   if (isLoading || !pedido) {
     return <Skeleton active />

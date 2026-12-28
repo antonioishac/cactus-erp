@@ -13,6 +13,7 @@ import OpcoesProduto from './OpcoesProduto'
 import VinculoErpModal from './modals/VinculoErpModal'
 import { useAtualizarProduto, useCriarProduto, useExcluirVariante, useProduto, useTodasCategorias, useTodosAtributos } from './queries'
 import type { ProdutoLojaRequest, VarianteProdutoLojaResponse } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
 
@@ -31,7 +32,7 @@ export default function ProdutoLojaFormPage() {
 
   const produtoId = id ? Number(id) : undefined
   const modoEdicao = produtoId !== undefined
-  const { data: produto, isLoading } = useProduto(produtoId)
+  const { data: produto, isLoading, error: erroRegistro } = useProduto(produtoId)
   const lojaIdEfetivo = modoEdicao ? produto?.lojaId : lojaId
   const { data: categorias } = useTodasCategorias(lojaIdEfetivo)
   const { data: atributos } = useTodosAtributos(produto?.categoriaLojaId)
@@ -40,6 +41,8 @@ export default function ProdutoLojaFormPage() {
   const criar = useCriarProduto()
   const atualizar = useAtualizarProduto()
   const excluirVariante = useExcluirVariante(produtoId ?? -1)
+
+  if (erroRegistro && !produto) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/loja-virtual/produtos" />
 
   if (modoEdicao && isLoading) {
     return <Skeleton active />

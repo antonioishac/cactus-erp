@@ -11,6 +11,7 @@ import EncerrarMdfeModal from './modals/EncerrarMdfeModal'
 import { useEmitirMdfe, useMdfe } from './queries'
 import { AMBIENTE_FISCAL_LABEL, COR_SITUACAO_MDFE, SITUACAO_NOTA_FISCAL_LABEL } from './types'
 import type { MdfeDocumentoVinculadoResponse } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
 const PRAZO_CANCELAMENTO_HORAS = 24
@@ -27,7 +28,7 @@ export default function MdfeDetailPage() {
   const [encerrarAberto, setEncerrarAberto] = useState(false)
   const [cancelarAberto, setCancelarAberto] = useState(false)
 
-  const { data: mdfe, isLoading } = useMdfe(mdfeId)
+  const { data: mdfe, isLoading, error: erroRegistro } = useMdfe(mdfeId)
   const emitir = useEmitirMdfe(mdfeId)
 
   async function handleEmitir() {
@@ -38,6 +39,8 @@ export default function MdfeDetailPage() {
       message.error(erro instanceof Error ? erro.message : 'Falha ao emitir MDF-e.')
     }
   }
+
+  if (erroRegistro && !mdfe) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/fiscal/mdfes" />
 
   if (isLoading || !mdfe) {
     return (

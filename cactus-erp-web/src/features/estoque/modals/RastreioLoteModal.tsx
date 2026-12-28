@@ -13,7 +13,7 @@ export default function RastreioLoteModal({ loteId, onClose }: { loteId: number;
 
   return (
     <Modal open width={900} title={`Rastreio do lote ${data?.codigo ?? ''}`} footer={null} onCancel={onClose} loading={isLoading}>
-      {isError && <Alert type="error" message="Não foi possível consultar o rastreio." />}
+      {isError && <Alert type="error" title="Não foi possível consultar o rastreio." />}
       {data && (
         <Flex vertical gap={12}>
           {id !== loteId && (

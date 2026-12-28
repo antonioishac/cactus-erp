@@ -25,6 +25,7 @@ import {
   type ImportacaoNfe,
   type ItemImportacaoNfe,
 } from './importacaoNfe'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title, Text } = Typography
 
@@ -88,13 +89,15 @@ function LinhaVinculo({ importacaoId, item }: { importacaoId: number; item: Item
           labelValorAtual={item.produtoId ? `Produto #${item.produtoId}` : undefined}
           onChange={setProdutoId}
         />
-        <InputNumber
-          addonBefore={`1 ${item.unidade} =`}
-          style={{ width: 170 }}
-          min={0.000001}
-          value={fator}
-          onChange={(v) => setFator(v ?? 1)}
-        />
+        <Space.Compact>
+          <Space.Addon>1 {item.unidade} =</Space.Addon>
+          <InputNumber
+            style={{ width: 170 }}
+            min={0.000001}
+            value={fator}
+            onChange={(v) => setFator(v ?? 1)}
+          />
+        </Space.Compact>
         {alterado && produtoId && (
           <Button
             type="primary"
@@ -180,9 +183,12 @@ function ModalConfirmar({ importacao, onClose }: { importacao: ImportacaoNfe; on
                     <Form.Item name={[campo.name, 'dataVencimento']} rules={[{ required: true, message: 'Vencimento' }]} noStyle>
                       <DatePicker format="DD/MM/YYYY" placeholder="Vencimento" />
                     </Form.Item>
-                    <Form.Item name={[campo.name, 'valor']} rules={[{ required: true, message: 'Valor' }]} noStyle>
-                      <InputNumber min={0.01} precision={2} addonBefore="R$" />
-                    </Form.Item>
+                    <Space.Compact>
+                      <Space.Addon>R$</Space.Addon>
+                      <Form.Item name={[campo.name, 'valor']} rules={[{ required: true, message: 'Valor' }]} noStyle>
+                        <InputNumber min={0.01} precision={2} />
+                      </Form.Item>
+                    </Space.Compact>
                     <Button type="link" onClick={() => remove(campo.name)}>
                       Remover
                     </Button>
@@ -224,13 +230,15 @@ export default function ImportacaoNfeDetailPage() {
   const [confirmando, setConfirmando] = useState(false)
   const [imprimindo, setImprimindo] = useState(false)
   const [itemLotes, setItemLotes] = useState<ItemImportacaoNfe | null>(null)
-  const { data: importacao, isLoading } = useImportacaoNfe(id)
+  const { data: importacao, isLoading, error: erroRegistro } = useImportacaoNfe(id)
   const revincular = useRevincular(id)
   const vincularPedido = useVincularPedido(id)
   const descartar = useDescartarImportacao(id)
   const estornar = useEstornarImportacao(id)
   const manifestar = useManifestarDfe()
   const { data: pedidos } = usePedidos({ fornecedorId: importacao?.fornecedorId ?? undefined }, 0, 100)
+
+  if (erroRegistro && !importacao) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/compras/entradas-nfe" />
 
   if (isLoading || !importacao) {
     return (
@@ -313,7 +321,7 @@ export default function ImportacaoNfeDetailPage() {
         <Alert
           type="warning"
           showIcon
-          message={`Fornecedor ${importacao.emitente.nome ?? ''} (${importacao.emitente.documento}) não cadastrado`}
+          title={`Fornecedor ${importacao.emitente.nome ?? ''} (${importacao.emitente.documento}) não cadastrado`}
           action={
             hasAuthority(authorities, 'CADASTRO_FORNECEDOR_CRIAR') && (
               <Button onClick={() => navigate('/cadastro-base/fornecedores/novo', { state: { prefill: prefillFornecedor(importacao) } })}>
@@ -325,13 +333,13 @@ export default function ImportacaoNfeDetailPage() {
         />
       )}
       {pendente && semVinculo > 0 && (
-        <Alert type="info" showIcon message={`${semVinculo} item(ns) sem produto vinculado.`} />
+        <Alert type="info" showIcon title={`${semVinculo} item(ns) sem produto vinculado.`} />
       )}
       {importacao.divergencias.length > 0 && (
         <Alert
           type="warning"
           showIcon
-          message="Divergências com o pedido"
+          title="Divergências com o pedido"
           description={importacao.divergencias.map((d, i) => (
             <div key={i}>
               Item {importacao.itens.find((x) => x.id === d.itemId)?.numeroItem}: {d.mensagem}

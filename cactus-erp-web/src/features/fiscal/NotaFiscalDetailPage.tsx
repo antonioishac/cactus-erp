@@ -15,6 +15,7 @@ import OrientacaoSefazAviso from './OrientacaoSefazAviso'
 import { useCartasCorrecao, useDevolverNotaFiscal, useEmitirNotaFiscal, useNotaFiscal } from './queries'
 import { AMBIENTE_FISCAL_LABEL, SITUACAO_NOTA_FISCAL_LABEL } from './types'
 import type { CartaCorrecaoResponse, NotaFiscalEletronicaItemResponse } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
 
@@ -45,7 +46,7 @@ export default function NotaFiscalDetailPage() {
   const [cancelarAberto, setCancelarAberto] = useState(false)
   const [cartaAberta, setCartaAberta] = useState(false)
 
-  const { data: nota, isLoading } = useNotaFiscal(notaId)
+  const { data: nota, isLoading, error: erroRegistro } = useNotaFiscal(notaId)
   const emitir = useEmitirNotaFiscal(notaId)
   const devolver = useDevolverNotaFiscal(notaId)
   const { data: cartas = [] } = useCartasCorrecao(notaId)
@@ -68,6 +69,8 @@ export default function NotaFiscalDetailPage() {
       message.error(erro instanceof Error ? erro.message : 'Falha ao emitir NF-e.')
     }
   }
+
+  if (erroRegistro && !nota) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/fiscal/notas-fiscais" />
 
   if (isLoading || !nota) {
     return (

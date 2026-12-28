@@ -42,6 +42,7 @@ import {
 } from './queries'
 import { PERIODO_META_LABEL } from './types'
 import type { VendedorMetaResponse, VendedorRequest, VendedorRotaResponse } from './types'
+import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 
 const { Title } = Typography
 
@@ -66,7 +67,7 @@ export default function VendedorFormPage() {
   const { authorities } = useAuth()
   const podeSalvar = hasAuthority(authorities, 'VENDAS_GERENCIAR')
 
-  const { data: vendedor, isLoading: carregando } = useVendedor(vendedorId)
+  const { data: vendedor, isLoading: carregando, error: erroRegistro } = useVendedor(vendedorId)
   const { data: perfis } = useComissaoPerfis()
   const criar = useCriarVendedor()
   const atualizar = useAtualizarVendedor(vendedorId ?? -1)
@@ -124,6 +125,8 @@ export default function VendedorFormPage() {
       message.error(erro instanceof Error ? erro.message : 'Falha ao salvar vendedor.')
     }
   }
+
+  if (erroRegistro && !vendedor) return <RegistroIndisponivel erro={erroRegistro} voltarPara="/vendas/vendedores" />
 
   if (modoEdicao && carregando) {
     return (

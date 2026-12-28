@@ -116,9 +116,9 @@ export default function ProducaoIndicadoresPage() {
         </Button>
       </Flex>
       {!empresaId && <Empty description="Selecione uma empresa." />}
-      {consulta.isError && <Alert type="error" message="Não foi possível carregar os indicadores de produção." />}
-      {dados?.aviso && <Alert type="warning" message={dados.aviso} />}
-      {dados?.truncado && <Alert type="warning" message="Há ordens demais: os números consideram só as mais recentes." />}
+      {consulta.isError && <Alert type="error" title="Não foi possível carregar os indicadores de produção." />}
+      {dados?.aviso && <Alert type="warning" title={dados.aviso} />}
+      {dados?.truncado && <Alert type="warning" title="Há ordens demais: os números consideram só as mais recentes." />}
       <Flex gap={12} wrap>
         {cartoes.map(([titulo, valor]) => (
           <Card key={titulo} size="small">
