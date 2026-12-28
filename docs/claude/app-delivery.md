@@ -130,3 +130,8 @@ cancelado mesmo em `ENVIADO` (recusa na porta). Risco: o pedido sai sem garantia
 Pronta no app (Perfil → Excluir minha conta) e no site (`/meus-pedidos` → Meus dados e privacidade; serve de URL de exclusão da Play).
 `DELETE /vitrine/{sub}/minha-conta` anonimiza o cadastro, apaga avaliações e acessos e preserva os pedidos (obrigação fiscal);
 recusa com pedido ou devolução em andamento. Ambos limpam os tokens locais.
+
+## Push de status sem login (parte do APP-09)
+`POST /vitrine/{sub}/push/dispositivos/{id}/pedidos` `{"token":"<push>","carrinhoToken":"..."}` (204): o aparelho passa a receber o
+status daquele pedido. O app chama ao finalizar e a cada registro (último pedido). Sair, trocar de dono ou excluir a conta desfaz.
+O aviso "Pedido recebido" sai antes do vínculo e só chega a quem está logado. Envio real depende do Firebase (PUSH-5).

@@ -78,11 +78,23 @@ class Push extends ChangeNotifier {
       _token = token;
       _dispositivo = r['dispositivoId'] as int;
       if (r['aceitaMarketing'] != marketing) await _enviarPreferencia();
+      final pedido = await cofre.ler('pedido');
+      if (pedido != null) await acompanhar(pedido);
       await listar();
     } catch (e) {
       debugPrint('push: registro adiado ($e)');
     }
     notifyListeners();
+  }
+
+  /// Status do pedido sem login: o token do carrinho prova que ele é deste aparelho.
+  Future<void> acompanhar(String carrinhoToken) async {
+    if (_dispositivo == null) return;
+    try {
+      await api.post('$_base/dispositivos/$_dispositivo/pedidos', corpo: {'token': _token, 'carrinhoToken': carrinhoToken});
+    } on ApiException catch (e) {
+      debugPrint('push: acompanhamento adiado ($e)');
+    }
   }
 
   Future<void> aceitarMarketing(bool aceita) async {

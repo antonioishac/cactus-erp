@@ -30,6 +30,13 @@ public class PushVitrineController {
         return service.preferencias(subdominio, id, request);
     }
 
+    @PostMapping("/dispositivos/{id}/pedidos")
+    public ResponseEntity<Void> acompanhar(@PathVariable String subdominio, @PathVariable Long id,
+            @Valid @RequestBody PushDtos.Acompanhar request) {
+        service.acompanhar(subdominio, id, request.token(), request.carrinhoToken());
+        return ResponseEntity.noContent().build();
+    }
+
     @DeleteMapping("/dispositivos/{id}")
     public ResponseEntity<Void> desligar(@PathVariable String subdominio, @PathVariable Long id,
             @Valid @RequestBody PushDtos.Posse request) {

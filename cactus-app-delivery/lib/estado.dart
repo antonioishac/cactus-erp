@@ -123,6 +123,7 @@ class Estado extends ChangeNotifier {
     await cofre.gravar('pedido', token);
     await cofre.gravar('carrinho', null);
     notifyListeners();
+    push.acompanhar(token).ignore();
     if (forma != 'PIX') return token; // na entrega: nada a cobrar agora
     try {
       await api.post(

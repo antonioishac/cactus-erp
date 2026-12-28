@@ -35,6 +35,7 @@ public class PushService {
     private final PushNotificacaoRepository notificacoes;
     private final LojaRepository lojaRepository;
     private final PedidoRepository pedidoRepository;
+    private final br.com.cactusdigital.erp.loja.repository.CarrinhoRepository carrinhoRepository;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private ContaClienteService contaCliente;
@@ -49,6 +50,7 @@ public class PushService {
         // O aparelho mudou de dono (ou saiu): os avisos do comprador anterior somem.
         if (d.getClienteLojaId() != null && !d.getClienteLojaId().equals(cliente)) {
             notificacoes.apagarDoDispositivo(d.getId());
+            dispositivos.deixarDeAcompanhar(d.getId());
         }
         d.setClienteLojaId(cliente);
         d.setPlataforma(r.plataforma());
@@ -72,10 +74,22 @@ public class PushService {
         d.setAtivo(false);
     }
 
+    /** Compra sem login: o token do carrinho prova a posse do pedido e o aparelho passa a receber o status dele. */
+    @Transactional
+    public void acompanhar(String subdominio, Long id, String token, String carrinhoToken) {
+        PushDispositivo d = exigirPosse(subdominio, id, token);
+        Pedido pedido = carrinhoRepository.findByToken(carrinhoToken)
+                .flatMap(c -> pedidoRepository.findByCarrinhoId(c.getId()))
+                .filter(p -> p.getLojaId().equals(d.getLojaId()))
+                .orElseThrow(() -> NotFoundException.of("Pedido do carrinho", carrinhoToken));
+        dispositivos.acompanhar(d.getId(), pedido.getId());
+    }
+
     /** Exclusão da conta (LGPD): os aparelhos deixam de ser do comprador. */
     @Transactional
     public void esquecerCliente(Long clienteId) {
         dispositivos.findByClienteLojaId(clienteId).forEach(this::desvincular);
+        dispositivos.esquecerPedidosDoCliente(clienteId);
     }
 
     @Transactional(readOnly = true)
@@ -150,7 +164,7 @@ public class PushService {
             return;
         }
         String chave = "P" + p.getId() + ":" + marco;
-        dispositivos.findByLojaIdAndClienteLojaIdAndAtivoTrue(p.getLojaId(), p.getClienteLoja().getId()).stream()
+        dispositivos.doPedido(p.getLojaId(), p.getClienteLoja().getId(), p.getId()).stream()
                 .filter(d -> !notificacoes.existsByDispositivoIdAndChave(d.getId(), chave))
                 .forEach(d -> notificacoes.save(PushNotificacao.builder().dispositivoId(d.getId()).chave(chave)
                         .titulo(titulo).texto(texto).destinoTipo("PEDIDO").destinoId(p.getId())
@@ -197,6 +211,7 @@ public class PushService {
 
     private void desvincular(PushDispositivo d) {
         notificacoes.apagarDoDispositivo(d.getId());
+        dispositivos.deixarDeAcompanhar(d.getId());
         d.setClienteLojaId(null);
         consentimento(d, false);
     }

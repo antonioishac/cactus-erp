@@ -44,6 +44,9 @@ class DeliveryIntegrationTest {
 
     @Autowired WebApplicationContext contexto;
     @Autowired JdbcTemplate jdbc;
+    @Autowired br.com.cactusdigital.erp.loja.service.PushService pushService;
+    @Autowired br.com.cactusdigital.erp.loja.repository.PedidoRepository pedidos;
+    @Autowired org.springframework.transaction.PlatformTransactionManager transacoes;
     MockMvc mvc;
     long lojaId;
     long varianteId;
@@ -126,6 +129,23 @@ class DeliveryIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.situacao", is("PAGO")))
                 .andExpect(jsonPath("$.dataPagamento").value(org.hamcrest.Matchers.nullValue()));
+        // sem login: o aparelho só acompanha com o token do carrinho e passa a receber o status
+        String push = "/api/v1/vitrine/" + jdbc.queryForObject("SELECT subdominio FROM loja WHERE id = ?", String.class, lojaId) + "/push";
+        String resposta = mvc.perform(post(push + "/dispositivos").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"token\":\"t1\",\"plataforma\":\"ANDROID\",\"aceitaMarketing\":false}")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        Matcher m = Pattern.compile("\"dispositivoId\":(\\d+)").matcher(resposta);
+        assertThat(m.find()).isTrue();
+        String caminho = push + "/dispositivos/" + m.group(1) + "/pedidos";
+        mvc.perform(post(caminho).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"token\":\"t1\",\"carrinhoToken\":\"outro\"}")).andExpect(status().isNotFound());
+        mvc.perform(post(caminho).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"token\":\"t1\",\"carrinhoToken\":\"" + token + "\"}")).andExpect(status().isNoContent());
+        long pedido = jdbc.queryForObject("SELECT MAX(id) FROM pedido", Long.class);
+        new org.springframework.transaction.support.TransactionTemplate(transacoes).executeWithoutResult(s ->
+                pushService.etapa(pedidos.findById(pedido).orElseThrow(), br.com.cactusdigital.erp.loja.entity.EtapaDelivery.EM_PREPARO));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM push_notificacao WHERE dispositivo_id = ?", Integer.class,
+                Long.parseLong(m.group(1)))).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT estoque_quantidade FROM variante_produto_loja WHERE id = ?", BigDecimal.class, varianteId))
                 .isEqualByComparingTo("8");
     }

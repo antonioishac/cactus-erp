@@ -20,6 +20,8 @@ public final class PushDtos {
 
     public record Posse(@NotBlank String token) {}
 
+    public record Acompanhar(@NotBlank String token, @NotBlank String carrinhoToken) {}
+
     public record Abertura(@NotNull Long dispositivoId, @NotBlank String token) {}
 
     public record Notificacao(Long id, String titulo, String texto, String imagemUrl, String destinoTipo, Long destinoId,

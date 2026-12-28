@@ -135,6 +135,21 @@ void main() {
     expect([chamadas.last.method, push.marketing, cofre.dados['marketing']], ['DELETE', false, null]);
   });
 
+  test('push: aparelho sem login acompanha o último pedido', () async {
+    final chamadas = <http.Request>[];
+    final push = Push(
+      Api(cliente: MockClient((r) async {
+        chamadas.add(r);
+        return r.method == 'GET' ? json([]) : json({'dispositivoId': 7, 'aceitaMarketing': false});
+      })),
+      CofreMemoria()..dados['pedido'] = 'c1',
+      const PushSimulado(),
+    );
+    await push.registrar(null);
+    final seguir = chamadas.singleWhere((r) => r.url.path.endsWith('/dispositivos/7/pedidos'));
+    expect(jsonDecode(seguir.body)['carrinhoToken'], 'c1');
+  });
+
   test('push: sem provedor não chama o servidor', () async {
     final api = Api(cliente: MockClient((_) async => fail('não deveria chamar')));
     final push = Push(api, CofreMemoria(), const SemPush());
