@@ -30,7 +30,8 @@ class TransferenciaDestinoAcessoTest {
     private final DepositoService depositos = mock(DepositoService.class);
     private final EmpresasDoUsuario empresas = mock(EmpresasDoUsuario.class);
     private final TransferenciaEstoqueService service = new TransferenciaEstoqueService(repository, depositos,
-            mock(EstoqueMovimentoService.class), mock(SaldoEstoqueService.class), mock(EstoqueMapper.class), empresas);
+            mock(EstoqueMovimentoService.class), mock(SaldoEstoqueService.class), mock(EstoqueMapper.class), empresas,
+            mock(ReservaEstoqueService.class));
 
     @AfterEach
     void limpar() {

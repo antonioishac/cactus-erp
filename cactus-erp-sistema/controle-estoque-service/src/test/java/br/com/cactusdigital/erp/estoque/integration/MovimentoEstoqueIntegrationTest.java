@@ -60,6 +60,7 @@ class MovimentoEstoqueIntegrationTest {
         registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
         registry.add("spring.datasource.username", MYSQL::getUsername);
         registry.add("spring.datasource.password", MYSQL::getPassword);
+        registry.add("spring.rabbitmq.listener.simple.auto-startup", () -> "false");
     }
 
     @Autowired WebApplicationContext contexto;
@@ -361,8 +362,11 @@ class MovimentoEstoqueIntegrationTest {
                     .andExpect(status().isOk());
         }
 
+        assertThat(saldo(8100, "quantidade_reservada")).as("reserva após separar").isEqualByComparingTo("10");
+
         assertThat(emParalelo(5, "/api/v1/transferencias/" + id + "/enviar")).as("envios aceitos").isEqualTo(1);
         assertThat(saldo(8100, "quantidade")).as("origem após envio").isEqualByComparingTo("0");
+        assertThat(saldo(8100, "quantidade_reservada")).as("reserva consumida").isEqualByComparingTo("0");
 
         assertThat(emParalelo(5, "/api/v1/transferencias/" + id + "/receber")).as("recebimentos aceitos").isEqualTo(1);
         BigDecimal noDestino = jdbc.queryForObject(

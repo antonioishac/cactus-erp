@@ -14,6 +14,8 @@ import br.com.cactusdigital.erp.estoque.dto.TransferenciaEstoqueRequest;
 import br.com.cactusdigital.erp.estoque.dto.TransferenciaEstoqueResponse;
 import br.com.cactusdigital.erp.estoque.entity.Deposito;
 import br.com.cactusdigital.erp.estoque.entity.OrigemMovimentoEstoque;
+import br.com.cactusdigital.erp.estoque.entity.OrigemReserva;
+import br.com.cactusdigital.erp.estoque.dto.ReservaRequest;
 import br.com.cactusdigital.erp.estoque.entity.SituacaoTransferencia;
 import br.com.cactusdigital.erp.estoque.entity.TipoMovimentoEstoque;
 import br.com.cactusdigital.erp.estoque.entity.TransferenciaEstoque;
@@ -47,6 +49,7 @@ public class TransferenciaEstoqueService {
     private final SaldoEstoqueService saldoEstoqueService;
     private final EstoqueMapper mapper;
     private final EmpresasDoUsuario empresasDoUsuario;
+    private final ReservaEstoqueService reservaService;
 
     /** Sem depósito: tudo que sai ou chega na empresa ativa (é como a filial de destino vê o que vai receber). */
     @Transactional(readOnly = true)
@@ -119,7 +122,7 @@ public class TransferenciaEstoqueService {
         return mapper.toResponse(transferencia);
     }
 
-    // ponytail: separar não reserva saldo; o envio valida. Reservar aqui se faltar mercadoria separada virar problema.
+    /** Separar reserva o saldo na origem: a venda não leva a mercadoria já separada; o envio consome a reserva. */
     @Transactional
     public TransferenciaEstoqueResponse separar(Long id, Long usuarioId) {
         TransferenciaEstoque transferencia = buscarEntidadeParaAtualizar(id);
@@ -128,6 +131,9 @@ public class TransferenciaEstoqueService {
         transferencia.setSituacao(SituacaoTransferencia.SEPARADA);
         transferencia.setUsuarioSeparacaoId(usuarioId);
         transferencia.setDataSeparacao(Instant.now());
+        reservaService.reservar(OrigemReserva.TRANSFERENCIA, id, new ReservaRequest(List.of(new ReservaRequest.Item(
+                transferencia.getProdutoId(), transferencia.getDepositoOrigem().getId(), transferencia.getQuantidade())),
+                null, false));
         return mapper.toResponse(transferencia);
     }
 
@@ -160,7 +166,8 @@ public class TransferenciaEstoqueService {
                 transferencia.getLote() != null ? transferencia.getLote().getId() : null, null,
                 TipoMovimentoEstoque.TRANSFERENCIA_SAIDA, null, transferencia.getQuantidade(), null,
                 OrigemMovimentoEstoque.TRANSFERENCIA, transferencia.getId(), null,
-                "Transferência #" + transferencia.getId() + " — envio"), usuarioId);
+                "Transferência #" + transferencia.getId() + " — envio",
+                OrigemReserva.TRANSFERENCIA, transferencia.getId()), usuarioId);
 
         transferencia.setCustoUnitario(custoNaOrigem);
         transferencia.setSituacao(SituacaoTransferencia.EM_TRANSITO);
@@ -211,6 +218,7 @@ public class TransferenciaEstoqueService {
             throw new ConflictException(EstoqueErrorCode.TRANSFERENCIA_SITUACAO_INVALIDA);
         }
         transferencia.setSituacao(SituacaoTransferencia.CANCELADA);
+        reservaService.liberar(OrigemReserva.TRANSFERENCIA, id);
         return mapper.toResponse(transferencia);
     }
 

@@ -4,5 +4,6 @@ public enum OrigemReserva {
     VENDA,
     ORDEM_PRODUCAO,
     PEDIDO_LOJA,
+    TRANSFERENCIA,
     MANUAL
 }

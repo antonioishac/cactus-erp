@@ -6,13 +6,13 @@ import type { PageResponse } from '@shared/api/pageResponse'
 
 interface Reserva {
   id: number
-  origemTipo: 'VENDA' | 'ORDEM_PRODUCAO' | 'PEDIDO_LOJA' | 'MANUAL'
+  origemTipo: 'VENDA' | 'ORDEM_PRODUCAO' | 'PEDIDO_LOJA' | 'TRANSFERENCIA' | 'MANUAL'
   origemId: number
   quantidadePendente: number
   expiraEm?: string
 }
 
-const ORIGENS = { VENDA: 'Venda', ORDEM_PRODUCAO: 'Ordem de produção', PEDIDO_LOJA: 'Pedido da loja', MANUAL: 'Manual' }
+const ORIGENS = { VENDA: 'Venda', ORDEM_PRODUCAO: 'Ordem de produção', PEDIDO_LOJA: 'Pedido da loja', TRANSFERENCIA: 'Transferência', MANUAL: 'Manual' }
 
 /** Quem está segurando o saldo reservado de um produto num depósito. */
 export default function ReservasDoSaldo({ produtoId, depositoId }: { produtoId: number; depositoId: number }) {
