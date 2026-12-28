@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { InventarioFisicoResponse } from '@features/estoque/types'
-import type { ProdutoResponse } from '@features/produtos/types'
+import type { ProdutoIdentificacao } from '@features/produtos/api'
 
 /**
  * Contagem sem rede (MOB-03). A fila guarda a quantidade TOTAL contada por linha do inventário (não o incremento):
@@ -90,7 +90,7 @@ export async function sincronizar(
   }
 }
 
-export function codigosDoProduto(produto: ProdutoResponse): Record<string, CodigoSalvo> {
+export function codigosDoProduto(produto: ProdutoIdentificacao): Record<string, CodigoSalvo> {
   const salvo = (fator: number): CodigoSalvo => ({
     produtoId: produto.id,
     fator,

@@ -22,10 +22,11 @@ import {
   textoOutrosEnderecos,
 } from '@features/estoque/avisoEndereco'
 import type { InventarioFisicoItemResponse } from '@features/estoque/types'
-import { buscarProduto, listarProdutos } from '@features/produtos/api'
-import type { ProdutoResponse } from '@features/produtos/types'
-import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
-import { buscarPorCodigo } from './consultaCodigo'
+import {
+  identificarPorCodigo,
+  identificarProduto,
+  type ProdutoIdentificacao,
+} from '@features/produtos/api'
 import { destinoDaLeitura, somarQuantidade } from './contagem'
 import {
   codigosDoProduto,
@@ -80,8 +81,8 @@ function Contagem({ inventarioId }: { inventarioId: number }) {
         const produtos = await Promise.allSettled(
           faltam.slice(i, i + 5).map((id) =>
             queryClient.fetchQuery({
-              queryKey: ['produto', id],
-              queryFn: () => buscarProduto(id),
+              queryKey: ['produto-identificacao', id],
+              queryFn: () => identificarProduto(id),
             }),
           ),
         )
@@ -130,12 +131,15 @@ function Contagem({ inventarioId }: { inventarioId: number }) {
         message.warning('Sem rede: código não encontrado neste inventário.')
         return
       }
-      const achado = local
-        ? {
-            produto: { id: local.produtoId, nome: local.nome } as ProdutoResponse,
-            fator: local.fator,
-          }
-        : await buscarPorCodigo(lido, async (f) => (await listarProdutos(f, 0, 1)).conteudo)
+      let achado: { produto: Pick<ProdutoIdentificacao, 'id' | 'nome'>; fator: number } | null = null
+      if (local) achado = { produto: { id: local.produtoId, nome: local.nome }, fator: local.fator }
+      else {
+        const [produto] = await identificarPorCodigo(lido.trim())
+        if (produto) {
+          const embalagem = produto.codigosBarras?.find((c) => c.codigo === lido.trim())
+          achado = { produto, fator: embalagem?.fator ?? 1 }
+        }
+      }
       if (!achado) {
         message.warning('Código não cadastrado.')
         return
@@ -242,7 +246,7 @@ function Contagem({ inventarioId }: { inventarioId: number }) {
         <Card size="small" key={item.id}>
           <Flex justify="space-between" align="center" gap={8}>
             <div>
-              {nomes.get(item.produtoId) ?? <ProdutoResumoCell produtoId={item.produtoId} />}
+              {nomes.get(item.produtoId) ?? `#${item.produtoId}`}
               {item.loteId && (
                 <div>
                   <Text type="secondary">Lote {item.loteId}</Text>

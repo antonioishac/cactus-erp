@@ -40,6 +40,28 @@ export async function buscarProduto(id: number): Promise<ProdutoResponse> {
   return data
 }
 
+export interface ProdutoIdentificacao {
+  id: number
+  nome: string
+  codigoInterno: string
+  gtin?: string | null
+  unidade?: string
+  codigosBarras?: { codigo: string; fator: number }[]
+}
+
+// identificação mínima (sem preço/custo): basta ESTOQUE_INVENTARIO_CONTAR
+export async function identificarProduto(id: number): Promise<ProdutoIdentificacao> {
+  const { data } = await cadastroBaseApi.get<ProdutoIdentificacao>(`${BASE_URL}/identificacao/${id}`)
+  return data
+}
+
+export async function identificarPorCodigo(codigo: string): Promise<ProdutoIdentificacao[]> {
+  const { data } = await cadastroBaseApi.get<ProdutoIdentificacao[]>(`${BASE_URL}/identificacao`, {
+    params: { codigo },
+  })
+  return data
+}
+
 export async function criarProduto(request: ProdutoRequest): Promise<ProdutoResponse> {
   const { data } = await cadastroBaseApi.post<ProdutoResponse>(BASE_URL, request)
   return data

@@ -1,5 +1,4 @@
 import type { InventarioFisicoItemResponse } from '@features/estoque/types'
-import type { LeituraProduto } from './consultaCodigo'
 
 export type LeituraContagem =
   | { tipo: 'somar'; item: InventarioFisicoItemResponse; fator: number }
@@ -7,7 +6,7 @@ export type LeituraContagem =
   | { tipo: 'fora' }
 
 /** Decide o que a leitura faz no inventário: soma na linha única, pede o lote ou avisa que o produto não está nele. */
-export function destinoDaLeitura(itens: InventarioFisicoItemResponse[], { produto, fator }: LeituraProduto): LeituraContagem {
+export function destinoDaLeitura(itens: InventarioFisicoItemResponse[], { produto, fator }: { produto: { id: number }; fator: number }): LeituraContagem {
   const doProduto = itens.filter((i) => i.produtoId === produto.id)
   if (doProduto.length === 0) return { tipo: 'fora' }
   if (doProduto.length > 1) return { tipo: 'escolher', itens: doProduto }
