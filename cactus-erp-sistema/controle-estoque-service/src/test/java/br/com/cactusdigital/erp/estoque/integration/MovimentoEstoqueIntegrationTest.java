@@ -116,6 +116,8 @@ class MovimentoEstoqueIntegrationTest {
         when(controles.consultar(901L)).thenReturn(new ControleProdutoService.Controle(true, false, false));
         assertThatThrownBy(() -> registrar(901L, TipoMovimentoEstoque.ENTRADA, null, "1", OrigemMovimentoEstoque.AJUSTE_MANUAL, null))
                 .isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> registrar(901L, TipoMovimentoEstoque.ENTRADA, null, "1", OrigemMovimentoEstoque.PRODUCAO_ENTRADA, 1L))
+                .isInstanceOf(BusinessException.class);
     }
 
     private long lote(long produtoId, String codigo, LocalDate validade) {

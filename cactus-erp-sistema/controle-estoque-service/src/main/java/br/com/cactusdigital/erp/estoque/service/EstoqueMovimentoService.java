@@ -294,7 +294,8 @@ public class EstoqueMovimentoService {
      */
     private void exigirControles(EstoqueMovimentoRequest request, Lote lote, NumeroSerie numeroSerie) {
         boolean manual = request.origemTipo() == OrigemMovimentoEstoque.AJUSTE_MANUAL;
-        if (!manual && request.origemTipo() != OrigemMovimentoEstoque.COMPRA) {
+        if (!manual && request.origemTipo() != OrigemMovimentoEstoque.COMPRA
+                && request.origemTipo() != OrigemMovimentoEstoque.PRODUCAO_ENTRADA) {
             return;
         }
         boolean entrada = sinalDoMovimento(request.tipoMovimento(), request.direcaoAjuste()) > 0;
