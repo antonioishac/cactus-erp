@@ -25,7 +25,7 @@ class QualidadeProdutoTest {
         ProdutoRepository repositorio = mock(ProdutoRepository.class);
         NcmRepository ncms = mock(NcmRepository.class);
         ProdutoUnidadeRepository unidades = mock(ProdutoUnidadeRepository.class);
-        ProdutoServiceImpl servico = new ProdutoServiceImpl(repositorio, unidades, null, null, null, ncms, null, null, null, new ProdutoMapperImpl());
+        ProdutoServiceImpl servico = new ProdutoServiceImpl(repositorio, unidades, null, null, null, ncms, null, null, null, new ProdutoMapperImpl(), org.mockito.Mockito.mock(br.com.cactusdigital.erp.cadastro.service.HistoricoPrecoService.class));
         Ncm ncm = Ncm.builder().codigo("22021000").build();
         ncm.setId(9L);
         ProdutoUnidade kg = ProdutoUnidade.builder().sigla("KG").build();

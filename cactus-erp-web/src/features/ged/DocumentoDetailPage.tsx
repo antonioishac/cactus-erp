@@ -5,6 +5,7 @@ import { DownloadOutlined, PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
+import EditarDocumentoModal from './modals/EditarDocumentoModal'
 import NovaVersaoModal from './modals/NovaVersaoModal'
 import { useBaixarUltimaVersao, useBaixarVersao, useDocumento, useExcluirDocumento } from './queries'
 import { TIPO_ACAO_VERSAO_LABEL } from './types'
@@ -21,9 +22,7 @@ function formatarTamanho(bytes?: number): string {
 }
 
 /**
- * Não é um "form de edição" — não existe `PUT` de metadado pra Documento na
- * API (ver Javadoc de `DocumentoController`). O que existe aqui é consulta +
- * ações: baixar, enviar nova versão, excluir (lógico).
+ * Consulta e ações: baixar, editar metadados, enviar nova versão, excluir (lógico).
  */
 export default function DocumentoDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -38,6 +37,7 @@ export default function DocumentoDetailPage() {
   const baixarUltima = useBaixarUltimaVersao()
   const baixarVersaoEspecifica = useBaixarVersao()
   const [modalVersaoAberto, setModalVersaoAberto] = useState(false)
+  const [editando, setEditando] = useState(false)
 
   async function handleBaixarUltima() {
     if (!documento) return
@@ -108,6 +108,9 @@ export default function DocumentoDetailPage() {
             </Button>
             {podeGerenciar && documento.situacao === 'ATIVO' && (
               <>
+                <Button disabled={!documento.permiteAlteracao} onClick={() => setEditando(true)}>
+                  Editar
+                </Button>
                 <Tooltip title={documento.permiteAlteracao ? undefined : 'Este documento não permite nova versão'}>
                   <Button icon={<PlusOutlined />} disabled={!documento.permiteAlteracao} onClick={() => setModalVersaoAberto(true)}>
                     Nova Versão
@@ -181,6 +184,7 @@ export default function DocumentoDetailPage() {
         />
       </Card>
 
+      {editando && <EditarDocumentoModal documento={documento} onClose={() => setEditando(false)} />}
       <NovaVersaoModal open={modalVersaoAberto} documentoId={documento.id} onClose={() => setModalVersaoAberto(false)} />
     </Flex>
   )

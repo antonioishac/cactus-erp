@@ -6,9 +6,9 @@ import { useEstoqueParado, useSugestaoReposicao } from '@features/estoque/insigh
 import { useTitulosEmAberto } from '@features/financeiro/queries'
 import type { NotaFiscalEletronicaResponse } from '@features/fiscal/types'
 import type { RegistroSincronizacaoResponse, StatusRegistroSincronizacao } from '@features/sincronizacao/types'
-import { estoqueApi, financeiroApi, fiscalApi, sincronizacaoApi, vendasApi } from '@shared/api/httpClients'
+import { estoqueApi, financeiroApi, fiscalApi, gedApi, sincronizacaoApi, vendasApi } from '@shared/api/httpClients'
 import type { PageResponse } from '@shared/api/pageResponse'
-import { montarAlertas, type AnomaliaOperador, type EstoqueNegativo, type FaltaCaixa, type PrecoForaDoPadrao } from './alertas'
+import { montarAlertas, type AnomaliaOperador, type DocumentoVencendo, type EstoqueNegativo, type FaltaCaixa, type PrecoForaDoPadrao } from './alertas'
 import type { Limiares } from './limiares'
 
 /** Junta, na hora, o que pede atenção; cada fonte só é consultada se o usuário tiver permissão. */
@@ -80,7 +80,24 @@ export function useAlertas(limiares: Limiares) {
     enabled: veEstoque && empresaAtivaId != null,
   })
 
-  const consultas = [precos, faltas, negativos, reposicao, parados, pagar, receber, rejeitadas, syncErro, syncPendentes, anomalias]
+  const veGed = hasAuthority(authorities, 'GED_CONSULTAR')
+  const documentos = useQuery({
+    queryKey: ['alertas-documentos', empresaAtivaId],
+    queryFn: async () =>
+      (
+        await gedApi.get<PageResponse<DocumentoVencendo>>('/api/v1/documentos', {
+          params: {
+            situacao: 'ATIVO',
+            vencimentoAte: dayjs().add(30, 'day').format('YYYY-MM-DD'),
+            size: 50,
+            sort: 'dataFimVigencia,asc',
+          },
+        })
+      ).data.conteudo,
+    enabled: veGed && empresaAtivaId != null,
+  })
+
+  const consultas = [documentos, precos, faltas, negativos, reposicao, parados, pagar, receber, rejeitadas, syncErro, syncPendentes, anomalias]
   const alertas = montarAlertas({
     hoje,
     agora: new Date().toISOString(),
@@ -96,6 +113,7 @@ export function useAlertas(limiares: Limiares) {
     faltas: faltas.data,
     negativos: negativos.data,
     precos: precos.data,
+    documentos: documentos.data,
   })
   // tipos de alerta cuja fonte o usuário pode ver e que foi consultada com sucesso: só estes podem ser dados como resolvidos
   const ok = (c: { data?: unknown; error?: unknown }, ...chaves: string[]) => (c.data !== undefined && !c.error ? chaves : [])
@@ -111,6 +129,7 @@ export function useAlertas(limiares: Limiares) {
     ...ok(negativos, 'estoque-negativo'),
     ...ok(anomalias, 'operadores'),
     ...ok(precos, 'precos'),
+    ...ok(documentos, 'documentos-vencimento'),
   ]
   return {
     alertas,

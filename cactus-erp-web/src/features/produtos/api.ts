@@ -213,6 +213,8 @@ export async function enviarImagemProduto(arquivo: File): Promise<string> {
 }
 
 export interface ReajustePrecoRequest {
+  produtoSubgrupoId?: number
+  produtoMarcaId?: number
   nome?: string
   percentual: number
   centavos?: number
@@ -224,6 +226,20 @@ export interface ReajustePrecoResponse {
   total: number
   aplicado: boolean
   itens: { produtoId: number; nome: string; precoAtual: number; precoNovo: number }[]
+}
+
+export interface PrecoHistorico {
+  id: number
+  precoAnterior?: number
+  precoNovo?: number
+  origem: 'CADASTRO' | 'PRECO' | 'REAJUSTE'
+  usuario?: string
+  data: string
+}
+
+export async function listarHistoricoPrecos(produtoId: number): Promise<PrecoHistorico[]> {
+  const { data } = await cadastroBaseApi.get<PrecoHistorico[]>(`${BASE_URL}/${produtoId}/historico-precos`)
+  return data
 }
 
 export async function reajustarPrecos(request: ReajustePrecoRequest): Promise<ReajustePrecoResponse> {

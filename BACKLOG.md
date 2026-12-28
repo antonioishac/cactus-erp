@@ -11,10 +11,10 @@ exceto a obrigação legal marcada com 🔴.
 - [x] CCG-1 GED: busca por texto/pasta/tipo e vencimento de documentos (a lista sem filtro ocultava os anexados).
 - [x] CCG-2 Cadastro: reajuste de preços de venda em massa, com prévia (web: Produtos > Reajustar preços; filtro por nome).
 - [x] CCG-3 Compras: mapa comparativo de preços na cotação.
-- [ ] CCG-4 GED sem separação por empresa (`documento`, pasta e tipo não têm `empresa_id`): decidir o que é compartilhado e migrar.
-- [ ] CCG-5 GED: aviso ativo de vencimento (sino/Insights) e edição de metadados (não há PUT de documento).
-- [ ] CCG-6 Compras: avaliação de fornecedor (atraso e % atendido a partir de pedidos x recebimentos).
-- [ ] CCG-7 Cadastro: histórico de preço de venda e filtro por subgrupo/marca na tela de reajuste (a API já aceita).
+- [x] CCG-4 GED por empresa: documento e pasta novos ficam na empresa ativa; tipo de documento é catálogo compartilhado. **Decisão** para o legado: só o vínculo `EMPRESA` identifica a empresa na migração (os demais, produto/fornecedor, são cadastros compartilhados); o restante fica sem empresa e aparece apenas para quem tem `GED_GERENCIAR`. Pastas antigas seguem compartilhadas.
+- [x] CCG-5 GED: aviso de vencimento no sino (30 dias) e edição de metadados (`PUT /documentos/{id}`).
+- [x] CCG-6 Compras: avaliação de fornecedor (Pedidos > Avaliar fornecedores).
+- [x] CCG-7 Cadastro: histórico de preço de venda (aba Preços do produto) e reajuste por subgrupo/marca.
 
 ## Financeiro / Contábil / BI: lacunas frente a ERPs de mercado (2026-12-28, priorizado)
 

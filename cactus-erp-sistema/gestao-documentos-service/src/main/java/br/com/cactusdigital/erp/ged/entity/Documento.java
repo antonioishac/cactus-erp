@@ -1,5 +1,8 @@
 package br.com.cactusdigital.erp.ged.entity;
 
+import org.hibernate.annotations.Filter;
+import org.hibernate.annotations.FilterDef;
+import org.hibernate.annotations.ParamDef;
 import br.com.cactusdigital.erp.common.domain.BaseEntity;
 import br.com.cactusdigital.erp.common.domain.Situacao;
 import jakarta.persistence.CascadeType;
@@ -36,7 +39,17 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 @Entity
 @Table(name = "documento")
+@FilterDef(name = EscopoDocumento.NOME, autoEnabled = true, applyToLoadByKey = true,
+        defaultCondition = "(:empresaId = 0 or empresa_id = :empresaId or (empresa_id is null and :semEmpresa = 1))",
+        parameters = {
+                @ParamDef(name = "empresaId", type = Long.class, resolver = EscopoDocumento.Empresa.class),
+                @ParamDef(name = "semEmpresa", type = Integer.class, resolver = EscopoDocumento.VeSemEmpresa.class)
+        })
+@Filter(name = EscopoDocumento.NOME)
 public class Documento extends BaseEntity {
+
+    @Column(name = "empresa_id", updatable = false)
+    private Long empresaId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "pasta_id")

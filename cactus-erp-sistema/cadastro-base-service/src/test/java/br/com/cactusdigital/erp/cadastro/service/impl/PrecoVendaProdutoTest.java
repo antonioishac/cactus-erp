@@ -19,7 +19,7 @@ class PrecoVendaProdutoTest {
     @Test
     void trocaSoOPrecoECarimbaOProduto() {
         ProdutoRepository repositorio = mock(ProdutoRepository.class);
-        ProdutoServiceImpl servico = new ProdutoServiceImpl(repositorio, null, null, null, null, null, null, null, null, new ProdutoMapperImpl());
+        ProdutoServiceImpl servico = new ProdutoServiceImpl(repositorio, null, null, null, null, null, null, null, null, new ProdutoMapperImpl(), org.mockito.Mockito.mock(br.com.cactusdigital.erp.cadastro.service.HistoricoPrecoService.class));
         Produto produto = Produto.builder().nome("Café").valorCusto(new BigDecimal("8.00")).valorVenda(new BigDecimal("10.00")).build();
         produto.setId(5L);
         produto.setDataAtualizacao(Instant.parse("2026-01-01T00:00:00Z"));

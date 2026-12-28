@@ -83,6 +83,7 @@ public class DocumentoService {
         validarTamanho(arquivo, tipoDocumento);
 
         Documento documento = Documento.builder()
+                .empresaId(EmpresaDoUsuario.id())
                 .pasta(request.pastaId() != null ? pastaDocumentoService.buscarEntidade(request.pastaId()) : null)
                 .tipoDocumento(tipoDocumento)
                 .nome(request.nome())
@@ -99,6 +100,26 @@ public class DocumentoService {
         documento = repository.save(documento);
 
         armazenarNovaVersao(documento, arquivo, TipoAcaoVersao.INCLUSAO, usuarioId, 1, null);
+        return mapper.toResponse(documento);
+    }
+
+    /** Altera os metadados; o arquivo muda por nova versão e as travas de exclusão/alteração não são reabertas. */
+    @Transactional
+    public DocumentoResponse atualizar(Long id, DocumentoRequest request) {
+        Documento documento = bloquear(id);
+        if (documento.getSituacao() == Situacao.INATIVO) {
+            throw new ConflictException(GedErrorCode.DOCUMENTO_SITUACAO_INVALIDA);
+        }
+        if (!documento.isPermiteAlteracao()) {
+            throw new BusinessException(GedErrorCode.DOCUMENTO_ALTERACAO_NAO_PERMITIDA);
+        }
+        documento.setPasta(request.pastaId() != null ? pastaDocumentoService.buscarEntidade(request.pastaId()) : null);
+        documento.setTipoDocumento(tipoDocumentoService.buscarEntidade(request.tipoDocumentoId()));
+        documento.setNome(request.nome());
+        documento.setDescricao(request.descricao());
+        documento.setPalavrasChave(request.palavrasChave());
+        documento.setAssinado(request.assinado() != null ? request.assinado() : documento.isAssinado());
+        documento.setDataFimVigencia(request.dataFimVigencia());
         return mapper.toResponse(documento);
     }
 
@@ -144,6 +165,7 @@ public class DocumentoService {
 
     @Transactional(readOnly = true)
     public ConteudoDocumentoResponse baixarUltimaVersao(Long documentoId) {
+        buscarEntidade(documentoId);
         DocumentoVersao versao = versaoRepository.findFirstByDocumentoIdOrderByNumeroVersaoDesc(documentoId)
                 .orElseThrow(() -> NotFoundException.of("Versão de documento", documentoId));
         return baixarConteudoDaVersao(versao);
@@ -151,6 +173,7 @@ public class DocumentoService {
 
     @Transactional(readOnly = true)
     public ConteudoDocumentoResponse baixarVersao(Long documentoId, Long versaoId) {
+        buscarEntidade(documentoId);
         DocumentoVersao versao = versaoRepository.findById(versaoId)
                 .filter(candidata -> candidata.getDocumento().getId().equals(documentoId))
                 .orElseThrow(() -> NotFoundException.of("Versão de documento", versaoId));

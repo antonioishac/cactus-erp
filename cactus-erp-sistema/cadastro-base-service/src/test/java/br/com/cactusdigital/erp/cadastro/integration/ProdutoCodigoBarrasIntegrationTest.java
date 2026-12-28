@@ -75,6 +75,19 @@ class ProdutoCodigoBarrasIntegrationTest {
     }
 
     @Autowired br.com.cactusdigital.erp.cadastro.service.ReajustePrecoService reajuste;
+    @Autowired br.com.cactusdigital.erp.cadastro.service.HistoricoPrecoService historico;
+
+    @Test
+    void historicoGuardaSoMudancasDePreco() {
+        ProdutoResponse p = service.listar(null, null, null, null, null, null, PageRequest.of(0, 1)).getContent().get(0);
+        var preco = new br.com.cactusdigital.erp.cadastro.dto.PrecoVendaRequest(new BigDecimal("33"));
+        service.atualizarPrecoVenda(p.id(), preco);
+        int antes = historico.listar(p.id()).size();
+        service.atualizarPrecoVenda(p.id(), preco);
+
+        assertThat(historico.listar(p.id())).hasSize(antes);
+        assertThat(historico.listar(p.id()).getFirst().precoNovo()).isEqualByComparingTo("33");
+    }
 
     @Test
     void reajusteSimulaSemGravarEAplicaComFinalDeCentavos() {

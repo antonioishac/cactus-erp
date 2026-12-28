@@ -65,6 +65,7 @@ class ProdutoServiceImpl implements ProdutoService {
     private final GrupoTributarioRepository grupoTributarioRepository;
     private final TributacaoResolucaoService tributacaoResolucaoService;
     private final ProdutoMapper mapper;
+    private final br.com.cactusdigital.erp.cadastro.service.HistoricoPrecoService historicoPrecoService;
 
     @Override
     @Transactional(readOnly = true)
@@ -179,6 +180,7 @@ class ProdutoServiceImpl implements ProdutoService {
             produto.setValorCusto(request.valorCusto());
             produto.setValorCompra(request.valorCompra());
         }
+        historicoPrecoService.registrar(produto.getId(), produto.getValorVenda(), request.valorVenda(), "CADASTRO");
         produto.setValorVenda(request.valorVenda());
         produto.setEstoqueMinimo(request.estoqueMinimo());
         produto.setEstoqueMaximo(request.estoqueMaximo());
@@ -222,6 +224,7 @@ class ProdutoServiceImpl implements ProdutoService {
     @Transactional
     public ProdutoResponse atualizarPrecoVenda(Long id, PrecoVendaRequest request) {
         Produto produto = buscarEntidade(id);
+        historicoPrecoService.registrar(produto.getId(), produto.getValorVenda(), request.valorVenda(), "PRECO");
         produto.setValorVenda(request.valorVenda());
         produto.setDataAtualizacao(Instant.now());
         return mapper.toResponse(produto);

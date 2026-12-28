@@ -82,6 +82,11 @@ export async function buscarDocumento(id: number): Promise<DocumentoResponse> {
   return data
 }
 
+export async function atualizarDocumento(id: number, request: DocumentoRequest): Promise<DocumentoResponse> {
+  const { data } = await gedApi.put<DocumentoResponse>(`/api/v1/documentos/${id}`, request)
+  return data
+}
+
 export async function listarVersoesDocumento(id: number): Promise<DocumentoVersaoResponse[]> {
   const { data } = await gedApi.get<DocumentoVersaoResponse[]>(`/api/v1/documentos/${id}/versoes`)
   return data

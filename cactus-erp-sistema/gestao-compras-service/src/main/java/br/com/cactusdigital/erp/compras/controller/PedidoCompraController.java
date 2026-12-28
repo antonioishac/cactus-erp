@@ -38,6 +38,7 @@ public class PedidoCompraController {
 
     private final PedidoCompraService service;
     private final br.com.cactusdigital.erp.compras.service.PrazoEntregaService prazoEntregaService;
+    private final br.com.cactusdigital.erp.compras.service.AvaliacaoFornecedorService avaliacaoFornecedorService;
 
     @Operation(summary = "Listar pedidos de compra", description = "Opcionalmente filtrado por fornecedor")
     @ApiResponse(responseCode = "200", description = "Página de pedidos")
@@ -66,6 +67,14 @@ public class PedidoCompraController {
     @PreAuthorize("hasAuthority('COMPRAS_CONSULTAR')")
     public java.util.List<br.com.cactusdigital.erp.compras.dto.PrazoEntregaResponse> prazos(@RequestParam Long empresaId) {
         return prazoEntregaService.porProduto(empresaId);
+    }
+
+    @Operation(summary = "Avaliação de fornecedores", description = "Atraso e percentual atendido nos últimos meses")
+    @GetMapping("/avaliacao-fornecedores")
+    @PreAuthorize("hasAuthority('COMPRAS_CONSULTAR')")
+    public java.util.List<br.com.cactusdigital.erp.compras.dto.AvaliacaoFornecedorResponse> avaliacaoFornecedores(
+            @RequestParam Long empresaId, @RequestParam(defaultValue = "12") int meses) {
+        return avaliacaoFornecedorService.avaliar(empresaId, java.time.LocalDate.now().minusMonths(meses));
     }
 
     @Operation(summary = "Buscar pedido por id", description = "Inclui os itens")

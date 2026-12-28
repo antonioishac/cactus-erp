@@ -9,6 +9,7 @@ import { hasAuthority } from '@features/auth/authority'
 import DocumentosEntidadeSection from '@shared/ui/documentos/DocumentosEntidadeSection'
 import DadosGeraisTab from './tabs/DadosGeraisTab'
 import PrecosEstoqueTab from './tabs/PrecosEstoqueTab'
+import HistoricoPrecos from './HistoricoPrecos'
 import TributacaoTab from './tabs/TributacaoTab'
 import FaixasPrecoTab from './tabs/FaixasPrecoTab'
 import ImagensTab from './tabs/ImagensTab'
@@ -152,7 +153,12 @@ export default function ProdutoFormPage() {
                 key: 'precos-estoque',
                 forceRender: true,
                 label: 'Preços & Estoque',
-                children: <PrecosEstoqueTab />,
+                children: (
+                  <>
+                    <PrecosEstoqueTab />
+                    {produtoId !== undefined && <HistoricoPrecos produtoId={produtoId} />}
+                  </>
+                ),
               },
               {
                 key: 'tributacao',

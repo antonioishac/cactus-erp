@@ -27,6 +27,7 @@ const PERMISSOES = [
   'FISCAL_CONSULTAR',
   'SINCRONIZACAO_CONSULTAR',
   'VENDAS_GERENCIAR',
+  'GED_CONSULTAR',
 ]
 
 /** Sino do cabeçalho: os mesmos alertas do celular, com o contador do que ainda não foi visto. */

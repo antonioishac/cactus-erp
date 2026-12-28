@@ -34,6 +34,7 @@ public class PastaDocumentoService {
     @Transactional
     public PastaDocumentoResponse criar(PastaDocumentoRequest request) {
         PastaDocumento pasta = PastaDocumento.builder()
+                .empresaId(EmpresaDoUsuario.id())
                 .nome(request.nome())
                 .descricao(request.descricao())
                 .pastaPai(buscarPaiOpcional(request.pastaPaiId()))

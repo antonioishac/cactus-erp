@@ -27,7 +27,7 @@ class ImagensProdutoAgenteTest {
     @BeforeEach
     void preparar() {
         repositorio = mock(ProdutoRepository.class);
-        servico = new ProdutoServiceImpl(repositorio, null, null, null, null, null, null, null, null, new ProdutoMapperImpl());
+        servico = new ProdutoServiceImpl(repositorio, null, null, null, null, null, null, null, null, new ProdutoMapperImpl(), org.mockito.Mockito.mock(br.com.cactusdigital.erp.cadastro.service.HistoricoPrecoService.class));
         produto = Produto.builder().nome("Refrigerante").build();
         produto.setId(11L);
         produto.setDataAtualizacao(Instant.parse("2026-01-01T00:00:00Z"));

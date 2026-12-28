@@ -28,6 +28,7 @@ public class ReajustePrecoService {
     private static final int AMOSTRA = 200;
 
     private final ProdutoRepository repository;
+    private final HistoricoPrecoService historico;
 
     @Transactional
     public ReajustePrecoResponse reajustar(ReajustePrecoRequest request) {
@@ -61,6 +62,7 @@ public class ReajustePrecoService {
                 itens.add(new ReajustePrecoResponse.Item(produto.getId(), produto.getNome(), atual, novo));
             }
             if (!request.simular()) {
+                historico.registrar(produto.getId(), atual, novo, "REAJUSTE");
                 produto.setValorVenda(novo);
                 produto.setDataAtualizacao(agora);
             }

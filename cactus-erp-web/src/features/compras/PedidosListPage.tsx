@@ -5,6 +5,7 @@ import { Button, Card, Flex, Table, Tag, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import AsyncSelect from '@shared/ui/AsyncSelect'
 import { FornecedorResumoCell } from './ResumoCells'
+import AvaliacaoFornecedoresModal from './AvaliacaoFornecedoresModal'
 import { useBuscaFornecedoresParaSelecao, usePedidos } from './queries'
 import { ORIGEM_PEDIDO_LABEL, SITUACAO_PEDIDO_LABEL, TIPO_PEDIDO_LABEL } from './types'
 import type { PedidoCompraResponse, PedidosFiltro } from './types'
@@ -25,6 +26,7 @@ export default function PedidosListPage() {
   const navigate = useNavigate()
   const [filtro, setFiltro] = useState<PedidosFiltro>({})
   const [pagina, setPagina] = useState(0)
+  const [avaliando, setAvaliando] = useState(false)
   const [termoFornecedor, setTermoFornecedor] = useState<string | undefined>(undefined)
 
   const { data: fornecedores, isLoading: carregandoFornecedores } = useBuscaFornecedoresParaSelecao(termoFornecedor)
@@ -36,11 +38,15 @@ export default function PedidosListPage() {
         <Title level={3} style={{ margin: 0 }}>
           Pedidos de Compra
         </Title>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/compras/pedidos/novo')}>
-          Novo Pedido Avulso
-        </Button>
+        <Flex gap={8}>
+          <Button onClick={() => setAvaliando(true)}>Avaliar fornecedores</Button>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/compras/pedidos/novo')}>
+            Novo Pedido Avulso
+          </Button>
+        </Flex>
       </Flex>
 
+      {avaliando && <AvaliacaoFornecedoresModal onClose={() => setAvaliando(false)} />}
       <Card>
         <Flex gap={12} wrap="wrap" style={{ marginBottom: 16 }}>
           <AsyncSelect
