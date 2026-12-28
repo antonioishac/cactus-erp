@@ -101,6 +101,35 @@ class DeliveryIntegrationTest {
     }
 
     @Test
+    void vitrineOrdenaEFiltraPeloPrecoDoHorario() throws Exception {
+        long categoria = jdbc.queryForObject("SELECT categoria_loja_id FROM produto_loja WHERE loja_id = ?", Long.class, lojaId);
+        jdbc.update("INSERT INTO produto_loja (loja_id, categoria_loja_id, nome, data_criacao, data_atualizacao) VALUES (?, ?, 'Q', NOW(6), NOW(6))",
+                lojaId, categoria);
+        long q = jdbc.queryForObject("SELECT MAX(id) FROM produto_loja", Long.class);
+        jdbc.update("""
+                INSERT INTO variante_produto_loja (produto_loja_id, sku, preco_venda, estoque_quantidade, ncm, data_criacao, data_atualizacao)
+                VALUES (?, ?, 55.00, 10, '61091000', NOW(6), NOW(6))
+                """, q, "Q" + System.nanoTime());
+        jdbc.update("""
+                INSERT INTO oferta_loja (loja_id, tipo, nome, situacao, desconto_percentual, produto_loja_id, data_criacao, data_atualizacao)
+                VALUES (?, 'HORARIO', 'Happy', 'A', 12.50, ?, NOW(6), NOW(6))
+                """, lojaId, q);
+        String base = "/api/v1/vitrine/" + jdbc.queryForObject("SELECT subdominio FROM loja WHERE id = ?", String.class, lojaId);
+
+        // 55 - 12,5% = 48,13, abaixo dos 50 do outro produto
+        mvc.perform(get(base + "/produtos?ordem=MENOR_PRECO")).andExpect(jsonPath("$.conteudo[0].nome").value("Q"))
+                .andExpect(jsonPath("$.conteudo[0].precoAPartirDe").value(48.13));
+        mvc.perform(get(base + "/produtos?ordem=MAIOR_PRECO")).andExpect(jsonPath("$.conteudo[0].nome").value("P"));
+        mvc.perform(get(base + "/produtos?ordem=MAIOR_DESCONTO")).andExpect(jsonPath("$.conteudo[0].nome").value("Q"));
+        for (String filtro : new String[] {"precoMaximo=48.13", "promocao=true"}) {
+            mvc.perform(get(base + "/produtos?" + filtro)).andExpect(jsonPath("$.totalRegistros").value(1))
+                    .andExpect(jsonPath("$.conteudo[0].nome").value("Q"));
+        }
+        mvc.perform(get(base + "/facetas")).andExpect(jsonPath("$.precoMinimo").value(48.13))
+                .andExpect(jsonPath("$.precoMaximo").value(50.0));
+    }
+
+    @Test
     void taxaDoBairroVemDoServidorENaoPodeSerOmitida() throws Exception {
         configurar("50.00");
         String token = carrinhoComDuasUnidades();

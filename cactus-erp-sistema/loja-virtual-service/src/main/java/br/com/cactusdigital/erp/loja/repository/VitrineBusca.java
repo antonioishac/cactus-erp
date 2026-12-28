@@ -8,6 +8,8 @@ import br.com.cactusdigital.erp.loja.entity.ProdutoLoja;
 import br.com.cactusdigital.erp.loja.entity.SituacaoPedido;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
+import br.com.cactusdigital.erp.loja.entity.OfertaLoja;
+import br.com.cactusdigital.erp.loja.service.OfertaService;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -33,27 +35,54 @@ public class VitrineBusca {
     public static final List<SituacaoPedido> VENDAS = List.of(
             SituacaoPedido.PAGO, SituacaoPedido.EM_SEPARACAO, SituacaoPedido.ENVIADO, SituacaoPedido.ENTREGUE);
 
-    private static final String PRECO = "COALESCE(v.precoPromocional, v.precoVenda)";
-    private static final String EM_PROMOCAO = "v.precoPromocional IS NOT NULL AND v.precoPromocional < v.precoVenda";
-    private static final String PRECO_MINIMO_DO_PRODUTO = "(SELECT MIN(COALESCE(o.precoPromocional, o.precoVenda)) "
-            + "FROM VarianteProdutoLoja o WHERE o.produtoLoja = p AND o.situacao = :ativo)";
     private static final String VENDIDOS = "(SELECT COALESCE(SUM(i.quantidade), 0) FROM ItemPedido i WHERE i.pedido.situacao IN :vendas "
             + "AND i.varianteProdutoLojaId IN (SELECT vv.id FROM VarianteProdutoLoja vv WHERE vv.produtoLoja = p))";
     private static final String NOTA_MEDIA = "(SELECT COALESCE(AVG(a.nota), 0) FROM AvaliacaoProduto a WHERE a.produtoLojaId = p.id AND a.oculta = false)";
     private static final String TOTAL_NOTAS = "(SELECT COUNT(a2) FROM AvaliacaoProduto a2 WHERE a2.produtoLojaId = p.id AND a2.oculta = false)";
-    private static final String MAIOR_DESCONTO = "(SELECT COALESCE(MAX((o.precoVenda - o.precoPromocional) / o.precoVenda), 0) "
-            + "FROM VarianteProdutoLoja o WHERE o.produtoLoja = p AND o.situacao = :ativo "
-            + "AND o.precoPromocional IS NOT NULL AND o.precoPromocional < o.precoVenda)";
     private static final Pattern ESPACOS = Pattern.compile("\\s+");
 
     private final EntityManager em;
 
-    public VitrineBusca(EntityManager em) {
+    private final OfertaService ofertas;
+
+    public VitrineBusca(EntityManager em, OfertaService ofertas) {
         this.em = em;
+        this.ofertas = ofertas;
+    }
+
+    /**
+     * Preço em vigor da variante {@code v} do produto {@code p}: o promocional ou o do horário, o que for menor (mesma
+     * regra de {@link OfertaService#promocional}). Só números do banco são concatenados.
+     */
+    private static String preco(String v, List<OfertaLoja> horarios) {
+        String preco = "COALESCE(" + v + ".precoPromocional, " + v + ".precoVenda)";
+        for (OfertaLoja o : horarios) {
+            String noHorario = "ROUND(" + v + ".precoVenda * " + BigDecimal.valueOf(100).subtract(o.getDescontoPercentual())
+                    .movePointLeft(2).toPlainString() + "BD, 2)";
+            List<String> escopo = new ArrayList<>();
+            if (o.getProdutoLojaId() != null) {
+                escopo.add("p.id = " + o.getProdutoLojaId().longValue());
+            }
+            if (o.getCategoriaLojaId() != null) {
+                escopo.add("p.categoriaLoja.id = " + o.getCategoriaLojaId().longValue());
+            }
+            if (!escopo.isEmpty()) {
+                noHorario = "CASE WHEN " + String.join(" AND ", escopo) + " THEN " + noHorario + " ELSE " + v + ".precoVenda END";
+            }
+            // o preço cheio nunca é menor que o promocional, então serve de neutro fora do escopo
+            preco = "LEAST(" + preco + ", " + noHorario + ")";
+        }
+        return preco;
+    }
+
+    private static String precoMinimoDoProduto(List<OfertaLoja> horarios) {
+        return "(SELECT MIN(" + preco("o", horarios) + ") FROM VarianteProdutoLoja o WHERE o.produtoLoja = p AND o.situacao = :ativo)";
     }
 
     public Page<ProdutoLoja> buscar(Long lojaId, FiltroVitrine filtro, Pageable pageable) {
         Map<String, Object> parametros = new HashMap<>();
+        List<OfertaLoja> horarios = ofertas.horariosVigentes(lojaId);
+        String preco = preco("v", horarios);
         StringBuilder where = new StringBuilder(base(lojaId, filtro, parametros, true));
         BigDecimal limiteGratis = limiteFreteGratis(lojaId);
         if (filtro.notaMinima() != null) {
@@ -62,25 +91,25 @@ public class VitrineBusca {
         }
         if (filtro.somenteFreteGratis()) {
             // Sem limite configurado não há produto com frete grátis.
-            where.append(" AND ").append(limiteGratis == null ? "1 = 0" : PRECO_MINIMO_DO_PRODUTO + " >= :limiteGratis");
+            where.append(" AND ").append(limiteGratis == null ? "1 = 0" : precoMinimoDoProduto(horarios) + " >= :limiteGratis");
             if (limiteGratis != null) {
                 parametros.put("limiteGratis", limiteGratis);
             }
         }
         StringBuilder variante = new StringBuilder();
         if (filtro.precoMinimo() != null) {
-            variante.append(" AND ").append(PRECO).append(" >= :min");
+            variante.append(" AND ").append(preco).append(" >= :min");
             parametros.put("min", filtro.precoMinimo());
         }
         if (filtro.precoMaximo() != null) {
-            variante.append(" AND ").append(PRECO).append(" <= :max");
+            variante.append(" AND ").append(preco).append(" <= :max");
             parametros.put("max", filtro.precoMaximo());
         }
         if (filtro.somenteDisponiveis()) {
             variante.append(" AND v.estoqueQuantidade > v.estoqueReservado");
         }
         if (filtro.somentePromocao()) {
-            variante.append(" AND ").append(EM_PROMOCAO);
+            variante.append(" AND ").append(preco).append(" < v.precoVenda");
         }
         int i = 0;
         for (var atributo : filtro.atributos().entrySet()) {
@@ -104,22 +133,23 @@ public class VitrineBusca {
         aplicar(contagem, jpqlContagem, parametros);
         long total = (Long) contagem.getSingleResult();
 
-        String jpql = "SELECT p " + where + " ORDER BY " + ordem(filtro, parametros);
+        String jpql = "SELECT p " + where + " ORDER BY " + ordem(filtro, parametros, horarios);
         var consulta = em.createQuery(jpql, ProdutoLoja.class);
         aplicar(consulta, jpql, parametros);
         consulta.setFirstResult((int) pageable.getOffset()).setMaxResults(pageable.getPageSize());
         return new PageImpl<>(consulta.getResultList(), pageable, total);
     }
 
-    private String ordem(FiltroVitrine filtro, Map<String, Object> parametros) {
+    private String ordem(FiltroVitrine filtro, Map<String, Object> parametros, List<OfertaLoja> horarios) {
         String ordem = switch (filtro.ordem()) {
             case NOME -> "p.nome ASC";
-            case MENOR_PRECO -> PRECO_MINIMO_DO_PRODUTO + " ASC, p.nome ASC";
-            case MAIOR_PRECO -> PRECO_MINIMO_DO_PRODUTO + " DESC, p.nome ASC";
+            case MENOR_PRECO -> precoMinimoDoProduto(horarios) + " ASC, p.nome ASC";
+            case MAIOR_PRECO -> precoMinimoDoProduto(horarios) + " DESC, p.nome ASC";
             case MAIS_VENDIDOS -> VENDIDOS + " DESC, p.nome ASC";
             case MELHOR_AVALIADOS -> NOTA_MEDIA + " DESC, " + TOTAL_NOTAS + " DESC, p.nome ASC";
             case LANCAMENTOS -> "p.dataCriacao DESC";
-            case MAIOR_DESCONTO -> MAIOR_DESCONTO + " DESC, p.nome ASC";
+            case MAIOR_DESCONTO -> "(SELECT COALESCE(MAX((o.precoVenda - " + preco("o", horarios) + ") / o.precoVenda), 0) "
+                    + "FROM VarianteProdutoLoja o WHERE o.produtoLoja = p AND o.situacao = :ativo) DESC, p.nome ASC";
             case RELEVANCIA -> {
                 String termo = primeiroTermo(filtro.busca());
                 if (termo == null) {
@@ -144,7 +174,9 @@ public class VitrineBusca {
         String sobreVariantes = comCategoria.replaceFirst("FROM ProdutoLoja p", "FROM VarianteProdutoLoja v JOIN v.produtoLoja p")
                 + " AND v.situacao = :ativo";
 
-        String jpqlPrecos = "SELECT MIN(" + PRECO + "), MAX(" + PRECO + ") " + sobreVariantes;
+        List<OfertaLoja> horarios = ofertas.horariosVigentes(lojaId);
+        String preco = preco("v", horarios);
+        String jpqlPrecos = "SELECT MIN(" + preco + "), MAX(" + preco + ") " + sobreVariantes;
         Query precos = em.createQuery(jpqlPrecos);
         aplicar(precos, jpqlPrecos, parametros);
         Object[] faixa = (Object[]) precos.getSingleResult();
@@ -165,11 +197,11 @@ public class VitrineBusca {
                 .toList();
 
         long totalProdutos = contar("SELECT COUNT(p) " + comCategoria, parametros);
-        long promocao = contar("SELECT COUNT(DISTINCT p.id) " + sobreVariantes + " AND " + EM_PROMOCAO, parametros);
+        long promocao = contar("SELECT COUNT(DISTINCT p.id) " + sobreVariantes + " AND " + preco + " < v.precoVenda", parametros);
         long disponiveis = contar("SELECT COUNT(DISTINCT p.id) " + sobreVariantes
                 + " AND v.estoqueQuantidade > v.estoqueReservado", parametros);
         BigDecimal limite = limiteFreteGratis(lojaId);
-        long gratis = limite == null ? 0 : contar("SELECT COUNT(p) " + comCategoria + " AND " + PRECO_MINIMO_DO_PRODUTO
+        long gratis = limite == null ? 0 : contar("SELECT COUNT(p) " + comCategoria + " AND " + precoMinimoDoProduto(horarios)
                 + " >= :limiteGratis", with(parametros, "limiteGratis", limite));
 
         String jpqlMarcas = "SELECT p.marca, COUNT(p) " + comCategoria + " AND p.marca IS NOT NULL GROUP BY p.marca ORDER BY COUNT(p) DESC, p.marca";
