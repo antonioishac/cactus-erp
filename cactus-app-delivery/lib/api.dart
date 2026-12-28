@@ -32,7 +32,8 @@ class Api {
   Future<dynamic> post(String caminho, {Object? corpo, String? sessao, String? idempotencia}) =>
       _chamar('POST', caminho, corpo: corpo, sessao: sessao, idempotencia: idempotencia);
   Future<dynamic> put(String caminho, Object corpo) => _chamar('PUT', caminho, corpo: corpo);
-  Future<dynamic> delete(String caminho, {String? sessao}) => _chamar('DELETE', caminho, sessao: sessao);
+  Future<dynamic> delete(String caminho, {Object? corpo, String? sessao}) =>
+      _chamar('DELETE', caminho, corpo: corpo, sessao: sessao);
 
   Future<dynamic> _chamar(String metodo, String caminho, {Object? corpo, String? sessao, String? idempotencia}) async {
     final req = http.Request(metodo, Uri.parse(url(caminho)));

@@ -7,8 +7,11 @@ import '../widgets.dart';
 import 'produto.dart';
 
 class TelaInicio extends StatefulWidget {
-  const TelaInicio(this.estado, {super.key});
+  const TelaInicio(this.estado, {super.key, this.categoria});
   final Estado estado;
+
+  /// Categoria já filtrada ao abrir (destino de notificação).
+  final int? categoria;
 
   @override
   State<TelaInicio> createState() => _TelaInicioState();
@@ -16,7 +19,7 @@ class TelaInicio extends StatefulWidget {
 
 class _TelaInicioState extends State<TelaInicio> {
   String _busca = '';
-  int? _categoria;
+  late int? _categoria = widget.categoria;
   int _tamanho = 30;
 
   Future<List<dynamic>> _carregar() {

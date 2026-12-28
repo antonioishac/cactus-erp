@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -5,8 +7,11 @@ import 'api.dart';
 import 'estado.dart';
 import 'telas/carrinho.dart';
 import 'telas/inicio.dart';
+import 'telas/notificacoes.dart';
 import 'telas/pedidos.dart';
 import 'telas/perfil.dart';
+import 'telas/produto.dart';
+import 'widgets.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -78,16 +83,68 @@ class Base extends StatefulWidget {
 
 class _BaseState extends State<Base> {
   int _aba = 0;
+  int? _categoria;
+  int _destino = 0; // recria a tela inicial quando uma notificação escolhe o destino
+  StreamSubscription<Map<String, dynamic>>? _aberturas;
+
+  @override
+  void initState() {
+    super.initState();
+    final push = widget.estado.push;
+    _aberturas = push.provedor.aberturas.listen((dados) {
+      push.aberta(dados['notificacaoId']);
+      _abrirDestino(dados);
+    });
+  }
+
+  @override
+  void dispose() {
+    _aberturas?.cancel();
+    super.dispose();
+  }
+
+  /// Carga do push ou item da central: `destinoTipo` e `destinoId` (texto no FCM).
+  void _abrirDestino(Map<String, dynamic> d) {
+    final tipo = d['destinoTipo'], id = int.tryParse('${d['destinoId']}');
+    if (tipo == null || tipo == 'NENHUM') return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    setState(() {
+      switch (tipo) {
+        case 'PEDIDO':
+          _aba = 2;
+        case 'CUPOM':
+          _aba = 1;
+        case 'CATEGORIA' || 'PROMOCAO' || 'PRODUTO':
+          _aba = 0;
+          _categoria = tipo == 'CATEGORIA' ? id : null;
+          _destino++;
+      }
+    });
+    if (tipo == 'PRODUTO' && id != null) abrir(context, TelaProduto(widget.estado, id));
+  }
 
   @override
   Widget build(BuildContext context) {
     final e = widget.estado;
     return ListenableBuilder(
-      listenable: e,
+      listenable: Listenable.merge([e, e.push]),
       builder: (context, _) => Scaffold(
-        appBar: AppBar(title: Text([widget.nome, 'Carrinho', 'Meus pedidos', 'Perfil'][_aba])),
+        appBar: AppBar(
+          title: Text([widget.nome, 'Carrinho', 'Meus pedidos', 'Perfil'][_aba]),
+          actions: [
+            IconButton(
+              tooltip: 'Notificações',
+              icon: Badge.count(
+                count: e.push.naoLidas,
+                isLabelVisible: e.push.naoLidas > 0,
+                child: const Icon(Icons.notifications),
+              ),
+              onPressed: () => abrir(context, TelaNotificacoes(e.push, abrirDestino: _abrirDestino)),
+            ),
+          ],
+        ),
         body: switch (_aba) {
-          0 => TelaInicio(e),
+          0 => TelaInicio(e, key: ValueKey(_destino), categoria: _categoria),
           1 => TelaCarrinho(e),
           2 => TelaPedidos(e, irParaCarrinho: () => setState(() => _aba = 1)),
           _ => TelaPerfil(e),

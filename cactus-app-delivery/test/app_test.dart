@@ -4,6 +4,7 @@ import 'package:cactus_delivery/api.dart';
 import 'package:cactus_delivery/estado.dart';
 import 'package:cactus_delivery/main.dart';
 import 'package:cactus_delivery/models.dart';
+import 'package:cactus_delivery/push.dart';
 import 'package:cactus_delivery/util.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -72,6 +73,46 @@ void main() {
       }),
       'Borda: Catupiry · sem cebola',
     );
+  });
+
+  test('push: marketing desligado por padrão, escolha sincronizada e 404 ignorado', () async {
+    final chamadas = <http.Request>[];
+    var status = 404;
+    final cofre = CofreMemoria();
+    final api = Api(
+      cliente: MockClient((r) async {
+        chamadas.add(r);
+        if (status == 404) return json({}, 404);
+        if (r.method == 'GET') {
+          return json([
+            {'id': 1, 'lidaEm': null},
+          ]);
+        }
+        return json({'dispositivoId': 7, 'aceitaMarketing': false});
+      }),
+    );
+    final push = Push(api, cofre, const PushSimulado());
+    await push.registrar(null);
+    await push.aceitarMarketing(true);
+    expect([push.registrado, push.marketing, chamadas.length], [false, true, 1]);
+    expect(jsonDecode(chamadas.single.body)['aceitaMarketing'], false);
+
+    status = 200;
+    await push.registrar('s1');
+    expect(chamadas[1].headers['X-Sessao-Cliente'], 's1');
+    expect([chamadas[2].method, jsonDecode(chamadas[2].body)['aceitaMarketing']], ['PUT', true]);
+    expect(push.naoLidas, 1);
+
+    await push.desligar();
+    expect([chamadas.last.method, push.marketing, cofre.dados['marketing']], ['DELETE', false, null]);
+  });
+
+  test('push: sem provedor não chama o servidor', () async {
+    final api = Api(cliente: MockClient((_) async => fail('não deveria chamar')));
+    final push = Push(api, CofreMemoria(), const SemPush());
+    await push.registrar(null);
+    await push.aceitarMarketing(true);
+    expect(await push.listar(), isEmpty);
   });
 
   testWidgets('sem conexão mostra aviso e tentar de novo', (tester) async {

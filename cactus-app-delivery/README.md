@@ -9,6 +9,7 @@ flutter analyze && flutter test
 flutter build appbundle --dart-define=API_URL=https://api.exemplo.com --dart-define=LOJA_SUBDOMINIO=minhaloja
 ```
 
+- Push: desligado até haver projeto Firebase (PUSH-5); `--dart-define=PUSH_SIMULADO=true` registra um token local no backend.
 - `API_URL`: emulador Android usa `10.0.2.2`; simulador iOS usa `localhost`; aparelho físico usa o IP do computador.
 - Em produção a API precisa ser HTTPS (HTTP só é liberado no Android em debug e, no iOS, na rede local).
 - Cor e nome dentro do app vêm da loja. Nome do ícone, ícone e `applicationId`/bundle id de cada lojista ainda são

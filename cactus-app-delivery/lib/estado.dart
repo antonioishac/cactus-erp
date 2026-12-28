@@ -3,6 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'api.dart';
 import 'models.dart';
+import 'push.dart';
 
 /// Onde ficam os tokens (carrinho, pedido e sessão do cliente).
 abstract class Cofre {
@@ -19,9 +20,10 @@ class CofreSeguro implements Cofre {
 }
 
 class Estado extends ChangeNotifier {
-  Estado(this.api, this.cofre);
+  Estado(this.api, this.cofre, {ProvedorPush? provedor}) : push = Push(api, cofre, provedor ?? provedorPadrao());
   final Api api;
   final Cofre cofre;
+  final Push push;
 
   Carrinho? carrinho;
   String? sessao;
@@ -37,6 +39,7 @@ class Estado extends ChangeNotifier {
   Future<void> iniciar() async {
     sessao = await cofre.ler('sessao');
     tokenPedido = await cofre.ler('pedido');
+    push.registrar(sessao).ignore();
     try {
       await atualizarLoja();
       await atualizarCarrinho();
@@ -160,6 +163,7 @@ class Estado extends ChangeNotifier {
     final r = await api.post('${api.vitrine}/acesso/confirmar', corpo: {'token': token});
     sessao = r['sessao'];
     await cofre.gravar('sessao', sessao);
+    push.registrar(sessao).ignore(); // liga o aparelho ao cliente
     notifyListeners();
   }
 
@@ -185,11 +189,17 @@ class Estado extends ChangeNotifier {
     } on ApiException catch (e) {
       if (e.offline) rethrow;
     }
-    await esquecerSessao();
+    await _desligarConta();
   }
 
   Future<void> excluirConta() async {
     await api.delete('${api.vitrine}/minha-conta', sessao: sessao);
+    await _desligarConta();
+  }
+
+  Future<void> _desligarConta() async {
+    await push.desligar();
     await esquecerSessao();
+    push.registrar(null).ignore(); // volta como aparelho anônimo
   }
 }
