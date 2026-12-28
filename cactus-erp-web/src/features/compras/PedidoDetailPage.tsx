@@ -10,6 +10,7 @@ import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
 import { ColaboradorResumoCell, FornecedorResumoCell } from './ResumoCells'
 import AdicionarItemPedidoModal from './modals/AdicionarItemPedidoModal'
 import NovoRecebimentoModal from './modals/NovoRecebimentoModal'
+import ContasPagarPedidoCard from './ContasPagarPedidoCard'
 import {
   useAprovarPedido,
   useCancelarPedido,
@@ -295,6 +296,8 @@ export default function PedidoDetailPage() {
           />
         </Card>
       )}
+
+      {mostrarRecebimentos && hasAuthority(authorities, 'FINANCEIRO_CONSULTAR') && <ContasPagarPedidoCard pedidoId={pedidoId} />}
 
       <AdicionarItemPedidoModal open={modalItemAberto} pedidoId={pedidoId} onClose={() => setModalItemAberto(false)} />
       <NovoRecebimentoModal

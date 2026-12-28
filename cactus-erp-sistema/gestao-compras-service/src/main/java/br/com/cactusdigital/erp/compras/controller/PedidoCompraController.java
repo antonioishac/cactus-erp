@@ -90,6 +90,13 @@ public class PedidoCompraController {
         return service.buscarPorId(id);
     }
 
+    @Operation(summary = "Ids das NF-e importadas neste pedido")
+    @GetMapping("/{id}/importacoes-nfe")
+    @PreAuthorize("hasAuthority('COMPRAS_CONSULTAR')")
+    public java.util.List<Long> importacoesNfe(@PathVariable Long id) {
+        return service.importacoesNfe(id);
+    }
+
     @Operation(summary = "Criar pedido de compra", description = "Nasce em RASCUNHO, sem itens — adicione via POST /pedidos/{id}/itens. "
             + "origemTipo=AVULSO pra pedido sem vínculo, REQUISICAO pra nascer direto de uma requisição (marca a requisição como PEDIDO_GERADO)")
     @ApiResponses({

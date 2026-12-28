@@ -66,6 +66,14 @@ public class ContaPagarController {
         return service.buscarPorId(id);
     }
 
+    @Operation(summary = "Títulos de um pedido de compra", description = "Inclui os gerados pelas NF-e do pedido (importacaoIds)")
+    @GetMapping("/de-pedido/{pedidoCompraId}")
+    @PreAuthorize("hasAuthority('FINANCEIRO_CONSULTAR')")
+    public List<ContaPagarResponse> dePedido(@PathVariable Long pedidoCompraId,
+            @RequestParam(required = false) List<Long> importacaoIds) {
+        return service.dePedido(pedidoCompraId, importacaoIds);
+    }
+
     @Operation(summary = "Criar conta a pagar manual")
     @ApiResponse(responseCode = "201", description = "Conta criada")
     @PostMapping

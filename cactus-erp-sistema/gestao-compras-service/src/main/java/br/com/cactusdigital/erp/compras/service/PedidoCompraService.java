@@ -80,6 +80,13 @@ public class PedidoCompraService {
         return mapper.toResponse(buscarEntidade(id));
     }
 
+    /** NF-e que deram entrada neste pedido: os títulos delas são achados no financeiro por importação. */
+    @Transactional(readOnly = true)
+    public java.util.List<Long> importacoesNfe(Long pedidoId) {
+        buscarEntidade(pedidoId);
+        return importacaoRepository.idsDoPedido(pedidoId);
+    }
+
     /** O que já foi pedido e não chegou; rascunho não conta. */
     @Transactional(readOnly = true)
     public java.util.List<br.com.cactusdigital.erp.compras.dto.ProdutoEmPedidoResponse> pendentesPorProduto(Long empresaId) {

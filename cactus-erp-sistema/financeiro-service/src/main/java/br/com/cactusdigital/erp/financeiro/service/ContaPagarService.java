@@ -82,6 +82,21 @@ public class ContaPagarService {
         return mapComJurosMulta(buscarEntidade(id));
     }
 
+    @Transactional(readOnly = true)
+    public List<ContaPagarResponse> dePedido(Long pedidoCompraId, List<Long> importacaoIds) {
+        return titulosDoPedido(pedidoCompraId, importacaoIds).stream().map(this::mapComJurosMulta).toList();
+    }
+
+    private List<ContaPagar> titulosDoPedido(Long pedidoCompraId, List<Long> importacaoIds) {
+        List<ContaPagar> contas = new ArrayList<>(
+                repository.findByOrigemTipoAndOrigemId(OrigemContaPagar.COMPRA, pedidoCompraId));
+        if (importacaoIds != null) {
+            importacaoIds.forEach(id -> contas.addAll(repository.findByOrigemTipoAndOrigemId(OrigemContaPagar.NFE, id)));
+        }
+        contas.sort(java.util.Comparator.comparing(ContaPagar::getDataVencimento).thenComparing(ContaPagar::getId));
+        return contas;
+    }
+
     @Transactional
     public ContaPagarResponse criar(ContaPagarRequest request) {
         ContaPagar conta = ContaPagar.builder()

@@ -29,6 +29,9 @@ public interface ImportacaoNfeRepository extends JpaRepository<ImportacaoNfe, Lo
     Page<ImportacaoNfe> filtrar(@Param("empresaId") Long empresaId, @Param("situacao") SituacaoImportacaoNfe situacao,
             @Param("busca") String busca, Pageable pageable);
 
+    @Query("SELECT i.id FROM ImportacaoNfe i WHERE i.pedidoId = :pedidoId")
+    java.util.List<Long> idsDoPedido(@Param("pedidoId") Long pedidoId);
+
     boolean existsByPedidoIdAndSituacao(Long pedidoId, SituacaoImportacaoNfe situacao);
 
     boolean existsByChaveAcessoAndSituacao(String chaveAcesso, SituacaoImportacaoNfe situacao);
