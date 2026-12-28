@@ -121,7 +121,7 @@ pedido só é automático com produto de variante única) e o acesso do cliente 
 (falta código curto ou deep link).
 
 ## Pagamento na entrega (APP-08, parte)
-Ligado por loja (`naEntregaAtivo` em `/lojas/{id}/configuracao/pagamento`, padrão desligado; a vitrine expõe `pagamentoNaEntrega`).
+Ligado por loja (`naEntregaAtivo` em `/lojas/{id}/config-pagamento`, padrão desligado; a vitrine expõe `pagamentoNaEntrega`).
 `finalizar-compra` aceita `formaPagamento` `DINHEIRO` (com `trocoPara` opcional, não menor que o total) ou `MAQUININHA`: o pedido já
 nasce `PAGO` (= liberado para preparo; baixa estoque e abre o título), sem `dataPagamento`, que é gravada em `marcar-entregue`. Pode ser
 cancelado mesmo em `ENVIADO` (recusa na porta). Risco: o pedido sai sem garantia de pagamento, por isso é opção do lojista.
