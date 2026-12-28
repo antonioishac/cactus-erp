@@ -24,6 +24,7 @@ import {
   SITUACAO_ORDEM,
   acaoApontamento,
   mudarOrdem,
+  useDisponibilidade,
   useOrdem,
   type AcaoOrdem,
   type Apontamento,
@@ -48,6 +49,8 @@ export default function OrdemDetailPage() {
   const mudar = useAcao(mudarOrdem)
   const agir = useAcao(acaoApontamento)
   const [apontando, setApontando] = useState(false)
+  const disponibilidade = useDisponibilidade(id, ordem?.situacao === 'PLANEJADA')
+  const faltas = disponibilidade.data?.filter((d) => d.falta > 0).length ?? 0
 
   async function executar(acao: () => Promise<unknown>) {
     try {
@@ -65,7 +68,11 @@ export default function OrdemDetailPage() {
   const aberta = situacao === 'LIBERADA' || situacao === 'EM_PRODUCAO'
   const botao = (acao: AcaoOrdem, rotulo: string, primario = false) => (
     <Popconfirm
-      title={`${rotulo} a ordem ${id}?`}
+      title={
+        acao === 'liberar' && faltas > 0
+          ? `Falta material em ${faltas} item(ns). Liberar mesmo assim?`
+          : `${rotulo} a ordem ${id}?`
+      }
       onConfirm={() => executar(() => mudar.mutateAsync({ id, acao }))}
     >
       <Button type={primario ? 'primary' : 'default'} danger={acao === 'cancelar'}>
@@ -151,6 +158,35 @@ export default function OrdemDetailPage() {
                 dataIndex: 'variacaoPercentual',
                 align: 'right',
                 render: (v: number | null) => (v != null ? `${v.toLocaleString('pt-BR')}%` : '—'),
+              },
+            ]}
+          />
+        </Card>
+      )}
+
+      {situacao === 'PLANEJADA' && (
+        <Card title="Material disponível para liberar">
+          {disponibilidade.error && <p>Não foi possível consultar o estoque agora.</p>}
+          <Table
+            rowKey="produtoId"
+            size="small"
+            pagination={false}
+            loading={disponibilidade.isLoading}
+            scroll={{ x: 'max-content' }}
+            dataSource={disponibilidade.data ?? []}
+            columns={[
+              {
+                title: 'Insumo',
+                key: 'produto',
+                render: (_, d) => <ProdutoResumoCell produtoId={d.produtoId} />,
+              },
+              { title: 'Necessário', dataIndex: 'necessario', align: 'right' },
+              { title: 'Disponível', dataIndex: 'disponivel', align: 'right' },
+              {
+                title: 'Falta',
+                dataIndex: 'falta',
+                align: 'right',
+                render: (v: number) => (v > 0 ? <Tag color="red">{v}</Tag> : '—'),
               },
             ]}
           />

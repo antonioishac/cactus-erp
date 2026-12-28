@@ -2,6 +2,7 @@ package br.com.cactusdigital.erp.producao.service;
 
 import br.com.cactusdigital.erp.producao.client.EstoqueMovimentos.ItemReserva;
 import br.com.cactusdigital.erp.producao.client.EstoqueMovimentos;
+import br.com.cactusdigital.erp.producao.dto.DisponibilidadeResponse;
 import br.com.cactusdigital.erp.producao.dto.OrdemRequest;
 import br.com.cactusdigital.erp.producao.dto.OrdemResponse;
 import br.com.cactusdigital.erp.producao.dto.ProducaoProdutoResponse;
@@ -58,6 +59,20 @@ public class OrdemProducaoService {
     @Transactional(readOnly = true)
     public OrdemResponse buscar(Long id) {
         return completa(entidade(id));
+    }
+
+    /** Só antes de liberar: depois disso a própria reserva da ordem já saiu do saldo livre. */
+    @Transactional(readOnly = true)
+    public List<DisponibilidadeResponse> disponibilidade(Long id) {
+        OrdemProducao ordem = entidade(id);
+        if (ordem.getSituacao() != SituacaoOrdem.PLANEJADA) {
+            throw new BusinessException(ProducaoErrorCode.ORDEM_SITUACAO_INVALIDA);
+        }
+        return ordem.getMateriais().stream().map(m -> {
+            BigDecimal livre = estoque.disponivel(m.getProdutoId(), ordem.getDepositoInsumoId()).max(BigDecimal.ZERO);
+            return new DisponibilidadeResponse(m.getProdutoId(), m.getQuantidadePrevista(), livre,
+                    m.getQuantidadePrevista().subtract(livre).max(BigDecimal.ZERO));
+        }).toList();
     }
 
     @Transactional

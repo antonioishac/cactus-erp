@@ -50,6 +50,9 @@ public interface EstoqueMovimentos {
     /** Lotes que a baixa desta origem consumiu (o estoque escolhe por FEFO e pode usar vários). */
     java.util.List<LoteBaixado> lotesDaBaixa(Long produtoId, Long depositoId, String origemTipo, Long origemId);
 
+    /** Saldo livre (físico menos reservado e bloqueado); zero se o produto nunca passou pelo depósito. */
+    java.math.BigDecimal disponivel(Long produtoId, Long depositoId);
+
     /** Empresa dona do depósito. */
     Long empresaDoDeposito(Long depositoId);
 

@@ -101,6 +101,22 @@ export interface ApontamentoRequest {
 
 export type AcaoOrdem = 'liberar' | 'concluir' | 'cancelar'
 
+export interface Disponibilidade {
+  produtoId: number
+  necessario: number
+  disponivel: number
+  falta: number
+}
+
+export function useDisponibilidade(id: number, ativo: boolean) {
+  return useQuery({
+    queryKey: ['producao', 'disponibilidade', id],
+    queryFn: async () =>
+      (await producaoApi.get<Disponibilidade[]>(`/api/v1/ordens/${id}/disponibilidade`)).data,
+    enabled: ativo,
+  })
+}
+
 export function useOrdens(
   empresaId: number | null,
   situacao: SituacaoOrdem | undefined,

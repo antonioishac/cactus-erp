@@ -85,6 +85,9 @@ class OrdemProducaoIntegrationTest extends BaseIntegrationTest {
                 """).andExpect(status().isCreated()));
         String ordem = "/api/v1/ordens/" + id(enviar("/api/v1/ordens",
                 "{\"fichaId\":%s,\"quantidade\":10,\"depositoInsumoId\":1,\"depositoAcabadoId\":2}".formatted(ficha)));
+        when(estoque.disponivel(601L, 1L)).thenReturn(new BigDecimal("0.5"));
+        mvc.perform(get(ordem + "/disponibilidade").with(com("PRODUCAO_CONSULTAR")))
+                .andExpect(jsonPath("$[0].falta").value(1.5));
         enviar(ordem + "/liberar", "").andExpect(status().isOk());
         String corpo = "{\"chave\":\"c%s\",\"quantidadeBoa\":10,\"coprodutos\":[{\"produtoId\":901,\"quantidade\":2,\"percentualCusto\":%s}]}";
         enviar(ordem + "/apontamentos", corpo.formatted("0", "100")).andExpect(status().isUnprocessableEntity());

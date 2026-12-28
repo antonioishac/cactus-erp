@@ -20,6 +20,9 @@ public class EstoqueMovimentosRestClient implements EstoqueMovimentos {
     private record Deposito(Long empresaId) {
     }
 
+    private record Saldo(BigDecimal quantidadeDisponivel) {
+    }
+
     private record Lote(Long id, String codigo, LocalDate dataValidade) {
     }
 
@@ -129,6 +132,18 @@ public class EstoqueMovimentosRestClient implements EstoqueMovimentos {
             restClient.put().uri("/api/v1/reservas/ORDEM_PRODUCAO/{id}", ordemId)
                     .body(Map.of("itens", itens, "parcial", true))
                     .retrieve().toBodilessEntity();
+        } catch (RestClientException e) {
+            throw new BusinessException(ProducaoErrorCode.INTEGRACAO_INDISPONIVEL);
+        }
+    }
+
+    @Override
+    public BigDecimal disponivel(Long produtoId, Long depositoId) {
+        try {
+            return restClient.get().uri("/api/v1/saldos/produto/{p}/deposito/{d}", produtoId, depositoId)
+                    .retrieve().body(Saldo.class).quantidadeDisponivel();
+        } catch (HttpClientErrorException.NotFound e) {
+            return BigDecimal.ZERO;
         } catch (RestClientException e) {
             throw new BusinessException(ProducaoErrorCode.INTEGRACAO_INDISPONIVEL);
         }

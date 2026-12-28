@@ -57,6 +57,12 @@ public class OrdemProducaoController {
         return service.buscar(id);
     }
 
+    @GetMapping("/{id}/disponibilidade")
+    @PreAuthorize("hasAuthority('PRODUCAO_CONSULTAR')")
+    public List<br.com.cactusdigital.erp.producao.dto.DisponibilidadeResponse> disponibilidade(@PathVariable Long id) {
+        return service.disponibilidade(id);
+    }
+
     @PostMapping
     @PreAuthorize("hasAuthority('PRODUCAO_GERENCIAR')")
     public ResponseEntity<OrdemResponse> criar(@Valid @RequestBody OrdemRequest request) {
