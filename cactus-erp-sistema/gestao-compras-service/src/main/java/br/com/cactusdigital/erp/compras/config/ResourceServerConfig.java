@@ -30,7 +30,8 @@ public class ResourceServerConfig {
         http.authorizeHttpRequests(authorize -> authorize
                 .requestMatchers(
                         "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**",
-                        "/actuator/health", "/actuator/health/**", "/error")
+                        "/actuator/health", "/actuator/health/**", "/error",
+                        "/api/v1/publico/cotacao/*")
                 .permitAll()
                 .anyRequest().authenticated());
 

@@ -75,6 +75,7 @@ const SugestaoCompraPage = lazy(() => import('@features/compras/SugestaoCompraPa
 const RequisicoesListPage = lazy(() => import('@features/compras/RequisicoesListPage'))
 const RequisicaoFormPage = lazy(() => import('@features/compras/RequisicaoFormPage'))
 const RequisicaoDetailPage = lazy(() => import('@features/compras/RequisicaoDetailPage'))
+const CotacaoFornecedorPage = lazy(() => import('@features/compras/CotacaoFornecedorPage'))
 const CotacaoDetailPage = lazy(() => import('@features/compras/CotacaoDetailPage'))
 const PedidosListPage = lazy(() => import('@features/compras/PedidosListPage'))
 const PedidoFormPage = lazy(() => import('@features/compras/PedidoFormPage'))
@@ -383,6 +384,15 @@ const router = createBrowserRouter([
   { path: '/callback', element: <CallbackPage /> },
   { path: '/logout', element: <LogoutPage /> },
   { path: '/silent-renew', element: <SilentRenewPage /> },
+  // Resposta de cotação pelo fornecedor: sem login, a credencial é o token do link.
+  {
+    path: '/cotacao-fornecedor/:token',
+    element: (
+      <Suspense fallback={<Spin style={{ display: 'block', marginTop: 48 }} />}>
+        <CotacaoFornecedorPage />
+      </Suspense>
+    ),
+  },
   // Página do entregador: sem login, a credencial é o token do link.
   {
     path: '/entregador/:token',

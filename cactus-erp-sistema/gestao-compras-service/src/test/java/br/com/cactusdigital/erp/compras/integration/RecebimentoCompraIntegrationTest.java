@@ -174,6 +174,45 @@ class RecebimentoCompraIntegrationTest {
     }
 
     @Test
+    void linkDeCotacaoMostraSoOProprioEPodeSerRevogado() throws Exception {
+        jdbc.update("INSERT INTO requisicao_compra (empresa_id, colaborador_id, tipo, situacao, data_requisicao, data_criacao, data_atualizacao) "
+                + "VALUES (1, 1, 'INTERNA', 'ABERTA', CURDATE(), NOW(), NOW())");
+        long requisicao = jdbc.queryForObject("SELECT MAX(id) FROM requisicao_compra", Long.class);
+        jdbc.update("INSERT INTO requisicao_compra_item (requisicao_id, produto_id, quantidade, data_criacao, data_atualizacao) "
+                + "VALUES (?, 9, 3, NOW(), NOW())", requisicao);
+        long cotacao = primeiroId(enviarComo("/api/v1/cotacoes", "{\"requisicaoId\":" + requisicao + "}"), "\"id\":(\\d+)");
+        long fornecedor = primeiroId(enviarComo("/api/v1/cotacoes/" + cotacao + "/fornecedores", "{\"fornecedorId\":5}"),
+                "\"id\":(\\d+)");
+        String link = "/api/v1/cotacoes/" + cotacao + "/fornecedores/" + fornecedor + "/link";
+        Matcher m = Pattern.compile("\"token\":\"([^\"]+)\"").matcher(enviarComo(link, "{}"));
+        assertThat(m.find()).isTrue();
+        String publica = "/api/v1/publico/cotacao/" + m.group(1);
+        String resposta = "{\"itens\":[{\"produtoId\":9,\"valorUnitario\":2.5}]}";
+
+        mvc.perform(post(publica).contentType(MediaType.APPLICATION_JSON).content(resposta)).andExpect(status().isOk());
+        mvc.perform(post(publica).contentType(MediaType.APPLICATION_JSON).content(resposta)).andExpect(status().isOk());
+
+        assertThat(jdbc.queryForObject("SELECT valor_total FROM fornecedor_cotacao WHERE id = ?", BigDecimal.class, fornecedor))
+                .isEqualByComparingTo("7.5");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM fornecedor_cotacao_item WHERE fornecedor_cotacao_id = ?",
+                Integer.class, fornecedor)).isEqualTo(1);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .delete(link).with(cotador())).andExpect(status().isNoContent());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(publica))
+                .andExpect(status().isNotFound());
+    }
+
+    private static RequestPostProcessor cotador() {
+        return jwt().jwt(j -> j.claim("usuarioId", 1L).claim("empresaId", 1L))
+                .authorities(new SimpleGrantedAuthority("COMPRAS_COTAR"));
+    }
+
+    private String enviarComo(String url, String json) throws Exception {
+        return mvc.perform(post(url).with(cotador()).contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().is2xxSuccessful()).andReturn().getResponse().getContentAsString();
+    }
+
+    @Test
     void pendentesDescontamORecebidoEIgnoramRascunho() throws Exception {
         empresaDoToken = 7L;
         String pedido = enviar("/api/v1/pedidos", """

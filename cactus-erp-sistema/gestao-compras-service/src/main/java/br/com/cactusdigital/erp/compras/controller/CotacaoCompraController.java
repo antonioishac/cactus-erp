@@ -38,6 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class CotacaoCompraController {
 
     private final CotacaoCompraService service;
+    private final br.com.cactusdigital.erp.compras.service.CotacaoLinkService linkService;
     private final PedidoCompraService pedidoCompraService;
 
     @Operation(summary = "Listar cotações de uma requisição")
@@ -115,6 +116,22 @@ public class CotacaoCompraController {
     public ResponseEntity<FornecedorCotacaoResponse> adicionarItem(
             @PathVariable Long id, @PathVariable Long fornecedorCotacaoId, @Valid @RequestBody FornecedorCotacaoItemRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.adicionarItem(id, fornecedorCotacaoId, request));
+    }
+
+    @Operation(summary = "Gerar link para o fornecedor responder", description = "Revoga o anterior; o token só é devolvido aqui")
+    @PostMapping("/{id}/fornecedores/{fornecedorCotacaoId}/link")
+    @PreAuthorize("hasAuthority('COMPRAS_COTAR')")
+    public br.com.cactusdigital.erp.compras.dto.CotacaoLinkResponse gerarLink(@PathVariable Long id,
+            @PathVariable Long fornecedorCotacaoId, @RequestParam(defaultValue = "7") int diasValidade) {
+        return linkService.gerar(id, fornecedorCotacaoId, diasValidade);
+    }
+
+    @Operation(summary = "Revogar o link do fornecedor")
+    @org.springframework.web.bind.annotation.DeleteMapping("/{id}/fornecedores/{fornecedorCotacaoId}/link")
+    @PreAuthorize("hasAuthority('COMPRAS_COTAR')")
+    public ResponseEntity<Void> revogarLink(@PathVariable Long id, @PathVariable Long fornecedorCotacaoId) {
+        linkService.revogar(id, fornecedorCotacaoId);
+        return ResponseEntity.noContent().build();
     }
 
     @Operation(summary = "Gerar pedido a partir do fornecedor vencedor",

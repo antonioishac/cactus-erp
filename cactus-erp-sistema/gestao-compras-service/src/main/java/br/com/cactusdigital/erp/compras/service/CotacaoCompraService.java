@@ -140,7 +140,7 @@ public class CotacaoCompraService {
         return mapper.toResponse(fornecedorCotacao);
     }
 
-    private void recalcularTotais(FornecedorCotacao fornecedorCotacao) {
+    void recalcularTotais(FornecedorCotacao fornecedorCotacao) {
         BigDecimal subtotal = BigDecimal.ZERO;
         BigDecimal desconto = BigDecimal.ZERO;
         BigDecimal total = BigDecimal.ZERO;

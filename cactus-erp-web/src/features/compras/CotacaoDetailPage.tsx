@@ -1,4 +1,5 @@
 import { moeda } from '@shared/format/moeda'
+import LinkFornecedorButton from './LinkFornecedorButton'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { App, Breadcrumb, Button, Card, Descriptions, Flex, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography, theme } from 'antd'
@@ -127,6 +128,7 @@ export default function CotacaoDetailPage() {
           title={<FornecedorResumoCell fornecedorId={fornecedor.fornecedorId} />}
           extra={
             <Space>
+              {podeGerenciar && <LinkFornecedorButton cotacaoId={cotacao.id} fornecedorCotacaoId={fornecedor.id} />}
               {cotacaoAberta && (
                 <Tooltip title={podeGerenciar ? undefined : 'Sem permissão'}>
                   <Button size="small" disabled={!podeGerenciar} onClick={() => setFornecedorItemAlvo(fornecedor.id)}>

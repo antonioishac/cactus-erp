@@ -27,7 +27,7 @@ exceto a obrigação legal marcada com 🔴.
 - [x] CCG-8 Compras: encerrar saldo de pedido parcialmente recebido (antes ficava pendente para sempre e sem conta a pagar do que chegou).
 - [x] CCG-9 Compras: segundo limite de valor que exige dois aprovadores diferentes (Compras > Configuração).
 - [x] CCG-10 Compras: devolução a fornecedor sem NF-e (saída de estoque + abatimento no contas a pagar; o que exceder o saldo vira crédito exibido na devolução). Só após o contas a pagar existir (pedido recebido/saldo encerrado ou entrada por NF-e). Falta: documento fiscal (contador), lançamento contábil e estorno da devolução.
-- [ ] CCG-11 Compras: cotação respondida pelo fornecedor por link (rota pública com token; envio por e-mail depende de SMTP).
+- [x] CCG-11 Compras: cotação respondida pelo fornecedor por link (Cotação > Link do fornecedor; token gravado só como hash, validade 7 dias, revogável). Envio por e-mail depende de SMTP.
 - [x] CCG-12 Compras: mostrar no pedido as contas a pagar geradas (inclui as de NF-e importada; precisa de `FINANCEIRO_CONSULTAR`).
 - [x] CCG-13 CRM por empresa (lead, oportunidade, atividade, interação): registro novo fica na empresa ativa e os filhos herdam a do pai. **Decisão** para o legado: o schema do CRM não tem de onde derivar a empresa (vendedor e usuário são de outros serviços), então fica sem empresa e só aparece para quem tem `CRM_GERENCIAR`. Estágios do funil seguem compartilhados.
 
