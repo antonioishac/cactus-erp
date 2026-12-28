@@ -25,6 +25,9 @@ public enum ProducaoErrorCode implements ErrorCode {
     APONTAMENTO_INVALIDO("Informe quantidade boa ou refugo (refugo exige motivo)", HttpStatus.UNPROCESSABLE_ENTITY),
     BLOCO_K_PERIODO_INVALIDO("Informe um período de até 31 dias, com início não posterior ao fim",
             HttpStatus.UNPROCESSABLE_ENTITY),
+    REMESSA_DATA_INVALIDA("Prazo ou retorno não podem ser anteriores à remessa", HttpStatus.UNPROCESSABLE_ENTITY),
+    REMESSA_RETORNO_EXCEDE_SALDO("O retorno é maior que o saldo em poder do terceiro", HttpStatus.UNPROCESSABLE_ENTITY),
+    REMESSA_COM_RETORNO("A remessa já tem retorno e não pode ser excluída", HttpStatus.UNPROCESSABLE_ENTITY),
     ESTOQUE_RECUSOU("O estoque recusou o lançamento", HttpStatus.UNPROCESSABLE_ENTITY),
     INTEGRACAO_INDISPONIVEL("Não foi possível consultar o cadastro ou o estoque agora. Tente novamente",
             HttpStatus.SERVICE_UNAVAILABLE);

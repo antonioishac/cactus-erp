@@ -80,7 +80,7 @@ Padrão comum: **ficha técnica → ordem de produção → consumo e apontament
 ### P4 — Indústria
 - **PRD-14** Roteiro de operações e centros de trabalho (capacidade, custo/hora), tempo de preparação.
 - **PRD-15** MRP: necessidade líquida a partir de pedidos e estoque mínimo, sugerindo OPs e solicitações de compra.
-- **PRD-16** Industrialização por terceiros (remessa/retorno, CFOP 5901/5902/5124) — depende do fiscal.
+- **PRD-16** Industrialização por terceiros (remessa/retorno, CFOP 5901/5902/5124) — depende do fiscal. Feito (2026-12-28): só o controle de saldo em poder de terceiros; o material continua no estoque da empresa.
 - **PRD-17** Controle de qualidade: plano de inspeção, quarentena, reprovação.
 
 ### P5 — Fiscal e nicho

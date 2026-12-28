@@ -989,6 +989,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['PRODUCAO_CONSULTAR'],
       },
       {
+        key: 'producao-terceiros',
+        label: 'Material em terceiros',
+        path: '/producao/terceiros',
+        requiredAuthorities: ['PRODUCAO_CONSULTAR'],
+      },
+      {
         key: 'producao-bloco-k',
         label: 'Prévia do Bloco K',
         path: '/producao/bloco-k',
