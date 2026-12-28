@@ -111,4 +111,11 @@ public class OportunidadeController {
     public OportunidadeResponse moverEstagio(@PathVariable Long id, @Valid @RequestBody MoverEstagioRequest request) {
         return service.moverEstagio(id, request);
     }
+
+    @Operation(summary = "Reabrir oportunidade ganha ou perdida", description = "Volta para um estágio que não encerra; limpa data de fechamento e motivo de perda")
+    @PostMapping("/{id}/reabrir")
+    @PreAuthorize("hasAuthority('CRM_GERENCIAR')")
+    public OportunidadeResponse reabrir(@PathVariable Long id, @Valid @RequestBody MoverEstagioRequest request) {
+        return service.reabrir(id, request.estagioFunilId());
+    }
 }

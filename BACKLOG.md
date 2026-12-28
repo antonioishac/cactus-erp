@@ -1447,3 +1447,4 @@ Regras: `docs/claude/estoque-relatorios-mobile.md`.
 - [ ] Botão/aviso de pendência (`integracaoErro`) no web; título com baixa ou renegociado exige acerto manual; conferir ao vivo.
 - [x] 2026-12-28 Financeiro: resumo por faixa de atraso (`GET /api/v1/relatorios/titulos-em-aberto/faixas-atraso`). Pendente: tela no web.
 - [x] 2026-12-28 OS: fila com filtros (`empresaId`, `osStatusId`, `colaboradorId`, `abertas`, `atrasadas`). Pendente: tela no web.
+- [x] 2026-12-28 CRM: agenda de atividades (`responsavelId`, `concluida`, `atrasadas`) e reabrir oportunidade (`POST /oportunidades/{id}/reabrir`, gerência). Pendente: telas no web.

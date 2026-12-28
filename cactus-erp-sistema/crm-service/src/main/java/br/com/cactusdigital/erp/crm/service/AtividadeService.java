@@ -29,14 +29,10 @@ public class AtividadeService {
     private final CrmMapper mapper;
 
     @Transactional(readOnly = true)
-    public Page<AtividadeResponse> listar(Long leadId, Long oportunidadeId, Pageable pageable) {
-        if (leadId != null) {
-            return repository.findByLead_Id(leadId, pageable).map(mapper::toResponse);
-        }
-        if (oportunidadeId != null) {
-            return repository.findByOportunidade_Id(oportunidadeId, pageable).map(mapper::toResponse);
-        }
-        return repository.findAll(pageable).map(mapper::toResponse);
+    public Page<AtividadeResponse> listar(Long leadId, Long oportunidadeId, Long responsavelId,
+            Boolean concluida, boolean atrasadas, Pageable pageable) {
+        return repository.buscar(leadId, oportunidadeId, responsavelId, concluida, atrasadas, Instant.now(), pageable)
+                .map(mapper::toResponse);
     }
 
     @Transactional(readOnly = true)

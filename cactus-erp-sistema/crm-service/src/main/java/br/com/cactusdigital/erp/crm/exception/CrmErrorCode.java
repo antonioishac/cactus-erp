@@ -16,6 +16,8 @@ public enum CrmErrorCode implements ErrorCode {
     LEAD_SITUACAO_INVALIDA_PARA_DESQUALIFICAR("Este lead já foi desqualificado ou convertido", HttpStatus.CONFLICT),
     LEAD_SITUACAO_INVALIDA_PARA_CONVERTER("Só é possível converter um lead QUALIFICADO", HttpStatus.UNPROCESSABLE_ENTITY),
     OPORTUNIDADE_JA_FECHADA("Esta oportunidade já foi ganha ou perdida — não é possível mover de estágio", HttpStatus.CONFLICT),
+    OPORTUNIDADE_NAO_FECHADA("Só é possível reabrir uma oportunidade ganha ou perdida", HttpStatus.CONFLICT),
+    REABERTURA_EXIGE_ESTAGIO_ABERTO("Para reabrir, escolha um estágio que não encerre a oportunidade", HttpStatus.UNPROCESSABLE_ENTITY),
     MOTIVO_PERDA_OBRIGATORIO("motivoPerda é obrigatório ao mover a oportunidade para um estágio de perda", HttpStatus.UNPROCESSABLE_ENTITY),
     ATIVIDADE_SEM_VINCULO("A atividade precisa estar vinculada a um leadId e/ou oportunidadeId", HttpStatus.UNPROCESSABLE_ENTITY),
     ATIVIDADE_JA_CONCLUIDA("Esta atividade já está concluída", HttpStatus.CONFLICT),

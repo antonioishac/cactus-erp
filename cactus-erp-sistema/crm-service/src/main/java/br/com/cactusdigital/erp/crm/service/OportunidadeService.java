@@ -31,8 +31,8 @@ import org.springframework.transaction.annotation.Transactional;
  * {@code tipoEncerramento} {@code GANHO}/{@code PERDIDO} ({@link #moverEstagio}), que
  * dispara o fechamento automático (mesmo espírito de arrastar um card pra coluna
  * "Ganho"/"Perdido" num Kanban). Depois de fechada, não move mais de estágio (ver
- * {@link CrmErrorCode#OPORTUNIDADE_JA_FECHADA}) — reabrir exigiria uma ação própria,
- * fora de escopo desta v1.
+ * {@link CrmErrorCode#OPORTUNIDADE_JA_FECHADA}) — para voltar ao funil existe {@link #reabrir},
+ * que exige papel de gerência.
  */
 @Service
 @RequiredArgsConstructor
@@ -142,6 +142,25 @@ public class OportunidadeService {
             oportunidade.setDataFechamento(Instant.now());
         }
 
+        return mapper.toResponse(oportunidade);
+    }
+
+    /** Volta uma oportunidade ganha/perdida para o funil, num estágio que não encerra. */
+    @Transactional
+    public OportunidadeResponse reabrir(Long id, Long estagioFunilId) {
+        Oportunidade oportunidade = bloquear(id);
+        if (oportunidade.getSituacao() == SituacaoOportunidade.ABERTA) {
+            throw new ConflictException(CrmErrorCode.OPORTUNIDADE_NAO_FECHADA);
+        }
+        EstagioFunil destino = estagioFunilService.buscarEntidade(estagioFunilId);
+        if (destino.getTipoEncerramento() == TipoEncerramentoFunil.GANHO
+                || destino.getTipoEncerramento() == TipoEncerramentoFunil.PERDIDO) {
+            throw new BusinessException(CrmErrorCode.REABERTURA_EXIGE_ESTAGIO_ABERTO);
+        }
+        oportunidade.setEstagioFunil(destino);
+        oportunidade.setSituacao(SituacaoOportunidade.ABERTA);
+        oportunidade.setMotivoPerda(null);
+        oportunidade.setDataFechamento(null);
         return mapper.toResponse(oportunidade);
     }
 

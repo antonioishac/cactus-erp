@@ -89,6 +89,33 @@ class FechamentoConcorrenteCrmIntegrationTest {
         assertThat(codigos).filteredOn(c -> c != 200).containsOnly(409);
     }
 
+    @Test
+    void reabreSoOportunidadeFechadaEFiltraAgendaAtrasada() throws Exception {
+        long aberto = estagio("Contato", "ABERTO");
+        long ganho = estagio("Fechado", "GANHO");
+        long oportunidade = criar(json("/api/v1/oportunidades",
+                "{\"nome\":\"Reabrir\",\"clienteId\":1,\"estagioFunilId\":%d}".formatted(aberto)));
+        RequestPostProcessor gerente = jwt().authorities(new SimpleGrantedAuthority("CRM_GERENCIAR"));
+        String reabrir = "/api/v1/oportunidades/" + oportunidade + "/reabrir";
+        String corpo = "{\"estagioFunilId\":%d}".formatted(aberto);
+
+        mvc.perform(json(reabrir, corpo).with(gerente)).andExpect(status().isConflict());
+        mvc.perform(json("/api/v1/oportunidades/" + oportunidade + "/mover-estagio",
+                "{\"estagioFunilId\":%d}".formatted(ganho)).with(vendedor())).andExpect(status().isOk());
+        mvc.perform(json(reabrir, corpo).with(vendedor())).andExpect(status().isForbidden());
+        mvc.perform(json(reabrir, corpo).with(gerente)).andExpect(status().isOk());
+
+        long atividade = criar(json("/api/v1/atividades",
+                "{\"oportunidadeId\":%d,\"tipo\":\"%s\",\"dataHora\":\"2000-01-01T10:00:00Z\"}"
+                        .formatted(oportunidade, br.com.cactusdigital.erp.crm.entity.TipoAtividade.values()[0])));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/atividades?atrasadas=true&concluida=false&oportunidadeId=" + oportunidade)
+                        .with(vendedor()))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.conteudo[0].id").value((int) atividade));
+    }
+
     private long estagio(String nome, String encerramento) {
         jdbc.update("INSERT INTO estagio_funil (nome, ordem, tipo_encerramento, situacao, data_criacao, data_atualizacao) "
                 + "VALUES (?,1,?,'A',NOW(6),NOW(6))", nome, encerramento);

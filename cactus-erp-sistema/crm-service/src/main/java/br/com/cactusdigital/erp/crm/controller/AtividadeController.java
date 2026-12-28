@@ -34,15 +34,18 @@ public class AtividadeController {
 
     private final AtividadeService service;
 
-    @Operation(summary = "Listar atividades", description = "Filtra por leadId ou oportunidadeId (opcional, mutuamente relevantes)")
+    @Operation(summary = "Listar atividades", description = "Filtros opcionais: lead, oportunidade, responsável, concluída e atrasadas")
     @ApiResponse(responseCode = "200", description = "Página de atividades")
     @GetMapping
     @PreAuthorize("hasAuthority('CRM_CONSULTAR')")
     public PageResponse<AtividadeResponse> listar(
             @RequestParam(required = false) Long leadId,
             @RequestParam(required = false) Long oportunidadeId,
+            @RequestParam(required = false) Long responsavelId,
+            @RequestParam(required = false) Boolean concluida,
+            @RequestParam(defaultValue = "false") boolean atrasadas,
             Pageable pageable) {
-        return PageResponse.of(service.listar(leadId, oportunidadeId, pageable));
+        return PageResponse.of(service.listar(leadId, oportunidadeId, responsavelId, concluida, atrasadas, pageable));
     }
 
     @Operation(summary = "Buscar atividade por id")
