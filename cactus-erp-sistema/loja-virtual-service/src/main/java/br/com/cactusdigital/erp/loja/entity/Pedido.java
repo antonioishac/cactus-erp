@@ -90,6 +90,10 @@ public class Pedido extends BaseEntity {
     @Column(name = "valor_desconto", precision = 18, scale = 6)
     private BigDecimal valorDesconto;
 
+    /** Crédito de fidelidade usado; já somado em {@code valorDesconto}. */
+    @Column(name = "saldo_usado", precision = 18, scale = 6)
+    private BigDecimal saldoUsado;
+
     @Column(name = "cupom_codigo", length = 30)
     private String cupomCodigo;
 

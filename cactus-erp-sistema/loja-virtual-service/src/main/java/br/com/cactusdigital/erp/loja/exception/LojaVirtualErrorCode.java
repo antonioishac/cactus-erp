@@ -29,6 +29,8 @@ public enum LojaVirtualErrorCode implements ErrorCode {
     PEDIDO_ABAIXO_MINIMO("O valor dos itens está abaixo do pedido mínimo da loja", HttpStatus.UNPROCESSABLE_ENTITY),
     ENTREGA_OBRIGATORIA("Escolha a entrega no seu bairro ou a retirada na loja", HttpStatus.UNPROCESSABLE_ENTITY),
     TROCO_MENOR_QUE_TOTAL("O valor para troco é menor que o total do pedido", HttpStatus.UNPROCESSABLE_ENTITY),
+    RESGATE_INVALIDO("Quantidade de pontos inválida para resgate", HttpStatus.UNPROCESSABLE_ENTITY),
+    INDICACAO_INVALIDA("Este código de indicação não pode ser usado nesta compra", HttpStatus.UNPROCESSABLE_ENTITY),
     CARRINHO_VAZIO("O carrinho não tem itens — não é possível finalizar a compra", HttpStatus.UNPROCESSABLE_ENTITY),
     ESTOQUE_INSUFICIENTE("Quantidade solicitada maior que o estoque disponível desta variante", HttpStatus.UNPROCESSABLE_ENTITY),
     ESTOQUE_MENOR_QUE_RESERVADO("A nova quantidade de estoque é menor que a quantidade já reservada por carrinhos/pedidos em aberto", HttpStatus.UNPROCESSABLE_ENTITY),

@@ -48,6 +48,7 @@ public class DevolucaoService {
     private final EscopoLoja escopo;
     private final VarianteProdutoLojaService varianteService;
     private final ReembolsoPagamentoService reembolsoService;
+    private final FidelidadeService fidelidade;
     private final NotificacaoPedidoService notificacaoService;
     private final IntegracaoEstoqueService integracaoEstoque;
     private final IntegracaoFinanceiraService integracaoFinanceira;
@@ -147,6 +148,7 @@ public class DevolucaoService {
             integracaoEstoque.registrarEstorno(pedido);
         }
         integracaoFinanceira.registrarCancelamento(pedido);
+        fidelidade.estornar(pedido, BigDecimal.ONE, "Devolução");
         pedido.setSituacao(SituacaoPedido.DEVOLVIDO);
     }
 
@@ -164,6 +166,14 @@ public class DevolucaoService {
             integracaoEstoque.registrarEstorno(pedido, parcial);
         }
         integracaoFinanceira.registrarReducao(pedido, pedido.getValorTotal().subtract(valor));
+        BigDecimal devolvido = BigDecimal.ZERO;
+        for (ItemPedido item : pedido.getItens()) {
+            BigDecimal quantidade = parcial.get(item.getId());
+            if (quantidade != null) {
+                devolvido = devolvido.add(item.getValorTotal().multiply(quantidade).divide(item.getQuantidade(), 6, RoundingMode.HALF_UP));
+            }
+        }
+        fidelidade.estornar(pedido, devolvido.divide(pedido.getValorSubtotal(), 6, RoundingMode.HALF_UP), "Devolução parcial");
     }
 
     /** Itens pedidos, já conferidos; mapa vazio quando é o pedido inteiro. */

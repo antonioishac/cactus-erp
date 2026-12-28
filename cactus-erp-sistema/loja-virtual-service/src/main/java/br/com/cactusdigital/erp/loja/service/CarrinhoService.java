@@ -60,6 +60,7 @@ public class CarrinhoService {
     private final FuncionamentoService funcionamentoService;
     private final ConfigPagamentoService configPagamentoService;
     private final PedidoService pedidoService;
+    private final FidelidadeService fidelidade;
     private final EntregaService entregaService;
     private final ContaClienteService contaCliente;
     private final br.com.cactusdigital.erp.loja.repository.ClienteLojaRepository clienteLojaRepository;
@@ -148,7 +149,7 @@ public class CarrinhoService {
      * aqui, ver Javadoc de {@code PedidoService#confirmarPagamento}.
      */
     @Transactional
-    public PedidoResponse finalizarCompra(String token, FinalizarCompraRequest request) {
+    public PedidoResponse finalizarCompra(String token, FinalizarCompraRequest request, String sessao) {
         Carrinho carrinho = buscarEntidade(token);
         exigirAberto(carrinho);
         if (carrinho.getItens().isEmpty()) {
@@ -242,6 +243,16 @@ public class CarrinhoService {
             }
         }
         pedido.setValorTotal(subtotal.subtract(desconto).add(frete));
+        BigDecimal saldo = BigDecimal.ZERO;
+        if (Boolean.TRUE.equals(request.usarSaldo())) {
+            saldo = fidelidade.reservar(carrinho.getLojaId(), cliente, sessao, subtotal.subtract(desconto).max(BigDecimal.ZERO),
+                    pedido.getValorTotal());
+            if (saldo.signum() > 0) {
+                pedido.setSaldoUsado(saldo);
+                pedido.setValorDesconto(desconto.add(saldo));
+                pedido.setValorTotal(pedido.getValorTotal().subtract(saldo));
+            }
+        }
 
         if (request.formaPagamento() == br.com.cactusdigital.erp.loja.entity.FormaPagamentoLoja.DINHEIRO
                 && request.trocoPara() != null) {
@@ -252,6 +263,12 @@ public class CarrinhoService {
         }
 
         Pedido pedidoSalvo = pedidoRepository.save(pedido);
+        if (saldo.signum() > 0) {
+            fidelidade.debitar(pedidoSalvo, saldo);
+        }
+        if (request.codigoIndicacao() != null && !request.codigoIndicacao().isBlank()) {
+            fidelidade.indicar(pedidoSalvo, request.codigoIndicacao());
+        }
         notificacaoService.registrar(pedidoSalvo, br.com.cactusdigital.erp.loja.entity.EventoNotificacao.PEDIDO_CRIADO);
         carrinho.setSituacao(SituacaoCarrinho.FINALIZADO);
         if (request.formaPagamento().naEntrega()) {

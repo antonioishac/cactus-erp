@@ -25,5 +25,8 @@ public record FinalizarCompraRequest(
         /** Código de cupom de desconto (opcional). */
         @Size(max = 30) String cupom,
         /** Só com {@code DINHEIRO}: troco para quanto (opcional). */
-        @jakarta.validation.constraints.Digits(integer = 10, fraction = 2) java.math.BigDecimal trocoPara) {
+        @jakarta.validation.constraints.Digits(integer = 10, fraction = 2) java.math.BigDecimal trocoPara,
+        /** Abater o crédito de fidelidade; exige a sessão do próprio comprador. O valor é calculado no servidor. */
+        Boolean usarSaldo,
+        @Size(max = 12) String codigoIndicacao) {
 }

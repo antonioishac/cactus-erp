@@ -39,6 +39,7 @@ public class PedidoService {
     private final IntegracaoFinanceiraService integracaoFinanceira;
     private final LojaVirtualMapper mapper;
     private final PushService pushService;
+    private final FidelidadeService fidelidade;
 
     @Transactional(readOnly = true)
     public Page<PedidoResponse> listar(Long lojaId, Pageable pageable) {
@@ -165,6 +166,7 @@ public class PedidoService {
         if (pedido.getFormaPagamento().naEntrega() && pedido.getDataPagamento() == null) {
             pedido.setDataPagamento(pedido.getDataEntrega());
         }
+        fidelidade.pedidoEntregue(pedido);
         notificacaoService.registrar(pedido, br.com.cactusdigital.erp.loja.entity.EventoNotificacao.PEDIDO_ENTREGUE);
         return mapper.toResponse(pedido);
     }
@@ -205,6 +207,7 @@ public class PedidoService {
         }
         integracaoEstoque.registrarEstorno(pedido);
         integracaoFinanceira.registrarCancelamento(pedido);
+        fidelidade.estornar(pedido, java.math.BigDecimal.ONE, "Cancelamento");
         pedido.setSituacao(SituacaoPedido.CANCELADO);
         pedido.setEtapa(null);
         pedido.setMotivoCancelamento(request.motivo());

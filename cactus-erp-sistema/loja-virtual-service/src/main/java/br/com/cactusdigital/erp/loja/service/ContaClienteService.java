@@ -76,6 +76,10 @@ public class ContaClienteService {
     @org.springframework.context.annotation.Lazy
     private PushService pushService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private FidelidadeService fidelidade;
+
     @Value("${cactus.loja.vitrine.url}")
     private String urlVitrine;
 
@@ -163,6 +167,7 @@ public class ContaClienteService {
         }
         String email = cliente.getEmail();
         pushService.esquecerCliente(cliente.getId());
+        fidelidade.esquecer(cliente.getLojaId(), cliente.getId());
         notificacaoRepository.anonimizarDoComprador(cliente.getId(), email);
         carrinhoRepository.esquecerEmail(cliente.getLojaId(), email);
         avaliacaoRepository.deleteByClienteLojaId(cliente.getId());
