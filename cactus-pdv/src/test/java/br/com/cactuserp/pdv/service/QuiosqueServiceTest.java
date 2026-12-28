@@ -60,6 +60,12 @@ class QuiosqueServiceTest {
     }
 
     @Test
+    void produtoTocadoNaListaSegueAsMesmasRegras() {
+        Produto p = produto("444", "5.00", 9L);
+        assertThat(quiosque.escolher(null, p).situacao()).isEqualTo(QuiosqueService.Situacao.EXIGE_ATENDENTE);
+    }
+
+    @Test
     void codigoDesconhecido() {
         when(produtos.buscarPorCodigo("x")).thenReturn(Optional.empty());
         when(balanca.tentarDecodificar(any(), any())).thenReturn(Optional.empty());

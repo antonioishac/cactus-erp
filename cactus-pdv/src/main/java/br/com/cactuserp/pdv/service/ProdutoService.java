@@ -7,6 +7,7 @@ import br.com.cactuserp.pdv.repository.ProdutoRepository;
 import br.com.cactuserp.pdv.repository.ProdutoUnidadeRepository;
 import br.com.cactuserp.pdv.service.dto.PesquisarProdutoDTO;
 import br.com.cactuserp.pdv.service.dto.ResultadoPesquisaProduto;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -68,6 +69,10 @@ public class ProdutoService {
 
     public Optional<Produto> buscarPorCodigoBalanca(Integer codigo) {
         return produtoRepository.findByCodigoBalanca(codigo).filter(ProdutoService::vendavel);
+    }
+
+    public List<Produto> listarSemCodigoDeBarras(int limite) {
+        return produtoRepository.listarSemCodigoDeBarras(PageRequest.of(0, limite));
     }
 
     public List<Produto> buscarPorDescricao(String descricao) {

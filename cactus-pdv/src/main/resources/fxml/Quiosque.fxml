@@ -27,6 +27,8 @@
     <VBox styleClass="quiosque-cartao" spacing="12">
         <Label fx:id="lbMensagem" styleClass="quiosque-mensagem" wrapText="true"/>
         <TextField fx:id="tfLeitura" onAction="#lerCodigo" promptText="Passe o código de barras"/>
+        <Button text="Produto sem código (frutas, pães...)" onAction="#escolherSemCodigo" focusTraversable="false"
+                maxWidth="Infinity" styleClass="quiosque-btn"/>
     </VBox>
 
     <VBox styleClass="quiosque-cartao" VBox.vgrow="ALWAYS">

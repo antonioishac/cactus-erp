@@ -22,6 +22,8 @@ public class QuiosqueService {
     /** Códigos NFC-e aceitos sem atendente: crédito, débito e PIX. */
     private static final Set<String> CODIGOS_SEM_DINHEIRO = Set.of("03", "04", "17");
 
+    private static final int LIMITE_SEM_CODIGO = 60;
+
     public enum Situacao { LIBERADO, EXIGE_ATENDENTE, RECUSADO, NAO_ENCONTRADO }
 
     /** {@code EXIGE_ATENDENTE} traz produto e quantidade para lançar depois da liberação. */
@@ -46,21 +48,30 @@ public class QuiosqueService {
         String texto = codigo == null ? "" : codigo.trim();
         Optional<Produto> encontrado = buscar(texto);
         if (encontrado.isPresent()) {
-            Produto produto = encontrado.get();
-            if (!balancaService.vendidoPorPeso(produto)) {
-                return avaliar(produto, BigDecimal.ONE);
-            }
-            return balancaService.lerPesoAoVivo(caixa)
-                    .filter(peso -> peso.signum() > 0)
-                    .map(peso -> avaliar(produto, peso))
-                    .orElseGet(() -> new Leitura(Situacao.RECUSADO, produto, null,
-                            "Coloque o produto na balança ou chame o atendente."));
+            return escolher(caixa, encontrado.get());
         }
         // etiqueta de balança: o peso (ou preço) já vem no código
         return balancaService.tentarDecodificar(caixa, texto)
                 .map(l -> avaliar(l.getProduto(), l.getQuantidade()))
                 .orElseGet(() -> new Leitura(Situacao.NAO_ENCONTRADO, null, null,
                         "Produto não encontrado. Passe de novo ou chame o atendente."));
+    }
+
+    /** Produto tocado na lista ou achado pelo código: pesa se for o caso e aplica as mesmas restrições. */
+    public Leitura escolher(PdvCaixa caixa, Produto produto) {
+        if (!balancaService.vendidoPorPeso(produto)) {
+            return avaliar(produto, BigDecimal.ONE);
+        }
+        return balancaService.lerPesoAoVivo(caixa)
+                .filter(peso -> peso.signum() > 0)
+                .map(peso -> avaliar(produto, peso))
+                .orElseGet(() -> new Leitura(Situacao.RECUSADO, produto, null,
+                        "Coloque o produto na balança ou chame o atendente."));
+    }
+
+    /** Produtos que o cliente escolhe por toque, sem leitor. */
+    public List<Produto> produtosSemCodigo() {
+        return produtoService.listarSemCodigoDeBarras(LIMITE_SEM_CODIGO);
     }
 
     private Optional<Produto> buscar(String texto) {

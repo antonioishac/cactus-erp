@@ -6,9 +6,11 @@ import br.com.cactuserp.pdv.config.StageManager;
 import br.com.cactuserp.pdv.config.util.AutorizacaoGerencialDialog;
 import br.com.cactuserp.pdv.config.util.CpfNaNotaDialog;
 import br.com.cactuserp.pdv.config.util.FormaterCurrency;
+import br.com.cactuserp.pdv.config.util.ProdutoSemCodigoDialog;
 import br.com.cactuserp.pdv.config.util.TefProgressoDialog;
 import br.com.cactuserp.pdv.entity.PdvVendaCabecalho;
 import br.com.cactuserp.pdv.entity.PdvVendaDetalhe;
+import br.com.cactuserp.pdv.entity.Produto;
 import br.com.cactuserp.pdv.entity.SimNao;
 import br.com.cactuserp.pdv.entity.TipoPagamento;
 import br.com.cactuserp.pdv.service.EmissaoFiscalService;
@@ -39,6 +41,7 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Autoatendimento: o cliente passa os produtos no leitor e paga com cartão ou PIX. Remover item,
@@ -218,8 +221,25 @@ public class QuiosqueController {
         if (codigo == null || codigo.isBlank()) {
             return;
         }
+        lancar(codigo, () -> quiosqueService.ler(sessaoPdv.getCaixaAtual(), codigo));
+    }
+
+    @FXML
+    private void escolherSemCodigo() {
+        Produto[] escolhido = new Produto[1];
+        semContagem(() -> escolhido[0] = ProdutoSemCodigoDialog
+                .pedir(tfLeitura.getScene().getWindow(), quiosqueService.produtosSemCodigo())
+                .orElse(null));
+        if (escolhido[0] != null) {
+            lancar(escolhido[0].getDescricaoPdv(),
+                    () -> quiosqueService.escolher(sessaoPdv.getCaixaAtual(), escolhido[0]));
+        }
+        tfLeitura.requestFocus();
+    }
+
+    private void lancar(String origem, Supplier<QuiosqueService.Leitura> consulta) {
         try {
-            QuiosqueService.Leitura leitura = quiosqueService.ler(sessaoPdv.getCaixaAtual(), codigo);
+            QuiosqueService.Leitura leitura = consulta.get();
             mensagem(leitura.mensagem());
             boolean liberado = leitura.situacao() == QuiosqueService.Situacao.LIBERADO
                     || leitura.situacao() == QuiosqueService.Situacao.EXIGE_ATENDENTE
@@ -232,7 +252,7 @@ public class QuiosqueController {
                 mensagem(leitura.produto().getDescricaoPdv());
             }
         } catch (Exception e) {
-            LOGGER.error("Falha ao registrar o produto '{}'", codigo, e);
+            LOGGER.error("Falha ao registrar o produto '{}'", origem, e);
             mensagem("Não foi possível registrar o produto. Chame o atendente.");
         }
     }
