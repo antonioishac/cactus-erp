@@ -24,6 +24,17 @@ public final class LojaAdminDto {
             Boolean emailAvisoNovoPedido, Boolean emailConfirmacaoCliente, Boolean emailEnvioCliente, Boolean emailCarrinhoAbandonado) {
     }
 
+    /** Assunto/texto vazios voltam ao padrão. Assunto não aceita quebra de linha nem outro caractere de controle. */
+    public record ModeloEmailRequest(
+            @NotNull br.com.cactusdigital.erp.loja.entity.EventoNotificacao evento,
+            @Size(max = 150) @Pattern(regexp = "^[^\\p{Cc}\\u2028\\u2029]*$", message = "o assunto deve ter uma única linha") String assunto,
+            @Size(max = 2000) String texto) {
+    }
+
+    public record ModeloEmailResponse(br.com.cactusdigital.erp.loja.entity.EventoNotificacao evento, String assunto, String texto,
+            String assuntoPadrao, String textoPadrao) {
+    }
+
     public record PaginaRequest(@NotNull Long lojaId,
             @NotBlank @Size(max = 80) @Pattern(regexp = "^[a-z0-9]+(-[a-z0-9]+)*$", message = "use minúsculas, números e hífen") String slug,
             @NotBlank @Size(max = 120) String titulo, @NotBlank @Size(max = 20000) String conteudo, Situacao situacao) {

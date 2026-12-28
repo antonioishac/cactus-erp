@@ -31,6 +31,7 @@ public class LembreteCarrinhoService {
     private final ConfiguracaoLojaService configuracaoService;
     private final NotificacaoLojaRepository notificacaoRepository;
     private final LojaRepository lojaRepository;
+    private final br.com.cactusdigital.erp.loja.repository.ModeloEmailLojaRepository modeloRepository;
 
     @Value("${cactus.loja.vitrine.url:http://localhost:3000}")
     private String urlVitrine;
@@ -54,9 +55,14 @@ public class LembreteCarrinhoService {
             var loja = lojaRepository.findById(c.getLojaId()).orElse(null);
             String lojaUrl = loja == null ? urlVitrine : urlVitrine.replace("{subdominio}", loja.getSubdominio());
             var marca = new EmailHtml.Marca(loja == null ? "Loja" : loja.getNome(), loja == null ? null : loja.getCorPrimaria(), lojaUrl);
-            var email = EmailHtml.novo(marca, "Você esqueceu itens no carrinho", "Seus itens ainda estão reservados por pouco tempo.")
-                    .paragrafo("Olá! Separamos o que você escolheu — mas o estoque pode acabar. Finalize a compra quando quiser:")
-                    .itens(c.getItens().stream().map((ItemCarrinho i) -> new EmailHtml.Item(
+            var variaveis = java.util.Map.of("loja", loja == null ? "Loja" : loja.getNome());
+            var modelo = modeloRepository.findByLojaIdAndEvento(c.getLojaId(), EventoNotificacao.CARRINHO_ABANDONADO);
+            String assunto = br.com.cactusdigital.erp.loja.notificacao.ModeloEmail.assunto(EventoNotificacao.CARRINHO_ABANDONADO,
+                    modelo.map(m -> m.getAssunto()).orElse(null), variaveis);
+            var email = EmailHtml.novo(marca, "Você esqueceu itens no carrinho", "Seus itens ainda estão reservados por pouco tempo.");
+            br.com.cactusdigital.erp.loja.notificacao.ModeloEmail.paragrafos(EventoNotificacao.CARRINHO_ABANDONADO,
+                    modelo.map(m -> m.getTexto()).orElse(null), variaveis).forEach(email::paragrafo);
+            email.itens(c.getItens().stream().map((ItemCarrinho i) -> new EmailHtml.Item(
                             i.getVarianteProdutoLoja().getProdutoLoja().getNome(),
                             i.getQuantidade().stripTrailingZeros().toPlainString(),
                             Moeda.reais(i.getPrecoUnitario().multiply(i.getQuantidade())))).toList())
@@ -70,7 +76,7 @@ public class LembreteCarrinhoService {
                         .carrinhoId(c.getId())
                         .evento(EventoNotificacao.CARRINHO_ABANDONADO)
                         .destinatario(c.getEmail())
-                        .assunto("Você esqueceu itens no carrinho")
+                        .assunto(assunto)
                         .corpo(html)
                         .build());
                 registrados++;

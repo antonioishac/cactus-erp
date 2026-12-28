@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { App, Button, Card, Form, Input, InputNumber, Switch, Tabs } from 'antd'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import LojaShell from './LojaShell'
+import ModelosEmailCard from './ModelosEmailCard'
 import { salvarConfiguracao, useConfiguracao, type ConfiguracaoLoja } from './adminApi'
 
 function Formulario({ lojaId, podeGerenciar }: { lojaId: number; podeGerenciar: boolean }) {
@@ -137,7 +138,12 @@ function Formulario({ lojaId, podeGerenciar }: { lojaId: number; podeGerenciar: 
 export default function ConfiguracoesLojaPage() {
   return (
     <LojaShell titulo="Configurações da loja" descricao="SEO, domínio, retirada e e-mails.">
-      {(ctx) => <Formulario {...ctx} />}
+      {(ctx) => (
+        <>
+          <Formulario {...ctx} />
+          <ModelosEmailCard key={ctx.lojaId} {...ctx} />
+        </>
+      )}
     </LojaShell>
   )
 }

@@ -192,6 +192,20 @@ export type TipoImagemMarca = 'logo-escuro' | 'favicon' | 'imagem-social'
 
 // --- Chamadas ---
 
+export interface ModeloEmail {
+  evento: string
+  assunto?: string | null
+  texto?: string | null
+  assuntoPadrao: string
+  textoPadrao: string
+}
+export async function buscarModelosEmail(lojaId: number): Promise<ModeloEmail[]> {
+  return (await lojaApi.get<ModeloEmail[]>(`${BASE}/lojas/${lojaId}/configuracao/modelos-email`)).data
+}
+export async function salvarModelosEmail(lojaId: number, body: Pick<ModeloEmail, 'evento' | 'assunto' | 'texto'>[]): Promise<ModeloEmail[]> {
+  return (await lojaApi.put<ModeloEmail[]>(`${BASE}/lojas/${lojaId}/configuracao/modelos-email`, body)).data
+}
+
 export async function buscarConfiguracao(lojaId: number): Promise<ConfiguracaoLoja> {
   return (await lojaApi.get<ConfiguracaoLoja>(`${BASE}/lojas/${lojaId}/configuracao`)).data
 }

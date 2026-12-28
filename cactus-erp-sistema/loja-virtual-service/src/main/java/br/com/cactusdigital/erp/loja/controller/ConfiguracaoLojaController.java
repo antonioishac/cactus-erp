@@ -24,6 +24,22 @@ import org.springframework.web.bind.annotation.*;
 public class ConfiguracaoLojaController {
 
     private final ConfiguracaoLojaService service;
+    private final ModeloEmailLojaService modeloService;
+
+    @Operation(summary = "Textos de e-mail por evento, com o padrão de cada um")
+    @GetMapping("/modelos-email")
+    @PreAuthorize("hasAuthority('LOJA_CONSULTAR')")
+    public List<ModeloEmailResponse> modelosEmail(@PathVariable Long lojaId) {
+        return modeloService.listar(lojaId);
+    }
+
+    @Operation(summary = "Salvar textos de e-mail; assunto e texto vazios voltam ao padrão")
+    @PutMapping("/modelos-email")
+    @PreAuthorize("hasAuthority('LOJA_GERENCIAR')")
+    public List<ModeloEmailResponse> salvarModelosEmail(@PathVariable Long lojaId,
+            @RequestBody List<@Valid ModeloEmailRequest> modelos) {
+        return modeloService.salvar(lojaId, modelos);
+    }
 
     @Operation(summary = "Configuração da loja (painel)")
     @GetMapping

@@ -13,6 +13,10 @@ import br.com.cactusdigital.erp.loja.repository.LojaRepository;
 import br.com.cactusdigital.erp.loja.repository.PedidoRepository;
 import br.com.cactusdigital.erp.loja.repository.NotificacaoLojaRepository;
 import br.com.cactusdigital.erp.loja.notificacao.EmailHtml;
+import br.com.cactusdigital.erp.loja.notificacao.ModeloEmail;
+import br.com.cactusdigital.erp.loja.entity.ModeloEmailLoja;
+import br.com.cactusdigital.erp.loja.repository.ModeloEmailLojaRepository;
+import java.util.Map;
 import br.com.cactusdigital.erp.loja.entity.Loja;
 import java.time.Instant;
 import java.util.List;
@@ -43,6 +47,7 @@ public class NotificacaoPedidoService {
     private final ConfiguracaoLojaService configuracaoService;
     private final PedidoRepository pedidoRepository;
     private final CarrinhoRepository carrinhoRepository;
+    private final ModeloEmailLojaRepository modeloRepository;
 
     @Value("${cactus.loja.vitrine.url:http://localhost:3000}")
     private String urlVitrine;
@@ -67,21 +72,18 @@ public class NotificacaoPedidoService {
         if (pedido.getClienteLoja() == null || repository.existsByPedidoIdAndEvento(pedido.getId(), evento)) {
             return;
         }
-        String numero = "#" + pedido.getId();
-        String assunto = switch (evento) {
-            case PEDIDO_CRIADO -> "Recebemos o seu pedido " + numero;
-            case PEDIDO_PAGO -> "Pagamento confirmado — pedido " + numero;
-            case PEDIDO_ENVIADO -> "Seu pedido " + numero + " foi enviado";
-            case PEDIDO_ENTREGUE -> "Seu pedido " + numero + " foi entregue";
-            case PEDIDO_CANCELADO -> "Pedido " + numero + " cancelado";
-            case DEVOLUCAO_SOLICITADA -> "Recebemos o pedido de devolução " + numero;
-            case DEVOLUCAO_APROVADA -> "Devolução aprovada — pedido " + numero;
-            case DEVOLUCAO_RECUSADA -> "Devolução não aprovada — pedido " + numero;
-            case DEVOLUCAO_CONCLUIDA -> "Devolução concluída — pedido " + numero;
-            case CARRINHO_ABANDONADO, ACESSO_CONTA, MENSALIDADE_GERADA, MENSALIDADE_VENCIDA, NOVO_PEDIDO_LOJISTA ->
-                    throw new IllegalArgumentException("Evento que não é aviso ao comprador: " + evento);
-        };
-        String corpo = montarCorpo(pedido, evento, assunto, mensagem, config.getEmailAssinatura());
+        if (!ModeloEmail.padroes().containsKey(evento)) {
+            throw new IllegalArgumentException("Evento que não é aviso ao comprador: " + evento);
+        }
+        Loja loja = lojaRepository.findById(pedido.getLojaId()).orElse(null);
+        var variaveis = Map.of(
+                "nome", pedido.getClienteLoja().getNome().split(" ")[0],
+                "pedido", "#" + pedido.getId(),
+                "loja", loja == null ? "Loja" : loja.getNome());
+        var modelo = modeloRepository.findByLojaIdAndEvento(pedido.getLojaId(), evento);
+        String assunto = ModeloEmail.assunto(evento, modelo.map(ModeloEmailLoja::getAssunto).orElse(null), variaveis);
+        var paragrafos = ModeloEmail.paragrafos(evento, modelo.map(ModeloEmailLoja::getTexto).orElse(null), variaveis);
+        String corpo = montarCorpo(pedido, evento, loja, assunto, paragrafos, mensagem, config.getEmailAssinatura());
         repository.save(NotificacaoLoja.builder()
                 .pedidoId(pedido.getId())
                 .evento(evento)
@@ -92,30 +94,23 @@ public class NotificacaoPedidoService {
     }
 
     /** E-mail HTML do marco do pedido: itens, totais, rastreio e botão para acompanhar na loja. */
-    private String montarCorpo(Pedido pedido, EventoNotificacao evento, String assunto, String mensagem, String assinatura) {
-        Loja loja = lojaRepository.findById(pedido.getLojaId()).orElse(null);
+    private String montarCorpo(Pedido pedido, EventoNotificacao evento, Loja loja, String assunto, List<String> paragrafos,
+            String mensagem, String assinatura) {
         String lojaUrl = loja == null ? urlVitrine : urlVitrine.replace("{subdominio}", loja.getSubdominio());
         var marca = new EmailHtml.Marca(loja == null ? "Loja" : loja.getNome(), loja == null ? null : loja.getCorPrimaria(), lojaUrl);
-        String nome = pedido.getClienteLoja().getNome().split(" ")[0];
         String numero = "#" + pedido.getId();
         var email = switch (evento) {
-            case PEDIDO_CRIADO -> EmailHtml.novo(marca, "Recebemos o seu pedido " + numero, "Obrigado pela compra! Falta só o pagamento.")
-                    .paragrafo("Olá, " + nome + "! Seu pedido foi recebido e está reservado para você. Assim que o pagamento for "
-                            + "confirmado, avisamos por aqui.");
-            case PEDIDO_PAGO -> EmailHtml.novo(marca, "Pagamento confirmado", "Pedido " + numero + " pago — já vamos separar.")
-                    .paragrafo("Olá, " + nome + "! Recebemos o pagamento do pedido " + numero + ". Agora é com a gente: vamos separar "
-                            + "seus itens e avisar quando saírem para entrega.");
-            case PEDIDO_ENVIADO -> EmailHtml.novo(marca, "Seu pedido foi enviado", "Pedido " + numero + " a caminho.")
-                    .paragrafo("Olá, " + nome + "! Boa notícia: o pedido " + numero + " já está a caminho.");
-            case PEDIDO_ENTREGUE -> EmailHtml.novo(marca, "Pedido entregue", "Pedido " + numero + " entregue.")
-                    .paragrafo("Olá, " + nome + "! Consta que o pedido " + numero + " foi entregue. Esperamos que você goste! "
-                            + "Se algo não saiu como esperado, é só responder este e-mail.");
-            case PEDIDO_CANCELADO -> EmailHtml.novo(marca, "Pedido " + numero + " cancelado", "Seu pedido foi cancelado.")
-                    .paragrafo("Olá, " + nome + ". O pedido " + numero + " foi cancelado."
-                            + (pedido.getMotivoCancelamento() == null ? "" : " Motivo: " + pedido.getMotivoCancelamento())
-                            + " Se você já pagou, o valor será devolvido pela mesma forma de pagamento.");
-            default -> EmailHtml.novo(marca, assunto, assunto).paragrafo("Olá, " + nome + "!");
+            case PEDIDO_CRIADO -> EmailHtml.novo(marca, "Recebemos o seu pedido " + numero, "Obrigado pela compra! Falta só o pagamento.");
+            case PEDIDO_PAGO -> EmailHtml.novo(marca, "Pagamento confirmado", "Pedido " + numero + " pago — já vamos separar.");
+            case PEDIDO_ENVIADO -> EmailHtml.novo(marca, "Seu pedido foi enviado", "Pedido " + numero + " a caminho.");
+            case PEDIDO_ENTREGUE -> EmailHtml.novo(marca, "Pedido entregue", "Pedido " + numero + " entregue.");
+            case PEDIDO_CANCELADO -> EmailHtml.novo(marca, "Pedido " + numero + " cancelado", "Seu pedido foi cancelado.");
+            default -> EmailHtml.novo(marca, assunto, assunto);
         };
+        paragrafos.forEach(email::paragrafo);
+        if (evento == EventoNotificacao.PEDIDO_CANCELADO && pedido.getMotivoCancelamento() != null) {
+            email.paragrafo("Motivo: " + pedido.getMotivoCancelamento());
+        }
         if (mensagem != null && !mensagem.isBlank()) {
             email.paragrafo(mensagem);
         }
