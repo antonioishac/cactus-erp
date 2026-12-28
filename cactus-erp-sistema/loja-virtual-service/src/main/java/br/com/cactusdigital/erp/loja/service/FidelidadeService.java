@@ -175,7 +175,8 @@ public class FidelidadeService {
             throw invalida();
         }
         Long dono = donos.get(0);
-        if (travar(lojaId, novo.getId()).indicadoPor() != null || conta(
+        Long indicadoPor = travar(lojaId, novo.getId()).indicadoPor();
+        if (indicadoPor != null && !indicadoPor.equals(dono) || conta(
                 "SELECT COUNT(*) FROM pedido WHERE cliente_loja_id = ? AND id <> ? AND situacao <> 'CANCELADO'",
                 novo.getId(), pedido.getId()) > 0) {
             throw invalida();
@@ -209,6 +210,7 @@ public class FidelidadeService {
                 .subtract(pedido.getValorFrete() == null ? BigDecimal.ZERO : pedido.getValorFrete()).max(BigDecimal.ZERO);
         Carteira c = travar(pedido.getLojaId(), clienteId);
         Long id = pedido.getId();
+        base = base.subtract(base.multiply(fracaoDevolvida(id))).setScale(2, RoundingMode.DOWN).max(BigDecimal.ZERO);
         if (p.pontosAtivo()) {
             lancar(clienteId, PONTOS, base.multiply(p.pontosPorReal()).setScale(0, RoundingMode.DOWN), "GANHO", id,
                     "PONTOS:" + id, "Pontos do pedido " + id);
@@ -227,8 +229,9 @@ public class FidelidadeService {
                 && base.compareTo(p.indicacaoPedidoMinimo()) >= 0) {
             jdbc.update("UPDATE fidelidade_conta SET indicacao_paga = TRUE WHERE cliente_loja_id = ?", clienteId);
             travar(pedido.getLojaId(), c.indicadoPor());
-            if (conta("SELECT COUNT(*) FROM fidelidade_conta WHERE indicado_por = ? AND indicacao_paga", c.indicadoPor())
-                    <= p.indicacaoMaximo()) {
+            // contador na carteira travada: um COUNT leria a foto antiga e entregas simultâneas furariam o limite
+            if (jdbc.update("UPDATE fidelidade_conta SET indicacoes_pagas = indicacoes_pagas + 1 "
+                    + "WHERE cliente_loja_id = ? AND indicacoes_pagas < ?", c.indicadoPor(), p.indicacaoMaximo()) > 0) {
                 lancar(clienteId, CREDITO, p.indicacaoBonusIndicado(), "INDICACAO", id, "INDICADO:" + id, "Bônus por ter sido indicado");
                 lancar(c.indicadoPor(), CREDITO, p.indicacaoBonusIndicador(), "INDICACAO", id, "INDICOU:" + id, "Bônus por indicar um amigo");
             }
@@ -273,6 +276,16 @@ public class FidelidadeService {
 
     // ---- apoio ----
 
+    /** Parte da mercadoria já devolvida (devolução parcial concluída antes da confirmação da entrega). */
+    private BigDecimal fracaoDevolvida(Long pedidoId) {
+        BigDecimal f = jdbc.queryForObject("""
+                SELECT SUM(i.valor_total * di.quantidade / i.quantidade / p.valor_subtotal)
+                FROM devolucao d JOIN devolucao_item di ON di.devolucao_id = d.id
+                JOIN item_pedido i ON i.id = di.item_pedido_id JOIN pedido p ON p.id = i.pedido_id
+                WHERE d.pedido_id = ? AND d.situacao = 'CONCLUIDA'""", BigDecimal.class, pedidoId);
+        return f == null ? BigDecimal.ZERO : f.min(BigDecimal.ONE);
+    }
+
     private FidelidadeDtos.Saldo saldoDe(Long lojaId, Long clienteId) {
         FidelidadeDtos.Programa p = ler(lojaId);
         Carteira c = travar(lojaId, clienteId);
@@ -301,7 +314,9 @@ public class FidelidadeService {
 
     /** Cria a carteira se preciso e a trava; a leitura com trava enxerga o último saldo confirmado. */
     private Carteira travar(Long lojaId, Long clienteId) {
-        jdbc.update("INSERT IGNORE INTO fidelidade_conta (cliente_loja_id, loja_id) VALUES (?, ?)", clienteId, lojaId);
+        // ON DUPLICATE trava a linha existente em modo exclusivo; INSERT IGNORE travava compartilhado e causava deadlock
+        jdbc.update("INSERT INTO fidelidade_conta (cliente_loja_id, loja_id) VALUES (?, ?) "
+                + "ON DUPLICATE KEY UPDATE loja_id = loja_id", clienteId, lojaId);
         return jdbc.queryForObject("""
                 SELECT pontos, selos, credito, codigo_indicacao, indicado_por, indicacao_paga FROM fidelidade_conta
                 WHERE cliente_loja_id = ? FOR UPDATE""",
@@ -312,16 +327,13 @@ public class FidelidadeService {
     /** Lançamento + saldo, com a carteira já travada. {@code false} se a chave já existe ou o valor é zero. */
     private boolean lancar(Long clienteId, String carteira, BigDecimal valor, String origem, Long pedidoId, String chave,
             String descricao) {
-        // FOR UPDATE: leitura atual, não a foto do início da transação
-        if (valor.signum() == 0 || !jdbc.queryForList(
-                "SELECT id FROM fidelidade_lancamento WHERE cliente_loja_id = ? AND chave = ? FOR UPDATE", clienteId, chave)
-                .isEmpty()) {
+        // a chave única decide a repetição (um SELECT FOR UPDATE de chave ausente trava o intervalo e gera deadlock)
+        if (valor.signum() == 0 || jdbc.update("""
+                INSERT IGNORE INTO fidelidade_lancamento (cliente_loja_id, carteira, valor, origem, pedido_id, chave, descricao, criado_em)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                clienteId, carteira, valor, origem, pedidoId, chave, descricao, Timestamp.from(Instant.now())) == 0) {
             return false;
         }
-        jdbc.update("""
-                INSERT INTO fidelidade_lancamento (cliente_loja_id, carteira, valor, origem, pedido_id, chave, descricao, criado_em)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-                clienteId, carteira, valor, origem, pedidoId, chave, descricao, Timestamp.from(Instant.now()));
         String coluna = switch (carteira) {
             case PONTOS -> "pontos";
             case SELOS -> "selos";
