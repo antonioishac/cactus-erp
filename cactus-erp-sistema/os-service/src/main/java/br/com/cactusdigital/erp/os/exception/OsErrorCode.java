@@ -17,6 +17,7 @@ public enum OsErrorCode implements ErrorCode {
     NAO_ENCERRADA("Só uma OS encerrada pode ser reaberta", HttpStatus.CONFLICT),
     DEPOSITO_OBRIGATORIO("Informe o depósito de onde saem as peças", HttpStatus.UNPROCESSABLE_ENTITY),
     DEPOSITO_DE_OUTRA_EMPRESA("O depósito não é da filial da OS", HttpStatus.UNPROCESSABLE_ENTITY),
+    VALOR_MENOR_QUE_PARCELAS("O valor da OS não cobre um centavo por parcela", HttpStatus.UNPROCESSABLE_ENTITY),
     SALDO_INSUFICIENTE("Saldo insuficiente para baixar as peças da OS", HttpStatus.UNPROCESSABLE_ENTITY),
     TITULO_COM_BAIXA("O título desta OS já tem baixa ou foi renegociado: estorne no financeiro antes", HttpStatus.CONFLICT),
     FALHA_INTEGRACAO_ESTOQUE("Falha na integração com o estoque", HttpStatus.BAD_GATEWAY),

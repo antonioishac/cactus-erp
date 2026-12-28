@@ -28,6 +28,8 @@ public class EstoqueClient {
         try {
             return estoqueRestClient.get().uri("/api/v1/depositos/{id}", depositoId)
                     .retrieve().body(DepositoDaEmpresa.class).empresaId();
+        } catch (HttpClientErrorException.NotFound ex) {
+            throw new BusinessException(OsErrorCode.DEPOSITO_DE_OUTRA_EMPRESA, "Depósito não encontrado");
         } catch (RestClientException ex) {
             throw new BusinessException(OsErrorCode.FALHA_INTEGRACAO_ESTOQUE,
                     "Não foi possível conferir o depósito no estoque: " + ex.getMessage());

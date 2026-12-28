@@ -106,6 +106,17 @@ class FaturamentoOsIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT data_fim IS NULL FROM os_abertura WHERE id = ?", Boolean.class, osId)).isTrue();
     }
 
+    @Test
+    void recusaMaisParcelasQueCentavosSemMovimentarEstoque() throws Exception {
+        long osId = criarOsComPeca();
+        jdbc.update("UPDATE os_abertura SET valor_total = 0.02 WHERE id = ?", osId);
+
+        encerrar(osId).andExpect(status().is(422));
+
+        verify(estoque, never()).baixar(any(), any(), any(), any(), any());
+        verify(financeiro, never()).gerar(any());
+    }
+
     private ResultActions encerrar(long osId) throws Exception {
         return enviar(post("/api/v1/os-aberturas/" + osId + "/encerrar")
                 .contentType(MediaType.APPLICATION_JSON).content("{\"depositoId\":5,\"parcelas\":3}"));

@@ -45,6 +45,11 @@ public class OsFaturamentoService {
         List<OsProdutoServico> pecas = os.getItens().stream().filter(i -> i.getTipo() == TipoItemOs.PRODUTO).toList();
         boolean cobrar = !Boolean.FALSE.equals(request.faturar()) && os.getValorTotal().signum() > 0;
 
+        int quantidadeParcelas = request.parcelas() != null ? request.parcelas() : 1;
+        if (cobrar && os.getValorTotal().compareTo(BigDecimal.valueOf(quantidadeParcelas, 2)) < 0) {
+            throw new BusinessException(OsErrorCode.VALOR_MENOR_QUE_PARCELAS);
+        }
+
         List<SagaStep<OsAbertura>> passos = new ArrayList<>();
         if (!pecas.isEmpty()) {
             exigirDepositoDaEmpresa(os, request.depositoId());
@@ -58,7 +63,7 @@ public class OsFaturamentoService {
             }
         }
         if (cobrar) {
-            passos.add(titulos(request));
+            passos.add(titulos(request, quantidadeParcelas));
         }
         if (!passos.isEmpty()) {
             sagaOrchestrator.executar("ENCERRAR_OS", os, passos);
@@ -105,7 +110,7 @@ public class OsFaturamentoService {
         };
     }
 
-    private SagaStep<OsAbertura> titulos(EncerrarOsRequest request) {
+    private SagaStep<OsAbertura> titulos(EncerrarOsRequest request, int quantidade) {
         return new SagaStep<>() {
             @Override
             public String nome() {
@@ -116,7 +121,6 @@ public class OsFaturamentoService {
             public void executar(OsAbertura os) {
                 LocalDate hoje = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
                 LocalDate vencimento = request.primeiroVencimento() != null ? request.primeiroVencimento() : hoje;
-                int quantidade = request.parcelas() != null ? request.parcelas() : 1;
                 try {
                     financeiroClient.gerar(new FinanceiroClient.Titulos(os.getId(), os.getEmpresaId(), os.getClienteId(),
                             hoje, parcelas(os.getValorTotal(), vencimento, quantidade)));
