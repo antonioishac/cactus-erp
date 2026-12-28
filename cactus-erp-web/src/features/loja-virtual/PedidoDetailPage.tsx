@@ -103,7 +103,7 @@ export default function PedidoDetailPage() {
           <Descriptions.Item label="E-mail">{pedido.clienteEmail}</Descriptions.Item>
           <Descriptions.Item label="Data">{dayjs(pedido.dataCriacao).format('DD/MM/YYYY HH:mm')}</Descriptions.Item>
           <Descriptions.Item label="Forma de pagamento">{FORMA_PAGAMENTO_LOJA_LABEL[pedido.formaPagamento]}{pedido.trocoPara ? ` (troco para R$ ${pedido.trocoPara.toFixed(2).replace('.', ',')})` : ''}</Descriptions.Item>
-          <Descriptions.Item label="Situação">
+          <Descriptions.Item label="Situação" span={pedido.motivoCancelamento ? 1 : 'filled'}>
             <Tag color={COR_SITUACAO[pedido.situacao]}>{SITUACAO_PEDIDO_LABEL[pedido.situacao]}</Tag>
           </Descriptions.Item>
           {pedido.motivoCancelamento && <Descriptions.Item label="Motivo do cancelamento">{pedido.motivoCancelamento}</Descriptions.Item>}
