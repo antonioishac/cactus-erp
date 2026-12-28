@@ -271,9 +271,13 @@ public class VendaService {
                                              BigDecimal quantidade) {
         validarAdicaoDeItem(cupom, produto, quantidade);
 
+        // linha com desconto/acréscimo (ex.: taxa de serviço da conta) não agrupa: o recálculo apagaria o ajuste
         Optional<PdvVendaDetalhe> existente = detalheRepository
-                .findFirstByPdvVendaCabecalhoAndProdutoAndCanceladoAndValorOpcoes(
-                        cupom, produto, SimNao.N, BigDecimal.ZERO);
+                .findByPdvVendaCabecalhoAndProdutoAndCanceladoAndValorOpcoesOrderByItemAsc(
+                        cupom, produto, SimNao.N, BigDecimal.ZERO)
+                .stream()
+                .filter(d -> nullSafe(d.getValorDesconto()).signum() == 0 && nullSafe(d.getValorAcrescimo()).signum() == 0)
+                .findFirst();
 
         if (existente.isPresent()) {
             return agruparItemExistente(cupom, existente.get(), quantidade);

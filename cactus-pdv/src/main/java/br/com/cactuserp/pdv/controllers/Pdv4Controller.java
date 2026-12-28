@@ -75,6 +75,7 @@ public class Pdv4Controller implements Initializable {
     private final LoginService loginService;
     private final IntegracaoContaPdvService integracaoContaService;
     private final BalancaService balancaService;
+    private final ContaSalaoAcoes contaSalaoAcoes;
 
     // ====================================================================
     //  Estado em memória
@@ -165,7 +166,9 @@ public class Pdv4Controller implements Initializable {
                           IntegracaoContaPdvService integracaoContaService,
                           BalancaService balancaService,
                           TefOperacoesController tefOperacoes,
-                          FaixaPrecoService faixaPrecoService) {
+                          FaixaPrecoService faixaPrecoService,
+                          ContaSalaoAcoes contaSalaoAcoes) {
+        this.contaSalaoAcoes = contaSalaoAcoes;
         this.stageManager = stageManager;
         this.produtoService = produtoService;
         this.produtoImagemService = produtoImagemService;
@@ -184,6 +187,7 @@ public class Pdv4Controller implements Initializable {
     @FXML
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
+        contaSalaoAcoes.atualizarOpcoes();
 
         br.com.cactuserp.pdv.config.util.PdvResponsivo.instalar(root);
         if (indicadorSincronizacao != null && lblSyncStatus != null) {
@@ -1010,7 +1014,15 @@ public class Pdv4Controller implements Initializable {
      */
     private void adicionarProdutoVenda(Produto prod, BigDecimal qtde) {
         final ResultadoAdicaoItem resultado;
+        final String adicionais;
         try {
+            // mesmos adicionais de mesa/comanda; fechar o diálogo desiste do item
+            var opcoes = contaSalaoAcoes.escolherOpcoes(prod);
+            if (opcoes.isEmpty()) {
+                tfCampoBusca.requestFocus();
+                return;
+            }
+            adicionais = opcoes.get().descricao();
             PdvVendaCabecalho cupom = sessaoPdv.getCupomAtivoOuNulo();
             if (cupom == null) {
                 cupom = vendaService.abrirCupomSeNaoExistir(sessaoPdv.getMovimentoAtivo());
@@ -1024,7 +1036,9 @@ public class Pdv4Controller implements Initializable {
                     sessaoPdv.setCupomAtivo(cupom);
                 }
             }
-            resultado = vendaService.adicionarItem(cupom, prod, qtde);
+            resultado = opcoes.get().acrescimo().signum() > 0
+                    ? vendaService.adicionarItemComOpcoes(cupom, prod, qtde, opcoes.get().acrescimo())
+                    : vendaService.adicionarItem(cupom, prod, qtde);
         } catch (Exception ex) {
             LOGGER.error("Falha ao persistir item no banco", ex);
             mostrarErro("Não foi possível registrar o item.\n\nMotivo: " + ex.getMessage()
@@ -1046,7 +1060,7 @@ public class Pdv4Controller implements Initializable {
                     detalhe.getGtin() == null
                             ? String.valueOf(prod.getCodigoBalanca())
                             : detalhe.getGtin(),
-                    prod.getDescricaoPdv(),
+                    adicionais.isEmpty() ? prod.getDescricaoPdv() : prod.getDescricaoPdv() + " (" + adicionais + ")",
                     detalhe.getQuantidade(),
                     detalhe.getValorUnitario(),
                     detalhe.getValorTotal(),

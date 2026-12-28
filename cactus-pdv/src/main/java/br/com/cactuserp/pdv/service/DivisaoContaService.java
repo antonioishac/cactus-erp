@@ -131,7 +131,9 @@ public class DivisaoContaService {
                     .map(ContaAbertaParte::getValorServico).reduce(BigDecimal.ZERO, BigDecimal::add);
             servico = conta.getValorTaxaServico().subtract(jaCobrado).setScale(2, RoundingMode.HALF_UP);
         } else {
-            servico = DivisaoContaCalculador.taxaServico(valorItens, conta.getTaxaServicoPercentual());
+            BigDecimal base = escolhidos.stream().filter(ContaAbertaItem::pagaTaxaServico)
+                    .map(ContaAbertaItem::getValorTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+            servico = DivisaoContaCalculador.taxaServico(base, conta.getTaxaServicoPercentual());
         }
 
         ContaAbertaParte parte = novaParte(conta, ModoDivisaoConta.I, rotulo, operador);

@@ -113,10 +113,11 @@ class OpcaoContaPdvIT {
 
         PdvVendaCabecalho cupom = integracao.importarParaCupom(conta.getId());
         vendaService.adicionarItem(cupom, produto, BigDecimal.ONE);
+        vendaService.adicionarItem(cupom, produto, BigDecimal.ONE);
 
         var itens = vendaService.listarDetalhes(cupom);
         BigDecimal base = produto.getValorVenda();
-        org.assertj.core.api.Assertions.assertThat(itens).hasSize(2);
+        org.assertj.core.api.Assertions.assertThat(itens).hasSize(3);
         org.assertj.core.api.Assertions.assertThat(itens).anySatisfy(i -> {
             org.assertj.core.api.Assertions.assertThat(i.getValorOpcoes()).isEqualByComparingTo("3.50");
             org.assertj.core.api.Assertions.assertThat(i.getValorUnitario()).isEqualByComparingTo(base.add(new BigDecimal("3.50")));
@@ -127,6 +128,47 @@ class OpcaoContaPdvIT {
         org.assertj.core.api.Assertions.assertThat(
                 contaService.buscarComItens(conta.getId()).orElseThrow().getItens())
                 .anySatisfy(i -> org.assertj.core.api.Assertions.assertThat(i.getObservacao()).isEqualTo("Borda: Catupiry"));
+    }
+
+    @Test
+    void biparDeNovoItemImportadoComTaxaNaoPerdeOAcrescimo() {
+        jdbc.update("UPDATE LOJA_CONFIGURACAO SET TAXA_SERVICO_PADRAO='S', TAXA_SERVICO_PERCENTUAL=10");
+        ContaAberta conta = contaService.abrirContaComanda("IT-TX-" + System.currentTimeMillis() % 100000, operador);
+        lancar(conta, OpcaoProdutoService.Selecao.NENHUMA);
+        BigDecimal totalConta = contaService.buscarComItens(conta.getId()).orElseThrow().getValorTotal();
+
+        PdvVendaCabecalho cupom = integracao.importarParaCupom(conta.getId());
+        vendaService.adicionarItem(cupom, produto, BigDecimal.ONE);
+
+        BigDecimal esperado = totalConta.add(produto.getValorVenda());
+        var itens = vendaService.listarDetalhes(cupom);
+        assertThat(itens.stream().map(i -> i.getValorTotal()).reduce(BigDecimal.ZERO, BigDecimal::add))
+                .isEqualByComparingTo(esperado);
+        assertThat(vendaService.buscarCupomAberto(mov).orElseThrow().getValorTotalDocumento())
+                .isEqualByComparingTo(esperado);
+    }
+
+    @Test
+    void couvertNaoPagaTaxaDeServicoNaContaNemNoCupom() {
+        jdbc.update("UPDATE LOJA_CONFIGURACAO SET TAXA_SERVICO_PADRAO='S', TAXA_SERVICO_PERCENTUAL=10");
+        ContaAberta conta = contaService.abrirContaComanda("IT-CV-" + System.currentTimeMillis() % 100000, operador);
+        // item comum em linha própria (tem adicional) para não se misturar ao couvert, que usa o mesmo produto
+        lancar(conta, new OpcaoProdutoService.Selecao(new BigDecimal("3.50"), "Borda"));
+        contaService.lancarItem(contaService.buscarComItens(conta.getId()).orElseThrow(), produto, new BigDecimal("2"),
+                null, null, operador, OpcaoProdutoService.Selecao.NENHUMA, true);
+        ContaAberta lida = contaService.buscarComItens(conta.getId()).orElseThrow();
+        BigDecimal taxa = produto.getValorVenda().add(new BigDecimal("3.50")).multiply(new BigDecimal("0.10"));
+        assertThat(lida.getValorTaxaServico()).isEqualByComparingTo(taxa);
+
+        PdvVendaCabecalho cupom = integracao.importarParaCupom(conta.getId());
+
+        var itens = vendaService.listarDetalhes(cupom);
+        assertThat(itens).anySatisfy(i -> {
+            assertThat(i.getQuantidade()).isEqualByComparingTo("2");
+            assertThat(i.getValorAcrescimo()).isEqualByComparingTo("0");
+        });
+        assertThat(vendaService.buscarCupomAberto(mov).orElseThrow().getValorTotalDocumento())
+                .isEqualByComparingTo(lida.getValorTotal());
     }
 
     private void lancar(ContaAberta conta, OpcaoProdutoService.Selecao selecao) {

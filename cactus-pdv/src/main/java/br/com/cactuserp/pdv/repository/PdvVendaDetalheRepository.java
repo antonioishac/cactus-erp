@@ -77,6 +77,6 @@ public interface PdvVendaDetalheRepository extends JpaRepository<PdvVendaDetalhe
      * cancelou a linha anterior (F1) e bipa o produto de novo, deve
      * criar linha nova — não "ressuscitar" a cancelada.
      */
-    Optional<PdvVendaDetalhe> findFirstByPdvVendaCabecalhoAndProdutoAndCanceladoAndValorOpcoes(
+    java.util.List<PdvVendaDetalhe> findByPdvVendaCabecalhoAndProdutoAndCanceladoAndValorOpcoesOrderByItemAsc(
             PdvVendaCabecalho cupom, Produto produto, SimNao cancelado, java.math.BigDecimal valorOpcoes);
 }

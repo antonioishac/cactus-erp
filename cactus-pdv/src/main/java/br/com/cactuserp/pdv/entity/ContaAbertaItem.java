@@ -69,6 +69,15 @@ public class ContaAbertaItem {
     @Column(name = "VALOR_OPCOES", precision = 18, scale = 6, nullable = false)
     private BigDecimal valorOpcoes = BigDecimal.ZERO;
 
+    /** S = fora da base da taxa de serviço (couvert). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "SEM_TAXA_SERVICO", length = 1, nullable = false, columnDefinition = "CHAR(1)")
+    private SimNao semTaxaServico = SimNao.N;
+
+    public boolean pagaTaxaServico() {
+        return semTaxaServico != SimNao.S;
+    }
+
     @Enumerated(EnumType.STRING)
     @Column(name = "SITUACAO", length = 1, nullable = false, columnDefinition = "CHAR(1)")
     private SituacaoItemConta situacao = SituacaoItemConta.A;

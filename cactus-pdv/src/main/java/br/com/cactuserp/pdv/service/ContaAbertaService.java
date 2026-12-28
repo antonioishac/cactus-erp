@@ -37,12 +37,16 @@ public class ContaAbertaService {
     private final ContaAbertaRepository contaRepository;
     private final MesaRepository mesaRepository;
     private final LojaConfiguracaoRepository lojaConfigRepository;
+    private final boolean couvertPagaTaxa;
     private final br.com.cactuserp.pdv.repository.ContaAbertaParteRepository parteRepository;
 
     public ContaAbertaService(ContaAbertaRepository contaRepository,
                               MesaRepository mesaRepository,
                               LojaConfiguracaoRepository lojaConfigRepository,
-                              br.com.cactuserp.pdv.repository.ContaAbertaParteRepository parteRepository) {
+                              br.com.cactuserp.pdv.repository.ContaAbertaParteRepository parteRepository,
+                              @org.springframework.beans.factory.annotation.Value("${cactus.pdv.couvert.taxa-servico:false}")
+                              boolean couvertPagaTaxa) {
+        this.couvertPagaTaxa = couvertPagaTaxa;
         this.parteRepository = parteRepository;
         this.contaRepository = contaRepository;
         this.mesaRepository = mesaRepository;
@@ -302,11 +306,11 @@ public class ContaAbertaService {
                 OpcaoProdutoService.Selecao.NENHUMA, false);
     }
 
-    /** Com adicionais (somados ao preço unitário). {@code semProducao}: item que não vai à cozinha (couvert). */
+    /** Com adicionais (somados ao preço unitário). {@code couvert}: não vai à cozinha e, por padrão, não paga taxa de serviço. */
     @Transactional
     public ContaAbertaItem lancarItem(ContaAberta conta, Produto produto, BigDecimal quantidade,
                                       BigDecimal valorUnitario, String observacao, PdvOperador operadorLancamento,
-                                      OpcaoProdutoService.Selecao opcoes, boolean semProducao) {
+                                      OpcaoProdutoService.Selecao opcoes, boolean couvert) {
         if (conta == null) throw new IllegalArgumentException("Conta obrigatória.");
         if (produto == null) throw new IllegalArgumentException("Produto obrigatório.");
         if (operadorLancamento == null) throw new IllegalArgumentException("Operador obrigatório.");
@@ -350,7 +354,10 @@ public class ContaAbertaService {
         item.setValorUnitario(valorUnitario);
         item.setValorTotal(total);
         item.setValorOpcoes(opcoes.acrescimo());
-        if (semProducao) item.setEnviadoProducaoEm(java.time.LocalDateTime.now());
+        if (couvert) {
+            item.setEnviadoProducaoEm(java.time.LocalDateTime.now());
+            if (!couvertPagaTaxa) item.setSemTaxaServico(br.com.cactuserp.pdv.entity.SimNao.S);
+        }
         item.setSituacao(SituacaoItemConta.A);
         item.setObservacao(observacao);
         item.setOperadorLancamento(operadorLancamento);
@@ -591,14 +598,16 @@ public class ContaAbertaService {
      */
     private void recalcularTotais(ContaAberta conta) {
         BigDecimal total = BigDecimal.ZERO;
+        BigDecimal baseTaxa = BigDecimal.ZERO;
         for (ContaAbertaItem it : conta.getItens()) {
             if (it.getSituacao() == SituacaoItemConta.A && it.getValorTotal() != null) {
                 total = total.add(it.getValorTotal());
+                if (it.pagaTaxaServico()) baseTaxa = baseTaxa.add(it.getValorTotal());
             }
         }
         // Taxa de serviço sobre os itens ativos (opcional por conta)
         BigDecimal taxa = conta.cobraTaxaServico()
-                ? DivisaoContaCalculador.taxaServico(total, conta.getTaxaServicoPercentual())
+                ? DivisaoContaCalculador.taxaServico(baseTaxa, conta.getTaxaServicoPercentual())
                 : BigDecimal.ZERO.setScale(2);
         conta.setValorTaxaServico(taxa);
         total = total.add(taxa);

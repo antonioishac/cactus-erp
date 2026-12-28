@@ -206,7 +206,8 @@ public class IntegracaoContaPdvService {
         // taxa de serviço entra como acréscimo rateado nos itens (mantém total do cupom = total da conta/parte)
         if (servico != null && servico.signum() > 0) {
             descontoAcrescimoService.aplicarEmVendaTotal(cupom, TipoOperacaoDescontoAcrescimo.ACRESCIMO,
-                    servico, TipoEntradaValor.VALOR_RS, null);
+                    servico, TipoEntradaValor.VALOR_RS, null,
+                    d -> d.getContaAbertaItem() == null || d.getContaAbertaItem().pagaTaxaServico());
         }
         sessaoPdv.setCupomAtivo(cupom);
         return cupom;

@@ -21,7 +21,8 @@ class Pdv4ControllerLogoutTest {
         Pdv4Controller c = new Pdv4Controller(mock(StageManager.class), mock(ProdutoService.class),
                 mock(ProdutoImagemService.class), mock(SessaoPdv.class), mock(VendaService.class),
                 mock(LoginService.class), mock(IntegracaoContaPdvService.class), mock(BalancaService.class),
-                mock(TefOperacoesController.class), mock(FaixaPrecoService.class));
+                mock(TefOperacoesController.class), mock(FaixaPrecoService.class),
+                mock(ContaSalaoAcoes.class));
         Field f = Pdv4Controller.class.getDeclaredField("itensVenda");
         f.setAccessible(true);
         ObservableList<ProdutoVenda> itens = (ObservableList<ProdutoVenda>) f.get(c);

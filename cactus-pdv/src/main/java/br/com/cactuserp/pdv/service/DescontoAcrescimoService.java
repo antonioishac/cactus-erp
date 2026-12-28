@@ -261,6 +261,17 @@ public class DescontoAcrescimoService {
                                     BigDecimal valorEntrada,
                                     TipoEntradaValor tipoEntrada,
                                     PdvOperador autorizador) {
+        aplicarEmVendaTotal(cabecalho, tipo, valorEntrada, tipoEntrada, autorizador, item -> true);
+    }
+
+    /** {@code participa}: itens que entram no rateio (a taxa de serviço deixa o couvert de fora). */
+    @Transactional
+    public void aplicarEmVendaTotal(PdvVendaCabecalho cabecalho,
+                                    TipoOperacaoDescontoAcrescimo tipo,
+                                    BigDecimal valorEntrada,
+                                    TipoEntradaValor tipoEntrada,
+                                    PdvOperador autorizador,
+                                    java.util.function.Predicate<PdvVendaDetalhe> participa) {
 
         if (cabecalho == null || cabecalho.getId() == null) {
             throw new IllegalArgumentException("Cupom inválido.");
@@ -276,7 +287,7 @@ public class DescontoAcrescimoService {
         BigDecimal subtotalLiquido = BigDecimal.ZERO;
 
         for (PdvVendaDetalhe item : detalheRepository.buscarDetalhesComProduto(cabecalho)) {
-            if (item.getCancelado() == SimNao.S) continue;
+            if (item.getCancelado() == SimNao.S || !participa.test(item)) continue;
             itensAtivos.add(item);
             BigDecimal liquido = calcularValorLiquidoPosItem(item);
             subtotalLiquido = subtotalLiquido.add(liquido);
