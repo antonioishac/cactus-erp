@@ -39,9 +39,9 @@ Produto (fotos, opções, observação, quantidade) → Carrinho (cupom, entrega
 permitir) → Acompanhamento → Meus pedidos (repetir pedido) → Perfil.
 
 ## Backlog
-- [ ] APP-01 Projeto Flutter, tema white label, cliente HTTP, catálogo e promoções.
-- [ ] APP-02 Carrinho, cupom, frete, identificação, checkout e pagamento PIX.
-- [ ] APP-03 Meus pedidos, acompanhamento, repetir pedido, perfil.
+- [x] APP-01 Projeto Flutter, tema white label, cliente HTTP, catálogo e promoções.
+- [x] APP-02 Carrinho, cupom, frete, identificação, checkout e pagamento PIX.
+- [x] APP-03 Meus pedidos, acompanhamento, repetir pedido, perfil.
 - [ ] APP-04 Complementos/opções (backend + telas admin + app).
 - [ ] APP-05 Horário de funcionamento e loja aberta/fechada.
 - [ ] APP-06 Retirada, taxa por bairro, pedido mínimo, tempo estimado.
@@ -59,3 +59,9 @@ Conta Google Play Console e Apple Developer (pagas); **um Mac** (ou serviço de 
 iOS; aceitar as licenças do Android SDK (`flutter doctor --android-licenses`); credenciais Mercado Pago;
 projeto Firebase; servidor público com HTTPS (o app não fala com `localhost` do seu computador fora da rede
 de desenvolvimento); política de privacidade e termos.
+
+## Entrega APP-01..03 (2026-12-28)
+Código em `cactus-app-delivery/`; `flutter analyze` e `flutter test` passam. Ainda não rodou em emulador/aparelho (licenças do
+Android e Mac pendentes) nem contra o serviço real. Só PIX. Lacunas de backend: `meus-pedidos` não devolve a variante (repetir
+pedido só é automático com produto de variante única) e o acesso do cliente é por link no e-mail, que o app pede para colar
+(falta código curto ou deep link).
