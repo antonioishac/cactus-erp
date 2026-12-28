@@ -33,6 +33,7 @@ interface Resposta {
   desvioPercentual: number | null
   cmv: number | null
   produtos: Produto[]
+  aviso: string | null
 }
 
 const numero = (v: number | null) => (v == null ? '—' : v.toLocaleString('pt-BR', { maximumFractionDigits: 3 }))
@@ -116,6 +117,7 @@ export default function ProducaoIndicadoresPage() {
       </Flex>
       {!empresaId && <Empty description="Selecione uma empresa." />}
       {consulta.isError && <Alert type="error" message="Não foi possível carregar os indicadores de produção." />}
+      {dados?.aviso && <Alert type="warning" message={dados.aviso} />}
       {dados?.truncado && <Alert type="warning" message="Há ordens demais: os números consideram só as mais recentes." />}
       <Flex gap={12} wrap>
         {cartoes.map(([titulo, valor]) => (

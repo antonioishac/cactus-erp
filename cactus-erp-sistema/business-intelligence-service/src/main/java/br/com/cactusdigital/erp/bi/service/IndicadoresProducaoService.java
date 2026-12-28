@@ -13,17 +13,21 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
 /**
  * Produção do período (pelos apontamentos concluídos) lida da API do producao-service; CMV e margem vêm do ranking de
  * vendas (custo médio atual).
  */
+@Slf4j
 @Service
 public class IndicadoresProducaoService {
 
@@ -56,13 +60,30 @@ public class IndicadoresProducaoService {
 
     public IndicadoresProducaoResponse consultar(Long empresaId, PeriodoMaisVendidos periodo, boolean comCusto, String token) {
         var venda = vendas.ranking(periodo, empresaId, null, OrdemMaisVendidos.FATURAMENTO, comCusto);
-        List<Linha> linhas = producao.get()
-                .uri("/api/v1/ordens/producao-por-produto?empresaId={e}&desde={d}", empresaId,
-                        vendas.janelaDe(periodo).toString())
-                .header(HttpHeaders.AUTHORIZATION, token).retrieve()
-                .body(new ParameterizedTypeReference<List<Linha>>() {
-                });
+        List<Linha> linhas;
+        try {
+            linhas = producao.get()
+                    .uri("/api/v1/ordens/producao-por-produto?empresaId={e}&desde={d}", empresaId,
+                            vendas.janelaDe(periodo).toString())
+                    .header(HttpHeaders.AUTHORIZATION, token).retrieve()
+                    .body(new ParameterizedTypeReference<List<Linha>>() {
+                    });
+        } catch (ResourceAccessException | HttpServerErrorException e) {
+            log.warn("producao-service indisponível: {}", e.getMessage());
+            return indisponivel(venda, comCusto);
+        }
         return montar(venda, somar(linhas), comCusto);
+    }
+
+    private static IndicadoresProducaoResponse indisponivel(MaisVendidosService.Resultado venda, boolean comCusto) {
+        return new IndicadoresProducaoResponse(venda.atual().inicio(), venda.atual().fim(), comCusto, false, null, null,
+                null, null, null, cmv(venda, comCusto), List.of(),
+                "Serviço de produção indisponível: os números de produção não puderam ser lidos.");
+    }
+
+    private static BigDecimal cmv(MaisVendidosService.Resultado venda, boolean comCusto) {
+        return comCusto ? venda.itens().stream().filter(i -> i.margem() != null)
+                .map(i -> i.valor().subtract(i.margem())).reduce(BigDecimal.ZERO, BigDecimal::add) : null;
     }
 
     static Map<Long, Soma> somar(List<Linha> linhas) {
@@ -86,11 +107,9 @@ public class IndicadoresProducaoService {
                     margem != null ? v.margemPercentual() : null);
         }).sorted(Comparator.comparing(IndicadoresProducaoResponse.Produto::quantidadeBoa).reversed()).toList();
         Soma total = somas.values().stream().reduce(Soma.ZERO, Soma::mais);
-        BigDecimal cmv = comCusto ? venda.itens().stream().filter(i -> i.margem() != null)
-                .map(i -> i.valor().subtract(i.margem())).reduce(BigDecimal.ZERO, BigDecimal::add) : null;
         return new IndicadoresProducaoResponse(venda.atual().inicio(), venda.atual().fim(), comCusto, false, total.boa(),
                 total.refugo(), rendimento(total), comCusto ? total.real().setScale(2, RoundingMode.HALF_UP) : null,
-                comCusto ? desvio(total) : null, cmv, produtos);
+                comCusto ? desvio(total) : null, cmv(venda, comCusto), produtos, null);
     }
 
     private static BigDecimal rendimento(Soma s) {

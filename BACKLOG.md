@@ -17,7 +17,7 @@ exceto a obrigação legal marcada com 🔴.
 ### Achados da validação ao vivo (2026-12-26)
 - [x] Custo: produtos do cadastro ocultam `valorCusto`/`valorCompra` sem CUSTO_CONSULTAR (PUT preserva o gravado; web esconde os campos); clients sincronizacao e agentes ganharam a permissão. Vale após reiniciar segurança e cadastro (segurança primeiro, senão o sync manda custo nulo ao PDV). (2026-12-26)
 - Ambiente local sem usuário MySQL para `agentes-service`, `mobile-bff-service` e `producao-service`: provisionar (precisa de root) e validar ao vivo "pergunte ao estoque", tarefas/preferências do mobile e produção/MRP.
-- `GET /api/v1/indicadores/producao` responde 500 quando o producao-service está fora; degradar com aviso.
+- `GET /api/v1/indicadores/producao` responde 500 quando o producao-service está fora; degradar com aviso. Feito 2026-12-28: responde 200 com `aviso` e a tela mostra o alerta. Reiniciar business-intelligence.
 
 ### ⏸ Bloqueado por terceiros (parado de propósito)
 - Credenciais: Mercado Pago real, Melhor Envio real, SMTP/SES (e-mail transacional, onboarding por e-mail, E1/E2/E3).
