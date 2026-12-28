@@ -71,6 +71,16 @@ void main() {
     expect(statusPedido({'situacao': 'PAGO', 'formaPagamento': 'DINHEIRO'}), 'Confirmado');
   });
 
+  test('excluir conta apaga os tokens guardados no aparelho', () async {
+    final cofre = CofreMemoria()..dados.addAll({'sessao': 's', 'pedido': 'p', 'carrinho': 'c'});
+    final estado = Estado(Api(cliente: MockClient((_) async => json({}))), cofre)
+      ..sessao = 's'
+      ..tokenPedido = 'p';
+    await estado.excluirConta();
+    expect([estado.sessao, estado.tokenPedido, cofre.dados['sessao'], cofre.dados['pedido'], cofre.dados['carrinho']],
+        everyElement(isNull));
+  });
+
   test('preço das opções: MAIOR cobra a mais cara, SOMA soma; texto do item', () {
     GrupoOpcao grupo(String regra) => GrupoOpcao.de({
       'regraPreco': regra,

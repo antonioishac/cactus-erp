@@ -197,6 +197,12 @@ class Estado extends ChangeNotifier {
 
   Future<void> excluirConta() async {
     await api.delete('${api.vitrine}/minha-conta', sessao: sessao);
+    // nada do comprador fica no aparelho: o carrinho guarda e-mail e o token do pedido abre o acompanhamento
+    tokenPedido = null;
+    carrinho = null;
+    cupom = '';
+    await cofre.gravar('pedido', null);
+    await cofre.gravar('carrinho', null);
     await _desligarConta();
   }
 

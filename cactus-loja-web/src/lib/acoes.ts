@@ -242,7 +242,8 @@ export async function excluirConta() {
   await tentar("/meus-pedidos", async () => {
     await chamar("DELETE", `/vitrine/${await subdominio()}/minha-conta`, undefined, { "X-Sessao-Cliente": sessao });
   });
-  await apagarCookie(COOKIE_CONTA);
+  // nada do comprador fica no navegador
+  for (const cookie of [COOKIE_CONTA, COOKIE_PEDIDO, COOKIE_CARRINHO, COOKIE_RASCUNHO, "formapag"]) await apagarCookie(cookie);
   await avisar("Sua conta foi excluída.", "/");
 }
 

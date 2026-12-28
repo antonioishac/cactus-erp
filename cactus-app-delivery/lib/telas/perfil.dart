@@ -67,7 +67,8 @@ class TelaPerfil extends StatelessWidget {
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('Excluir conta?'),
-        content: const Text('Seus dados de identificação serão apagados. Não há como desfazer.'),
+        content: const Text('Nome, e-mail, telefone, CPF, avaliações e acessos serão apagados. Os pedidos concluídos ficam '
+          'guardados sem identificação, porque a lei fiscal exige. Não há como desfazer.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
           FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Excluir')),
