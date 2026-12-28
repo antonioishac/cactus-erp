@@ -27,6 +27,9 @@ public interface FichaTecnicaRepository extends JpaRepository<FichaTecnica, Long
     @Query("select coalesce(max(f.versao), 0) from FichaTecnica f where f.empresaId = :empresaId and f.produtoId = :produtoId")
     int ultimaVersao(@Param("empresaId") Long empresaId, @Param("produtoId") Long produtoId);
 
+    @Query("select distinct f.produtoId from FichaTecnica f where f.empresaId = :empresaId and f.tipo = :tipo")
+    List<Long> produtosComFicha(@Param("empresaId") Long empresaId, @Param("tipo") TipoFicha tipo);
+
     /** Arestas produto → insumo das fichas ativas da empresa, menos a ficha que está sendo salva. */
     @Query("""
             select f.produtoId as produtoId, i.produtoId as insumoId from FichaTecnica f join f.itens i

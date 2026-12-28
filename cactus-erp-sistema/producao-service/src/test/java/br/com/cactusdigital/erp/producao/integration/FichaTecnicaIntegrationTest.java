@@ -19,6 +19,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 class FichaTecnicaIntegrationTest extends BaseIntegrationTest {
 
     @MockitoBean ProdutoCatalogo catalogo;
+    @MockitoBean br.com.cactusdigital.erp.producao.client.EstoqueMovimentos estoque;
 
     @BeforeEach
     void catalogoFalso() {
@@ -71,6 +72,19 @@ class FichaTecnicaIntegrationTest extends BaseIntegrationTest {
                             .contentType(MediaType.APPLICATION_JSON).content(corpo))
                     .andExpect(status().isUnprocessableEntity());
         }
+    }
+
+    @Test
+    void republicaAComposicaoDeCadaProdutoMontado() throws Exception {
+        criar(ficha(7, 1, 100, "KG").replace("\"PRODUCAO\"", "\"MONTAGEM_VENDA\""));
+        criar(ficha(7, 2, 100, "KG"));
+        org.mockito.Mockito.clearInvocations(estoque);
+
+        mvc.perform(post("/api/v1/fichas/republicar-montagem").param("empresaId", "7").with(com("PRODUCAO_GERENCIAR")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.produtos").value(1));
+        org.mockito.Mockito.verify(estoque).publicarComposicao(org.mockito.ArgumentMatchers.argThat(
+                c -> c.produtoId() == 1L && c.itens().size() == 1));
+        org.mockito.Mockito.verifyNoMoreInteractions(estoque);
     }
 
     @Test

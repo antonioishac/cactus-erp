@@ -9,6 +9,7 @@ import br.com.cactusdigital.erp.producao.service.FichaTecnicaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -54,6 +55,13 @@ public class FichaTecnicaController {
     @PreAuthorize("hasAuthority('PRODUCAO_GERENCIAR')")
     public ResponseEntity<FichaResponse> criar(@Valid @RequestBody FichaRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.criar(request));
+    }
+
+    @Operation(summary = "Reenviar ao estoque a composição de todas as fichas de montagem na venda")
+    @PostMapping("/republicar-montagem")
+    @PreAuthorize("hasAuthority('PRODUCAO_GERENCIAR')")
+    public Map<String, Integer> republicarMontagem(@RequestParam Long empresaId) {
+        return Map.of("produtos", service.republicarMontagem(empresaId));
     }
 
     @PutMapping("/{id}")

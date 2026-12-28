@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Card, Flex, Input, Select, Table, Tag, Typography } from 'antd'
-import { PlusOutlined } from '@ant-design/icons'
+import { App, Button, Card, Flex, Popconfirm, Input, Select, Table, Tag, Typography } from 'antd'
+import { PlusOutlined, SyncOutlined } from '@ant-design/icons'
+import { useMutation } from '@tanstack/react-query'
+import { republicarMontagem } from './api'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
@@ -14,6 +16,12 @@ const { Title } = Typography
 export default function FichasListPage() {
   const navigate = useNavigate()
   const { empresaAtivaId, authorities } = useAuth()
+  const { message } = App.useApp()
+  const republicar = useMutation({
+    mutationFn: republicarMontagem,
+    onSuccess: (n) => message.success(`${n} produto(s) de montagem reenviados ao estoque`),
+    onError: () => message.error('Não foi possível republicar. Tente novamente.'),
+  })
   const [descricao, setDescricao] = useState<string>()
   const [tipo, setTipo] = useState<TipoFicha>()
   const [situacao, setSituacao] = useState<SituacaoFicha | undefined>('ATIVO')
@@ -31,13 +39,24 @@ export default function FichasListPage() {
           Fichas técnicas
         </Title>
         {hasAuthority(authorities, 'PRODUCAO_GERENCIAR') && (
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={() => navigate('/producao/fichas/nova')}
-          >
-            Nova ficha
-          </Button>
+          <Flex gap={8}>
+            <Popconfirm
+              title="Reenviar ao estoque os insumos de todas as fichas de montagem na venda?"
+              disabled={!empresaAtivaId}
+              onConfirm={() => republicar.mutate(empresaAtivaId!)}
+            >
+              <Button icon={<SyncOutlined />} loading={republicar.isPending}>
+                Republicar montagens
+              </Button>
+            </Popconfirm>
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => navigate('/producao/fichas/nova')}
+            >
+              Nova ficha
+            </Button>
+          </Flex>
         )}
       </Flex>
 

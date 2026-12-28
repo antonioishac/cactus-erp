@@ -24,6 +24,15 @@ export interface FiltroFichas {
   situacao?: SituacaoFicha
 }
 
+export async function republicarMontagem(empresaId: number) {
+  const { data } = await producaoApi.post<{ produtos: number }>(
+    '/api/v1/fichas/republicar-montagem',
+    null,
+    { params: { empresaId } },
+  )
+  return data.produtos
+}
+
 export async function listarFichas(filtro: FiltroFichas, page: number, size: number) {
   const { data } = await producaoApi.get<PageResponse<Ficha>>('/api/v1/fichas', {
     params: { ...filtro, page, size },

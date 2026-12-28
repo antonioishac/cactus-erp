@@ -132,14 +132,29 @@ public class FichaTecnicaService {
             return;
         }
         repository.flush();
+        publicarComposicao(ficha.getEmpresaId(), ficha.getProdutoId());
+    }
+
+    /**
+     * Reenvia ao estoque a composição de todos os produtos com ficha de montagem (fichas salvas antes da baixa na
+     * venda, ou estoque fora de sincronia). Idempotente: cada envio substitui a composição do produto.
+     */
+    @Transactional(readOnly = true)
+    public int republicarMontagem(Long empresaId) {
+        List<Long> produtos = repository.produtosComFicha(empresaId, TipoFicha.MONTAGEM_VENDA);
+        produtos.forEach(produtoId -> publicarComposicao(empresaId, produtoId));
+        return produtos.size();
+    }
+
+    private void publicarComposicao(Long empresaId, Long produtoId) {
         List<EstoqueMovimentos.ItemComposicao> itens = repository
-                .buscar(ficha.getEmpresaId(), ficha.getProdutoId(), TipoFicha.MONTAGEM_VENDA, Situacao.ATIVO, null, Pageable.unpaged())
+                .buscar(empresaId, produtoId, TipoFicha.MONTAGEM_VENDA, Situacao.ATIVO, null, Pageable.unpaged())
                 .stream()
                 .flatMap(f -> f.getItens().stream().map(i -> new EstoqueMovimentos.ItemComposicao(i.getProdutoId(),
                         i.consumoBruto().divide(f.getRendimento(), 9, RoundingMode.HALF_UP),
                         f.getVersao(), f.getVigenciaInicio(), f.getVigenciaFim())))
                 .toList();
-        estoque.publicarComposicao(new EstoqueMovimentos.Composicao(ficha.getEmpresaId(), ficha.getProdutoId(), itens));
+        estoque.publicarComposicao(new EstoqueMovimentos.Composicao(empresaId, produtoId, itens));
     }
 
     FichaTecnica entidade(Long id) {
