@@ -23,6 +23,8 @@ public enum ProducaoErrorCode implements ErrorCode {
     ORDEM_COM_APONTAMENTO("A ordem tem apontamentos ativos: estorne-os antes", HttpStatus.UNPROCESSABLE_ENTITY),
     APONTAMENTO_PENDENTE("Há um lançamento interrompido nesta ordem: reprocesse-o antes", HttpStatus.CONFLICT),
     APONTAMENTO_INVALIDO("Informe quantidade boa ou refugo (refugo exige motivo)", HttpStatus.UNPROCESSABLE_ENTITY),
+    BLOCO_K_PERIODO_INVALIDO("Informe um período de até 31 dias, com início não posterior ao fim",
+            HttpStatus.UNPROCESSABLE_ENTITY),
     ESTOQUE_RECUSOU("O estoque recusou o lançamento", HttpStatus.UNPROCESSABLE_ENTITY),
     INTEGRACAO_INDISPONIVEL("Não foi possível consultar o cadastro ou o estoque agora. Tente novamente",
             HttpStatus.SERVICE_UNAVAILABLE);

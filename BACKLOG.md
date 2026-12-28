@@ -1364,7 +1364,7 @@ Análise, padrões adotados e detalhe de cada item: `docs/claude/producao-pcp.md
 - [ ] PRD-16 Industrialização por terceiros (depende do fiscal).
 - [x] PRD-17 Controle de qualidade: plano por produto/empresa; entrada de produção ou compra entra em quarentena (bloqueio de saldo), aprovar libera, reprovar descarta como perda (Estoque → Controle de qualidade, estoque V10). Não conferido em navegador/serviço no ar. Reiniciar o controle-estoque.
 - [ ] PRD-17 pendências: inspeção por item de checklist e amostragem; quarentena de entrada com lote não fixa o lote no descarte (FEFO).
-- [ ] PRD-18 SPED Bloco K (validar com o contador).
+- [~] PRD-18 SPED Bloco K. Feito: prévia mensal de K230/K235 pelos apontamentos (Produção → Prévia do Bloco K, `GET /api/v1/bloco-k`, CSV). Falta: validar obrigatoriedade/leiaute com o contador, K200/K220/0210 e o arquivo do SPED. Sem teste em navegador. Reiniciar o producao-service. (2026-12-28)
 - [x] PRD-19 Alergênicos, tabela nutricional e etiquetas (aba Rotulagem do produto; `GET/PUT /produtos/{id}/rotulagem`).
 - [ ] PRD-19 validação com responsável técnico: %VD (IN 75), critérios e desenho oficial (lupa) do "alto em" (hoje marcação manual), regras de arredondamento/valores não significativos, leiaute e fonte mínima da tabela, texto e lista de alergênicos (RDC 727/2022), lactose.
 - [x] PRD-20 BI > Produção (`GET /api/v1/indicadores/producao`): refugo, rendimento, desvio previsto x real, CMV e margem (custo médio atual; custo só com CUSTO_CONSULTAR), tela com CSV. Não conferido em navegador/serviço no ar.

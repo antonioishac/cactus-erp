@@ -77,6 +77,30 @@ class OrdemProducaoIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void previaDoBlocoKSomaProducaoEConsumoDoPeriodo() throws Exception {
+        String ficha = id(enviar("/api/v1/fichas", """
+                {"empresaId":30,"produtoId":800,"descricao":"K","tipo":"PRODUCAO","rendimento":10,"itens":[
+                 {"produtoId":801,"quantidade":2,"unidade":"KG"}]}
+                """).andExpect(status().isCreated()));
+        String numero = id(enviar("/api/v1/ordens",
+                "{\"fichaId\":%s,\"quantidade\":20,\"depositoInsumoId\":1,\"depositoAcabadoId\":2}".formatted(ficha)));
+        enviar("/api/v1/ordens/" + numero + "/liberar", "").andExpect(status().isOk());
+        enviar("/api/v1/ordens/" + numero + "/apontamentos", "{\"chave\":\"k1\",\"quantidadeBoa\":5}");
+        enviar("/api/v1/ordens/" + numero + "/apontamentos", "{\"chave\":\"k2\",\"quantidadeBoa\":5}");
+        var hoje = java.time.LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo"));
+        String url = "/api/v1/bloco-k?empresaId=30&de=%s&ate=%s";
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(url.formatted(hoje, hoje))
+                        .with(com("PRODUCAO_CONSULTAR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.k230[?(@.ordemId==" + numero + ")].quantidade").value(10.0))
+                .andExpect(jsonPath("$.k235[?(@.ordemId==" + numero + ")].quantidade").value(2.0));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get(url.formatted(hoje.minusDays(40), hoje)).with(com("PRODUCAO_CONSULTAR")))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
     void apontaParcialReprocessaCompensaEEstorna() throws Exception {
         String ficha = id(enviar("/api/v1/fichas", """
                 {"empresaId":30,"produtoId":600,"descricao":"OP","tipo":"PRODUCAO","rendimento":10,"itens":[
