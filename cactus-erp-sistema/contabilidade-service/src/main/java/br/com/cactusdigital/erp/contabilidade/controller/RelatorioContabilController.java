@@ -38,6 +38,7 @@ public class RelatorioContabilController {
     private final RelatorioContabilService service;
     private final br.com.cactusdigital.erp.contabilidade.service.DreService dreService;
     private final PlanoContaService planoContaService;
+    private final br.com.cactusdigital.erp.contabilidade.service.CentroCustoService centroCustoService;
     private final ReportEngine reportEngine;
 
     @Operation(summary = "Balancete de verificação", description = "Uma linha por conta analítica com movimento no período — só entram contas com ao menos 1 partida lançada")
@@ -57,8 +58,29 @@ public class RelatorioContabilController {
     public br.com.cactusdigital.erp.contabilidade.dto.DreResponse dre(
             @RequestParam Long empresaId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
-        return dreService.gerar(empresaId, dataInicio, dataFim);
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
+            @RequestParam(required = false) Long centroCustoId) {
+        return dreService.gerar(empresaId, dataInicio, dataFim, centroCustoId);
+    }
+
+    @Operation(summary = "Exportar DRE gerencial em PDF ou Excel")
+    @GetMapping("/dre/{formato:pdf|xlsx}")
+    @PreAuthorize("hasAuthority('CONTABIL_CONSULTAR')")
+    public ResponseEntity<byte[]> drePdf(
+            @org.springframework.web.bind.annotation.PathVariable String formato,
+            @RequestParam Long empresaId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
+            @RequestParam(required = false) Long centroCustoId) {
+        String filtro = periodo(dataInicio, dataFim);
+        if (centroCustoId != null) {
+            var centro = centroCustoService.buscarPorId(centroCustoId);
+            filtro += "; centro de custo " + centro.codigo() + " - " + centro.nome();
+        }
+        ReportFormat saida = ReportFormat.valueOf(formato.toUpperCase(java.util.Locale.ROOT));
+        var resultado = br.com.cactusdigital.erp.contabilidade.service.DreService
+                .paraRelatorio(dreService.gerar(empresaId, dataInicio, dataFim, centroCustoId));
+        return ReportHttpSupport.download(reportEngine.gerarDinamico("DRE Gerencial", filtro, resultado, saida), saida, "dre");
     }
 
     @Operation(summary = "Exportar balancete em PDF")

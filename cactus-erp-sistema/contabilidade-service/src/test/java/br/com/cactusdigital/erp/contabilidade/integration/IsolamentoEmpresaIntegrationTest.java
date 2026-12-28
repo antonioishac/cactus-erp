@@ -77,6 +77,9 @@ class IsolamentoEmpresaIntegrationTest {
                         .param("mesInicio", "2026-03").param("mesFim", "2026-03").with(gerente))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(corpo).contains("\"orcado\":150");
+        mvc.perform(get("/api/v1/relatorios/dre/pdf").param("empresaId", "1")
+                .param("dataInicio", "2026-03-01").param("dataFim", "2026-03-31").with(gerente))
+                .andExpect(status().isOk());
     }
 
     @Test

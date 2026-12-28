@@ -1,5 +1,9 @@
 package br.com.cactusdigital.erp.contabilidade.service;
 
+import br.com.cactusdigital.erp.common.report.ColunaRelatorio;
+import br.com.cactusdigital.erp.common.report.ConsultaRelatorio;
+import br.com.cactusdigital.erp.common.report.MotorRelatorio;
+import br.com.cactusdigital.erp.common.report.ResultadoRelatorio;
 import br.com.cactusdigital.erp.contabilidade.dto.DreResponse;
 import br.com.cactusdigital.erp.contabilidade.entity.PlanoConta;
 import br.com.cactusdigital.erp.contabilidade.entity.TipoContaContabil;
@@ -9,6 +13,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -29,16 +34,48 @@ public class DreService {
     private final PartidaContabilRepository partidaContabilRepository;
     private final PlanoContaRepository planoContaRepository;
 
+    private static final List<ColunaRelatorio> COLUNAS = List.of(
+            ColunaRelatorio.texto("secao", "Seção"),
+            ColunaRelatorio.texto("conta", "Conta"),
+            ColunaRelatorio.texto("grupo", "Grupo"),
+            ColunaRelatorio.moeda("valor", "Período", true),
+            ColunaRelatorio.moeda("valorAnterior", "Período anterior", true));
+
     @Transactional(readOnly = true)
     public DreResponse gerar(Long empresaId, LocalDate inicio, LocalDate fim) {
+        return gerar(empresaId, inicio, fim, null);
+    }
+
+    /** Despesas entram negativas, para o total geral do arquivo ser o resultado. */
+    public static ResultadoRelatorio paraRelatorio(DreResponse dre) {
+        List<Map<String, Object>> linhas = new ArrayList<>();
+        dre.receitas().forEach(l -> linhas.add(linha("1 - Receitas", l, BigDecimal.ONE)));
+        dre.despesas().forEach(l -> linhas.add(linha("2 - Despesas", l, BigDecimal.ONE.negate())));
+        return MotorRelatorio.executar(COLUNAS, linhas,
+                new ConsultaRelatorio(List.of("conta", "grupo", "valor", "valorAnterior"), List.of("secao"), null, null), true);
+    }
+
+    private static Map<String, Object> linha(String secao, DreResponse.Linha l, BigDecimal sinal) {
+        Map<String, Object> mapa = new HashMap<>();
+        mapa.put("secao", secao);
+        mapa.put("conta", l.codigo() + " - " + l.nome());
+        mapa.put("grupo", l.grupo());
+        mapa.put("valor", l.valor().multiply(sinal));
+        mapa.put("valorAnterior", l.valorAnterior().multiply(sinal));
+        return mapa;
+    }
+
+    /** {@code centroCustoId} nulo traz a empresa toda. */
+    @Transactional(readOnly = true)
+    public DreResponse gerar(Long empresaId, LocalDate inicio, LocalDate fim, Long centroCustoId) {
         boolean mesesCheios = inicio.getDayOfMonth() == 1 && fim.getDayOfMonth() == fim.lengthOfMonth();
         LocalDate fimAnterior = inicio.minusDays(1);
         LocalDate inicioAnterior = mesesCheios
                 ? inicio.minusMonths(ChronoUnit.MONTHS.between(inicio, fim.plusDays(1)))
                 : inicio.minusDays(ChronoUnit.DAYS.between(inicio, fim) + 1);
 
-        Map<Long, Object[]> atual = somas(empresaId, inicio, fim);
-        Map<Long, Object[]> anterior = somas(empresaId, inicioAnterior, fimAnterior);
+        Map<Long, Object[]> atual = somas(empresaId, inicio, fim, centroCustoId);
+        Map<Long, Object[]> anterior = somas(empresaId, inicioAnterior, fimAnterior, centroCustoId);
 
         List<DreResponse.Linha> receitas = new ArrayList<>();
         List<DreResponse.Linha> despesas = new ArrayList<>();
@@ -65,8 +102,11 @@ public class DreService {
                 totalReceitas.subtract(totalDespesas), totalReceitasAnterior.subtract(totalDespesasAnterior));
     }
 
-    private Map<Long, Object[]> somas(Long empresaId, LocalDate inicio, LocalDate fim) {
-        return partidaContabilRepository.somarDebitoCredito(empresaId, inicio, fim).stream()
+    private Map<Long, Object[]> somas(Long empresaId, LocalDate inicio, LocalDate fim, Long centroCustoId) {
+        List<Object[]> somas = centroCustoId == null
+                ? partidaContabilRepository.somarDebitoCredito(empresaId, inicio, fim)
+                : partidaContabilRepository.somarDebitoCreditoPorCentro(empresaId, inicio, fim, centroCustoId);
+        return somas.stream()
                 .collect(Collectors.toMap(linha -> (Long) linha[0], Function.identity()));
     }
 

@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Card, Flex, Input, Table, Typography, theme } from 'antd'
+import { App, Button, Card, Flex, Input, Select, Table, Typography, theme } from 'antd'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { moeda } from '@shared/format/moeda'
-import { buscarDre } from './api'
+import { buscarDre, exportarDre, listarTodosCentrosCusto } from './api'
 import type { DreLinha } from './types'
 
 const { Title, Text } = Typography
@@ -16,9 +16,21 @@ export default function DrePage() {
   const [dataInicio, setDataInicio] = useState(dayjs().startOf('month').format('YYYY-MM-DD'))
   const [dataFim, setDataFim] = useState(dayjs().endOf('month').format('YYYY-MM-DD'))
 
+  const [centroCustoId, setCentroCustoId] = useState<number | undefined>(undefined)
+  const { message } = App.useApp()
+  const centros = useQuery({
+    queryKey: ['centros-custo-todos', empresaAtivaId],
+    queryFn: () => listarTodosCentrosCusto(empresaAtivaId as number),
+    enabled: !!empresaAtivaId,
+  })
+  const exportar = (formato: 'pdf' | 'xlsx') =>
+    exportarDre(formato, { empresaId: empresaAtivaId as number, dataInicio, dataFim, centroCustoId }).catch(() =>
+      message.error('Falha ao exportar a DRE.'),
+    )
+
   const { data, isLoading } = useQuery({
-    queryKey: ['dre', empresaAtivaId, dataInicio, dataFim],
-    queryFn: () => buscarDre(empresaAtivaId as number, dataInicio, dataFim),
+    queryKey: ['dre', empresaAtivaId, dataInicio, dataFim, centroCustoId],
+    queryFn: () => buscarDre(empresaAtivaId as number, dataInicio, dataFim, centroCustoId),
     enabled: !!empresaAtivaId && !!dataInicio && !!dataFim,
   })
 
@@ -66,6 +78,16 @@ export default function DrePage() {
           <Input type="date" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} style={{ width: 160 }} />
           <span>até</span>
           <Input type="date" value={dataFim} onChange={(e) => setDataFim(e.target.value)} style={{ width: 160 }} />
+          <Select
+            allowClear
+            placeholder="Todos os centros de custo"
+            value={centroCustoId}
+            onChange={setCentroCustoId}
+            options={centros.data?.map((c) => ({ value: c.id, label: `${c.codigo} - ${c.nome}` }))}
+            style={{ minWidth: 240 }}
+          />
+          <Button onClick={() => exportar('pdf')}>PDF</Button>
+          <Button onClick={() => exportar('xlsx')}>Excel</Button>
           {data && (
             <Text type="secondary">
               Comparado com {dayjs(data.inicioAnterior).format('DD/MM/YYYY')} a {dayjs(data.fimAnterior).format('DD/MM/YYYY')}

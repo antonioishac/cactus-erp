@@ -165,11 +165,24 @@ export async function excluirRegra(id: number): Promise<void> {
 
 // --- Relatórios ---
 
-export async function buscarDre(empresaId: number, dataInicio: string, dataFim: string): Promise<DreResponse> {
+export async function buscarDre(
+  empresaId: number,
+  dataInicio: string,
+  dataFim: string,
+  centroCustoId?: number,
+): Promise<DreResponse> {
   const { data } = await contabilidadeApi.get<DreResponse>(`${BASE}/relatorios/dre`, {
-    params: { empresaId, dataInicio, dataFim },
+    params: { empresaId, dataInicio, dataFim, centroCustoId },
   })
   return data
+}
+
+export async function exportarDre(
+  formato: 'pdf' | 'xlsx',
+  params: { empresaId: number; dataInicio: string; dataFim: string; centroCustoId?: number },
+): Promise<void> {
+  const { baixarArquivo } = await import('@shared/api/download')
+  await baixarArquivo(contabilidadeApi, `${BASE}/relatorios/dre/${formato}`, `dre.${formato}`, params)
 }
 
 export async function buscarBalancete(
