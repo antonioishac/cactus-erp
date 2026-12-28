@@ -175,6 +175,18 @@ void main() {
     expect(statusPedido({'situacao': 'ENTREGUE', 'etapa': 'SAIU_PARA_ENTREGA'}), 'Entregue');
   });
 
+  test('favoritos ficam no aparelho e somem ao excluir a conta', () async {
+    final cofre = CofreMemoria()..dados['favoritos'] = '3';
+    final estado = Estado(Api(cliente: MockClient((_) async => json({'id': 1}))), cofre);
+    await estado.iniciar();
+    await estado.alternarFavorito(7);
+    expect(cofre.dados['favoritos'], '3,7');
+    await estado.alternarFavorito(3);
+    expect(estado.favoritos, {7});
+    await estado.excluirConta();
+    expect([estado.favoritos, cofre.dados['favoritos']], [<int>{}, null]);
+  });
+
   testWidgets('sem conexão mostra aviso e tentar de novo', (tester) async {
     final api = Api(cliente: MockClient((_) async => throw http.ClientException('sem rede')));
     await tester.pumpWidget(App(Estado(api, CofreMemoria())));

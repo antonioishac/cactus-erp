@@ -5,6 +5,7 @@ import '../estado.dart';
 import '../models.dart';
 import '../util.dart';
 import '../widgets.dart';
+import 'favoritos.dart';
 import 'produto.dart';
 
 class TelaInicio extends StatefulWidget {
@@ -40,6 +41,7 @@ class _TelaInicioState extends State<TelaInicio> {
       api.get('$v/promocoes'),
       api.get('$v/banners'),
       api.get('$v/ofertas').catchError((_) => [], test: (e) => e is ApiException),
+      api.get('$v/produtos/mais-vendidos?limite=8').catchError((_) => [], test: (e) => e is ApiException),
     ]);
   }
 
@@ -50,7 +52,15 @@ class _TelaInicioState extends State<TelaInicio> {
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
         child: TextField(
           textInputAction: TextInputAction.search,
-          decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Buscar produtos'),
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search),
+            hintText: 'Buscar produtos',
+            suffixIcon: IconButton(
+              tooltip: 'Favoritos',
+              icon: const Icon(Icons.favorite_border),
+              onPressed: () => abrir(context, TelaFavoritos(widget.estado)),
+            ),
+          ),
           onSubmitted: (t) => setState(() => _busca = t.trim()),
         ),
       ),
@@ -99,10 +109,12 @@ class _TelaInicioState extends State<TelaInicio> {
   }
 
   Widget _lista(List<dynamic> d) {
-    final [pagina, categorias, promocoes, banners, ofertas] = d;
+    final [pagina, categorias, promocoes, banners, ofertas, vendidos] = d;
     final api = widget.estado.api;
     final produtos = [for (final p in pagina['conteudo']) Produto.de(p)];
     final filtrando = _busca.isNotEmpty || _categoria != null;
+    // loja sem venda ainda: o servidor devolve em ordem de nome, o que não é "mais pedido"
+    final pedidos = [for (final p in vendidos) Produto.de(p)].where((p) => p.vendidos > 0 && p.disponivel).take(4).toList();
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
@@ -153,6 +165,12 @@ class _TelaInicioState extends State<TelaInicio> {
             ),
         if (!filtrando)
           for (final o in ofertas) _oferta(o),
+        if (!filtrando && pedidos.isNotEmpty) ...[
+          const _Titulo('Mais pedidos'),
+          for (final p in pedidos)
+            ListaProduto(widget.estado, p, aoTocar: () => abrir(context, TelaProduto(widget.estado, p.id))),
+          const _Titulo('Cardápio'),
+        ],
         if (produtos.isEmpty)
           const Padding(
             padding: EdgeInsets.all(48),
@@ -165,4 +183,15 @@ class _TelaInicioState extends State<TelaInicio> {
       ],
     );
   }
+}
+
+class _Titulo extends StatelessWidget {
+  const _Titulo(this.texto);
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+    child: Text(texto, style: Theme.of(context).textTheme.titleMedium),
+  );
 }

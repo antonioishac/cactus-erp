@@ -20,6 +20,7 @@ class Produto {
       preco = j['precoAPartirDe'],
       disponivel = j['disponivel'] ?? false,
       imagens = List<int>.from(j['imagens'] ?? []),
+      vendidos = j['vendidos'] ?? 0,
       variantes = [for (final v in j['variantes'] ?? []) Variante.de(v)];
 
   final int id;
@@ -29,6 +30,7 @@ class Produto {
   final bool disponivel;
   final List<int> imagens;
   final List<Variante> variantes;
+  final int vendidos;
 }
 
 /// "Borda: Catupiry, Sabores: Calabresa · sem cebola" (vazio sem opções nem observação).

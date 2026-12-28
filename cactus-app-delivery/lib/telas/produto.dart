@@ -42,7 +42,21 @@ class _TelaProdutoState extends State<TelaProduto> {
   Widget build(BuildContext context) {
     final api = widget.estado.api;
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(
+        actions: [
+          ListenableBuilder(
+            listenable: widget.estado,
+            builder: (context, _) {
+              final marcado = widget.estado.favoritos.contains(widget.id);
+              return IconButton(
+                tooltip: marcado ? 'Tirar dos favoritos' : 'Favoritar',
+                icon: Icon(marcado ? Icons.favorite : Icons.favorite_border),
+                onPressed: () => widget.estado.alternarFavorito(widget.id),
+              );
+            },
+          ),
+        ],
+      ),
       body: Carregar(
         busca: _buscar,
         tela: ((Produto, List<GrupoOpcao>) d) {

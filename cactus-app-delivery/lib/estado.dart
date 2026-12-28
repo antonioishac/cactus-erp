@@ -29,6 +29,9 @@ class Estado extends ChangeNotifier {
   String? sessao;
   String cupom = '';
 
+  /// Produtos marcados com o coração; ficam só neste aparelho.
+  Set<int> favoritos = {};
+
   /// Token do último pedido feito neste aparelho (acompanhar e pagar sem login).
   String? tokenPedido;
   Loja? loja;
@@ -39,6 +42,7 @@ class Estado extends ChangeNotifier {
   Future<void> iniciar() async {
     sessao = await cofre.ler('sessao');
     tokenPedido = await cofre.ler('pedido');
+    favoritos = {for (final id in (await cofre.ler('favoritos') ?? '').split(',')) ?int.tryParse(id)};
     push.registrar(sessao).ignore();
     try {
       await atualizarLoja();
@@ -47,6 +51,12 @@ class Estado extends ChangeNotifier {
       // offline na abertura: o carrinho é relido quando a tela dele abrir
     }
     notifyListeners();
+  }
+
+  Future<void> alternarFavorito(int produtoId) async {
+    if (!favoritos.remove(produtoId)) favoritos.add(produtoId);
+    notifyListeners();
+    await cofre.gravar('favoritos', favoritos.join(','));
   }
 
   /// Relê os dados da loja (aberta/fechada muda ao longo do dia).
@@ -202,6 +212,8 @@ class Estado extends ChangeNotifier {
     tokenPedido = null;
     carrinho = null;
     cupom = '';
+    favoritos = {};
+    await cofre.gravar('favoritos', null);
     await cofre.gravar('pedido', null);
     await cofre.gravar('carrinho', null);
     await _desligarConta();
