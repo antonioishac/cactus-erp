@@ -76,7 +76,8 @@ public final class LojaAdminDto {
     public record ClienteResumo(Long id, String nome, String email, String telefone, long pedidos, BigDecimal totalGasto, Instant ultimaCompra, Instant dataCriacao) {
     }
 
-    public record CarrinhoAbandonadoResumo(Long id, String email, int itens, BigDecimal valor, boolean lembreteEnviado, Instant dataAtualizacao) {
+    public record CarrinhoAbandonadoResumo(Long id, String email, int itens, BigDecimal valor, boolean lembreteEnviado, Instant dataAtualizacao,
+            String situacaoLembrete) {
     }
 
     public record EstoqueLinha(Long varianteId, Long produtoId, String produto, String sku, BigDecimal quantidade, BigDecimal reservado,

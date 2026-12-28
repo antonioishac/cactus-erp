@@ -159,6 +159,19 @@ public class VarianteProdutoLojaService {
         return variante;
     }
 
+    /** Como {@link #reservar}, mas sem erro: variante desativada ou sem saldo devolve {@code false}. */
+    @Transactional
+    boolean tentarReservar(Long id, BigDecimal quantidade) {
+        VarianteProdutoLoja variante = buscarParaAtualizarEstoque(id);
+        if (variante.getSituacao() != br.com.cactusdigital.erp.common.domain.Situacao.ATIVO
+                || variante.getProdutoLoja().getSituacao() != br.com.cactusdigital.erp.common.domain.Situacao.ATIVO
+                || variante.getEstoqueDisponivel().compareTo(quantidade) < 0) {
+            return false;
+        }
+        variante.setEstoqueReservado(variante.getEstoqueReservado().add(quantidade));
+        return true;
+    }
+
     /**
      * Ajusta a reserva por um delta (positivo = reservar mais, validado contra
      * disponibilidade; negativo = liberar) — usado quando a quantidade de um item de

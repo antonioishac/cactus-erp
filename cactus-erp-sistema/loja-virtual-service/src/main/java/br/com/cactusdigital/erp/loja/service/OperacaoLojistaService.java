@@ -28,6 +28,7 @@ public class OperacaoLojistaService {
     private final EntityManager em;
     private final EscopoLoja escopo;
     private final VarianteProdutoLojaRepository variantes;
+    private final br.com.cactusdigital.erp.loja.repository.CarrinhoRepository carrinhos;
 
     @Transactional(readOnly = true)
     public Page<ClienteResumo> clientes(Long lojaId, String q, Pageable pageable) {
@@ -57,11 +58,23 @@ public class OperacaoLojistaService {
                 SELECT c.id, c.email, c.dataAtualizacao,
                        (SELECT count(i) FROM ItemCarrinho i WHERE i.carrinho = c),
                        (SELECT coalesce(sum(i.quantidade * i.precoUnitario), 0) FROM ItemCarrinho i WHERE i.carrinho = c),
-                       (SELECT count(n) FROM NotificacaoLoja n WHERE n.carrinhoId = c.id AND n.evento = br.com.cactusdigital.erp.loja.entity.EventoNotificacao.CARRINHO_ABANDONADO)
+                       (SELECT count(n) FROM NotificacaoLoja n WHERE n.carrinhoId = c.id AND n.evento = br.com.cactusdigital.erp.loja.entity.EventoNotificacao.CARRINHO_ABANDONADO),
+                       c.lembreteConsentimentoEm
                 FROM Carrinho c WHERE """ + " " + where + " ORDER BY c.dataAtualizacao DESC", Object[].class)
                 .setParameter("loja", lojaId).setFirstResult((int) pageable.getOffset()).setMaxResults(pageable.getPageSize()).getResultList();
         return new PageImpl<>(linhas.stream().map(l -> new CarrinhoAbandonadoResumo((Long) l[0], (String) l[1], ((Number) l[3]).intValue(),
-                (BigDecimal) l[4], ((Number) l[5]).longValue() > 0, (Instant) l[2])).filter(c -> c.itens() > 0).toList(), pageable, total);
+                (BigDecimal) l[4], ((Number) l[5]).longValue() > 0, (Instant) l[2],
+                situacaoLembrete(lojaId, (String) l[1], ((Number) l[5]).longValue() > 0, l[6] != null))).filter(c -> c.itens() > 0).toList(), pageable, total);
+    }
+
+    private String situacaoLembrete(Long lojaId, String email, boolean enviado, boolean consentiu) {
+        if (enviado) {
+            return "ENVIADO";
+        }
+        if (email == null || !consentiu) {
+            return "SEM_CONSENTIMENTO";
+        }
+        return carrinhos.descadastros(lojaId, email) > 0 ? "DESCADASTRADO" : "PENDENTE";
     }
 
     @Transactional(readOnly = true)

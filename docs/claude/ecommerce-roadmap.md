@@ -438,3 +438,10 @@ Levantamento x Shopify/Nuvemshop/Tray: já havia pedidos (kanban), produtos/vari
   3. `MercadoPagoGatewayPagamento.cobrar(SolicitacaoCobranca)`: `POST /v1/payments` com `token`, `installments`, `payment_method_id`, `payer.email`, tratando
      `status` approved/rejected/in_process (+ `status_detail` → `motivoRecusa`), testável com `MockRestServiceServer` como o PIX.
   4. Validar no sandbox (cartões de teste do MP, webhook assinado) antes de ligar `cactus.loja.pagamento.mercado-pago.enabled`.
+
+## E8 — carrinho abandonado: consentimento, limites e recuperação (2026-12-28)
+
+- Só envia com `carrinho.lembrete_consentimento_em` (formulário do carrinho, `PUT /contato`); login no app não é consentimento de e-mail.
+- Limites por e-mail e loja: `cactus.loja.carrinho.lembrete-max-dia` (1) e `lembrete-max-semana` (3); não envia a quem comprou depois ou se descadastrou.
+- Links do e-mail usam `lembrete_token`: `POST /carrinhos/lembretes/recuperar` (reabre e reserva o que houver) e `/lembretes/descadastro` (lista só com SHA-256). A loja só executa no POST.
+- Carrinhos anteriores à V56 não têm consentimento registrado e não recebem lembrete.

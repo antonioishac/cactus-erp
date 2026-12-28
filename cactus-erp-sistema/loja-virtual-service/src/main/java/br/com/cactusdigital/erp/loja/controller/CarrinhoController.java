@@ -119,6 +119,20 @@ public class CarrinhoController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Recuperar o carrinho pelo link do e-mail",
+            description = "Reabre o carrinho abandonado, reservando de novo o que ainda há em estoque")
+    @PostMapping("/lembretes/recuperar")
+    public CarrinhoResponse recuperar(@Valid @RequestBody br.com.cactusdigital.erp.loja.dto.LembreteTokenRequest request) {
+        return service.recuperar(request.token());
+    }
+
+    @Operation(summary = "Não receber mais lembretes de carrinho desta loja")
+    @PostMapping("/lembretes/descadastro")
+    public ResponseEntity<Void> descadastrar(@Valid @RequestBody br.com.cactusdigital.erp.loja.dto.LembreteTokenRequest request) {
+        service.descadastrarLembretes(request.token());
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "Acompanhar pedido", description = "Visão pública mínima do pedido gerado por este carrinho (situação, prazo, rastreio); sem dados pessoais")
     @GetMapping("/{token}/acompanhamento")
     public br.com.cactusdigital.erp.loja.dto.AcompanhamentoPedidoResponse acompanhar(@PathVariable String token) {

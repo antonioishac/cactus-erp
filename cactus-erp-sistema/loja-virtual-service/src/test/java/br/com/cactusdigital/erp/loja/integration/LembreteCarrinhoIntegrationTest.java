@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import br.com.cactusdigital.erp.loja.service.CarrinhoExpiracaoService;
 import br.com.cactusdigital.erp.loja.service.LembreteCarrinhoService;
+import java.math.BigDecimal;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
@@ -121,6 +122,94 @@ class LembreteCarrinhoIntegrationTest {
 
         assertThat(avisos(semEmail)).isZero();
         assertThat(avisos(aberto)).isZero();
+    }
+
+    private void informar(String token, String email) throws Exception {
+        mvc.perform(put("/api/v1/carrinhos/" + token + "/contato").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"" + email + "\"}")).andExpect(status().isNoContent());
+    }
+
+    private String tokenDoLembrete(String token) {
+        return jdbc.queryForObject("SELECT lembrete_token FROM carrinho WHERE token = ?", String.class, token);
+    }
+
+    private org.springframework.test.web.servlet.ResultActions link(String acao, String lembreteToken) throws Exception {
+        return mvc.perform(post("/api/v1/carrinhos/lembretes/" + acao).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"token\":\"" + lembreteToken + "\"}"));
+    }
+
+    private BigDecimal reservado() {
+        return jdbc.queryForObject("SELECT estoque_reservado FROM variante_produto_loja WHERE id = ?", BigDecimal.class, varianteId);
+    }
+
+    @Test
+    void emailSemConsentimentoNaoRecebeLembrete() throws Exception {
+        String token = carrinhoComItem();
+        jdbc.update("UPDATE carrinho SET email = 'c@x.com' WHERE token = ?", token);
+        expirar(token);
+        lembrete.registrarLembretes();
+        assertThat(avisos(token)).isZero();
+    }
+
+    @Test
+    void limitaUmLembretePorDiaPorEmail() throws Exception {
+        String primeiro = carrinhoComItem();
+        informar(primeiro, "d@x.com");
+        String segundo = carrinhoComItem();
+        informar(segundo, "d@x.com");
+        expirar(primeiro);
+        expirar(segundo);
+        lembrete.registrarLembretes();
+        lembrete.registrarLembretes();
+        assertThat(avisos(primeiro) + avisos(segundo)).isEqualTo(1);
+    }
+
+    @Test
+    void linkDoEmailRecuperaOCarrinhoEReservaDeNovoUmaVez() throws Exception {
+        String token = carrinhoComItem();
+        informar(token, "e@x.com");
+        expirar(token);
+        lembrete.registrarLembretes();
+        assertThat(reservado()).isEqualByComparingTo("0");
+        String lembreteToken = tokenDoLembrete(token);
+        assertThat(jdbc.queryForObject("SELECT n.corpo FROM notificacao_loja n JOIN carrinho c ON c.id = n.carrinho_id WHERE c.token = ?",
+                String.class, token)).contains("/carrinho/recuperar?t=" + lembreteToken, "/descadastrar?t=" + lembreteToken);
+
+        link("recuperar", lembreteToken).andExpect(status().isOk());
+        link("recuperar", lembreteToken).andExpect(status().isOk());
+
+        assertThat(reservado()).isEqualByComparingTo("2");
+        link("recuperar", "inexistente").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void recuperarTiraOItemSemEstoque() throws Exception {
+        String token = carrinhoComItem();
+        informar(token, "f@x.com");
+        expirar(token);
+        jdbc.update("UPDATE variante_produto_loja SET estoque_quantidade = 1 WHERE id = ?", varianteId);
+        link("recuperar", tokenDoLembrete(token)).andExpect(status().isOk());
+        assertThat(reservado()).isEqualByComparingTo("0");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM item_carrinho i JOIN carrinho c ON c.id = i.carrinho_id WHERE c.token = ?",
+                Integer.class, token)).isZero();
+    }
+
+    @Test
+    void descadastroCancelaOPendenteEImpedeNovosEnvios() throws Exception {
+        String token = carrinhoComItem();
+        informar(token, "g@x.com");
+        expirar(token);
+        lembrete.registrarLembretes();
+        link("descadastro", tokenDoLembrete(token)).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT n.situacao FROM notificacao_loja n JOIN carrinho c ON c.id = n.carrinho_id WHERE c.token = ?",
+                String.class, token)).isEqualTo("FALHA");
+
+        jdbc.update("UPDATE notificacao_loja SET data_criacao = DATE_SUB(NOW(6), INTERVAL 30 DAY) WHERE destinatario = 'g@x.com'");
+        String outro = carrinhoComItem();
+        informar(outro, "g@x.com");
+        expirar(outro);
+        lembrete.registrarLembretes();
+        assertThat(avisos(outro)).isZero();
     }
 
     @Test

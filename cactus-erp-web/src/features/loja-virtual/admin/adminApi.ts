@@ -122,6 +122,7 @@ export interface CarrinhoAbandonadoResumo {
   itens: number
   valor: number
   lembreteEnviado: boolean
+  situacaoLembrete: 'ENVIADO' | 'PENDENTE' | 'SEM_CONSENTIMENTO' | 'DESCADASTRADO'
   dataAtualizacao: string
 }
 export interface EstoqueLinha {

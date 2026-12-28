@@ -5,7 +5,7 @@ import dayjs from 'dayjs'
 import { moeda } from '@shared/format/moeda'
 import SituacaoTag from '@shared/ui/SituacaoTag'
 import LojaShell from './LojaShell'
-import { ajustarEstoque, listarCarrinhosAbandonados, listarClientes, listarEstoque, type EstoqueLinha } from './adminApi'
+import { ajustarEstoque, listarCarrinhosAbandonados, listarClientes, listarEstoque, type CarrinhoAbandonadoResumo, type EstoqueLinha } from './adminApi'
 
 const data = (v?: string) => (v ? dayjs(v).format('DD/MM/YYYY HH:mm') : '—')
 
@@ -47,13 +47,20 @@ function Clientes({ lojaId }: { lojaId: number; podeGerenciar: boolean }) {
   )
 }
 
+const LEMBRETE = {
+  ENVIADO: { texto: 'enviado', cor: 'success' },
+  PENDENTE: { texto: 'pendente', cor: 'default' },
+  SEM_CONSENTIMENTO: { texto: 'sem consentimento', cor: 'default' },
+  DESCADASTRADO: { texto: 'descadastrado', cor: 'warning' },
+} as const
+
 function Carrinhos({ lojaId }: { lojaId: number; podeGerenciar: boolean }) {
   const [pagina, setPagina] = useState(0)
   const { data: dados, isLoading } = useQuery({ queryKey: ['loja-abandonados', lojaId, pagina], queryFn: () => listarCarrinhosAbandonados(lojaId, pagina) })
   return (
     <Card>
       <Typography.Paragraph type="secondary">
-        Carrinhos com e-mail informado recebem lembrete automático (se ligado em Configurações → E-mails).
+        Quem informa o e-mail no carrinho recebe um lembrete automático (se ligado em Configurações → E-mails), no máximo um por dia e três por semana, com link para descadastrar.
       </Typography.Paragraph>
       <Table
         rowKey="id"
@@ -65,7 +72,7 @@ function Carrinhos({ lojaId }: { lojaId: number; podeGerenciar: boolean }) {
           { title: 'E-mail', dataIndex: 'email', render: (v) => v ?? <Tag>sem e-mail</Tag> },
           { title: 'Itens', dataIndex: 'itens', align: 'right' },
           { title: 'Valor', dataIndex: 'valor', align: 'right', render: (v) => moeda(v) },
-          { title: 'Lembrete', dataIndex: 'lembreteEnviado', render: (v) => (v ? <Tag color="success">enviado</Tag> : <Tag>pendente</Tag>) },
+          { title: 'Lembrete', dataIndex: 'situacaoLembrete', render: (v: CarrinhoAbandonadoResumo['situacaoLembrete']) => <Tag color={LEMBRETE[v]?.cor}>{LEMBRETE[v]?.texto}</Tag> },
           { title: 'Abandonado em', dataIndex: 'dataAtualizacao', render: data },
         ]}
       />

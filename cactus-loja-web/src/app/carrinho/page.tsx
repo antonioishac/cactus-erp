@@ -109,7 +109,7 @@ export default async function CarrinhoPage() {
               <input id="email" name="email" type="email" required maxLength={120} placeholder="seu@email.com" autoComplete="email" style={{ textTransform: "none" }} />
               <button type="submit" className="botao sec">Salvar</button>
             </div>
-            <small className="suave">Usamos o e-mail só para guardar seu carrinho e enviar, no máximo, um lembrete sobre ele. Sem lista de ofertas.</small>
+            <small className="suave">Usamos o e-mail só para guardar seu carrinho e enviar, no máximo, um lembrete sobre ele, com link para descadastrar. Sem lista de ofertas.</small>
           </form>
         </aside>
       </div>

@@ -48,6 +48,14 @@ public class Carrinho extends BaseEntity {
     @Column(name = "email", length = 120)
     private String email;
 
+    /** Quando o comprador informou o e-mail para receber o lembrete; sem isso, nada é enviado. */
+    @Column(name = "lembrete_consentimento_em")
+    private java.time.Instant lembreteConsentimentoEm;
+
+    /** Credencial dos links do e-mail (recuperar o carrinho e descadastrar). */
+    @Column(name = "lembrete_token", length = 36)
+    private String lembreteToken;
+
     @Builder.Default
     @OneToMany(mappedBy = "carrinho", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<ItemCarrinho> itens = new ArrayList<>();

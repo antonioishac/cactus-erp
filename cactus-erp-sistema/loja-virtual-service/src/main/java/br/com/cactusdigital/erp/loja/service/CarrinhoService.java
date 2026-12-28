@@ -321,7 +321,52 @@ public class CarrinhoService {
             throw new br.com.cactusdigital.erp.common.exception.ConflictException(
                     br.com.cactusdigital.erp.loja.exception.LojaVirtualErrorCode.CARRINHO_JA_FINALIZADO);
         }
-        carrinho.setEmail(email.trim().toLowerCase());
+        String novo = email.trim().toLowerCase();
+        if (carrinho.getLembreteToken() == null || !novo.equals(carrinho.getEmail())) {
+            // e-mail trocado: o link que o anterior eventualmente recebeu deixa de valer
+            carrinho.setLembreteToken(UUID.randomUUID().toString());
+        }
+        carrinho.setEmail(novo);
+        carrinho.setLembreteConsentimentoEm(java.time.Instant.now());
+    }
+
+    /**
+     * Link do e-mail: reabre o carrinho abandonado reservando de novo o que ainda houver em estoque; o que acabou
+     * sai do carrinho. Repetir o clique devolve o mesmo carrinho.
+     */
+    @Transactional
+    public CarrinhoResponse recuperar(String lembreteToken) {
+        Carrinho carrinho = doLembrete(lembreteToken);
+        if (carrinho.getSituacao() == SituacaoCarrinho.FINALIZADO) {
+            throw new ConflictException(LojaVirtualErrorCode.CARRINHO_JA_FINALIZADO);
+        }
+        if (carrinho.getSituacao() == SituacaoCarrinho.ABANDONADO) {
+            for (var i = carrinho.getItens().iterator(); i.hasNext();) {
+                ItemCarrinho item = i.next();
+                if (!varianteService.tentarReservar(item.getVarianteProdutoLoja().getId(), item.getQuantidade())) {
+                    i.remove();
+                    itemRepository.delete(item);
+                }
+            }
+            carrinho.setSituacao(SituacaoCarrinho.ABERTO);
+        }
+        return buscarPorToken(carrinho.getToken());
+    }
+
+    /** Pedido de não receber mais lembretes desta loja (LGPD). Guarda só o hash do e-mail. */
+    @Transactional
+    public void descadastrarLembretes(String lembreteToken) {
+        Carrinho carrinho = doLembrete(lembreteToken);
+        if (carrinho.getEmail() == null) {
+            return;
+        }
+        repository.descadastrar(carrinho.getLojaId(), carrinho.getEmail());
+        repository.cancelarLembretesPendentes(carrinho.getLojaId(), carrinho.getEmail());
+    }
+
+    private Carrinho doLembrete(String lembreteToken) {
+        return repository.findByLembreteToken(lembreteToken)
+                .orElseThrow(() -> NotFoundException.of("Carrinho", "do link"));
     }
 
     /** Comprador logado no app: liga o carrinho ao e-mail dele (lembretes de abandono). */
@@ -330,7 +375,15 @@ public class CarrinhoService {
         Carrinho carrinho = buscarEntidade(token);
         contaCliente.clienteDaSessao(carrinho.getLojaId(), sessao)
                 .flatMap(clienteLojaRepository::findById)
-                .ifPresent(c -> carrinho.setEmail(c.getEmail().trim().toLowerCase()));
+                .ifPresent(c -> {
+                    String email = c.getEmail().trim().toLowerCase();
+                    if (!email.equals(carrinho.getEmail())) {
+                        // estar logado não é consentimento para e-mail de lembrete
+                        carrinho.setLembreteConsentimentoEm(null);
+                        carrinho.setLembreteToken(null);
+                    }
+                    carrinho.setEmail(email);
+                });
     }
 
     private Carrinho buscarEntidade(String token) {

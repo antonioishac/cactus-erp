@@ -138,6 +138,22 @@ export async function guardarCupom(form: FormData) {
   await avisar(cupom ? `Cupom ${cupom} guardado: ele será conferido ao confirmar o pedido.` : "Cupom removido.", "/carrinho");
 }
 
+/** Link do e-mail de carrinho abandonado: só o POST reabre, para que verificadores de e-mail não o acionem. */
+export async function recuperarCarrinho(form: FormData) {
+  await tentar("/carrinho", async () => {
+    const carrinho = await chamar<Carrinho>("POST", "/carrinhos/lembretes/recuperar", { token: texto(form, "t") });
+    await gravarCookie(COOKIE_CARRINHO, carrinho.token, 30 * DIAS);
+  });
+  redirect("/carrinho");
+}
+
+export async function descadastrarLembretes(form: FormData) {
+  await tentar("/carrinho", async () => {
+    await chamar("POST", "/carrinhos/lembretes/descadastro", { token: texto(form, "t") });
+  });
+  await avisar("Pronto: você não receberá mais lembretes de carrinho desta loja.", "/carrinho");
+}
+
 export async function salvarContato(form: FormData) {
   await tentar("/carrinho", async () => {
     const carrinho = await carrinhoAtual();
