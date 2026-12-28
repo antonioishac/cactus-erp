@@ -22,7 +22,7 @@ exceto a obrigação legal marcada com 🔴.
 - [x] FIN-G2 Projeção de caixa partindo do saldo atual das contas, com vencidos e alerta de saldo negativo (em Fluxo de Caixa). Recebíveis de cartão ainda não entram.
 - [x] FIN-G3 Régua de cobrança interna: fila de vencidos por etapa (1/8/16/31 dias, fixas) e histórico de contatos/promessas — `/financeiro/cobranca`. Promessa com data passada é recusada. Envio automático de mensagem depende de provedor externo.
 - [x] FIN-G4 Orçamento (orçado × realizado) mensal por conta/centro de custo (`/contabilidade/orcamento`).
-- [ ] FIN-G5 DRE por centro de custo e exportação PDF/Excel.
+- [x] FIN-G5 DRE por centro de custo e exportação PDF/Excel (`/contabilidade/dre`).
 - [x] FIN-G6 Lançamentos recorrentes em contas a pagar/receber (`/financeiro/recorrentes`), geração mensal a pedido e sem duplicar. Falta: geração automática por agendamento.
 
 ## Painel
@@ -1478,7 +1478,7 @@ Regras: `docs/claude/estoque-relatorios-mobile.md`.
 Em ordem de prioridade.
 
 - [x] EST-22 Desmontagem/fracionamento (Estoque → Desmontagem, `/api/v1/transformacoes`, V17): um produto vira vários no mesmo depósito, custo rateado por quantidade ou percentual, numa transação. Sem estorno (corrigir por ajuste) e sem informar lote/validade; sem teste em navegador. Reiniciar o controle-estoque.
-- [ ] PRD-22 "Onde é usado": fichas que consomem um insumo, direta ou indiretamente.
+- [x] PRD-22 "Onde é usado" (Produção → Fichas técnicas, `GET /api/v1/fichas/onde-usado`): fichas vigentes que consomem o insumo, direta ou via subficha, com consumo por unidade. Sem teste em navegador. Reiniciar o producao-service.
 - [ ] PRD-23 Coprodutos e subprodutos no apontamento da OP, com rateio do custo.
 - [ ] PRD-24 Falta de material antes de liberar a OP (necessário × disponível, por item).
 - [ ] EST-23 Fechamento de período do estoque (bloquear estornos e ajustes de mês já contabilizado).

@@ -9,6 +9,7 @@ import { hasAuthority } from '@features/auth/authority'
 import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
 import SituacaoTag from '@shared/ui/SituacaoTag'
 import { useFichas } from './queries'
+import OndeUsadoModal from './OndeUsadoModal'
 import { TIPO_FICHA_LABEL, type Ficha, type SituacaoFicha, type TipoFicha } from './types'
 
 const { Title } = Typography
@@ -38,6 +39,7 @@ export default function FichasListPage() {
         <Title level={3} style={{ margin: 0 }}>
           Fichas técnicas
         </Title>
+        {empresaAtivaId && <OndeUsadoModal empresaId={empresaAtivaId} />}
         {hasAuthority(authorities, 'PRODUCAO_GERENCIAR') && (
           <Flex gap={8}>
             <Popconfirm

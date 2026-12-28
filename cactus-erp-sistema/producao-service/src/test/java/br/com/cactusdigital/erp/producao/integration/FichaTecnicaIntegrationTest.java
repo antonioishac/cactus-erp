@@ -49,6 +49,22 @@ class FichaTecnicaIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void ondeEUsadoSobeOsNiveisComPerdaESoNaEmpresa() throws Exception {
+        criar(ficha(1, 30, 150, "KG"));
+        criar(ficha(1, 131, 30, "UN"));
+        // 500 KG com 20% de perda e rendimento 10 = 62,5 por unidade; o nível de cima multiplica por 62,5 de novo
+        mvc.perform(get("/api/v1/fichas/onde-usado?empresaId=1&produtoId=150").with(com("PRODUCAO_CONSULTAR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].produtoId").value(30))
+                .andExpect(jsonPath("$[0].consumoPorUnidade").value(62.5))
+                .andExpect(jsonPath("$[1].direto").value(false))
+                .andExpect(jsonPath("$[1].consumoPorUnidade").value(3906.25));
+        mvc.perform(get("/api/v1/fichas/onde-usado?empresaId=2&produtoId=150").with(com("PRODUCAO_CONSULTAR")))
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
     void criaConvertendoUnidadeVersionaEAtualiza() throws Exception {
         String criada = criar(ficha(1, 1, 100, "G"));
         assertThat(criada).contains("\"versao\":1", "\"unidade\":\"UN\"", "\"fatorConversao\":0.001");

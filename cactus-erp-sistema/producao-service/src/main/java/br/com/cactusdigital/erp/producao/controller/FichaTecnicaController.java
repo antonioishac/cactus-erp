@@ -35,6 +35,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class FichaTecnicaController {
 
     private final FichaTecnicaService service;
+    private final br.com.cactusdigital.erp.producao.service.OndeUsadoService ondeUsado;
+
+    @Operation(summary = "Onde é usado: produtos que consomem o insumo, direta ou indiretamente")
+    @GetMapping("/onde-usado")
+    @PreAuthorize("hasAuthority('PRODUCAO_CONSULTAR')")
+    public java.util.List<br.com.cactusdigital.erp.producao.dto.OndeUsadoResponse> ondeUsado(@RequestParam Long empresaId,
+            @RequestParam Long produtoId) {
+        return ondeUsado.consultar(empresaId, produtoId);
+    }
 
     @GetMapping
     @PreAuthorize("hasAuthority('PRODUCAO_CONSULTAR')")
