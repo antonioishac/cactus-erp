@@ -823,6 +823,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['LOJA_CONSULTAR'],
       },
       {
+        key: 'loja-virtual-campanhas-app',
+        label: 'Campanhas no app',
+        path: '/loja-virtual/campanhas-app',
+        requiredAuthorities: ['LOJA_CONSULTAR'],
+      },
+      {
         key: 'loja-virtual-marca',
         label: 'Marca e textos',
         path: '/loja-virtual/marca',

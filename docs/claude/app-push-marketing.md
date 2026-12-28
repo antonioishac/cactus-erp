@@ -41,7 +41,9 @@ automações (ligar/desligar, texto, prazo) e limites.
   Só aparelhos logados recebem status (compra como visitante não liga o aparelho a ninguém).
 - [x] PUSH-2 App: registro, consentimento, central, preferências, abrir no destino. Provedor em `lib/push.dart`
   (`SemPush` por padrão; `PUSH_SIMULADO=true` para testar). `CUPOM` abre o carrinho e `PEDIDO` a aba de pedidos.
-- [ ] PUSH-3 Campanhas com segmentos, agendamento, limites e métricas (backend e tela no ERP).
+- [x] PUSH-3 Campanhas com segmentos, agendamento, limites e métricas (V47; tela em `/loja-virtual/campanhas-app`).
+  Fuso único `America/Sao_Paulo`; aniversariantes ficam de fora (não há data de nascimento); sair da conta apaga o
+  histórico do aparelho, inclusive das métricas.
 - [ ] PUSH-4 Automações (carrinho abandonado, inativo, boas-vindas, avaliação, cupom vencendo).
 - [ ] PUSH-5 Adaptador FCM e configuração do Firebase no app (depende do projeto Firebase e, no iOS, de
   chave APNs da conta Apple).

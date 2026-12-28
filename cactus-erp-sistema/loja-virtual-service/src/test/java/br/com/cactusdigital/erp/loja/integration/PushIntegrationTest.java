@@ -39,7 +39,36 @@ class PushIntegrationTest {
 
     @Autowired WebApplicationContext contexto;
     @Autowired JdbcTemplate jdbc;
+    @Autowired br.com.cactusdigital.erp.loja.service.PushCampanhaService campanhas;
     MockMvc mvc;
+
+    @Test
+    void campanhaSoVaiAQuemConsentiuERespeitaOLimite() {
+        String sub = "pushc" + System.nanoTime();
+        loja(sub);
+        long loja = jdbc.queryForObject("SELECT id FROM loja WHERE subdominio = ?", Long.class, sub);
+        for (int aceita = 0; aceita < 2; aceita++) {
+            jdbc.update("""
+                    INSERT INTO push_dispositivo (loja_id, token, token_hash, plataforma, aceita_marketing, ativo, data_criacao, data_atualizacao)
+                    VALUES (?, ?, ?, 'ANDROID', ?, 1, NOW(6), NOW(6))
+                    """, loja, "c" + aceita, "h" + aceita, aceita);
+        }
+        for (int i = 0; i < 2; i++) {
+            jdbc.update("""
+                    INSERT INTO push_campanha (loja_id, titulo, texto, destino_tipo, segmento, agendada_para, situacao, destinatarios,
+                    data_criacao, data_atualizacao) VALUES (?, 'T', 't', 'NENHUM', 'TODOS', '2020-01-01', 'AGENDADA', 0, NOW(6), NOW(6))
+                    """, loja);
+        }
+        var fuso = java.time.ZoneId.of("America/Sao_Paulo");
+        campanhas.processar(java.time.ZonedDateTime.now(fuso).withHour(23));
+        assertThat(enviadas(loja)).containsOnly(0);
+        campanhas.processar(java.time.ZonedDateTime.now(fuso).withHour(12));
+        assertThat(enviadas(loja)).containsExactly(1, 0); // a segunda esbarra no limite de 1 por dia
+    }
+
+    private java.util.List<Integer> enviadas(long loja) {
+        return jdbc.queryForList("SELECT destinatarios FROM push_campanha WHERE loja_id = ? ORDER BY id", Integer.class, loja);
+    }
 
     private String loja(String sub) {
         jdbc.update("INSERT INTO loja (nome, subdominio, data_criacao, data_atualizacao) VALUES ('L', ?, NOW(6), NOW(6))", sub);

@@ -49,6 +49,7 @@ public final class PoliticaPapelLoja {
             new Regra("/api/v1/relatorios/**", false, PEDIDO, PEDIDO),
             // Avaliações e marketing.
             new Regra("/api/v1/avaliacoes/**", false, MARKETING_, MARKETING_),
+            new Regra("/api/v1/lojas/*/push/**", false, MARKETING_, MARKETING_),
             new Regra("/api/v1/banners/**", false, MARKETING_, MARKETING_),
             new Regra("/api/v1/cupons/**", false, MARKETING_, MARKETING_),
             new Regra("/api/v1/paginas-loja/**", false, MARKETING_, MARKETING_),

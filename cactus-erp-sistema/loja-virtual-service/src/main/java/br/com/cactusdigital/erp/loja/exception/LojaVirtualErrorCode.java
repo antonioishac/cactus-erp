@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
  */
 public enum LojaVirtualErrorCode implements ErrorCode {
 
+    CAMPANHA_INVALIDA("Confira o segmento e o destino; só campanha agendada pode ser cancelada", HttpStatus.UNPROCESSABLE_ENTITY),
     PERIODO_INVALIDO("Período inválido: a data final não pode ser anterior à inicial nem passar de 366 dias", HttpStatus.UNPROCESSABLE_ENTITY),
     CATEGORIA_EXIGE_ATRIBUTOS("Esta categoria exige atributos por variante: cadastre o produto manualmente ou escolha outra categoria", HttpStatus.UNPROCESSABLE_ENTITY),
     SUBDOMINIO_JA_UTILIZADO("Este subdomínio já está em uso por outra loja", HttpStatus.CONFLICT),
