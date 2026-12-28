@@ -54,6 +54,7 @@ public final class PoliticaPapelLoja {
             new Regra("/api/v1/lojas/*/push/**", false, MARKETING_, MARKETING_),
             new Regra("/api/v1/banners/**", false, MARKETING_, MARKETING_),
             new Regra("/api/v1/cupons/**", false, MARKETING_, MARKETING_),
+            new Regra("/api/v1/ofertas/**", false, MARKETING_, MARKETING_),
             new Regra("/api/v1/paginas-loja/**", false, MARKETING_, MARKETING_),
             new Regra("/api/v1/menus-loja/**", false, MARKETING_, MARKETING_),
             new Regra("/api/v1/fretes-loja/**", false, ADM_GER, ADM_GER),

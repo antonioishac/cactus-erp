@@ -197,6 +197,22 @@ export interface Promocao {
   escopoNome?: string;
 }
 
+export interface Oferta {
+  id: number;
+  tipo: "HORARIO" | "COMBO";
+  nome: string;
+  ativaAgora: boolean;
+  /** 1 = segunda ... 7 = domingo; vazio = todos os dias. */
+  diasSemana: number[];
+  horaInicio?: string | null;
+  horaFim?: string | null;
+  descontoPercentual?: number | null;
+  escopoNome?: string | null;
+  precoCombo?: number | null;
+  precoNormal?: number | null;
+  itens: { varianteId: number; produtoId: number; nome: string; sku: string; quantidade: number }[];
+}
+
 export interface Banner {
   id: number;
   titulo: string;
@@ -230,6 +246,7 @@ export const vitrine = {
   loja: () => get<Loja>(""),
   categorias: () => get<Categoria[]>("/categorias"),
   promocoes: () => get<Promocao[]>("/promocoes"),
+  ofertas: () => get<Oferta[]>("/ofertas"),
   produtos: (opcoes: OpcoesProdutos = {}) => {
     const params = new URLSearchParams({ size: String(opcoes.tamanho ?? 12), page: String(opcoes.pagina ?? 0) });
     if (opcoes.categoriaId) params.set("categoriaId", String(opcoes.categoriaId));

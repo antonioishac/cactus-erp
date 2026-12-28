@@ -28,6 +28,7 @@ public class VitrineFreteService {
 
     private final VitrineService vitrine;
     private final FreteService freteService;
+    private final OfertaService ofertaService;
     private final VarianteProdutoLojaRepository varianteRepository;
 
     @Transactional(readOnly = true)
@@ -39,15 +40,14 @@ public class VitrineFreteService {
                         && loja.getId().equals(v.getProdutoLoja().getLojaId()))
                 .collect(Collectors.toMap(VarianteProdutoLoja::getId, Function.identity()));
         BigDecimal subtotal = BigDecimal.ZERO;
+        var horarios = ofertaService.horariosVigentes(loja.getId());
         List<ItemFrete> itens = new ArrayList<>();
         for (var item : request.itens()) {
             VarianteProdutoLoja v = variantes.get(item.varianteId());
             if (v == null) {
                 throw NotFoundException.of("Variante", item.varianteId());
             }
-            BigDecimal preco = v.getPrecoPromocional() != null && v.getPrecoPromocional().compareTo(v.getPrecoVenda()) < 0
-                    ? v.getPrecoPromocional() : v.getPrecoVenda();
-            BigDecimal valorLinha = preco.multiply(item.quantidade());
+            BigDecimal valorLinha = ofertaService.preco(v, horarios).min(v.getPrecoVenda()).multiply(item.quantidade());
             subtotal = subtotal.add(valorLinha);
             itens.add(FreteService.itemFrete(v, loja, item.quantidade(), valorLinha));
         }

@@ -7,6 +7,7 @@ import br.com.cactusdigital.erp.loja.dto.ValorAtributoResponse;
 import br.com.cactusdigital.erp.loja.dto.VarianteVitrineResponse;
 import br.com.cactusdigital.erp.loja.entity.ImagemProdutoLoja;
 import br.com.cactusdigital.erp.loja.entity.Loja;
+import br.com.cactusdigital.erp.loja.entity.OfertaLoja;
 import br.com.cactusdigital.erp.loja.entity.ProdutoLoja;
 import br.com.cactusdigital.erp.loja.entity.VarianteProdutoLoja;
 import br.com.cactusdigital.erp.loja.repository.AvaliacaoProdutoRepository;
@@ -41,6 +42,7 @@ public class VitrineProdutoAssembler {
     private static final int MAX_VALORES_RESUMO = 8;
 
     private final ProdutoLojaRepository produtoRepository;
+    private final OfertaService ofertaService;
     private final ImagemProdutoLojaRepository imagemRepository;
     private final AvaliacaoProdutoRepository avaliacaoRepository;
     private final VitrineEstatisticas estatisticas;
@@ -59,27 +61,28 @@ public class VitrineProdutoAssembler {
     private Contexto contexto(Loja loja, List<ProdutoLoja> produtos) {
         List<Long> ids = produtos.stream().map(ProdutoLoja::getId).toList();
         if (ids.isEmpty()) {
-            return new Contexto(Map.of(), Map.of(), Map.of(), loja.getFreteGratisAcima());
+            return new Contexto(Map.of(), Map.of(), Map.of(), loja.getFreteGratisAcima(), List.of());
         }
         Map<Long, List<Long>> imagens = imagemRepository.findByProdutoLojaIdInOrderByOrdemAscIdAsc(ids).stream()
                 .collect(Collectors.groupingBy(ImagemProdutoLoja::getProdutoLojaId,
                         Collectors.mapping(ImagemProdutoLoja::getId, Collectors.toList())));
         Map<Long, AvaliacaoProdutoRepository.Resumo> notas = avaliacaoRepository.resumir(ids).stream()
                 .collect(Collectors.toMap(AvaliacaoProdutoRepository.Resumo::produtoId, r -> r));
-        return new Contexto(imagens, notas, estatisticas.vendidos(ids), loja.getFreteGratisAcima());
+        return new Contexto(imagens, notas, estatisticas.vendidos(ids), loja.getFreteGratisAcima(),
+                ofertaService.horariosVigentes(loja.getId()));
     }
 
     private record Contexto(Map<Long, List<Long>> imagens, Map<Long, AvaliacaoProdutoRepository.Resumo> notas,
-            Map<Long, Long> vendidos, BigDecimal limiteFreteGratis) {
+            Map<Long, Long> vendidos, BigDecimal limiteFreteGratis, List<OfertaLoja> horarios) {
     }
 
     private ProdutoVitrineResponse montar(ProdutoLoja produto, Contexto ctx) {
         List<VarianteProdutoLoja> ativas = produto.getVariantes().stream()
                 .filter(v -> v.getSituacao() == Situacao.ATIVO).toList();
-        List<VarianteVitrineResponse> variantes = ativas.stream().map(this::paraVitrine).toList();
-        VarianteProdutoLoja maisBarata = ativas.stream().min(Comparator.comparing(VitrineProdutoAssembler::precoEfetivo)).orElse(null);
-        BigDecimal aPartirDe = maisBarata == null ? null : precoEfetivo(maisBarata);
-        boolean promocao = maisBarata != null && emPromocao(maisBarata);
+        List<VarianteVitrineResponse> variantes = ativas.stream().map(v -> paraVitrine(v, ctx.horarios())).toList();
+        VarianteProdutoLoja maisBarata = ativas.stream().min(Comparator.comparing((VarianteProdutoLoja v) -> ofertaService.preco(v, ctx.horarios()))).orElse(null);
+        BigDecimal aPartirDe = maisBarata == null ? null : ofertaService.preco(maisBarata, ctx.horarios());
+        boolean promocao = maisBarata != null && aPartirDe.compareTo(maisBarata.getPrecoVenda()) < 0;
         BigDecimal precoDe = promocao ? maisBarata.getPrecoVenda() : null;
         int desconto = promocao ? BigDecimal.ONE.subtract(aPartirDe.divide(precoDe, 6, RoundingMode.HALF_UP))
                 .multiply(BigDecimal.valueOf(100)).setScale(0, RoundingMode.HALF_UP).intValue() : 0;
@@ -101,14 +104,6 @@ public class VitrineProdutoAssembler {
                 resumo);
     }
 
-    private static BigDecimal precoEfetivo(VarianteProdutoLoja v) {
-        return emPromocao(v) ? v.getPrecoPromocional() : v.getPrecoVenda();
-    }
-
-    private static boolean emPromocao(VarianteProdutoLoja v) {
-        return v.getPrecoPromocional() != null && v.getPrecoPromocional().compareTo(v.getPrecoVenda()) < 0;
-    }
-
     private static Map<String, List<String>> resumoAtributos(List<VarianteProdutoLoja> variantes) {
         Map<String, LinkedHashSet<String>> porNome = new LinkedHashMap<>();
         for (VarianteProdutoLoja v : variantes) {
@@ -121,12 +116,12 @@ public class VitrineProdutoAssembler {
         return resumo;
     }
 
-    private VarianteVitrineResponse paraVitrine(VarianteProdutoLoja v) {
+    private VarianteVitrineResponse paraVitrine(VarianteProdutoLoja v, List<OfertaLoja> horarios) {
         List<ValorAtributoResponse> atributos = v.getValoresAtributos().stream()
                 .map(a -> new ValorAtributoResponse(
                         a.getAtributoCategoria().getId(), a.getAtributoCategoria().getNome(), a.getValor()))
                 .toList();
-        return new VarianteVitrineResponse(v.getId(), v.getSku(), v.getPrecoVenda(), v.getPrecoPromocional(), v.getPesoKg(),
+        return new VarianteVitrineResponse(v.getId(), v.getSku(), v.getPrecoVenda(), ofertaService.promocional(v, horarios), v.getPesoKg(),
                 v.getEstoqueDisponivel().signum() > 0, atributos);
     }
 }

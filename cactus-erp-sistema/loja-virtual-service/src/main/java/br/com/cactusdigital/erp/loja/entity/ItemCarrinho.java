@@ -40,6 +40,10 @@ public class ItemCarrinho extends BaseEntity {
     @Column(name = "preco_unitario", nullable = false, precision = 18, scale = 6)
     private BigDecimal precoUnitario;
 
+    /** Soma das opções escolhidas; {@code null} em itens antigos (preço fica como foi gravado). */
+    @Column(name = "acrescimo", precision = 18, scale = 6)
+    private BigDecimal acrescimo;
+
     @Builder.Default
     @Convert(converter = OpcoesConverter.class)
     @Column(name = "opcoes_json", columnDefinition = "text")

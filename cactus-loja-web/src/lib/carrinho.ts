@@ -27,6 +27,8 @@ export interface Carrinho {
   situacao: string;
   valorTotal: number;
   itens: ItemCarrinho[];
+  descontoCombos?: number;
+  combos?: string[];
 }
 
 export interface OpcaoFrete {

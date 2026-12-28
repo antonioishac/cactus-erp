@@ -167,6 +167,37 @@ class CupomIntegrationTest {
         criarCupom("PRFORA", "PERCENTUAL", "5", ",\"produtoLojaId\":99999999").andExpect(status().isNotFound());
     }
 
+    @Test
+    void precoPorHorarioEComboSaemDoServidorESomemQuandoDesativados() throws Exception {
+        String token = carrinho(3);
+        String horario = oferta("\"tipo\":\"HORARIO\",\"nome\":\"Happy\",\"descontoPercentual\":20");
+        oferta("\"tipo\":\"COMBO\",\"nome\":\"Dupla\",\"precoCombo\":70,\"itens\":[{\"varianteId\":" + varianteId + ",\"quantidade\":2}]");
+        String sub = jdbc.queryForObject("SELECT subdominio FROM loja WHERE id = ?", String.class, lojaId);
+        var get = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/vitrine/" + sub + "/ofertas");
+        mvc.perform(get).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
+        // Carrinho aberto antes da oferta: 3 x 40; uma dupla (80) sai por 70.
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/carrinhos/" + token))
+                .andExpect(jsonPath("$.valorTotal", is(120.0)))
+                .andExpect(jsonPath("$.descontoCombos", is(10.0)))
+                .andExpect(jsonPath("$.combos[0]", is("Dupla")));
+        finalizar(token, null, null).andExpect(status().isCreated()).andExpect(jsonPath("$.valorTotal", is(110.0)));
+
+        String depois = carrinho(1);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .patch("/api/v1/ofertas/" + horario + "/situacao").param("situacao", "INATIVO").with(lojista()))
+                .andExpect(status().isOk());
+        finalizar(depois, null, null).andExpect(status().isCreated()).andExpect(jsonPath("$.valorTotal", is(50.0)));
+    }
+
+    private String oferta(String campos) throws Exception {
+        String corpo = mvc.perform(post("/api/v1/ofertas").with(lojista()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"lojaId\":" + lojaId + "," + campos + "}")).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Matcher m = Pattern.compile("\"id\":(\\d+)").matcher(corpo);
+        assertThat(m.find()).isTrue();
+        return m.group(1);
+    }
+
     private String ultimoCupom() {
         return jdbc.queryForObject("SELECT cupom_codigo FROM pedido WHERE loja_id = ? ORDER BY id DESC LIMIT 1",
                 String.class, lojaId);

@@ -10,5 +10,7 @@ public record CarrinhoResponse(
         String token,
         SituacaoCarrinho situacao,
         BigDecimal valorTotal,
-        List<ItemCarrinhoResponse> itens) {
+        List<ItemCarrinhoResponse> itens,
+        BigDecimal descontoCombos,
+        List<String> combos) {
 }

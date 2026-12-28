@@ -30,6 +30,7 @@ export default async function CarrinhoPage() {
   const { cupom } = await rascunho();
   // O total vem da soma dos itens: o valorTotal do carrinho só é consolidado no pedido.
   const subtotal = carrinho.itens.reduce((s, i) => s + i.valorTotal, 0);
+  const combo = carrinho.descontoCombos ?? 0;
   const unidades = carrinho.itens.reduce((s, i) => s + i.quantidade, 0);
 
   return (
@@ -69,7 +70,8 @@ export default async function CarrinhoPage() {
             <dl>
               <div><dt>Subtotal ({unidades} {unidades === 1 ? "item" : "itens"})</dt><dd>{moeda(subtotal)}</dd></div>
               <div><dt>Frete</dt><dd className="suave">calculado abaixo</dd></div>
-              <div className="tot"><dt>Total</dt><dd>{moeda(subtotal)}</dd></div>
+              {combo > 0 && <div><dt>{carrinho.combos?.join(", ")}</dt><dd>-{moeda(combo)}</dd></div>}
+              <div className="tot"><dt>Total</dt><dd>{moeda(subtotal - combo)}</dd></div>
             </dl>
             <p className="suave">{lojaCfg && textoParcelas(subtotal, lojaCfg.parcelasSemJuros, lojaCfg.parcelaMinima) ? `No cartão: ${textoParcelas(subtotal, lojaCfg.parcelasSemJuros, lojaCfg.parcelaMinima)}. ` : ""}Também aceitamos PIX e boleto.</p>
             {lojaCfg?.aberta === false ? (

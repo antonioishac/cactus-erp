@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../api.dart';
 import '../estado.dart';
 import '../models.dart';
 import '../util.dart';
@@ -38,6 +39,7 @@ class _TelaInicioState extends State<TelaInicio> {
       api.get('$v/categorias'),
       api.get('$v/promocoes'),
       api.get('$v/banners'),
+      api.get('$v/ofertas').catchError((_) => [], test: (e) => e is ApiException),
     ]);
   }
 
@@ -58,8 +60,46 @@ class _TelaInicioState extends State<TelaInicio> {
     ],
   );
 
+  Widget _oferta(dynamic o) {
+    if (o['tipo'] == 'HORARIO') {
+      final hora = o['horaInicio'] == null
+          ? ''
+          : 'das ${'${o['horaInicio']}'.substring(0, 5)} às ${'${o['horaFim']}'.substring(0, 5)}';
+      return ListTile(
+        dense: true,
+        leading: const Icon(Icons.schedule),
+        title: Text('${o['nome']}: ${quantidade(o['descontoPercentual'])}% de desconto'),
+        subtitle: Text(o['ativaAgora'] == true ? 'Valendo agora $hora' : 'Fique de olho $hora'),
+      );
+    }
+    final itens = o['itens'] as List;
+    return ListTile(
+      leading: const Icon(Icons.fastfood),
+      title: Text('${o['nome']} por ${moeda(o['precoCombo'])}'),
+      subtitle: Text(
+        '${itens.map((i) => '${i['quantidade']}x ${i['nome']}').join(' + ')} (de ${moeda(o['precoNormal'])})',
+      ),
+      trailing: IconButton(
+        tooltip: 'Adicionar combo',
+        icon: const Icon(Icons.add_shopping_cart),
+        onPressed: () => _adicionarCombo(itens),
+      ),
+    );
+  }
+
+  Future<void> _adicionarCombo(List<dynamic> itens) async {
+    try {
+      for (final i in itens) {
+        await widget.estado.adicionar(i['varianteId'], i['quantidade']);
+      }
+      if (mounted) avisar(context, 'Combo no carrinho.');
+    } on ApiException catch (e) {
+      if (mounted) avisar(context, e.mensagem);
+    }
+  }
+
   Widget _lista(List<dynamic> d) {
-    final [pagina, categorias, promocoes, banners] = d;
+    final [pagina, categorias, promocoes, banners, ofertas] = d;
     final api = widget.estado.api;
     final produtos = [for (final p in pagina['conteudo']) Produto.de(p)];
     final filtrando = _busca.isNotEmpty || _categoria != null;
@@ -111,6 +151,8 @@ class _TelaInicioState extends State<TelaInicio> {
               ),
               subtitle: p['valorMinimo'] == null ? null : Text('Pedido mínimo ${moeda(p['valorMinimo'])}'),
             ),
+        if (!filtrando)
+          for (final o in ofertas) _oferta(o),
         if (produtos.isEmpty)
           const Padding(
             padding: EdgeInsets.all(48),

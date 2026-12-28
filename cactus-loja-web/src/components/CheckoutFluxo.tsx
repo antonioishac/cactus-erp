@@ -23,7 +23,7 @@ const PAGAMENTOS = [
   { id: "BOLETO", nome: "Boleto bancário", info: "Compensa em até 2 dias úteis", Icone: IcCartao },
 ];
 
-export function CheckoutFluxo({ fechada, itens, subtotal, digitado, cepInicial, opcoesIniciais, erroFrete, entrega, naEntrega, credito, indicacao }: {
+export function CheckoutFluxo({ fechada, itens, subtotal, combo, digitado, cepInicial, opcoesIniciais, erroFrete, entrega, naEntrega, credito, indicacao }: {
   credito?: number;
   indicacao?: boolean;
   naEntrega?: boolean;
@@ -31,6 +31,8 @@ export function CheckoutFluxo({ fechada, itens, subtotal, digitado, cepInicial, 
   fechada?: boolean;
   itens: Item[];
   subtotal: number;
+  /** Desconto dos combos, calculado pela API. */
+  combo: number;
   digitado: Dados;
   cepInicial: string;
   opcoesIniciais: Opcao[];
@@ -326,7 +328,8 @@ export function CheckoutFluxo({ fechada, itens, subtotal, digitado, cepInicial, 
           <dl>
             <div><dt>Subtotal</dt><dd>{moeda(subtotal)}</dd></div>
             <div><dt>Frete</dt><dd>{escolhida ? (frete === 0 ? "Grátis" : moeda(frete)) : "a calcular"}{escolhida && freteGratisPorCupom(escolhida, cupomAtual) && escolhida.valorOriginal ? <span className="riscado" style={{ marginLeft: 6, marginRight: 0 }}>{moeda(escolhida.valorOriginal)}</span> : null}</dd></div>
-            <div className="tot"><dt>Total</dt><dd>{moeda(subtotal + frete)}</dd></div>
+            {combo > 0 && <div><dt>Desconto de combo</dt><dd>-{moeda(combo)}</dd></div>}
+            <div className="tot"><dt>Total</dt><dd>{moeda(subtotal - combo + frete)}</dd></div>
           </dl>
           <p className="suave">Valor final confirmado pelo servidor, com promoções e cupom.</p>
         </div>

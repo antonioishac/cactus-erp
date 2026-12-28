@@ -394,6 +394,42 @@ export async function listarCupons(lojaId: number | undefined, pagina: number, t
   return data
 }
 
+export interface OfertaRequest {
+  lojaId: number
+  tipo: 'HORARIO' | 'COMBO'
+  nome: string
+  diasSemana?: number[]
+  horaInicio?: string
+  horaFim?: string
+  dataInicio?: string
+  dataFim?: string
+  descontoPercentual?: number
+  precoCombo?: number
+  produtoLojaId?: number
+  categoriaLojaId?: number
+  itens?: { varianteId: number; quantidade: number }[]
+}
+
+export interface OfertaResponse extends OfertaRequest {
+  id: number
+  situacao: Situacao
+}
+
+export async function listarOfertas(lojaId: number): Promise<OfertaResponse[]> {
+  const { data } = await lojaApi.get<OfertaResponse[]>(`${BASE}/ofertas`, { params: { lojaId } })
+  return data
+}
+
+export async function criarOferta(request: OfertaRequest): Promise<OfertaResponse> {
+  const { data } = await lojaApi.post<OfertaResponse>(`${BASE}/ofertas`, request)
+  return data
+}
+
+export async function alterarSituacaoOferta(id: number, situacao: Situacao): Promise<OfertaResponse> {
+  const { data } = await lojaApi.patch<OfertaResponse>(`${BASE}/ofertas/${id}/situacao`, null, { params: { situacao } })
+  return data
+}
+
 export async function criarCupom(request: CupomRequest): Promise<CupomResponse> {
   const { data } = await lojaApi.post<CupomResponse>(`${BASE}/cupons`, request)
   return data

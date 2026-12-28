@@ -91,6 +91,26 @@ export async function adicionar(form: FormData) {
   redirect("/carrinho");
 }
 
+/** Coloca os itens do combo no carrinho; o preço fechado é calculado pela API. */
+export async function adicionarCombo(form: FormData) {
+  const itens = texto(form, "itens").split(",").map((i) => i.split(":").map(Number));
+  await tentar("/", async () => {
+    let carrinho = await carrinhoAtual();
+    if (!carrinho) {
+      const loja = await vitrine.loja();
+      carrinho = await chamar<Carrinho>("POST", "/carrinhos", { lojaId: loja.id });
+      await gravarCookie(COOKIE_CARRINHO, carrinho.token, 7 * DIAS);
+    }
+    const base = `/carrinhos/${carrinho.token}/itens`;
+    for (const [varianteId, quantidade] of itens) {
+      const existente = carrinho.itens?.find((i) => i.varianteProdutoLojaId === varianteId && !i.opcoes?.length && !i.observacao);
+      if (existente) await chamar("PUT", `${base}/${existente.id}`, { quantidade: existente.quantidade + quantidade });
+      else await chamar("POST", base, { varianteProdutoLojaId: varianteId, quantidade });
+    }
+  });
+  redirect("/carrinho");
+}
+
 export async function alterarItem(form: FormData) {
   const itemId = Number(texto(form, "itemId"));
   const quantidade = Math.trunc(Number(texto(form, "quantidade")) || 0);

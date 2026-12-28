@@ -57,6 +57,7 @@ public class CarrinhoService {
     private final NotificacaoPedidoService notificacaoService;
     private final LojaVirtualMapper mapper;
     private final OpcaoProdutoService opcaoService;
+    private final OfertaService ofertaService;
     private final FuncionamentoService funcionamentoService;
     private final ConfigPagamentoService configPagamentoService;
     private final PedidoService pedidoService;
@@ -74,9 +75,27 @@ public class CarrinhoService {
         return mapper.toResponse(repository.save(carrinho));
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public CarrinhoResponse buscarPorToken(String token) {
-        return mapper.toResponse(buscarEntidade(token));
+        Carrinho carrinho = buscarEntidade(token);
+        if (carrinho.getSituacao() != SituacaoCarrinho.ABERTO) {
+            return mapper.toResponse(carrinho);
+        }
+        repreçar(carrinho);
+        var combos = ofertaService.combos(carrinho.getLojaId(), carrinho.getItens());
+        var r = mapper.toResponse(carrinho);
+        return new CarrinhoResponse(r.id(), r.lojaId(), r.token(), r.situacao(), r.valorTotal(), r.itens(),
+                combos.desconto(), combos.nomes());
+    }
+
+    /** Oferta por horário começa e termina com o carrinho aberto: o preço que vale é o do momento. */
+    private void repreçar(Carrinho carrinho) {
+        var vigentes = ofertaService.horariosVigentes(carrinho.getLojaId());
+        for (ItemCarrinho item : carrinho.getItens()) {
+            if (item.getAcrescimo() != null) {
+                item.setPrecoUnitario(ofertaService.preco(item.getVarianteProdutoLoja(), vigentes).add(item.getAcrescimo()));
+            }
+        }
     }
 
     @Transactional
@@ -90,13 +109,14 @@ public class CarrinhoService {
             throw NotFoundException.of("Variante", request.varianteProdutoLojaId());
         }
         var selecao = opcaoService.resolver(variante.getProdutoLoja().getId(), request.opcoes());
-        var base = variante.getPrecoPromocional() != null ? variante.getPrecoPromocional() : variante.getPrecoVenda();
+        var base = ofertaService.preco(variante, ofertaService.horariosVigentes(carrinho.getLojaId()));
 
         ItemCarrinho item = itemRepository.save(ItemCarrinho.builder()
                 .carrinho(carrinho)
                 .varianteProdutoLoja(variante)
                 .quantidade(request.quantidade())
                 .precoUnitario(base.add(selecao.acrescimo()))
+                .acrescimo(selecao.acrescimo())
                 .opcoes(selecao.opcoes())
                 .observacao(request.observacao() == null || request.observacao().isBlank() ? null : request.observacao().trim())
                 .build());
@@ -164,6 +184,7 @@ public class CarrinhoService {
             throw new BusinessException(LojaVirtualErrorCode.FORMA_PAGAMENTO_DESATIVADA);
         }
 
+        repreçar(carrinho);
         ClienteLoja cliente = clienteLojaService.buscarOuCriar(carrinho.getLojaId(), request);
 
         Pedido pedido = Pedido.builder()
@@ -230,17 +251,19 @@ public class CarrinhoService {
                 pedido.setTempoEstimadoMin(doBairro != null ? doBairro : delivery.tempoEntregaMin());
             }
         }
-        BigDecimal desconto = BigDecimal.ZERO;
+        BigDecimal desconto = ofertaService.combos(carrinho.getLojaId(), carrinho.getItens()).desconto();
         var aplicado = cupomService.aplicar(carrinho.getLojaId(), request.cupom(), subtotal, subtotalPorCategoria, subtotalPorProduto, frete);
         if (aplicado.isPresent()) {
             var resgate = aplicado.get();
-            desconto = resgate.desconto();
-            pedido.setValorDesconto(desconto);
+            desconto = desconto.add(resgate.desconto()).min(subtotal);
             pedido.setCupomCodigo(resgate.codigo());
             if (resgate.freteGratis()) {
                 frete = BigDecimal.ZERO.setScale(2);
                 pedido.setValorFrete(frete);
             }
+        }
+        if (desconto.signum() > 0) {
+            pedido.setValorDesconto(desconto);
         }
         pedido.setValorTotal(subtotal.subtract(desconto).add(frete));
         BigDecimal saldo = BigDecimal.ZERO;

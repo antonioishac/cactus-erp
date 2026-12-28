@@ -107,6 +107,8 @@ public interface LojaVirtualMapper {
 
     /** {@code valorTotal} não é persistido — somado a partir dos itens toda vez (carrinho é sempre pequeno, sem custo de performance real). */
     @Mapping(target = "valorTotal", expression = "java(somarItensCarrinho(carrinho))")
+    @Mapping(target = "descontoCombos", expression = "java(java.math.BigDecimal.ZERO)")
+    @Mapping(target = "combos", expression = "java(java.util.List.of())")
     CarrinhoResponse toResponse(Carrinho carrinho);
 
     default BigDecimal somarItensCarrinho(Carrinho carrinho) {

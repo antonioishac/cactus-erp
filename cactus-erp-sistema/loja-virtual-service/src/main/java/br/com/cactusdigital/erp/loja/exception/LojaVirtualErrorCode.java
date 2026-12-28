@@ -38,6 +38,7 @@ public enum LojaVirtualErrorCode implements ErrorCode {
     CUPOM_CODIGO_JA_UTILIZADO("Já existe um cupom com este código nesta loja", HttpStatus.CONFLICT),
     CUPOM_PERCENTUAL_INVALIDO("Cupom percentual não pode passar de 100%", HttpStatus.UNPROCESSABLE_ENTITY),
     CUPOM_INVALIDO("Cupom inválido, vencido, esgotado ou abaixo do valor mínimo do pedido", HttpStatus.UNPROCESSABLE_ENTITY),
+    OFERTA_INVALIDA("Oferta inválida", HttpStatus.UNPROCESSABLE_ENTITY),
     FRETE_CEP_INVALIDO("CEP de destino inválido — informe 8 dígitos", HttpStatus.UNPROCESSABLE_ENTITY),
     FRETE_SERVICO_INVALIDO("Serviço de frete inexistente para este carrinho/CEP", HttpStatus.UNPROCESSABLE_ENTITY),
     FRETE_PROVEDOR_INDISPONIVEL("O provedor de frete está indisponível no momento — tente novamente", HttpStatus.BAD_GATEWAY),

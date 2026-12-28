@@ -72,6 +72,8 @@ class TelaCarrinho extends StatelessWidget {
               onChanged: (t) => estado.cupom = t.trim().toUpperCase(),
             ),
             ListTile(title: const Text('Subtotal'), trailing: Text(moeda(c.total))),
+            if (c.descontoCombos > 0)
+              ListTile(title: Text(c.combos.join(', ')), trailing: Text('-${moeda(c.descontoCombos)}')),
             if (falta > 0)
               Text(
                 'Pedido mínimo de ${moeda(estado.loja!.pedidoMinimo)}: faltam ${moeda(falta)}.',

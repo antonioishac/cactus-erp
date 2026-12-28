@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Ofertas } from "@/components/Ofertas";
 import { Fragment } from "react";
 import { redirect } from "next/navigation";
 import { BannerHero } from "@/components/BannerHero";
@@ -50,6 +51,7 @@ export default async function Home({ searchParams }: Props) {
   const ativas = tema.secoes.filter((x) => x.ativa).map((x) => x.id);
   const usa = (...ids: SecaoId[]) => ids.some((i) => ativas.includes(i));
   const nada = <T,>(v: T) => Promise.resolve(v);
+  const combos = await vitrine.ofertas().catch(() => []);
   const [banners, pers, promocoes, destaque, vendidos, ofertas, novidades, avaliados, facetas] = await Promise.all([
     usa("banners") ? vitrine.banners().catch(() => []) : nada([]),
     vitrine.personalizacao().catch(() => null),
@@ -176,7 +178,7 @@ export default async function Home({ searchParams }: Props) {
       )}
 
     </>),
-    promocoes: <>{trilho(["ofertas"])}</>,
+    promocoes: <><Ofertas ofertas={combos} />{trilho(["ofertas"])}</>,
     destaques: <>{trilho(["vendidos", "novidades", "avaliados"])}
       {faixas.length === 0 && destaque.length > 0 && (
         <section className="secao" aria-labelledby="dest-t">

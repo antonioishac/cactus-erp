@@ -134,10 +134,13 @@ class Carrinho {
     : token = j['token'],
       aberto = j['situacao'] == 'ABERTO',
       total = j['valorTotal'] ?? 0,
+      descontoCombos = j['descontoCombos'] ?? 0,
+      combos = [for (final n in j['combos'] ?? []) '$n'],
       itens = [for (final i in j['itens'] ?? []) ItemCarrinho.de(i)];
 
   final String token;
   final bool aberto;
-  final num total;
+  final num total, descontoCombos;
+  final List<String> combos;
   final List<ItemCarrinho> itens;
 }

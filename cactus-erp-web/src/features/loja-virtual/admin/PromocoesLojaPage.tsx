@@ -10,6 +10,7 @@ import { useTodasCategorias } from '../queries'
 import { formatarValorCupom } from '../cupomUtils'
 import type { CupomResponse } from '../types'
 import LojaShell from './LojaShell'
+import OfertasCard from './OfertasCard'
 
 const { Text, Paragraph } = Typography
 
@@ -137,8 +138,13 @@ function Promocoes({ lojaId, podeGerenciar }: { lojaId: number; podeGerenciar: b
 
 export default function PromocoesLojaPage() {
   return (
-    <LojaShell titulo="Promoções" descricao="Descontos automáticos por faixa de valor ou categoria.">
-      {(ctx) => <Promocoes {...ctx} />}
+    <LojaShell titulo="Promoções" descricao="Descontos automáticos, preço por horário e combos.">
+      {(ctx) => (
+        <Flex vertical gap={16}>
+          <OfertasCard key={ctx.lojaId} {...ctx} />
+          <Promocoes {...ctx} />
+        </Flex>
+      )}
     </LojaShell>
   )
 }

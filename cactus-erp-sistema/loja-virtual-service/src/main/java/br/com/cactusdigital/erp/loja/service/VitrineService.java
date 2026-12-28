@@ -44,6 +44,7 @@ public class VitrineService {
     private final ImagemProdutoService imagemService;
     private final LogoLojaService logoService;
     private final CupomService cupomService;
+    private final OfertaService ofertaService;
     private final VitrineProdutoAssembler assembler;
     private final ConfigPagamentoService configPagamentoService;
 
@@ -71,6 +72,11 @@ public class VitrineService {
     @Transactional(readOnly = true)
     public List<br.com.cactusdigital.erp.loja.dto.PromocaoVitrineResponse> promocoes(String subdominio) {
         return cupomService.promocoesAtivas(lojaAtiva(subdominio).getId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<br.com.cactusdigital.erp.loja.dto.OfertaDtos.Vitrine> ofertas(String subdominio) {
+        return ofertaService.vitrine(lojaAtiva(subdominio).getId());
     }
 
     @Transactional(readOnly = true)
