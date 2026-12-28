@@ -4,6 +4,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import ExportarRelatorioButtons from '@shared/ui/ExportarRelatorioButtons'
 import { exportarFaturamento } from './api'
+import PainelMetaCard from './PainelMetaCard'
 import { useFaturamento } from './queries'
 import type { CanalVenda, FaturamentoDiarioIndicadorResponse, FaturamentoFiltro } from './types'
 
@@ -36,6 +37,8 @@ export default function FaturamentoPage() {
       <Title level={3} style={{ margin: 0 }}>
         Faturamento
       </Title>
+
+      <PainelMetaCard />
 
       <Card>
         <Flex gap={12} wrap="wrap" align="center">

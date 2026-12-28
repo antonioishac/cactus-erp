@@ -167,3 +167,17 @@ export interface DepositoResumo {
   id: number
   nome: string
 }
+
+/** `meta`, `percentualAtingido` e `necessarioPorDia` vêm nulos sem meta cadastrada. */
+export interface PainelVendasResponse {
+  dataReferencia: string
+  vendidoNoDia: number
+  vendasNoDia: number
+  vendidoNoMes: number
+  mesAnteriorMesmoPeriodo: number
+  variacaoMes: { absoluta: number; percentual: number | null }
+  projecaoMes: number
+  meta: number | null
+  percentualAtingido: number | null
+  necessarioPorDia: number | null
+}

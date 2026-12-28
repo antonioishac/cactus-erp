@@ -15,6 +15,7 @@ import type {
   FaturamentoDimensaoResponse,
   FaturamentoFiltro,
   FaturamentoIndicadorResponse,
+  PainelVendasResponse,
 } from './types'
 
 // --- Indicadores (só leitura, snapshots do ETL) ---
@@ -96,4 +97,13 @@ export async function executarEtl(request: EtlExecucaoRequest): Promise<void> {
 export async function listarDepositosAtivos(empresaId: number): Promise<DepositoResumo[]> {
   const { data } = await estoqueApi.get<DepositoResumo[]>(`/api/v1/depositos/empresa/${empresaId}/ativos`)
   return data
+}
+
+export async function buscarPainelVendas(empresaId: number): Promise<PainelVendasResponse> {
+  const { data } = await biApi.get<PainelVendasResponse>('/api/v1/indicadores/painel', { params: { empresaId } })
+  return data
+}
+
+export async function definirMetaVenda(empresaId: number, mes: string, valor: number): Promise<void> {
+  await biApi.put('/api/v1/indicadores/painel/meta', { empresaId, mes, valor })
 }

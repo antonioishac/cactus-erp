@@ -2,6 +2,7 @@ import { Alert, Card, Flex, Skeleton, Statistic, Typography } from 'antd'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { useFaturamento } from '@features/bi/queries'
+import PainelMetaCard from '@features/bi/PainelMetaCard'
 import { reais, totalDoDia, variacao } from './resumo'
 
 const { Text } = Typography
@@ -36,6 +37,7 @@ export default function HojeTab() {
           <Comparacao rotulo="vs. semana passada" atual={atual.liquido} anterior={totalDoDia(data.dias, dia(7)).liquido} />
         </Flex>
       </Card>
+      <PainelMetaCard somenteLeitura />
       <Flex gap={12}>
         <Card style={{ flex: 1 }}>
           <Statistic title="Vendas hoje" value={atual.vendas} />

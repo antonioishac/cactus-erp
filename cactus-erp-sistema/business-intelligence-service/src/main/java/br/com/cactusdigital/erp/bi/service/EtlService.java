@@ -82,6 +82,15 @@ public class EtlService {
         executar(LocalDate.now());
     }
 
+    /** Mantém o "vendido hoje" do painel em dia sem esperar a carga da madrugada (ontem pega o PDV atrasado). */
+    @TarefaUnica("bi-faturamento-recente")
+    @Scheduled(cron = "${cactus.bi.faturamento.cron-recente:0 */15 * * * *}")
+    @Transactional
+    public void atualizarFaturamentoRecente() {
+        LocalDate hoje = LocalDate.now(ZoneId.of(fusoHorario));
+        gerarFaturamentoDiario(hoje.minusDays(1), hoje);
+    }
+
     @Transactional
     public void executar(LocalDate dataReferencia) {
         atualizarDimensoes();
