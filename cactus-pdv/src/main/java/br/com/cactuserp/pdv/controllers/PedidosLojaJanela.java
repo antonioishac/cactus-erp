@@ -1,5 +1,12 @@
 package br.com.cactuserp.pdv.controllers;
 
+import br.com.cactuserp.pdv.config.util.AutorizacaoGerencialDialog;
+import br.com.cactuserp.pdv.service.LoginService;
+import javafx.scene.control.TextInputDialog;
+import org.springframework.beans.factory.annotation.Value;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.prefs.Preferences;
 import br.com.cactuserp.pdv.config.SessaoPdv;
 import br.com.cactuserp.pdv.service.ImpressaoService;
 import br.com.cactuserp.pdv.service.PedidoLojaService;
@@ -37,7 +44,8 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
- * Janela de pedidos da loja/app (F5 atualiza, Enter avança a etapa, F9 imprime a comanda, ESC fecha) e o aviso
+ * Janela de pedidos da loja/app (F5 atualiza, Enter avança a etapa, F8 cancela com autorização de gerente, F9 imprime a comanda,
+ * ESC fecha), impressão automática opcional e o aviso
  * de pedido novo, que consulta o ERP a cada 30 s. O aviso não tira o foco da tela de venda.
  */
 @Component
@@ -51,16 +59,28 @@ public class PedidosLojaJanela {
     private final ImpressaoService impressao;
     private final SessaoPdv sessao;
 
+    private final LoginService loginService;
+    private final String impressoraCozinha;
+    private final boolean imprimirAutomatico;
+    /** Comandas já impressas automaticamente; persiste para não repetir ao reabrir o PDV. */
+    private final Preferences preferencias = Preferences.userNodeForPackage(PedidosLojaJanela.class);
+
     private final Set<Long> avisados = new HashSet<>();
     private Stage stage;
     private ListView<Pedido> lista;
     private Label situacao;
     private boolean ocupado;
 
-    public PedidosLojaJanela(PedidoLojaService service, ImpressaoService impressao, SessaoPdv sessao) {
+    public PedidosLojaJanela(PedidoLojaService service, ImpressaoService impressao, SessaoPdv sessao,
+            LoginService loginService,
+            @Value("${cactus.pdv.pedidos-loja.impressora-cozinha:}") String impressoraCozinha,
+            @Value("${cactus.pdv.pedidos-loja.imprimir-automatico:false}") boolean imprimirAutomatico) {
         this.service = service;
         this.impressao = impressao;
         this.sessao = sessao;
+        this.loginService = loginService;
+        this.impressoraCozinha = impressoraCozinha;
+        this.imprimirAutomatico = imprimirAutomatico;
     }
 
     @Scheduled(fixedDelayString = "${cactus.pdv.pedidos-loja.intervalo-ms:30000}", initialDelay = 20_000)
@@ -71,8 +91,25 @@ public class PedidosLojaJanela {
         try {
             List<Pedido> pedidos = service.atualizar();
             Platform.runLater(() -> receber(pedidos));
+            if (imprimirAutomatico) {
+                imprimirNovos(pedidos);
+            }
         } catch (RuntimeException ex) {
             LOGGER.debug("Pedidos da loja indisponíveis: {}", ex.getMessage());
+        }
+    }
+
+    /** Thread do agendador. Só marca o que saiu; falha é tentada de novo na próxima consulta. */
+    private void imprimirNovos(List<Pedido> pedidos) {
+        List<String> impressas = new ArrayList<>(Arrays.asList(preferencias.get("comandas", "").split(",")));
+        for (Pedido p : pedidos) {
+            String id = String.valueOf(p.id());
+            if ("NOVO".equals(p.status()) && !impressas.contains(id)
+                    && impressao.imprimirEm(sessao.getCaixaAtual(), impressoraCozinha, PedidoLojaService.comanda(p))) {
+                impressas.add(id);
+                preferencias.put("comandas", String.join(",",
+                        impressas.subList(Math.max(0, impressas.size() - 500), impressas.size())));
+            }
         }
     }
 
@@ -104,15 +141,19 @@ public class PedidosLojaJanela {
         avancar.setOnAction(e -> avancar());
         Button imprimir = new Button("Imprimir comanda (F9)");
         imprimir.setOnAction(e -> imprimir());
+        Button cancelar = new Button("Cancelar pedido (F8)");
+        cancelar.setOnAction(e -> cancelar());
         Button atualizar = new Button("Atualizar (F5)");
         atualizar.setOnAction(e -> executar(service::atualizar));
-        VBox raiz = new VBox(8, situacao, lista, new HBox(8, avancar, imprimir, atualizar));
+        VBox raiz = new VBox(8, situacao, lista, new HBox(8, avancar, imprimir, cancelar, atualizar));
         raiz.setPadding(new Insets(12));
         VBox.setVgrow(lista, Priority.ALWAYS);
         Scene cena = new Scene(raiz, 720, 560);
         cena.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
             if (e.getCode() == KeyCode.ENTER) {
                 avancar();
+            } else if (e.getCode() == KeyCode.F8) {
+                cancelar();
             } else if (e.getCode() == KeyCode.F9) {
                 imprimir();
             } else if (e.getCode() == KeyCode.F5) {
@@ -137,19 +178,41 @@ public class PedidosLojaJanela {
         }
     }
 
+    private void cancelar() {
+        Pedido p = lista.getSelectionModel().getSelectedItem();
+        if (p == null || ocupado) {
+            return;
+        }
+        TextInputDialog pergunta = new TextInputDialog();
+        pergunta.initOwner(stage);
+        pergunta.setTitle("Cancelar pedido");
+        pergunta.setHeaderText("Cancelar o pedido " + p.id() + " de " + p.cliente()
+                + "? O estoque volta e o que foi pago é reembolsado.");
+        pergunta.setContentText("Motivo:");
+        String motivo = pergunta.showAndWait().map(String::strip).orElse("");
+        if (motivo.isEmpty()) {
+            return;
+        }
+        AutorizacaoGerencialDialog.pedir(loginService, "Cancelar o pedido " + p.id() + " da loja")
+                .ifPresent(gerente -> executar(() -> service.cancelar(p, motivo, gerente.getLogin())));
+    }
+
     private void imprimir() {
         Pedido p = lista.getSelectionModel().getSelectedItem();
         if (p == null) {
             return;
         }
-        if (!sessao.temMovimentoAtivo()) {
+        if (!sessao.temMovimentoAtivo() && impressoraCozinha.isBlank()) {
             situacao.setText("Abra o movimento do caixa para imprimir.");
             return;
         }
         var caixa = sessao.getCaixaAtual();
         byte[] dados = PedidoLojaService.comanda(p);
-        CompletableFuture.runAsync(() -> impressao.imprimirBytes(caixa, dados));
-        situacao.setText("Comanda do pedido " + p.id() + " enviada para a impressora.");
+        situacao.setText("Imprimindo a comanda do pedido " + p.id() + "...");
+        CompletableFuture.supplyAsync(() -> impressao.imprimirEm(caixa, impressoraCozinha, dados))
+                .whenComplete((ok, erro) -> Platform.runLater(() -> situacao.setText(erro == null && ok
+                        ? "Comanda do pedido " + p.id() + " enviada para a impressora."
+                        : "A comanda não saiu. Confira a impressora configurada.")));
     }
 
     private void executar(Supplier<List<Pedido>> chamada) {

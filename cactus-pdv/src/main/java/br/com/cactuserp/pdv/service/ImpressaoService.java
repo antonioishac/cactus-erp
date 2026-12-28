@@ -129,6 +129,17 @@ public class ImpressaoService {
         enviarParaImpressora(config.getNomeImpressoraCupom(), dados);
     }
 
+    /** Imprime em {@code impressora}; em branco, na de cupom do caixa. {@code false} se não saiu. */
+    public boolean imprimirEm(PdvCaixa caixa, String impressora, byte[] dados) {
+        if (impressora != null && !impressora.isBlank()) {
+            return enviarParaImpressora(impressora.trim(), dados);
+        }
+        if (caixa == null) return false;
+        PdvConfiguracao config = configuracaoRepository.findFirstByCaixaId(caixa.getId()).orElse(null);
+        return config != null && config.getNomeImpressoraCupom() != null && !config.getNomeImpressoraCupom().isBlank()
+                && enviarParaImpressora(config.getNomeImpressoraCupom(), dados);
+    }
+
     private void montarCupom(EscPosBuilder b, PdvVendaCabecalho cupom,
                              List<PdvVendaDetalhe> itens, List<PdvTotalTipoPagamento> pagamentos) {
         b.alinhamento(1).negrito(true).linha("CACTUS PDV").negrito(false);

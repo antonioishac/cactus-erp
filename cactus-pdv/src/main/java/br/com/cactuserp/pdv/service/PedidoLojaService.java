@@ -54,6 +54,13 @@ public class PedidoLojaService {
                 + "&etapa=" + pedido.proximaEtapa(), Map.of()));
     }
 
+    /** O motivo leva o login do gerente que autorizou (o ERP guarda até 250 caracteres). */
+    public List<Pedido> cancelar(Pedido pedido, String motivo, String gerente) {
+        String texto = "Caixa, autorizado por " + gerente + ": " + motivo.strip();
+        return ultimos = ler(erp.post(CAMINHO + "/" + pedido.id() + "/cancelar?lojaId=" + filialId,
+                Map.of("motivo", texto.length() > 250 ? texto.substring(0, 250) : texto)));
+    }
+
     static List<Pedido> ler(JsonNode json) {
         List<Pedido> lista = new ArrayList<>();
         for (JsonNode p : json) {

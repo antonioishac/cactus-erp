@@ -1,6 +1,7 @@
 package br.com.cactusdigital.erp.loja.service;
 
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
+import br.com.cactusdigital.erp.loja.dto.CancelarPedidoRequest;
 import br.com.cactusdigital.erp.loja.dto.PedidoPdvResponse;
 import br.com.cactusdigital.erp.loja.entity.EtapaDelivery;
 import br.com.cactusdigital.erp.loja.entity.Loja;
@@ -17,7 +18,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Pedidos das lojas de uma filial para o PDV. Só muda a etapa: estoque e título já foram lançados na confirmação. */
+/** Pedidos das lojas de uma filial para o PDV. Avançar só muda a etapa; cancelar estorna como no painel. */
 @Service
 @RequiredArgsConstructor
 public class PedidoPdvService {
@@ -45,14 +46,24 @@ public class PedidoPdvService {
     /** {@code etapa}: EM_PREPARO, PRONTO, SAIU_PARA_ENTREGA ou ENTREGUE. */
     @Transactional
     public void avancar(Long empresaId, Long id, String etapa) {
-        Pedido pedido = pedidoService.buscarEntidade(id);
-        if (lojas.findById(pedido.getLojaId()).map(Loja::getEmpresaId).filter(empresaId::equals).isEmpty()) {
-            throw NotFoundException.of("Pedido", id);
-        }
+        exigirDaFilial(empresaId, id);
         if (ENTREGUE.equals(etapa)) {
             pedidoService.marcarEntregue(id);
         } else {
             pedidoService.marcarEtapa(id, EtapaDelivery.valueOf(etapa));
+        }
+    }
+
+    @Transactional
+    public void cancelar(Long empresaId, Long id, CancelarPedidoRequest request) {
+        exigirDaFilial(empresaId, id);
+        pedidoService.cancelar(id, request);
+    }
+
+    private void exigirDaFilial(Long empresaId, Long id) {
+        Pedido pedido = pedidoService.buscarEntidade(id);
+        if (lojas.findById(pedido.getLojaId()).map(Loja::getEmpresaId).filter(empresaId::equals).isEmpty()) {
+            throw NotFoundException.of("Pedido", id);
         }
     }
 

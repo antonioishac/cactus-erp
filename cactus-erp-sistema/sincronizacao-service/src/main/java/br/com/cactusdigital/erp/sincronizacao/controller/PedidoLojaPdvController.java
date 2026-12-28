@@ -11,6 +11,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -38,6 +39,17 @@ public class PedidoLojaPdvController {
             @AuthenticationPrincipal Jwt jwt) {
         exigirCaixa(jwt, lojaId);
         loja.avancar(lojaId, id, etapa);
+        return loja.pedidosAbertos(lojaId);
+    }
+
+    public record Cancelamento(String motivo) {}
+
+    @PostMapping(value = "/{id}/cancelar", produces = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("isAuthenticated()")
+    public String cancelar(@PathVariable Long id, @RequestParam Long lojaId, @RequestBody Cancelamento request,
+            @AuthenticationPrincipal Jwt jwt) {
+        exigirCaixa(jwt, lojaId);
+        loja.cancelar(lojaId, id, request.motivo());
         return loja.pedidosAbertos(lojaId);
     }
 
