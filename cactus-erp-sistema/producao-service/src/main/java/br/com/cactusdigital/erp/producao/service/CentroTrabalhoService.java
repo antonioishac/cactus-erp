@@ -7,6 +7,7 @@ import br.com.cactusdigital.erp.producao.dto.CentroTrabalhoDto;
 import br.com.cactusdigital.erp.producao.entity.CentroTrabalho;
 import br.com.cactusdigital.erp.producao.exception.ProducaoErrorCode;
 import br.com.cactusdigital.erp.producao.repository.CentroTrabalhoRepository;
+import java.math.BigDecimal;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -33,7 +34,14 @@ public class CentroTrabalhoService {
         centro.setEmpresaId(dto.empresaId());
         centro.setNome(dto.nome().trim());
         centro.setCapacidadeHorasDia(dto.capacidadeHorasDia());
+        BigDecimal maquina = dto.custoMaquinaHora() != null ? dto.custoMaquinaHora() : BigDecimal.ZERO;
+        BigDecimal indireto = dto.custoIndiretoHora() != null ? dto.custoIndiretoHora() : BigDecimal.ZERO;
+        if (maquina.add(indireto).compareTo(dto.custoHora()) > 0) {
+            throw new BusinessException(ProducaoErrorCode.CENTRO_CUSTO_INVALIDO);
+        }
         centro.setCustoHora(dto.custoHora());
+        centro.setCustoMaquinaHora(maquina);
+        centro.setCustoIndiretoHora(indireto);
         centro.setSituacao(dto.situacao() != null ? dto.situacao() : Situacao.ATIVO);
         return converter(repository.save(centro));
     }
@@ -45,6 +53,6 @@ public class CentroTrabalhoService {
 
     private static CentroTrabalhoDto converter(CentroTrabalho c) {
         return new CentroTrabalhoDto(c.getId(), c.getEmpresaId(), c.getNome(), c.getCapacidadeHorasDia(), c.getCustoHora(),
-                c.getSituacao());
+                c.getSituacao(), c.getCustoMaquinaHora(), c.getCustoIndiretoHora());
     }
 }

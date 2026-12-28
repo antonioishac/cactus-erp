@@ -35,6 +35,12 @@ public class CentroTrabalho extends BaseEntity {
     @Column(name = "custo_hora", nullable = false, precision = 18, scale = 6)
     private BigDecimal custoHora;
 
+    @Column(name = "custo_maquina_hora", nullable = false, precision = 18, scale = 6)
+    private BigDecimal custoMaquinaHora = BigDecimal.ZERO;
+
+    @Column(name = "custo_indireto_hora", nullable = false, precision = 18, scale = 6)
+    private BigDecimal custoIndiretoHora = BigDecimal.ZERO;
+
     @Column(name = "situacao", nullable = false, length = 1)
     private Situacao situacao = Situacao.ATIVO;
 }

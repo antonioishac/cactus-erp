@@ -125,8 +125,18 @@ export default function CentrosTrabalhoPage() {
           </Form.Item>
           <Form.Item
             name="custoHora"
-            label="Custo por hora (mão de obra + máquina)"
+            label="Custo total por hora (mão de obra + máquina + indiretos)"
             rules={[{ required: true, message: 'Informe (pode ser 0)' }]}
+          >
+            <InputNumber style={{ width: '100%' }} min={0} decimalSeparator="," />
+          </Form.Item>
+          <Form.Item name="custoMaquinaHora" label="Do total: máquina por hora">
+            <InputNumber style={{ width: '100%' }} min={0} decimalSeparator="," />
+          </Form.Item>
+          <Form.Item
+            name="custoIndiretoHora"
+            label="Do total: indiretos por hora"
+            extra="O restante é mão de obra."
           >
             <InputNumber style={{ width: '100%' }} min={0} decimalSeparator="," />
           </Form.Item>

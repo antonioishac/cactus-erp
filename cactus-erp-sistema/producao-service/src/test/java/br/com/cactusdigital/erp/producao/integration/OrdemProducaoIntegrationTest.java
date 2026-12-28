@@ -1,6 +1,7 @@
 package br.com.cactusdigital.erp.producao.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
@@ -165,7 +166,7 @@ class OrdemProducaoIntegrationTest extends BaseIntegrationTest {
     @Test
     void roteiroEntraNoCustoPrevistoENoApontamento() throws Exception {
         String centro = id(enviar("/api/v1/centros-trabalho",
-                "{\"empresaId\":30,\"nome\":\"Forno\",\"capacidadeHorasDia\":8,\"custoHora\":60}")
+                "{\"empresaId\":30,\"nome\":\"Forno\",\"capacidadeHorasDia\":8,\"custoHora\":60,\"custoMaquinaHora\":12,\"custoIndiretoHora\":6}")
                 .andExpect(status().isCreated()));
         // 10 un: material 14 + (10 de preparo + 20 de execução) min a 60/h = 44 -> 4,40/un
         String ficha = id(enviar("/api/v1/fichas", """
@@ -202,6 +203,8 @@ class OrdemProducaoIntegrationTest extends BaseIntegrationTest {
         mvc.perform(get(ordem).with(com("PRODUCAO_CONSULTAR", "CUSTO_CONSULTAR")))
                 .andExpect(jsonPath("$.custo.previstoUnitario").value(4.4))
                 .andExpect(jsonPath("$.custo.unitarioReal").value(5.9))
+                .andExpect(jsonPath("$.custo.componentes[*].previstoUnitario").value(contains(1.4, 2.1, 0.6, 0.3)))
+                .andExpect(jsonPath("$.custo.componentes[*].realUnitario").value(contains(1.4, 3.15, 0.9, 0.45)))
                 .andExpect(jsonPath("$.operacoes[0].minutosApontados").value(45.0));
         enviar(ordem + "/apontamentos/" + apontamento + "/estornar", "").andExpect(jsonPath("$.situacao").value("ESTORNADO"));
         org.mockito.Mockito.verify(contabilidade).estornar(30L, "PRODUCAO_TRANSFORMACAO", Long.valueOf(apontamento));

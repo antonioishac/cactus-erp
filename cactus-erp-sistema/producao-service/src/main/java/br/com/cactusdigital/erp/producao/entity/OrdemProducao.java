@@ -87,6 +87,8 @@ public class OrdemProducao extends BaseEntity {
         operacao.setDescricao(descricao);
         operacao.setMinutosPrevistos(minutos);
         operacao.setCustoHora(centro.getCustoHora());
+        operacao.setCustoMaquinaHora(centro.getCustoMaquinaHora());
+        operacao.setCustoIndiretoHora(centro.getCustoIndiretoHora());
         operacoes.add(operacao);
     }
 }

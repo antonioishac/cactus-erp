@@ -21,7 +21,15 @@ public record OrdemResponse(Long id, Long empresaId, Long fichaId, Long produtoI
 
     /** Custo real de material. {@code unitarioReal} = material ÷ quantidade boa (refugo encarece a unidade boa). */
     public record Custo(BigDecimal previstoUnitario, BigDecimal materialReal, BigDecimal unitarioReal,
-            BigDecimal variacaoPercentual, boolean completo, BigDecimal operacaoReal) {
+            BigDecimal variacaoPercentual, boolean completo, BigDecimal operacaoReal, List<Componente> componentes) {
+    }
+
+    /**
+     * Previsto x real por componente (MATERIAL, MAO_DE_OBRA, MAQUINA, INDIRETOS). Previsto ÷ quantidade planejada e
+     * real ÷ quantidade boa; o previsto de material fica nulo quando o previsto da ordem é incompleto.
+     */
+    public record Componente(String componente, BigDecimal previstoUnitario, BigDecimal realTotal,
+            BigDecimal realUnitario, BigDecimal variacaoPercentual) {
     }
 
     /** Tempo por centro de trabalho: previsto na ordem x apontado. */

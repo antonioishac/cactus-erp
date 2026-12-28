@@ -4,6 +4,7 @@ import br.com.cactusdigital.erp.producao.dto.ApontamentoResponse;
 import br.com.cactusdigital.erp.producao.dto.OrdemResponse;
 import br.com.cactusdigital.erp.producao.entity.Apontamento;
 import br.com.cactusdigital.erp.producao.entity.ApontamentoConsumo;
+import br.com.cactusdigital.erp.producao.entity.ApontamentoHora;
 import br.com.cactusdigital.erp.producao.entity.OrdemProducao;
 import br.com.cactusdigital.erp.producao.entity.OrdemProducaoMaterial;
 import br.com.cactusdigital.erp.producao.entity.SituacaoApontamento;
@@ -107,10 +108,51 @@ public class OrdemMapper {
         BigDecimal boa = o.getQuantidadeProduzida();
         BigDecimal unitario = boa.signum() > 0 ? material.add(operacao).divide(boa, 6, RoundingMode.HALF_UP) : null;
         BigDecimal previsto = o.getCustoPrevistoUnitario();
-        BigDecimal variacao = unitario == null || previsto == null || previsto.signum() == 0 ? null
-                : unitario.subtract(previsto).movePointRight(2).divide(previsto, 2, RoundingMode.HALF_UP);
+        BigDecimal variacao = variacao(previsto, unitario);
         return new OrdemResponse.Custo(previsto, material, unitario, variacao,
-                validos.stream().allMatch(Apontamento::isCustoCompleto), operacao);
+                validos.stream().allMatch(Apontamento::isCustoCompleto), operacao, componentes(o, validos));
+    }
+
+    private static List<OrdemResponse.Componente> componentes(OrdemProducao o, List<Apontamento> validos) {
+        BigDecimal operacaoPrevista = soma(o.getOperacoes().stream()
+                .map(p -> porHora(p.getMinutosPrevistos(), p.getCustoHora())).toList());
+        BigDecimal maquinaPrevista = soma(o.getOperacoes().stream()
+                .map(p -> porHora(p.getMinutosPrevistos(), p.getCustoMaquinaHora())).toList());
+        BigDecimal indiretoPrevisto = soma(o.getOperacoes().stream()
+                .map(p -> porHora(p.getMinutosPrevistos(), p.getCustoIndiretoHora())).toList());
+        BigDecimal materialPrevisto = o.getCustoPrevistoUnitario() == null ? null : o.getCustoPrevistoUnitario()
+                .multiply(o.getQuantidadePlanejada()).subtract(operacaoPrevista).max(BigDecimal.ZERO);
+
+        List<ApontamentoHora> horas = validos.stream().flatMap(a -> a.getHoras().stream()).toList();
+        BigDecimal maquina = soma(horas.stream().map(h -> porHora(h.getMinutos(), h.getCustoMaquinaHora())).toList());
+        BigDecimal indireto = soma(horas.stream().map(h -> porHora(h.getMinutos(), h.getCustoIndiretoHora())).toList());
+        BigDecimal operacao = soma(validos.stream().map(Apontamento::getCustoOperacao).toList());
+        BigDecimal material = soma(validos.stream().map(Apontamento::getCustoMaterial).toList());
+
+        BigDecimal planejada = o.getQuantidadePlanejada();
+        BigDecimal boa = o.getQuantidadeProduzida();
+        return List.of(
+                componente("MATERIAL", materialPrevisto, planejada, material, boa),
+                componente("MAO_DE_OBRA", operacaoPrevista.subtract(maquinaPrevista).subtract(indiretoPrevisto), planejada,
+                        operacao.subtract(maquina).subtract(indireto), boa),
+                componente("MAQUINA", maquinaPrevista, planejada, maquina, boa),
+                componente("INDIRETOS", indiretoPrevisto, planejada, indireto, boa));
+    }
+
+    private static OrdemResponse.Componente componente(String nome, BigDecimal previstoTotal, BigDecimal planejada,
+            BigDecimal realTotal, BigDecimal boa) {
+        BigDecimal previsto = previstoTotal == null ? null : previstoTotal.divide(planejada, 6, RoundingMode.HALF_UP);
+        BigDecimal real = boa.signum() > 0 ? realTotal.divide(boa, 6, RoundingMode.HALF_UP) : null;
+        return new OrdemResponse.Componente(nome, previsto, realTotal, real, variacao(previsto, real));
+    }
+
+    private static BigDecimal variacao(BigDecimal previsto, BigDecimal real) {
+        return real == null || previsto == null || previsto.signum() == 0 ? null
+                : real.subtract(previsto).movePointRight(2).divide(previsto, 2, RoundingMode.HALF_UP);
+    }
+
+    private static BigDecimal porHora(BigDecimal minutos, BigDecimal custoHora) {
+        return minutos.multiply(custoHora).divide(BigDecimal.valueOf(60), 6, RoundingMode.HALF_UP);
     }
 
     private static BigDecimal soma(List<BigDecimal> valores) {

@@ -32,6 +32,13 @@ import {
 } from './ordens'
 import { useAcao } from './queries'
 
+const COMPONENTES = {
+  MATERIAL: 'Material',
+  MAO_DE_OBRA: 'Mão de obra',
+  MAQUINA: 'Máquina',
+  INDIRETOS: 'Indiretos',
+}
+
 export default function OrdemDetailPage() {
   const id = Number(useParams().id)
   const { message } = App.useApp()
@@ -102,7 +109,7 @@ export default function OrdemDetailPage() {
           />
           <Statistic title="Material consumido" value={moeda(custo?.materialReal ?? 0)} />
           {!!custo?.operacaoReal && (
-            <Statistic title="Mão de obra/máquina" value={moeda(custo.operacaoReal)} />
+            <Statistic title="Mão de obra, máquina e indiretos" value={moeda(custo.operacaoReal)} />
           )}
           {custo?.variacaoPercentual != null && (
             <Statistic title="Desvio" value={custo.variacaoPercentual} suffix="%" />
@@ -110,6 +117,44 @@ export default function OrdemDetailPage() {
         </Flex>
         {ordem.observacao && <p>{ordem.observacao}</p>}
       </Card>
+
+      {!!custo?.componentes?.length && (
+        <Card title="Custo previsto x real">
+          <Table
+            rowKey="componente"
+            size="small"
+            pagination={false}
+            scroll={{ x: 'max-content' }}
+            dataSource={custo.componentes}
+            columns={[
+              {
+                title: 'Componente',
+                dataIndex: 'componente',
+                render: (c: keyof typeof COMPONENTES) => COMPONENTES[c],
+              },
+              {
+                title: 'Previsto/un.',
+                dataIndex: 'previstoUnitario',
+                align: 'right',
+                render: (v: number | null) => (v != null ? moeda(v) : '—'),
+              },
+              {
+                title: 'Real/un.',
+                dataIndex: 'realUnitario',
+                align: 'right',
+                render: (v: number | null) => (v != null ? moeda(v) : '—'),
+              },
+              { title: 'Real total', dataIndex: 'realTotal', align: 'right', render: moeda },
+              {
+                title: 'Desvio',
+                dataIndex: 'variacaoPercentual',
+                align: 'right',
+                render: (v: number | null) => (v != null ? `${v.toLocaleString('pt-BR')}%` : '—'),
+              },
+            ]}
+          />
+        </Card>
+      )}
 
       <Card title="Insumos">
         <Table<Material>

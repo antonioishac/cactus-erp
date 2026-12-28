@@ -53,7 +53,7 @@ public class OcultacaoCustoAdvice implements ResponseBodyAdvice<Object> {
             case PerfilPrecoResponse p -> new PerfilPrecoResponse(p.id(), p.empresaId(), p.nome(), p.impostosPercentual(),
                     p.taxasPercentual(), p.despesasPercentual(), null, p.situacao());
             case CentroTrabalhoDto c -> new CentroTrabalhoDto(c.id(), c.empresaId(), c.nome(), c.capacidadeHorasDia(),
-                    null, c.situacao());
+                    null, c.situacao(), null, null);
             case ApontamentoResponse a -> apontamento(a);
             case OrdemResponse o -> new OrdemResponse(o.id(), o.empresaId(), o.fichaId(), o.produtoId(),
                     o.depositoInsumoId(), o.depositoAcabadoId(), o.quantidadePlanejada(), o.quantidadeProduzida(),

@@ -5,6 +5,7 @@ import br.com.cactusdigital.erp.producao.dto.ApontamentoRequest;
 import br.com.cactusdigital.erp.producao.dto.ApontamentoResponse;
 import br.com.cactusdigital.erp.producao.entity.Apontamento;
 import br.com.cactusdigital.erp.producao.entity.OrdemProducao;
+import br.com.cactusdigital.erp.producao.entity.OrdemProducaoOperacao;
 import br.com.cactusdigital.erp.producao.entity.SituacaoApontamento;
 import br.com.cactusdigital.erp.producao.entity.SituacaoOrdem;
 import br.com.cactusdigital.erp.producao.exception.ProducaoErrorCode;
@@ -108,10 +109,10 @@ public class ApontamentoService {
 
     private void horas(OrdemProducao ordem, Apontamento apontamento, ApontamentoRequest request, BigDecimal processada) {
         Map<Long, BigDecimal> previstos = new LinkedHashMap<>();
-        Map<Long, BigDecimal> custos = new LinkedHashMap<>();
+        Map<Long, OrdemProducaoOperacao> roteiro = new LinkedHashMap<>();
         ordem.getOperacoes().forEach(o -> {
             previstos.merge(o.getCentro().getId(), o.getMinutosPrevistos(), BigDecimal::add);
-            custos.put(o.getCentro().getId(), o.getCustoHora());
+            roteiro.put(o.getCentro().getId(), o);
         });
         Map<Long, BigDecimal> minutos = new LinkedHashMap<>();
         if (request.horas() != null && !request.horas().isEmpty()) {
@@ -127,8 +128,11 @@ public class ApontamentoService {
                 continue;
             }
             var centro = centros.entidade(entrada.getKey(), ordem.getEmpresaId());
-            BigDecimal custoHora = custos.getOrDefault(entrada.getKey(), centro.getCustoHora());
-            apontamento.adicionarHora(centro, tempo, custoHora);
+            OrdemProducaoOperacao prevista = roteiro.get(entrada.getKey());
+            BigDecimal custoHora = prevista != null ? prevista.getCustoHora() : centro.getCustoHora();
+            apontamento.adicionarHora(centro, tempo, custoHora,
+                    prevista != null ? prevista.getCustoMaquinaHora() : centro.getCustoMaquinaHora(),
+                    prevista != null ? prevista.getCustoIndiretoHora() : centro.getCustoIndiretoHora());
             total = total.add(CustoHora.custo(tempo, custoHora));
         }
         apontamento.setCustoOperacao(total);

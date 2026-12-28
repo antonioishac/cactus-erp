@@ -11,5 +11,7 @@ import java.math.BigDecimal;
 
 public record CentroTrabalhoDto(Long id, @NotNull Long empresaId, @NotBlank @Size(max = 100) String nome,
         @NotNull @DecimalMin("0") @DecimalMax("9999") BigDecimal capacidadeHorasDia,
-        @NotNull @DecimalMin("0") @Digits(integer = 12, fraction = 6) BigDecimal custoHora, Situacao situacao) {
+        @NotNull @DecimalMin("0") @Digits(integer = 12, fraction = 6) BigDecimal custoHora, Situacao situacao,
+        @DecimalMin("0") @Digits(integer = 12, fraction = 6) BigDecimal custoMaquinaHora,
+        @DecimalMin("0") @Digits(integer = 12, fraction = 6) BigDecimal custoIndiretoHora) {
 }

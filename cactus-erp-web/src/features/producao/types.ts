@@ -48,6 +48,9 @@ export interface CentroTrabalho {
   nome: string
   capacidadeHorasDia: number
   custoHora: number
+  /** Parcelas de custoHora; o restante é mão de obra. */
+  custoMaquinaHora?: number
+  custoIndiretoHora?: number
   situacao: SituacaoFicha
 }
 

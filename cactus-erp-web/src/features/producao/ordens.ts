@@ -64,6 +64,13 @@ export interface Ordem {
     variacaoPercentual: number | null
     completo: boolean
     operacaoReal?: number
+    componentes?: {
+      componente: 'MATERIAL' | 'MAO_DE_OBRA' | 'MAQUINA' | 'INDIRETOS'
+      previstoUnitario: number | null
+      realTotal: number
+      realUnitario: number | null
+      variacaoPercentual: number | null
+    }[]
   } | null
   operacoes?:
     | { centroId: number; centro: string; minutosPrevistos: number; minutosApontados: number }[]

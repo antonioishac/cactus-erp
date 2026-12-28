@@ -86,12 +86,15 @@ public class Apontamento extends BaseEntity {
     @Column(name = "custo_operacao", nullable = false, precision = 18, scale = 6)
     private BigDecimal custoOperacao = BigDecimal.ZERO;
 
-    public void adicionarHora(CentroTrabalho centro, BigDecimal minutos, BigDecimal custoHora) {
+    public void adicionarHora(CentroTrabalho centro, BigDecimal minutos, BigDecimal custoHora, BigDecimal maquinaHora,
+            BigDecimal indiretoHora) {
         ApontamentoHora hora = new ApontamentoHora();
         hora.setApontamento(this);
         hora.setCentro(centro);
         hora.setMinutos(minutos);
         hora.setCustoHora(custoHora);
+        hora.setCustoMaquinaHora(maquinaHora);
+        hora.setCustoIndiretoHora(indiretoHora);
         horas.add(hora);
     }
 }
