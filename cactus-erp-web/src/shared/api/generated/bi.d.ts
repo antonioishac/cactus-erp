@@ -384,6 +384,8 @@ export interface components {
             participacaoPercentual?: number;
             valorAnterior?: number;
             variacao?: components["schemas"]["Variacao"];
+            margem?: number;
+            margemPercentual?: number;
         };
         FaturamentoDimensaoResponse: {
             periodo?: components["schemas"]["PeriodoResponse"];
