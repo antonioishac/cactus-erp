@@ -177,6 +177,11 @@ class OrdemProducaoIntegrationTest extends BaseIntegrationTest {
         String ordem = "/api/v1/ordens/" + id(enviar("/api/v1/ordens",
                 "{\"fichaId\":%s,\"quantidade\":10,\"depositoInsumoId\":1,\"depositoAcabadoId\":2}".formatted(ficha))
                 .andExpect(status().isCreated()));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/centros-trabalho/carga").param("empresaId", "30").with(com("PRODUCAO_CONSULTAR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].horasPendentes").value(0.5))
+                .andExpect(jsonPath("$[0].diasDeCarga").value(0.06));
         enviar(ordem + "/liberar", "").andExpect(status().isOk());
         List<String> lancados = new ArrayList<>();
         when(contabilidade.contabilizar(any())).thenAnswer(c -> {

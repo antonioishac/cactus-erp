@@ -19,7 +19,7 @@ import type { AppError } from '@shared/api/problemDetail'
 import { moeda } from '@shared/format/moeda'
 import SituacaoTag from '@shared/ui/SituacaoTag'
 import * as api from './api'
-import { useAcao, useCentros } from './queries'
+import { useAcao, useCargaCentros, useCentros } from './queries'
 import type { CentroTrabalho } from './types'
 
 type Valores = Omit<CentroTrabalho, 'id' | 'empresaId'>
@@ -29,6 +29,8 @@ export default function CentrosTrabalhoPage() {
   const { empresaAtivaId, authorities } = useAuth()
   const podeGerenciar = hasAuthority(authorities, 'PRODUCAO_GERENCIAR')
   const { data, isLoading } = useCentros(empresaAtivaId)
+  const { data: cargas } = useCargaCentros(empresaAtivaId)
+  const carga = new Map((cargas ?? []).map((c) => [c.centroId, c]))
   const [editando, setEditando] = useState<CentroTrabalho | 'novo'>()
   const [form] = Form.useForm<Valores>()
   const salvar = useAcao((v: { id?: number; request: Omit<CentroTrabalho, 'id'> }) =>
@@ -79,6 +81,8 @@ export default function CentrosTrabalhoPage() {
           columns={[
             { title: 'Nome', dataIndex: 'nome' },
             { title: 'Capacidade (h/dia)', dataIndex: 'capacidadeHorasDia', align: 'right' },
+            { title: 'Carga aberta (h)', key: 'horas', align: 'right', render: (_, c) => carga.get(c.id)?.horasPendentes ?? '-' },
+            { title: 'Dias de carga', key: 'dias', align: 'right', render: (_, c) => carga.get(c.id)?.diasDeCarga ?? '-' },
             { title: 'Custo por hora', dataIndex: 'custoHora', align: 'right', render: moeda },
             {
               title: 'Situação',

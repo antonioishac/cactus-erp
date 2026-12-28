@@ -34,4 +34,15 @@ public interface OrdemProducaoRepository extends JpaRepository<OrdemProducao, Lo
             """)
     List<br.com.cactusdigital.erp.producao.entity.OrdemProducaoMaterial> materiaisEmAberto(Long empresaId,
             Collection<Long> produtoIds);
+
+    /** [centroId, minutos previstos, quantidade planejada, quantidade produzida] das operações das ordens abertas. */
+    @Query("""
+            select op.centro.id, op.minutosPrevistos, o.quantidadePlanejada, o.quantidadeProduzida
+            from OrdemProducao o join o.operacoes op
+            where o.empresaId = :empresaId and o.situacao in (
+                br.com.cactusdigital.erp.producao.entity.SituacaoOrdem.PLANEJADA,
+                br.com.cactusdigital.erp.producao.entity.SituacaoOrdem.LIBERADA,
+                br.com.cactusdigital.erp.producao.entity.SituacaoOrdem.EM_PRODUCAO)
+            """)
+    List<Object[]> operacoesEmAberto(Long empresaId);
 }

@@ -32,6 +32,13 @@ public class CentroTrabalhoController {
         return service.listar(empresaId);
     }
 
+    @GetMapping("/carga")
+    @PreAuthorize("hasAuthority('PRODUCAO_CONSULTAR')")
+    public List<br.com.cactusdigital.erp.producao.dto.CargaCentroDto> carga(@RequestParam Long empresaId) {
+        br.com.cactusdigital.erp.common.security.EscopoEmpresa.exigir(empresaId);
+        return service.carga(empresaId);
+    }
+
     @PostMapping
     @PreAuthorize("hasAuthority('PRODUCAO_GERENCIAR')")
     public ResponseEntity<CentroTrabalhoDto> criar(@Valid @RequestBody CentroTrabalhoDto dto) {

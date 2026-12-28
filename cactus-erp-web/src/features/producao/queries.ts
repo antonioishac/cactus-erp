@@ -40,6 +40,14 @@ export function usePerfis(empresaId: number | null) {
   })
 }
 
+export function useCargaCentros(empresaId: number | null | undefined) {
+  return useQuery({
+    queryKey: [CHAVE, 'centros-carga', empresaId],
+    queryFn: () => api.listarCargaCentros(empresaId as number),
+    enabled: !!empresaId,
+  })
+}
+
 export function useCentros(empresaId: number | null | undefined) {
   return useQuery({
     queryKey: [CHAVE, 'centros', empresaId],

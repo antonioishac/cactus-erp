@@ -132,6 +132,14 @@ export async function listarCentros(empresaId: number) {
   return data
 }
 
+export async function listarCargaCentros(empresaId: number) {
+  const { data } = await producaoApi.get<{ centroId: number; horasPendentes: number; diasDeCarga: number | null }[]>(
+    '/api/v1/centros-trabalho/carga',
+    { params: { empresaId } },
+  )
+  return data
+}
+
 export async function salvarCentro(id: number | undefined, request: Omit<CentroTrabalho, 'id'>) {
   if (id) await producaoApi.put(`/api/v1/centros-trabalho/${id}`, request)
   else await producaoApi.post('/api/v1/centros-trabalho', request)
