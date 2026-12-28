@@ -211,3 +211,22 @@ export async function enviarImagemProduto(arquivo: File): Promise<string> {
   const { data } = await cadastroBaseApi.post<{ url: string }>('/api/v1/produtos/imagens/upload', form)
   return data.url
 }
+
+export interface ReajustePrecoRequest {
+  nome?: string
+  percentual: number
+  centavos?: number
+  todosOsProdutos: boolean
+  simular: boolean
+}
+
+export interface ReajustePrecoResponse {
+  total: number
+  aplicado: boolean
+  itens: { produtoId: number; nome: string; precoAtual: number; precoNovo: number }[]
+}
+
+export async function reajustarPrecos(request: ReajustePrecoRequest): Promise<ReajustePrecoResponse> {
+  const { data } = await cadastroBaseApi.post<ReajustePrecoResponse>(`${BASE_URL}/reajuste-precos`, request)
+  return data
+}

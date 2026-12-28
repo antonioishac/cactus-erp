@@ -74,6 +74,23 @@ class ProdutoCodigoBarrasIntegrationTest {
         assertThat(salvo.valorCusto()).isEqualByComparingTo("8");
     }
 
+    @Autowired br.com.cactusdigital.erp.cadastro.service.ReajustePrecoService reajuste;
+
+    @Test
+    void reajusteSimulaSemGravarEAplicaComFinalDeCentavos() {
+        ProdutoResponse p = service.listar(null, null, null, null, null, null, PageRequest.of(0, 1)).getContent().get(0);
+        service.atualizarPrecoVenda(p.id(), new br.com.cactusdigital.erp.cadastro.dto.PrecoVendaRequest(new BigDecimal("10")));
+
+        var previa = reajuste.reajustar(new br.com.cactusdigital.erp.cadastro.dto.ReajustePrecoRequest(
+                p.nome(), null, null, false, new BigDecimal("15"), 90, true));
+        assertThat(previa.itens()).anySatisfy(i -> assertThat(i.precoNovo()).isEqualByComparingTo("11.90"));
+        assertThat(service.buscarPorId(p.id()).valorVenda()).isEqualByComparingTo("10");
+
+        reajuste.reajustar(new br.com.cactusdigital.erp.cadastro.dto.ReajustePrecoRequest(
+                p.nome(), null, null, false, new BigDecimal("15"), 90, false));
+        assertThat(service.buscarPorId(p.id()).valorVenda()).isEqualByComparingTo("11.90");
+    }
+
     @Test
     void disponivelPorPadraoEDesligaSoNaFilial() {
         ProdutoResponse p = service.listar(null, null, null, null, null, null, PageRequest.of(0, 1)).getContent().get(0);

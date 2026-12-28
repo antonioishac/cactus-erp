@@ -7,6 +7,9 @@ import EtiquetasModal from '@shared/etiquetas/EtiquetasModal'
 import SituacaoTag from '@shared/ui/SituacaoTag'
 import ExportarRelatorioButtons from '@shared/ui/ExportarRelatorioButtons'
 import { exportarProdutosCadastro } from './api'
+import ReajustePrecoModal from './modals/ReajustePrecoModal'
+import { useAuth } from '@features/auth/useAuth'
+import { hasAuthority } from '@features/auth/authority'
 import { useProdutos } from './queries'
 import type { ProdutoResponse, ProdutosFiltro } from './types'
 
@@ -19,6 +22,9 @@ export default function ProdutosListPage() {
   const [pagina, setPagina] = useState(0)
   const [selecionados, setSelecionados] = useState<number[]>([])
   const [imprimindo, setImprimindo] = useState(false)
+  const [reajustando, setReajustando] = useState(false)
+  const { authorities } = useAuth()
+  const podeEditar = hasAuthority(authorities, 'CADASTRO_PRODUTO_EDITAR')
 
   const { data, isLoading, isPlaceholderData } = useProdutos(filtro, pagina, TAMANHO_PAGINA)
 
@@ -32,6 +38,7 @@ export default function ProdutosListPage() {
           <Button icon={<PrinterOutlined />} disabled={selecionados.length === 0} onClick={() => setImprimindo(true)}>
             Etiquetas ({selecionados.length})
           </Button>
+          {podeEditar && <Button onClick={() => setReajustando(true)}>Reajustar preços</Button>}
           <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/cadastro-base/produtos/novo')}>
             Novo Produto
           </Button>
@@ -109,6 +116,7 @@ export default function ProdutosListPage() {
           ]}
         />
       </Card>
+      {reajustando && <ReajustePrecoModal filtro={filtro} onClose={() => setReajustando(false)} />}
       {imprimindo && <EtiquetasModal itens={selecionados.map((produtoId) => ({ produtoId, quantidade: 1 }))} onClose={() => setImprimindo(false)} />}
     </Flex>
   )
