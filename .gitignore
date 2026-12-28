@@ -55,3 +55,6 @@ tools/homologacao/seed.env
 
 # Certificados digitais nunca entram no repositorio
 *.pfx
+
+# arquivos enviados pelos serviços locais (GED, imagens)
+/data/
