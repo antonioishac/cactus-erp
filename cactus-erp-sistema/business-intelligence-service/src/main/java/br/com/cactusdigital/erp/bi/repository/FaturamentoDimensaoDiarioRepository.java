@@ -78,6 +78,15 @@ public interface FaturamentoDimensaoDiarioRepository extends JpaRepository<Fatur
     List<Object[]> porDia(@Param("inicio") LocalDate inicio, @Param("fim") LocalDate fim,
                           @Param("empresaId") Long empresaId, @Param("canal") String canal);
 
+    /** {@code [empresaId, valorCusteado, custo]}. Nativa de propósito, como {@code totaisPorEmpresa}. */
+    @Query(nativeQuery = true, value = """
+            SELECT empresa_id, SUM(valor_custeado), SUM(custo) FROM faturamento_dimensao_diario
+            WHERE dimensao = 'PRODUTO' AND empresa_id IN (:ids) AND data_referencia BETWEEN :inicio AND :fim
+            GROUP BY empresa_id
+            """)
+    List<Object[]> custoPorEmpresa(@Param("ids") Collection<Long> ids, @Param("inicio") LocalDate inicio,
+                                   @Param("fim") LocalDate fim);
+
     /** Bulk delete — ver Javadoc de {@code EstoqueValorSnapshotRepository#deleteByDataReferencia}. */
     @Modifying
     @Query("DELETE FROM FaturamentoDimensaoDiario f WHERE f.dataReferencia BETWEEN :inicio AND :fim")

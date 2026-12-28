@@ -154,6 +154,19 @@ export interface MargemDiariaResponse {
   margemPercentual: number | null
 }
 
+export interface ComparativoFiliaisResponse {
+  filiais: {
+    empresaId: number
+    nome: string
+    quantidadeVendas: number
+    valorLiquido: number
+    ticketMedio: number
+    valorAnterior: number
+    variacao: Variacao
+    margemPercentual: number | null
+  }[]
+}
+
 export type SentidoVariacao = 'alta' | 'queda' | 'estavel'
 
 export function sentidoVariacao(variacao: Variacao | null): SentidoVariacao {

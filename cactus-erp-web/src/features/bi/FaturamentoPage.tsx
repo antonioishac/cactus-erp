@@ -5,7 +5,8 @@ import { useAuth } from '@features/auth/useAuth'
 import ExportarRelatorioButtons from '@shared/ui/ExportarRelatorioButtons'
 import { exportarFaturamento } from './api'
 import PainelMetaCard from './PainelMetaCard'
-import { useFaturamento, useMargemDiaria } from './queries'
+import { useComparativoFiliais, useFaturamento, useMargemDiaria } from './queries'
+import { formatarPercentualVariacao } from './types'
 import type { CanalVenda, FaturamentoDiarioIndicadorResponse, FaturamentoFiltro } from './types'
 
 const { Title, Text } = Typography
@@ -32,6 +33,7 @@ export default function FaturamentoPage() {
   }
   const { data, isLoading, isPlaceholderData } = useFaturamento(filtro)
   const margem = useMargemDiaria(filtro)
+  const filiais = useComparativoFiliais(filtro.dataInicio, filtro.dataFim).data?.filiais ?? []
 
   return (
     <Flex vertical gap={16}>
@@ -89,6 +91,32 @@ export default function FaturamentoPage() {
           </Card>
         </Col>
       </Row>
+
+      {filiais.length > 1 && (
+        <Card title="Filiais no período" extra={<Text type="secondary">todos os canais, contra o período anterior</Text>}>
+          <Table
+            rowKey="empresaId"
+            size="small"
+            dataSource={filiais}
+            pagination={false}
+            scroll={{ x: true }}
+            columns={[
+              { title: 'Filial', dataIndex: 'nome' },
+              { title: 'Faturamento', dataIndex: 'valorLiquido', align: 'right', render: moeda },
+              { title: 'Vendas', dataIndex: 'quantidadeVendas', align: 'right' },
+              { title: 'Ticket médio', dataIndex: 'ticketMedio', align: 'right', render: moeda },
+              { title: 'Anterior', dataIndex: 'valorAnterior', align: 'right', render: moeda },
+              { title: 'Variação', key: 'variacao', align: 'right', render: (_, f) => formatarPercentualVariacao(f.variacao) },
+              {
+                title: 'Margem %',
+                dataIndex: 'margemPercentual',
+                align: 'right',
+                render: (v: number | null) => (v === null ? '—' : `${v.toLocaleString('pt-BR')}%`),
+              },
+            ]}
+          />
+        </Card>
+      )}
 
       {!!margem.data?.length && (
         <Card title="Margem bruta por dia" extra={<Text type="secondary">só sobre itens com custo conhecido</Text>}>

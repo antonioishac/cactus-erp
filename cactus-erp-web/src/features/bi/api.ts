@@ -16,6 +16,7 @@ import type {
   FaturamentoFiltro,
   FaturamentoIndicadorResponse,
   MargemDiariaResponse,
+  ComparativoFiliaisResponse,
   PainelVendasResponse,
 } from './types'
 
@@ -68,6 +69,12 @@ export async function exportarComprasFornecedor(filtro: ComprasFornecedorFiltro,
 
 export async function buscarFaturamento(filtro: FaturamentoFiltro): Promise<FaturamentoIndicadorResponse> {
   const { data } = await biApi.get<FaturamentoIndicadorResponse>('/api/v1/indicadores/faturamento', { params: filtro })
+  return data
+}
+
+/** Só responde com BI_COMPARAR_FILIAIS (403 sem ela). */
+export async function buscarComparativoFiliais(dataInicio: string, dataFim: string): Promise<ComparativoFiliaisResponse> {
+  const { data } = await biApi.get<ComparativoFiliaisResponse>('/api/v1/indicadores/filiais', { params: { dataInicio, dataFim } })
   return data
 }
 

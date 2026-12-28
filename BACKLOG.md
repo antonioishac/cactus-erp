@@ -46,7 +46,7 @@ Já existia: comparativo com o período anterior, ranking de vendedor/produto/fo
 
 - [x] BI-01 Meta mensal por filial com realizado, projeção, quanto falta por dia e mês contra o mês anterior (Faturamento e /m); "vendido hoje" recarrega a cada 15 min (antes só na carga das 02h).
 - [x] BI-02 Loja online/app no faturamento (canal LOJA; BI lê `cactus_loja`). Ranking por produto/pagamento também inclui a loja (BI-05).
-- [ ] BI-03 Comparativo entre filiais num painel: o isolamento por empresa prende o usuário à filial ativa; falta definir permissão de visão do grupo.
+- [x] BI-03 Filiais lado a lado na tela de Faturamento: permissão BI_COMPARAR_FILIAIS (ADMIN/GERENTE), valendo por filial; a lista vem do seguranca-service, nunca do pedido.
 - [x] BI-04 Margem bruta por dia/vendedor/produto (só com CUSTO_CONSULTAR), com o custo gravado no movimento de baixa no dia da venda. Kit/montagem e item sem baixa ficam fora da margem ("com custo" mostra a cobertura).
 - [x] BI-05 Ranking de vendedor inclui o operador do PDV (login novo no envio; antigos saem como "Operador de caixa #id"); loja entra no ranking por produto/pagamento, mais vendidos e vendas por hora.
 
