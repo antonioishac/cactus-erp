@@ -5,8 +5,6 @@ import br.com.cactuserp.pdv.entity.ContaAberta;
 import br.com.cactuserp.pdv.entity.ContaAbertaItem;
 import br.com.cactuserp.pdv.entity.ContaAbertaParte;
 import br.com.cactuserp.pdv.entity.StatusParteConta;
-import br.com.cactuserp.pdv.entity.TipoEntradaValor;
-import br.com.cactuserp.pdv.entity.TipoOperacaoDescontoAcrescimo;
 import br.com.cactuserp.pdv.repository.ContaAbertaParteRepository;
 import java.math.BigDecimal;
 import br.com.cactuserp.pdv.entity.OrigemVenda;
@@ -205,8 +203,7 @@ public class IntegracaoContaPdvService {
         }
         // taxa de serviço entra como acréscimo rateado nos itens (mantém total do cupom = total da conta/parte)
         if (servico != null && servico.signum() > 0) {
-            descontoAcrescimoService.aplicarEmVendaTotal(cupom, TipoOperacaoDescontoAcrescimo.ACRESCIMO,
-                    servico, TipoEntradaValor.VALOR_RS, null,
+            descontoAcrescimoService.aplicarTaxaServico(cupom, servico,
                     d -> d.getContaAbertaItem() == null || d.getContaAbertaItem().pagaTaxaServico());
         }
         sessaoPdv.setCupomAtivo(cupom);

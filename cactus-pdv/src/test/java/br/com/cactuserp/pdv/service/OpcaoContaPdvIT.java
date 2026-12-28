@@ -11,6 +11,8 @@ import br.com.cactuserp.pdv.entity.PdvOperador;
 import br.com.cactuserp.pdv.entity.PdvVendaCabecalho;
 import br.com.cactuserp.pdv.entity.Produto;
 import br.com.cactuserp.pdv.entity.SimNao;
+import br.com.cactuserp.pdv.entity.TipoEntradaValor;
+import br.com.cactuserp.pdv.entity.TipoOperacaoDescontoAcrescimo;
 import br.com.cactuserp.pdv.entity.TipoPagamento;
 import br.com.cactuserp.pdv.repository.PdvCaixaRepository;
 import br.com.cactuserp.pdv.repository.PdvOperadorRepository;
@@ -39,6 +41,7 @@ class OpcaoContaPdvIT {
     @Autowired ContaAbertaService contaService;
     @Autowired IntegracaoContaPdvService integracao;
     @Autowired VendaService vendaService;
+    @Autowired DescontoAcrescimoService descontoAcrescimo;
     @Autowired PdvMovimentoService movimentoService;
     @Autowired FechamentoMovimentoService fechamentoService;
     @Autowired SessaoPdv sessao;
@@ -57,6 +60,9 @@ class OpcaoContaPdvIT {
     void abrir() {
         operador = semear("caixa.tatiane", "O");
         gerente = semear("gerente.marcos", "G");
+        if (caixaRepo.count() == 0) {
+            jdbc.update("INSERT INTO PDV_CAIXA (NOME, DATA_CADASTRO) VALUES ('CAIXA 01', CURDATE())");
+        }
         PdvCaixa caixa = caixaRepo.findAllByOrderByNomeAsc().get(0);
         jdbc.update("UPDATE PDV_MOVIMENTO SET STATUS_MOVIMENTO = 'F' WHERE ID_PDV_CAIXA = ? AND STATUS_MOVIMENTO <> 'F'", caixa.getId());
         mov = movimentoService.abrirMovimento(operador, caixa, gerente, new BigDecimal("50.00"), "PDV-OPCOES");
@@ -169,6 +175,31 @@ class OpcaoContaPdvIT {
         });
         assertThat(vendaService.buscarCupomAberto(mov).orElseThrow().getValorTotalDocumento())
                 .isEqualByComparingTo(lida.getValorTotal());
+    }
+
+    @Test
+    void descontoEAcrescimoNaVendaTotalPreservamATaxaDeServico() {
+        jdbc.update("UPDATE LOJA_CONFIGURACAO SET TAXA_SERVICO_PADRAO='S', TAXA_SERVICO_PERCENTUAL=10");
+        ContaAberta conta = contaService.abrirContaComanda("IT-DT-" + System.currentTimeMillis() % 100000, operador);
+        lancar(conta, OpcaoProdutoService.Selecao.NENHUMA);
+        BigDecimal totalConta = contaService.buscarComItens(conta.getId()).orElseThrow().getValorTotal();
+        PdvVendaCabecalho cupom = integracao.importarParaCupom(conta.getId());
+
+        descontoAcrescimo.aplicarEmVendaTotal(cupom, TipoOperacaoDescontoAcrescimo.DESCONTO,
+                BigDecimal.ONE, TipoEntradaValor.VALOR_RS, gerente);
+        assertThat(totalDoCupom()).isEqualByComparingTo(totalConta.subtract(BigDecimal.ONE));
+
+        // reaplicar como acréscimo troca a operação do operador, sem somar nem apagar a taxa
+        descontoAcrescimo.aplicarEmVendaTotal(cupom, TipoOperacaoDescontoAcrescimo.ACRESCIMO,
+                new BigDecimal("2"), TipoEntradaValor.VALOR_RS, gerente);
+        assertThat(totalDoCupom()).isEqualByComparingTo(totalConta.add(new BigDecimal("2")));
+        descontoAcrescimo.aplicarEmVendaTotal(cupom, TipoOperacaoDescontoAcrescimo.ACRESCIMO,
+                BigDecimal.ONE, TipoEntradaValor.VALOR_RS, gerente);
+        assertThat(totalDoCupom()).isEqualByComparingTo(totalConta.add(BigDecimal.ONE));
+    }
+
+    private BigDecimal totalDoCupom() {
+        return vendaService.buscarCupomAberto(mov).orElseThrow().getValorTotalDocumento();
     }
 
     private void lancar(ContaAberta conta, OpcaoProdutoService.Selecao selecao) {

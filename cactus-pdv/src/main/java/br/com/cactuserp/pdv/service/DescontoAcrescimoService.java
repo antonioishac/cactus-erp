@@ -272,6 +272,27 @@ public class DescontoAcrescimoService {
                                     TipoEntradaValor tipoEntrada,
                                     PdvOperador autorizador,
                                     java.util.function.Predicate<PdvVendaDetalhe> participa) {
+        ratear(cabecalho, tipo, valorEntrada, tipoEntrada, autorizador, participa, false);
+    }
+
+    /**
+     * Lança a taxa de serviço da conta como acréscimo rateado. A parcela fica também em
+     * {@code VALOR_TAXA_SERVICO_RATEIO}, para o desconto/acréscimo do operador na venda total não apagá-la.
+     */
+    @Transactional
+    public void aplicarTaxaServico(PdvVendaCabecalho cabecalho, BigDecimal valor,
+                                   java.util.function.Predicate<PdvVendaDetalhe> participa) {
+        ratear(cabecalho, TipoOperacaoDescontoAcrescimo.ACRESCIMO, valor, TipoEntradaValor.VALOR_RS, null,
+                participa, true);
+    }
+
+    private void ratear(PdvVendaCabecalho cabecalho,
+                        TipoOperacaoDescontoAcrescimo tipo,
+                        BigDecimal valorEntrada,
+                        TipoEntradaValor tipoEntrada,
+                        PdvOperador autorizador,
+                        java.util.function.Predicate<PdvVendaDetalhe> participa,
+                        boolean taxaServico) {
 
         if (cabecalho == null || cabecalho.getId() == null) {
             throw new IllegalArgumentException("Cupom inválido.");
@@ -334,9 +355,10 @@ public class DescontoAcrescimoService {
             if (tipo == TipoOperacaoDescontoAcrescimo.DESCONTO) {
                 item.setValorDescontoRateio(rateio);
                 // Acréscimo de rateio fica zerado pra evitar conflito
-                item.setValorAcrescimoRateio(BigDecimal.ZERO);
+                item.setValorAcrescimoRateio(nz(item.getValorTaxaServicoRateio()));
             } else {
-                item.setValorAcrescimoRateio(rateio);
+                if (taxaServico) item.setValorTaxaServicoRateio(rateio);
+                item.setValorAcrescimoRateio(taxaServico ? rateio : nz(item.getValorTaxaServicoRateio()).add(rateio));
                 item.setValorDescontoRateio(BigDecimal.ZERO);
             }
 
@@ -370,7 +392,7 @@ public class DescontoAcrescimoService {
             if (tipo == TipoOperacaoDescontoAcrescimo.DESCONTO) {
                 item.setValorDescontoRateio(BigDecimal.ZERO);
             } else {
-                item.setValorAcrescimoRateio(BigDecimal.ZERO);
+                item.setValorAcrescimoRateio(nz(item.getValorTaxaServicoRateio()));
             }
             consolidarCamposDeItem(item);
             detalheRepository.save(item);

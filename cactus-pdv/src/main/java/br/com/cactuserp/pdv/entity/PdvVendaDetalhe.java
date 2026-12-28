@@ -105,6 +105,10 @@ public class PdvVendaDetalhe {
     @Column(name = "VALOR_ACRESCIMO_ITEM", precision = 18, scale = 6)
     private BigDecimal valorAcrescimoItem;
 
+    /** Parcela de {@link #valorAcrescimoRateio} que é taxa de serviço da conta. */
+    @Column(name = "VALOR_TAXA_SERVICO_RATEIO", precision = 18, scale = 6)
+    private BigDecimal valorTaxaServicoRateio;
+
     @Column(name = "VALOR_ACRESCIMO_RATEIO", precision = 18, scale = 6)
     private BigDecimal valorAcrescimoRateio;
 
@@ -217,6 +221,8 @@ public class PdvVendaDetalhe {
     public void setValorAcrescimoItem(BigDecimal v) { this.valorAcrescimoItem = v; }
 
     public void setValorAcrescimoRateio(BigDecimal v) { this.valorAcrescimoRateio = v; }
+
+    public void setValorTaxaServicoRateio(BigDecimal v) { this.valorTaxaServicoRateio = v; }
 
     public void setTaxaIssqn(BigDecimal v) { this.taxaIssqn = v; }
 
