@@ -829,6 +829,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['LOJA_CONSULTAR'],
       },
       {
+        key: 'loja-virtual-fidelidade',
+        label: 'Fidelidade e indicação',
+        path: '/loja-virtual/fidelidade',
+        requiredAuthorities: ['LOJA_CONSULTAR'],
+      },
+      {
         key: 'loja-virtual-marca',
         label: 'Marca e textos',
         path: '/loja-virtual/marca',

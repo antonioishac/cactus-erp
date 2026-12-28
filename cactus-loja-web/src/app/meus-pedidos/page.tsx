@@ -55,6 +55,7 @@ export default async function MeusPedidosPage({ searchParams }: Props) {
     <div className="detalhe">
       <div className="linha">
         <h1>Meus pedidos</h1>
+        <Link href="/vantagens" className="botao sec">Minhas vantagens</Link>
         <form action={sair}>
           <button type="submit" className="discreto">Sair</button>
         </form>

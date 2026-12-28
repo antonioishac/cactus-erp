@@ -127,7 +127,8 @@ export async function salvarContato(form: FormData) {
 }
 
 const CAMPOS_CHECKOUT = ["nome", "email", "cpf", "telefone", "logradouro", "numero", "complemento", "bairro",
-  "municipio", "uf", "formaPagamento", "servicoFrete", "cupom", "trocoPara"];
+  "municipio", "uf", "formaPagamento", "servicoFrete", "cupom", "trocoPara",
+  "usarSaldo", "codigoIndicacao"];
 
 export async function finalizar(form: FormData) {
   // Cookie httpOnly e curto: os dados são do próprio comprador e somem ao concluir o pedido.
@@ -146,7 +147,10 @@ export async function finalizar(form: FormData) {
   await tentar(volta, async () => {
     const token = await lerCookie(COOKIE_CARRINHO);
     if (!token) redirect("/carrinho");
+    const sessao = await lerCookie(COOKIE_CONTA);
     await chamar("POST", `/carrinhos/${token}/finalizar-compra`, {
+      usarSaldo: texto(form, "usarSaldo") === "on" && !!sessao,
+      codigoIndicacao: opcional(form, "codigoIndicacao"),
       nome: texto(form, "nome"),
       email: texto(form, "email"),
       telefone: opcional(form, "telefone"),
@@ -162,7 +166,7 @@ export async function finalizar(form: FormData) {
       servicoFrete,
       cupom: opcional(form, "cupom"),
       trocoPara: texto(form, "formaPagamento") === "DINHEIRO" ? Number(texto(form, "trocoPara").replace(",", ".")) || null : null,
-    });
+    }, sessao ? { "X-Sessao-Cliente": sessao } : undefined);
     await gravarCookie(COOKIE_PEDIDO, token!, 30 * DIAS);
     await apagarCookie(COOKIE_CARRINHO);
     await apagarCookie(COOKIE_RASCUNHO);
@@ -259,4 +263,14 @@ export async function sair() {
     await apagarCookie(COOKIE_CONTA);
   }
   redirect("/");
+}
+
+export async function resgatarPontos(form: FormData) {
+  const sessao = await lerCookie(COOKIE_CONTA);
+  if (!sessao) redirect("/entrar");
+  await tentar("/vantagens", async () => {
+    await chamar("POST", `/vitrine/${await subdominio()}/fidelidade/resgatar-pontos`, { pontos: Number(texto(form, "pontos")) },
+      { "X-Sessao-Cliente": sessao });
+  });
+  redirect("/vantagens");
 }

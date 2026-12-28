@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { CheckoutFluxo } from "@/components/CheckoutFluxo";
-import { ErroApi, carrinhoAtual, chamar, rascunho } from "@/lib/carrinho";
+import { COOKIE_CONTA, ErroApi, carrinhoAtual, chamar, lerCookie, rascunho } from "@/lib/carrinho";
+import { programaFidelidade, saldoFidelidade } from "@/lib/fidelidade";
 import { vitrine, type Cotacao, type OpcaoCotacao } from "@/lib/api";
 import { detalheItem } from "@/lib/produto-util";
 import { cupomNormalizado } from "@/lib/frete-cupom";
@@ -34,6 +35,10 @@ export default async function CheckoutPage({ searchParams }: Props) {
   const aberta = loja?.aberta !== false;
   const subtotal = carrinho.itens.reduce((s, i) => s + i.valorTotal, 0);
 
+  const sessao = await lerCookie(COOKIE_CONTA);
+  const programa = await programaFidelidade();
+  const credito = sessao ? (await saldoFidelidade(sessao))?.credito ?? 0 : 0;
+
   return (
     <>
       <Breadcrumb trilha={[{ nome: "Carrinho", href: "/carrinho" }, { nome: "Finalizar compra" }]} />
@@ -54,6 +59,8 @@ export default async function CheckoutPage({ searchParams }: Props) {
         cepInicial={cep}
         opcoesIniciais={opcoes}
         erroFrete={erroFrete}
+        credito={credito}
+        indicacao={programa?.indicacaoAtivo}
       />
     </>
   );

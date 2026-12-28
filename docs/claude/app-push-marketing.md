@@ -49,4 +49,7 @@ automações (ligar/desligar, texto, prazo) e limites.
   comprador logado (o app envia a sessão ao adicionar item) ou que informou o e-mail.
 - [ ] PUSH-5 Adaptador FCM e configuração do Firebase no app (depende do projeto Firebase e, no iOS, de
   chave APNs da conta Apple).
-- [ ] PUSH-6 (depois) Fidelidade, cashback e indicação.
+- [x] PUSH-6 Fidelidade (pontos e selos), cashback e indique um amigo (V51; desligado por padrão, por loja; tela
+  `/loja-virtual/fidelidade`). Saldo com extrato imutável e conta travada; ganho na entrega, estorno em
+  cancelamento/devolução; gasto só pelo comprador logado, abatendo como desconto (total mínimo R$ 1). Sem validade dos
+  saldos. Saldo como desconto na nota é decisão fiscal a confirmar com o contador.

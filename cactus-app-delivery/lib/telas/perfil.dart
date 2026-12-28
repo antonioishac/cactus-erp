@@ -4,6 +4,7 @@ import '../api.dart';
 import '../estado.dart';
 import '../util.dart';
 import '../widgets.dart';
+import 'vantagens.dart';
 
 /// Acesso sem senha: o e-mail recebe um link; o cliente cola o link (ou o código) aqui.
 class Identificacao extends StatefulWidget {
@@ -99,6 +100,11 @@ class TelaPerfil extends StatelessWidget {
             ('CPF', 'cpf'),
           ])
             ListTile(title: Text(rotulo), subtitle: Text(d['cadastro']?[chave] ?? '—')),
+          ListTile(
+            leading: const Icon(Icons.card_giftcard),
+            title: const Text('Minhas vantagens'),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TelaVantagens(estado))),
+          ),
           BotaoAcao('Sair', estado.sair),
           TextButton(onPressed: () => _excluir(context), child: const Text('Excluir minha conta')),
         ],

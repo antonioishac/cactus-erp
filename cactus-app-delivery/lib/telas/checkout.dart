@@ -30,11 +30,15 @@ class _TelaCheckoutState extends State<TelaCheckout> {
   String? _frete;
   String _forma = 'PIX';
   final _troco = TextEditingController();
+  final _indicacao = TextEditingController();
+  num _credito = 0;
+  bool _usarSaldo = false, _indicacaoAtiva = false;
 
   @override
   void initState() {
     super.initState();
     _preencher();
+    _fidelidade();
     // entrega só por bairro: a retirada já pode ser oferecida sem CEP nem bairro
     if (_porBairro) _calcular().ignore();
   }
@@ -57,12 +61,29 @@ class _TelaCheckoutState extends State<TelaCheckout> {
     }
   }
 
+  Future<void> _fidelidade() async {
+    final e = widget.estado;
+    try {
+      final caminho = '${e.api.vitrine}/fidelidade';
+      final programa = await e.api.get('$caminho/programa');
+      final saldo = e.sessao == null ? null : await e.api.get(caminho, sessao: e.sessao);
+      if (!mounted) return;
+      setState(() {
+        _indicacaoAtiva = programa['indicacaoAtivo'] == true;
+        _credito = saldo?['credito'] ?? 0;
+      });
+    } catch (_) {
+      // sem programa de vantagens o checkout segue igual
+    }
+  }
+
   @override
   void dispose() {
     for (final c in _c.values) {
       c.dispose();
     }
     _troco.dispose();
+    _indicacao.dispose();
     super.dispose();
   }
 
@@ -122,6 +143,8 @@ class _TelaCheckoutState extends State<TelaCheckout> {
       'ufEntrega': end('uf')?.toUpperCase(),
       'servicoFrete': _frete,
       'formaPagamento': _forma,
+      if (_usarSaldo) 'usarSaldo': true,
+      if (_indicacao.text.trim().isNotEmpty) 'codigoIndicacao': _indicacao.text.trim(),
       if (_forma == 'DINHEIRO') 'trocoPara': num.tryParse(_troco.text.trim().replaceAll(',', '.')),
     });
     if (!mounted) return;
@@ -254,6 +277,20 @@ class _TelaCheckoutState extends State<TelaCheckout> {
                   ),
               ] else
                 const ListTile(leading: Icon(Icons.pix), title: Text('Pagamento por PIX')),
+              if (_credito > 0)
+                SwitchListTile(
+                  value: _usarSaldo,
+                  onChanged: (v) => setState(() => _usarSaldo = v),
+                  title: Text('Usar meu crédito (${moeda(_credito)})'),
+                  subtitle: const Text('O desconto aparece no total do pedido.'),
+                ),
+              if (_indicacaoAtiva)
+                TextFormField(
+                  controller: _indicacao,
+                  maxLength: 12,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: const InputDecoration(labelText: 'Código de indicação (primeira compra)', counterText: ''),
+                ),
               FaixaFechada(widget.estado),
               ListenableBuilder(
                 listenable: widget.estado,

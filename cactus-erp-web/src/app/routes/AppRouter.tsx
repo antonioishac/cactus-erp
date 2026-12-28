@@ -194,6 +194,7 @@ const VisaoGeralLojaPage = lazy(() => import('@features/loja-virtual/painel/Visa
 const PedidosQuadroPage = lazy(() => import('@features/loja-virtual/painel/PedidosQuadroPage'))
 const BannersPage = lazy(() => import('@features/loja-virtual/painel/BannersPage'))
 const CampanhasPushPage = lazy(() => import('@features/loja-virtual/painel/CampanhasPushPage'))
+const FidelidadePage = lazy(() => import('@features/loja-virtual/painel/FidelidadePage'))
 const MarcaLojaPage = lazy(() => import('@features/loja-virtual/painel/MarcaLojaPage'))
 const AnalyticsLojaPage = lazy(() => import('@features/loja-virtual/AnalyticsLojaPage'))
 const TemaEditorPage = lazy(() => import('@features/loja-virtual/admin/TemaEditorPage'))
@@ -712,6 +713,7 @@ const router = createBrowserRouter([
           { path: 'visao-geral', element: <VisaoGeralLojaPage /> },
           { path: 'banners', element: <BannersPage /> },
           { path: 'campanhas-app', element: <CampanhasPushPage /> },
+          { path: 'fidelidade', element: <FidelidadePage /> },
           { path: 'marca', element: <MarcaLojaPage /> },
           { path: 'pedidos/quadro', element: <PedidosQuadroPage /> },
           { path: 'lojas', element: <LojasListPage /> },

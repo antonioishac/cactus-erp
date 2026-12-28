@@ -23,7 +23,9 @@ const PAGAMENTOS = [
   { id: "BOLETO", nome: "Boleto bancário", info: "Compensa em até 2 dias úteis", Icone: IcCartao },
 ];
 
-export function CheckoutFluxo({ fechada, itens, subtotal, digitado, cepInicial, opcoesIniciais, erroFrete, entrega, naEntrega }: {
+export function CheckoutFluxo({ fechada, itens, subtotal, digitado, cepInicial, opcoesIniciais, erroFrete, entrega, naEntrega, credito, indicacao }: {
+  credito?: number;
+  indicacao?: boolean;
   naEntrega?: boolean;
   entrega?: Entrega | null;
   fechada?: boolean;
@@ -266,6 +268,17 @@ export function CheckoutFluxo({ fechada, itens, subtotal, digitado, cepInicial, 
             <label htmlFor="c-cupom">Cupom de desconto <span className="suave">(opcional)</span></label>
             <input id="c-cupom" name="cupom" value={d.cupom ?? ""} onChange={(e) => set("cupom", e.target.value.toUpperCase())} maxLength={30} autoComplete="off" style={{ maxWidth: 260 }} />
           </div>
+          {!!credito && credito > 0 && (
+            <div className="campo">
+              <label><input type="checkbox" name="usarSaldo" checked={d.usarSaldo === "on"} onChange={(e) => set("usarSaldo", e.target.checked ? "on" : "")} /> Usar meu crédito de {moeda(credito)} (o desconto aparece no total do pedido)</label>
+            </div>
+          )}
+          {indicacao && (
+            <div className="campo">
+              <label htmlFor="c-indicacao">Código de indicação <span className="suave">(só na primeira compra)</span></label>
+              <input id="c-indicacao" name="codigoIndicacao" value={d.codigoIndicacao ?? ""} onChange={(e) => set("codigoIndicacao", e.target.value.toUpperCase())} maxLength={12} autoComplete="off" style={{ maxWidth: 260 }} />
+            </div>
+          )}
           <p className="suave" style={{ display: "flex", gap: 8, alignItems: "center" }}><IcEscudo width={18} height={18} /> Os dados de pagamento são tratados pelo provedor; a loja não guarda cartão.</p>
         </section>
 
