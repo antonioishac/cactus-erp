@@ -19,4 +19,15 @@ public interface InventarioFisicoItemRepository extends JpaRepository<Inventario
             AND i.inventario.dataFechamento >= :desde
             """)
     Set<Long> produtosContadosDesde(@Param("depositoId") Long depositoId, @Param("desde") Instant desde);
+
+    /** Pares (produtoId, inventários finalizados em que a contagem divergiu do sistema). */
+    @Query("""
+            SELECT i.produtoId, COUNT(DISTINCT i.inventario.id) FROM InventarioFisicoItem i
+            WHERE i.inventario.deposito.id = :depositoId
+            AND i.inventario.situacao = br.com.cactusdigital.erp.estoque.entity.SituacaoInventario.FINALIZADO
+            AND i.inventario.dataFechamento >= :desde
+            AND i.quantidadeContada <> i.quantidadeSistema
+            GROUP BY i.produtoId
+            """)
+    List<Object[]> divergenciasDesde(@Param("depositoId") Long depositoId, @Param("desde") Instant desde);
 }

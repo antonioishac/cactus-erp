@@ -79,8 +79,12 @@ public class InventarioFisicoService {
         EscopoEmpresa.exigir(deposito);
         EscopoEmpresa.exigir(request.empresaId());
 
-        List<SaldoEstoque> saldos = saldoRepository
-                .findAllByDepositoIdAndQuantidadeGreaterThan(request.depositoId(), BigDecimal.ZERO);
+        // lista explícita (contagem sugerida) vale com qualquer saldo: zerado e negativo também se contam
+        List<SaldoEstoque> saldos = request.produtoIds() == null || request.produtoIds().isEmpty()
+                ? saldoRepository.findAllByDepositoIdAndQuantidadeGreaterThan(request.depositoId(), BigDecimal.ZERO)
+                : saldoRepository.findAllByDepositoId(request.depositoId()).stream()
+                        .filter(s -> request.produtoIds().contains(s.getProdutoId()))
+                        .toList();
         List<SaldoEstoque> selecionados = selecaoCiclica.filtrar(saldos, request);
         if (selecionados.isEmpty() && !saldos.isEmpty()) {
             throw new BusinessException(EstoqueErrorCode.INVENTARIO_SEM_PRODUTOS);

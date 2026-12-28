@@ -55,6 +55,12 @@ public class RelatorioEstoqueNomesService {
                 d.quantidadeDisponivel(), d.consumoDiario(), d.diasCobertura(), d.quantidadeSugerida(), d.urgencia())).toList();
     }
 
+    public List<br.com.cactusdigital.erp.estoque.dto.ContagemSugeridaResponse> contagemSugerida(List<br.com.cactusdigital.erp.estoque.dto.ContagemSugeridaResponse> dados) {
+        Map<Long, String> nomes = NomeResolver.resolver(produtos, dados.stream().map(d -> d.produtoId()).toList());
+        return dados.stream().map(d -> new br.com.cactusdigital.erp.estoque.dto.ContagemSugeridaResponse(d.produtoId(),
+                NomeResolver.nomeOuId(nomes, d.produtoId()), d.pontos(), d.motivos())).toList();
+    }
+
     public List<EstoqueParadoResponse> parados(List<EstoqueParadoResponse> dados) {
         Map<Long, String> nomes = NomeResolver.resolver(produtos, dados.stream().map(EstoqueParadoResponse::produtoId).toList());
         return dados.stream().map(d -> new EstoqueParadoResponse(d.produtoId(), NomeResolver.nomeOuId(nomes, d.produtoId()),

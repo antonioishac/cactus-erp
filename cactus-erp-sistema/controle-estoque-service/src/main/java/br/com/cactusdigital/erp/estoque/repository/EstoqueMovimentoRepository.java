@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.estoque.repository;
 
+import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Query;
 import br.com.cactusdigital.erp.estoque.entity.EstoqueMovimento;
 import br.com.cactusdigital.erp.estoque.entity.TipoMovimentoEstoque;
 import java.time.Instant;
@@ -41,4 +43,14 @@ public interface EstoqueMovimentoRepository extends JpaRepository<EstoqueMovimen
 
     java.util.Optional<br.com.cactusdigital.erp.estoque.entity.EstoqueMovimento> findFirstByOrigemTipoAndOrigemId(
             br.com.cactusdigital.erp.estoque.entity.OrigemMovimentoEstoque origemTipo, Long origemId);
+
+    /** Pares (produtoId, lançamentos de perda ou ajuste manual): o que saiu do fluxo normal. */
+    @Query("""
+            SELECT m.produtoId, COUNT(m) FROM EstoqueMovimento m
+            WHERE m.deposito.id = :depositoId AND m.dataMovimento >= :desde
+            AND (m.tipoMovimento = br.com.cactusdigital.erp.estoque.entity.TipoMovimentoEstoque.PERDA
+                 OR m.origemTipo = br.com.cactusdigital.erp.estoque.entity.OrigemMovimentoEstoque.AJUSTE_MANUAL)
+            GROUP BY m.produtoId
+            """)
+    List<Object[]> ajustesEPerdasDesde(@Param("depositoId") Long depositoId, @Param("desde") Instant desde);
 }

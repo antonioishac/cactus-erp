@@ -15,5 +15,6 @@ public record InventarioFisicoAbrirRequest(
         @NotNull TipoInventario tipo,
         List<@Pattern(regexp = "[ABC]") String> classes,
         List<Long> enderecoIds,
-        @Positive Integer semContagemHaDias) {
+        @Positive Integer semContagemHaDias,
+        List<Long> produtoIds) {
 }

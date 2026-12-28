@@ -31,7 +31,7 @@ class SelecaoContagemCiclicaTest {
         when(itens.produtosContadosDesde(eq(1L), any())).thenReturn(Set.of(30L));
 
         var resultado = selecao.filtrar(List.of(saldo(10L), saldo(20L), saldo(30L)),
-                new InventarioFisicoAbrirRequest(1L, 1L, TipoInventario.CEGA, List.of("C"), null, 30));
+                new InventarioFisicoAbrirRequest(1L, 1L, TipoInventario.CEGA, List.of("C"), null, 30, null));
 
         assertThat(resultado).extracting(SaldoEstoque::getProdutoId).containsExactly(20L);
     }

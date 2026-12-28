@@ -5,6 +5,12 @@ import br.com.cactusdigital.erp.estoque.dto.InventarioFisicoAbrirRequest;
 import br.com.cactusdigital.erp.estoque.dto.InventarioFisicoContagemRequest;
 import br.com.cactusdigital.erp.estoque.dto.InventarioFisicoResponse;
 import br.com.cactusdigital.erp.estoque.service.InventarioFisicoService;
+import br.com.cactusdigital.erp.estoque.service.ContagemSugeridaService;
+import br.com.cactusdigital.erp.estoque.service.RelatorioEstoqueNomesService;
+import br.com.cactusdigital.erp.estoque.dto.ContagemSugeridaResponse;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import java.util.List;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -36,6 +42,16 @@ import org.springframework.web.bind.annotation.RestController;
 public class InventarioFisicoController {
 
     private final InventarioFisicoService service;
+    private final ContagemSugeridaService sugestaoService;
+    private final RelatorioEstoqueNomesService nomesService;
+
+    @Operation(summary = "Sugerir contagem cíclica", description = "Produtos do depósito com mais chance de erro ou perda, com o motivo")
+    @GetMapping("/sugestao")
+    @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
+    public List<ContagemSugeridaResponse> sugestao(
+            @RequestParam Long depositoId, @RequestParam(defaultValue = "30") @Min(1) @Max(200) int limite) {
+        return nomesService.contagemSugerida(sugestaoService.sugerir(depositoId, limite));
+    }
 
     @Operation(summary = "Listar inventários de um depósito")
     @ApiResponse(responseCode = "200", description = "Página de inventários")

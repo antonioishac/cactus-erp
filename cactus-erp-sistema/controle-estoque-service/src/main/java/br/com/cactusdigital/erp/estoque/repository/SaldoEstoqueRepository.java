@@ -113,6 +113,8 @@ public interface SaldoEstoqueRepository extends JpaRepository<SaldoEstoque, Long
                                @Param("empresaId") Long empresaId, Pageable pageable);
 
     /** Sem paginação — uso interno pra abrir inventário físico (snapshot de todos os saldos do depósito). */
+    List<SaldoEstoque> findAllByDepositoId(Long depositoId);
+
     List<SaldoEstoque> findAllByDepositoIdAndQuantidadeGreaterThan(Long depositoId, java.math.BigDecimal quantidadeMinima);
 
     List<SaldoEstoque> findByProdutoIdIn(List<Long> produtoIds);

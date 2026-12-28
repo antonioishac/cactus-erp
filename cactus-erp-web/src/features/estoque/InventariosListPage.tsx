@@ -6,6 +6,7 @@ import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import AbrirInventarioModal from './modals/AbrirInventarioModal'
+import ContagemSugeridaModal from './modals/ContagemSugeridaModal'
 import { useDepositosAtivos, useInventarios } from './queries'
 import { SITUACAO_INVENTARIO_LABEL, TIPO_INVENTARIO_LABEL } from './types'
 import type { InventarioFisicoResponse } from './types'
@@ -28,6 +29,7 @@ export default function InventariosListPage() {
   const [depositoId, setDepositoId] = useState<number | undefined>(undefined)
   const [pagina, setPagina] = useState(0)
   const [modalAberto, setModalAberto] = useState(false)
+  const [sugestaoAberta, setSugestaoAberta] = useState(false)
 
   const { data: depositos } = useDepositosAtivos(empresaAtivaId ?? undefined)
   const { data, isLoading, isPlaceholderData } = useInventarios(depositoId, pagina, TAMANHO_PAGINA)
@@ -46,11 +48,23 @@ export default function InventariosListPage() {
         <Title level={3} style={{ margin: 0 }}>
           Inventários Físicos
         </Title>
-        <Tooltip title={podeGerenciar ? undefined : 'Você não tem permissão para gerenciar inventários'}>
-          <Button type="primary" icon={<PlusOutlined />} disabled={!podeGerenciar || !depositoId} onClick={() => setModalAberto(true)}>
-            Abrir Inventário
+        <Flex gap={8}>
+          <Button disabled={!podeGerenciar || !depositoId} onClick={() => setSugestaoAberta(true)}>
+            Contagem sugerida
           </Button>
-        </Tooltip>
+          <Tooltip
+            title={podeGerenciar ? undefined : 'Você não tem permissão para gerenciar inventários'}
+          >
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              disabled={!podeGerenciar || !depositoId}
+              onClick={() => setModalAberto(true)}
+            >
+              Abrir Inventário
+            </Button>
+          </Tooltip>
+        </Flex>
       </Flex>
 
       <Card>
@@ -112,7 +126,19 @@ export default function InventariosListPage() {
       </Card>
 
       {depositoId !== undefined && (
-        <AbrirInventarioModal open={modalAberto} depositoId={depositoId} onClose={() => setModalAberto(false)} />
+        <AbrirInventarioModal
+          open={modalAberto}
+          depositoId={depositoId}
+          onClose={() => setModalAberto(false)}
+        />
+      )}
+      {depositoId !== undefined && (
+        <ContagemSugeridaModal
+          key={depositoId}
+          open={sugestaoAberta}
+          depositoId={depositoId}
+          onClose={() => setSugestaoAberta(false)}
+        />
       )}
     </Flex>
   )
