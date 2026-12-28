@@ -109,6 +109,15 @@ public class Pedido extends BaseEntity {
     @Column(name = "situacao", nullable = false, length = 20)
     private SituacaoPedido situacao = SituacaoPedido.AGUARDANDO_PAGAMENTO;
 
+    /** Detalhe de delivery; nulo quando a loja não usa. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "etapa", length = 20)
+    private EtapaDelivery etapa;
+
+    /** Minutos estimados para entrega ou retirada, gravados no checkout. */
+    @Column(name = "tempo_estimado_min")
+    private Integer tempoEstimadoMin;
+
     @Column(name = "data_pagamento")
     private Instant dataPagamento;
 

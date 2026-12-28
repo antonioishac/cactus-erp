@@ -30,6 +30,15 @@ export interface CartaoPedido {
   formaPagamento?: string
   codigoRastreio?: string
   dataCriacao: string
+  etapa?: EtapaDelivery | null
+  retirada?: boolean
+  tempoEstimadoMin?: number | null
+}
+
+export type EtapaDelivery = 'EM_PREPARO' | 'PRONTO' | 'SAIU_PARA_ENTREGA'
+
+export async function marcarEtapaPedido(id: number, etapa: EtapaDelivery): Promise<void> {
+  await lojaApi.post(`${BASE}/pedidos/${id}/etapa`, { etapa })
 }
 
 export interface ColunaQuadro {
@@ -172,7 +181,7 @@ export function usePainel(lojaId: number | undefined, de: string, ate: string) {
 }
 
 export function useQuadro(lojaId?: number) {
-  return useQuery({ queryKey: ['quadro-pedidos', lojaId], queryFn: () => buscarQuadro(lojaId), refetchInterval: 30_000 })
+  return useQuery({ queryKey: ['quadro-pedidos', lojaId], queryFn: () => buscarQuadro(lojaId), refetchInterval: 10_000, refetchIntervalInBackground: true })
 }
 
 export function useBanners(lojaId: number | undefined) {

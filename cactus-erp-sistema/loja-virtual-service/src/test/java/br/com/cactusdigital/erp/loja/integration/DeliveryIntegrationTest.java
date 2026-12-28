@@ -1,0 +1,122 @@
+package br.com.cactusdigital.erp.loja.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.is;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.math.BigDecimal;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.mysql.MySQLContainer;
+
+/** Taxa por bairro e pedido mínimo, calculados no servidor. */
+@Testcontainers
+@SpringBootTest
+class DeliveryIntegrationTest {
+
+    @Container
+    static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.0.22");
+
+    @DynamicPropertySource
+    static void propriedades(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
+        registry.add("spring.datasource.username", MYSQL::getUsername);
+        registry.add("spring.datasource.password", MYSQL::getPassword);
+    }
+
+    @Autowired WebApplicationContext contexto;
+    @Autowired JdbcTemplate jdbc;
+    MockMvc mvc;
+    long lojaId;
+    long varianteId;
+
+    @BeforeEach
+    void preparar() {
+        mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
+        String sufixo = String.valueOf(System.nanoTime());
+        jdbc.update("INSERT INTO loja (nome, subdominio, data_criacao, data_atualizacao) VALUES ('Loja Fr', ?, NOW(6), NOW(6))", "fr" + sufixo);
+        lojaId = jdbc.queryForObject("SELECT MAX(id) FROM loja", Long.class);
+        jdbc.update("INSERT INTO categoria_loja (loja_id, nome, data_criacao, data_atualizacao) VALUES (?, 'C', NOW(6), NOW(6))", lojaId);
+        long categoria = jdbc.queryForObject("SELECT MAX(id) FROM categoria_loja", Long.class);
+        jdbc.update("INSERT INTO produto_loja (loja_id, categoria_loja_id, nome, data_criacao, data_atualizacao) VALUES (?, ?, 'P', NOW(6), NOW(6))",
+                lojaId, categoria);
+        long produto = jdbc.queryForObject("SELECT MAX(id) FROM produto_loja", Long.class);
+        // Sem peso cadastrado: o frete assume 0,300 kg por unidade.
+        jdbc.update("""
+                INSERT INTO variante_produto_loja (produto_loja_id, sku, preco_venda, estoque_quantidade, ncm, data_criacao, data_atualizacao)
+                VALUES (?, ?, 50.00, 10, '61091000', NOW(6), NOW(6))
+                """, produto, "SKU" + sufixo);
+        varianteId = jdbc.queryForObject("SELECT MAX(id) FROM variante_produto_loja", Long.class);
+    }
+
+    private String carrinhoComDuasUnidades() throws Exception {
+        String carrinho = mvc.perform(post("/api/v1/carrinhos").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"lojaId\":" + lojaId + "}")).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        Matcher m = Pattern.compile("\"token\":\"([^\"]+)\"").matcher(carrinho);
+        assertThat(m.find()).isTrue();
+        String token = m.group(1);
+        mvc.perform(post("/api/v1/carrinhos/" + token + "/itens").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"varianteProdutoLojaId\":" + varianteId + ",\"quantidade\":2}")).andExpect(status().isCreated());
+        return token;
+    }
+
+    private org.springframework.test.web.servlet.ResultActions finalizar(String token, String cep, String servico) throws Exception {
+        String corpo = "{\"nome\":\"C\",\"email\":\"c@x.com\",\"formaPagamento\":\"PIX\""
+                + (cep != null ? ",\"cepEntrega\":\"" + cep + "\"" : "")
+                + (servico != null ? ",\"servicoFrete\":\"" + servico + "\"" : "") + "}";
+        return mvc.perform(post("/api/v1/carrinhos/" + token + "/finalizar-compra").contentType(MediaType.APPLICATION_JSON).content(corpo));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions comprar(String token, String extra) throws Exception {
+        return mvc.perform(post("/api/v1/carrinhos/" + token + "/finalizar-compra").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nome\":\"C\",\"email\":\"c@x.com\",\"formaPagamento\":\"PIX\"" + extra + "}"));
+    }
+
+    private void configurar(String minimo) {
+        jdbc.update("""
+                INSERT INTO loja_entrega (loja_id, pedido_minimo, tempo_entrega_min, somente_bairro, bairros_json, data_criacao, data_atualizacao)
+                VALUES (?, ?, 40, 1, '[{"bairro":"São João","taxa":7.5,"tempoMinutos":25}]', NOW(6), NOW(6))
+                """, lojaId, minimo);
+    }
+
+    @Test
+    void taxaDoBairroVemDoServidorENaoPodeSerOmitida() throws Exception {
+        configurar("50.00");
+        String token = carrinhoComDuasUnidades();
+        mvc.perform(get("/api/v1/carrinhos/" + token + "/frete").param("bairro", "sao  joao"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[1].servico", is("ENTREGA_BAIRRO")))
+                .andExpect(jsonPath("$[1].valor", is(7.5)));
+        comprar(token, "").andExpect(status().isUnprocessableEntity());
+        comprar(token, ",\"servicoFrete\":\"ENTREGA_BAIRRO\",\"bairroEntrega\":\"Outro\"").andExpect(status().isUnprocessableEntity());
+        comprar(token, ",\"servicoFrete\":\"ENTREGA_BAIRRO\",\"bairroEntrega\":\"SAO JOAO\"")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.valorTotal", is(107.5)))
+                .andExpect(jsonPath("$.tempoEstimadoMin", is(25)));
+    }
+
+    @Test
+    void pedidoAbaixoDoMinimoERecusado() throws Exception {
+        configurar("500.00");
+        comprar(carrinhoComDuasUnidades(), ",\"servicoFrete\":\"RETIRADA_NA_LOJA\"").andExpect(status().isUnprocessableEntity());
+    }
+}

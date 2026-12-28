@@ -26,6 +26,7 @@ public class ConfiguracaoLojaController {
     private final ConfiguracaoLojaService service;
     private final ModeloEmailLojaService modeloService;
     private final br.com.cactusdigital.erp.loja.service.FuncionamentoService funcionamentoService;
+    private final br.com.cactusdigital.erp.loja.service.EntregaService entregaService;
 
     @Operation(summary = "Horário de funcionamento e 'fechar agora'")
     @GetMapping("/horarios")
@@ -40,6 +41,20 @@ public class ConfiguracaoLojaController {
     public br.com.cactusdigital.erp.loja.dto.FuncionamentoDto salvarHorarios(@PathVariable Long lojaId,
             @Valid @RequestBody br.com.cactusdigital.erp.loja.dto.FuncionamentoDto request) {
         return funcionamentoService.salvar(lojaId, request);
+    }
+
+    @Operation(summary = "Delivery: pedido mínimo, tempos e taxa por bairro")
+    @GetMapping("/entrega")
+    @PreAuthorize("hasAuthority('LOJA_CONSULTAR')")
+    public br.com.cactusdigital.erp.loja.dto.EntregaDto entrega(@PathVariable Long lojaId) {
+        return entregaService.consultar(lojaId);
+    }
+
+    @Operation(summary = "Salvar as regras de delivery (substitui tudo)")
+    @PutMapping("/entrega")
+    @PreAuthorize("hasAuthority('LOJA_GERENCIAR')")
+    public br.com.cactusdigital.erp.loja.dto.EntregaDto salvarEntrega(@PathVariable Long lojaId, @Valid @RequestBody br.com.cactusdigital.erp.loja.dto.EntregaDto request) {
+        return entregaService.salvar(lojaId, request);
     }
 
     @Operation(summary = "Textos de e-mail por evento, com o padrão de cada um")

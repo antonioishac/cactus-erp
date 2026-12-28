@@ -25,6 +25,8 @@ public enum LojaVirtualErrorCode implements ErrorCode {
     GRUPO_OPCAO_INVALIDO("Grupo de opções inválido: o mínimo não pode passar do máximo nem das opções ativas", HttpStatus.UNPROCESSABLE_ENTITY),
     HORARIO_INVALIDO("Informe dia (1 a 7), abertura e fechamento em cada turno", HttpStatus.UNPROCESSABLE_ENTITY),
     LOJA_FECHADA("A loja está fechada no momento e não aceita pedidos", HttpStatus.UNPROCESSABLE_ENTITY),
+    PEDIDO_ABAIXO_MINIMO("O valor dos itens está abaixo do pedido mínimo da loja", HttpStatus.UNPROCESSABLE_ENTITY),
+    ENTREGA_OBRIGATORIA("Escolha a entrega no seu bairro ou a retirada na loja", HttpStatus.UNPROCESSABLE_ENTITY),
     CARRINHO_VAZIO("O carrinho não tem itens — não é possível finalizar a compra", HttpStatus.UNPROCESSABLE_ENTITY),
     ESTOQUE_INSUFICIENTE("Quantidade solicitada maior que o estoque disponível desta variante", HttpStatus.UNPROCESSABLE_ENTITY),
     ESTOQUE_MENOR_QUE_RESERVADO("A nova quantidade de estoque é menor que a quantidade já reservada por carrinhos/pedidos em aberto", HttpStatus.UNPROCESSABLE_ENTITY),

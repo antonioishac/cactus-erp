@@ -54,7 +54,7 @@ public class VitrineFreteService {
         if (subtotal.signum() <= 0) {
             throw new BusinessException(LojaVirtualErrorCode.FRETE_CEP_INVALIDO);
         }
-        var cotacao = freteService.consultar(loja, request.cep(), itens, request.cupom());
+        var cotacao = freteService.consultar(loja, request.cep(), itens, request.cupom(), request.bairro());
         List<CotacaoFreteVitrineResponse.Opcao> opcoes = new ArrayList<>();
         var retirada = FreteService.retirada();
         if (cotacao.retiradaAtiva()) {

@@ -75,6 +75,13 @@ public class PedidoController {
         return service.marcarEmSeparacao(id);
     }
 
+    @Operation(summary = "Etapa de delivery", description = "EM_PREPARO/PRONTO ficam em EM_SEPARACAO; SAIU_PARA_ENTREGA vira ENVIADO")
+    @PostMapping("/{id}/etapa")
+    @PreAuthorize("hasAuthority('LOJA_GERENCIAR')")
+    public PedidoResponse marcarEtapa(@PathVariable Long id, @Valid @RequestBody br.com.cactusdigital.erp.loja.dto.EtapaPedidoRequest request) {
+        return service.marcarEtapa(id, request.etapa());
+    }
+
     @Operation(summary = "Marcar pedido enviado")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Pedido marcado como ENVIADO"),

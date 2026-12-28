@@ -91,11 +91,32 @@ public class PedidoService {
         Pedido pedido = buscarEntidadeParaAtualizar(id);
         exigirSituacao(pedido, SituacaoPedido.EM_SEPARACAO);
         pedido.setSituacao(SituacaoPedido.ENVIADO);
+        pedido.setEtapa(null);
         if (envio != null) {
             pedido.setTransportadora(envio.transportadora());
             pedido.setCodigoRastreio(envio.codigoRastreio());
         }
         notificacaoService.registrar(pedido, br.com.cactusdigital.erp.loja.entity.EventoNotificacao.PEDIDO_ENVIADO);
+        return mapper.toResponse(pedido);
+    }
+
+    /** Etapa de delivery de um pedido pago; ajusta a situação equivalente (ver {@code EtapaDelivery}). */
+    @Transactional
+    public PedidoResponse marcarEtapa(Long id, br.com.cactusdigital.erp.loja.entity.EtapaDelivery etapa) {
+        Pedido pedido = buscarEntidadeParaAtualizar(id);
+        if (pedido.getSituacao() != SituacaoPedido.PAGO && pedido.getSituacao() != SituacaoPedido.EM_SEPARACAO) {
+            throw new ConflictException(LojaVirtualErrorCode.PEDIDO_SITUACAO_INVALIDA);
+        }
+        if (etapa == br.com.cactusdigital.erp.loja.entity.EtapaDelivery.SAIU_PARA_ENTREGA) {
+            if (FreteService.RETIRADA_NA_LOJA.equals(pedido.getServicoFrete())) {
+                throw new ConflictException(LojaVirtualErrorCode.PEDIDO_SITUACAO_INVALIDA);
+            }
+            pedido.setSituacao(SituacaoPedido.ENVIADO);
+            notificacaoService.registrar(pedido, br.com.cactusdigital.erp.loja.entity.EventoNotificacao.PEDIDO_ENVIADO);
+        } else {
+            pedido.setSituacao(SituacaoPedido.EM_SEPARACAO);
+        }
+        pedido.setEtapa(etapa);
         return mapper.toResponse(pedido);
     }
 
@@ -106,14 +127,22 @@ public class PedidoService {
         Pedido p = repository.findByCarrinhoId(carrinho.getId())
                 .orElseThrow(() -> br.com.cactusdigital.erp.common.exception.NotFoundException.of("Pedido do carrinho", tokenCarrinho));
         return new br.com.cactusdigital.erp.loja.dto.AcompanhamentoPedidoResponse(p.getId(), p.getSituacao(), p.getValorTotal(),
-                p.getServicoFrete(), p.getPrazoFreteDias(), p.getTransportadora(), p.getCodigoRastreio(), p.getDataCriacao());
+                p.getServicoFrete(), p.getPrazoFreteDias(), p.getTransportadora(), p.getCodigoRastreio(), p.getDataCriacao(),
+                p.getEtapa(), p.getTempoEstimadoMin());
     }
 
     @Transactional
     public PedidoResponse marcarEntregue(Long id) {
         Pedido pedido = buscarEntidadeParaAtualizar(id);
-        exigirSituacao(pedido, SituacaoPedido.ENVIADO);
+        // Retirada no balcão: o pedido pronto vai direto para entregue, sem passar por ENVIADO.
+        boolean retiradaPronta = pedido.getSituacao() == SituacaoPedido.EM_SEPARACAO
+                && pedido.getEtapa() == br.com.cactusdigital.erp.loja.entity.EtapaDelivery.PRONTO
+                && FreteService.RETIRADA_NA_LOJA.equals(pedido.getServicoFrete());
+        if (!retiradaPronta) {
+            exigirSituacao(pedido, SituacaoPedido.ENVIADO);
+        }
         pedido.setSituacao(SituacaoPedido.ENTREGUE);
+        pedido.setEtapa(null);
         pedido.setDataEntrega(Instant.now());
         notificacaoService.registrar(pedido, br.com.cactusdigital.erp.loja.entity.EventoNotificacao.PEDIDO_ENTREGUE);
         return mapper.toResponse(pedido);
@@ -154,6 +183,7 @@ public class PedidoService {
         integracaoEstoque.registrarEstorno(pedido);
         integracaoFinanceira.registrarCancelamento(pedido);
         pedido.setSituacao(SituacaoPedido.CANCELADO);
+        pedido.setEtapa(null);
         pedido.setMotivoCancelamento(request.motivo());
         notificacaoService.registrar(pedido, br.com.cactusdigital.erp.loja.entity.EventoNotificacao.PEDIDO_CANCELADO);
         return mapper.toResponse(pedido);

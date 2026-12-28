@@ -35,5 +35,7 @@ public record PedidoResponse(
         String codigoRastreio,
         String motivoCancelamento,
         List<ItemPedidoResponse> itens,
-        Instant dataCriacao) {
+        Instant dataCriacao,
+        br.com.cactusdigital.erp.loja.entity.EtapaDelivery etapa,
+        Integer tempoEstimadoMin) {
 }

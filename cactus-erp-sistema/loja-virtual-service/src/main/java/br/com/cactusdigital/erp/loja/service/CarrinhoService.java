@@ -58,6 +58,7 @@ public class CarrinhoService {
     private final LojaVirtualMapper mapper;
     private final OpcaoProdutoService opcaoService;
     private final FuncionamentoService funcionamentoService;
+    private final EntregaService entregaService;
 
     @Transactional
     public CarrinhoResponse criar(CriarCarrinhoRequest request) {
@@ -194,13 +195,30 @@ public class CarrinhoService {
                     valorTotalItem, BigDecimal::add);
         }
         pedido.setValorSubtotal(subtotal);
+        var delivery = entregaService.da(carrinho.getLojaId());
+        if (delivery.pedidoMinimo() != null && subtotal.compareTo(delivery.pedidoMinimo()) < 0) {
+            throw new BusinessException(LojaVirtualErrorCode.PEDIDO_ABAIXO_MINIMO);
+        }
+        // Com taxa por bairro e sem frete por CEP, omitir o serviço não pode zerar a taxa.
+        if (delivery.somenteBairro() && !delivery.bairros().isEmpty()
+                && (request.servicoFrete() == null || request.servicoFrete().isBlank())) {
+            throw new BusinessException(LojaVirtualErrorCode.ENTREGA_OBRIGATORIA);
+        }
         BigDecimal frete = BigDecimal.ZERO;
         if (request.servicoFrete() != null && !request.servicoFrete().isBlank()) {
-            var opcao = freteService.resolver(carrinho, request.servicoFrete(), request.cepEntrega());
+            var opcao = freteService.resolver(carrinho, request.servicoFrete(), request.cepEntrega(), request.bairroEntrega());
             frete = opcao.valor();
             pedido.setValorFrete(frete);
             pedido.setServicoFrete(opcao.servico());
             pedido.setPrazoFreteDias(opcao.prazoDias());
+            if (FreteService.RETIRADA_NA_LOJA.equals(opcao.servico())) {
+                pedido.setTempoEstimadoMin(delivery.tempoRetiradaMin());
+            } else {
+                Integer doBairro = FreteService.ENTREGA_BAIRRO.equals(opcao.servico())
+                        ? EntregaService.bairro(delivery.bairros(), request.bairroEntrega()).map(b -> b.tempoMinutos()).orElse(null)
+                        : null;
+                pedido.setTempoEstimadoMin(doBairro != null ? doBairro : delivery.tempoEntregaMin());
+            }
         }
         BigDecimal desconto = BigDecimal.ZERO;
         var aplicado = cupomService.aplicar(carrinho.getLojaId(), request.cupom(), subtotal, subtotalPorCategoria, subtotalPorProduto, frete);

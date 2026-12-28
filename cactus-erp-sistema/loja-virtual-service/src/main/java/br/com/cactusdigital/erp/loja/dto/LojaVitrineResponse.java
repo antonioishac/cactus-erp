@@ -16,5 +16,8 @@ public record LojaVitrineResponse(Long id, String nome, String subdominio, Strin
         /** vazio = loja sem horário cadastrado */
         java.util.List<br.com.cactusdigital.erp.loja.entity.Turno> horarios,
         /** preenchido quando fechada pelo horário */
-        java.time.LocalDateTime proximaAbertura) {
+        java.time.LocalDateTime proximaAbertura,
+        /** pedido mínimo, tempos estimados e taxas por bairro; nulos/lista vazia sem configuração */
+        EntregaDto entrega,
+        boolean retiradaAtiva) {
 }

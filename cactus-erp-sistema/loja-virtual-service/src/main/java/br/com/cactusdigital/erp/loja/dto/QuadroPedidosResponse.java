@@ -11,5 +11,6 @@ public record QuadroPedidosResponse(List<Coluna> colunas) {
     public record Coluna(SituacaoPedido situacao, long total, BigDecimal valorTotal, List<Cartao> pedidos) {}
 
     public record Cartao(Long id, String clienteNome, BigDecimal valorTotal, int itens, String formaPagamento,
-            String codigoRastreio, Instant dataCriacao) {}
+            String codigoRastreio, Instant dataCriacao,
+            br.com.cactusdigital.erp.loja.entity.EtapaDelivery etapa, boolean retirada, Integer tempoEstimadoMin) {}
 }

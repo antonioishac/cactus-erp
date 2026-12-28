@@ -44,8 +44,8 @@ permitir) → Acompanhamento → Meus pedidos (repetir pedido) → Perfil.
 - [x] APP-03 Meus pedidos, acompanhamento, repetir pedido, perfil.
 - [ ] APP-04 Complementos/opções (backend + telas admin + app). **Backend e admin prontos (2026-12-28)**; falta o app (e a loja web, que não envia opções: produto com grupo obrigatório só vende pelo app).
 - [ ] APP-05 Horário de funcionamento e loja aberta/fechada. **Backend e admin prontos (2026-12-28)**; falta o app.
-- [ ] APP-06 Retirada, taxa por bairro, pedido mínimo, tempo estimado.
-- [ ] APP-07 Situações de delivery e painel de pedidos do lojista.
+- [ ] APP-06 Retirada, taxa por bairro, pedido mínimo, tempo estimado. **Backend e admin prontos (2026-12-28)**; falta o app.
+- [x] APP-07 Situações de delivery e painel de pedidos do lojista (falta só o app exibir a `etapa`).
 - [ ] APP-08 Cartão no app (SDK/tokenização do gateway) e pagamento na entrega.
 - [ ] APP-09 Push de status e de promoções (Firebase).
 - [ ] APP-10 Pedido → Venda no ERP (depende da decisão NFC-e × NF-e, ver BACKLOG/E0) e cliente no CRM
@@ -83,6 +83,30 @@ salvo "fechar agora"). `proximaAbertura` é null quando aberta ou em "fechar ago
 
 Painel: `GET|PUT /api/v1/produtos-loja/{id}/opcoes` (mesma lista acima; sem `id` = novo) e
 `GET|PUT /api/v1/lojas/{lojaId}/configuracao/horarios` (`{"fechadaAgora":false,"turnos":[...]}`).
+
+## Contratos novos (APP-06 e APP-07)
+
+`GET|PUT /api/v1/lojas/{lojaId}/configuracao/entrega` (painel; PUT substitui tudo, escrita só ADMINISTRADOR):
+```json
+{"pedidoMinimo":30,"tempoEntregaMin":40,"tempoRetiradaMin":20,"somenteBairro":true,
+ "bairros":[{"bairro":"Centro","taxa":5,"tempoMinutos":30}]}
+```
+`GET /api/v1/vitrine/{subdominio}` ganhou `entrega` (mesmo formato; nulos e lista vazia sem configuração) e `retiradaAtiva`.
+
+Cotação: `GET /api/v1/carrinhos/{token}/frete?cep&cupom&bairro` e `POST` da cotação da vitrine (campo `bairro`). Bairro
+cadastrado (comparado sem acento/caixa) devolve a opção `ENTREGA_BAIRRO`; no checkout enviar `servicoFrete":"ENTREGA_BAIRRO"`
+com `bairroEntrega`. A taxa é sempre a do servidor; frete grátis (valor/cupom) também vale para ela. Com `somenteBairro`
+(e bairros cadastrados) não há opções por CEP, o `cep` é opcional e `servicoFrete` é obrigatório no checkout.
+Retirada continua sendo `RETIRADA_NA_LOJA` (ligada em `/configuracao`). O pedido mínimo vale sobre o subtotal dos itens,
+antes de cupom, também na retirada. Erros 422: abaixo do mínimo; entrega não escolhida; bairro não atendido.
+
+Pedido (`PedidoResponse`, `acompanhamento`, `meus-pedidos`) ganhou `tempoEstimadoMin` (pode ser null) e `etapa`
+(null, `EM_PREPARO`, `PRONTO`, `SAIU_PARA_ENTREGA`). `situacao` não ganhou valores: preparo e pronto ficam em
+`EM_SEPARACAO`; saiu para entrega fica em `ENVIADO`.
+
+`POST /api/v1/pedidos/{id}/etapa` `{"etapa":"EM_PREPARO"}`: aceito em `PAGO` ou `EM_SEPARACAO` (409 fora disso, e em
+saiu para entrega de pedido de retirada). Retirada `PRONTO` aceita `marcar-entregue` direto. `GET /api/v1/pedidos/quadro`
+ganhou `etapa`, `retirada` e `tempoEstimadoMin` nos cartões; a tela consulta a cada 10 s, com aviso sonoro opcional.
 
 ## Depende do usuário
 Conta Google Play Console e Apple Developer (pagas); **um Mac** (ou serviço de build na nuvem) para gerar o

@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { App, Badge, Button, Card, Empty, Flex, Popconfirm, Segmented, Skeleton, Space, Typography } from 'antd'
+import { App, Badge, Button, Card, Empty, Flex, Popconfirm, Segmented, Skeleton, Space, Switch, Tag, Typography } from 'antd'
 import { useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
@@ -13,7 +13,8 @@ import CancelarPedidoModal from '../modals/CancelarPedidoModal'
 import EnvioPedidoModal from '../modals/EnvioPedidoModal'
 import { confirmarPagamentoPedido, marcarPedidoEmSeparacao, marcarPedidoEntregue } from '../api'
 import { SITUACAO_PEDIDO_LABEL } from '../types'
-import { useQuadro, type CartaoPedido, type ColunaQuadro, type SituacaoColuna } from './painelApi'
+import { marcarEtapaPedido, useQuadro, type CartaoPedido, type ColunaQuadro, type EtapaDelivery, type SituacaoColuna } from './painelApi'
+import { useAvisoNovoPedido } from './useAvisoNovoPedido'
 
 dayjs.extend(relativeTime)
 dayjs.locale('pt-br')
@@ -37,9 +38,22 @@ const ACAO_DA_COLUNA: Partial<Record<SituacaoColuna, { acao: Acao; rotulo: strin
   ENVIADO: { acao: 'entregar', rotulo: 'Marcar entregue' },
 }
 
+const ETAPA_LABEL: Record<EtapaDelivery, string> = {
+  EM_PREPARO: 'Em preparo',
+  PRONTO: 'Pronto',
+  SAIU_PARA_ENTREGA: 'Saiu para entrega',
+}
+
+/** Próximos passos de delivery de um pedido pago ou em preparo. */
+function proximasEtapas(p: CartaoPedido): EtapaDelivery[] {
+  if (p.etapa === 'PRONTO') return p.retirada ? [] : ['SAIU_PARA_ENTREGA']
+  if (p.etapa === 'EM_PREPARO') return ['PRONTO']
+  return ['EM_PREPARO']
+}
+
 export default function PedidosQuadroPage() {
   const navigate = useNavigate()
-  const { message } = App.useApp()
+  const { message, notification } = App.useApp()
   const queryClient = useQueryClient()
   const { authorities } = useAuth()
   const podeGerenciar = hasAuthority(authorities, 'LOJA_GERENCIAR')
@@ -49,6 +63,25 @@ export default function PedidosQuadroPage() {
   const [cancelando, setCancelando] = useState<number | undefined>(undefined)
   const [ocupado, setOcupado] = useState<number | undefined>(undefined)
   const { data: colunas, isLoading } = useQuadro(lojaId)
+
+  const avisar = useCallback(
+    (id: number) => notification.info({ message: `Novo pedido pago: #${id}`, duration: 10 }),
+    [notification],
+  )
+  const { somLigado, alternarSom } = useAvisoNovoPedido(colunas, lojaId, avisar)
+
+  async function avancar(pedido: CartaoPedido, etapa: EtapaDelivery) {
+    setOcupado(pedido.id)
+    try {
+      await marcarEtapaPedido(pedido.id, etapa)
+      message.success(`Pedido #${pedido.id}: ${ETAPA_LABEL[etapa]}.`)
+      await atualizar()
+    } catch (erro) {
+      message.error(erro instanceof Error ? erro.message : 'Falha ao atualizar o pedido.')
+    } finally {
+      setOcupado(undefined)
+    }
+  }
 
   const atualizar = () => queryClient.invalidateQueries({ queryKey: ['quadro-pedidos'] })
 
@@ -72,7 +105,12 @@ export default function PedidosQuadroPage() {
   }
 
   function cartao(coluna: ColunaQuadro, p: CartaoPedido) {
-    const acao = ACAO_DA_COLUNA[coluna.situacao]
+    const delivery = coluna.situacao === 'PAGO' || coluna.situacao === 'EM_SEPARACAO'
+    let acao = ACAO_DA_COLUNA[coluna.situacao]
+    // Retirada no balcão não é "enviada": pronta, vai direto para entregue.
+    if (coluna.situacao === 'EM_SEPARACAO' && p.retirada) {
+      acao = p.etapa === 'PRONTO' ? { acao: 'entregar', rotulo: 'Entregue no balcão' } : undefined
+    }
     const podeCancelar = coluna.situacao !== 'ENVIADO' && coluna.situacao !== 'ENTREGUE'
     return (
       <Card key={p.id} size="small" hoverable style={{ borderLeft: `3px solid ${COR[coluna.situacao]}` }} styles={{ body: { padding: 12 } }}>
@@ -84,12 +122,25 @@ export default function PedidosQuadroPage() {
                 {p.itens} item(ns){p.formaPagamento ? ` · ${p.formaPagamento}` : ''} · {dayjs(p.dataCriacao).fromNow()}
               </Text>
             </div>
+            {(p.etapa || p.retirada || p.tempoEstimadoMin) && (
+              <div>
+                {p.etapa && <Tag color="processing">{ETAPA_LABEL[p.etapa]}</Tag>}
+                {p.retirada && <Tag>Retirada</Tag>}
+                {p.tempoEstimadoMin && <Tag>~{p.tempoEstimadoMin} min</Tag>}
+              </div>
+            )}
             {p.codigoRastreio && <Text type="secondary" style={{ fontSize: 12 }}>Rastreio: {p.codigoRastreio}</Text>}
           </div>
           <Text strong style={{ whiteSpace: 'nowrap', marginLeft: 8 }}>{moeda(p.valorTotal)}</Text>
         </Flex>
         {podeGerenciar && (acao || podeCancelar) && (
           <Space style={{ marginTop: 8 }} wrap>
+            {delivery &&
+              proximasEtapas(p).map((etapa) => (
+                <Button key={etapa} size="small" loading={ocupado === p.id} onClick={() => avancar(p, etapa)}>
+                  {ETAPA_LABEL[etapa]}
+                </Button>
+              ))}
             {acao && (
               <Button size="small" type="primary" loading={ocupado === p.id} onClick={() => executar(p, acao.acao)}>
                 {acao.rotulo}
@@ -118,6 +169,10 @@ export default function PedidosQuadroPage() {
         </Title>
         <Flex gap={12} wrap>
           <SeletorLoja value={lojaId} onChange={setLojaId} placeholder="Todas as lojas" />
+          <Space>
+            <Switch checked={somLigado} onChange={alternarSom} aria-label="Aviso sonoro" />
+            <Text>Aviso sonoro</Text>
+          </Space>
           <Segmented
             value={modo}
             onChange={(v) => setModo(v as 'quadro' | 'lista')}

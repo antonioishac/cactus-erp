@@ -13,5 +13,7 @@ public record AcompanhamentoPedidoResponse(
         Integer prazoFreteDias,
         String transportadora,
         String codigoRastreio,
-        Instant dataCriacao) {
+        Instant dataCriacao,
+        br.com.cactusdigital.erp.loja.entity.EtapaDelivery etapa,
+        Integer tempoEstimadoMin) {
 }

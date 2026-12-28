@@ -32,6 +32,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class VitrineService {
 
     private final FuncionamentoService funcionamentoService;
+    private final EntregaService entregaService;
+    private final ConfiguracaoLojaService configuracaoService;
     private final OpcaoProdutoService opcaoService;
     private final br.com.cactusdigital.erp.loja.repository.ProdutoLojaRepository produtoLojaRepository;
     private final LojaRepository lojaRepository;
@@ -52,7 +54,8 @@ public class VitrineService {
         var funcionamento = funcionamentoService.estado(loja.getId());
         return new LojaVitrineResponse(loja.getId(), loja.getNome(), loja.getSubdominio(), loja.getEmailContato(), loja.getTelefone(),
                 loja.getCorPrimaria(), loja.getLogoChave(), pagamento.getParcelasSemJuros(), pagamento.getParcelasMax(),
-                pagamento.getParcelaMinima(), funcionamento.aberta(), funcionamento.turnos(), funcionamento.proximaAbertura());
+                pagamento.getParcelaMinima(), funcionamento.aberta(), funcionamento.turnos(), funcionamento.proximaAbertura(),
+                entregaService.da(loja.getId()), configuracaoService.da(loja.getId()).isRetiradaAtiva());
     }
 
     @Transactional(readOnly = true)

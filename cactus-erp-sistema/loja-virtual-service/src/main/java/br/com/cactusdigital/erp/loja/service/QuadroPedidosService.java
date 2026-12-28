@@ -55,7 +55,8 @@ public class QuadroPedidosService {
                     pedidos.stream().map(p -> new QuadroPedidosResponse.Cartao(
                             p.getId(), p.getClienteLoja().getNome(), p.getValorTotal(), itens.getOrDefault(p.getId(), 0),
                             p.getFormaPagamento() != null ? p.getFormaPagamento().name() : null,
-                            p.getCodigoRastreio(), p.getDataCriacao())).toList()));
+                            p.getCodigoRastreio(), p.getDataCriacao(), p.getEtapa(),
+                            FreteService.RETIRADA_NA_LOJA.equals(p.getServicoFrete()), p.getTempoEstimadoMin())).toList()));
         }
         return new QuadroPedidosResponse(colunas);
     }
