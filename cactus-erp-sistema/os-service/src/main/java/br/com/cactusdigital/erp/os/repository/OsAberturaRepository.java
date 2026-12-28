@@ -18,7 +18,21 @@ public interface OsAberturaRepository extends JpaRepository<OsAbertura, Long> {
     @Query("SELECT o FROM OsAbertura o WHERE o.id = :id")
     Optional<OsAbertura> buscarParaAtualizar(@Param("id") Long id);
 
-    Page<OsAbertura> findByClienteId(Long clienteId, Pageable pageable);
+    /** Fila de trabalho: todos os filtros são opcionais; {@code atrasadas} = aberta com previsão anterior a {@code hoje}. */
+    @Query("""
+            SELECT o FROM OsAbertura o
+            WHERE (:clienteId IS NULL OR o.clienteId = :clienteId)
+              AND (:empresaId IS NULL OR o.empresaId = :empresaId)
+              AND (:osStatusId IS NULL OR o.osStatus.id = :osStatusId)
+              AND (:colaboradorId IS NULL OR o.colaboradorId = :colaboradorId)
+              AND (:abertas IS NULL OR (:abertas = TRUE AND o.dataFim IS NULL) OR (:abertas = FALSE AND o.dataFim IS NOT NULL))
+              AND (:atrasadas = FALSE OR (o.dataFim IS NULL AND o.dataPrevisao < :hoje))
+            """)
+    Page<OsAbertura> buscar(
+            @Param("clienteId") Long clienteId, @Param("empresaId") Long empresaId,
+            @Param("osStatusId") Long osStatusId, @Param("colaboradorId") Long colaboradorId,
+            @Param("abertas") Boolean abertas, @Param("atrasadas") boolean atrasadas,
+            @Param("hoje") LocalDate hoje, Pageable pageable);
 
     /**
      * Variante não paginada pra relatório — filtro por {@code dataInicio} (OS sem data de

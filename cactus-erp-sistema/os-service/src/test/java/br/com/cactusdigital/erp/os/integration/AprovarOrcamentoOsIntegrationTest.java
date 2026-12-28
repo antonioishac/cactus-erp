@@ -73,6 +73,22 @@ class AprovarOrcamentoOsIntegrationTest {
     }
 
     @Test
+    void listagemFiltraAtrasadasEEncerradas() throws Exception {
+        long osId = criarOs();
+        jdbc.update("UPDATE os_abertura SET data_previsao = '2000-01-01' WHERE id = ?", osId);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/os-aberturas?atrasadas=true&abertas=true&size=200").with(operador()))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.conteudo[?(@.id == " + osId + ")]").isNotEmpty());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/os-aberturas?abertas=false&size=200").with(operador()))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.conteudo[?(@.id == " + osId + ")]").isEmpty());
+    }
+
+    @Test
     void aprovacoesSimultaneasDoOrcamentoAceitamApenasUma() throws Exception {
         long osId = criarOs();
         List<Integer> codigos = emParalelo(6, i -> post("/api/v1/os-aberturas/" + osId + "/aprovar-orcamento"));

@@ -63,10 +63,10 @@ public class OsAberturaService {
     private final OsMapper mapper;
 
     @Transactional(readOnly = true)
-    public Page<OsAberturaResponse> listar(Long clienteId, Pageable pageable) {
-        Page<OsAbertura> pagina = clienteId != null
-                ? repository.findByClienteId(clienteId, pageable)
-                : repository.findAll(pageable);
+    public Page<OsAberturaResponse> listar(Long clienteId, Long empresaId, Long osStatusId, Long colaboradorId,
+            Boolean abertas, boolean atrasadas, Pageable pageable) {
+        Page<OsAbertura> pagina = repository.buscar(
+                clienteId, empresaId, osStatusId, colaboradorId, abertas, atrasadas, LocalDate.now(), pageable);
         hidratarColecoes(pagina);
         return pagina.map(mapper::toResponse);
     }

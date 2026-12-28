@@ -45,8 +45,15 @@ public class OsAberturaController {
     @ApiResponse(responseCode = "200", description = "Página de ordens de serviço")
     @GetMapping
     @PreAuthorize("hasAuthority('OS_CONSULTAR')")
-    public PageResponse<OsAberturaResponse> listar(@RequestParam(required = false) Long clienteId, Pageable pageable) {
-        return PageResponse.of(service.listar(clienteId, pageable));
+    public PageResponse<OsAberturaResponse> listar(
+            @RequestParam(required = false) Long clienteId,
+            @RequestParam(required = false) Long empresaId,
+            @RequestParam(required = false) Long osStatusId,
+            @RequestParam(required = false) Long colaboradorId,
+            @RequestParam(required = false) Boolean abertas,
+            @RequestParam(defaultValue = "false") boolean atrasadas,
+            Pageable pageable) {
+        return PageResponse.of(service.listar(clienteId, empresaId, osStatusId, colaboradorId, abertas, atrasadas, pageable));
     }
 
     @Operation(summary = "Buscar ordem de serviço por id", description = "Inclui equipamentos, itens e evolução")
