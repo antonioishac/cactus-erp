@@ -38,7 +38,7 @@ class OutboxRelayServiceTest {
     }
 
     @Test
-    void estoqueMovimentoVaiParaAFilaDeEstoqueSoComORegistroId() throws Exception {
+    void estoqueMovimentoVaiParaAFilaDeEstoqueComLojaEDispositivo() throws Exception {
         RegistroSincronizacao r = registro(1, TipoRegistroSincronizacao.ESTOQUE_MOVIMENTO, "{\"produtoId\":1}");
         when(repository.findByStatus(StatusRegistroSincronizacao.RECEBIDO)).thenReturn(List.of(r));
 
@@ -48,7 +48,10 @@ class OutboxRelayServiceTest {
         verify(rabbit).convertAndSend(eq(RabbitConfig.EXCHANGE), eq(RabbitConfig.ROUTING_KEY_ESTOQUE_MOVIMENTO), mensagem.capture());
         JsonNode json = mapper.readTree(mensagem.getValue());
         assertThat(json.get("registroId").asLong()).isEqualTo(1);
-        assertThat(json.has("lojaId")).isFalse();
+        // Loja e dispositivo vão junto: a devolução acha a composição pelo item da venda, local de cada PDV.
+        assertThat(json.get("lojaId").asLong()).isEqualTo(7);
+        assertThat(json.get("dispositivoId").asString()).isEqualTo("PDV-1");
+        assertThat(json.has("tipoRegistro")).isFalse();
         assertThat(r.getStatus()).isEqualTo(StatusRegistroSincronizacao.PUBLICADO);
         verify(repository).save(r);
     }

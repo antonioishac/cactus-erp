@@ -133,3 +133,7 @@ Verificado por execução, não por leitura: ERP com 90 produtos (79 com GTIN); 
 5. Faixa de preço: modelo ERP × PDV já idêntico (qtd mínima, valor unitário, rótulo, início/fim, ativo); o PDV não tem coluna de % de desconto — só valor unitário. Tela do ERP (aba "Faixas de Preço / Promoções") já existia e grava; adicionados: coluna e campo "% de desconto" (calcula o valor sobre o preço de venda) e rótulo limitado a 30 (limite do PDV). Sobreposição/vigência/faixa mais cara já validadas no backend.
 
 **Provas**: `ImportadorProdutoErpIT` (e2e, rollback): adoção por GTIN, 5 faixas (vigente/vencida/inativa/atacado/caixa) com todas as colunas e `FaixaPrecoService` aplicando 9,00/8,50/7,00. `ProvaSincronizacaoProdutoFaixaIT` (ao vivo, rollback; `PROVA_GTIN`, `PROVA_TOKEN_URL`): produto 95 criado no ERP via API com 2 faixas → feed do `sincronizacao-service` → pull real → `PRODUTO` + `PRODUTO_FAIXA_PRECO` do `cactus_pdv_e2e` → caixa: qtd 1 = 9,00 (PROMO SEMANA), qtd 6 = 8,50 (ATACADO 6+). Não provado: abrir o `cactus_pdv` real, a tela JavaFX do caixa bipando o item, e o pull `SALDO` (estoque fora do ar na prova).
+
+## Prova ponta a ponta de venda (2026-12-29)
+
+`VendaAteErpE2EIT` (cactus-pdv, `VALIDA_SYNC=1`, schema `cactus_pdv_e2e`): venda direta, com adicionais e de orçamento, com vendedor, até o `vendas-service`. O caixa usa o client da filial 1 (variáveis `CACTUS_SYNC_*`); o `/admin` em `localhost:18082` é um emissor de token de usuário do ERP. `MontadorPayloadErpTest` executa as consultas da venda no `mvn test` quando há `DB_PASSWORD`.
