@@ -69,6 +69,10 @@ public class LancamentoContabil extends BaseEntity {
     @Column(name = "evento_contabil", length = 40)
     private EventoContabil eventoContabil;
 
+    /** Valor do evento contabilizado; base da proporção no estorno parcial. */
+    @Column(name = "valor_evento", precision = 18, scale = 6)
+    private java.math.BigDecimal valorEvento;
+
     @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "situacao", nullable = false, length = 10)

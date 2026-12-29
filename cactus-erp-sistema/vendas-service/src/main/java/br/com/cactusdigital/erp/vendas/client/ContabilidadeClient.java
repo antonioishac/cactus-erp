@@ -69,4 +69,18 @@ public class ContabilidadeClient {
                     request.evento(), request.origemId(), request.empresaId(), ex.toString());
         }
     }
+
+    /** Chama {@code POST /api/v1/contabilizacao/eventos/ajuste}; nunca propaga. */
+    public void ajustar(AjustarEventoClientRequest request) {
+        try {
+            contabilidadeRestClient.post()
+                    .uri("/api/v1/contabilizacao/eventos/ajuste")
+                    .body(request)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (Exception ex) {
+            log.warn("Falha ao ajustar contabilização (evento={}, origemId={}, empresaId={}): {}",
+                    request.evento(), request.origemId(), request.empresaId(), ex.toString());
+        }
+    }
 }

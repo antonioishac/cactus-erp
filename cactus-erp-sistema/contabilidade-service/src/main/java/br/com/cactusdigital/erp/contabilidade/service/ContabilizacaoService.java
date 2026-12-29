@@ -55,7 +55,7 @@ public class ContabilizacaoService {
                 .orElseThrow(() -> new BusinessException(ContabilidadeErrorCode.REGRA_CONTABILIZACAO_NAO_ENCONTRADA));
 
         var lancamento = lancamentoService.criar(montarLancamento(request, regra),
-                request.evento().origem(), request.origemId(), request.evento());
+                request.evento().origem(), request.origemId(), request.evento(), request.valor());
         return new ResultadoContabilizacao(lancamento, true);
     }
 

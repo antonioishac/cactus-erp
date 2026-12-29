@@ -85,7 +85,7 @@ class ContabilizacaoMultiPartidaTest {
         when(lancamentoRepository.findByEmpresaIdAndEventoContabilAndOrigemId(any(), any(), any())).thenReturn(Optional.empty());
         when(regraRepository.findByEmpresaIdAndEventoAndSituacao(EMPRESA, EventoContabil.CONTA_RECEBER_BAIXADA, Situacao.ATIVO))
                 .thenReturn(Optional.of(regra));
-        when(lancamentoService.criar(any(), any(), any(), any())).thenReturn(mock(LancamentoContabilResponse.class));
+        when(lancamentoService.criar(any(), any(), any(), any(), any())).thenReturn(mock(LancamentoContabilResponse.class));
 
         // principal 100.01 (rateio 50/50 -> 50.01 + 50.00), juros 9.99, total 110.00
         contabilizacao.contabilizar(new ContabilizarEventoRequest(EMPRESA, EventoContabil.CONTA_RECEBER_BAIXADA, 5L,
@@ -93,7 +93,7 @@ class ContabilizacaoMultiPartidaTest {
                 new BigDecimal("100.01"), new BigDecimal("9.99"), null, null));
 
         var captor = ArgumentCaptor.forClass(LancamentoContabilRequest.class);
-        verify(lancamentoService).criar(captor.capture(), any(), eq(5L), any());
+        verify(lancamentoService).criar(captor.capture(), any(), eq(5L), any(), any());
         var partidas = captor.getValue().partidas();
         assertThat(partidas).hasSize(4);
         var creditos = partidas.stream().filter(p -> p.tipoPartida() == TipoPartida.CREDITO).toList();
@@ -110,13 +110,13 @@ class ContabilizacaoMultiPartidaTest {
                 .contaDebito(conta(10)).contaCredito(conta(20)).historicoModelo("Venda").build();
         when(lancamentoRepository.findByEmpresaIdAndEventoContabilAndOrigemId(any(), any(), any())).thenReturn(Optional.empty());
         when(regraRepository.findByEmpresaIdAndEventoAndSituacao(any(), any(), any())).thenReturn(Optional.of(regra));
-        when(lancamentoService.criar(any(), any(), any(), any())).thenReturn(mock(LancamentoContabilResponse.class));
+        when(lancamentoService.criar(any(), any(), any(), any(), any())).thenReturn(mock(LancamentoContabilResponse.class));
 
         contabilizacao.contabilizar(new ContabilizarEventoRequest(EMPRESA, EventoContabil.VENDA_FATURADA, 1L,
                 new BigDecimal("80.00"), LocalDate.of(2026, 12, 1), null));
 
         var captor = ArgumentCaptor.forClass(LancamentoContabilRequest.class);
-        verify(lancamentoService).criar(captor.capture(), any(), any(), any());
+        verify(lancamentoService).criar(captor.capture(), any(), any(), any(), any());
         assertThat(captor.getValue().partidas()).extracting(p -> p.contaId()).containsExactly(10L, 20L);
     }
 

@@ -137,6 +137,47 @@ class ContabilizacaoIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM lancamento_contabil WHERE origem_id = 602", Integer.class)).isEqualTo(2);
     }
 
+    @Test
+    void devolucaoParcialEstornaProporcionalmenteSemRepetir() throws Exception {
+        List<Long> contas = jdbc.queryForList(
+                "SELECT id FROM plano_conta WHERE empresa_id = ? AND conta_analitica = 1 ORDER BY id LIMIT 2", Long.class, EMPRESA);
+        EventoContabil ev = EventoContabil.COMPRA_RECEBIDA;
+        regraService.criar(new RegraContabilizacaoRequest(EMPRESA, ev, "Parcial IT", contas.get(0), contas.get(1), null,
+                "Compra {origemId}", null));
+        mvc.perform(post("/api/v1/contabilizacao/eventos").with(lancador())
+                .contentType(MediaType.APPLICATION_JSON).content(evento(ev.name(), 701, "100.00")))
+                .andExpect(status().isCreated());
+
+        ajustar(ev, "70.00", status().isCreated());
+        ajustar(ev, "70.00", status().isOk());
+        ajustar(ev, "90.00", status().isOk()); // reenvio atrasado não desfaz
+        ajustar(ev, "40.00", status().isCreated());
+        assertThat(debitosEstornados()).isEqualByComparingTo("60.00");
+
+        mvc.perform(post("/api/v1/contabilizacao/eventos/estorno").with(lancador()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"empresaId":%d,"evento":"%s","origemId":701,"motivo":"cancelada"}
+                                """.formatted(EMPRESA, ev.name())))
+                .andExpect(status().isCreated());
+        assertThat(debitosEstornados()).isEqualByComparingTo("100.00");
+        ajustar(ev, "10.00", status().isOk());
+    }
+
+    private void ajustar(EventoContabil ev, String valorFinal, org.springframework.test.web.servlet.ResultMatcher esperado)
+            throws Exception {
+        mvc.perform(post("/api/v1/contabilizacao/eventos/ajuste").with(lancador()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"empresaId":%d,"evento":"%s","origemId":701,"valorFinal":%s,"motivo":"devolução"}
+                                """.formatted(EMPRESA, ev.name(), valorFinal)))
+                .andExpect(esperado);
+    }
+
+    private java.math.BigDecimal debitosEstornados() {
+        return jdbc.queryForObject("SELECT SUM(p.valor) FROM partida_contabil p JOIN lancamento_contabil l "
+                + "ON l.id = p.lancamento_contabil_id WHERE p.tipo_partida = 'DEBITO' AND l.origem_id = 701 "
+                + "AND l.estorno_de_id IS NOT NULL", java.math.BigDecimal.class);
+    }
+
     private void simultaneas(java.util.function.Supplier<org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder> requisicao)
             throws Exception {
         var pool = java.util.concurrent.Executors.newFixedThreadPool(6);

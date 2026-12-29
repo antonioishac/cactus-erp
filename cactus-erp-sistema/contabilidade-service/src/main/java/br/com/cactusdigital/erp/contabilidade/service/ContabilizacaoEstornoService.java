@@ -1,6 +1,7 @@
 package br.com.cactusdigital.erp.contabilidade.service;
 
 import br.com.cactusdigital.erp.common.exception.BusinessException;
+import br.com.cactusdigital.erp.contabilidade.dto.AjustarEventoRequest;
 import br.com.cactusdigital.erp.contabilidade.dto.EstornarEventoRequest;
 import br.com.cactusdigital.erp.contabilidade.dto.EstornarLancamentoRequest;
 import br.com.cactusdigital.erp.contabilidade.dto.ResultadoContabilizacao;
@@ -22,6 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
  * "nada a estornar"). O estorno não copia {@code evento_contabil}, logo não colide com o
  * índice único {@code uk_lancamento_evento_origem}.
  *
+ * <p>Devolução parcial usa {@link #ajustar}: estorno proporcional, sem recontabilizar.
+ *
  * <p><b>Regra de recontabilização:</b> uma origem estornada NÃO pode ser contabilizada de novo
  * (409 em {@link ContabilizacaoService#contabilizar}) — o original continua ocupando o índice
  * único e reaproveitá-lo geraria um segundo lançamento ambíguo para a mesma origem. Correção
@@ -37,7 +40,7 @@ public class ContabilizacaoEstornoService {
 
     @Transactional
     public ResultadoContabilizacao estornar(EstornarEventoRequest request) {
-        LancamentoContabil original = lancamentoRepository.findByEmpresaIdAndEventoContabilAndOrigemId(
+        LancamentoContabil original = lancamentoRepository.travarPorOrigem(
                         request.empresaId(), request.evento(), request.origemId())
                 .orElseThrow(() -> new BusinessException(ContabilidadeErrorCode.LANCAMENTO_ORIGEM_NAO_CONTABILIZADA));
 
@@ -48,5 +51,21 @@ public class ContabilizacaoEstornoService {
         }
         return new ResultadoContabilizacao(
                 lancamentoService.estornar(original.getId(), new EstornarLancamentoRequest(request.motivo())), true);
+    }
+
+    /** {@code criado=false}: nada novo a reverter (reenvio, ou origem já estornada por inteiro). */
+    @Transactional
+    public ResultadoContabilizacao ajustar(AjustarEventoRequest request) {
+        LancamentoContabil original = lancamentoRepository.travarPorOrigem(
+                        request.empresaId(), request.evento(), request.origemId())
+                .orElseThrow(() -> new BusinessException(ContabilidadeErrorCode.LANCAMENTO_ORIGEM_NAO_CONTABILIZADA));
+
+        if (original.getSituacao() != SituacaoLancamentoContabil.ESTORNADO) {
+            var parcial = lancamentoService.estornarParcial(original, request.valorFinal(), request.motivo());
+            if (parcial.isPresent()) {
+                return new ResultadoContabilizacao(parcial.get(), true);
+            }
+        }
+        return new ResultadoContabilizacao(mapper.toResponse(original), false);
     }
 }

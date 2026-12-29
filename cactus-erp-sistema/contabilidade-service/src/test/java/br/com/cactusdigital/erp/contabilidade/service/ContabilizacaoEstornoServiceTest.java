@@ -42,7 +42,7 @@ class ContabilizacaoEstornoServiceTest {
 
     @Test
     void estornaOLancamentoDaOrigem() {
-        when(repository.findByEmpresaIdAndEventoContabilAndOrigemId(EMPRESA, EVENTO, 99L))
+        when(repository.travarPorOrigem(EMPRESA, EVENTO, 99L))
                 .thenReturn(Optional.of(LancamentoContabil.builder().id(5L).empresaId(EMPRESA).build()));
         LancamentoContabilResponse estorno = mock(LancamentoContabilResponse.class);
         when(lancamentoService.estornar(any(), any())).thenReturn(estorno);
@@ -56,7 +56,7 @@ class ContabilizacaoEstornoServiceTest {
 
     @Test
     void jaEstornadoEhIdempotenteEDevolveOEstornoExistente() {
-        when(repository.findByEmpresaIdAndEventoContabilAndOrigemId(EMPRESA, EVENTO, 99L)).thenReturn(Optional.of(
+        when(repository.travarPorOrigem(EMPRESA, EVENTO, 99L)).thenReturn(Optional.of(
                 LancamentoContabil.builder().id(5L).empresaId(EMPRESA)
                         .situacao(SituacaoLancamentoContabil.ESTORNADO).estornadoPorId(6L).build()));
         when(repository.findById(6L)).thenReturn(Optional.of(LancamentoContabil.builder().id(6L).empresaId(EMPRESA).build()));
@@ -70,7 +70,7 @@ class ContabilizacaoEstornoServiceTest {
 
     @Test
     void semLancamentoDeOrigemRecusaComCodigoDeNegocio() {
-        when(repository.findByEmpresaIdAndEventoContabilAndOrigemId(any(), any(), any())).thenReturn(Optional.empty());
+        when(repository.travarPorOrigem(any(), any(), any())).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.estornar(request()))
                 .isInstanceOf(BusinessException.class)
@@ -92,6 +92,6 @@ class ContabilizacaoEstornoServiceTest {
                 .isInstanceOf(ConflictException.class)
                 .extracting(e -> ((ConflictException) e).getErrorCode())
                 .isEqualTo(ContabilidadeErrorCode.LANCAMENTO_ORIGEM_JA_ESTORNADA);
-        verify(lancamentoService, never()).criar(any(), any(), any(), any());
+        verify(lancamentoService, never()).criar(any(), any(), any(), any(), any());
     }
 }

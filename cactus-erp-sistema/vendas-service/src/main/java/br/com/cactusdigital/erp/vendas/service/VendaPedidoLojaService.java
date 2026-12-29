@@ -74,8 +74,8 @@ public class VendaPedidoLojaService {
 
     /**
      * Devolução parcial: a venda passa a ter só os itens e o valor que restaram; a comissão pendente acompanha na
-     * mesma proporção. Sem venda ou já cancelada: não faz nada. O lançamento contábil não é refeito (a
-     * contabilidade não recontabiliza origem estornada).
+     * mesma proporção. Sem venda ou já cancelada: não faz nada. Na contabilidade sai um estorno parcial
+     * (idempotente pelo valor final, por isso é reenviado mesmo sem mudança aqui).
      */
     @Transactional
     public void ajustar(Long pedidoId, AjusteVendaPedidoLojaRequest request) {
@@ -112,6 +112,11 @@ public class VendaPedidoLojaService {
         BigDecimal anterior = venda.getValorTotal();
         BigDecimal novo = request.valorTotal();
         totalizar(venda, novo);
+        String motivo = "Devolução parcial da venda #" + venda.getId();
+        eventPublisher.publishEvent(novo.signum() > 0
+                ? new br.com.cactusdigital.erp.vendas.event.AjusteContabilSolicitadoEvent(
+                        venda.getEmpresaId(), "VENDA_FATURADA", venda.getId(), novo, motivo)
+                : new EstornoContabilSolicitadoEvent(venda.getEmpresaId(), "VENDA_FATURADA", venda.getId(), motivo));
         if (anterior.signum() > 0 && anterior.compareTo(novo) != 0) {
             venda.setValorComissao(proporcional(venda.getValorComissao(), novo, anterior));
             comissaoRepository.findByVendaId(venda.getId()).stream()

@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.contabilidade.controller;
 
+import br.com.cactusdigital.erp.contabilidade.dto.AjustarEventoRequest;
 import br.com.cactusdigital.erp.contabilidade.dto.ContabilizarEventoRequest;
 import br.com.cactusdigital.erp.contabilidade.dto.LancamentoContabilResponse;
 import br.com.cactusdigital.erp.contabilidade.dto.ResultadoContabilizacao;
@@ -57,6 +58,15 @@ public class ContabilizacaoController {
     @PreAuthorize("hasAuthority('CONTABIL_LANCAR')")
     public ResponseEntity<LancamentoContabilResponse> estornar(@Valid @RequestBody EstornarEventoRequest request) {
         ResultadoContabilizacao resultado = estornoService.estornar(request);
+        return ResponseEntity.status(resultado.criado() ? HttpStatus.CREATED : HttpStatus.OK).body(resultado.lancamento());
+    }
+
+    @Operation(summary = "Ajustar o lançamento de um evento para um valor menor (devolução parcial)",
+            description = "Gera estorno proporcional do que deixou de valer. Idempotente pelo valor final informado")
+    @PostMapping("/eventos/ajuste")
+    @PreAuthorize("hasAuthority('CONTABIL_LANCAR')")
+    public ResponseEntity<LancamentoContabilResponse> ajustar(@Valid @RequestBody AjustarEventoRequest request) {
+        ResultadoContabilizacao resultado = estornoService.ajustar(request);
         return ResponseEntity.status(resultado.criado() ? HttpStatus.CREATED : HttpStatus.OK).body(resultado.lancamento());
     }
 }

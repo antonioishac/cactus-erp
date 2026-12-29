@@ -60,7 +60,7 @@ class ContabilizacaoServiceTest {
         when(regraRepository.findByEmpresaIdAndEventoAndSituacao(EMPRESA, EventoContabil.VENDA_FATURADA, Situacao.ATIVO))
                 .thenReturn(Optional.of(regra()));
         LancamentoContabilResponse gerado = mock(LancamentoContabilResponse.class);
-        when(lancamentoService.criar(any(), any(), any(), any())).thenReturn(gerado);
+        when(lancamentoService.criar(any(), any(), any(), any(), any())).thenReturn(gerado);
 
         var resultado = service.contabilizar(evento());
 
@@ -88,7 +88,7 @@ class ContabilizacaoServiceTest {
 
         assertThat(resultado.criado()).isFalse();
         assertThat(resultado.lancamento().id()).isEqualTo(5L);
-        verify(lancamentoService, never()).criar(any(), any(), any(), any());
+        verify(lancamentoService, never()).criar(any(), any(), any(), any(), any());
         verify(regraRepository, never()).findByEmpresaIdAndEventoAndSituacao(any(), any(), any());
     }
 
@@ -101,7 +101,7 @@ class ContabilizacaoServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ContabilidadeErrorCode.REGRA_CONTABILIZACAO_NAO_ENCONTRADA);
-        verify(lancamentoService, never()).criar(any(), any(), any(), any());
+        verify(lancamentoService, never()).criar(any(), any(), any(), any(), any());
     }
 
     @Test

@@ -20,6 +20,10 @@ import br.com.cactusdigital.erp.contabilidade.exception.ContabilidadeErrorCode;
 import br.com.cactusdigital.erp.contabilidade.mapper.ContabilidadeMapper;
 import br.com.cactusdigital.erp.contabilidade.repository.LancamentoContabilRepository;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
 import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -68,6 +72,12 @@ public class LancamentoContabilService {
     @Transactional
     public LancamentoContabilResponse criar(LancamentoContabilRequest request, OrigemLancamentoContabil origemTipo,
                                             Long origemId, EventoContabil evento) {
+        return criar(request, origemTipo, origemId, evento, null);
+    }
+
+    @Transactional
+    public LancamentoContabilResponse criar(LancamentoContabilRequest request, OrigemLancamentoContabil origemTipo,
+                                            Long origemId, EventoContabil evento, BigDecimal valorEvento) {
         if (request.partidas().size() < 2) {
             throw new BusinessException(ContabilidadeErrorCode.LANCAMENTO_PARTIDAS_INSUFICIENTES);
         }
@@ -81,6 +91,7 @@ public class LancamentoContabilService {
                 .origemTipo(origemTipo)
                 .origemId(origemId)
                 .eventoContabil(evento)
+                .valorEvento(valorEvento)
                 .build();
 
         request.partidas().stream()
@@ -91,13 +102,12 @@ public class LancamentoContabilService {
     }
 
     /**
-     * Estorno = um NOVO lançamento com as partidas invertidas (débito↔crédito), nunca
-     * uma edição/exclusão do original — mesmo padrão de {@code BaixaContaReceber.estornar}.
-     * O original é marcado {@code ESTORNADO}, mas continua intacto no histórico (nunca
-     * apagado, mesmo princípio de {@code EstoqueMovimento}).
+     * Estorno = um NOVO lançamento com as partidas invertidas (débito↔crédito), nunca uma edição/exclusão do
+     * original, que é só marcado {@code ESTORNADO}. Com estornos parciais anteriores, reverte só o que sobrou.
      */
     @Transactional
     public LancamentoContabilResponse estornar(Long id, EstornarLancamentoRequest request) {
+        repository.travar(id);
         LancamentoContabil original = buscarEntidade(id);
         if (original.getSituacao() == SituacaoLancamentoContabil.ESTORNADO) {
             throw new ConflictException(ContabilidadeErrorCode.LANCAMENTO_JA_ESTORNADO);
@@ -110,32 +120,121 @@ public class LancamentoContabilService {
             throw new ConflictException(ContabilidadeErrorCode.LANCAMENTO_JA_ESTORNADO);
         }
 
-        LancamentoContabil estorno = LancamentoContabil.builder()
+        List<LancamentoContabil> parciais = repository.findByEstornoDeId(id);
+        LancamentoContabil estorno = novoEstorno(original,
+                "Estorno de #%d (%s) — %s".formatted(original.getId(), original.getHistorico(), request.motivo()));
+        if (parciais.isEmpty()) {
+            original.getPartidas().forEach(p -> adicionar(estorno, p, inverterTipo(p.getTipoPartida()), p.getValor()));
+        } else {
+            Map<Chave, BigDecimal> estornado = estornado(parciais);
+            somar(original.getPartidas()).forEach((chave, saldo) -> adicionar(estorno, saldo.partida(),
+                    inverterTipo(chave.tipo()), saldo.valor().subtract(estornado.getOrDefault(chave, BigDecimal.ZERO))));
+        }
+
+        // sem nada a reverter, o último parcial é o que encerra o original
+        LancamentoContabil estornoSalvo = estorno.getPartidas().isEmpty()
+                ? parciais.get(parciais.size() - 1) : repository.save(estorno);
+        original.setSituacao(SituacaoLancamentoContabil.ESTORNADO);
+        original.setEstornadoPorId(estornoSalvo.getId());
+
+        return mapper.toResponse(estornoSalvo);
+    }
+
+    /**
+     * Estorno parcial: deixa revertida, no acumulado, a fração {@code (valor do evento - valorFinal) / valor do
+     * evento} de cada partida. O original segue {@code LANCADO} e o lançamento novo (datado de hoje) aponta para
+     * ele. Repetir o mesmo valor, ou um maior atrasado, não gera nada. O chamador já travou o original.
+     */
+    Optional<LancamentoContabilResponse> estornarParcial(LancamentoContabil original, BigDecimal valorFinal, String motivo) {
+        Map<Chave, Saldo> bruto = somar(original.getPartidas());
+        BigDecimal valorEvento = original.getValorEvento() != null ? original.getValorEvento()
+                : somarLado(bruto, TipoPartida.DEBITO);
+        if (valorFinal.compareTo(valorEvento) >= 0) {
+            return Optional.empty();
+        }
+        BigDecimal revertido = valorEvento.subtract(valorFinal);
+        Map<Chave, BigDecimal> estornado = estornado(repository.findByEstornoDeId(original.getId()));
+
+        LancamentoContabil estorno = novoEstorno(original,
+                "Estorno parcial de #%d (%s) — %s".formatted(original.getId(), original.getHistorico(), motivo));
+        BigDecimal aReverter = BigDecimal.ZERO;
+        for (TipoPartida lado : TipoPartida.values()) {
+            List<Chave> chaves = bruto.keySet().stream().filter(c -> c.tipo() == lado).toList();
+            // o centavo de arredondamento fica na última partida de cada lado, que assim continua batendo
+            BigDecimal resto = somarLado(bruto, lado).multiply(revertido).divide(valorEvento, 2, RoundingMode.HALF_UP);
+            for (int i = 0; i < chaves.size(); i++) {
+                Saldo saldo = bruto.get(chaves.get(i));
+                BigDecimal alvo = i == chaves.size() - 1 ? resto
+                        : saldo.valor().multiply(revertido).divide(valorEvento, 2, RoundingMode.DOWN);
+                resto = resto.subtract(alvo);
+                BigDecimal delta = alvo.subtract(estornado.getOrDefault(chaves.get(i), BigDecimal.ZERO));
+                if (lado == TipoPartida.DEBITO) {
+                    aReverter = aReverter.add(delta);
+                }
+                adicionar(estorno, saldo.partida(), inverterTipo(lado), delta);
+            }
+        }
+        if (aReverter.signum() <= 0) {
+            return Optional.empty();
+        }
+        return Optional.of(mapper.toResponse(repository.save(estorno)));
+    }
+
+    private static LancamentoContabil novoEstorno(LancamentoContabil original, String historico) {
+        return LancamentoContabil.builder()
                 .empresaId(original.getEmpresaId())
                 .dataLancamento(LocalDate.now())
-                .historico("Estorno de #%d (%s) — %s".formatted(original.getId(), original.getHistorico(), request.motivo()))
+                .historico(historico.length() > 250 ? historico.substring(0, 250) : historico)
                 .numeroDocumento(original.getNumeroDocumento())
                 .origemTipo(original.getOrigemTipo())
                 .origemId(original.getOrigemId())
                 .estornoDeId(original.getId())
                 .build();
+    }
 
-        original.getPartidas().stream()
-                .map(partidaOriginal -> PartidaContabil.builder()
-                        .lancamentoContabil(estorno)
-                        .conta(partidaOriginal.getConta())
-                        .centroCusto(partidaOriginal.getCentroCusto())
-                        .tipoPartida(inverterTipo(partidaOriginal.getTipoPartida()))
-                        .valor(partidaOriginal.getValor())
-                        .historicoComplementar(partidaOriginal.getHistoricoComplementar())
-                        .build())
-                .forEach(estorno.getPartidas()::add);
+    /** Valor zero é ignorado; negativo (sobra de arredondamento) entra no lado oposto. */
+    private static void adicionar(LancamentoContabil estorno, PartidaContabil modelo, TipoPartida tipo, BigDecimal valor) {
+        if (valor.signum() == 0) {
+            return;
+        }
+        estorno.getPartidas().add(PartidaContabil.builder()
+                .lancamentoContabil(estorno)
+                .conta(modelo.getConta())
+                .centroCusto(modelo.getCentroCusto())
+                .tipoPartida(valor.signum() > 0 ? tipo : inverterTipo(tipo))
+                .valor(valor.abs())
+                .historicoComplementar(modelo.getHistoricoComplementar())
+                .build());
+    }
 
-        LancamentoContabil estornoSalvo = repository.save(estorno);
-        original.setSituacao(SituacaoLancamentoContabil.ESTORNADO);
-        original.setEstornadoPorId(estornoSalvo.getId());
+    private record Chave(Long contaId, Long centroCustoId, TipoPartida tipo) {
+        static Chave de(PartidaContabil p, TipoPartida tipo) {
+            return new Chave(p.getConta() == null ? null : p.getConta().getId(),
+                    p.getCentroCusto() == null ? null : p.getCentroCusto().getId(), tipo);
+        }
+    }
 
-        return mapper.toResponse(estornoSalvo);
+    private record Saldo(PartidaContabil partida, BigDecimal valor) {
+    }
+
+    private static Map<Chave, Saldo> somar(List<PartidaContabil> partidas) {
+        Map<Chave, Saldo> saldos = new LinkedHashMap<>();
+        partidas.forEach(p -> saldos.merge(Chave.de(p, p.getTipoPartida()), new Saldo(p, p.getValor()),
+                (a, b) -> new Saldo(a.partida(), a.valor().add(b.valor()))));
+        return saldos;
+    }
+
+    /** Quanto de cada partida original já foi revertido (a chave usa o lado do original). */
+    private static Map<Chave, BigDecimal> estornado(List<LancamentoContabil> estornos) {
+        Map<Chave, BigDecimal> total = new LinkedHashMap<>();
+        estornos.forEach(e -> e.getPartidas().forEach(p ->
+                total.merge(Chave.de(p, inverterTipo(p.getTipoPartida())), p.getValor(), BigDecimal::add)));
+        return total;
+    }
+
+    private static BigDecimal somarLado(Map<Chave, Saldo> saldos, TipoPartida lado) {
+        return saldos.entrySet().stream().filter(e -> e.getKey().tipo() == lado)
+                .map(e -> e.getValue().valor()).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     LancamentoContabil buscarEntidade(Long id) {
