@@ -1,3 +1,17 @@
+export interface PrecoModeloRequest {
+  modelo: string
+  precoEntradaMilhao: number
+  precoSaidaMilhao: number
+}
+
+export interface CustosIaResponse {
+  mes: string
+  consumo: { modelo: string; tokensEntrada: number; tokensSaida: number; custo: number | null }[]
+  custoTotal: number | null
+  haModeloSemPreco: boolean
+  precos: (PrecoModeloRequest & { id: number })[]
+}
+
 export type ProvedorIa = 'ANTHROPIC' | 'OPENAI_COMPATIVEL'
 
 export interface CredencialResponse {

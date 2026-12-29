@@ -3,6 +3,7 @@ import { Alert, App, Button, Card, Flex, Form, Input, Popconfirm, Select, Space,
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import { CredencialResumo } from './CredenciaisIaComponentes'
+import { CustosIaCard } from './CustosIaCard'
 import {
   MODELO_SUGERIDO,
   ROTULO_PROVEDOR,
@@ -176,6 +177,8 @@ export default function CredenciaisIaPage() {
           </Form>
         )}
       </Card>
+
+      <CustosIaCard podeGerenciar={podeGerenciar} />
     </Flex>
   )
 }

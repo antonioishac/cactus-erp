@@ -104,6 +104,8 @@ cactus:
       habilitado: ${CACTUS_AGENTES_BYOK_HABILITADO:false}
       # Base64 de 32 bytes (ex.: openssl rand -base64 32). Obrigatória em prod quando habilitado. Nunca versionar.
       chave-mestra: ${CACTUS_AGENTES_BYOK_CHAVE_MESTRA:}
+      # Só durante a rotação: a chave antiga; o que ela abre é recifrado com a atual na subida. Remover depois.
+      chave-mestra-anterior: ${CACTUS_AGENTES_BYOK_CHAVE_MESTRA_ANTERIOR:}
       # Hosts permitidos para provedor OPENAI_COMPATIVEL (vírgula). Obrigatória em prod.
       hosts-permitidos: ${CACTUS_AGENTES_BYOK_HOSTS:}
     conciliacao:

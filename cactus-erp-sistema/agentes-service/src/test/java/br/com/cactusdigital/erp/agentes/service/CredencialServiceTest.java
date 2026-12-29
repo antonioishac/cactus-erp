@@ -21,9 +21,10 @@ class CredencialServiceTest {
     private final FabricaModeloByok fabrica = mock(FabricaModeloByok.class);
 
     private CredencialService servico(boolean habilitado) {
-        ByokProperties props = new ByokProperties(habilitado, "", "");
+        ByokProperties props = new ByokProperties(habilitado, "", "", "");
         return new CredencialService(repo, new CifradorChave(props, false), new ValidadorUrlProvedor("", false, n -> new java.net.InetAddress[0]),
-                fabrica, props);
+                fabrica, props,
+                mock(br.com.cactusdigital.erp.agentes.repository.AgenteConsumoModeloRepository.class));
     }
 
     @Test

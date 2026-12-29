@@ -100,6 +100,8 @@ class CredencialByokIntegrationTest {
         reset(fabrica);
         jdbc.update("DELETE FROM agente_credencial");
         jdbc.update("DELETE FROM agente_empresa");
+        jdbc.update("DELETE FROM agente_preco_modelo");
+        jdbc.update("DELETE FROM agente_consumo_modelo");
     }
 
     private long cadastrar(long empresaId) throws Exception {
@@ -255,6 +257,23 @@ class CredencialByokIntegrationTest {
         mvc.perform(get("/api/v1/agentes/empresa").with(admin(1))).andExpect(jsonPath("$.modeloNuvemDisponivel").value(false));
         cadastrar(1);
         mvc.perform(get("/api/v1/agentes/empresa").with(admin(1))).andExpect(jsonPath("$.modeloNuvemDisponivel").value(true));
+    }
+
+    @Test
+    void custoSoApareceDepoisDoPrecoCadastradoEFicaNaEmpresa() throws Exception {
+        cadastrar(1);
+        when(fabrica.criar(any())).thenReturn(modelo(1_000_000, 500_000));
+        roteador.para(1L, PerfilModelo.NUVEM).responder("s", "u");
+
+        mvc.perform(get("/api/v1/agentes/credenciais/custos").with(admin(1)))
+                .andExpect(jsonPath("$.precos").isEmpty()).andExpect(jsonPath("$.haModeloSemPreco").value(true))
+                .andExpect(jsonPath("$.consumo[0].tokensEntrada").value(1_000_000));
+        mvc.perform(put("/api/v1/agentes/credenciais/precos").with(admin(1)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"modelo\":\"claude-sonnet-5-5\",\"precoEntradaMilhao\":10,\"precoSaidaMilhao\":40}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.custoTotal").value(30.0))
+                .andExpect(jsonPath("$.haModeloSemPreco").value(false));
+        mvc.perform(get("/api/v1/agentes/credenciais/custos").with(admin(2)))
+                .andExpect(jsonPath("$.precos").isEmpty()).andExpect(jsonPath("$.consumo").isEmpty());
     }
 
     private static ModeloLinguagem modelo(long entrada, long saida) {

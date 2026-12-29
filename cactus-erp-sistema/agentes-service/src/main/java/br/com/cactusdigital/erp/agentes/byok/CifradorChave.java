@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.util.Base64;
+import java.util.Optional;
 import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
@@ -30,6 +31,7 @@ public class CifradorChave {
     private static final int TAG_BITS = 128;
 
     private final SecretKeySpec chave;
+    private final SecretKeySpec anterior;
     private final SecureRandom aleatorio = new SecureRandom();
 
     @Autowired
@@ -40,8 +42,11 @@ public class CifradorChave {
     public CifradorChave(ByokProperties propriedades, boolean producao) {
         if (!propriedades.habilitado()) {
             this.chave = null;
+            this.anterior = null;
             return;
         }
+        String velha = propriedades.chaveMestraAnterior();
+        this.anterior = velha == null || velha.isBlank() ? null : chaveDe(velha, "cactus.agentes.byok.chave-mestra-anterior");
         String mestra = propriedades.chaveMestra();
         if (mestra == null || mestra.isBlank()) {
             if (producao) {
@@ -55,16 +60,20 @@ public class CifradorChave {
                     + "as credenciais gravadas não abrem após reiniciar).");
             return;
         }
+        this.chave = chaveDe(mestra, "cactus.agentes.byok.chave-mestra");
+    }
+
+    private static SecretKeySpec chaveDe(String base64, String propriedade) {
         byte[] bytes;
         try {
-            bytes = Base64.getDecoder().decode(mestra.trim());
+            bytes = Base64.getDecoder().decode(base64.trim());
         } catch (IllegalArgumentException e) {
-            throw new IllegalStateException("cactus.agentes.byok.chave-mestra deve ser Base64 de 32 bytes");
+            throw new IllegalStateException(propriedade + " deve ser Base64 de 32 bytes");
         }
         if (bytes.length != 32) {
-            throw new IllegalStateException("cactus.agentes.byok.chave-mestra deve ter exatamente 32 bytes (AES-256)");
+            throw new IllegalStateException(propriedade + " deve ter exatamente 32 bytes (AES-256)");
         }
-        this.chave = new SecretKeySpec(bytes, "AES");
+        return new SecretKeySpec(bytes, "AES");
     }
 
     public boolean disponivel() {
@@ -86,15 +95,42 @@ public class CifradorChave {
         }
     }
 
+    /** Abre com a chave atual ou, durante a rotação, com a anterior. */
     public String decifrar(Long empresaId, String cifrado) {
         exigirDisponivel();
+        try {
+            return abrir(chave, empresaId, cifrado);
+        } catch (IllegalStateException e) {
+            if (anterior == null) {
+                throw e;
+            }
+            return abrir(anterior, empresaId, cifrado);
+        }
+    }
+
+    public boolean emRotacao() {
+        return chave != null && anterior != null;
+    }
+
+    /** Vazio se já está na chave atual; senão o texto recifrado com ela. Falha se nenhuma das duas chaves abre. */
+    public Optional<String> recifrar(Long empresaId, String cifrado) {
+        exigirDisponivel();
+        try {
+            abrir(chave, empresaId, cifrado);
+            return Optional.empty();
+        } catch (IllegalStateException e) {
+            return Optional.of(cifrar(empresaId, decifrar(empresaId, cifrado)));
+        }
+    }
+
+    private static String abrir(SecretKeySpec com, Long empresaId, String cifrado) {
         try {
             if (cifrado == null || !cifrado.startsWith(PREFIXO)) {
                 throw new IllegalStateException("Formato de chave cifrada desconhecido");
             }
             byte[] tudo = Base64.getDecoder().decode(cifrado.substring(PREFIXO.length()));
             Cipher cifra = Cipher.getInstance("AES/GCM/NoPadding");
-            cifra.init(Cipher.DECRYPT_MODE, chave, new GCMParameterSpec(TAG_BITS, tudo, 0, IV_BYTES));
+            cifra.init(Cipher.DECRYPT_MODE, com, new GCMParameterSpec(TAG_BITS, tudo, 0, IV_BYTES));
             cifra.updateAAD(aad(empresaId));
             return new String(cifra.doFinal(tudo, IV_BYTES, tudo.length - IV_BYTES), StandardCharsets.UTF_8);
         } catch (GeneralSecurityException | IllegalArgumentException e) {

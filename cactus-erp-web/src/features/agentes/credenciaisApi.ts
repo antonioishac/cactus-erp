@@ -1,5 +1,5 @@
 import { agentesApi } from '@shared/api/httpClients'
-import type { CredenciaisResponse, CredencialRequest, CredencialResponse, TesteConexaoResponse } from './credenciaisTypes'
+import type { CustosIaResponse, PrecoModeloRequest, CredenciaisResponse, CredencialRequest, CredencialResponse, TesteConexaoResponse } from './credenciaisTypes'
 
 const BASE = '/api/v1/agentes/credenciais'
 
@@ -21,4 +21,16 @@ export async function removerCredencial(id: number): Promise<void> {
 
 export async function testarCredencial(id: number): Promise<TesteConexaoResponse> {
   return (await agentesApi.post<TesteConexaoResponse>(`${BASE}/${id}/testar`, {})).data
+}
+
+export async function obterCustosIa(): Promise<CustosIaResponse> {
+  return (await agentesApi.get<CustosIaResponse>(`${BASE}/custos`)).data
+}
+
+export async function salvarPrecoModelo(pedido: PrecoModeloRequest): Promise<CustosIaResponse> {
+  return (await agentesApi.put<CustosIaResponse>(`${BASE}/precos`, pedido)).data
+}
+
+export async function removerPrecoModelo(id: number): Promise<void> {
+  await agentesApi.delete(`${BASE}/precos/${id}`)
 }

@@ -13,7 +13,7 @@ class CifradorChaveTest {
     private static final String OUTRA = Base64.getEncoder().encodeToString("0123456789abcdef0123456789abcdef".getBytes());
 
     private static CifradorChave com(String mestra, boolean prod) {
-        return new CifradorChave(new ByokProperties(true, mestra, ""), prod);
+        return new CifradorChave(new ByokProperties(true, mestra, "", ""), prod);
     }
 
     @Test
@@ -65,13 +65,13 @@ class CifradorChaveTest {
 
     @Test
     void desligadoNaoExigeChaveENaoCifra() {
-        CifradorChave c = new CifradorChave(new ByokProperties(false, "", ""), true);
+        CifradorChave c = new CifradorChave(new ByokProperties(false, "", "", ""), true);
         assertThat(c.disponivel()).isFalse();
         assertThatThrownBy(() -> c.cifrar(1L, "x")).isInstanceOf(IllegalStateException.class);
     }
 
     @Test
     void propriedadesNaoImprimemAChaveMestra() {
-        assertThat(new ByokProperties(true, MESTRA, "").toString()).doesNotContain(MESTRA);
+        assertThat(new ByokProperties(true, MESTRA, "", "").toString()).doesNotContain(MESTRA);
     }
 }

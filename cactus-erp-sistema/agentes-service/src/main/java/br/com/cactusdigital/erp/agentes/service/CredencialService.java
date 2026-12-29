@@ -14,6 +14,7 @@ import br.com.cactusdigital.erp.agentes.entity.ProvedorIa;
 import br.com.cactusdigital.erp.agentes.exception.AgentesErrorCode;
 import br.com.cactusdigital.erp.agentes.llm.ModeloContabilizado;
 import br.com.cactusdigital.erp.agentes.llm.ModeloLinguagem;
+import br.com.cactusdigital.erp.agentes.repository.AgenteConsumoModeloRepository;
 import br.com.cactusdigital.erp.agentes.repository.AgenteCredencialRepository;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import java.time.Instant;
@@ -42,6 +43,7 @@ public class CredencialService {
     private final ValidadorUrlProvedor validadorUrl;
     private final FabricaModeloByok fabrica;
     private final ByokProperties propriedades;
+    private final AgenteConsumoModeloRepository consumos;
 
     public CredenciaisResponse listar(Long empresaId) {
         List<CredencialResponse> itens = credenciais.findByEmpresaId(empresaId).map(CredencialResponse::de).stream().toList();
@@ -128,7 +130,10 @@ public class CredencialService {
         return credenciais.findByEmpresaIdAndAtivaTrue(empresaId).map(c -> {
             ModeloLinguagem modelo = fabrica.criar(abrir(c));
             String mes = YearMonth.now(ZoneOffset.UTC).toString();
-            return new ModeloContabilizado(modelo, (entrada, saida) -> credenciais.somarConsumo(c.getId(), mes, entrada, saida));
+            return new ModeloContabilizado(modelo, (entrada, saida) -> {
+                credenciais.somarConsumo(c.getId(), mes, entrada, saida);
+                consumos.somar(empresaId, mes, c.getModelo(), entrada, saida);
+            });
         });
     }
 
