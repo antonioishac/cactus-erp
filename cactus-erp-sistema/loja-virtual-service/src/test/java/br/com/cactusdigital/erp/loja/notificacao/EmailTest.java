@@ -13,6 +13,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class EmailTest {
@@ -112,6 +113,52 @@ class EmailTest {
             String b64 = htmlParte.substring(htmlParte.indexOf("\n\n") + 2, htmlParte.indexOf("--=_cactus", 10)).replaceAll("\\s", "");
             assertThat(new String(Base64.getDecoder().decode(b64), StandardCharsets.UTF_8)).contains("Obrigado, Jo&atilde;o!");
         }
+    }
+
+    @Test
+    void recusaDoServidorViraExcecaoParaOutboxTentarDeNovo() throws Exception {
+        try (ServerSocket servidor = new ServerSocket(0)) {
+            CompletableFuture<Void> fim = CompletableFuture.runAsync(() -> {
+                try (Socket c = servidor.accept()) {
+                    c.getOutputStream().write("421 indisponivel\r\n".getBytes());
+                    c.getOutputStream().flush();
+                    c.getInputStream().read();
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+            SmtpEnviadorEmail smtp = smtp(servidor.getLocalPort());
+            assertThatThrownBy(() -> smtp.enviar("a@exemplo.com", "oi", "corpo"))
+                    .isInstanceOf(IllegalStateException.class).hasMessageContaining("421");
+            fim.get(5, java.util.concurrent.TimeUnit.SECONDS);
+        }
+    }
+
+    @Test
+    void envioSoLigaComHostPreenchido() {
+        var contexto = new ApplicationContextRunner().withUserConfiguration(SmtpEnviadorEmail.class);
+        contexto.run(c -> assertThat(c).doesNotHaveBean(SmtpEnviadorEmail.class));
+        contexto.withPropertyValues("cactus.loja.email.smtp.host=")
+                .run(c -> assertThat(c).doesNotHaveBean(SmtpEnviadorEmail.class));
+        contexto.withPropertyValues("cactus.loja.email.smtp.host=smtp.exemplo.invalid")
+                .run(c -> assertThat(c).hasSingleBean(SmtpEnviadorEmail.class));
+        contexto.withPropertyValues("cactus.loja.email.smtp.host=smtp.exemplo.invalid", "cactus.loja.email.smtp.security=TLS")
+                .run(c -> assertThat(c).hasFailed());
+        contexto.withPropertyValues("cactus.loja.email.smtp.host=smtp.exemplo.invalid", "cactus.loja.email.smtp.security=NONE",
+                        "cactus.loja.email.smtp.user=u")
+                .run(c -> assertThat(c).hasFailed());
+    }
+
+    private static SmtpEnviadorEmail smtp(int porta) {
+        SmtpEnviadorEmail smtp = new SmtpEnviadorEmail();
+        ReflectionTestUtils.setField(smtp, "host", "127.0.0.1");
+        ReflectionTestUtils.setField(smtp, "porta", porta);
+        ReflectionTestUtils.setField(smtp, "seguranca", "NONE");
+        ReflectionTestUtils.setField(smtp, "usuario", "");
+        ReflectionTestUtils.setField(smtp, "senha", "");
+        ReflectionTestUtils.setField(smtp, "remetente", "loja@exemplo.com");
+        ReflectionTestUtils.setField(smtp, "nomeRemetente", "");
+        return smtp;
     }
 
     @Test

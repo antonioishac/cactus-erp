@@ -54,6 +54,10 @@ public class NotificacaoLoja extends BaseEntity {
     @lombok.Builder.Default
     private int tentativas = 0;
 
+    /** Depois de uma falha, só tenta de novo a partir deste instante; {@code null} = já pode. */
+    @Column(name = "proxima_tentativa")
+    private Instant proximaTentativa;
+
     @Column(name = "ultimo_erro", length = 300)
     private String ultimoErro;
 

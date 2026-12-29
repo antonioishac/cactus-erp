@@ -66,6 +66,16 @@ cactus:
   loja:
     erp:
       sincronizacao-cron: ${CACTUS_LOJA_ERP_CRON:0 */5 * * * *}
+    # E-mail transacional. Sem host o envio fica DESLIGADO (só registra no log). Credenciais só por variável de ambiente.
+    email:
+      from: ${CACTUS_LOJA_EMAIL_FROM:nao-responda@localhost}
+      from-name: ${CACTUS_LOJA_EMAIL_FROM_NAME:}
+      smtp:
+        host: ${CACTUS_LOJA_EMAIL_SMTP_HOST:}
+        port: ${CACTUS_LOJA_EMAIL_SMTP_PORT:587}
+        security: ${CACTUS_LOJA_EMAIL_SMTP_SECURITY:STARTTLS}
+        user: ${CACTUS_LOJA_EMAIL_SMTP_USER:}
+        password: ${CACTUS_LOJA_EMAIL_SMTP_PASSWORD:}
     vitrine:
       # Endereço público do site, usado em links de e-mail. {subdominio} é substituído pelo da loja.
       url: ${CACTUS_LOJA_VITRINE_URL:http://localhost:3000}

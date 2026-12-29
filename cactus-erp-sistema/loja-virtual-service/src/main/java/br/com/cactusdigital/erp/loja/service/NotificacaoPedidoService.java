@@ -18,6 +18,7 @@ import br.com.cactusdigital.erp.loja.entity.ModeloEmailLoja;
 import br.com.cactusdigital.erp.loja.repository.ModeloEmailLojaRepository;
 import java.util.Map;
 import br.com.cactusdigital.erp.loja.entity.Loja;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Notificações transacionais por e-mail. {@link #registrar} grava na outbox dentro da transação que mudou o pedido
  * (se o pedido reverter, a mensagem também); {@link #despachar} envia fora dela, com até {@value #MAX_TENTATIVAS}
- * tentativas por mensagem.
+ * tentativas por mensagem, com espera crescente entre elas.
  */
 @Slf4j
 @Service
@@ -40,6 +41,9 @@ public class NotificacaoPedidoService {
 
     static final int MAX_TENTATIVAS = 5;
     private static final int LOTE = 50;
+    /** Espera após a 1ª, 2ª, 3ª e 4ª falha: cobre uma indisponibilidade do SMTP de algumas horas. */
+    private static final List<Duration> ESPERAS = List.of(Duration.ofMinutes(1), Duration.ofMinutes(5),
+            Duration.ofMinutes(30), Duration.ofHours(2));
 
     private final NotificacaoLojaRepository repository;
     private final EnviadorEmail enviador;
@@ -183,7 +187,7 @@ public class NotificacaoPedidoService {
     /** Envia um lote de pendentes; falha de uma mensagem não impede as outras. Devolve quantas foram enviadas. */
     @Transactional
     public int despachar() {
-        List<NotificacaoLoja> pendentes = repository.findBySituacaoOrderByIdAsc(SituacaoNotificacao.PENDENTE, PageRequest.of(0, LOTE));
+        List<NotificacaoLoja> pendentes = repository.prontasParaEnvio(SituacaoNotificacao.PENDENTE, Instant.now(), PageRequest.of(0, LOTE));
         int enviadas = 0;
         for (NotificacaoLoja n : pendentes) {
             try {
@@ -202,6 +206,8 @@ public class NotificacaoPedidoService {
                 if (n.getTentativas() >= MAX_TENTATIVAS) {
                     n.setSituacao(SituacaoNotificacao.FALHA);
                     log.error("Notificação {} esgotou as tentativas: {}", n.getId(), erro);
+                } else {
+                    n.setProximaTentativa(Instant.now().plus(ESPERAS.get(n.getTentativas() - 1)));
                 }
             }
         }

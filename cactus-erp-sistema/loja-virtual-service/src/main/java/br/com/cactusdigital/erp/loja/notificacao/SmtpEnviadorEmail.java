@@ -11,12 +11,18 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Base64;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
+import jakarta.annotation.PostConstruct;
+import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Condition;
+import org.springframework.context.annotation.ConditionContext;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Primary;
+import org.springframework.core.type.AnnotatedTypeMetadata;
 import org.springframework.stereotype.Component;
 
 /**
@@ -26,10 +32,19 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @Primary
-@ConditionalOnProperty(name = "cactus.loja.email.smtp.host")
+@Conditional(SmtpEnviadorEmail.HostConfigurado.class)
 public class SmtpEnviadorEmail implements EnviadorEmail {
 
     private static final int TIMEOUT_MS = 15_000;
+    private static final Set<String> MODOS = Set.of("STARTTLS", "SSL", "NONE");
+
+    /** Liga o envio real só com host preenchido: variável de ambiente vazia (padrão do compose) mantém desligado. */
+    static class HostConfigurado implements Condition {
+        @Override
+        public boolean matches(ConditionContext contexto, AnnotatedTypeMetadata metadados) {
+            return !contexto.getEnvironment().getProperty("cactus.loja.email.smtp.host", "").isBlank();
+        }
+    }
 
     @Value("${cactus.loja.email.smtp.host}")
     private String host;
@@ -52,6 +67,24 @@ public class SmtpEnviadorEmail implements EnviadorEmail {
 
     @Value("${cactus.loja.email.from-name:}")
     private String nomeRemetente;
+
+    /** Configuração errada derruba a subida em vez de enviar sem TLS ou falhar mensagem por mensagem. */
+    @PostConstruct
+    void validar() {
+        if (!MODOS.contains(seguranca.toUpperCase(Locale.ROOT))) {
+            throw new IllegalStateException("cactus.loja.email.smtp.security deve ser STARTTLS, SSL ou NONE");
+        }
+        if (remetente.isBlank() || remetente.indexOf('\r') >= 0 || remetente.indexOf('\n') >= 0) {
+            throw new IllegalStateException("cactus.loja.email.from é obrigatório quando o SMTP está configurado");
+        }
+        if ("NONE".equalsIgnoreCase(seguranca) && !usuario.isBlank() && !ehLocal(host)) {
+            throw new IllegalStateException("SMTP com usuário exige STARTTLS ou SSL (a senha iria em texto puro)");
+        }
+    }
+
+    private static boolean ehLocal(String host) {
+        return host.equalsIgnoreCase("localhost") || host.equals("127.0.0.1") || host.equals("::1");
+    }
 
     @Override
     public void enviar(String destinatario, String assunto, String corpo) {
@@ -76,6 +109,7 @@ public class SmtpEnviadorEmail implements EnviadorEmail {
             if ("STARTTLS".equalsIgnoreCase(seguranca)) {
                 comando(out, in, "STARTTLS", 220);
                 SSLSocket tls = (SSLSocket) ((SSLSocketFactory) SSLSocketFactory.getDefault()).createSocket(s, host, porta, true);
+                conferirCertificado(tls);
                 tls.startHandshake();
                 s = tls;
                 in = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
@@ -128,12 +162,20 @@ public class SmtpEnviadorEmail implements EnviadorEmail {
         Socket s;
         if ("SSL".equalsIgnoreCase(seguranca)) {
             s = SSLSocketFactory.getDefault().createSocket();
+            conferirCertificado((SSLSocket) s);
         } else {
             s = new Socket();
         }
         s.connect(new InetSocketAddress(host, porta), TIMEOUT_MS);
         s.setSoTimeout(TIMEOUT_MS);
         return s;
+    }
+
+    /** Sem isto o socket TLS aceita certificado válido de qualquer outro nome (homem no meio). */
+    private static void conferirCertificado(SSLSocket socket) {
+        SSLParameters parametros = socket.getSSLParameters();
+        parametros.setEndpointIdentificationAlgorithm("HTTPS");
+        socket.setSSLParameters(parametros);
     }
 
     private void comando(OutputStream out, BufferedReader in, String linha, int esperado) throws IOException {

@@ -162,6 +162,11 @@ class NotificacaoIntegrationTest {
 
         for (int i = 0; i < 4; i++) {
             assertThat(notificacaoService.despachar()).isZero();
+            // dentro da espera não há nova tentativa
+            assertThat(notificacaoService.despachar()).isZero();
+            assertThat(jdbc.queryForObject("SELECT tentativas FROM notificacao_loja WHERE pedido_id = ?", Integer.class,
+                    Long.parseLong(p[1]))).isEqualTo(i + 1);
+            jdbc.update("UPDATE notificacao_loja SET proxima_tentativa = NOW(6) - INTERVAL 1 DAY WHERE pedido_id = ?", Long.parseLong(p[1]));
         }
         assertThat(eventos(p[1], "PENDENTE")).as("ainda pendente após 4 falhas").containsExactly("PEDIDO_CRIADO");
         notificacaoService.despachar();

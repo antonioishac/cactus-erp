@@ -25,5 +25,11 @@ public interface NotificacaoLojaRepository extends JpaRepository<NotificacaoLoja
 
     boolean existsByPedidoIdAndEvento(Long pedidoId, EventoNotificacao evento);
 
-    List<NotificacaoLoja> findBySituacaoOrderByIdAsc(SituacaoNotificacao situacao, Pageable pageable);
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT n FROM NotificacaoLoja n
+            WHERE n.situacao = :situacao AND (n.proximaTentativa IS NULL OR n.proximaTentativa <= :agora)
+            ORDER BY n.id
+            """)
+    List<NotificacaoLoja> prontasParaEnvio(@org.springframework.data.repository.query.Param("situacao") SituacaoNotificacao situacao,
+            @org.springframework.data.repository.query.Param("agora") java.time.Instant agora, Pageable pageable);
 }
