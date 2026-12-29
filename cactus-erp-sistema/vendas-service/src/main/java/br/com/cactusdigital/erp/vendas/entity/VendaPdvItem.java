@@ -53,6 +53,10 @@ public class VendaPdvItem extends BaseEntity {
     @Column(name = "texto_opcoes", length = 255)
     private String textoOpcoes;
 
+    /** Vendedor do item; nulo = o vendedor da venda. */
+    @Column(name = "vendedor_id")
+    private Long vendedorId;
+
     /** Comissão do vendedor neste item; base do estorno na devolução. */
     @Column(name = "valor_comissao", precision = 18, scale = 6)
     private BigDecimal valorComissao;

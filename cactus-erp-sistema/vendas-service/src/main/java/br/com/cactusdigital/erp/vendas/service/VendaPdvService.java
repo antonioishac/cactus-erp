@@ -20,6 +20,7 @@ import br.com.cactusdigital.erp.vendas.entity.VendaPdv;
 import br.com.cactusdigital.erp.vendas.entity.VendaPdvDevolucao;
 import br.com.cactusdigital.erp.vendas.entity.VendaPdvItem;
 import br.com.cactusdigital.erp.vendas.entity.VendaPdvPagamento;
+import br.com.cactusdigital.erp.vendas.entity.Vendedor;
 import br.com.cactusdigital.erp.vendas.exception.VendasErrorCode;
 import br.com.cactusdigital.erp.vendas.mapper.VendaPdvMapper;
 import br.com.cactusdigital.erp.vendas.repository.VendaPdvDevolucaoRepository;
@@ -31,6 +32,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -177,6 +180,7 @@ public class VendaPdvService {
                     .produtoId(i.get("produtoId").asLong())
                     .gtin(texto(i, "gtin"))
                     .textoOpcoes(texto(i, "textoOpcoes"))
+                    .vendedorId(inteiroLongo(i, "vendedorId"))
                     .quantidade(decimal(i, "quantidade", null))
                     .valorUnitario(decimal(i, "valorUnitario", null))
                     .valorDesconto(decimal(i, "valorDesconto", BigDecimal.ZERO))
@@ -233,21 +237,42 @@ public class VendaPdvService {
      * Cartão/PIX viram recebíveis no financeiro-service (um por parcela). Só vendas FECHADAS; a idempotência é do
      * financeiro (dispositivo + tefTransacaoId + parcela), então o retry da fila não duplica.
      */
-    /** Vendedor informado no caixa; desconhecido não barra a venda (o dinheiro já entrou). */
+    /**
+     * Vendedor do item ou, sem ele, o da venda. Vendedor desconhecido não barra a venda (o dinheiro já entrou):
+     * no item, vale o da venda.
+     */
     private void atribuirVendedor(VendaPdv venda, Long vendedorId) {
-        if (vendedorId == null) {
+        Vendedor daVenda = vendedorId == null ? null : vendedorRepository.findById(vendedorId).orElse(null);
+        if (daVenda != null) {
+            venda.setVendedorId(vendedorId);
+        }
+        Map<Long, Vendedor> dosItens = new HashMap<>();
+        for (VendaPdvItem item : venda.getItens()) {
+            Long id = item.getVendedorId();
+            if (id == null) {
+                continue;
+            }
+            Vendedor vendedor = vendedorRepository.findById(id).orElse(null);
+            if (vendedor == null) {
+                item.setVendedorId(null);
+            } else {
+                dosItens.put(id, vendedor);
+            }
+        }
+        if (venda.getSituacao() != SituacaoVendaPdv.FECHADA || (daVenda == null && dosItens.isEmpty())) {
             return;
         }
-        vendedorRepository.findById(vendedorId).ifPresent(vendedor -> {
-            venda.setVendedorId(vendedorId);
-            if (venda.getSituacao() == SituacaoVendaPdv.FECHADA) {
-                venda.getItens().stream().filter(i -> !i.isCancelado()).forEach(i -> i.setValorComissao(
-                        calculoComissao.doItem(vendedor, i.getProdutoId(), i.getQuantidade(), i.getValorTotal())));
-                venda.setValorComissao(venda.getItens().stream().filter(i -> !i.isCancelado())
-                        .map(VendaPdvItem::getValorComissao)
-                        .reduce(BigDecimal.ZERO, BigDecimal::add));
+        BigDecimal total = BigDecimal.ZERO;
+        for (VendaPdvItem item : venda.getItens()) {
+            if (item.isCancelado()) {
+                continue;
             }
-        });
+            Vendedor vendedor = item.getVendedorId() == null ? daVenda : dosItens.get(item.getVendedorId());
+            item.setValorComissao(vendedor == null ? BigDecimal.ZERO
+                    : calculoComissao.doItem(vendedor, item.getProdutoId(), item.getQuantidade(), item.getValorTotal()));
+            total = total.add(item.getValorComissao());
+        }
+        venda.setValorComissao(total);
     }
 
     /**

@@ -74,6 +74,13 @@ public class PdvVendaDetalhe {
     @Column(name = "TEXTO_OPCOES", length = 255)
     private String textoOpcoes;
 
+    /** Vendedor do item (cadastro do ERP); nulo = o vendedor da venda. */
+    @Column(name = "ID_VENDEDOR_ERP")
+    private Long idVendedorErp;
+
+    @Column(name = "NOME_VENDEDOR", length = 100)
+    private String nomeVendedor;
+
     @Column(name = "VALOR_TOTAL_ITEM", precision = 18, scale = 6)
     private BigDecimal valorTotalItem;
 

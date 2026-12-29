@@ -280,7 +280,7 @@ public class VendaService {
                 .findByPdvVendaCabecalhoAndProdutoAndCanceladoAndValorOpcoesOrderByItemAsc(
                         cupom, produto, SimNao.N, BigDecimal.ZERO)
                 .stream()
-                .filter(d -> d.getTextoOpcoes() == null)
+                .filter(d -> d.getTextoOpcoes() == null && d.getIdVendedorErp() == null)
                 .filter(d -> nullSafe(d.getValorDesconto()).signum() == 0 && nullSafe(d.getValorAcrescimo()).signum() == 0)
                 .findFirst();
 

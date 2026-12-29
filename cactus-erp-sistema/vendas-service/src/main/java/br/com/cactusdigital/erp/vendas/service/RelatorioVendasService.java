@@ -138,6 +138,30 @@ public class RelatorioVendasService {
         return vendaPdvRepository.hidratarItens(ids);
     }
 
+    /**
+     * Comissão líquida por vendedor. Sem vendedor por item, o total já líquido da venda; com ele, item a item,
+     * tirando a parte devolvida (mesma proporção do estorno em {@code VendaPdvService}).
+     */
+    private Map<Long, BigDecimal> comissoesDaVenda(VendaPdv venda) {
+        Map<Long, BigDecimal> porVendedor = new LinkedHashMap<>();
+        if (venda.getItens().stream().noneMatch(item -> item.getVendedorId() != null)) {
+            if (venda.getValorComissao() != null) {
+                porVendedor.put(venda.getVendedorId(), venda.getValorComissao());
+            }
+            return porVendedor;
+        }
+        for (VendaPdvItem item : venda.getItens()) {
+            Long vendedorId = item.getVendedorId() != null ? item.getVendedorId() : venda.getVendedorId();
+            if (item.isCancelado() || vendedorId == null || item.getValorComissao() == null) {
+                continue;
+            }
+            BigDecimal devolvida = item.getValorComissao().multiply(item.getQuantidadeDevolvida())
+                    .divide(item.getQuantidade(), 6, java.math.RoundingMode.HALF_UP);
+            porVendedor.merge(vendedorId, item.getValorComissao().subtract(devolvida), BigDecimal::add);
+        }
+        return porVendedor;
+    }
+
     private BigDecimal valorDevolvido(VendaPdv venda) {
         return venda.getDevolucoes().stream().map(VendaPdvDevolucao::getValorDevolvido).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
@@ -157,13 +181,15 @@ public class RelatorioVendasService {
             quantidadePorVendedor.merge(vendedorId, 1L, Long::sum);
         }
         java.time.ZoneId fuso = java.time.ZoneId.of(fusoHorario);
-        for (var venda : vendaPdvRepository.findBySituacaoAndVendedorIdNotNullAndDataHoraVendaGreaterThanEqualAndDataHoraVendaLessThan(
+        for (var venda : vendaPdvRepository.buscarComVendedorNoPeriodo(
                 br.com.cactusdigital.erp.vendas.entity.SituacaoVendaPdv.FECHADA,
                 dataInicio.atStartOfDay(fuso).toInstant(), dataFim.plusDays(1).atStartOfDay(fuso).toInstant())) {
-            if (venda.getValorComissao() != null && venda.getValorComissao().signum() > 0) {
-                valorPorVendedor.merge(venda.getVendedorId(), venda.getValorComissao(), BigDecimal::add);
-                quantidadePorVendedor.merge(venda.getVendedorId(), 1L, Long::sum);
-            }
+            comissoesDaVenda(venda).forEach((vendedorId, valor) -> {
+                if (valor.signum() > 0) {
+                    valorPorVendedor.merge(vendedorId, valor, BigDecimal::add);
+                    quantidadePorVendedor.merge(vendedorId, 1L, Long::sum);
+                }
+            });
         }
 
         return valorPorVendedor.entrySet().stream()

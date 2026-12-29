@@ -40,7 +40,7 @@ class MontadorPayloadErpTest {
         jdbc.update("INSERT INTO PDV_VENDA_CABECALHO (ID, ID_PDV_MOVIMENTO, DATA_VENDA, HORA_VENDA, VALOR_TOTAL_PRODUTOS, "
                 + "VALOR_FINAL, STATUS_VENDA, ID_VENDEDOR_ERP) VALUES (?, ?, '2026-01-02', '10:11:12', 25, 25, 'F', 7)", ID, ID);
         jdbc.update("INSERT INTO PDV_VENDA_DETALHE (ID_PRODUTO, ID_PDV_VENDA_CABECALHO, ITEM, QUANTIDADE, VALOR_UNITARIO, "
-                + "VALOR_OPCOES, TEXTO_OPCOES, VALOR_TOTAL, VALOR_TOTAL_ITEM) VALUES (?, ?, 1, 2, 12.5, 2.5, 'Bacon', 25, 25)", ID, ID);
+                + "VALOR_OPCOES, TEXTO_OPCOES, VALOR_TOTAL, VALOR_TOTAL_ITEM, ID_VENDEDOR_ERP) VALUES (?, ?, 1, 2, 12.5, 2.5, 'Bacon', 25, 25, 8)", ID, ID);
         jdbc.update("INSERT INTO PDV_TOTAL_TIPO_PAGAMENTO (ID_PDV_VENDA_CABECALHO, ID_PDV_TIPO_PAGAMENTO, VALOR) VALUES (?, 1, 25)", ID);
     }
 
@@ -66,7 +66,7 @@ class MontadorPayloadErpTest {
         List<Map<String, Object>> itens = (List<Map<String, Object>>) venda.get("itens");
         assertThat(itens).singleElement().satisfies(item -> {
             assertThat(item).containsEntry("produtoId", ID);
-            assertThat(item).containsEntry("textoOpcoes", "Bacon");
+            assertThat(item).containsEntry("textoOpcoes", "Bacon").containsEntry("vendedorId", 8L);
             assertThat((BigDecimal) item.get("valorUnitario")).isEqualByComparingTo("12.5");
         });
         assertThat((List<?>) venda.get("pagamentos")).hasSize(1);

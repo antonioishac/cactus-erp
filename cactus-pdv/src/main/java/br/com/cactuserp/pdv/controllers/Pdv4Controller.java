@@ -699,9 +699,11 @@ public class Pdv4Controller implements Initializable {
                 return;
             }
 
-            // Ctrl+O → orçamento aprovado no ERP; Ctrl+D → vendedor da venda
+            // Ctrl+O → orçamento aprovado no ERP; Ctrl+D → vendedor da venda; Ctrl+Shift+D → vendedor do item
             if ((event.getCode() == KeyCode.O || event.getCode() == KeyCode.D) && event.isControlDown()) {
-                if (event.getCode() == KeyCode.O) importarOrcamento(); else escolherVendedor();
+                if (event.getCode() == KeyCode.O) importarOrcamento();
+                else if (event.isShiftDown()) escolherVendedorDoItem();
+                else escolherVendedor();
                 event.consume();
                 return;
             }
@@ -1563,6 +1565,41 @@ public class Pdv4Controller implements Initializable {
                 try {
                     PdvVendaCabecalho cupom = vendaService.abrirCupomSeNaoExistir(sessaoPdv.getMovimentoAtivo());
                     sessaoPdv.setCupomAtivo(orcamentoErpService.definirVendedor(cupom, vendedor));
+                } catch (IllegalStateException ex) {
+                    new Alert(Alert.AlertType.WARNING, ex.getMessage()).showAndWait();
+                }
+            });
+        });
+    }
+
+    /** Item selecionado na grade ou, sem seleção, o último lançado. */
+    private void escolherVendedorDoItem() {
+        ProdutoVenda selecionado = tabelaItens.getSelectionModel().getSelectedItem();
+        ProdutoVenda item = selecionado != null && !selecionado.isCancelado() ? selecionado
+                : itensVenda.stream().filter(i -> !i.isCancelado()).reduce((a, b) -> b).orElse(null);
+        PdvVendaCabecalho cupom = sessaoPdv.getCupomAtivoOuNulo();
+        if (item == null || cupom == null || !erpDisponivel()) return;
+        int numero = Integer.parseInt(item.getItem());
+        noErp(orcamentoErpService::vendedores, lista -> {
+            if (lista.isEmpty()) {
+                new Alert(Alert.AlertType.INFORMATION, "Não há vendedor ativo no ERP.").showAndWait();
+                return;
+            }
+            var daVenda = new br.com.cactuserp.pdv.service.OrcamentoErpService.Vendedor(0, "(vendedor da venda)");
+            var opcoes = new java.util.ArrayList<br.com.cactuserp.pdv.service.OrcamentoErpService.Vendedor>();
+            opcoes.add(daVenda);
+            opcoes.addAll(lista);
+            Long atual = vendaService.listarDetalhes(cupom).stream()
+                    .filter(d -> d.getItem() != null && d.getItem() == numero)
+                    .map(PdvVendaDetalhe::getIdVendedorErp).filter(java.util.Objects::nonNull).findFirst().orElse(null);
+            var marcado = opcoes.stream().filter(v -> atual != null && v.id() == atual).findFirst().orElse(daVenda);
+            ChoiceDialog<br.com.cactuserp.pdv.service.OrcamentoErpService.Vendedor> escolha =
+                    new ChoiceDialog<>(marcado, opcoes);
+            escolha.setTitle("Vendedor do item");
+            escolha.setHeaderText("Quem atendeu o item " + numero + "?");
+            escolha.showAndWait().ifPresent(vendedor -> {
+                try {
+                    orcamentoErpService.definirVendedorDoItem(cupom, numero, vendedor.id() == 0 ? null : vendedor);
                 } catch (IllegalStateException ex) {
                     new Alert(Alert.AlertType.WARNING, ex.getMessage()).showAndWait();
                 }

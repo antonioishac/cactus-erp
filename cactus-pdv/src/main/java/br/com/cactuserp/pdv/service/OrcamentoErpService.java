@@ -112,6 +112,17 @@ public class OrcamentoErpService {
         });
     }
 
+    /** Vendedor de um item só; {@code vendedor} nulo volta a valer o da venda. Fora do hash, como o do cupom. */
+    public void definirVendedorDoItem(PdvVendaCabecalho cupom, int numeroItem, Vendedor vendedor) {
+        transacao.executeWithoutResult(status -> {
+            var item = vendaService.listarDetalhes(aberto(cupom.getId())).stream()
+                    .filter(d -> d.getItem() != null && d.getItem() == numeroItem && d.getCancelado() != SimNao.S)
+                    .findFirst().orElseThrow(() -> new IllegalStateException("Item " + numeroItem + " não está no cupom."));
+            item.setIdVendedorErp(vendedor == null ? null : vendedor.id());
+            item.setNomeVendedor(vendedor == null ? null : limitar(vendedor.nome()));
+        });
+    }
+
     /** Reserva no ERP e lança os itens no cupom vazio, com os preços e descontos do orçamento. */
     public PdvVendaCabecalho importar(Orcamento escolhido, PdvVendaCabecalho cupom) {
         PdvVendaCabecalho atual = aberto(cupom.getId());
