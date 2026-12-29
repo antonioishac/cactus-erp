@@ -177,6 +177,7 @@ class ProdutoServiceImpl implements ProdutoService {
         produto.setPafPSt(request.pafPSt());
         // quem não vê o custo recebe nulo na leitura: preserva o gravado em vez de apagar
         if (PermissaoCusto.podeVer(SecurityContextHolder.getContext().getAuthentication())) {
+            historicoPrecoService.registrar(produto.getId(), produto.getValorCusto(), request.valorCusto(), "CUSTO_CADASTRO");
             produto.setValorCusto(request.valorCusto());
             produto.setValorCompra(request.valorCompra());
         }
@@ -235,6 +236,7 @@ class ProdutoServiceImpl implements ProdutoService {
     public ProdutoResponse atualizarPrecoCompra(Long id, br.com.cactusdigital.erp.cadastro.dto.PrecoCompraRequest request) {
         Produto produto = buscarEntidade(id);
         produto.setValorCompra(request.valorCompra());
+        historicoPrecoService.registrar(produto.getId(), produto.getValorCusto(), request.valorCusto(), "CUSTO_COMPRA");
         produto.setValorCusto(request.valorCusto());
         produto.setDataAtualizacao(Instant.now());
         return mapper.toResponse(produto);
@@ -242,8 +244,9 @@ class ProdutoServiceImpl implements ProdutoService {
 
     @Override
     @Transactional
-    public ProdutoResponse atualizarCusto(Long id, java.math.BigDecimal valorCusto) {
+    public ProdutoResponse atualizarCusto(Long id, java.math.BigDecimal valorCusto, String origem) {
         Produto produto = buscarEntidade(id);
+        historicoPrecoService.registrar(produto.getId(), produto.getValorCusto(), valorCusto, origem);
         produto.setValorCusto(valorCusto);
         produto.setDataAtualizacao(Instant.now());
         return mapper.toResponse(produto);

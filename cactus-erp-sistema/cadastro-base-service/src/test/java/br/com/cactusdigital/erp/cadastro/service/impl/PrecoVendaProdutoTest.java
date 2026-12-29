@@ -31,4 +31,20 @@ class PrecoVendaProdutoTest {
         assertThat(produto.getValorCusto()).isEqualByComparingTo("8.00");
         assertThat(produto.getDataAtualizacao()).isAfter(Instant.parse("2026-01-01T00:00:00Z"));
     }
+
+    @Test
+    void gravarCustoDaFichaRegistraOHistorico() {
+        ProdutoRepository repositorio = mock(ProdutoRepository.class);
+        var historico = mock(br.com.cactusdigital.erp.cadastro.service.HistoricoPrecoService.class);
+        ProdutoServiceImpl servico = new ProdutoServiceImpl(repositorio, null, null, null, null, null, null, null, null, new ProdutoMapperImpl(), historico);
+        Produto produto = Produto.builder().nome("Pão").valorCusto(new BigDecimal("8.00")).valorVenda(new BigDecimal("10.00")).build();
+        produto.setId(5L);
+        when(repositorio.findById(5L)).thenReturn(Optional.of(produto));
+
+        servico.atualizarCusto(5L, new BigDecimal("6.50"), "CUSTO_FICHA");
+
+        org.mockito.Mockito.verify(historico).registrar(5L, new BigDecimal("8.00"), new BigDecimal("6.50"), "CUSTO_FICHA");
+        assertThat(produto.getValorCusto()).isEqualByComparingTo("6.50");
+        assertThat(produto.getValorVenda()).isEqualByComparingTo("10.00");
+    }
 }

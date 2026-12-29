@@ -113,6 +113,11 @@ export async function calcularPreco(fichaId: number, perfilId: number) {
   return data
 }
 
+/** Gravação manual do custo da ficha no produto; o cadastro registra o histórico. */
+export async function gravarCusto(produtoId: number, valorCusto: number) {
+  await cadastroBaseApi.patch(`/api/v1/produtos/${produtoId}/custo`, { valorCusto, origem: 'FICHA' })
+}
+
 /** O preço é do cadastro-base: aplicar usa a permissão do próprio usuário. */
 export async function aplicarPreco(produtoId: number, valorVenda: number) {
   await cadastroBaseApi.patch(`/api/v1/produtos/${produtoId}/preco-venda`, { valorVenda })

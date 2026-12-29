@@ -232,7 +232,7 @@ export interface PrecoHistorico {
   id: number
   precoAnterior?: number
   precoNovo?: number
-  origem: 'CADASTRO' | 'PRECO' | 'REAJUSTE'
+  origem: 'CADASTRO' | 'PRECO' | 'REAJUSTE' | 'CUSTO' | 'CUSTO_FICHA' | 'CUSTO_COMPRA' | 'CUSTO_CADASTRO'
   usuario?: string
   data: string
 }

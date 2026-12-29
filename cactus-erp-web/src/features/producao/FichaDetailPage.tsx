@@ -49,6 +49,9 @@ export default function FichaDetailPage() {
   const copiar = useAcao(api.novaVersao)
   const excluir = useAcao(api.excluirFicha)
   const registrar = useAcao(api.registrarHistorico)
+  const gravarCusto = useAcao((v: { produtoId: number; valor: number }) =>
+    api.gravarCusto(v.produtoId, v.valor),
+  )
 
   async function executar<T>(acao: () => Promise<T>, sucesso: string, depois?: (r: T) => void) {
     try {
@@ -148,6 +151,28 @@ export default function FichaDetailPage() {
                 title={custo.completo ? 'Custo por unidade' : 'Custo por unidade (parcial)'}
                 value={moeda(custo.custoUnitario)}
               />
+              {custo.completo &&
+                custo.custoUnitario > 0 &&
+                hasAuthority(authorities, 'CADASTRO_PRODUTO_EDITAR') && (
+                  <Popconfirm
+                    title={`Gravar ${moeda(custo.custoUnitario)} como custo do produto?`}
+                    description={`Calculado para ${custo.quantidade.toLocaleString('pt-BR')} ${custo.unidade}. Substitui o custo atual do cadastro.`}
+                    onConfirm={() =>
+                      executar(
+                        () =>
+                          gravarCusto.mutateAsync({
+                            produtoId: custo.produtoId,
+                            valor: custo.custoUnitario,
+                          }),
+                        'Custo do produto atualizado.',
+                      )
+                    }
+                  >
+                    <Button loading={gravarCusto.isPending} className="nao-imprimir">
+                      Gravar custo no produto
+                    </Button>
+                  </Popconfirm>
+                )}
             </Flex>
             {!custo.completo && (
               <Alert

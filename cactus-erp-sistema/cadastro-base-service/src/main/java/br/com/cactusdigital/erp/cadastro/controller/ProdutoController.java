@@ -170,7 +170,8 @@ public class ProdutoController {
     @PreAuthorize("hasAnyAuthority('CADASTRO_PRODUTO_EDITAR', 'CADASTRO_PRODUTO_CUSTO')")
     public ProdutoResponse atualizarCusto(@PathVariable Long id,
             @Valid @RequestBody br.com.cactusdigital.erp.cadastro.dto.CustoProdutoRequest request) {
-        return produtoService.atualizarCusto(id, request.valorCusto());
+        return produtoService.atualizarCusto(id, request.valorCusto(),
+                "FICHA".equals(request.origem()) ? "CUSTO_FICHA" : "CUSTO");
     }
 
     @Operation(summary = "Corrigir campos de qualidade do cadastro", description = "Atualização parcial (NCM, GTIN, nome, unidade, marca, subgrupo): só muda o que vier no corpo. Carimba o produto para o PDV puxar a mudança")
