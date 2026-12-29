@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, App, Button, Card, Drawer, Empty, Flex, Input, InputNumber, Segmented, Select, Skeleton, Tag, Typography } from 'antd'
 import { useAuth } from '@features/auth/useAuth'
@@ -7,6 +7,8 @@ import { buscarUsuariosParaSelecao } from '@features/estoque/api'
 import { listarProdutos } from '@features/produtos/api'
 import { buscarPorCodigo } from './consultaCodigo'
 import LeitorCamera, { temLeitorCamera } from './LeitorCamera'
+import { chaveOperacao, descartarOperacao, enfileirarTarefa, useFilaOffline } from './filaOffline'
+import { useSincronizarContagem } from './useSincronizarContagem'
 import {
   cancelarTarefa,
   comprimirFoto,
@@ -52,16 +54,34 @@ function Concluir({ tarefa, aoConcluir }: { tarefa: Tarefa; aoConcluir: () => vo
   const [quantidade, setQuantidade] = useState<number | null>(null)
   const [observacao, setObservacao] = useState('')
   const [foto, setFoto] = useState<string>()
+  const { usuarioId, empresaAtivaId } = useAuth()
   const enviar = useMutation({
-    mutationFn: () =>
-      concluirTarefa(tarefa.id, {
+    networkMode: 'always',
+    mutationFn: async () => {
+      const conclusao = {
         codigoLido: codigo.trim() || undefined,
         quantidade: quantidade ?? undefined,
         observacao: observacao || undefined,
         fotoBase64: foto,
-      }),
-    onSuccess: () => {
-      message.success('Tarefa concluída.')
+      }
+      const chave = chaveOperacao({ usuarioId: String(usuarioId), tipo: 'tarefa', id: tarefa.id })
+      const guardar = () => {
+        enfileirarTarefa(String(usuarioId), empresaAtivaId!, tarefa.id, conclusao)
+        return 'Sem rede: conclusão guardada no aparelho.'
+      }
+      if (!navigator.onLine) return guardar()
+      try {
+        await concluirTarefa(tarefa.id, conclusao)
+      } catch (e) {
+        const { status } = e as { status?: number }
+        if (status && status < 500) throw e
+        return guardar()
+      }
+      descartarOperacao(chave)
+      return 'Tarefa concluída.'
+    },
+    onSuccess: (texto) => {
+      message.success(texto)
       aoConcluir()
     },
     onError: (e) => message.error(mensagem(e)),
@@ -191,13 +211,24 @@ function Nova({ aoConcluir }: { aoConcluir: () => void }) {
 
 export default function TarefasTab() {
   const { message } = App.useApp()
-  const { authorities, empresaAtivaId } = useAuth()
+  const { authorities, empresaAtivaId, usuarioId } = useAuth()
+  useSincronizarContagem()
   const gerente = hasAuthority(authorities, 'ESTOQUE_GERENCIAR')
   const cliente = useQueryClient()
   const [status, setStatus] = useState<Tarefa['status']>('PENDENTE')
   const [aberta, setAberta] = useState<Tarefa | 'nova'>()
   const chave = ['mobile', 'tarefas', empresaAtivaId]
-  const { data, isLoading, isError } = useQuery({ queryKey: [...chave, status], queryFn: () => listarTarefas(status) })
+  const consulta = useQuery({ queryKey: [...chave, status], queryFn: () => listarTarefas(status) })
+  const copiaDe = `${usuarioId}:${empresaAtivaId}`
+  const copia = useFilaOffline((s) => s.tarefas[copiaDe])
+  const fila = useFilaOffline((s) => s.fila)
+  useEffect(() => {
+    const lista = consulta.data
+    if (status === 'PENDENTE' && lista) useFilaOffline.setState((s) => ({ tarefas: { ...s.tarefas, [copiaDe]: lista } }))
+  }, [consulta.data, status, copiaDe])
+  const data = consulta.data ?? (status === 'PENDENTE' ? copia : undefined)
+  const { isLoading } = consulta
+  const isError = consulta.isError && !data
 
   const fechar = () => {
     setAberta(undefined)
@@ -231,7 +262,10 @@ export default function TarefasTab() {
       {isLoading && <Skeleton active />}
       {isError && <Alert type="error" showIcon title="Não foi possível carregar as tarefas." />}
       {data?.length === 0 && <Empty description="Nenhuma tarefa." />}
-      {data?.map((t) => (
+      {data?.map((t) => {
+        const chaveFila = chaveOperacao({ usuarioId: String(usuarioId), tipo: 'tarefa', id: t.id })
+        const pendente = t.status === 'PENDENTE' ? fila[chaveFila] : undefined
+        return (
         <Card key={t.id} size="small">
           <Flex vertical gap={6}>
             <Text strong>{t.titulo}</Text>
@@ -243,7 +277,18 @@ export default function TarefasTab() {
             </Flex>
             {t.observacao && <Text type="secondary">{t.observacao}</Text>}
             {t.temFoto && <Button onClick={() => verFoto(t.id)}>Ver foto</Button>}
-            {t.status === 'PENDENTE' && (
+            {pendente &&
+              (pendente.erro ? (
+                <Alert
+                  type="error"
+                  showIcon
+                  title={`Recusada: ${pendente.erro}`}
+                  action={<Button onClick={() => descartarOperacao(chaveFila)}>Descartar</Button>}
+                />
+              ) : (
+                <Alert type="warning" showIcon title="Concluída no aparelho, aguardando envio." />
+              ))}
+            {t.status === 'PENDENTE' && (!pendente || pendente.erro) && (
               <Flex gap={8}>
                 <Button type="primary" block onClick={() => setAberta(t)}>
                   Concluir
@@ -257,7 +302,8 @@ export default function TarefasTab() {
             )}
           </Flex>
         </Card>
-      ))}
+        )
+      })}
       <Drawer
         placement="bottom"
         size="85%"

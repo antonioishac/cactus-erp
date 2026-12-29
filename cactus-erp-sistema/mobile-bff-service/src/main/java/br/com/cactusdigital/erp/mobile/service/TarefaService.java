@@ -77,8 +77,12 @@ public class TarefaService {
 
     @Transactional
     public TarefaResponse concluir(Long id, ConcluirTarefaRequest r) {
-        Tarefa t = pendente(id);
+        Tarefa t = alcancavel(id);
         String lido = r.codigoLido() == null ? null : r.codigoLido().trim();
+        if (repetida(t, lido, r)) {
+            return resposta(t);
+        }
+        exigirPendente(t);
         if (t.getCodigos() != null && (lido == null || !Arrays.asList(t.getCodigos().split(",")).contains(lido))) {
             throw new BusinessException(MobileErrorCode.TAREFA_CODIGO_DIVERGENTE);
         }
@@ -122,10 +126,24 @@ public class TarefaService {
 
     private Tarefa pendente(Long id) {
         Tarefa t = alcancavel(id);
+        exigirPendente(t);
+        return t;
+    }
+
+    private static void exigirPendente(Tarefa t) {
         if (t.getStatus() != Tarefa.Status.PENDENTE) {
             throw new BusinessException(MobileErrorCode.TAREFA_ENCERRADA);
         }
-        return t;
+    }
+
+    /** Reenvio da fila offline cuja resposta se perdeu: mesma conclusão, do mesmo usuário. */
+    private boolean repetida(Tarefa t, String lido, ConcluirTarefaRequest r) {
+        boolean mesmaQuantidade = t.getQuantidade() == null ? r.quantidade() == null
+                : r.quantidade() != null && t.getQuantidade().compareTo(r.quantidade()) == 0;
+        return t.getStatus() == Tarefa.Status.CONCLUIDA && mesmaQuantidade
+                && java.util.Objects.equals(t.getConcluidaPor(), escopo.usuarioId())
+                && java.util.Objects.equals(t.getCodigoLido(), lido)
+                && java.util.Objects.equals(t.getObservacao(), r.observacao());
     }
 
     private Tarefa alcancavel(Long id) {

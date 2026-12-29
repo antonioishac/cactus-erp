@@ -3,7 +3,11 @@ import { useQueryClient } from '@tanstack/react-query'
 import { lancarContagemInventario } from '@features/estoque/api'
 import type { InventarioFisicoResponse } from '@features/estoque/types'
 import { useAuth } from '@features/auth/useAuth'
+import { vendasApi } from '@shared/api/httpClients'
 import { sincronizar, useFilaContagem, type Pendente } from './filaContagem'
+import { comPendencias, sincronizarOperacoes, useFilaOffline } from './filaOffline'
+import type { Separacao } from './separacao'
+import { concluirTarefa } from './tarefas'
 
 const assinar = (avisar: () => void) => {
   window.addEventListener('online', avisar)
@@ -30,6 +34,34 @@ export function useSincronizarContagem() {
         i.id === p.itemId ? { ...i, quantidadeContada: p.quantidade } : i,
       ),
     })
+    const operacoes = sincronizarOperacoes(
+      String(usuarioId),
+      empresaAtivaId,
+      async (p) => {
+        if (p.tipo === 'tarefa') await concluirTarefa(p.id, p.conclusao)
+        else
+          await vendasApi.put(`/api/v1/vendas/${p.id}/conferencia`, {
+            itens: Object.entries(p.itens).map(([itemId, quantidade]) => ({ itemId: Number(itemId), quantidade })),
+            concluir: p.concluir,
+          })
+      },
+      (p) => {
+        const chave = `${p.usuarioId}:${p.empresaId}`
+        // a cópia do aparelho e a tela passam a refletir o que o servidor já aceitou
+        const atualizar = (vendas: Separacao[]) =>
+          p.tipo === 'conferencia' && p.concluir
+            ? vendas.filter((v) => v.vendaId !== p.id)
+            : vendas.map((v) => (v.vendaId === p.id ? comPendencias(v, p) : v))
+        useFilaOffline.setState((s) => {
+          if (p.tipo === 'tarefa')
+            return { tarefas: { ...s.tarefas, [chave]: (s.tarefas[chave] ?? []).filter((t) => t.id !== p.id) } }
+          const salvo = s.separacoes[chave]
+          return salvo ? { separacoes: { ...s.separacoes, [chave]: { ...salvo, vendas: atualizar(salvo.vendas) } } } : s
+        })
+        if (p.tipo === 'tarefa') void queryClient.invalidateQueries({ queryKey: ['mobile', 'tarefas', p.empresaId] })
+        else queryClient.setQueryData<Separacao[]>(['separacao', p.empresaId], (lista) => lista && atualizar(lista))
+      },
+    )
     await sincronizar(
       String(usuarioId),
       empresaAtivaId,
@@ -53,6 +85,7 @@ export function useSincronizarContagem() {
         })
       },
     )
+    await operacoes
   }, [usuarioId, empresaAtivaId, queryClient])
 
   useEffect(() => {

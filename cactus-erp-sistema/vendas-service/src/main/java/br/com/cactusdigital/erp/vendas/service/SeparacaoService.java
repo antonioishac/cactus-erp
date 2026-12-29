@@ -44,6 +44,13 @@ public class SeparacaoService {
         // lock: duas leituras/conclusões simultâneas da mesma venda são serializadas
         VendaCabecalho venda = repository.buscarParaAtualizar(vendaId)
                 .orElseThrow(() -> NotFoundException.of("Venda", vendaId));
+        // reenvio da fila offline cuja resposta se perdeu: já está como o pedido, não é erro
+        if (request.concluir() && venda.getSeparacaoConcluidaEm() != null && request.itens().stream()
+                .allMatch(lido -> venda.getItens().stream().anyMatch(i -> i.getId().equals(lido.itemId())
+                        && i.getQuantidadeConferida() != null
+                        && lido.quantidade().compareTo(i.getQuantidadeConferida()) == 0))) {
+            return resposta(venda);
+        }
         if (venda.getSituacao() != SituacaoVenda.CONFIRMADA || venda.getSeparacaoConcluidaEm() != null) {
             throw new ConflictException(VendasErrorCode.VENDA_SEPARACAO_INDISPONIVEL);
         }

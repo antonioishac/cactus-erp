@@ -1,21 +1,30 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { App, Alert, Button, Card, Empty, Flex, Input, InputNumber, Select, Spin, Typography } from 'antd'
 import { CameraOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@features/auth/useAuth'
-import { listarProdutos } from '@features/produtos/api'
+import { identificarProduto, listarProdutos } from '@features/produtos/api'
 import type { PageResponse } from '@shared/api/pageResponse'
 import { vendasApi } from '@shared/api/httpClients'
 import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
 import { buscarPorCodigo } from './consultaCodigo'
 import LeitorCamera, { temLeitorCamera } from './LeitorCamera'
 import { destinoNaSeparacao, separacaoCompleta, type Separacao } from './separacao'
+import { codigosDoProduto, type CodigoSalvo } from './filaContagem'
+import { chaveOperacao, comPendencias, descartarOperacao, enfileirarConferencia, useFilaOffline } from './filaOffline'
+import { useOnline, useSincronizarContagem } from './useSincronizarContagem'
 
 const { Text } = Typography
 
-/** Conferência da venda no coletor: cada leitura é gravada na hora, então dá para retomar em outro aparelho. */
-function Conferencia({ separacao, aoMudar }: { separacao: Separacao; aoMudar: () => Promise<unknown> }) {
+/** Conferência da venda no coletor: cada leitura entra na fila do aparelho e é enviada na hora, se houver rede. */
+function Conferencia({ separacao }: { separacao: Separacao }) {
   const { message } = App.useApp()
+  const { usuarioId, empresaAtivaId } = useAuth()
+  const enviarAgora = useSincronizarContagem()
+  const chaveFila = chaveOperacao({ usuarioId: String(usuarioId), tipo: 'conferencia', id: separacao.vendaId })
+  const pendente = useFilaOffline((s) => s.fila[chaveFila])
+  const codigos = useFilaOffline((s) => s.separacoes[`${usuarioId}:${empresaAtivaId}`]?.codigos)
+  const nomeSalvo = (produtoId: number) => Object.values(codigos ?? {}).find((c) => c.produtoId === produtoId)?.nome
   const [codigo, setCodigo] = useState('')
   const [camera, setCamera] = useState(false)
   const [gravando, setGravando] = useState(false)
@@ -39,8 +48,8 @@ function Conferencia({ separacao, aoMudar }: { separacao: Separacao; aoMudar: ()
   }
 
   async function gravar(itens: { itemId: number; quantidade: number }[], concluir: boolean) {
-    await vendasApi.put(`/api/v1/vendas/${separacao.vendaId}/conferencia`, { itens, concluir })
-    await aoMudar()
+    enfileirarConferencia(String(usuarioId), empresaAtivaId!, separacao.vendaId, itens, concluir)
+    void enviarAgora()
   }
 
   async function ler(lido: string) {
@@ -48,9 +57,14 @@ function Conferencia({ separacao, aoMudar }: { separacao: Separacao; aoMudar: ()
     setCamera(false)
     if (!lido.trim()) return
     await executar(async () => {
-      const achado = await buscarPorCodigo(lido, async (f) => (await listarProdutos(f, 0, 1)).conteudo)
+      const local = codigos?.[lido.trim()]
+      const achado = local
+        ? { produto: { id: local.produtoId, nome: local.nome }, fator: local.fator }
+        : navigator.onLine
+          ? await buscarPorCodigo(lido, async (f) => (await listarProdutos(f, 0, 1)).conteudo)
+          : null
       if (!achado) {
-        message.warning('Código não cadastrado.')
+        message.warning(navigator.onLine ? 'Código não cadastrado.' : 'Sem rede: código não é desta lista.')
         return
       }
       const destino = destinoNaSeparacao(separacao.itens, achado)
@@ -81,10 +95,25 @@ function Conferencia({ separacao, aoMudar }: { separacao: Separacao; aoMudar: ()
         )}
       </Flex>
       {camera && <LeitorCamera aoLer={ler} />}
+      {pendente &&
+        (pendente.erro ? (
+          <Alert
+            type="error"
+            showIcon
+            title={`Recusada: ${pendente.erro}`}
+            action={<Button onClick={() => descartarOperacao(chaveFila)}>Descartar</Button>}
+          />
+        ) : (
+          <Alert type="warning" showIcon title="Conferência guardada no aparelho, aguardando envio." />
+        ))}
       {separacao.itens.map((item) => (
         <Card size="small" key={item.itemId}>
           <Flex justify="space-between" align="center" gap={8}>
-            <ProdutoResumoCell produtoId={item.produtoId} />
+            {nomeSalvo(item.produtoId) ? (
+              <Text>{nomeSalvo(item.produtoId)}</Text>
+            ) : (
+              <ProdutoResumoCell produtoId={item.produtoId} />
+            )}
             <Flex align="center" gap={6} style={{ flexShrink: 0 }}>
               <InputNumber
                 key={item.quantidadeConferida}
@@ -122,22 +151,69 @@ function Conferencia({ separacao, aoMudar }: { separacao: Separacao; aoMudar: ()
 }
 
 function Fila({ empresaId }: { empresaId: number }) {
+  const { usuarioId } = useAuth()
   const cliente = useQueryClient()
-  const chave = ['separacao', empresaId]
+  const online = useOnline()
+  useSincronizarContagem()
   const pendentes = useQuery({
-    queryKey: chave,
+    queryKey: ['separacao', empresaId],
     queryFn: async () =>
       (await vendasApi.get<PageResponse<Separacao>>('/api/v1/vendas/separacao', { params: { size: 100 } })).data.conteudo,
   })
   const [escolhida, setEscolhida] = useState<number | undefined>(undefined)
-  const atual = pendentes.data?.find((s) => s.vendaId === escolhida)
+  const chaveCopia = `${usuarioId}:${empresaId}`
+  const copia = useFilaOffline((s) => s.separacoes[chaveCopia])
+  const fila = useFilaOffline((s) => s.fila)
+  const lista = (pendentes.data ?? copia?.vendas)
+    ?.map((venda) => ({
+      venda,
+      op: fila[chaveOperacao({ usuarioId: String(usuarioId), tipo: 'conferencia', id: venda.vendaId })],
+    }))
+    // concluída no aparelho sai da lista; recusada volta para corrigir
+    .filter(({ op }) => !(op?.tipo === 'conferencia' && op.concluir && !op.erro))
+    .map(({ venda, op }) => comPendencias(venda, op))
+  const atual = lista?.find((s) => s.vendaId === escolhida)
+
+  // Guarda as vendas e os códigos dos produtos delas no aparelho, para conferir sem rede.
+  useEffect(() => {
+    const vendas = pendentes.data
+    if (!vendas) return
+    let cancelado = false
+    const guardar = (codigos: Record<string, CodigoSalvo>) =>
+      useFilaOffline.setState((s) => ({
+        separacoes: {
+          ...s.separacoes,
+          [chaveCopia]: { vendas, codigos: { ...s.separacoes[chaveCopia]?.codigos, ...codigos } },
+        },
+      }))
+    guardar({})
+    async function baixar() {
+      const atuais = useFilaOffline.getState().separacoes[chaveCopia]?.codigos ?? {}
+      const tem = new Set(Object.values(atuais).map((c) => c.produtoId))
+      const faltam = [...new Set(vendas!.flatMap((v) => v.itens.map((i) => i.produtoId)))].filter((id) => !tem.has(id))
+      for (let i = 0; i < faltam.length && !cancelado; i += 5) {
+        const produtos = await Promise.allSettled(
+          faltam.slice(i, i + 5).map((id) =>
+            cliente.fetchQuery({ queryKey: ['produto-identificacao', id], queryFn: () => identificarProduto(id) }),
+          ),
+        )
+        if (!cancelado)
+          guardar(Object.assign({}, ...produtos.map((p) => (p.status === 'fulfilled' ? codigosDoProduto(p.value) : {}))))
+      }
+    }
+    void baixar()
+    return () => {
+      cancelado = true
+    }
+  }, [pendentes.data, chaveCopia, cliente])
 
   if (pendentes.isLoading) return <Spin />
 
   return (
     <Flex vertical gap={12}>
-      {pendentes.isError && <Alert type="error" showIcon title="Não foi possível consultar. Tente de novo." />}
-      {pendentes.data?.length === 0 ? (
+      {!online && <Alert type="warning" showIcon title="Sem rede: usando a cópia do aparelho." />}
+      {pendentes.isError && !lista && <Alert type="error" showIcon title="Não foi possível consultar. Tente de novo." />}
+      {lista?.length === 0 ? (
         <Empty description="Nenhuma venda aguardando conferência." />
       ) : (
         <Select
@@ -145,12 +221,10 @@ function Fila({ empresaId }: { empresaId: number }) {
           placeholder="Venda a separar"
           value={atual?.vendaId}
           onChange={setEscolhida}
-          options={pendentes.data?.map((s) => ({ value: s.vendaId, label: `Venda #${s.vendaId} (${s.itens.length} itens)` }))}
+          options={lista?.map((s) => ({ value: s.vendaId, label: `Venda #${s.vendaId} (${s.itens.length} itens)` }))}
         />
       )}
-      {atual && (
-        <Conferencia key={atual.vendaId} separacao={atual} aoMudar={() => cliente.invalidateQueries({ queryKey: chave })} />
-      )}
+      {atual && <Conferencia key={atual.vendaId} separacao={atual} />}
     </Flex>
   )
 }

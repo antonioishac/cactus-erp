@@ -54,41 +54,68 @@ export function descartar(chave: string) {
 }
 
 const RECUSA = [400, 404, 409, 422]
-let enviando = false
+
+export interface ItemDeFila {
+  usuarioId: string
+  empresaId: number
+  erro?: string
+}
+
+export interface Fila<T> {
+  ler: () => Record<string, T>
+  gravar: (chave: string, item: T) => void
+  descartar: (chave: string) => void
+}
+
+const enviando = new WeakSet<object>()
 
 /** Envia um por vez, só o que é do usuário e da empresa ativos. Falha de rede/sessão/servidor mantém na fila. */
-export async function sincronizar(
+export async function sincronizarFila<T extends ItemDeFila>(
+  fila: Fila<T>,
   usuarioId: string,
   empresaId: number,
-  enviar: (p: Pendente) => Promise<void>,
-  aoEnviar: (p: Pendente) => void = () => {},
+  enviar: (p: T) => Promise<void>,
+  aoEnviar: (p: T) => void = () => {},
 ) {
-  if (enviando) return
-  enviando = true
+  if (enviando.has(fila)) return
+  enviando.add(fila)
   try {
     for (;;) {
-      const proximo = Object.values(useFilaContagem.getState().fila).find(
-        (p) => p.usuarioId === usuarioId && p.empresaId === empresaId && !p.erro,
+      const achado = Object.entries(fila.ler()).find(
+        ([, p]) => p.usuarioId === usuarioId && p.empresaId === empresaId && !p.erro,
       )
-      if (!proximo) return
-      const chave = chavePendente(proximo)
+      if (!achado) return
+      const [chave, proximo] = achado
       try {
         await enviar(proximo)
       } catch (erro) {
         const { status, message } = erro as { status?: number; message?: string }
         if (!status || !RECUSA.includes(status)) return
-        // se a linha foi recontada durante o envio, o valor novo ainda será tentado
-        if (useFilaContagem.getState().fila[chave] === proximo)
-          enfileirar({ ...proximo, erro: message ?? 'Recusado pelo servidor.' })
+        // se foi alterado durante o envio, o valor novo ainda será tentado
+        if (fila.ler()[chave] === proximo)
+          fila.gravar(chave, { ...proximo, erro: message ?? 'Recusado pelo servidor.' })
         continue
       }
       aoEnviar(proximo)
-      if (useFilaContagem.getState().fila[chave] === proximo) descartar(chave)
+      if (fila.ler()[chave] === proximo) fila.descartar(chave)
     }
   } finally {
-    enviando = false
+    enviando.delete(fila)
   }
 }
+
+const filaDeContagem: Fila<Pendente> = {
+  ler: () => useFilaContagem.getState().fila,
+  gravar: (_, p) => enfileirar(p),
+  descartar,
+}
+
+export const sincronizar = (
+  usuarioId: string,
+  empresaId: number,
+  enviar: (p: Pendente) => Promise<void>,
+  aoEnviar?: (p: Pendente) => void,
+) => sincronizarFila(filaDeContagem, usuarioId, empresaId, enviar, aoEnviar)
 
 export function codigosDoProduto(produto: ProdutoIdentificacao): Record<string, CodigoSalvo> {
   const salvo = (fator: number): CodigoSalvo => ({
