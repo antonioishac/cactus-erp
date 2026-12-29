@@ -60,6 +60,12 @@ spring:
             client-secret: ${CACTUS_SERVICE_CLIENT_SECRET:cactus-service-secret-local-dev}
             authorization-grant-type: client_credentials
             scope: internal
+          vendas-service:
+            provider: seguranca-service
+            client-id: sincronizacao-service
+            client-secret: ${CACTUS_SERVICE_CLIENT_SECRET:cactus-service-secret-local-dev}
+            authorization-grant-type: client_credentials
+            scope: internal
           loja-virtual-service:
             provider: seguranca-service
             client-id: sincronizacao-service
@@ -87,6 +93,8 @@ cactus:
       base-url: ${CACTUS_ESTOQUE_BASE_URL:http://localhost:8083}
     seguranca-service:
       base-url: ${CACTUS_SEGURANCA_BASE_URL:http://localhost:8082}
+    vendas-service:
+      base-url: ${CACTUS_VENDAS_BASE_URL:http://localhost:8088}
     loja-virtual-service:
       base-url: ${CACTUS_LOJA_VIRTUAL_BASE_URL:http://localhost:8092}
   sincronizacao:

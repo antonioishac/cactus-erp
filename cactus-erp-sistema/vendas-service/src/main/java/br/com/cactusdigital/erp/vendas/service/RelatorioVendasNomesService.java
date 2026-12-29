@@ -87,7 +87,7 @@ public class RelatorioVendasNomesService {
     }
 
     /** vendedorId (local) -> colaboradorId -> nome no cadastro-base. Ids sem nome ficam fora do mapa ("#id"). */
-    private Map<Long, String> nomesDeVendedores(Collection<Long> vendedorIds) {
+    Map<Long, String> nomesDeVendedores(Collection<Long> vendedorIds) {
         List<Long> ids = vendedorIds.stream().filter(Objects::nonNull).distinct().toList();
         Map<Long, String> resultado = new HashMap<>();
         if (ids.isEmpty()) {

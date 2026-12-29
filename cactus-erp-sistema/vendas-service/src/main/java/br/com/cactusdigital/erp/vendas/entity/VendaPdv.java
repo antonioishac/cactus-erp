@@ -71,6 +71,12 @@ public class VendaPdv extends BaseEntity {
     @Column(name = "pdv_operador_nome", length = 60)
     private String pdvOperadorNome;
 
+    @Column(name = "vendedor_id")
+    private Long vendedorId;
+
+    @Column(name = "valor_comissao", precision = 18, scale = 6)
+    private BigDecimal valorComissao;
+
     @Column(name = "cliente_id")
     private Long clienteId;
 

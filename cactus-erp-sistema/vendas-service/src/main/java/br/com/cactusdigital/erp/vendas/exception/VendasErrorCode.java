@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 public enum VendasErrorCode implements ErrorCode {
 
     ORCAMENTO_SITUACAO_INVALIDA("O orçamento não está numa situação válida para essa ação", HttpStatus.CONFLICT),
+    ORCAMENTO_NAO_ENCONTRADO("Orçamento não encontrado nesta filial", HttpStatus.NOT_FOUND),
     ORCAMENTO_VENCIDO("A validade do orçamento venceu", HttpStatus.UNPROCESSABLE_ENTITY),
     DESCONTO_ACIMA_DA_ALCADA("Desconto acima da alçada do vendedor", HttpStatus.FORBIDDEN),
     ORCAMENTO_SEM_ITENS("O orçamento não tem itens — não é possível gerar venda", HttpStatus.UNPROCESSABLE_ENTITY),

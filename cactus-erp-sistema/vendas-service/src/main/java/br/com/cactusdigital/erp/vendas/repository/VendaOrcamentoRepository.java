@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import br.com.cactusdigital.erp.vendas.entity.SituacaoOrcamento;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import jakarta.persistence.LockModeType;
@@ -29,6 +30,8 @@ public interface VendaOrcamentoRepository extends JpaRepository<VendaOrcamento, 
             + "br.com.cactusdigital.erp.vendas.entity.SituacaoOrcamento.ENVIADO, "
             + "br.com.cactusdigital.erp.vendas.entity.SituacaoOrcamento.APROVADO)")
     int expirarVencidos(@Param("hoje") LocalDate hoje, @Param("agora") Instant agora);
+
+    List<VendaOrcamento> findTop100ByEmpresaIdAndSituacaoOrderByIdDesc(Long empresaId, SituacaoOrcamento situacao);
 
     Page<VendaOrcamento> findByClienteId(Long clienteId, Pageable pageable);
 

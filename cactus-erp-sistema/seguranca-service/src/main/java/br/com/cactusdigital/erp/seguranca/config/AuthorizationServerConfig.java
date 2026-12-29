@@ -77,7 +77,9 @@ public class AuthorizationServerConfig {
                     // o PDV recebe custo e preço de compra no sync
                     "CUSTO_CONSULTAR",
                     // pedidos da loja/app no caixa (listar e avançar etapa)
-                    "LOJA_PDV_OPERAR")),
+                    "LOJA_PDV_OPERAR",
+                    // orçamento aprovado e vendedores no caixa
+                    "VENDAS_PDV_OPERAR")),
             // vendas-service (Fase 7) confirma venda -> baixa estoque real (SAIDA), mesmo
             // padrão exato de gestao-compras-service -> controle-estoque-service.
             // FINANCEIRO_LANCAR (2026-09-04, fechamento de pendência da Fase 7): gera

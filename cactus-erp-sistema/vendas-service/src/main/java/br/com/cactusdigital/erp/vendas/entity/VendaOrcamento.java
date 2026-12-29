@@ -110,6 +110,10 @@ public class VendaOrcamento extends BaseEntity {
     @Column(name = "situacao", nullable = false, length = 15)
     private SituacaoOrcamento situacao;
 
+    /** Cupom do PDV que reservou o orçamento (situação CONVERTIDO sem venda B2B). */
+    @Column(name = "pdv_referencia", length = 100)
+    private String pdvReferencia;
+
     @Builder.Default
     @OneToMany(mappedBy = "orcamento", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<VendaOrcamentoItem> itens = new ArrayList<>();

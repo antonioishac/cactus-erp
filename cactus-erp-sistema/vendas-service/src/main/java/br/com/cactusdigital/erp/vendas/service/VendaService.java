@@ -20,7 +20,6 @@ import br.com.cactusdigital.erp.vendas.dto.VendaItemRequest;
 import br.com.cactusdigital.erp.vendas.dto.VendaItemResponse;
 import br.com.cactusdigital.erp.vendas.dto.VendaRequest;
 import br.com.cactusdigital.erp.vendas.dto.VendaResponse;
-import br.com.cactusdigital.erp.vendas.entity.ComissaoObjetivo;
 import br.com.cactusdigital.erp.vendas.entity.NotaFiscalTipo;
 import br.com.cactusdigital.erp.vendas.entity.SituacaoOrcamento;
 import br.com.cactusdigital.erp.vendas.entity.SituacaoVenda;
@@ -38,7 +37,6 @@ import br.com.cactusdigital.erp.vendas.event.ContabilizacaoSolicitadaEvent;
 import br.com.cactusdigital.erp.vendas.event.EstornoContabilSolicitadoEvent;
 import br.com.cactusdigital.erp.vendas.exception.VendasErrorCode;
 import br.com.cactusdigital.erp.vendas.mapper.VendasMapper;
-import br.com.cactusdigital.erp.vendas.repository.ComissaoObjetivoRepository;
 import br.com.cactusdigital.erp.vendas.repository.VendaCabecalhoRepository;
 import br.com.cactusdigital.erp.vendas.repository.VendaComissaoRepository;
 import br.com.cactusdigital.erp.vendas.repository.VendaFreteRepository;
@@ -77,7 +75,7 @@ public class VendaService {
     private final VendaItemRepository itemRepository;
     private final VendaFreteRepository freteRepository;
     private final VendaComissaoRepository comissaoRepository;
-    private final ComissaoObjetivoRepository comissaoObjetivoRepository;
+    private final CalculoComissaoService calculoComissao;
     private final VendaCondicoesPagamentoService condicoesPagamentoService;
     private final NotaFiscalTipoService notaFiscalTipoService;
     private final VendedorService vendedorService;
@@ -523,25 +521,9 @@ public class VendaService {
     private void gerarComissao(VendaCabecalho venda) {
         Vendedor vendedor = venda.getVendedor();
         BigDecimal valorComissaoTotal = BigDecimal.ZERO;
-        Long comissaoPerfilId = vendedor.getComissaoPerfil() != null ? vendedor.getComissaoPerfil().getId() : null;
-
         for (VendaItem item : venda.getItens()) {
-            BigDecimal valorItem = item.getValorTotal();
-            ComissaoObjetivo objetivo = comissaoPerfilId != null
-                    ? comissaoObjetivoRepository.findByComissaoPerfilIdAndProdutoId(comissaoPerfilId, item.getProdutoId()).orElse(null)
-                    : null;
-
-            BigDecimal comissaoItem;
-            if (objetivo != null && objetivo.getTaxaPagamento() != null) {
-                comissaoItem = valorItem.multiply(objetivo.getTaxaPagamento()).divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP);
-            } else if (objetivo != null && objetivo.getValorPagamento() != null) {
-                comissaoItem = objetivo.getValorPagamento().multiply(item.getQuantidade());
-            } else if (vendedor.getComissaoPercentual() != null) {
-                comissaoItem = valorItem.multiply(vendedor.getComissaoPercentual()).divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP);
-            } else {
-                comissaoItem = BigDecimal.ZERO;
-            }
-            valorComissaoTotal = valorComissaoTotal.add(comissaoItem);
+            valorComissaoTotal = valorComissaoTotal.add(
+                    calculoComissao.doItem(vendedor, item.getProdutoId(), item.getQuantidade(), item.getValorTotal()));
         }
 
         venda.setValorComissao(valorComissaoTotal);

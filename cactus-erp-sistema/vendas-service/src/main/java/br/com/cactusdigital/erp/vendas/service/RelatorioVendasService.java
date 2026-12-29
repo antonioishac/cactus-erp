@@ -156,6 +156,15 @@ public class RelatorioVendasService {
             valorPorVendedor.merge(vendedorId, comissao.getValorComissao(), BigDecimal::add);
             quantidadePorVendedor.merge(vendedorId, 1L, Long::sum);
         }
+        java.time.ZoneId fuso = java.time.ZoneId.of(fusoHorario);
+        for (var venda : vendaPdvRepository.findBySituacaoAndVendedorIdNotNullAndDataHoraVendaGreaterThanEqualAndDataHoraVendaLessThan(
+                br.com.cactusdigital.erp.vendas.entity.SituacaoVendaPdv.FECHADA,
+                dataInicio.atStartOfDay(fuso).toInstant(), dataFim.plusDays(1).atStartOfDay(fuso).toInstant())) {
+            if (venda.getValorComissao() != null && venda.getValorComissao().signum() > 0) {
+                valorPorVendedor.merge(venda.getVendedorId(), venda.getValorComissao(), BigDecimal::add);
+                quantidadePorVendedor.merge(venda.getVendedorId(), 1L, Long::sum);
+            }
+        }
 
         return valorPorVendedor.entrySet().stream()
                 .map(entrada -> new ComissaoVendedorPeriodoResponse(

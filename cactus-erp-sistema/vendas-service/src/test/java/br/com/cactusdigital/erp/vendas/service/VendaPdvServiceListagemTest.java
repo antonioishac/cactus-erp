@@ -22,7 +22,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 class VendaPdvServiceListagemTest {
 
     private final VendaPdvRepository repository = mock(VendaPdvRepository.class);
-    private final VendaPdvService service = new VendaPdvService(repository, mock(VendaPdvDevolucaoRepository.class),
+    private final VendaPdvService service = new VendaPdvService(repository, null, null, mock(VendaPdvDevolucaoRepository.class),
             null, mock(VendaPdvMapper.class));
 
     VendaPdvServiceListagemTest() {

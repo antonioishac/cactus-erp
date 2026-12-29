@@ -28,7 +28,8 @@ class VendaPdvServiceRecebiveisTest {
 
     private final VendaPdvRepository repository = mock(VendaPdvRepository.class);
     private final FinanceiroClient financeiro = mock(FinanceiroClient.class);
-    private final VendaPdvService service = new VendaPdvService(repository, mock(VendaPdvDevolucaoRepository.class), financeiro, mock(VendaPdvMapper.class));
+    private final VendaPdvService service = new VendaPdvService(repository, mock(br.com.cactusdigital.erp.vendas.repository.VendedorRepository.class),
+            new CalculoComissaoService(null), mock(VendaPdvDevolucaoRepository.class), financeiro, mock(VendaPdvMapper.class));
     private final JsonMapper json = JsonMapper.builder().build();
 
     VendaPdvServiceRecebiveisTest() {

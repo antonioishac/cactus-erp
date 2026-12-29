@@ -21,6 +21,9 @@ public interface VendaPdvRepository extends JpaRepository<VendaPdv, Long> {
 
     boolean existsByRegistroCancelamentoId(Long registroCancelamentoId);
 
+    List<VendaPdv> findBySituacaoAndVendedorIdNotNullAndDataHoraVendaGreaterThanEqualAndDataHoraVendaLessThan(
+            br.com.cactusdigital.erp.vendas.entity.SituacaoVendaPdv situacao, java.time.Instant inicio, java.time.Instant fim);
+
     Optional<VendaPdv> findByEmpresaIdAndIdOrigem(Long empresaId, String idOrigem);
 
     @Query("""

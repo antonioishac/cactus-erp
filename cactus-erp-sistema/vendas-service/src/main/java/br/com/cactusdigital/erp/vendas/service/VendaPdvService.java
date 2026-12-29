@@ -74,6 +74,8 @@ public class VendaPdvService {
     private static final BigDecimal TOLERANCIA = new BigDecimal("0.01");
 
     private final VendaPdvRepository repository;
+    private final br.com.cactusdigital.erp.vendas.repository.VendedorRepository vendedorRepository;
+    private final CalculoComissaoService calculoComissao;
     private final VendaPdvDevolucaoRepository devolucaoRepository;
     private final FinanceiroClient financeiroClient;
     private final VendaPdvMapper mapper;
@@ -213,6 +215,7 @@ public class VendaPdvService {
             validarConsistencia(venda);
             venda.setValorDinheiroLiquido(dinheiroLiquido(venda));
         }
+        atribuirVendedor(venda, inteiroLongo(m, "vendedorId"));
         repository.saveAndFlush(venda);
 
         if (venda.getValorDinheiroLiquido().signum() > 0) {
@@ -229,6 +232,21 @@ public class VendaPdvService {
      * Cartão/PIX viram recebíveis no financeiro-service (um por parcela). Só vendas FECHADAS; a idempotência é do
      * financeiro (dispositivo + tefTransacaoId + parcela), então o retry da fila não duplica.
      */
+    /** Vendedor informado no caixa; desconhecido não barra a venda (o dinheiro já entrou). */
+    private void atribuirVendedor(VendaPdv venda, Long vendedorId) {
+        if (vendedorId == null) {
+            return;
+        }
+        vendedorRepository.findById(vendedorId).ifPresent(vendedor -> {
+            venda.setVendedorId(vendedorId);
+            if (venda.getSituacao() == SituacaoVendaPdv.FECHADA) {
+                venda.setValorComissao(venda.getItens().stream().filter(i -> !i.isCancelado())
+                        .map(i -> calculoComissao.doItem(vendedor, i.getProdutoId(), i.getQuantidade(), i.getValorTotal()))
+                        .reduce(BigDecimal.ZERO, BigDecimal::add));
+            }
+        });
+    }
+
     private void registrarRecebiveis(VendaPdv venda, Long registroId) {
         if (venda.getSituacao() != SituacaoVendaPdv.FECHADA) {
             return;

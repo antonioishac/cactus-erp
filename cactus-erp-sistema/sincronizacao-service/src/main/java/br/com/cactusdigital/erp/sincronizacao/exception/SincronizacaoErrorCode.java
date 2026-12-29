@@ -15,6 +15,7 @@ public enum SincronizacaoErrorCode implements ErrorCode {
     REGISTRO_NAO_ESTA_EM_ERRO("Só é possível reprocessar um registro com status ERRO", HttpStatus.CONFLICT),
     FALHA_INTEGRACAO_CADASTRO_BASE("Falha ao consultar o cadastro-base-service", HttpStatus.BAD_GATEWAY),
     FALHA_INTEGRACAO_ESTOQUE("Falha ao consultar o controle-estoque-service", HttpStatus.BAD_GATEWAY),
+    FALHA_INTEGRACAO_VENDAS("Falha ao consultar o vendas-service", HttpStatus.BAD_GATEWAY),
     FALHA_INTEGRACAO_LOJA("Falha ao consultar o loja-virtual-service", HttpStatus.BAD_GATEWAY),
     FALHA_INTEGRACAO_SEGURANCA("Falha ao consultar o seguranca-service", HttpStatus.BAD_GATEWAY);
 
