@@ -57,6 +57,7 @@ export interface VendedorRequest {
   comissaoPercentual?: number
   metaVenda?: number
   alcadaDesconto?: number
+  usuarioId?: number
   situacao: Situacao
 }
 

@@ -17,7 +17,7 @@ export default function AlertaAlcada({ pendente, alcada, podeAprovar, aprovadoPo
         type="warning"
         showIcon
         style={{ marginTop: 16 }}
-        title={`Desconto de ${percentual(pendente)} acima da alçada do vendedor (${percentual(alcada)}).`}
+        title={`Desconto de ${percentual(pendente)} acima da sua alçada (${percentual(alcada)}).`}
         description={podeAprovar ? 'Ao prosseguir, você aprova este desconto.' : 'Peça a quem tem permissão de aprovar descontos para prosseguir.'}
       />
     )

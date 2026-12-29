@@ -41,6 +41,10 @@ public class Vendedor extends BaseEntity {
     @Column(name = "colaborador_id", nullable = false, unique = true)
     private Long colaboradorId;
 
+    /** Usuário do sistema deste vendedor (id solto do seguranca-service); define a alçada de quem está logado. */
+    @Column(name = "usuario_id", unique = true)
+    private Long usuarioId;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "comissao_perfil_id")
     private ComissaoPerfil comissaoPerfil;

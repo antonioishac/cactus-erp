@@ -9,6 +9,7 @@ import br.com.cactusdigital.erp.vendas.entity.Vendedor;
 import br.com.cactusdigital.erp.vendas.exception.VendasErrorCode;
 import br.com.cactusdigital.erp.vendas.mapper.VendasMapper;
 import br.com.cactusdigital.erp.vendas.repository.VendedorRepository;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -43,8 +44,10 @@ public class VendedorService {
         if (repository.existsByColaboradorId(request.colaboradorId())) {
             throw new ConflictException(VendasErrorCode.VENDEDOR_JA_CADASTRADO_PARA_COLABORADOR);
         }
+        exigirUsuarioLivre(request.usuarioId());
         Vendedor vendedor = Vendedor.builder()
                 .colaboradorId(request.colaboradorId())
+                .usuarioId(request.usuarioId())
                 .comissaoPerfil(resolverComissaoPerfil(request.comissaoPerfilId()))
                 .comissaoPercentual(request.comissaoPercentual())
                 .metaVenda(request.metaVenda())
@@ -60,6 +63,10 @@ public class VendedorService {
         if (!vendedor.getColaboradorId().equals(request.colaboradorId()) && repository.existsByColaboradorId(request.colaboradorId())) {
             throw new ConflictException(VendasErrorCode.VENDEDOR_JA_CADASTRADO_PARA_COLABORADOR);
         }
+        if (!Objects.equals(vendedor.getUsuarioId(), request.usuarioId())) {
+            exigirUsuarioLivre(request.usuarioId());
+        }
+        vendedor.setUsuarioId(request.usuarioId());
         vendedor.setColaboradorId(request.colaboradorId());
         vendedor.setComissaoPerfil(resolverComissaoPerfil(request.comissaoPerfilId()));
         vendedor.setComissaoPercentual(request.comissaoPercentual());
@@ -72,6 +79,12 @@ public class VendedorService {
     @Transactional
     public void excluir(Long id) {
         repository.delete(buscarEntidade(id));
+    }
+
+    private void exigirUsuarioLivre(Long usuarioId) {
+        if (usuarioId != null && repository.existsByUsuarioId(usuarioId)) {
+            throw new ConflictException(VendasErrorCode.USUARIO_JA_VINCULADO_A_VENDEDOR);
+        }
     }
 
     private ComissaoPerfil resolverComissaoPerfil(Long comissaoPerfilId) {

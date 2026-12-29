@@ -1007,6 +1007,8 @@ export interface components {
         VendedorRequest: {
             alcadaDesconto?: number;
             /** Format: int64 */
+            usuarioId?: number;
+            /** Format: int64 */
             colaboradorId: number;
             /** Format: int64 */
             comissaoPerfilId?: number;
@@ -1030,6 +1032,8 @@ export interface components {
         };
         VendedorResponse: {
             alcadaDesconto?: number;
+            /** Format: int64 */
+            usuarioId?: number;
             /** Format: int64 */
             id?: number;
             /** Format: int64 */

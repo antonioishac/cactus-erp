@@ -25,6 +25,7 @@ import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import AsyncSelect from '@shared/ui/AsyncSelect'
+import { useBuscaUsuariosParaSelecao, useUsuarioResumo } from '@features/crm/queries'
 import { ClienteResumoCell } from './ResumoCells'
 import GerenciarComissaoPerfisModal from './modals/GerenciarComissaoPerfisModal'
 import AdicionarMetaVendedorModal from './modals/AdicionarMetaVendedorModal'
@@ -75,6 +76,10 @@ export default function VendedorFormPage() {
 
   const [termoColaborador, setTermoColaborador] = useState<string | undefined>(undefined)
   const { data: colaboradores, isLoading: carregandoColaboradores } = useBuscaColaboradoresParaSelecao(termoColaborador)
+  const podeConsultarUsuarios = hasAuthority(authorities, 'SEGURANCA_CONSULTAR')
+  const [termoUsuario, setTermoUsuario] = useState<string | undefined>(undefined)
+  const { data: usuarios, isLoading: carregandoUsuarios } = useBuscaUsuariosParaSelecao(termoUsuario)
+  const { data: usuarioAtual } = useUsuarioResumo(podeConsultarUsuarios ? vendedor?.usuarioId : undefined)
   const [modalPerfisAberto, setModalPerfisAberto] = useState(false)
   const [modalRotaAberto, setModalRotaAberto] = useState(false)
   const [modalMetaAberto, setModalMetaAberto] = useState(false)
@@ -196,6 +201,31 @@ export default function VendedorFormPage() {
                   </Form.Item>
                   <Button icon={<PlusOutlined />} onClick={() => setModalPerfisAberto(true)} aria-label="Gerenciar perfis de comissão" />
                 </Space.Compact>
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={12}>
+            <Col span={12}>
+              <Form.Item
+                name="usuarioId"
+                label="Usuário do sistema"
+                extra={
+                  podeConsultarUsuarios
+                    ? 'A alçada deste vendedor vale para este usuário, qualquer que seja o vendedor do documento.'
+                    : 'Alterar o vínculo exige permissão de consultar usuários.'
+                }
+              >
+                <AsyncSelect
+                  allowClear
+                  disabled={!podeSalvar || !podeConsultarUsuarios}
+                  opcoes={usuarios}
+                  carregando={carregandoUsuarios}
+                  termo={termoUsuario}
+                  onTermoChange={setTermoUsuario}
+                  toOption={(u) => ({ value: u.id, label: u.nome })}
+                  labelValorAtual={usuarioAtual?.nome}
+                />
               </Form.Item>
             </Col>
           </Row>

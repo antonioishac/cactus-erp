@@ -506,7 +506,7 @@ public class VendaService {
         if (venda.getDescontoAprovado() == null) {
             return;
         }
-        BigDecimal alcada = venda.getVendedor().getAlcadaDesconto();
+        BigDecimal alcada = alcadaService.limite(venda.getVendedor());
         if (alcada != null && coalesce(taxa).compareTo(alcada) > 0) {
             venda.setDescontoAprovado(null);
             venda.setDescontoAprovadoPor(null);

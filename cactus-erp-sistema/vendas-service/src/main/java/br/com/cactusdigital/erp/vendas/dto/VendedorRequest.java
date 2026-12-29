@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 
 public record VendedorRequest(
         @NotNull Long colaboradorId,
+        Long usuarioId,
         Long comissaoPerfilId,
         BigDecimal comissaoPercentual,
         BigDecimal metaVenda,

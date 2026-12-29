@@ -37,10 +37,11 @@ import br.com.cactusdigital.erp.vendas.entity.VendedorRota;
 import br.com.cactusdigital.erp.vendas.dto.ComissaoPerfilRequest;
 import br.com.cactusdigital.erp.vendas.dto.NotaFiscalModeloRequest;
 import org.mapstruct.Mapper;
+import br.com.cactusdigital.erp.vendas.service.AlcadaDescontoService;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = AlcadaDescontoService.class)
 public interface VendasMapper {
 
     ComissaoPerfilResponse toResponse(ComissaoPerfil comissaoPerfil);
@@ -88,7 +89,7 @@ public interface VendasMapper {
 
     @Mapping(target = "condicoesPagamentoId", source = "condicoesPagamento.id")
     @Mapping(target = "vendedorId", source = "vendedor.id")
-    @Mapping(target = "alcadaDesconto", source = "vendedor.alcadaDesconto")
+    @Mapping(target = "alcadaDesconto", source = "vendedor", qualifiedByName = "alcadaEfetiva")
     VendaOrcamentoResponse toResponse(VendaOrcamento orcamento);
 
     VendaOrcamentoItemResponse toResponse(VendaOrcamentoItem item);
@@ -97,7 +98,7 @@ public interface VendasMapper {
     @Mapping(target = "condicoesPagamentoId", source = "condicoesPagamento.id")
     @Mapping(target = "notaFiscalTipoId", source = "notaFiscalTipo.id")
     @Mapping(target = "vendedorId", source = "vendedor.id")
-    @Mapping(target = "alcadaDesconto", source = "vendedor.alcadaDesconto")
+    @Mapping(target = "alcadaDesconto", source = "vendedor", qualifiedByName = "alcadaEfetiva")
     VendaResponse toResponse(VendaCabecalho venda);
 
     VendaItemResponse toResponse(VendaItem item);

@@ -7,6 +7,7 @@ import java.time.Instant;
 public record VendedorResponse(
         Long id,
         Long colaboradorId,
+        Long usuarioId,
         Long comissaoPerfilId,
         String comissaoPerfilNome,
         BigDecimal comissaoPercentual,

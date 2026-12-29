@@ -30,6 +30,7 @@ public enum VendasErrorCode implements ErrorCode {
             "Só é possível cancelar venda em RASCUNHO — após confirmada, o estoque e a comissão já foram gerados; "
                     + "use o fluxo de devolução (fora de escopo desta fase)", HttpStatus.CONFLICT),
     VENDA_CANCELAMENTO_TITULO_COM_BAIXA("Há título desta venda com baixa registrada ou renegociado — estorne as baixas no financeiro antes de cancelar a venda", HttpStatus.CONFLICT),
+    USUARIO_JA_VINCULADO_A_VENDEDOR("Este usuário já está vinculado a outro vendedor", HttpStatus.CONFLICT),
     VENDEDOR_JA_CADASTRADO_PARA_COLABORADOR("Já existe um vendedor cadastrado para este colaborador", HttpStatus.CONFLICT),
     VENDA_SALDO_INSUFICIENTE("Saldo de estoque insuficiente para a venda", HttpStatus.UNPROCESSABLE_ENTITY),
     FALHA_INTEGRACAO_ESTOQUE("Falha ao registrar a saída de estoque no controle-estoque-service", HttpStatus.BAD_GATEWAY),

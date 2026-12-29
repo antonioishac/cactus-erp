@@ -89,6 +89,9 @@ spring:
 
 cactus:
   vendas:
+    alcada:
+      # Teto (%) de quem não tem vendedor vinculado nem VENDAS_APROVAR_DESCONTO.
+      desconto-padrao: ${CACTUS_VENDAS_DESCONTO_PADRAO:10}
     pdv:
       # O PDV manda data/hora local da loja; o ERP guarda Instant.
       fuso-horario: ${CACTUS_FUSO_HORARIO:America/Sao_Paulo}
