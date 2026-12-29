@@ -1,6 +1,7 @@
 package br.com.cactusdigital.erp.fiscal.client;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,18 @@ public class IntegracaoVendaClient {
 
     public Venda buscarVenda(Long vendaId) {
         return vendasRestClient.get().uri("/api/v1/vendas/{id}", vendaId).retrieve().body(Venda.class);
+    }
+
+    /** Só o aviso: a venda continua como está; cancelar ou reemitir é decisão do usuário. */
+    public void avisarNfeCancelada(Long vendaId, Long numero, Instant canceladaEm) {
+        vendasRestClient.put().uri("/api/v1/vendas/{id}/nfe-cancelada", vendaId)
+                .body(Map.of("numero", numero, "canceladaEm", canceladaEm))
+                .retrieve().toBodilessEntity();
+    }
+
+    public void limparNfeCancelada(Long vendaId) {
+        vendasRestClient.delete().uri("/api/v1/vendas/{id}/nfe-cancelada", vendaId)
+                .retrieve().toBodilessEntity();
     }
 
     /** {@code devolucaoItemId} é a chave de idempotência no estoque. */

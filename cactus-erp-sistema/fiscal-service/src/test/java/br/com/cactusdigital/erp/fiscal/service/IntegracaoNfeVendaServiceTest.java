@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -16,6 +17,7 @@ import br.com.cactusdigital.erp.fiscal.entity.SituacaoNotaFiscal;
 import br.com.cactusdigital.erp.fiscal.mapper.FiscalMapper;
 import br.com.cactusdigital.erp.fiscal.repository.NotaFiscalEletronicaRepository;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -63,6 +65,34 @@ class IntegracaoNfeVendaServiceTest {
         ordem.verify(client).lancarIcmsSt(5L, 1L, 2L, new BigDecimal("10"));
         ordem.verify(client).entradaDevolucao(any(), any(), any(), any(), any());
         ordem.verify(client).ajustarValorVenda(5L, new BigDecimal("110"));
+    }
+
+    @Test
+    void cancelamentoAvisaAVendaERetentaAteConseguir() {
+        NotaFiscalEletronica nota = nota(1L, null, SituacaoNotaFiscal.CANCELADA, "110");
+        nota.setNumero(7L);
+        nota.setDataCancelamento(Instant.EPOCH);
+        doThrow(new IllegalStateException("vendas fora")).doNothing().when(client).avisarNfeCancelada(any(), any(), any());
+
+        service.integrar(1L);
+        assertThat(nota.getIntegradoEm()).isNull();
+        assertThat(nota.getIntegracaoErro()).isEqualTo("vendas fora");
+
+        service.integrar(1L);
+        service.integrar(1L);
+        assertThat(nota.getIntegradoEm()).isNotNull();
+        verify(client, times(2)).avisarNfeCancelada(5L, 7L, Instant.EPOCH);
+    }
+
+    @Test
+    void novaNotaAutorizadaRetiraOAvisoDaCancelada() {
+        NotaFiscalEletronica anterior = nota(1L, null, SituacaoNotaFiscal.CANCELADA, "110");
+        nota(2L, null, SituacaoNotaFiscal.AUTORIZADA, "110");
+        when(repository.findFirstByVendaIdAndSituacao(5L, SituacaoNotaFiscal.CANCELADA)).thenReturn(Optional.of(anterior));
+
+        service.integrar(2L);
+
+        verify(client).limparNfeCancelada(5L);
     }
 
     @Test

@@ -16,7 +16,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Reflete a NF-e no estoque e no financeiro: devolução AUTORIZADA devolve o saldo e abate os títulos da venda; o
+ * Reflete a NF-e na venda, no estoque e no financeiro: cancelamento avisa o vendas-service (o aviso sai quando outra
+ * NF-e da venda é autorizada); devolução AUTORIZADA devolve o saldo e abate os títulos da venda; o
  * ICMS-ST de venda AUTORIZADA vira título complementar (cancelado junto com a nota). Recuperação para a frente, sem
  * compensação: a SEFAZ já aceitou o documento, então a falha fica anotada na nota e é reprocessada (todo passo é
  * idempotente no destino). Nota de pedido da loja não passa por aqui: a loja já trata a própria devolução.
@@ -40,22 +41,37 @@ public class IntegracaoNfeVendaService {
         boolean cancelada = nota.getSituacao() == SituacaoNotaFiscal.CANCELADA;
         boolean devolucao = nota.getNotaOrigemId() != null;
         if (nota.getVendaId() == null || nota.getPedidoId() != null || nota.getIntegradoEm() != null
-                || !(devolucao ? autorizada : (autorizada || cancelada) && st(nota).signum() > 0)) {
+                || !(devolucao ? autorizada : (autorizada || cancelada))) {
+            return mapper.toResponse(nota);
+        }
+        boolean temSt = st(nota).signum() > 0;
+        boolean substituiCancelada = !devolucao && autorizada
+                && repository.findFirstByVendaIdAndSituacao(nota.getVendaId(), SituacaoNotaFiscal.CANCELADA).isPresent();
+        if (!devolucao && autorizada && !temSt && !substituiCancelada) {
             return mapper.toResponse(nota);
         }
         try {
             if (devolucao) {
                 estornarDevolucao(nota);
             } else if (autorizada) {
-                cobrarSt(nota);
+                if (temSt) {
+                    cobrarSt(nota);
+                }
+                if (substituiCancelada) {
+                    client.limparNfeCancelada(nota.getVendaId());
+                }
             } else if (repository.findFirstByVendaIdAndSituacao(nota.getVendaId(), SituacaoNotaFiscal.AUTORIZADA).isEmpty()) {
-                // com outra nota já autorizada para a venda, o título de ST é dela
-                client.cancelarIcmsSt(nota.getVendaId());
+                // com outra nota já autorizada para a venda, o título de ST é dela e não há o que avisar
+                if (temSt) {
+                    client.cancelarIcmsSt(nota.getVendaId());
+                }
+                client.avisarNfeCancelada(nota.getVendaId(), nota.getNumero(),
+                        nota.getDataCancelamento() != null ? nota.getDataCancelamento() : Instant.now());
             }
             nota.setIntegradoEm(Instant.now());
             nota.setIntegracaoErro(null);
         } catch (RuntimeException ex) {
-            log.error("NF-e #{}: estoque/financeiro pendentes: {}", notaId, ex.getMessage());
+            log.error("NF-e #{}: venda/estoque/financeiro pendentes: {}", notaId, ex.getMessage());
             String erro = String.valueOf(ex.getMessage());
             nota.setIntegracaoErro(erro.length() > 500 ? erro.substring(0, 500) : erro);
         }

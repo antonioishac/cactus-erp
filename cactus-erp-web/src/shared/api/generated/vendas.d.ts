@@ -1328,6 +1328,9 @@ export interface components {
             observacao?: string;
             /** @enum {string} */
             situacao?: "RASCUNHO" | "CONFIRMADA" | "CANCELADA";
+            nfeCanceladaNumero?: number;
+            /** Format: date-time */
+            nfeCanceladaEm?: string;
             itens?: components["schemas"]["VendaItemResponse"][];
         };
         VendaOrcamentoRequest: {

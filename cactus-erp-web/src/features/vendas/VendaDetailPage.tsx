@@ -1,7 +1,7 @@
 import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { App, Breadcrumb, Button, Card, Descriptions, Flex, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
+import { Alert, App, Breadcrumb, Button, Card, Descriptions, Flex, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
 import { EditOutlined, FileProtectOutlined, PlusOutlined, SendOutlined, TruckOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
@@ -177,6 +177,16 @@ export default function VendaDetailPage() {
             )}
           </Space>
         </Flex>
+
+        {venda.nfeCanceladaEm && (
+          <Alert
+            style={{ marginTop: 16 }}
+            type="warning"
+            showIcon
+            title={`NF-e nº ${venda.nfeCanceladaNumero} cancelada em ${dayjs(venda.nfeCanceladaEm).format('DD/MM/YYYY HH:mm')}`}
+            description="A venda, o estoque e os títulos continuam como estavam: emita uma nova NF-e ou acerte a venda."
+          />
+        )}
 
         <AlertaAlcada
           pendente={pendente}

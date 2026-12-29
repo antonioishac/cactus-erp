@@ -130,7 +130,7 @@ public class NotaFiscalEletronicaController {
         return integracaoService.integrar(id);
     }
 
-    @Operation(summary = "Reprocessar estoque/financeiro da NF-e", description = "Devolução autorizada ou ICMS-ST pendentes (ver integracaoErro). Idempotente")
+    @Operation(summary = "Reprocessar venda/estoque/financeiro da NF-e", description = "Aviso de cancelamento à venda, devolução autorizada ou ICMS-ST pendentes (ver integracaoErro). Idempotente")
     @PostMapping("/{id}/integracao")
     @PreAuthorize("hasAuthority('FISCAL_EMITIR')")
     public NotaFiscalEletronicaResponse integrar(@PathVariable Long id) {

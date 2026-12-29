@@ -37,5 +37,7 @@ public record VendaResponse(
         BigDecimal descontoAprovado,
         String descontoAprovadoPor,
         SituacaoVenda situacao,
+        Long nfeCanceladaNumero,
+        java.time.Instant nfeCanceladaEm,
         List<VendaItemResponse> itens) {
 }

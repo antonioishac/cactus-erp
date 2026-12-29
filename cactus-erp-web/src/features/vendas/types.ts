@@ -297,6 +297,8 @@ export interface VendaResponse extends VendaRequest {
   valorDesconto: number
   valorTotal: number
   situacao: SituacaoVenda
+  nfeCanceladaNumero?: number | null
+  nfeCanceladaEm?: string | null
   itens: VendaItemResponse[]
 }
 

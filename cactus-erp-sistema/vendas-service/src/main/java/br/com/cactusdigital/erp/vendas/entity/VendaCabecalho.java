@@ -158,6 +158,13 @@ public class VendaCabecalho extends BaseEntity {
     @Column(name = "separacao_usuario", length = 100)
     private String separacaoUsuario;
 
+    /** Última NF-e cancelada da venda, avisada pelo fiscal-service; limpa quando outra é autorizada. */
+    @Column(name = "nfe_cancelada_numero")
+    private Long nfeCanceladaNumero;
+
+    @Column(name = "nfe_cancelada_em")
+    private java.time.Instant nfeCanceladaEm;
+
     @Builder.Default
     @OneToMany(mappedBy = "venda", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<VendaItem> itens = new ArrayList<>();

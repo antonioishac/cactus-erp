@@ -105,6 +105,14 @@ public class VendaService {
         return mapper.toResponse(buscarEntidade(id));
     }
 
+    /** Idempotente: repetir grava o mesmo valor; {@code null} limpa. Não muda situação, estoque nem títulos. */
+    @Transactional
+    public void registrarNfeCancelada(Long id, Long numero, java.time.Instant canceladaEm) {
+        VendaCabecalho venda = buscarEntidade(id);
+        venda.setNfeCanceladaNumero(numero);
+        venda.setNfeCanceladaEm(canceladaEm);
+    }
+
     @Transactional
     public VendaResponse criar(VendaRequest request) {
         VendaCabecalho venda = montarCabecalho(request);

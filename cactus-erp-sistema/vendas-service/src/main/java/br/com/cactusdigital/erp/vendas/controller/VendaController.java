@@ -58,6 +58,22 @@ public class VendaController {
         return service.buscarPorId(id);
     }
 
+    @Operation(summary = "Avisar que a NF-e da venda foi cancelada", description = "Chamado pelo fiscal-service. Idempotente; a venda não é cancelada")
+    @PutMapping("/{id}/nfe-cancelada")
+    @PreAuthorize("hasAuthority('VENDAS_NFE_AVISAR')")
+    public ResponseEntity<Void> avisarNfeCancelada(@PathVariable Long id, @Valid @RequestBody br.com.cactusdigital.erp.vendas.dto.NfeCanceladaRequest request) {
+        service.registrarNfeCancelada(id, request.numero(), request.canceladaEm());
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Retirar o aviso de NF-e cancelada", description = "Chamado pelo fiscal-service quando outra NF-e da venda é autorizada. Idempotente")
+    @DeleteMapping("/{id}/nfe-cancelada")
+    @PreAuthorize("hasAuthority('VENDAS_NFE_AVISAR')")
+    public ResponseEntity<Void> limparNfeCancelada(@PathVariable Long id) {
+        service.registrarNfeCancelada(id, null, null);
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "Criar venda avulsa", description = "Nasce em RASCUNHO, sem itens — adicione via POST /vendas/{id}/itens. Pra gerar venda a partir de um orçamento, use POST /orcamentos/{id}/gerar-venda")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Venda criada"),
