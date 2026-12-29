@@ -124,10 +124,9 @@ public class VendaService {
         LOGGER.info("Cupom #{} colocado em espera", atual.getId());
     }
 
-    public List<PdvVendaCabecalho> listarEmEspera(PdvMovimento movimento) {
-        if (movimento == null) return List.of();
-        return cabecalhoRepository
-                .findByPdvMovimentoAndStatusVendaAndEmEsperaDesdeIsNotNullOrderByEmEsperaDesdeAsc(movimento, StatusVenda.A);
+    /** De todos os caixas do banco: o balcão salva a pré-venda e outro terminal a converte em venda. */
+    public List<PdvVendaCabecalho> listarEmEspera() {
+        return cabecalhoRepository.findByStatusVendaAndEmEsperaDesdeIsNotNullOrderByEmEsperaDesdeAsc(StatusVenda.A);
     }
 
     /** Traz a venda de volta ao caixa; recusa se houver outra em andamento com itens. */
@@ -145,6 +144,7 @@ public class VendaService {
             throw new IllegalStateException("Essa venda não está mais em espera.");
         }
         cupom.setEmEsperaDesde(null);
+        cupom.setPdvMovimento(movimento); // quem converte é o caixa que recebe
         org.hibernate.Hibernate.initialize(cupom.getCliente());
         return cabecalhoRepository.save(cupom);
     }

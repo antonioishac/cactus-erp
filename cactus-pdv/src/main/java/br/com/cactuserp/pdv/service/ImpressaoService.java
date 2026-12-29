@@ -21,6 +21,7 @@ import javax.print.DocPrintJob;
 import javax.print.PrintService;
 import javax.print.PrintServiceLookup;
 import javax.print.SimpleDoc;
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -94,6 +95,33 @@ public class ImpressaoService {
         builder.cortarPapel();
 
         enviarParaImpressora(config.getNomeImpressoraCupom(), builder.build());
+    }
+
+    /** Pré-venda/orçamento sem valor fiscal, com o número que o caixa usa para retomar. Nunca lança. */
+    public void imprimirPreVenda(PdvCaixa caixa, PdvVendaCabecalho cupom) {
+        List<PdvVendaDetalhe> itens = detalheRepository
+                .findByPdvVendaCabecalhoAndCanceladoOrderByItemAsc(cupom, SimNao.N);
+        EscPosBuilder b = new EscPosBuilder().inicializar();
+        b.alinhamento(1).negrito(true).linha("PRE-VENDA " + cupom.getId()).negrito(false);
+        b.linha("Sem valor fiscal - sujeito a alteracao de preco e estoque");
+        b.alinhamento(0).separador();
+        BigDecimal total = BigDecimal.ZERO;
+        for (PdvVendaDetalhe item : itens) {
+            String descricao = item.getProduto() != null && item.getProduto().getDescricaoPdv() != null
+                    ? item.getProduto().getDescricaoPdv() : "Item";
+            b.linha(item.comOpcoes(descricao));
+            b.linha(String.format("  %s x %s = %s", item.getQuantidade().stripTrailingZeros().toPlainString(),
+                    FormaterCurrency.fieldFormated(item.getValorUnitario()),
+                    FormaterCurrency.fieldFormated(item.getValorTotalItem())));
+            total = total.add(item.getValorTotalItem());
+        }
+        b.separador().negrito(true).linha("TOTAL: " + FormaterCurrency.fieldFormated(total)).negrito(false);
+        b.novaLinha().cortarPapel();
+        try {
+            imprimirBytes(caixa, b.build());
+        } catch (RuntimeException e) {
+            LOGGER.warn("Pré-venda #{} não impressa: {}", cupom.getId(), e.toString());
+        }
     }
 
     /**

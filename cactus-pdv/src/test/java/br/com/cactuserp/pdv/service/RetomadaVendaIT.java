@@ -151,7 +151,7 @@ class RetomadaVendaIT {
 
         assertThat(vendaService.buscarCupomAberto(mov)).isEmpty();
         assertThat(fechamentoService.temCupomAberto(mov)).isTrue();
-        assertThat(vendaService.listarEmEspera(mov)).extracting(PdvVendaCabecalho::getId).containsExactly(cupom.getId());
+        assertThat(vendaService.listarEmEspera()).extracting(PdvVendaCabecalho::getId).contains(cupom.getId());
 
         PdvVendaCabecalho proximo = vendaService.abrirCupomSeNaoExistir(mov);
         assertThat(proximo.getId()).isNotEqualTo(cupom.getId());
@@ -159,7 +159,27 @@ class RetomadaVendaIT {
         PdvVendaCabecalho volta = vendaService.retomarDaEspera(cupom.getId(), mov);
         assertThat(vendaService.buscarCupomAberto(mov).orElseThrow().getId()).isEqualTo(volta.getId());
         assertThat(vendaService.listarDetalhes(volta)).hasSize(1);
-        assertThat(vendaService.listarEmEspera(mov)).isEmpty();
+        assertThat(vendaService.listarEmEspera()).extracting(PdvVendaCabecalho::getId).doesNotContain(volta.getId());
+    }
+
+    @Test
+    void preVendaDoBalcaoViraVendaEmOutroCaixa() {
+        jdbc.update("INSERT INTO PDV_CAIXA (NOME) SELECT 'CAIXA IT 2' FROM DUAL "
+                + "WHERE NOT EXISTS (SELECT 1 FROM PDV_CAIXA WHERE NOME = 'CAIXA IT 2')");
+        PdvCaixa outro = caixaRepo.findAll().stream().filter(c -> "CAIXA IT 2".equals(c.getNome())).findFirst().orElseThrow();
+        jdbc.update("UPDATE PDV_MOVIMENTO SET STATUS_MOVIMENTO = 'F' WHERE ID_PDV_CAIXA = ?", outro.getId());
+        PdvVendaCabecalho cupom = vendaService.abrirCupomSeNaoExistir(mov);
+        vendaService.adicionarItem(cupom, produto, BigDecimal.ONE);
+        vendaService.colocarEmEspera(cupom, "balcão");
+        PdvMovimento caixa2 = movimentoService.abrirMovimento(gerente, outro, gerente, BigDecimal.ZERO, "PDV-RETOMADA-2");
+        try {
+            vendaService.retomarDaEspera(cupom.getId(), caixa2);
+            assertThat(vendaService.buscarCupomAberto(caixa2).orElseThrow().getId()).isEqualTo(cupom.getId());
+            assertThat(fechamentoService.temCupomAberto(mov)).isFalse();
+        } finally {
+            vendaService.buscarCupomAberto(caixa2).ifPresent(vendaService::cancelarCupom);
+            jdbc.update("UPDATE PDV_MOVIMENTO SET STATUS_MOVIMENTO = 'F' WHERE ID = ?", caixa2.getId());
+        }
     }
 
     private BigDecimal total(Long id) {

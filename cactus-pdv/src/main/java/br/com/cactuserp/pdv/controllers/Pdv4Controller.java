@@ -157,6 +157,9 @@ public class Pdv4Controller implements Initializable {
     private br.com.cactuserp.pdv.config.util.IndicadorSincronizacao indicadorSincronizacao;
     @FXML private javafx.scene.control.Label lblSyncStatus;
 
+    private final br.com.cactuserp.pdv.service.ImpressaoService impressaoService;
+    private final boolean imprimirPreVenda;
+
     public Pdv4Controller(StageManager stageManager,
                           ProdutoService produtoService,
                           ProdutoImagemService produtoImagemService,
@@ -167,7 +170,12 @@ public class Pdv4Controller implements Initializable {
                           BalancaService balancaService,
                           TefOperacoesController tefOperacoes,
                           FaixaPrecoService faixaPrecoService,
-                          ContaSalaoAcoes contaSalaoAcoes) {
+                          ContaSalaoAcoes contaSalaoAcoes,
+                          br.com.cactuserp.pdv.service.ImpressaoService impressaoService,
+                          @org.springframework.beans.factory.annotation.Value("${cactus.pdv.pre-venda.imprimir:false}")
+                          boolean imprimirPreVenda) {
+        this.impressaoService = impressaoService;
+        this.imprimirPreVenda = imprimirPreVenda;
         this.contaSalaoAcoes = contaSalaoAcoes;
         this.stageManager = stageManager;
         this.produtoService = produtoService;
@@ -1428,11 +1436,14 @@ public class Pdv4Controller implements Initializable {
                 Optional<String> id = d.showAndWait();
                 if (id.isEmpty()) return;
                 vendaService.colocarEmEspera(cupom, id.get());
+                if (imprimirPreVenda) {
+                    impressaoService.imprimirPreVenda(sessaoPdv.getCaixaAtual(), cupom);
+                }
                 resetarParaProximaVenda();
                 return;
             }
             Map<String, Long> opcoes = new LinkedHashMap<>();
-            for (PdvVendaCabecalho c : vendaService.listarEmEspera(sessaoPdv.getMovimentoAtivo())) {
+            for (PdvVendaCabecalho c : vendaService.listarEmEspera()) {
                 opcoes.put("#" + c.getId() + "  " + c.getEmEsperaDesde().format(DateTimeFormatter.ofPattern("HH:mm"))
                         + "  " + formatarMoeda(c.getValorTotalDocumento())
                         + (c.getIdentificacaoEspera() == null ? "" : "  " + c.getIdentificacaoEspera()), c.getId());

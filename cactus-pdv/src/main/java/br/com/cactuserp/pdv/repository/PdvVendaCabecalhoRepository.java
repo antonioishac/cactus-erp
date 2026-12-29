@@ -52,8 +52,7 @@ public interface PdvVendaCabecalhoRepository extends JpaRepository<PdvVendaCabec
      * Conta quantas vendas existem no movimento com determinado status.
      * Útil para validações ("não pode fechar movimento com cupom em aberto").
      */
-    List<PdvVendaCabecalho> findByPdvMovimentoAndStatusVendaAndEmEsperaDesdeIsNotNullOrderByEmEsperaDesdeAsc(
-            PdvMovimento pdvMovimento, StatusVenda statusVenda);
+    List<PdvVendaCabecalho> findByStatusVendaAndEmEsperaDesdeIsNotNullOrderByEmEsperaDesdeAsc(StatusVenda statusVenda);
 
     long countByPdvMovimentoAndStatusVenda(PdvMovimento pdvMovimento, StatusVenda statusVenda);
 
