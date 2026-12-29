@@ -61,8 +61,14 @@ function Formulario({ cotacao, token }: { cotacao: Cotacao; token: string }) {
           />
         </Card>
       ))}
-      <Input placeholder="Prazo de entrega" maxLength={50} value={prazoEntrega} onChange={(e) => setPrazo(e.target.value)} />
-      <Input placeholder="Condições de pagamento" maxLength={50} value={condicoesPagamento} onChange={(e) => setCondicoes(e.target.value)} />
+      <label>
+        Prazo de entrega
+        <Input maxLength={50} value={prazoEntrega} onChange={(e) => setPrazo(e.target.value)} />
+      </label>
+      <label>
+        Condições de pagamento
+        <Input maxLength={50} value={condicoesPagamento} onChange={(e) => setCondicoes(e.target.value)} />
+      </label>
       <Button type="primary" size="large" disabled={!itens.length} loading={enviar.isPending} onClick={() => enviar.mutate()}>
         Enviar resposta
       </Button>

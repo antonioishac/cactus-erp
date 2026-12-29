@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { App, Button, Card, Checkbox, Flex, Input, InputNumber, Table, Typography } from 'antd'
+import { useAuth } from '@features/auth/useAuth'
 import CertificadoCard from './CertificadoCard'
 import { baixarPacoteContador, baixarResumoCfop, conferirNumeracao, type NumeracaoSerie } from './api'
 
@@ -8,7 +9,9 @@ const { Title, Text } = Typography
 /** ZIP mensal para a contabilidade: XML, DANFE (opcional) e índice CSV das notas do período. */
 export default function ContadorPage() {
   const { message } = App.useApp()
-  const [empresaId, setEmpresaId] = useState<number | undefined>(undefined)
+  const { empresaAtivaId } = useAuth()
+  const [empresaDigitada, setEmpresaId] = useState<number | undefined>(undefined)
+  const empresaId = empresaDigitada ?? empresaAtivaId ?? undefined
   const [dataInicio, setDataInicio] = useState('')
   const [dataFim, setDataFim] = useState('')
   const [danfe, setDanfe] = useState(false)

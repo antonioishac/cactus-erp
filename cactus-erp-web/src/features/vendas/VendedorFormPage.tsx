@@ -33,6 +33,7 @@ import AdicionarRotaVendedorModal from './modals/AdicionarRotaVendedorModal'
 import {
   useAtualizarVendedor,
   useBuscaColaboradoresParaSelecao,
+  useColaboradorResumo,
   useComissaoPerfis,
   useCriarVendedor,
   useMetasVendedor,
@@ -76,6 +77,7 @@ export default function VendedorFormPage() {
 
   const [termoColaborador, setTermoColaborador] = useState<string | undefined>(undefined)
   const { data: colaboradores, isLoading: carregandoColaboradores } = useBuscaColaboradoresParaSelecao(termoColaborador)
+  const { data: colaboradorAtual } = useColaboradorResumo(vendedor?.colaboradorId)
   const podeConsultarUsuarios = hasAuthority(authorities, 'SEGURANCA_CONSULTAR')
   const [termoUsuario, setTermoUsuario] = useState<string | undefined>(undefined)
   const { data: usuarios, isLoading: carregandoUsuarios } = useBuscaUsuariosParaSelecao(termoUsuario)
@@ -186,6 +188,7 @@ export default function VendedorFormPage() {
                   termo={termoColaborador}
                   onTermoChange={setTermoColaborador}
                   toOption={(c) => ({ value: c.id, label: c.nome })}
+                  labelValorAtual={colaboradorAtual?.nome}
                 />
               </Form.Item>
             </Col>
