@@ -178,7 +178,8 @@ public class NotificacaoPedidoService {
     }
 
     @TarefaUnica("notificacao-envio")
-    @Scheduled(fixedDelayString = "${cactus.loja.notificacao.dispatch-delay-ms:30000}")
+    @Scheduled(fixedDelayString = "${cactus.loja.notificacao.dispatch-delay-ms:30000}",
+            initialDelayString = "${cactus.loja.notificacao.dispatch-initial-delay-ms:0}")
     @Transactional
     public void despacharAgendado() {
         despachar();

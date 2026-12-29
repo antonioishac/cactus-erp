@@ -21,7 +21,9 @@ import org.testcontainers.mysql.MySQLContainer;
 
 /** O envio agendado grava o que enviou e não roda enquanto outra réplica o está executando. */
 @Testcontainers
-@SpringBootTest(properties = "cactus.loja.notificacao.dispatch-delay-ms=3600000")
+// Sem o atraso inicial, a execução agendada da subida disputa a trava e a pendência com o teste.
+@SpringBootTest(properties = {"cactus.loja.notificacao.dispatch-delay-ms=3600000",
+        "cactus.loja.notificacao.dispatch-initial-delay-ms=3600000"})
 class TarefasAgendadasIntegrationTest {
 
     @Container

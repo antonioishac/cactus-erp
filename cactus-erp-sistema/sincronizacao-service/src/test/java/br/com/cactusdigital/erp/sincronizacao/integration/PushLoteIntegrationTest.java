@@ -30,7 +30,9 @@ import org.testcontainers.mysql.MySQLContainer;
 
 /** Push de lotes do PDV com MySQL real: idempotência por (loja, dispositivo, tipo, idOrigem), rejeição e isolamento por loja. */
 @Testcontainers
-@SpringBootTest(properties = "cactus.sincronizacao.outbox-relay-fixed-delay-ms=3600000")
+// Os consumidores ficam desligados: o push não depende do broker, e o teste roda sem RabbitMQ.
+@SpringBootTest(properties = {"cactus.sincronizacao.outbox-relay-fixed-delay-ms=3600000",
+        "spring.rabbitmq.listener.simple.auto-startup=false"})
 class PushLoteIntegrationTest {
 
     private static final String URL = "/api/v1/sync/lotes";
