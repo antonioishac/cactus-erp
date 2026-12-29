@@ -137,6 +137,21 @@ class OpcaoContaPdvIT {
     }
 
     @Test
+    void textoDasOpcoesEGravadoMesmoSemPrecoNaContaENaVendaDireta() {
+        ContaAberta conta = contaService.abrirContaComanda("IT-TO-" + System.currentTimeMillis() % 100000, operador);
+        lancar(conta, new OpcaoProdutoService.Selecao(BigDecimal.ZERO, "Ponto: Bem passado"));
+
+        PdvVendaCabecalho cupom = integracao.importarParaCupom(conta.getId());
+        vendaService.adicionarItemComOpcoes(cupom, produto, BigDecimal.ONE,
+                new OpcaoProdutoService.Selecao(BigDecimal.ZERO, "Ponto: Mal passado"));
+        vendaService.adicionarItem(cupom, produto, BigDecimal.ONE);
+
+        assertThat(vendaService.listarDetalhes(cupom))
+                .extracting(i -> i.comOpcoes("X"))
+                .containsExactlyInAnyOrder("X (Ponto: Bem passado)", "X (Ponto: Mal passado)", "X");
+    }
+
+    @Test
     void biparDeNovoItemImportadoComTaxaNaoPerdeOAcrescimo() {
         jdbc.update("UPDATE LOJA_CONFIGURACAO SET TAXA_SERVICO_PADRAO='S', TAXA_SERVICO_PERCENTUAL=10");
         ContaAberta conta = contaService.abrirContaComanda("IT-TX-" + System.currentTimeMillis() % 100000, operador);

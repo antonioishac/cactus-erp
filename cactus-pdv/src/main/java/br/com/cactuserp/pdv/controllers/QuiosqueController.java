@@ -44,9 +44,7 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
@@ -83,8 +81,6 @@ public class QuiosqueController {
     private final LoginService loginService;
     private final IntervencaoService intervencaoService;
     private final OpcaoProdutoService opcaoService;
-    /** Texto dos adicionais por item, só para a lista (o item gravado guarda o valor). */
-    private final Map<Long, String> adicionaisPorItem = new HashMap<>();
     private final int tefTimeoutSegundos;
     /** Tempo parado até avisar; o cancelamento vem {@code AVISO_SEGUNDOS} depois. 0 desliga. */
     private final int inatividadeSegundos;
@@ -127,7 +123,7 @@ public class QuiosqueController {
             protected void updateItem(PdvVendaDetalhe item, boolean vazio) {
                 super.updateItem(item, vazio);
                 setText(vazio || item == null ? null : String.format("%s   x %s   R$ %s",
-                        descrever(item),
+                        item.comOpcoes(item.getProduto().getDescricaoPdv()),
                         item.getQuantidade().stripTrailingZeros().toPlainString().replace('.', ','),
                         FormaterCurrency.fieldFormated(item.getValorTotalItem())));
             }
@@ -153,7 +149,6 @@ public class QuiosqueController {
     /** Retoma um cupom que ficou aberto (queda de energia, fechamento do programa). */
     public void iniciarCompra() {
         atualizarOpcoes();
-        adicionaisPorItem.clear();
         sessaoPdv.limparCupom();
         vendaService.buscarCupomAberto(sessaoPdv.getMovimentoAtivo()).ifPresent(sessaoPdv::setCupomAtivo);
         atualizar();
@@ -170,16 +165,6 @@ public class QuiosqueController {
             LOGGER.warn("Opções do delivery não atualizadas: {}", e.toString());
             return null;
         });
-    }
-
-    private String descrever(PdvVendaDetalhe item) {
-        String nome = item.getProduto().getDescricaoPdv();
-        String adicionais = adicionaisPorItem.get(item.getId());
-        if (adicionais != null) {
-            return nome + " (" + adicionais + ")";
-        }
-        // cupom retomado: o texto não é gravado, só o valor
-        return item.getValorOpcoes() != null && item.getValorOpcoes().signum() > 0 ? nome + " (com adicionais)" : nome;
     }
 
     private void contarInatividade() {
@@ -310,11 +295,10 @@ public class QuiosqueController {
         PdvVendaCabecalho cupom = vendaService.abrirCupomSeNaoExistir(sessaoPdv.getMovimentoAtivo());
         sessaoPdv.setCupomAtivo(cupom);
         // produto com opções fica sempre em linha própria: cada escolha é um item diferente
-        var resultado = grupos.isEmpty()
-                ? vendaService.adicionarItem(cupom, produto, leitura.quantidade())
-                : vendaService.adicionarItemComOpcoes(cupom, produto, leitura.quantidade(), selecao.acrescimo());
-        if (!selecao.descricao().isEmpty()) {
-            adicionaisPorItem.put(resultado.getDetalhe().getId(), selecao.descricao());
+        if (grupos.isEmpty()) {
+            vendaService.adicionarItem(cupom, produto, leitura.quantidade());
+        } else {
+            vendaService.adicionarItemComOpcoes(cupom, produto, leitura.quantidade(), selecao);
         }
         atualizar();
         mensagem(produto.getDescricaoPdv());

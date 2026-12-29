@@ -385,7 +385,7 @@ public class Pdv4Controller implements Initializable {
             ProdutoVenda pv = new ProdutoVenda(
                     String.valueOf(d.getItem()),
                     d.getGtin(),
-                    descricao,
+                    d.comOpcoes(descricao),
                     d.getQuantidade(),
                     d.getValorUnitario(),
                     d.getValorTotal(),
@@ -1014,7 +1014,6 @@ public class Pdv4Controller implements Initializable {
      */
     private void adicionarProdutoVenda(Produto prod, BigDecimal qtde) {
         final ResultadoAdicaoItem resultado;
-        final String adicionais;
         try {
             // mesmos adicionais de mesa/comanda; fechar o diálogo desiste do item
             var opcoes = contaSalaoAcoes.escolherOpcoes(prod);
@@ -1022,7 +1021,6 @@ public class Pdv4Controller implements Initializable {
                 tfCampoBusca.requestFocus();
                 return;
             }
-            adicionais = opcoes.get().descricao();
             PdvVendaCabecalho cupom = sessaoPdv.getCupomAtivoOuNulo();
             if (cupom == null) {
                 cupom = vendaService.abrirCupomSeNaoExistir(sessaoPdv.getMovimentoAtivo());
@@ -1036,8 +1034,8 @@ public class Pdv4Controller implements Initializable {
                     sessaoPdv.setCupomAtivo(cupom);
                 }
             }
-            resultado = opcoes.get().acrescimo().signum() > 0
-                    ? vendaService.adicionarItemComOpcoes(cupom, prod, qtde, opcoes.get().acrescimo())
+            resultado = opcoes.get().escolhida()
+                    ? vendaService.adicionarItemComOpcoes(cupom, prod, qtde, opcoes.get())
                     : vendaService.adicionarItem(cupom, prod, qtde);
         } catch (Exception ex) {
             LOGGER.error("Falha ao persistir item no banco", ex);
@@ -1060,7 +1058,7 @@ public class Pdv4Controller implements Initializable {
                     detalhe.getGtin() == null
                             ? String.valueOf(prod.getCodigoBalanca())
                             : detalhe.getGtin(),
-                    adicionais.isEmpty() ? prod.getDescricaoPdv() : prod.getDescricaoPdv() + " (" + adicionais + ")",
+                    detalhe.comOpcoes(prod.getDescricaoPdv()),
                     detalhe.getQuantidade(),
                     detalhe.getValorUnitario(),
                     detalhe.getValorTotal(),

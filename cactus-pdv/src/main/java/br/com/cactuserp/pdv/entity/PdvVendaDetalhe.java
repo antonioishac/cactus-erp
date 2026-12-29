@@ -70,6 +70,10 @@ public class PdvVendaDetalhe {
     @Column(name = "VALOR_OPCOES", precision = 18, scale = 6, nullable = false)
     private BigDecimal valorOpcoes = BigDecimal.ZERO;
 
+    /** Adicionais/opções escolhidos; nulo quando o item não tem. */
+    @Column(name = "TEXTO_OPCOES", length = 255)
+    private String textoOpcoes;
+
     @Column(name = "VALOR_TOTAL_ITEM", precision = 18, scale = 6)
     private BigDecimal valorTotalItem;
 
@@ -186,6 +190,12 @@ public class PdvVendaDetalhe {
 
     // ====== Helpers de negócio ==============================================
     /** Atalho — true quando o item foi cancelado pelo operador. */
+    /** Nome do produto com as opções; itens antigos só têm o valor, sem o texto. */
+    public String comOpcoes(String nome) {
+        if (textoOpcoes != null) return nome + " (" + textoOpcoes + ")";
+        return valorOpcoes != null && valorOpcoes.signum() > 0 ? nome + " (com adicionais)" : nome;
+    }
+
     public boolean estaCancelado() {
         return cancelado == SimNao.S;
     }

@@ -276,21 +276,23 @@ public class VendaService {
                 .findByPdvVendaCabecalhoAndProdutoAndCanceladoAndValorOpcoesOrderByItemAsc(
                         cupom, produto, SimNao.N, BigDecimal.ZERO)
                 .stream()
+                .filter(d -> d.getTextoOpcoes() == null)
                 .filter(d -> nullSafe(d.getValorDesconto()).signum() == 0 && nullSafe(d.getValorAcrescimo()).signum() == 0)
                 .findFirst();
 
         if (existente.isPresent()) {
             return agruparItemExistente(cupom, existente.get(), quantidade);
         }
-        return inserirItemNovo(cupom, produto, quantidade, BigDecimal.ZERO);
+        return inserirItemNovo(cupom, produto, quantidade, OpcaoProdutoService.Selecao.NENHUMA);
     }
 
     /** Item com adicionais: preço do produto mais o acréscimo, sempre em linha própria. */
     @Transactional
     public ResultadoAdicaoItem adicionarItemComOpcoes(PdvVendaCabecalho cupom, Produto produto,
-                                                      BigDecimal quantidade, BigDecimal valorOpcoes) {
+                                                      BigDecimal quantidade,
+                                                      OpcaoProdutoService.Selecao opcoes) {
         validarAdicaoDeItem(cupom, produto, quantidade);
-        return inserirItemNovo(cupom, produto, quantidade, valorOpcoes);
+        return inserirItemNovo(cupom, produto, quantidade, opcoes);
     }
 
     /**
@@ -301,7 +303,8 @@ public class VendaService {
     private ResultadoAdicaoItem inserirItemNovo(PdvVendaCabecalho cupom,
                                                 Produto produto,
                                                 BigDecimal quantidade,
-                                                BigDecimal valorOpcoes) {
+                                                OpcaoProdutoService.Selecao opcoes) {
+        BigDecimal valorOpcoes = opcoes.acrescimo();
         FaixaPrecoService.ResultadoFaixa faixa =
                 faixaPrecoService.calcular(produto, quantidade);
         BigDecimal valorUnitario = faixa.getPrecoUnitario().add(valorOpcoes);
@@ -318,6 +321,7 @@ public class VendaService {
         detalhe.setQuantidade(quantidade);
         detalhe.setValorUnitario(valorUnitario);
         detalhe.setValorOpcoes(valorOpcoes);
+        detalhe.setTextoOpcoes(opcoes.textoGravavel());
         detalhe.setValorTotal(valorTotal);
         detalhe.setValorTotalItem(valorTotal);
         detalhe.setCancelado(SimNao.N);

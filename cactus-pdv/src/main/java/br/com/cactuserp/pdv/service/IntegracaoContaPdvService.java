@@ -188,9 +188,11 @@ public class IntegracaoContaPdvService {
         cupom = cabecalhoRepository.save(cupom);
 
         for (ContaAbertaItem itemOrigem : itens) {
-            VendaService.ResultadoAdicaoItem result = itemOrigem.getValorOpcoes().signum() > 0
+            var opcoes = new OpcaoProdutoService.Selecao(itemOrigem.getValorOpcoes(),
+                    itemOrigem.getTextoOpcoes() == null ? "" : itemOrigem.getTextoOpcoes());
+            VendaService.ResultadoAdicaoItem result = opcoes.escolhida()
                     ? vendaService.adicionarItemComOpcoes(cupom, itemOrigem.getProduto(), itemOrigem.getQuantidade(),
-                            itemOrigem.getValorOpcoes())
+                            opcoes)
                     : vendaService.adicionarItem(cupom, itemOrigem.getProduto(), itemOrigem.getQuantidade());
             PdvVendaDetalhe detalhe = result.getDetalhe();
             if (detalhe.getContaAbertaItem() == null) {

@@ -129,7 +129,8 @@ class CancelamentoVendaServiceIT {
     private long vender(PdvMovimento mov, Produto produto, BigDecimal quantidade) {
         PdvVendaCabecalho cupom = vendaService.abrirCupomSeNaoExistir(mov);
         vendaService.adicionarItem(cupom, produto, quantidade);
-        vendaService.adicionarItemComOpcoes(cupom, produto, BigDecimal.ONE, BigDecimal.ONE);
+        vendaService.adicionarItemComOpcoes(cupom, produto, BigDecimal.ONE,
+                new OpcaoProdutoService.Selecao(BigDecimal.ONE, "Extra"));
         cupom = cabecalhoRepository.findById(cupom.getId()).orElseThrow();
         var dinheiro = formaRepository.findAll().stream().filter(f -> f.ehDinheiro()).findFirst().orElseGet(() -> {
             jdbc.update("INSERT INTO PDV_TIPO_PAGAMENTO (CODIGO, DESCRICAO, CODIGO_PAGAMENTO_NFCE) VALUES ('001', 'DINHEIRO', '01')");

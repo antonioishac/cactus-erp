@@ -162,7 +162,7 @@ public class ImpressaoService {
         for (PdvVendaDetalhe item : itens) {
             String descricao = item.getProduto() != null && item.getProduto().getDescricaoPdv() != null
                     ? item.getProduto().getDescricaoPdv() : "Item";
-            b.linha(descricao);
+            b.linha(item.comOpcoes(descricao));
             b.linha(String.format("  %s x %s = %s",
                     item.getQuantidade(), item.getValorUnitario(),
                     FormaterCurrency.fieldFormated(item.getValorTotal())));

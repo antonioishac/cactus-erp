@@ -33,6 +33,17 @@ public class OpcaoProdutoService {
     /** {@code acrescimo} por unidade; {@code descricao} vai para a observação do item (cozinha e pré-conta). */
     public record Selecao(BigDecimal acrescimo, String descricao) {
         public static final Selecao NENHUMA = new Selecao(BigDecimal.ZERO, "");
+
+        /** Há escolha a registrar, mesmo sem preço: o item fica em linha própria. */
+        public boolean escolhida() {
+            return acrescimo.signum() > 0 || !descricao.isEmpty();
+        }
+
+        /** Texto como cabe na coluna; nulo se não há. */
+        public String textoGravavel() {
+            if (descricao.isEmpty()) return null;
+            return descricao.length() > 255 ? descricao.substring(0, 255) : descricao;
+        }
     }
 
     private final ErpSincronizacaoClient erp;

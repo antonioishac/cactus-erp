@@ -354,6 +354,7 @@ public class ContaAbertaService {
         item.setValorUnitario(valorUnitario);
         item.setValorTotal(total);
         item.setValorOpcoes(opcoes.acrescimo());
+        item.setTextoOpcoes(opcoes.textoGravavel());
         if (couvert) {
             item.setEnviadoProducaoEm(java.time.LocalDateTime.now());
             if (!couvertPagaTaxa) item.setSemTaxaServico(br.com.cactuserp.pdv.entity.SimNao.S);

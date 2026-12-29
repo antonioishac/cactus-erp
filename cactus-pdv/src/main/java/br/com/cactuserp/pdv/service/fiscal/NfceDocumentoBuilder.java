@@ -346,6 +346,9 @@ public class NfceDocumentoBuilder {
         });
 
         NFNotaInfoItem item = new NFNotaInfoItem();
+        if (!vazio(detalhe.getTextoOpcoes())) {
+            item.setInformacoesAdicionais(detalhe.getTextoOpcoes());
+        }
         item.setNumeroItem(numeroItem);
         item.setProduto(produto);
         item.setImposto(imposto);
