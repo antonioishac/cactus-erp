@@ -13,7 +13,7 @@ import java.util.Optional;
  */
 public final class PrecificadorMargem {
 
-    public enum Motivo { CUSTO_SUBIU, MARGEM_BAIXA, ESTOQUE_PARADO }
+    public enum Motivo { CUSTO_SUBIU, MARGEM_BAIXA, ESTOQUE_PARADO, MARGEM_FICHA }
 
     public record Produto(Long id, String nome, BigDecimal custo, BigDecimal ultimaCompra, BigDecimal preco) {
     }

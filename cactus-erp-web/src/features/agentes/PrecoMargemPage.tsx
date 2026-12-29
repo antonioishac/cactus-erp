@@ -5,7 +5,8 @@ import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import { RejeitarModal } from './ConciliacaoComponentes'
 import { ImpactoAceite, MargemDeParaCell, PrecoDeParaCell, TipoPrecoTag } from './PrecoMargemComponentes'
-import { useAceitarSugestaoPreco, useGerarSugestoesPreco, useRejeitarSugestaoPreco, useSugestoesPreco } from './queries'
+import { GerarPorFicha } from './GerarPorFicha'
+import { useAceitarSugestaoPreco, useGerarSugestoesPreco, useGerarSugestoesPrecoPorFicha, useRejeitarSugestaoPreco, useSugestoesPreco } from './queries'
 import { COR_SUGESTAO } from './conciliacaoAssistida'
 import { ROTULO_TIPO, podeDecidirPreco } from './precoMargem'
 import type { PrecoRodadaResponse, PrecoSugestaoResponse, SituacaoSugestao, TipoSugestaoPreco } from './types'
@@ -32,6 +33,8 @@ export default function PrecoMargemPage() {
 
   const { data, isLoading, isFetching, error } = useSugestoesPreco(situacao, tipo, pagina)
   const gerar = useGerarSugestoesPreco()
+  const porFicha = useGerarSugestoesPrecoPorFicha()
+  const podePorFicha = podeGerar && hasAuthority(authorities, 'PRODUCAO_CONSULTAR') && hasAuthority(authorities, 'CUSTO_CONSULTAR')
   const aceitar = useAceitarSugestaoPreco()
   const rejeitar = useRejeitarSugestaoPreco()
 
@@ -45,6 +48,19 @@ export default function PrecoMargemPage() {
       message.success(`${r.sugestoesGeradas} sugestão(ões) geradas a partir de ${r.produtosAnalisados} produto(s).`)
     } catch (e) {
       setErroCadastro(erroDe(e, 'Não foi possível gerar as sugestões.'))
+    }
+  }
+
+  const aoGerarPorFicha = async (perfilId: number) => {
+    setErroCadastro(null)
+    try {
+      const r = await porFicha.mutateAsync(perfilId)
+      setRodada(null)
+      setSituacao('PROPOSTA')
+      setPagina(0)
+      message.success(`${r.sugestoesGeradas} sugestão(ões) geradas a partir de ${r.produtosAnalisados} ficha(s).`)
+    } catch (e) {
+      message.error(erroDe(e, 'Não foi possível gerar pelas fichas técnicas.'))
     }
   }
 
@@ -110,6 +126,7 @@ export default function PrecoMargemPage() {
               </Button>
             </span>
           </Tooltip>
+          {podePorFicha && <GerarPorFicha carregando={porFicha.isPending} onGerar={aoGerarPorFicha} />}
         </Flex>
         {gerar.isPending && (
           <Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0 }}>

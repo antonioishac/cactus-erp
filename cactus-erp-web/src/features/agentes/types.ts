@@ -123,7 +123,7 @@ export interface ConciliacaoRodadaResponse {
   sugestoes: ConciliacaoSugestaoResponse[]
 }
 
-export type TipoSugestaoPreco = 'MARGEM_BAIXA' | 'CUSTO_SUBIU' | 'ESTOQUE_PARADO'
+export type TipoSugestaoPreco = 'MARGEM_BAIXA' | 'CUSTO_SUBIU' | 'ESTOQUE_PARADO' | 'MARGEM_FICHA'
 
 export interface PrecoSugestaoResponse {
   id: number

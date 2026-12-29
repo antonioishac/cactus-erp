@@ -28,4 +28,17 @@ public interface PrecoSugestaoRepository extends JpaRepository<PrecoSugestao, Lo
     @Modifying
     @Query("delete from PrecoSugestao s where s.empresaId = :empresaId and s.situacao = :situacao")
     int apagarPorSituacao(@Param("empresaId") Long empresaId, @Param("situacao") SituacaoSugestao situacao);
+
+    @Modifying
+    @Query("delete from PrecoSugestao s where s.empresaId = :empresaId and s.situacao = :situacao and s.tipo = :tipo")
+    int apagarPorTipo(@Param("empresaId") Long empresaId, @Param("situacao") SituacaoSugestao situacao, @Param("tipo") Motivo tipo);
+
+    @Modifying
+    @Query("delete from PrecoSugestao s where s.empresaId = :empresaId and s.situacao = :situacao and s.tipo <> :tipo")
+    int apagarForaDoTipo(@Param("empresaId") Long empresaId, @Param("situacao") SituacaoSugestao situacao, @Param("tipo") Motivo tipo);
+
+    @Modifying
+    @Query("delete from PrecoSugestao s where s.empresaId = :empresaId and s.situacao = :situacao and s.produtoId in :produtos")
+    int apagarDosProdutos(@Param("empresaId") Long empresaId, @Param("situacao") SituacaoSugestao situacao,
+            @Param("produtos") java.util.Collection<Long> produtos);
 }

@@ -17,6 +17,7 @@ import br.com.cactusdigital.erp.agentes.llm.ModeloRouter;
 import br.com.cactusdigital.erp.agentes.preco.AgentePrecoMargem;
 import br.com.cactusdigital.erp.agentes.preco.CadastroPrecoPorta;
 import br.com.cactusdigital.erp.agentes.preco.ComentarioPrecoModelo;
+import br.com.cactusdigital.erp.agentes.preco.ProducaoPrecoPorta;
 import br.com.cactusdigital.erp.agentes.preco.PrecificadorMargem;
 import br.com.cactusdigital.erp.agentes.preco.PrecificadorMargem.Motivo;
 import br.com.cactusdigital.erp.agentes.preco.PrecificadorMargem.Parado;
@@ -31,6 +32,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -64,6 +66,7 @@ public class PrecoMargemService {
     private final CadastroBaseClient cadastro;
     private final EstoqueClient estoque;
     private final CadastroPrecoPorta cadastroPreco;
+    private final ProducaoPrecoPorta producao;
     private final PrecoMargemProperties propriedades;
     private final PrecoSugestaoRepository sugestoes;
     private final AgenteExecucaoRepository execucoes;
@@ -101,11 +104,15 @@ public class PrecoMargemService {
 
             Set<String> rejeitadas = sugestoes.findByEmpresaIdAndSituacao(empresaId, SituacaoSugestao.REJEITADA).stream()
                     .map(s -> chave(s.getProdutoId(), s.getPrecoSugerido())).collect(Collectors.toSet());
-            List<Sugestao> novas = ordenadas.stream().filter(s -> !rejeitadas.contains(chave(s.produtoId(), s.precoSugerido()))).toList();
+            // Produto com sugestão aberta pela ficha técnica fica com ela: o custo da ficha é mais fiel que o do cadastro.
+            Set<Long> daFicha = sugestoes.findByEmpresaIdAndSituacao(empresaId, SituacaoSugestao.PROPOSTA).stream()
+                    .filter(s -> s.getTipo() == Motivo.MARGEM_FICHA).map(PrecoSugestao::getProdutoId).collect(Collectors.toSet());
+            List<Sugestao> novas = ordenadas.stream().filter(s -> !daFicha.contains(s.produtoId())
+                    && !rejeitadas.contains(chave(s.produtoId(), s.precoSugerido()))).toList();
 
             Map<Long, String> comentarios = comentar(novas, modelo, empresaId);
             List<PrecoSugestao> salvas = transacao.execute(status -> {
-                sugestoes.apagarPorSituacao(empresaId, SituacaoSugestao.PROPOSTA);
+                sugestoes.apagarForaDoTipo(empresaId, SituacaoSugestao.PROPOSTA, Motivo.MARGEM_FICHA);
                 return sugestoes.saveAll(novas.stream().map(s -> entidade(empresaId, rodada.getId(), s, comentarios.get(s.produtoId()))).toList());
             });
             fechar(rodada, modelo, SituacaoExecucao.CONCLUIDA, analisados, salvas.size(),
@@ -118,6 +125,60 @@ public class PrecoMargemService {
             fechar(rodada, modelo, SituacaoExecucao.FALHOU, 0, 0, null, e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
             throw e;
         }
+    }
+
+    /**
+     * Sugestões a partir das fichas técnicas (PRD-21): o preço é o que o producao-service calculou pelo perfil; o modelo só
+     * comenta. Substitui as abertas por ficha e as abertas dos mesmos produtos.
+     */
+    public PrecoRodadaResponse gerarPorFicha(Long empresaId, Long perfilId) {
+        AgenteExecucao rodada = execucao.preparar(empresaId, AgentePrecoMargem.CODIGO, OrigemExecucao.MANUAL);
+        ModeloMedido modelo = abrirModelo(rodada);
+        try {
+            ProducaoPrecoPorta.Alertas alertas = producao.alertas(perfilId);
+            Set<String> rejeitadas = sugestoes.findByEmpresaIdAndSituacao(empresaId, SituacaoSugestao.REJEITADA).stream()
+                    .map(s -> chave(s.getProdutoId(), s.getPrecoSugerido())).collect(Collectors.toSet());
+            Set<Long> vistos = new HashSet<>();
+            List<Sugestao> novas = alertas.itens().stream()
+                    .filter(i -> i.precoAtual() != null && i.precoAtual().signum() > 0 && i.precoSugerido() != null
+                            && i.precoSugerido().compareTo(i.precoAtual()) > 0 && i.custoUnitario() != null)
+                    .filter(i -> !rejeitadas.contains(chave(i.produtoId(), i.precoSugerido())) && vistos.add(i.produtoId()))
+                    .limit(propriedades.maxSugestoes())
+                    .map(PrecoMargemService::daFicha).toList();
+
+            Map<Long, String> comentarios = comentar(novas, modelo, empresaId);
+            List<PrecoSugestao> salvas = transacao.execute(status -> {
+                sugestoes.apagarPorTipo(empresaId, SituacaoSugestao.PROPOSTA, Motivo.MARGEM_FICHA);
+                if (!vistos.isEmpty()) {
+                    sugestoes.apagarDosProdutos(empresaId, SituacaoSugestao.PROPOSTA, vistos);
+                }
+                return sugestoes.saveAll(novas.stream().map(s -> entidade(empresaId, rodada.getId(), s, comentarios.get(s.produtoId()))).toList());
+            });
+            int analisados = alertas.avaliadas() + alertas.naoAvaliadas();
+            fechar(rodada, modelo, SituacaoExecucao.CONCLUIDA, analisados, salvas.size(),
+                    salvas.size() + " sugestão(ões) de preço em " + analisados + " ficha(s) técnica(s)."
+                            + (alertas.truncado() ? " Limite de fichas atingido: há fichas não avaliadas." : ""), null);
+            return new PrecoRodadaResponse(rodada.getId(), analisados, alertas.naoAvaliadas(), salvas.size(), comentarios.size(),
+                    modelo != null ? modelo.tokensEntrada() : 0, modelo != null ? modelo.tokensSaida() : 0,
+                    salvas.stream().map(PrecoSugestaoResponse::de).toList());
+        } catch (RuntimeException e) {
+            log.warn("Agente de preço (fichas) falhou (empresa {})", empresaId, e);
+            fechar(rodada, modelo, SituacaoExecucao.FALHOU, 0, 0, null, e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+            throw e;
+        }
+    }
+
+    private static Sugestao daFicha(ProducaoPrecoPorta.Item i) {
+        BigDecimal margemAtual = PrecificadorMargem.margem(i.precoAtual(), i.custoUnitario());
+        BigDecimal margemNova = PrecificadorMargem.margem(i.precoSugerido(), i.custoUnitario());
+        String justificativa = "Pela ficha técnica, o lucro ao preço atual é %s%%, abaixo do alvo de %s%% do perfil de preço. O preço calculado pelo perfil é R$ %s."
+                .formatted(br(i.margemAtualPercentual()), br(i.lucroAlvoPercentual()), br(i.precoSugerido()));
+        return new Sugestao(i.produtoId(), i.descricao(), Motivo.MARGEM_FICHA, i.custoUnitario(), i.precoAtual(), i.precoSugerido(),
+                margemAtual, margemNova, null, justificativa);
+    }
+
+    private static String br(BigDecimal v) {
+        return v.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString().replace('.', ',');
     }
 
     public Page<PrecoSugestaoResponse> listar(Long empresaId, SituacaoSugestao situacao, Motivo tipo, Long produtoId, Pageable pageable) {

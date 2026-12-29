@@ -4,9 +4,10 @@ export const ROTULO_TIPO: Record<TipoSugestaoPreco, string> = {
   MARGEM_BAIXA: 'Margem baixa',
   CUSTO_SUBIU: 'Custo subiu',
   ESTOQUE_PARADO: 'Estoque parado',
+  MARGEM_FICHA: 'Margem (ficha)',
 }
 
-export const COR_TIPO: Record<TipoSugestaoPreco, string> = { MARGEM_BAIXA: 'orange', CUSTO_SUBIU: 'red', ESTOQUE_PARADO: 'blue' }
+export const COR_TIPO: Record<TipoSugestaoPreco, string> = { MARGEM_BAIXA: 'orange', CUSTO_SUBIU: 'red', ESTOQUE_PARADO: 'blue', MARGEM_FICHA: 'purple' }
 
 /** Margem vem como fração decimal (0,25) e é exibida em % (25,0%). */
 export function formatarMargem(m: number | null | undefined): string {

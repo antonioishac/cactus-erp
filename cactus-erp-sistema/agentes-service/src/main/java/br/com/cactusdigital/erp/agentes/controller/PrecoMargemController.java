@@ -40,6 +40,14 @@ public class PrecoMargemController {
         return servico.gerar(escopo.empresaId());
     }
 
+    @PostMapping("/sugestoes/gerar-por-ficha")
+    @PreAuthorize("hasAuthority('AGENTES_GERENCIAR') and hasAuthority('PRODUCAO_CONSULTAR') and hasAuthority('CUSTO_CONSULTAR')")
+    @Operation(summary = "Gerar sugestões a partir das fichas técnicas", description = "Lê os alertas de margem do producao-service "
+            + "para o perfil de preço; o preço vem do perfil e o modelo só comenta. Nada muda de preço sozinho.")
+    public PrecoRodadaResponse gerarPorFicha(@RequestParam Long perfilId) {
+        return servico.gerarPorFicha(escopo.empresaId(), perfilId);
+    }
+
     @GetMapping("/sugestoes")
     @PreAuthorize("hasAuthority('AGENTES_CONSULTAR')")
     @Operation(summary = "Listar sugestões de preço", description = "Filtros por situação, tipo (CUSTO_SUBIU, MARGEM_BAIXA, ESTOQUE_PARADO) e produto")

@@ -76,6 +76,7 @@ class PrecoMargemIntegrationTest {
     @MockitoBean CadastroBaseClient cadastro;
     @MockitoBean EstoqueClient estoque;
     @MockitoBean CadastroPrecoPorta cadastroPreco;
+    @MockitoBean br.com.cactusdigital.erp.agentes.preco.ProducaoPrecoPorta producao;
     @MockitoBean br.com.cactusdigital.erp.agentes.anomalia.BiClient bi;
     @MockitoBean br.com.cactusdigital.erp.agentes.caixa.FinanceiroClient financeiroLeitura;
     @MockitoBean br.com.cactusdigital.erp.agentes.conciliacao.FinanceiroConciliacaoPorta financeiro;
@@ -134,6 +135,29 @@ class PrecoMargemIntegrationTest {
 
     private void gerar(long empresaId) throws Exception {
         mvc.perform(post("/api/v1/agentes/preco/sugestoes/gerar").with(admin(empresaId))).andExpect(status().isOk());
+    }
+
+    @Test
+    void sugerePeloPrecoDaFichaSemAlterarEARodadaDoCadastroNaoApaga() throws Exception {
+        ligar(1);
+        when(producao.alertas(3L)).thenReturn(new br.com.cactusdigital.erp.agentes.preco.ProducaoPrecoPorta.Alertas(2, 0, false,
+                List.of(new br.com.cactusdigital.erp.agentes.preco.ProducaoPrecoPorta.Item(9L, "Bolo", 1L, new BigDecimal("8.00"),
+                        new BigDecimal("10.00"), new BigDecimal("14.90"), new BigDecimal("5.00"), new BigDecimal("20.00")))));
+        catalogo(produto(1, "Bolo", "8.00", null, "8.50"));
+
+        mvc.perform(post("/api/v1/agentes/preco/sugestoes/gerar-por-ficha?perfilId=3").with(admin(1)))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/agentes/preco/sugestoes/gerar-por-ficha?perfilId=3")
+                        .with(usuario(1, "AGENTES_GERENCIAR", "PRODUCAO_CONSULTAR", "CUSTO_CONSULTAR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sugestoesGeradas").value(1))
+                .andExpect(jsonPath("$.sugestoes[0].tipo").value("MARGEM_FICHA"))
+                .andExpect(jsonPath("$.sugestoes[0].precoSugerido").value(14.90));
+        gerar(1);
+        mvc.perform(get("/api/v1/agentes/preco/sugestoes").with(admin(1)))
+                .andExpect(jsonPath("$.totalRegistros").value(1))
+                .andExpect(jsonPath("$.conteudo[0].tipo").value("MARGEM_FICHA"));
+        verify(cadastroPreco, never()).atualizarPrecoVenda(any(), any());
     }
 
     @Test

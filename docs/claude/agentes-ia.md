@@ -111,3 +111,5 @@ Implementado em `agentes-service` (migration `V5__agente_credencial.sql`) e `cac
 - **Roteador**: `ModeloRouter.para(empresaId, perfil)`. Com perfil NUVEM usa a credencial ativa da empresa; senão o modelo de nuvem do ambiente. Perfil LOCAL nunca usa a chave de nuvem (o dado não sai da infraestrutura). Chave que não abre = `MODELO_INDISPONIVEL` (não cai para a chave do ambiente).
 - **Consumo**: contadores por credencial/mês (`ModeloContabilizado`, update atômico com virada de mês) além do `agente_execucao`; o limite mensal da empresa continua valendo para todas as execuções. Prompts inalterados (nenhuma PII nova).
 - Pendente: custo em R$ por modelo (hoje só tokens); rotação da chave mestra (re-cifrar em lote).
+
+- **PRD-21 (2026-12-29)**: o agente `PRECO_MARGEM` também sugere a partir das fichas técnicas (`sugestoes/gerar-por-ficha`, lê `/precos/alertas` do producao com o token do usuário; exige `CUSTO_CONSULTAR`). Só aumenta preço; a rodada do cadastro preserva as `MARGEM_FICHA` abertas e não duplica o produto.

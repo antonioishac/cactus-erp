@@ -126,6 +126,10 @@ export async function gerarSugestoesPreco(): Promise<PrecoRodadaResponse> {
   return (await agentesApi.post<PrecoRodadaResponse>(`${PRECO}/gerar`, {}, { timeout: 0 })).data
 }
 
+export async function gerarSugestoesPrecoPorFicha(perfilId: number): Promise<PrecoRodadaResponse> {
+  return (await agentesApi.post<PrecoRodadaResponse>(`${PRECO}/gerar-por-ficha`, {}, { params: { perfilId }, timeout: 0 })).data
+}
+
 export async function listarSugestoesPreco(
   situacao: SituacaoSugestao | undefined,
   tipo: TipoSugestaoPreco | undefined,

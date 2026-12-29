@@ -8,6 +8,7 @@ import {
   listarSugestoesQualidade,
   rejeitarSugestaoQualidade,
   gerarSugestoesPreco,
+  gerarSugestoesPrecoPorFicha,
   listarSugestoesPreco,
   rejeitarSugestaoPreco,
   aprovarLote,
@@ -110,6 +111,7 @@ function useInvalidandoPreco<A, R>(fn: (a: A) => Promise<R>) {
 }
 
 export const useGerarSugestoesPreco = () => useInvalidandoPreco(() => gerarSugestoesPreco())
+export const useGerarSugestoesPrecoPorFicha = () => useInvalidandoPreco((perfilId: number) => gerarSugestoesPrecoPorFicha(perfilId))
 export const useAceitarSugestaoPreco = () => useInvalidandoPreco((id: number) => aceitarSugestaoPreco(id))
 export const useRejeitarSugestaoPreco = () =>
   useInvalidandoPreco((a: { id: number; motivo?: string }) => rejeitarSugestaoPreco(a.id, a.motivo))
