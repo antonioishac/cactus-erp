@@ -23,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>Compara com o banco do ERP direto (mesmo MySQL), lendo os schemas
  * {@code cactus_cadastro}/{@code cactus_seguranca}.
  */
+@org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(named = "CACTUS_SYNC_CLIENT_SECRET", matches = ".+")
 @SpringBootTest(classes = PdvApplication.class, properties = {
         "cactus.pdv.sync.produto.subgrupo-padrao-id=1",
         "cactus.pdv.sync.produto.tipo-padrao-id=1",

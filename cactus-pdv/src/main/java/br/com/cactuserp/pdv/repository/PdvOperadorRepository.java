@@ -17,14 +17,14 @@ public interface PdvOperadorRepository extends JpaRepository<PdvOperador, Long> 
 
     @Query("""
            SELECT o FROM PdvOperador o
-           WHERE o.colaborador.nivelAutorizacao = :nivel
+           WHERE o.colaborador.nivelAutorizacao = :nivel AND o.login IS NOT NULL
            ORDER BY o.colaborador.nome
            """)
     List<PdvOperador> findByNivel(@Param("nivel") NivelAutorizacao nivel);
 
     @Query("""
            SELECT o FROM PdvOperador o
-           WHERE o.colaborador.nivelAutorizacao IN :niveis
+           WHERE o.colaborador.nivelAutorizacao IN :niveis AND o.login IS NOT NULL
            ORDER BY o.colaborador.nome
            """)
     List<PdvOperador> findByNiveis(@Param("niveis") List<NivelAutorizacao> niveis);

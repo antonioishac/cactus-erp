@@ -335,6 +335,15 @@ public class ImportadorCadastroErp {
         }
 
         Long operadorLocal = idLocal("PDV_OPERADOR", usuarioId);
+        if (operadorLocal == null && login != null) { // operador criado no PDV antes da sincronização: vincula em vez de duplicar
+            operadorLocal = jdbc.query("SELECT ID FROM PDV_OPERADOR WHERE LOGIN = ? AND ID_ERP IS NULL",
+                    rs -> rs.next() ? rs.getLong(1) : null, login);
+            if (operadorLocal != null) {
+                jdbc.update("UPDATE PDV_OPERADOR SET ID_ERP = ? WHERE ID = ?", usuarioId, operadorLocal);
+            }
+        }
+        // o login é único: quem ainda o tiver (usuário recriado ou renomeado no ERP) perde o acesso, mas mantém o histórico
+        jdbc.update("UPDATE PDV_OPERADOR SET LOGIN = NULL, SENHA = '!' WHERE LOGIN = ? AND NOT (ID <=> ?)", login, operadorLocal);
         Long colaboradorErp = o.hasNonNull("colaboradorId") ? o.get("colaboradorId").asLong() : null;
         Long colaboradorLocal = colaboradorErp != null ? idLocal("COLABORADOR", colaboradorErp) : null;
         if (colaboradorLocal == null && operadorLocal != null) {

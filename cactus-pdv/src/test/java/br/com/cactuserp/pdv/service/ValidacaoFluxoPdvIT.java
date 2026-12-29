@@ -35,7 +35,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * de teste {@code cactus_pdv_e2e} (nunca o real). Cada teste abre o próprio movimento e confere o que ficou no banco:
  * cabeçalho, pagamentos, baixa de estoque, troco, conferência de caixa e Relatório Z.
  *
- * <p>Precisa de {@code DB_PASSWORD} e dos cadastros que o PDV puxa do ERP (operadores, caixas, produtos, formas).
+ * <p>Precisa de {@code DB_PASSWORD}; os cadastros que faltarem são criados pelo próprio teste.
  */
 @EnabledIfEnvironmentVariable(named = "DB_PASSWORD", matches = ".+")
 @EnabledIfEnvironmentVariable(named = "VALIDA_PDV", matches = "1")
@@ -45,6 +45,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
         "spring.datasource.password=${DB_PASSWORD}"})
 class ValidacaoFluxoPdvIT {
 
+    @Autowired ImportadorCadastroErp importador;
     @Autowired VendaService vendaService;
     @Autowired PdvMovimentoService movimentoService;
     @Autowired FechamentoMovimentoService fechamentoService;
@@ -67,6 +68,7 @@ class ValidacaoFluxoPdvIT {
 
     @BeforeEach
     void abrirMovimento() {
+        semearCadastros();
         operador = operadorRepo.findByLogin("caixa.tatiane").orElseThrow();
         gerente = operadorRepo.findByLogin("gerente.marcos").orElseThrow();
         PdvCaixa caixa = caixaRepo.findAllByOrderByNomeAsc().get(0);
@@ -276,6 +278,49 @@ class ValidacaoFluxoPdvIT {
     }
 
     // ------------------------------------------------------------------ apoio
+
+    /** Cria o que faltar (operadores, caixa, formas, produtos, cliente): não depende do que outras rodadas deixaram. */
+    private void semearCadastros() {
+        semearOperador("caixa.tatiane", "O");
+        semearOperador("gerente.marcos", "G");
+        if (caixaRepo.count() == 0) {
+            jdbc.update("INSERT INTO PDV_CAIXA (NOME) VALUES ('CAIXA IT 1')");
+        }
+        semearForma("01", "DINHEIRO", "N", "S", "N", "01");
+        semearForma("17", "PIX", "N", "N", "N", "17");
+        semearForma("03", "CREDITO", "S", "N", "S", "03");
+        semearForma("04", "DEBITO", "S", "N", "N", "04");
+        if (clienteRepo.count() == 0) {
+            jdbc.update("INSERT INTO CLIENTE (NOME) VALUES ('CLIENTE IT')");
+        }
+        if (jdbc.queryForObject("SELECT COUNT(*) FROM PRODUTO WHERE VALOR_VENDA > 0 AND VALOR_VENDA < 50", Integer.class) < 2) {
+            jdbc.update("INSERT INTO PRODUTO_TIPO (DESCRICAO) VALUES ('TIPO IT')");
+            jdbc.update("INSERT INTO TRIBUT_GRUPO_TRIBUTARIO (DESCRICAO) VALUES ('GRUPO IT')");
+            for (long id : new long[]{9000021, 9000022}) {
+                try {
+                    importador.importarProduto(new com.fasterxml.jackson.databind.ObjectMapper().readTree("{\"id\": " + id
+                            + ", \"nome\": \"PRODUTO IT " + id + "\", \"produtoUnidadeSigla\": \"UN\", \"valorVenda\": 10.00, "
+                            + "\"quantidadeEstoque\": 100, \"situacao\": \"ATIVO\"}"));
+                } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+        }
+    }
+
+    private void semearOperador(String login, String nivel) {
+        if (operadorRepo.findByLogin(login).isEmpty()) {
+            jdbc.update("INSERT INTO COLABORADOR (NOME, NIVEL_AUTORIZACAO) VALUES (?, ?)", login, nivel);
+            jdbc.update("INSERT INTO PDV_OPERADOR (ID_COLABORADOR, LOGIN, SENHA) VALUES (LAST_INSERT_ID(), ?, 'x')", login);
+        }
+    }
+
+    private void semearForma(String codigo, String descricao, String tef, String troco, String parcelas, String tPag) {
+        if (formaRepo.findAll().stream().noneMatch(f -> codigo.equals(f.getCodigo()))) {
+            jdbc.update("INSERT INTO PDV_TIPO_PAGAMENTO (CODIGO, DESCRICAO, TEF, PERMITE_TROCO, GERA_PARCELAS, CODIGO_PAGAMENTO_NFCE) "
+                    + "VALUES (?, ?, ?, ?, ?, ?)", codigo, descricao, tef, troco, parcelas, tPag);
+        }
+    }
 
     private PdvVendaCabecalho cupomComItem(Produto p, BigDecimal qtd) {
         PdvVendaCabecalho cupom = vendaService.abrirCupomSeNaoExistir(mov);
