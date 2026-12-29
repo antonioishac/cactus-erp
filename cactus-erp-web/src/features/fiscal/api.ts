@@ -100,6 +100,11 @@ export async function baixarXmlInutilizacaoNfe(id: number): Promise<void> {
   await baixarArquivo(fiscalApi, `/api/v1/inutilizacoes-nfe/${id}/xml`, `inutilizacao-nfe-${id}.xml`)
 }
 
+export async function reprocessarIntegracaoNotaFiscal(id: number): Promise<NotaFiscalEletronicaResponse> {
+  const { data } = await fiscalApi.post<NotaFiscalEletronicaResponse>(`/api/v1/notas-fiscais/${id}/integracao`)
+  return data
+}
+
 export async function emitirNotaFiscal(id: number): Promise<NotaFiscalEletronicaResponse> {
   const { data } = await fiscalApi.post<NotaFiscalEletronicaResponse>(`/api/v1/notas-fiscais/${id}/emitir`)
   return data

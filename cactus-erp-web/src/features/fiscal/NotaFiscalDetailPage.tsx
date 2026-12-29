@@ -11,9 +11,10 @@ import { ClienteResumoCell, TransportadoraResumoCell } from './ResumoCells'
 import { baixarDanfeNotaFiscal, baixarXmlCartaCorrecao, baixarXmlNotaFiscal } from './api'
 import CancelarNotaFiscalModal from './modals/CancelarNotaFiscalModal'
 import CartaCorrecaoModal from './modals/CartaCorrecaoModal'
+import IntegracaoPendenteAviso from './IntegracaoPendenteAviso'
 import OrientacaoSefazAviso from './OrientacaoSefazAviso'
 import TransporteNotaFiscalCard from './TransporteNotaFiscalCard'
-import { useCartasCorrecao, useDevolverNotaFiscal, useEmitirNotaFiscal, useNotaFiscal } from './queries'
+import { useCartasCorrecao, useDevolverNotaFiscal, useEmitirNotaFiscal, useNotaFiscal, useReprocessarIntegracaoNotaFiscal } from './queries'
 import { AMBIENTE_FISCAL_LABEL, SITUACAO_NOTA_FISCAL_LABEL } from './types'
 import type { CartaCorrecaoResponse, NotaFiscalEletronicaItemResponse } from './types'
 import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
@@ -50,6 +51,7 @@ export default function NotaFiscalDetailPage() {
   const { data: nota, isLoading, error: erroRegistro } = useNotaFiscal(notaId)
   const emitir = useEmitirNotaFiscal(notaId)
   const devolver = useDevolverNotaFiscal(notaId)
+  const reprocessar = useReprocessarIntegracaoNotaFiscal(notaId)
   const { data: cartas = [] } = useCartasCorrecao(notaId)
 
   async function handleDevolver() {
@@ -59,6 +61,17 @@ export default function NotaFiscalDetailPage() {
       navigate(`/fiscal/notas-fiscais/${criada.id}`)
     } catch (erro) {
       message.error(erro instanceof Error ? erro.message : 'Falha ao gerar a devolução.')
+    }
+  }
+
+  async function handleReprocessar() {
+    try {
+      const atualizada = await reprocessar.mutateAsync()
+      // O endpoint responde 200 mesmo quando a falha persiste: o resultado vem em integracaoErro.
+      if (atualizada.integracaoErro) message.warning('Ainda há pendência de estoque/financeiro.')
+      else message.success('Estoque e financeiro atualizados.')
+    } catch (erro) {
+      message.error(erro instanceof Error ? erro.message : 'Falha ao reprocessar.')
     }
   }
 
@@ -169,6 +182,13 @@ export default function NotaFiscalDetailPage() {
             showIcon
           />
         )}
+
+        <IntegracaoPendenteAviso
+          erro={nota.integracaoErro}
+          podeReprocessar={podeEmitir}
+          carregando={reprocessar.isPending}
+          onReprocessar={handleReprocessar}
+        />
 
         <Descriptions column={3} style={{ marginTop: 16 }}>
           <Descriptions.Item label="Cliente">

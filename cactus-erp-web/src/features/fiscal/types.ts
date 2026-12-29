@@ -68,6 +68,9 @@ export interface NotaFiscalEletronicaResponse {
   notaOrigemId?: number
   chaveReferenciada?: string
   orientacao?: OrientacaoSefaz | null
+  integradoEm?: string | null
+  /** Estoque/financeiro da NF-e que falharam depois do retorno da SEFAZ. */
+  integracaoErro?: string | null
   id: number
   vendaId: number
   empresaId: number

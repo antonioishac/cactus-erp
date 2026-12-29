@@ -73,8 +73,11 @@ export default function NotasFiscaisListPage() {
             {
               title: 'Situação',
               dataIndex: 'situacao',
-              render: (situacao: keyof typeof SITUACAO_NOTA_FISCAL_LABEL) => (
-                <Tag color={COR_SITUACAO[situacao]}>{SITUACAO_NOTA_FISCAL_LABEL[situacao]}</Tag>
+              render: (situacao: keyof typeof SITUACAO_NOTA_FISCAL_LABEL, nota) => (
+                <>
+                  <Tag color={COR_SITUACAO[situacao]}>{SITUACAO_NOTA_FISCAL_LABEL[situacao]}</Tag>
+                  {nota.integracaoErro && <Tag color="warning">Pendência</Tag>}
+                </>
               ),
             },
           ]}

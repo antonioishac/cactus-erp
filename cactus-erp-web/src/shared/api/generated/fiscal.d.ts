@@ -965,6 +965,9 @@ export interface components {
             itens?: components["schemas"]["NotaFiscalEletronicaItemResponse"][];
             orientacao?: components["schemas"]["OrientacaoSefaz"];
             /** Format: date-time */
+            integradoEm?: string;
+            integracaoErro?: string;
+            /** Format: date-time */
             dataSaida?: string;
             /** Format: int32 */
             volumesQuantidade?: number;

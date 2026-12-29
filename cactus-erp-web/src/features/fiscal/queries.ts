@@ -16,6 +16,7 @@ import {
   criarListaServico,
   emitirCte,
   emitirNotaFiscal,
+  reprocessarIntegracaoNotaFiscal,
   informarTransporteNotaFiscal,
   emitirNotaServico,
   excluirListaServico,
@@ -82,6 +83,17 @@ export function useEmitirNotaFiscal(id: number) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: () => emitirNotaFiscal(id),
+    onSuccess: (atualizada) => {
+      queryClient.setQueryData(queryKeyNotaFiscal(id), atualizada)
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY_NOTAS_FISCAIS })
+    },
+  })
+}
+
+export function useReprocessarIntegracaoNotaFiscal(id: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => reprocessarIntegracaoNotaFiscal(id),
     onSuccess: (atualizada) => {
       queryClient.setQueryData(queryKeyNotaFiscal(id), atualizada)
       queryClient.invalidateQueries({ queryKey: QUERY_KEY_NOTAS_FISCAIS })
