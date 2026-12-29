@@ -58,7 +58,7 @@ Já existia: comparativo com o período anterior, ranking de vendedor/produto/fo
 - [ ] Varejo: orçamento/pré-venda convertível em venda. Não entregue no PDV: a venda em espera só pausa no mesmo caixa. Falta importar o orçamento do ERP (vendas-service) ou salvar pré-venda e convertê-la no caixa.
 - [ ] Varejo: vendedor por venda/item (comissão). Não entregue: só o operador é gravado; falta campo no cupom/item, escolha na tela, envio ao ERP e comissão.
 - [ ] Mercado/varejo: leve X pague Y e combos (preço por quantidade e por vigência já existe nas faixas de preço). Não entregue no PDV: combos existem só na loja/app (loja V55); falta o PDV sincronizar e aplicar.
-- [x] Bar: adicionais/opcionais e meio a meio em mesa/comanda (cadastro da loja, variante ligada ao produto do ERP; sync `/api/v1/sync/opcoes-loja`) e couvert (F2 > 7, `CACTUS_PDV_COUVERT_PRODUTO` = código de barras do produto). Reiniciar loja-virtual, sincronizacao e o PDV (V17). Não visto na tela. Venda direta no caixa também pergunta as opções; couvert lançado pelo F2 > 7 fica fora da taxa de serviço (`CACTUS_PDV_COUVERT_TAXA=true` volta a cobrar; V18); bipar item de conta com taxa abre linha nova. Falta: quiosque não pergunta opções. Desconto/acréscimo na venda total preserva a taxa de serviço do cupom importado (V19, reiniciar o PDV). (2026-12-28)
+- [x] Bar: adicionais/opcionais e meio a meio em mesa/comanda (cadastro da loja, variante ligada ao produto do ERP; sync `/api/v1/sync/opcoes-loja`) e couvert (F2 > 7, `CACTUS_PDV_COUVERT_PRODUTO` = código de barras do produto). Reiniciar loja-virtual, sincronizacao e o PDV (V17). Não visto na tela. Venda direta no caixa também pergunta as opções; couvert lançado pelo F2 > 7 fica fora da taxa de serviço (`CACTUS_PDV_COUVERT_TAXA=true` volta a cobrar; V18); bipar item de conta com taxa abre linha nova. Quiosque também pergunta as opções, com botões de toque (2026-12-28; não visto em terminal real). Desconto/acréscimo na venda total preserva a taxa de serviço do cupom importado (V19, reiniciar o PDV). (2026-12-28)
 - [ ] PDV: bipar de novo um produto já importado de conta com taxa de serviço agrupa a linha e descarta o acréscimo rateado nela (anterior a esta entrega; visto em teste).
 
 ### Pedidos da loja no PDV (2026-12-28)
@@ -1311,7 +1311,8 @@ Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identifi
 - [x] 2026-12-23 Frete por itens e cupom FRETE_GRATIS (84e928c, b0d0795). E2 segue aberto (Melhor Envio no sandbox, etiqueta/rastreio automáticos).
 
 - [x] 2026-12-28 E3: as opções de e-mail de Configurações da loja eram gravadas e ignoradas; agora valem (remetente, responder para, assinatura, avisos ao comprador, lembrete de carrinho) e o lojista recebe "Novo pedido". Assunto/texto editáveis por evento: feito (V43, `configuracao/modelos-email`, card em Configurações da loja).
-- [ ] **E3 (e-commerce) — falta enviador de e-mail real (SMTP/SES), templates por loja e WhatsApp (2026-12-13).** Outbox e
+- [x] 2026-12-28 E3: envio SMTP configurável por `CACTUS_LOJA_EMAIL_*` (desligado sem host; certificado TLS conferido; retentativa 1m/5m/30m/2h, V57; compose e `.env.example`). Testado só com SMTP falso local; falta validar com provedor real (credenciais).
+- [ ] **E3 (e-commerce) — falta validar SMTP com provedor real e WhatsApp (templates por loja feitos, V43).** Outbox e
       despachante prontos e testados com enviador simulado (ver `docs/claude/ecommerce-roadmap.md`, seção 6). Ruído conhecido
       de teste: o despachante agendado de contextos Spring em cache loga `Unexpected error occurred in scheduled task` quando o
       MySQL do Testcontainers já foi derrubado — não afeta os resultados.

@@ -43,6 +43,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
         "spring.datasource.hikari.maximum-pool-size=3"})
 class DivisaoContaServiceIT {
 
+    @Autowired ImportadorCadastroErp importador;
     @Autowired ContaAbertaService contaService;
     @Autowired DivisaoContaService divisao;
     @Autowired IntegracaoContaPdvService integracao;
@@ -67,12 +68,18 @@ class DivisaoContaServiceIT {
 
     @BeforeEach
     void preparar() {
+        if (jdbc.queryForObject("SELECT COUNT(*) FROM LOJA_CONFIGURACAO", Integer.class) == 0) {
+            jdbc.update("INSERT INTO LOJA_CONFIGURACAO () VALUES ()");
+        }
         permiteMesasAntes = jdbc.queryForObject("SELECT PERMITE_MESAS FROM LOJA_CONFIGURACAO LIMIT 1", String.class);
         permiteAvulsaAntes = jdbc.queryForObject("SELECT PERMITE_MESA_AVULSA FROM LOJA_CONFIGURACAO LIMIT 1", String.class);
         jdbc.update("UPDATE LOJA_CONFIGURACAO SET PERMITE_MESAS='S', PERMITE_MESA_AVULSA='S', TAXA_SERVICO_PADRAO='S', "
                 + "TAXA_SERVICO_PERCENTUAL=10");
-        operador = operadorRepo.findByLogin("caixa.tatiane").orElseThrow();
-        gerente = operadorRepo.findByLogin("gerente.marcos").orElseThrow();
+        operador = semearOperador("caixa.tatiane", "O");
+        gerente = semearOperador("gerente.marcos", "G");
+        if (caixaRepo.count() == 0) {
+            jdbc.update("INSERT INTO PDV_CAIXA (NOME, DATA_CADASTRO) VALUES ('CAIXA 01', CURDATE())");
+        }
         PdvCaixa caixa = caixaRepo.findAllByOrderByNomeAsc().get(0);
         jdbc.update("UPDATE PDV_MOVIMENTO SET STATUS_MOVIMENTO = 'F' WHERE ID_PDV_CAIXA = ? AND STATUS_MOVIMENTO <> 'F'",
                 caixa.getId());
@@ -81,9 +88,42 @@ class DivisaoContaServiceIT {
         produto = produtoRepo.findAll().stream()
                 .filter(p -> p.getValorVenda() != null && p.getValorVenda().compareTo(new BigDecimal("5")) > 0
                         && p.getValorVenda().compareTo(new BigDecimal("50")) < 0)
-                .findFirst().orElseThrow();
-        dinheiro = formaRepo.findAll().stream().filter(f -> "01".equals(f.getCodigo())).findFirst().orElseThrow();
-        pix = formaRepo.findAll().stream().filter(f -> "17".equals(f.getCodigo())).findFirst().orElseThrow();
+                .findFirst().orElseGet(this::semearProduto);
+        dinheiro = semearForma("01", "DINHEIRO");
+        pix = semearForma("17", "PIX");
+    }
+
+    private PdvOperador semearOperador(String login, String nivel) {
+        return operadorRepo.findByLogin(login).orElseGet(() -> {
+            jdbc.update("INSERT INTO COLABORADOR (NOME, NIVEL_AUTORIZACAO) VALUES (?, ?)", login, nivel);
+            jdbc.update("INSERT INTO PDV_OPERADOR (ID_COLABORADOR, LOGIN, SENHA) VALUES (LAST_INSERT_ID(), ?, 'x')", login);
+            return operadorRepo.findByLogin(login).orElseThrow();
+        });
+    }
+
+    private Produto semearProduto() {
+        if (jdbc.queryForObject("SELECT COUNT(*) FROM PRODUTO WHERE ID_ERP = 9000005", Integer.class) == 0) {
+            jdbc.update("INSERT INTO PRODUTO_TIPO (DESCRICAO) VALUES ('TIPO IT')");
+            jdbc.update("INSERT INTO TRIBUT_GRUPO_TRIBUTARIO (DESCRICAO) VALUES ('GRUPO IT')");
+            try {
+                importador.importarProduto(new com.fasterxml.jackson.databind.ObjectMapper().readTree(
+                        "{\"id\": 9000005, \"nome\": \"PRODUTO IT DIVISAO\", \"descricaoPdv\": \"IT DIVISAO\", "
+                                + "\"produtoUnidadeSigla\": \"UN\", \"valorVenda\": 10.00, "
+                                + "\"quantidadeEstoque\": 100, \"situacao\": \"ATIVO\"}"));
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        Long id = jdbc.queryForObject("SELECT ID FROM PRODUTO WHERE ID_ERP = 9000005", Long.class);
+        return produtoRepo.findById(id).orElseThrow();
+    }
+
+    private TipoPagamento semearForma(String codigo, String descricao) {
+        return formaRepo.findAll().stream().filter(f -> codigo.equals(f.getCodigo())).findFirst().orElseGet(() -> {
+            jdbc.update("INSERT INTO PDV_TIPO_PAGAMENTO (CODIGO, DESCRICAO, PERMITE_TROCO, CODIGO_PAGAMENTO_NFCE) "
+                    + "VALUES (?, ?, ?, ?)", codigo, descricao, "01".equals(codigo) ? "S" : "N", codigo);
+            return formaRepo.findById(jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class)).orElseThrow();
+        });
     }
 
     @AfterEach

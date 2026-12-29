@@ -6,6 +6,7 @@ import br.com.cactuserp.pdv.config.StageManager;
 import br.com.cactuserp.pdv.config.util.AutorizacaoGerencialDialog;
 import br.com.cactuserp.pdv.config.util.CpfNaNotaDialog;
 import br.com.cactuserp.pdv.config.util.FormaterCurrency;
+import br.com.cactuserp.pdv.config.util.OpcoesToqueDialog;
 import br.com.cactuserp.pdv.config.util.ProdutoSemCodigoDialog;
 import br.com.cactuserp.pdv.config.util.TefProgressoDialog;
 import br.com.cactuserp.pdv.entity.PdvVendaCabecalho;
@@ -17,6 +18,7 @@ import br.com.cactuserp.pdv.service.EmissaoFiscalService;
 import br.com.cactuserp.pdv.service.ImpressaoService;
 import br.com.cactuserp.pdv.service.IntervencaoService;
 import br.com.cactuserp.pdv.service.LoginService;
+import br.com.cactuserp.pdv.service.OpcaoProdutoService;
 import br.com.cactuserp.pdv.service.ProdutoImagemService;
 import br.com.cactuserp.pdv.service.QuiosqueService;
 import br.com.cactuserp.pdv.service.VendaService;
@@ -41,7 +43,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
 /**
@@ -75,6 +82,9 @@ public class QuiosqueController {
     private final TefComprovanteService comprovanteService;
     private final LoginService loginService;
     private final IntervencaoService intervencaoService;
+    private final OpcaoProdutoService opcaoService;
+    /** Texto dos adicionais por item, só para a lista (o item gravado guarda o valor). */
+    private final Map<Long, String> adicionaisPorItem = new HashMap<>();
     private final int tefTimeoutSegundos;
     /** Tempo parado até avisar; o cancelamento vem {@code AVISO_SEGUNDOS} depois. 0 desliga. */
     private final int inatividadeSegundos;
@@ -90,6 +100,7 @@ public class QuiosqueController {
                               ImpressaoService impressaoService, TefComprovanteService comprovanteService,
                               LoginService loginService, IntervencaoService intervencaoService,
                               ProdutoImagemService produtoImagemService,
+                              OpcaoProdutoService opcaoService,
                               @Value("${cactus.pdv.tef.hiperlink.timeout-transacao-segundos:120}") int tefTimeoutSegundos,
                               @Value("${cactus.pdv.quiosque.inatividade-segundos:120}") int inatividadeSegundos) {
         this.sessaoPdv = sessaoPdv;
@@ -104,6 +115,7 @@ public class QuiosqueController {
         this.comprovanteService = comprovanteService;
         this.loginService = loginService;
         this.intervencaoService = intervencaoService;
+        this.opcaoService = opcaoService;
         this.tefTimeoutSegundos = tefTimeoutSegundos;
         this.inatividadeSegundos = inatividadeSegundos;
     }
@@ -115,7 +127,7 @@ public class QuiosqueController {
             protected void updateItem(PdvVendaDetalhe item, boolean vazio) {
                 super.updateItem(item, vazio);
                 setText(vazio || item == null ? null : String.format("%s   x %s   R$ %s",
-                        item.getProduto().getDescricaoPdv(),
+                        descrever(item),
                         item.getQuantidade().stripTrailingZeros().toPlainString().replace('.', ','),
                         FormaterCurrency.fieldFormated(item.getValorTotalItem())));
             }
@@ -140,11 +152,34 @@ public class QuiosqueController {
 
     /** Retoma um cupom que ficou aberto (queda de energia, fechamento do programa). */
     public void iniciarCompra() {
+        atualizarOpcoes();
+        adicionaisPorItem.clear();
         sessaoPdv.limparCupom();
         vendaService.buscarCupomAberto(sessaoPdv.getMovimentoAtivo()).ifPresent(sessaoPdv::setCupomAtivo);
         atualizar();
         mensagem("Passe o primeiro produto no leitor.");
         Platform.runLater(tfLeitura::requestFocus);
+    }
+
+    /** Atualiza a cópia das opções sem travar a tela; sem ERP, vale a última. */
+    private void atualizarOpcoes() {
+        if (!opcaoService.configurado()) {
+            return;
+        }
+        CompletableFuture.runAsync(opcaoService::atualizar).exceptionally(e -> {
+            LOGGER.warn("Opções do delivery não atualizadas: {}", e.toString());
+            return null;
+        });
+    }
+
+    private String descrever(PdvVendaDetalhe item) {
+        String nome = item.getProduto().getDescricaoPdv();
+        String adicionais = adicionaisPorItem.get(item.getId());
+        if (adicionais != null) {
+            return nome + " (" + adicionais + ")";
+        }
+        // cupom retomado: o texto não é gravado, só o valor
+        return item.getValorOpcoes() != null && item.getValorOpcoes().signum() > 0 ? nome + " (com adicionais)" : nome;
     }
 
     private void contarInatividade() {
@@ -252,16 +287,46 @@ public class QuiosqueController {
                     || leitura.situacao() == QuiosqueService.Situacao.EXIGE_ATENDENTE
                     && autorizar(leitura.mensagem());
             if (liberado) {
-                PdvVendaCabecalho cupom = vendaService.abrirCupomSeNaoExistir(sessaoPdv.getMovimentoAtivo());
-                sessaoPdv.setCupomAtivo(cupom);
-                vendaService.adicionarItem(cupom, leitura.produto(), leitura.quantidade());
-                atualizar();
-                mensagem(leitura.produto().getDescricaoPdv());
+                adicionar(leitura);
             }
         } catch (Exception e) {
             LOGGER.error("Falha ao registrar o produto '{}'", origem, e);
             mensagem("Não foi possível registrar o produto. Chame o atendente.");
         }
+    }
+
+    private void adicionar(QuiosqueService.Leitura leitura) {
+        Produto produto = leitura.produto();
+        List<OpcaoProdutoService.Grupo> grupos = opcaoService.grupos(produto.getId());
+        OpcaoProdutoService.Selecao selecao = OpcaoProdutoService.Selecao.NENHUMA;
+        if (!grupos.isEmpty()) {
+            Optional<OpcaoProdutoService.Selecao> escolhida = perguntarOpcoes(produto, grupos);
+            if (escolhida.isEmpty()) {
+                mensagem("Item não adicionado.");
+                return;
+            }
+            selecao = escolhida.get();
+        }
+        PdvVendaCabecalho cupom = vendaService.abrirCupomSeNaoExistir(sessaoPdv.getMovimentoAtivo());
+        sessaoPdv.setCupomAtivo(cupom);
+        // produto com opções fica sempre em linha própria: cada escolha é um item diferente
+        var resultado = grupos.isEmpty()
+                ? vendaService.adicionarItem(cupom, produto, leitura.quantidade())
+                : vendaService.adicionarItemComOpcoes(cupom, produto, leitura.quantidade(), selecao.acrescimo());
+        if (!selecao.descricao().isEmpty()) {
+            adicionaisPorItem.put(resultado.getDetalhe().getId(), selecao.descricao());
+        }
+        atualizar();
+        mensagem(produto.getDescricaoPdv());
+    }
+
+    private Optional<OpcaoProdutoService.Selecao> perguntarOpcoes(Produto produto,
+                                                                  List<OpcaoProdutoService.Grupo> grupos) {
+        List<Optional<OpcaoProdutoService.Selecao>> resposta = new ArrayList<>(1);
+        semContagem(() -> resposta.add(OpcoesToqueDialog.pedir(
+                tfLeitura.getScene().getWindow(), produto.getDescricaoPdv(), grupos)));
+        tfLeitura.requestFocus();
+        return resposta.get(0);
     }
 
     @FXML
