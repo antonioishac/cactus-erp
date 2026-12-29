@@ -20,6 +20,13 @@ window.addEventListener('unhandledrejection', (evento) => {
   }
 })
 
+// Abre sem rede (cache do app em public/sw.js). Só no build de produção.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => undefined)
+  })
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

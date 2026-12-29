@@ -1,10 +1,43 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { defineConfig, type Plugin } from 'vite'
+
+/** Preenche no dist/sw.js a lista de arquivos do app e a versão (hash do conteúdo). */
+function cacheOffline(): Plugin {
+  let dist = ''
+  return {
+    name: 'cactus-cache-offline',
+    apply: 'build',
+    configResolved(config) {
+      dist = resolve(config.root, config.build.outDir)
+    },
+    closeBundle() {
+      const assets = readdirSync(resolve(dist, 'assets'))
+        .filter((f) => !f.endsWith('.map'))
+        .map((f) => `/assets/${f}`)
+      const fixos = readdirSync(dist)
+        .filter((f) => /^(index\.html|site\.webmanifest|favicon.*|icon-.*|apple-touch-icon\.png|logo-.*\.svg)$/.test(f))
+        .map((f) => `/${f}`)
+      const arquivos = [...fixos, ...assets].sort()
+      const sw = readFileSync(resolve(dist, 'sw.js'), 'utf-8')
+      const hash = createHash('sha256').update(sw)
+      for (const arquivo of arquivos) hash.update(arquivo).update(readFileSync(resolve(dist, `.${arquivo}`)))
+      writeFileSync(
+        resolve(dist, 'sw.js'),
+        sw
+          .replace("const VERSAO = 'dev'", `const VERSAO = '${hash.digest('hex').slice(0, 12)}'`)
+          .replace('const ARQUIVOS = []', `const ARQUIVOS = ${JSON.stringify(arquivos)}`),
+      )
+    },
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), cacheOffline()],
   // Resolução nativa de path aliases a partir de tsconfig.app.json ("paths"),
   // sem depender do plugin vite-tsconfig-paths (Vite 8+ já suporta isso).
   resolve: {
