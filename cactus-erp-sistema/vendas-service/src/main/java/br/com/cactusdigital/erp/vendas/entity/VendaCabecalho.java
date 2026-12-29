@@ -70,6 +70,10 @@ public class VendaCabecalho extends BaseEntity {
     @JoinColumn(name = "vendedor_id", nullable = false)
     private Vendedor vendedor;
 
+    /** Preenchido nas vendas criadas pela loja virtual: quem cancela é o pedido, não a tela de vendas. */
+    @Column(name = "pedido_loja_id")
+    private Long pedidoLojaId;
+
     @Column(name = "cliente_id", nullable = false)
     private Long clienteId;
 

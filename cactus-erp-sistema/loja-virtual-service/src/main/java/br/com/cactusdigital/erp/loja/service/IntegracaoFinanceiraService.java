@@ -33,10 +33,17 @@ public class IntegracaoFinanceiraService {
             return;
         }
         LocalDate hoje = LocalDate.now(FUSO);
+        salvarNovo(loja, pedido, TipoIntegracaoFinanceira.LANCAR, hoje);
+        if (loja.getDepositoErpId() != null && loja.vinculoVenda().completo()) {
+            salvarNovo(loja, pedido, TipoIntegracaoFinanceira.VENDA, hoje);
+        }
+    }
+
+    private void salvarNovo(Loja loja, Pedido pedido, TipoIntegracaoFinanceira tipo, LocalDate hoje) {
         repository.save(IntegracaoFinanceira.builder()
                 .lojaId(loja.getId())
                 .pedidoId(pedido.getId())
-                .tipo(TipoIntegracaoFinanceira.LANCAR)
+                .tipo(tipo)
                 .empresaId(loja.getEmpresaId())
                 .clienteErpId(loja.getClienteErpId())
                 .valor(pedido.getValorTotal())
@@ -72,7 +79,12 @@ public class IntegracaoFinanceiraService {
     /** Pedido cancelado ou devolvido: o título deixa de existir. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void registrarCancelamento(Pedido pedido) {
-        repository.findByPedidoIdAndTipo(pedido.getId(), TipoIntegracaoFinanceira.LANCAR).ifPresent(titulo -> {
+        cancelar(pedido, TipoIntegracaoFinanceira.LANCAR, TipoIntegracaoFinanceira.CANCELAR);
+        cancelar(pedido, TipoIntegracaoFinanceira.VENDA, TipoIntegracaoFinanceira.CANCELAR_VENDA);
+    }
+
+    private void cancelar(Pedido pedido, TipoIntegracaoFinanceira lancamento, TipoIntegracaoFinanceira estorno) {
+        repository.findByPedidoIdAndTipo(pedido.getId(), lancamento).ifPresent(titulo -> {
             boolean certamenteNaoLancado = titulo.getSituacao() == SituacaoIntegracao.REJEITADO
                     || (titulo.getSituacao() == SituacaoIntegracao.PENDENTE && titulo.getTentativas() == 0);
             if (certamenteNaoLancado) {
@@ -82,7 +94,7 @@ public class IntegracaoFinanceiraService {
             repository.save(IntegracaoFinanceira.builder()
                     .lojaId(titulo.getLojaId())
                     .pedidoId(titulo.getPedidoId())
-                    .tipo(TipoIntegracaoFinanceira.CANCELAR)
+                    .tipo(estorno)
                     .empresaId(titulo.getEmpresaId())
                     .clienteErpId(titulo.getClienteErpId())
                     .valor(titulo.getValor())

@@ -34,4 +34,6 @@ public interface VendaCabecalhoRepository extends JpaRepository<VendaCabecalho, 
      * {@link br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport}. */
     @Query("SELECT DISTINCT v FROM VendaCabecalho v LEFT JOIN FETCH v.itens WHERE v.id IN :ids")
     List<VendaCabecalho> buscarComItens(@Param("ids") List<Long> ids);
+
+    java.util.Optional<br.com.cactusdigital.erp.vendas.entity.VendaCabecalho> findByPedidoLojaId(Long pedidoLojaId);
 }

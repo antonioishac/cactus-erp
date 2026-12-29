@@ -37,6 +37,7 @@ public class ErpSincronizacaoService {
     private final br.com.cactusdigital.erp.loja.repository.IntegracaoFinanceiraRepository financeiraRepository;
     private final LojaRepository lojaRepository;
     private final VarianteProdutoLojaRepository varianteRepository;
+    private final br.com.cactusdigital.erp.loja.repository.PedidoRepository pedidoRepository;
     private final TransactionTemplate transacao;
     private final ReentrantLock trava = new ReentrantLock();
 
@@ -91,8 +92,13 @@ public class ErpSincronizacaoService {
     private void enviarTitulos() {
         for (IntegracaoFinanceira item : financeiraRepository
                 .findTop200BySituacaoNotOrderByTentativasAscIdAsc(SituacaoIntegracao.ENVIADO)) {
-            boolean lancar = item.getTipo() == TipoIntegracaoFinanceira.LANCAR;
-            if (!lancar && financeiraRepository.findByPedidoIdAndTipo(item.getPedidoId(), TipoIntegracaoFinanceira.LANCAR)
+            // ajuste e cancelamento só depois que o lançamento de origem chegou
+            TipoIntegracaoFinanceira origem = switch (item.getTipo()) {
+                case CANCELAR, REDUZIR -> TipoIntegracaoFinanceira.LANCAR;
+                case CANCELAR_VENDA -> TipoIntegracaoFinanceira.VENDA;
+                case LANCAR, VENDA -> null;
+            };
+            if (origem != null && financeiraRepository.findByPedidoIdAndTipo(item.getPedidoId(), origem)
                     .map(l -> l.getSituacao() != SituacaoIntegracao.ENVIADO).orElse(false)) {
                 continue;
             }
@@ -100,18 +106,47 @@ public class ErpSincronizacaoService {
             item.setSituacao(SituacaoIntegracao.PENDENTE);
             IntegracaoFinanceira atual = financeiraRepository.save(item);
             Resultado r = tentar(atual.getPedidoId(), () -> {
-                if (lancar) {
-                    erp.lancarTitulo(atual.getPedidoId(), atual.getEmpresaId(), atual.getClienteErpId(), atual.getValor(),
-                            atual.getDataEmissao(), atual.getDataVencimento());
-                } else if (atual.getTipo() == TipoIntegracaoFinanceira.REDUZIR) {
-                    erp.ajustarTitulo(atual.getPedidoId(), atual.getValor());
-                } else {
-                    erp.cancelarTitulo(atual.getPedidoId());
+                switch (atual.getTipo()) {
+                    case LANCAR -> erp.lancarTitulo(atual.getPedidoId(), atual.getEmpresaId(), atual.getClienteErpId(),
+                            atual.getValor(), atual.getDataEmissao(), atual.getDataVencimento());
+                    case REDUZIR -> erp.ajustarTitulo(atual.getPedidoId(), atual.getValor());
+                    case CANCELAR -> erp.cancelarTitulo(atual.getPedidoId());
+                    case VENDA -> erp.lancarVenda(montarVenda(atual));
+                    case CANCELAR_VENDA -> erp.cancelarVenda(atual.getPedidoId());
                 }
             });
             atual.setSituacao(r.situacao());
             atual.setUltimoErro(r.erro());
             financeiraRepository.save(atual);
+        }
+    }
+
+    private ErpClient.Venda montarVenda(br.com.cactusdigital.erp.loja.entity.IntegracaoFinanceira item) {
+        return transacao.execute(t -> {
+            var pedido = pedidoRepository.findById(item.getPedidoId()).orElseThrow();
+            var loja = lojaRepository.findById(item.getLojaId()).orElseThrow();
+            var vinculo = loja.vinculoVenda();
+            if (!vinculo.completo() || loja.getDepositoErpId() == null) {
+                throw new VendaIncompleta("Integração de vendas incompleta na loja");
+            }
+            var itens = pedido.getItens().stream().map(i -> {
+                Long produto = i.getProdutoErpIdSnapshot() != null ? i.getProdutoErpIdSnapshot()
+                        : varianteRepository.findById(i.getVarianteProdutoLojaId()).map(v -> v.getProdutoErpId()).orElse(null);
+                if (produto == null) {
+                    throw new VendaIncompleta("Item sem produto do ERP: " + i.getSkuSnapshot());
+                }
+                return new ErpClient.ItemVenda(produto, loja.getDepositoErpId(), i.getQuantidade(), i.getPrecoUnitario());
+            }).toList();
+            return new ErpClient.Venda(pedido.getId(), item.getEmpresaId(), item.getClienteErpId(), vinculo.vendedorId(),
+                    vinculo.condicoesPagamentoId(), vinculo.notaFiscalTipoId(), vinculo.formaPagamentoId(),
+                    item.getDataEmissao(), pedido.getValorFrete() == null ? BigDecimal.ZERO : pedido.getValorFrete(),
+                    item.getValor(), itens);
+        });
+    }
+
+    private static final class VendaIncompleta extends RuntimeException {
+        VendaIncompleta(String mensagem) {
+            super(mensagem);
         }
     }
 
@@ -122,6 +157,8 @@ public class ErpSincronizacaoService {
         try {
             lancamento.run();
             return new Resultado(SituacaoIntegracao.ENVIADO, null);
+        } catch (VendaIncompleta e) {
+            return new Resultado(SituacaoIntegracao.REJEITADO, resumir(e.getMessage()));
         } catch (HttpClientErrorException e) {
             // 401/403/429 são problema de acesso, não recusa do lançamento
             int status = e.getStatusCode().value();

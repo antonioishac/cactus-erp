@@ -30,7 +30,7 @@ public class IntegracaoFinanceira extends BaseEntity {
     private Long pedidoId;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "tipo", nullable = false, length = 8)
+    @Column(name = "tipo", nullable = false, length = 16)
     private TipoIntegracaoFinanceira tipo;
 
     @Column(name = "empresa_id", nullable = false)

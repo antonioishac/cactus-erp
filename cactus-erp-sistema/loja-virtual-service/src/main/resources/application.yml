@@ -63,6 +63,8 @@ cactus:
       base-url: ${CACTUS_ESTOQUE_BASE_URL:http://localhost:8083}
     financeiro-service:
       base-url: ${CACTUS_FINANCEIRO_BASE_URL:http://localhost:8093}
+    vendas-service:
+      base-url: ${CACTUS_VENDAS_BASE_URL:http://localhost:8088}
   loja:
     erp:
       sincronizacao-cron: ${CACTUS_LOJA_ERP_CRON:0 */5 * * * *}

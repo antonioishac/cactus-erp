@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Situacao } from '@shared/domain/situacao'
+import { lojaApi } from '@shared/api/httpClients'
 import {
   baixarMensalidade,
   cancelarMensalidade,
@@ -12,7 +13,7 @@ import {
   moderarAvaliacao,
   buscarSituacaoErp,
   sincronizarErp,
-  vincularEmLoteErp,
+  type VinculoEmLoteResponse,
   vincularClienteErp,
   vincularDepositoErp,
   vincularProdutoErp,
@@ -487,7 +488,14 @@ export function useSincronizarErp(lojaId: number) {
 export function useVincularEmLoteErp(lojaId: number) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => vincularEmLoteErp(lojaId),
+    mutationFn: async (previa: boolean) => {
+      const { data } = await lojaApi.post<VinculoEmLoteResponse & { vinculos: { sku: string; produtoId: number }[] }>(
+        `/api/v1/lojas/${lojaId}/erp/vincular-em-lote`,
+        null,
+        { params: { previa } },
+      )
+      return data
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['erp-loja', lojaId] })
       // preço e estoque das variantes mudam

@@ -6,6 +6,7 @@ import { useBuscaClientesParaSelecao, useClienteResumo } from '@features/finance
 import { useSincronizarErp, useSituacaoErp, useVincularClienteErp, useVincularDepositoErp, useVincularEmLoteErp } from '../queries'
 import type { LojaResponse, SituacaoErpResponse } from '../types'
 import ImportarDoErp from './ImportarDoErp'
+import VendaErpCampos, { type VinculoVenda } from './VendaErpCampos'
 
 const { Paragraph, Text } = Typography
 
@@ -14,6 +15,8 @@ const LANCAMENTO: Record<string, string> = {
   ENTRADA: 'Estorno de estoque',
   TITULO: 'Conta a receber',
   CANCELAMENTO_TITULO: 'Cancelar título',
+  VENDA: 'Venda no ERP',
+  CANCELAMENTO_VENDA: 'Cancelar venda',
 }
 
 interface Props {
@@ -86,19 +89,29 @@ export default function ModoCanalModal({ loja, onClose }: Props) {
         />
       )}
 
+      {ehStaff && loja.empresaId && (
+        <VendaErpCampos lojaId={loja.id} atual={(situacao as { venda?: VinculoVenda } | undefined)?.venda} />
+      )}
+
       {ehStaff && (
         <Flex vertical gap={8} style={{ marginBottom: 16 }}>
-          <Button
-            loading={vincularLote.isPending}
-            onClick={() => executar(() => vincularLote.mutateAsync(), 'Vínculo em lote concluído.')}
-          >
-            Vincular variantes soltas pelo GTIN ou SKU
+          <Button loading={vincularLote.isPending} onClick={() => executar(() => vincularLote.mutateAsync(true), 'Prévia pronta.')}>
+            Ver prévia do vínculo pelo GTIN ou SKU
           </Button>
+          {vincularLote.variables && (vincularLote.data?.vinculos?.length ?? 0) > 0 && (
+            <Button
+              type="primary"
+              loading={vincularLote.isPending}
+              onClick={() => executar(() => vincularLote.mutateAsync(false), 'Vínculo em lote concluído.')}
+            >
+              Confirmar vínculo de {vincularLote.data?.vinculos.length} variante(s)
+            </Button>
+          )}
           {vincularLote.data && (
             <Alert
               type={vincularLote.data.semVinculo.length ? 'warning' : 'success'}
               showIcon
-              title={`${vincularLote.data.vinculadas} variante(s) vinculada(s), ${vincularLote.data.semVinculo.length} sem vínculo`}
+              title={`${vincularLote.variables ? `${vincularLote.data.vinculos.length} variante(s) a vincular` : `${vincularLote.data.vinculadas} variante(s) vinculada(s)`}, ${vincularLote.data.semVinculo.length} sem vínculo`}
               description={vincularLote.data.semVinculo.slice(0, 10).map((s) => (
                 <div key={s.sku}>
                   {s.sku}: {s.motivo}

@@ -119,4 +119,21 @@ public class Loja extends BaseEntity {
     @Builder.Default
     @Column(name = "situacao", nullable = false, length = 1)
     private Situacao situacao = Situacao.ATIVO;
+
+    @jakarta.persistence.Column(name = "venda_vendedor_erp_id")
+    private Long vendaVendedorErpId;
+
+    @jakarta.persistence.Column(name = "venda_condicao_erp_id")
+    private Long vendaCondicaoErpId;
+
+    @jakarta.persistence.Column(name = "venda_nota_tipo_erp_id")
+    private Long vendaNotaTipoErpId;
+
+    @jakarta.persistence.Column(name = "venda_forma_erp_id")
+    private Long vendaFormaErpId;
+
+    public br.com.cactusdigital.erp.loja.dto.VinculoVendaRequest vinculoVenda() {
+        return new br.com.cactusdigital.erp.loja.dto.VinculoVendaRequest(
+                vendaVendedorErpId, vendaCondicaoErpId, vendaNotaTipoErpId, vendaFormaErpId);
+    }
 }

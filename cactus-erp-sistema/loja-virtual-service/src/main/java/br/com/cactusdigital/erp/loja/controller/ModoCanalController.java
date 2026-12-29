@@ -42,6 +42,15 @@ public class ModoCanalController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Cadastros de vendas do ERP para o pedido pago virar venda (plataforma)")
+    @PutMapping("/lojas/{lojaId}/erp/venda")
+    @PreAuthorize("hasAuthority('LOJA_GERENCIAR')")
+    public ResponseEntity<Void> vincularVenda(
+            @PathVariable Long lojaId, @RequestBody br.com.cactusdigital.erp.loja.dto.VinculoVendaRequest request) {
+        service.vincularVenda(lojaId, request);
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "Vincular a variante a um produto do ERP (plataforma)")
     @PutMapping("/variantes/{varianteId}/erp")
     @PreAuthorize("hasAuthority('LOJA_GERENCIAR')")
@@ -53,8 +62,9 @@ public class ModoCanalController {
     @Operation(summary = "Vincular de uma vez as variantes soltas, pelo GTIN ou SKU (plataforma)")
     @PostMapping("/lojas/{lojaId}/erp/vincular-em-lote")
     @PreAuthorize("hasAuthority('LOJA_GERENCIAR')")
-    public br.com.cactusdigital.erp.loja.dto.VinculoEmLoteResponse vincularEmLote(@PathVariable Long lojaId) {
-        return service.vincularEmLote(lojaId);
+    public br.com.cactusdigital.erp.loja.dto.VinculoEmLoteResponse vincularEmLote(@PathVariable Long lojaId,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "false") boolean previa) {
+        return service.vincularEmLote(lojaId, previa);
     }
 
     @Operation(summary = "Criar produtos da loja a partir do ERP, inativos e já vinculados (plataforma)")

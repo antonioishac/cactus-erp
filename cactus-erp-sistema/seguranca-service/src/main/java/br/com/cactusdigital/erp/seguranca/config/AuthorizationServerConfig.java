@@ -69,7 +69,7 @@ public class AuthorizationServerConfig {
             Map.entry("controle-estoque-service", List.of("CADASTRO_PRODUTO_CONSULTAR")),
             // modo canal: a loja virtual lê preço/saldo, baixa o estoque e lança o título da venda online
             Map.entry("loja-virtual-service", List.of("CADASTRO_PRODUTO_CONSULTAR", "ESTOQUE_CONSULTAR", "ESTOQUE_MOVIMENTAR",
-                    "CADASTRO_CLIENTE_CONSULTAR", "FINANCEIRO_LANCAR")),
+                    "CADASTRO_CLIENTE_CONSULTAR", "FINANCEIRO_LANCAR", "VENDAS_PEDIDO_LOJA")),
             Map.entry("business-intelligence-service", List.of("ESTOQUE_CONSULTAR", "CUSTO_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR")),
             Map.entry("sincronizacao-service", List.of(
                     "CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_CLIENTE_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR",

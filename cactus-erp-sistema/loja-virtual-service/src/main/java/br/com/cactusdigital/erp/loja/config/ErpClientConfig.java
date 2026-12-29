@@ -39,6 +39,12 @@ public class ErpClientConfig {
         return construir(erpAuthorizedClientManager, baseUrl);
     }
 
+    @Bean
+    public RestClient erpVendasRestClient(OAuth2AuthorizedClientManager erpAuthorizedClientManager,
+            @Value("${cactus.clients.vendas-service.base-url}") String baseUrl) {
+        return construir(erpAuthorizedClientManager, baseUrl);
+    }
+
     private RestClient construir(OAuth2AuthorizedClientManager manager, String baseUrl) {
         var fabrica = new SimpleClientHttpRequestFactory();
         fabrica.setConnectTimeout(Duration.ofSeconds(5));

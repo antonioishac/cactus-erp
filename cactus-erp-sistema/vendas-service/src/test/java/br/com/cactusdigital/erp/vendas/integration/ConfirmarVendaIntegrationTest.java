@@ -114,6 +114,38 @@ class ConfirmarVendaIntegrationTest {
     }
 
     @Test
+    void pedidoDaLojaViraUmaVendaSoSemEstoqueNemTitulo() throws Exception {
+        long condicao = id(enviar("/api/v1/condicoes-pagamento", """
+                {"nome":"IT loja","situacao":"ATIVO","parcelas":[{"parcela":1,"dias":0}]}
+                """));
+        long vendedor = id(enviar("/api/v1/vendedores", """
+                {"colaboradorId":%d,"situacao":"ATIVO"}
+                """.formatted(System.nanoTime() % 1_000_000)));
+        String corpo = """
+                {"pedidoId":900,"empresaId":1,"clienteId":1,"vendedorId":%d,"condicoesPagamentoId":%d,"notaFiscalTipoId":1,
+                 "formaPagamentoId":1,"dataVenda":"2026-12-29","valorFrete":5,"valorTotal":22,
+                 "itens":[{"produtoId":1,"depositoId":1,"quantidade":2,"valorUnitario":10}]}
+                """.formatted(vendedor, condicao);
+        var loja = jwt().authorities(new SimpleGrantedAuthority("VENDAS_PEDIDO_LOJA"));
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(post("/api/v1/vendas/de-pedido-loja").with(loja).contentType(MediaType.APPLICATION_JSON).content(corpo))
+                    .andExpect(status().isOk());
+        }
+        assertThat(jdbc.queryForObject("""
+                SELECT CONCAT(COUNT(*), ':', MAX(situacao), ':', ROUND(MAX(valor_total)), ':', ROUND(MAX(valor_desconto)))
+                FROM venda_cabecalho WHERE pedido_loja_id = 900
+                """, String.class)).isEqualTo("1:CONFIRMADA:22:3");
+        long venda = jdbc.queryForObject("SELECT id FROM venda_cabecalho WHERE pedido_loja_id = 900", Long.class);
+        mvc.perform(post("/api/v1/vendas/" + venda + "/cancelar").with(vendedor())).andExpect(status().isConflict());
+
+        mvc.perform(post("/api/v1/vendas/de-pedido-loja/900/cancelar").with(loja)).andExpect(status().isNoContent());
+
+        assertThat(jdbc.queryForObject("SELECT situacao FROM venda_cabecalho WHERE id = ?", String.class, venda))
+                .isEqualTo("CANCELADA");
+        Mockito.verifyNoInteractions(estoqueClient, financeiroClient);
+    }
+
+    @Test
     void naoConfirmaProdutoQueAFilialNaoVende() throws Exception {
         long venda = vendaComItem();
         Mockito.when(disponibilidadeClient.indisponiveis(Mockito.eq(1L), Mockito.any())).thenReturn(java.util.List.of(1L));

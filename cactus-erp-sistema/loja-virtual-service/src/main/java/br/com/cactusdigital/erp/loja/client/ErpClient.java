@@ -41,11 +41,14 @@ public class ErpClient {
     private final RestClient cadastro;
     private final RestClient estoque;
     private final RestClient financeiro;
+    private final RestClient vendas;
 
-    public ErpClient(RestClient erpCadastroRestClient, RestClient erpEstoqueRestClient, RestClient erpFinanceiroRestClient) {
+    public ErpClient(RestClient erpCadastroRestClient, RestClient erpEstoqueRestClient, RestClient erpFinanceiroRestClient,
+            RestClient erpVendasRestClient) {
         this.cadastro = erpCadastroRestClient;
         this.estoque = erpEstoqueRestClient;
         this.financeiro = erpFinanceiroRestClient;
+        this.vendas = erpVendasRestClient;
     }
 
     public Optional<Produto> produto(Long id) {
@@ -112,6 +115,23 @@ public class ErpClient {
 
     public void cancelarTitulo(Long pedidoId) {
         financeiro.post().uri("/api/v1/contas-receber/de-pedido-loja/{p}/cancelar", pedidoId).retrieve().toBodilessEntity();
+    }
+
+    public record ItemVenda(Long produtoId, Long depositoId, BigDecimal quantidade, BigDecimal valorUnitario) {
+    }
+
+    public record Venda(Long pedidoId, Long empresaId, Long clienteId, Long vendedorId, Long condicoesPagamentoId,
+            Long notaFiscalTipoId, Long formaPagamentoId, LocalDate dataVenda, BigDecimal valorFrete,
+            BigDecimal valorTotal, java.util.List<ItemVenda> itens) {
+    }
+
+    /** O vendas-service ignora repetição do mesmo pedido. */
+    public void lancarVenda(Venda venda) {
+        vendas.post().uri("/api/v1/vendas/de-pedido-loja").body(venda).retrieve().toBodilessEntity();
+    }
+
+    public void cancelarVenda(Long pedidoId) {
+        vendas.post().uri("/api/v1/vendas/de-pedido-loja/{p}/cancelar", pedidoId).retrieve().toBodilessEntity();
     }
 
     /** @param origemId item do pedido; o ERP ignora repetições do mesmo tipo e origem */

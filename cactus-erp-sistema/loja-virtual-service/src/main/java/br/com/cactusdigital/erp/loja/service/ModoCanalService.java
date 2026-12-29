@@ -76,6 +76,16 @@ public class ModoCanalService {
         lojaRepository.save(loja);
     }
 
+    public void vincularVenda(Long lojaId, br.com.cactusdigital.erp.loja.dto.VinculoVendaRequest request) {
+        escopo.exigirStaff();
+        Loja loja = buscarLoja(lojaId);
+        loja.setVendaVendedorErpId(request.vendedorId());
+        loja.setVendaCondicaoErpId(request.condicoesPagamentoId());
+        loja.setVendaNotaTipoErpId(request.notaFiscalTipoId());
+        loja.setVendaFormaErpId(request.formaPagamentoId());
+        lojaRepository.save(loja);
+    }
+
     public void vincularProduto(Long varianteId, Long produtoId) {
         escopo.exigirStaff();
         VarianteProdutoLoja variante = varianteRepository.findById(varianteId)
@@ -98,10 +108,11 @@ public class ModoCanalService {
      * Vincula as variantes ativas ainda soltas pelo GTIN e, sem ele, pelo SKU igual ao código interno. Só vincula
      * quando há exatamente um produto ativo no ERP e ele não está em outra variante da loja.
      */
-    public VinculoEmLoteResponse vincularEmLote(Long lojaId) {
+    public VinculoEmLoteResponse vincularEmLote(Long lojaId, boolean previa) {
         escopo.exigirStaff();
         buscarLoja(lojaId);
-        int vinculadas = 0;
+        List<VinculoEmLoteResponse.Vinculo> vinculos = new ArrayList<>();
+        java.util.Set<Long> usados = new java.util.HashSet<>();
         List<VinculoEmLoteResponse.SemVinculo> semVinculo = new ArrayList<>();
         for (VarianteProdutoLoja variante : varianteRepository.semVinculoNoErp(lojaId)) {
             List<ErpClient.Produto> achados = List.of();
@@ -113,18 +124,21 @@ public class ModoCanalService {
             }
             String motivo = achados.isEmpty() ? "Nenhum produto ativo com este GTIN ou SKU"
                     : achados.size() > 1 ? "Mais de um produto no ERP com o mesmo código"
-                    : varianteRepository.existsByProdutoLoja_LojaIdAndProdutoErpIdAndIdNot(
+                    : usados.contains(achados.getFirst().id()) || varianteRepository.existsByProdutoLoja_LojaIdAndProdutoErpIdAndIdNot(
                             lojaId, achados.getFirst().id(), variante.getId()) ? "Produto do ERP já vinculado a outra variante"
                     : null;
             if (motivo != null) {
                 semVinculo.add(new VinculoEmLoteResponse.SemVinculo(variante.getSku(), motivo));
                 continue;
             }
-            variante.setProdutoErpId(achados.getFirst().id());
-            varianteRepository.save(variante);
-            vinculadas++;
+            usados.add(achados.getFirst().id());
+            vinculos.add(new VinculoEmLoteResponse.Vinculo(variante.getSku(), achados.getFirst().id()));
+            if (!previa) {
+                variante.setProdutoErpId(achados.getFirst().id());
+                varianteRepository.save(variante);
+            }
         }
-        return new VinculoEmLoteResponse(vinculadas, semVinculo);
+        return new VinculoEmLoteResponse(previa ? 0 : vinculos.size(), semVinculo, vinculos);
     }
 
     /**
@@ -226,7 +240,12 @@ public class ModoCanalService {
                         i.getSituacao(), i.getTentativas(), i.getUltimoErro()));
         var titulos = financeiraRepository.findTop50ByLojaIdAndSituacaoNotOrderByIdAsc(lojaId, SituacaoIntegracao.ENVIADO).stream()
                 .map(i -> new SituacaoErpResponse.Pendencia(i.getPedidoId(),
-                        i.getTipo() == br.com.cactusdigital.erp.loja.entity.TipoIntegracaoFinanceira.LANCAR ? "TITULO" : "CANCELAMENTO_TITULO",
+                        switch (i.getTipo()) {
+                            case LANCAR, REDUZIR -> "TITULO";
+                            case CANCELAR -> "CANCELAMENTO_TITULO";
+                            case VENDA -> "VENDA";
+                            case CANCELAR_VENDA -> "CANCELAMENTO_VENDA";
+                        },
                         i.getValor(), i.getSituacao(), i.getTentativas(), i.getUltimoErro()));
         return new SituacaoErpResponse(
                 loja.getDepositoErpId(),
@@ -234,7 +253,8 @@ public class ModoCanalService {
                 varianteRepository.idsVinculadosAoErp(lojaId).size(),
                 integracaoRepository.countByLojaIdAndSituacaoNot(lojaId, SituacaoIntegracao.ENVIADO)
                         + financeiraRepository.countByLojaIdAndSituacaoNot(lojaId, SituacaoIntegracao.ENVIADO),
-                java.util.stream.Stream.concat(estoque, titulos).toList());
+                java.util.stream.Stream.concat(estoque, titulos).toList(),
+                loja.vinculoVenda());
     }
 
     public SituacaoErpResponse sincronizar(Long lojaId) {

@@ -115,11 +115,14 @@ class ModoCanalIntegrationTest {
                 .thenReturn(java.util.List.of(camiseta, new ErpClient.Produto(101L, "Outra", BigDecimal.TEN)))
                 .thenReturn(java.util.List.of(camiseta));
 
-        var ambiguo = canal.vincularEmLote(loja);
+        var ambiguo = canal.vincularEmLote(loja, false);
         assertThat(ambiguo.vinculadas()).isZero();
         assertThat(ambiguo.semVinculo()).singleElement().satisfies(s -> assertThat(s.sku()).isEqualTo(sku));
 
-        assertThat(canal.vincularEmLote(loja).vinculadas()).isEqualTo(1);
+        var previa = canal.vincularEmLote(loja, true);
+        assertThat(previa.vinculadas()).isZero();
+        assertThat(previa.vinculos()).hasSize(1);
+        assertThat(canal.vincularEmLote(loja, false).vinculadas()).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT produto_erp_id FROM variante_produto_loja WHERE id = ?", Long.class, variante))
                 .isEqualTo(100L);
     }
@@ -149,6 +152,30 @@ class ModoCanalIntegrationTest {
     void depositoDeOutraEmpresaERecusado() {
         assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> canal.vincularDeposito(loja, 8L)))
                 .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void pedidoPagoViraVendaNoErpECancelamentoCancelaAVenda() {
+        ligar();
+        when(erp.cliente(5L)).thenReturn(Optional.of(new ErpClient.Cliente(5L)));
+        canal.vincularCliente(loja, 5L);
+        canal.vincularVenda(loja, new br.com.cactusdigital.erp.loja.dto.VinculoVendaRequest(1L, 2L, 3L, 4L));
+        pedidoService.confirmarPagamento(pedido);
+
+        canal.sincronizar(loja);
+
+        var venda = org.mockito.ArgumentCaptor.forClass(ErpClient.Venda.class);
+        verify(erp).lancarVenda(venda.capture());
+        assertThat(venda.getValue().pedidoId()).isEqualTo(pedido);
+        assertThat(venda.getValue().itens()).singleElement().satisfies(i -> {
+            assertThat(i.produtoId()).isEqualTo(100L);
+            assertThat(i.depositoId()).isEqualTo(7L);
+        });
+
+        pedidoService.cancelar(pedido, new CancelarPedidoRequest("desistiu"));
+        canal.sincronizar(loja);
+
+        verify(erp).cancelarVenda(pedido);
     }
 
     @Test

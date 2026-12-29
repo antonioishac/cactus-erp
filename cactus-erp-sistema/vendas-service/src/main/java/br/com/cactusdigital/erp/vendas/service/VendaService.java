@@ -431,6 +431,9 @@ public class VendaService {
         if (venda.getSituacao() != SituacaoVenda.RASCUNHO && !estavaConfirmada) {
             throw new ConflictException(VendasErrorCode.VENDA_SITUACAO_INVALIDA);
         }
+        if (venda.getPedidoLojaId() != null) {
+            throw new ConflictException(VendasErrorCode.VENDA_DA_LOJA_VIRTUAL);
+        }
         // A devolução por NF-e já devolveu estoque e abateu títulos; o cancelamento devolveria tudo de novo.
         if (estavaConfirmada && fiscalClient.temDevolucao(id)) {
             throw new ConflictException(VendasErrorCode.VENDA_COM_DEVOLUCAO);
