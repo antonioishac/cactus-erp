@@ -176,6 +176,7 @@ public class VendaPdvService {
                     .numeroItem(i.get("numeroItem").asInt())
                     .produtoId(i.get("produtoId").asLong())
                     .gtin(texto(i, "gtin"))
+                    .textoOpcoes(texto(i, "textoOpcoes"))
                     .quantidade(decimal(i, "quantidade", null))
                     .valorUnitario(decimal(i, "valorUnitario", null))
                     .valorDesconto(decimal(i, "valorDesconto", BigDecimal.ZERO))
@@ -240,11 +241,42 @@ public class VendaPdvService {
         vendedorRepository.findById(vendedorId).ifPresent(vendedor -> {
             venda.setVendedorId(vendedorId);
             if (venda.getSituacao() == SituacaoVendaPdv.FECHADA) {
+                venda.getItens().stream().filter(i -> !i.isCancelado()).forEach(i -> i.setValorComissao(
+                        calculoComissao.doItem(vendedor, i.getProdutoId(), i.getQuantidade(), i.getValorTotal())));
                 venda.setValorComissao(venda.getItens().stream().filter(i -> !i.isCancelado())
-                        .map(i -> calculoComissao.doItem(vendedor, i.getProdutoId(), i.getQuantidade(), i.getValorTotal()))
+                        .map(VendaPdvItem::getValorComissao)
                         .reduce(BigDecimal.ZERO, BigDecimal::add));
             }
         });
+    }
+
+    /**
+     * Tira da comissão da venda a parte proporcional à quantidade devolvida. A diferença entre os acumulados faz as
+     * devoluções parciais somarem exatamente a comissão do item quando ele volta inteiro.
+     */
+    private void estornarComissao(VendaPdv venda, VendaPdvItem item, BigDecimal quantidade) {
+        if (venda.getValorComissao() == null || venda.getValorComissao().signum() == 0) {
+            return;
+        }
+        if (item.getValorComissao() == null) {
+            ratearComissao(venda);
+        }
+        BigDecimal antes = item.getQuantidadeDevolvida();
+        BigDecimal estorno = proporcional(item.getValorComissao(), antes.add(quantidade), item.getQuantidade())
+                .subtract(proporcional(item.getValorComissao(), antes, item.getQuantidade()));
+        venda.setValorComissao(venda.getValorComissao().subtract(estorno).max(BigDecimal.ZERO));
+    }
+
+    /** Venda registrada antes de a comissão ser guardada por item: divide o total pelo valor de cada item. */
+    private void ratearComissao(VendaPdv venda) {
+        List<VendaPdvItem> validos = venda.getItens().stream().filter(i -> !i.isCancelado()).toList();
+        BigDecimal total = validos.stream().map(VendaPdvItem::getValorTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        validos.forEach(i -> i.setValorComissao(total.signum() == 0 ? BigDecimal.ZERO
+                : proporcional(venda.getValorComissao(), i.getValorTotal(), total)));
+    }
+
+    private static BigDecimal proporcional(BigDecimal valor, BigDecimal parte, BigDecimal todo) {
+        return valor.multiply(parte).divide(todo, 6, RoundingMode.HALF_UP);
     }
 
     private void registrarRecebiveis(VendaPdv venda, Long registroId) {
@@ -300,6 +332,7 @@ public class VendaPdvService {
                     "Devolução de " + quantidade.toPlainString() + " do item " + numeroItem + ", mas só restam "
                             + disponivel.toPlainString() + " na venda do PDV '" + vendaIdOrigem + "'");
         }
+        estornarComissao(venda, item, quantidade);
         item.setQuantidadeDevolvida(item.getQuantidadeDevolvida().add(quantidade));
 
         venda.getDevolucoes().add(devolucaoRepository.save(VendaPdvDevolucao.builder()

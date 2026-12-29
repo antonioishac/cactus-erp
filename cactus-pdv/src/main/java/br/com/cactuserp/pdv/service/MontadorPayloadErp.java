@@ -234,6 +234,7 @@ public class MontadorPayloadErp {
             item.put("valorUnitario", i.get("VALOR_UNITARIO"));
             item.put("valorDesconto", zeroSeNulo(i.get("VALOR_DESCONTO")));
             item.put("valorAcrescimo", zeroSeNulo(i.get("VALOR_ACRESCIMO")));
+            item.put("textoOpcoes", i.get("TEXTO_OPCOES"));
             item.put("valorTotal", i.get("VALOR_TOTAL_ITEM") != null ? i.get("VALOR_TOTAL_ITEM") : i.get("VALOR_TOTAL"));
             item.put("cfop", i.get("CFOP"));
             item.put("cst", i.get("CST"));

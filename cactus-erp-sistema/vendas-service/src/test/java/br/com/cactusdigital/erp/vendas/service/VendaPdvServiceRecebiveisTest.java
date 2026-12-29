@@ -106,6 +106,23 @@ class VendaPdvServiceRecebiveisTest {
     }
 
     @Test
+    void devolucaoParcialEstornaAComissaoNaProporcaoAteZerar() throws Exception {
+        VendaPdv venda = VendaPdv.builder().empresaId(1L).idOrigem("V-1").situacao(SituacaoVendaPdv.FECHADA)
+                .valorComissao(new BigDecimal("10")).build();
+        venda.getItens().add(br.com.cactusdigital.erp.vendas.entity.VendaPdvItem.builder().numeroItem(1)
+                .quantidade(new BigDecimal("3")).valorTotal(new BigDecimal("100")).build());
+        when(repository.findByEmpresaIdAndIdOrigem(1L, "V-1")).thenReturn(Optional.of(venda));
+
+        String[] esperado = {"6.666667", "3.333333", "0"};
+        for (int n = 0; n < 3; n++) {
+            service.registrarDevolucao(json.readTree("""
+                    {"registroId":%d,"lojaId":1,"vendaIdOrigem":"V-1","numeroItem":1,"quantidadeDevolvida":"1",
+                     "valorDevolvido":"33.33","pdvGerenteAutorizadorId":2,"dataHoraDevolucao":"2026-12-02T09:00:00"}""".formatted(n)));
+            assertThat(venda.getValorComissao()).isEqualByComparingTo(esperado[n]);
+        }
+    }
+
+    @Test
     void cancelamentoEstornaOsRecebiveisDaVenda() throws Exception {
         VendaPdv existente = VendaPdv.builder().empresaId(1L).registroSincronizacaoId(10L).idOrigem("V-1").pdvDispositivoId("DISP-A")
                 .situacao(SituacaoVendaPdv.FECHADA).build();

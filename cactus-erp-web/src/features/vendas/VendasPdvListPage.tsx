@@ -184,7 +184,13 @@ function DetalheVenda({ venda }: { venda: VendaPdv }) {
         dataSource={venda.itens}
         columns={[
           { title: '#', dataIndex: 'numeroItem', width: 50 },
-          { title: 'Produto', key: 'produto', render: (_, i) => <ProdutoResumoCell produtoId={i.produtoId} /> },
+          { title: 'Produto', key: 'produto', render: (_, i) => (
+              <>
+                <ProdutoResumoCell produtoId={i.produtoId} />
+                {i.textoOpcoes && <div><Text type="secondary">{i.textoOpcoes}</Text></div>}
+              </>
+            ),
+          },
           { title: 'Qtd.', dataIndex: 'quantidade', align: 'right' },
           { title: 'Unitário', dataIndex: 'valorUnitario', align: 'right', render: reais },
           { title: 'Total', dataIndex: 'valorTotal', align: 'right', render: reais },

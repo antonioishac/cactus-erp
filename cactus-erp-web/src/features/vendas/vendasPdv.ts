@@ -44,6 +44,7 @@ export interface VendaPdvItem {
   numeroItem: number
   produtoId: number
   gtin?: string | null
+  textoOpcoes?: string | null
   quantidade: number
   valorUnitario: number
   valorDesconto: number

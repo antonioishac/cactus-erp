@@ -66,6 +66,7 @@ class MontadorPayloadErpTest {
         List<Map<String, Object>> itens = (List<Map<String, Object>>) venda.get("itens");
         assertThat(itens).singleElement().satisfies(item -> {
             assertThat(item).containsEntry("produtoId", ID);
+            assertThat(item).containsEntry("textoOpcoes", "Bacon");
             assertThat((BigDecimal) item.get("valorUnitario")).isEqualByComparingTo("12.5");
         });
         assertThat((List<?>) venda.get("pagamentos")).hasSize(1);

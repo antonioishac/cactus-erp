@@ -49,6 +49,14 @@ public class VendaPdvItem extends BaseEntity {
     @Column(name = "gtin", length = 14)
     private String gtin;
 
+    /** Adicionais/opções escolhidos no PDV (o preço já está no valor unitário). */
+    @Column(name = "texto_opcoes", length = 255)
+    private String textoOpcoes;
+
+    /** Comissão do vendedor neste item; base do estorno na devolução. */
+    @Column(name = "valor_comissao", precision = 18, scale = 6)
+    private BigDecimal valorComissao;
+
     @Column(name = "quantidade", nullable = false, precision = 18, scale = 6)
     private BigDecimal quantidade;
 

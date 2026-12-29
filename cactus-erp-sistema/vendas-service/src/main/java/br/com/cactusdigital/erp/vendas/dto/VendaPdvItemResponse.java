@@ -7,6 +7,7 @@ public record VendaPdvItemResponse(
         Integer numeroItem,
         Long produtoId,
         String gtin,
+        String textoOpcoes,
         BigDecimal quantidade,
         BigDecimal valorUnitario,
         BigDecimal valorDesconto,
