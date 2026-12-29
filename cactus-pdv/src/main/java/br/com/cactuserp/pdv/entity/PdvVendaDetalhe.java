@@ -106,6 +106,10 @@ public class PdvVendaDetalhe {
     @Column(name = "VALOR_DESCONTO_RATEIO", precision = 18, scale = 6)
     private BigDecimal valorDescontoRateio;
 
+    /** Desconto de combo / leve X pague Y, recalculado a cada item incluído ou cancelado. */
+    @Column(name = "VALOR_DESCONTO_OFERTA", precision = 18, scale = 6)
+    private BigDecimal valorDescontoOferta;
+
     @Column(name = "VALOR_ACRESCIMO_ITEM", precision = 18, scale = 6)
     private BigDecimal valorAcrescimoItem;
 
@@ -225,6 +229,10 @@ public class PdvVendaDetalhe {
     public void setValorAcrescimo(BigDecimal v) { this.valorAcrescimo = v; }
 
     public void setValorDescontoItem(BigDecimal v) { this.valorDescontoItem = v; }
+
+    public BigDecimal getValorDescontoOferta() { return valorDescontoOferta; }
+
+    public void setValorDescontoOferta(BigDecimal v) { this.valorDescontoOferta = v; }
 
     public void setValorDescontoRateio(BigDecimal v) { this.valorDescontoRateio = v; }
 

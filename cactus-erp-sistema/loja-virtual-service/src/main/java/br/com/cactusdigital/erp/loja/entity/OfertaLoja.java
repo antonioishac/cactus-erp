@@ -20,7 +20,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
-/** Preço por dia/horário (HORARIO) ou conjunto de itens com preço fechado (COMBO). */
+/** Preço por dia/horário (HORARIO), itens com preço fechado (COMBO) ou leve X pague Y de um item (LEVE_PAGUE). */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -64,6 +64,9 @@ public class OfertaLoja extends BaseEntity {
 
     @Column(name = "preco_combo", precision = 18, scale = 2)
     private BigDecimal precoCombo;
+
+    @Column(name = "pague_quantidade")
+    private Integer pagueQuantidade;
 
     @Column(name = "produto_loja_id")
     private Long produtoLojaId;

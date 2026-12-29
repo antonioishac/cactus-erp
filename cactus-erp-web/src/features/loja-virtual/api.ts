@@ -396,7 +396,8 @@ export async function listarCupons(lojaId: number | undefined, pagina: number, t
 
 export interface OfertaRequest {
   lojaId: number
-  tipo: 'HORARIO' | 'COMBO'
+  tipo: 'HORARIO' | 'COMBO' | 'LEVE_PAGUE'
+  pagueQuantidade?: number
   nome: string
   diasSemana?: number[]
   horaInicio?: string

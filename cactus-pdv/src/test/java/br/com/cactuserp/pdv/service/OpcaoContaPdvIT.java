@@ -213,6 +213,29 @@ class OpcaoContaPdvIT {
         assertThat(totalDoCupom()).isEqualByComparingTo(totalConta.add(BigDecimal.ONE));
     }
 
+    @Test
+    void levePagueERefeitoAIncluirECancelarItem() {
+        jdbc.update("UPDATE PRODUTO SET ID_ERP = COALESCE(ID_ERP, 9000000 + ID) WHERE ID = ?", produto.getId());
+        Long idErp = jdbc.queryForObject("SELECT ID_ERP FROM PRODUTO WHERE ID = ?", Long.class, produto.getId());
+        jdbc.update("REPLACE INTO OFERTA_CATALOGO (ID, DADOS) VALUES (900001, ?)", "{\"nome\":\"3x2\",\"tipo\":\"LEVE_PAGUE\","
+                + "\"pagueQuantidade\":2,\"itens\":[{\"produtoErpId\":" + idErp + ",\"quantidade\":3}]}");
+        try {
+            PdvVendaCabecalho cupom = vendaService.abrirCupomSeNaoExistir(mov);
+            vendaService.adicionarItem(cupom, produto, new BigDecimal("2"));
+            vendaService.adicionarItem(cupom, produto, BigDecimal.ONE);
+            BigDecimal preco = vendaService.listarDetalhes(cupom).get(0).getValorUnitario();
+
+            assertThat(totalDoCupom()).isEqualByComparingTo(preco.multiply(new BigDecimal("2")));
+            vendaService.adicionarItem(cupom, produto, BigDecimal.ONE);
+            assertThat(totalDoCupom()).isEqualByComparingTo(preco.multiply(new BigDecimal("3")));
+
+            vendaService.cancelarItem(vendaService.listarDetalhes(cupom).get(0));
+            assertThat(totalDoCupom()).isEqualByComparingTo("0");
+        } finally {
+            jdbc.update("DELETE FROM OFERTA_CATALOGO WHERE ID = 900001");
+        }
+    }
+
     private BigDecimal totalDoCupom() {
         return vendaService.buscarCupomAberto(mov).orElseThrow().getValorTotalDocumento();
     }

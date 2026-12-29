@@ -11,7 +11,8 @@ import { useTodasCategorias } from '../queries'
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 
 interface Valores {
-  tipo: 'HORARIO' | 'COMBO'
+  tipo: 'HORARIO' | 'COMBO' | 'LEVE_PAGUE'
+  pagueQuantidade?: number
   nome: string
   diasSemana?: number[]
   horario?: [Dayjs, Dayjs]
@@ -42,6 +43,7 @@ export default function OfertasCard({ lojaId, podeGerenciar }: { lojaId: number;
     try {
       await criarOferta({
         ...dados,
+        itens: dados.tipo === 'LEVE_PAGUE' ? dados.itens?.slice(0, 1) : dados.itens,
         lojaId,
         horaInicio: horario?.[0].format('HH:mm'),
         horaFim: horario?.[1].format('HH:mm'),
@@ -58,7 +60,11 @@ export default function OfertasCard({ lojaId, podeGerenciar }: { lojaId: number;
     }
   }
 
-  const resumo = (o: OfertaResponse) => (o.tipo === 'COMBO' ? `Combo por ${moeda(o.precoCombo ?? 0)}` : `${o.descontoPercentual}% de desconto`)
+  const resumo = (o: OfertaResponse) => (o.tipo === 'COMBO'
+    ? `Combo por ${moeda(o.precoCombo ?? 0)}`
+    : o.tipo === 'LEVE_PAGUE'
+      ? `Leve ${o.itens?.[0]?.quantidade} pague ${o.pagueQuantidade}`
+      : `${o.descontoPercentual}% de desconto`)
   const quando = (o: OfertaResponse) =>
     [o.diasSemana?.length ? o.diasSemana.map((d) => DIAS[d - 1]).join(', ') : 'Todos os dias', o.horaInicio && `${o.horaInicio.slice(0, 5)} às ${o.horaFim?.slice(0, 5)}`]
       .filter(Boolean)
@@ -70,10 +76,11 @@ export default function OfertasCard({ lojaId, podeGerenciar }: { lojaId: number;
         <Typography.Text type="secondary">
           Preço por horário dá desconto sobre o preço de venda nos dias e horas escolhidos (não acumula com o preço promocional: vale o menor).
           Combo cobra um preço fechado quando todos os itens estão no carrinho.
+          Combos e leve X pague Y também valem no caixa, para itens ligados ao cadastro do ERP.
         </Typography.Text>
         <Form form={form} name="ofertaForm" layout="vertical" initialValues={{ tipo: 'HORARIO', itens: [{ quantidade: 1 }, { quantidade: 1 }] }} disabled={!podeGerenciar}>
           <Form.Item name="tipo">
-            <Segmented options={[{ value: 'HORARIO', label: 'Preço por horário' }, { value: 'COMBO', label: 'Combo' }]} />
+            <Segmented options={[{ value: 'HORARIO', label: 'Preço por horário' }, { value: 'COMBO', label: 'Combo' }, { value: 'LEVE_PAGUE', label: 'Leve X pague Y' }]} />
           </Form.Item>
           <Flex gap={16} wrap>
             <Form.Item name="nome" label="Nome" rules={[{ required: true }]}>
@@ -99,6 +106,18 @@ export default function OfertasCard({ lojaId, podeGerenciar }: { lojaId: number;
               </Form.Item>
               <Form.Item name="produtoLojaId" label="Somente no produto">
                 <Select allowClear showSearch optionFilterProp="label" placeholder="Todos" style={{ width: 260 }} options={listaProdutos.map((p) => ({ value: p.id, label: p.nome }))} />
+              </Form.Item>
+            </Flex>
+          ) : tipo === 'LEVE_PAGUE' ? (
+            <Flex gap={16} wrap>
+              <Form.Item name={['itens', 0, 'varianteId']} label="Item" rules={[{ required: true, message: 'Escolha o item' }]}>
+                <Select showSearch optionFilterProp="label" style={{ width: 360 }} options={variantes} />
+              </Form.Item>
+              <Form.Item name={['itens', 0, 'quantidade']} label="Leve" rules={[{ required: true }]}>
+                <InputNumber min={2} precision={0} />
+              </Form.Item>
+              <Form.Item name="pagueQuantidade" label="Pague" rules={[{ required: true }]}>
+                <InputNumber min={1} precision={0} />
               </Form.Item>
             </Flex>
           ) : (

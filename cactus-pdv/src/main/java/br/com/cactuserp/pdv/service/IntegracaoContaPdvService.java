@@ -60,6 +60,7 @@ public class IntegracaoContaPdvService {
     private static final Logger LOGGER = LoggerFactory.getLogger(IntegracaoContaPdvService.class);
 
     private final VendaService vendaService;
+    private final OfertaPdvService ofertaService;
     private final ContaAbertaService contaService;
     private final SessaoPdv sessaoPdv;
     private final PdvVendaCabecalhoRepository cabecalhoRepository;
@@ -69,6 +70,7 @@ public class IntegracaoContaPdvService {
     private final ContaAbertaParteRepository parteRepository;
 
     public IntegracaoContaPdvService(VendaService vendaService,
+                                     OfertaPdvService ofertaService,
                                      ContaAbertaService contaService,
                                      SessaoPdv sessaoPdv,
                                      PdvVendaCabecalhoRepository cabecalhoRepository,
@@ -80,6 +82,7 @@ public class IntegracaoContaPdvService {
         this.descontoAcrescimoService = descontoAcrescimoService;
         this.parteRepository = parteRepository;
         this.vendaService = vendaService;
+        this.ofertaService = ofertaService;
         this.contaService = contaService;
         this.sessaoPdv = sessaoPdv;
         this.cabecalhoRepository = cabecalhoRepository;
@@ -203,6 +206,8 @@ public class IntegracaoContaPdvService {
                 }
             }
         }
+        // a conta já foi apresentada e pode estar parcialmente paga: combo/leve-pague não muda o total dela
+        ofertaService.retirar(cupom);
         // taxa de serviço entra como acréscimo rateado nos itens (mantém total do cupom = total da conta/parte)
         if (servico != null && servico.signum() > 0) {
             descontoAcrescimoService.aplicarTaxaServico(cupom, servico,

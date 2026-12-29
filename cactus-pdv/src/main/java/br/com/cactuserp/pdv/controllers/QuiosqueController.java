@@ -82,6 +82,7 @@ public class QuiosqueController {
     private final LoginService loginService;
     private final IntervencaoService intervencaoService;
     private final OpcaoProdutoService opcaoService;
+    private final br.com.cactuserp.pdv.service.OfertaPdvService ofertaService;
     private final int tefTimeoutSegundos;
     /** Tempo parado até avisar; o cancelamento vem {@code AVISO_SEGUNDOS} depois. 0 desliga. */
     private final int inatividadeSegundos;
@@ -98,7 +99,7 @@ public class QuiosqueController {
                               br.com.cactuserp.pdv.service.ComandaVendaService comandaVendaService, TefComprovanteService comprovanteService,
                               LoginService loginService, IntervencaoService intervencaoService,
                               ProdutoImagemService produtoImagemService,
-                              OpcaoProdutoService opcaoService,
+                              OpcaoProdutoService opcaoService, br.com.cactuserp.pdv.service.OfertaPdvService ofertaService,
                               @Value("${cactus.pdv.tef.hiperlink.timeout-transacao-segundos:120}") int tefTimeoutSegundos,
                               @Value("${cactus.pdv.quiosque.inatividade-segundos:120}") int inatividadeSegundos) {
         this.sessaoPdv = sessaoPdv;
@@ -115,6 +116,7 @@ public class QuiosqueController {
         this.loginService = loginService;
         this.intervencaoService = intervencaoService;
         this.opcaoService = opcaoService;
+        this.ofertaService = ofertaService;
         this.tefTimeoutSegundos = tefTimeoutSegundos;
         this.inatividadeSegundos = inatividadeSegundos;
     }
@@ -161,6 +163,7 @@ public class QuiosqueController {
 
     /** Atualiza a cópia das opções sem travar a tela; sem ERP, vale a última. */
     private void atualizarOpcoes() {
+        ofertaService.atualizarEmSegundoPlano();
         if (!opcaoService.configurado()) {
             return;
         }

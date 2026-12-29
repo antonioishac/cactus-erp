@@ -128,11 +128,9 @@ public class OfertaService {
         }
         // Combos que disputam o mesmo item: o de maior desconto leva primeiro.
         List<Candidato> candidatos = ativas.stream()
-                .filter(o -> o.getTipo() == TipoOferta.COMBO
+                .filter(o -> o.getTipo() != TipoOferta.HORARIO
                         && o.getItens().stream().allMatch(i -> precos.containsKey(i.varianteId())))
-                .map(o -> new Candidato(o, o.getItens().stream()
-                        .map(i -> precos.get(i.varianteId()).multiply(BigDecimal.valueOf(i.quantidade())))
-                        .reduce(BigDecimal.ZERO, BigDecimal::add).subtract(o.getPrecoCombo())))
+                .map(o -> new Candidato(o, ganho(o, precos)))
                 .filter(c -> c.ganho().signum() > 0)
                 .sorted(Comparator.comparing(Candidato::ganho).reversed())
                 .toList();
@@ -177,6 +175,10 @@ public class OfertaService {
                         o.getHoraFim(), o.getDescontoPercentual(), escopoNome(o), null, null, List.of()));
                 continue;
             }
+            // Leve X pague Y aparece só no carrinho: a vitrine ainda não tem cartão para ele.
+            if (o.getTipo() == TipoOferta.LEVE_PAGUE) {
+                continue;
+            }
             if (!o.vigente(agora) || !o.getItens().stream().allMatch(i -> variantes.containsKey(i.varianteId()))) {
                 continue;
             }
@@ -194,6 +196,17 @@ public class OfertaService {
                     }).toList()));
         }
         return resultado;
+    }
+
+    /** Quanto uma aplicação da oferta abate. */
+    private static BigDecimal ganho(OfertaLoja o, Map<Long, BigDecimal> precos) {
+        if (o.getTipo() == TipoOferta.LEVE_PAGUE) {
+            ItemCombo item = o.getItens().get(0);
+            return precos.get(item.varianteId()).multiply(BigDecimal.valueOf(item.quantidade() - o.getPagueQuantidade()));
+        }
+        return o.getItens().stream()
+                .map(i -> precos.get(i.varianteId()).multiply(BigDecimal.valueOf(i.quantidade())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add).subtract(o.getPrecoCombo());
     }
 
     private String escopoNome(OfertaLoja o) {
@@ -221,11 +234,16 @@ public class OfertaService {
             throw invalida("Informe o horário de início e de fim, e um período válido.");
         }
         boolean combo = r.tipo() == TipoOferta.COMBO;
-        List<ItemCombo> itens = !combo || r.itens() == null ? List.of() : r.itens();
-        if (combo) {
-            if (r.precoCombo() == null || itens.stream().mapToInt(ItemCombo::quantidade).sum() < 2
-                    || itens.stream().map(ItemCombo::varianteId).distinct().count() != itens.size()) {
+        boolean levePague = r.tipo() == TipoOferta.LEVE_PAGUE;
+        List<ItemCombo> itens = !combo && !levePague || r.itens() == null ? List.of() : r.itens();
+        if (combo || levePague) {
+            if (combo && (r.precoCombo() == null || itens.stream().mapToInt(ItemCombo::quantidade).sum() < 2
+                    || itens.stream().map(ItemCombo::varianteId).distinct().count() != itens.size())) {
                 throw invalida("O combo precisa de preço e de pelo menos duas unidades, sem item repetido.");
+            }
+            if (levePague && (itens.size() != 1 || r.pagueQuantidade() == null || r.pagueQuantidade() < 1
+                    || r.pagueQuantidade() >= itens.get(0).quantidade())) {
+                throw invalida("No leve X pague Y, escolha um item, com Y menor que X.");
             }
             for (ItemCombo i : itens) {
                 if (varianteRepository.findById(i.varianteId())
@@ -254,10 +272,11 @@ public class OfertaService {
         o.setHoraFim(r.horaFim());
         o.setDataInicio(r.dataInicio());
         o.setDataFim(r.dataFim());
-        o.setDescontoPercentual(combo ? null : r.descontoPercentual());
+        o.setPagueQuantidade(levePague ? r.pagueQuantidade() : null);
+        o.setDescontoPercentual(combo || levePague ? null : r.descontoPercentual());
         o.setPrecoCombo(combo ? r.precoCombo() : null);
-        o.setProdutoLojaId(combo ? null : r.produtoLojaId());
-        o.setCategoriaLojaId(combo ? null : r.categoriaLojaId());
+        o.setProdutoLojaId(combo || levePague ? null : r.produtoLojaId());
+        o.setCategoriaLojaId(combo || levePague ? null : r.categoriaLojaId());
         o.setItens(new ArrayList<>(itens));
     }
 
@@ -268,6 +287,7 @@ public class OfertaService {
     private static Response resposta(OfertaLoja o) {
         return new Response(o.getId(), o.getLojaId(), o.getTipo(), o.getNome(), o.getSituacao(), o.dias(), o.getHoraInicio(),
                 o.getHoraFim(), o.getDataInicio(), o.getDataFim(), o.getDescontoPercentual(), o.getPrecoCombo(),
-                o.getProdutoLojaId(), o.getCategoriaLojaId(), o.getItens());
+                o.getProdutoLojaId(), o.getCategoriaLojaId(), o.getItens(),
+                o.getPagueQuantidade());
     }
 }

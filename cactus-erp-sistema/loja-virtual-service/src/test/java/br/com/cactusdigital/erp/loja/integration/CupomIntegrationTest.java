@@ -189,6 +189,24 @@ class CupomIntegrationTest {
         finalizar(depois, null, null).andExpect(status().isCreated()).andExpect(jsonPath("$.valorTotal", is(50.0)));
     }
 
+    @Test
+    void levePagueAbateNoCarrinhoEVaiAoCaixaPeloProdutoDoErp() throws Exception {
+        jdbc.update("UPDATE variante_produto_loja SET produto_erp_id = 777 WHERE id = ?", varianteId);
+        oferta("\"tipo\":\"LEVE_PAGUE\",\"nome\":\"3 por 2\",\"pagueQuantidade\":2,\"itens\":[{\"varianteId\":" + varianteId
+                + ",\"quantidade\":3}]");
+        // 7 x 50: dois grupos de 3, um grátis em cada.
+        finalizar(carrinho(7), null, null).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.valorDesconto", is(100.0)));
+
+        Long empresaId = 9001L;
+        jdbc.update("UPDATE loja SET empresa_id = ? WHERE id = ?", empresaId, lojaId);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/pdv-ofertas")
+                        .param("empresaId", empresaId.toString())
+                        .with(jwt().authorities(new SimpleGrantedAuthority("LOJA_PDV_OPERAR"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.nome == '3 por 2')].itens[0].produtoErpId").value(777));
+    }
+
     private String oferta(String campos) throws Exception {
         String corpo = mvc.perform(post("/api/v1/ofertas").with(lojista()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"lojaId\":" + lojaId + "," + campos + "}")).andExpect(status().isCreated())

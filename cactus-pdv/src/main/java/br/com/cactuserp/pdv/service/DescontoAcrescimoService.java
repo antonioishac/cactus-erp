@@ -204,6 +204,8 @@ public class DescontoAcrescimoService {
                     "Desconto não pode ser maior ou igual ao valor do item.");
         }
 
+        d.setValorDescontoOferta(BigDecimal.ZERO); // ajuste do operador substitui a oferta na linha
+
         // Guarda nos campos "_ITEM" — origem é o F6/F4 direto no item
         if (tipo == TipoOperacaoDescontoAcrescimo.DESCONTO) {
             d.setValorDescontoItem(calc.getValorRS());
@@ -380,6 +382,34 @@ public class DescontoAcrescimoService {
     }
 
     /**
+     * Grava o desconto de oferta de cada linha (ausente no mapa = sem oferta) e refaz os totais do cupom,
+     * também no objeto recebido.
+     */
+    @Transactional
+    public void aplicarOfertas(PdvVendaCabecalho cabecalho, java.util.Map<Long, BigDecimal> porItem) {
+        boolean mudou = false;
+        for (PdvVendaDetalhe item : detalheRepository.buscarDetalhesComProduto(cabecalho)) {
+            BigDecimal novo = porItem.getOrDefault(item.getId(), BigDecimal.ZERO);
+            if (item.getCancelado() == SimNao.S || novo.compareTo(nz(item.getValorDescontoOferta())) == 0) continue;
+            item.setValorDescontoOferta(novo);
+            consolidarCamposDeItem(item);
+            detalheRepository.save(item);
+            mudou = true;
+        }
+        if (!mudou) return;
+        recalcularTotaisDoCupom(cabecalho);
+        PdvVendaCabecalho c = cabecalhoRepository.findById(cabecalho.getId()).orElseThrow();
+        if (c != cabecalho) {
+            cabecalho.setValorDesconto(c.getValorDesconto());
+            cabecalho.setValorAcrescimo(c.getValorAcrescimo());
+            cabecalho.setValorTotalProdutos(c.getValorTotalProdutos());
+            cabecalho.setValorTotalDocumento(c.getValorTotalDocumento());
+            cabecalho.setValorCancelado(c.getValorCancelado());
+            cabecalho.setHashRegistro(c.getHashRegistro());
+        }
+    }
+
+    /**
      * Remove o rateio (desconto OU acréscimo da venda) de todos os itens
      * do cupom. Usado antes de re-aplicar (o operador pode refazer).
      */
@@ -421,7 +451,7 @@ public class DescontoAcrescimoService {
         BigDecimal acrItem     = nz(d.getValorAcrescimoItem());
         BigDecimal acrRateio   = nz(d.getValorAcrescimoRateio());
 
-        d.setValorDesconto(descItem.add(descRateio));
+        d.setValorDesconto(descItem.add(descRateio).add(nz(d.getValorDescontoOferta())));
         d.setValorAcrescimo(acrItem.add(acrRateio));
 
         BigDecimal bruto = d.getValorUnitario().multiply(d.getQuantidade());
@@ -443,7 +473,7 @@ public class DescontoAcrescimoService {
         BigDecimal bruto = item.getValorUnitario().multiply(item.getQuantidade());
         BigDecimal descItem = nz(item.getValorDescontoItem());
         BigDecimal acrItem  = nz(item.getValorAcrescimoItem());
-        return bruto.subtract(descItem).add(acrItem);
+        return bruto.subtract(descItem).subtract(nz(item.getValorDescontoOferta())).add(acrItem);
     }
 
     // ====================================================================

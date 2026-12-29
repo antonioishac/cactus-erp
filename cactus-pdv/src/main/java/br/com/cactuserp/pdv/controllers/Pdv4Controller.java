@@ -1094,6 +1094,7 @@ public class Pdv4Controller implements Initializable {
         tfQuantidade.setText("1");
         tfCampoBusca.requestFocus();
 
+        atualizarDescontosNaUi();
         recalcularTotaisDoResumo();
         atualizarContadores();
         atualizarVisibilidadeTabela();
@@ -1372,9 +1373,23 @@ public class Pdv4Controller implements Initializable {
 
         LOGGER.info("Item #{} cancelado por {}",
                 numeroDoItem, autorizador.get().getColaborador().getNome());
+        atualizarDescontosNaUi();
         tabelaItens.refresh();
         atualizarTotaisAposCancelamento();
         tfCampoBusca.requestFocus();
+    }
+
+    /** Oferta (combo, leve X pague Y) muda o desconto de linhas já lançadas. */
+    private void atualizarDescontosNaUi() {
+        PdvVendaCabecalho cupom = sessaoPdv.getCupomAtivoOuNulo();
+        if (cupom == null) return;
+        for (PdvVendaDetalhe d : vendaService.listarDetalhes(cupom)) {
+            if (d.getCancelado() == SimNao.S) continue;
+            itensVenda.stream().filter(i -> String.valueOf(d.getItem()).equals(i.getItem())).findFirst().ifPresent(i -> {
+                i.setValorTotal(d.getValorTotal());
+                i.setValorDesconto(d.getValorDesconto() != null ? d.getValorDesconto() : BigDecimal.ZERO);
+            });
+        }
     }
 
     private void reverterCancelamentoNaUi(ProdutoVenda item) {

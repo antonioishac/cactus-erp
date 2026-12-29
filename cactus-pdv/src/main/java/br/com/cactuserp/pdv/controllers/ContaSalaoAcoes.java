@@ -70,6 +70,7 @@ public class ContaSalaoAcoes {
     private final StageManager stageManager;
     private final String impressoraCozinha;
     private final OpcaoProdutoService opcaoService;
+    private final br.com.cactuserp.pdv.service.OfertaPdvService ofertaService;
     private final ProdutoService produtoService;
     private final String produtoCouvert;
 
@@ -78,10 +79,11 @@ public class ContaSalaoAcoes {
                            TipoPagamentoService tipoPagamentoService, LoginService loginService,
                            SessaoPdv sessaoPdv, StageManager stageManager,
                            @Value("${cactus.pdv.pedidos-loja.impressora-cozinha:}") String impressoraCozinha,
-                           OpcaoProdutoService opcaoService, ProdutoService produtoService,
+                           OpcaoProdutoService opcaoService, br.com.cactuserp.pdv.service.OfertaPdvService ofertaService, ProdutoService produtoService,
                            @Value("${cactus.pdv.couvert.produto:}") String produtoCouvert) {
         this.impressoraCozinha = impressoraCozinha;
         this.opcaoService = opcaoService;
+        this.ofertaService = ofertaService;
         this.produtoService = produtoService;
         this.produtoCouvert = produtoCouvert.trim();
         this.contaService = contaService;
@@ -151,6 +153,7 @@ public class ContaSalaoAcoes {
 
     /** Atualiza a cópia das opções do delivery sem travar a tela; sem ERP, vale a última. */
     public void atualizarOpcoes() {
+        ofertaService.atualizarEmSegundoPlano();
         if (!opcaoService.configurado()) return;
         java.util.concurrent.CompletableFuture.runAsync(opcaoService::atualizar).exceptionally(e -> {
             LOGGER.warn("Opções do delivery não atualizadas: {}", e.toString());

@@ -70,6 +70,7 @@ public class VendaService {
     private final EstoqueMovimentoService estoqueMovimentoService;
     private final FiadoService fiadoService;
     private final CalculoTributarioService calculoTributarioService;
+    private final OfertaPdvService ofertaService;
 
     public VendaService(PdvVendaCabecalhoRepository cabecalhoRepository,
                         PdvVendaDetalheRepository detalheRepository,
@@ -80,7 +81,8 @@ public class VendaService {
                         FaixaPrecoService faixaPrecoService,
                         EstoqueMovimentoService estoqueMovimentoService,
                         FiadoService fiadoService,
-                        CalculoTributarioService calculoTributarioService) {
+                        CalculoTributarioService calculoTributarioService,
+                        OfertaPdvService ofertaService) {
         this.cabecalhoRepository = cabecalhoRepository;
         this.detalheRepository = detalheRepository;
         this.historicoRepository = historicoRepository;
@@ -91,6 +93,7 @@ public class VendaService {
         this.estoqueMovimentoService = estoqueMovimentoService;
         this.fiadoService = fiadoService;
         this.calculoTributarioService = calculoTributarioService;
+        this.ofertaService = ofertaService;
     }
 
     // ====================================================================
@@ -270,6 +273,7 @@ public class VendaService {
                                              Produto produto,
                                              BigDecimal quantidade) {
         validarAdicaoDeItem(cupom, produto, quantidade);
+        ofertaService.retirar(cupom);
 
         // linha com desconto/acréscimo (ex.: taxa de serviço da conta) não agrupa: o recálculo apagaria o ajuste
         Optional<PdvVendaDetalhe> existente = detalheRepository
@@ -280,10 +284,11 @@ public class VendaService {
                 .filter(d -> nullSafe(d.getValorDesconto()).signum() == 0 && nullSafe(d.getValorAcrescimo()).signum() == 0)
                 .findFirst();
 
-        if (existente.isPresent()) {
-            return agruparItemExistente(cupom, existente.get(), quantidade);
-        }
-        return inserirItemNovo(cupom, produto, quantidade, OpcaoProdutoService.Selecao.NENHUMA);
+        ResultadoAdicaoItem resultado = existente.isPresent()
+                ? agruparItemExistente(cupom, existente.get(), quantidade)
+                : inserirItemNovo(cupom, produto, quantidade, OpcaoProdutoService.Selecao.NENHUMA);
+        ofertaService.aplicar(cupom);
+        return resultado;
     }
 
     /**
@@ -512,6 +517,7 @@ public class VendaService {
 
         // Atualiza cabeçalho: subtrai valor do item e acumula em valorCancelado
         subtrairItemDoCabecalho(cupom, gerenciado);
+        ofertaService.aplicar(cupom);
 
         LOGGER.info("Item cancelado: detalhe={}, valor={}, cupom={}",
                 gerenciado.getId(), valorItem, cupom.getId());

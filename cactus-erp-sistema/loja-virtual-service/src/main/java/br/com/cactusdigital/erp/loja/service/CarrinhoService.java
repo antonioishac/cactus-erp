@@ -262,7 +262,8 @@ public class CarrinhoService {
                 pedido.setValorFrete(frete);
             }
         }
-        if (desconto.signum() > 0) {
+        // Cupom só de frete grátis grava desconto zero, não vazio.
+        if (desconto.signum() > 0 || aplicado.isPresent()) {
             pedido.setValorDesconto(desconto);
         }
         pedido.setValorTotal(subtotal.subtract(desconto).add(frete));

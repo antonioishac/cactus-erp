@@ -1,0 +1,9 @@
+-- Combos e leve X pague Y: cópia local do cadastro da loja e desconto da oferta por item
+CREATE TABLE OFERTA_CATALOGO (
+    ID BIGINT NOT NULL,
+    DADOS TEXT NOT NULL,
+    PRIMARY KEY (ID)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+ALTER TABLE PDV_VENDA_DETALHE
+    ADD COLUMN VALOR_DESCONTO_OFERTA DECIMAL(18,6) NULL;

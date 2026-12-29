@@ -25,12 +25,13 @@ public final class OfertaDtos {
             List<@NotNull @Min(1) @Max(7) Integer> diasSemana, LocalTime horaInicio, LocalTime horaFim,
             LocalDate dataInicio, LocalDate dataFim,
             @DecimalMin("1") @DecimalMax("90") BigDecimal descontoPercentual, @DecimalMin("0.01") BigDecimal precoCombo,
-            Long produtoLojaId, Long categoriaLojaId, List<@NotNull @Valid ItemCombo> itens) {
+            Long produtoLojaId, Long categoriaLojaId, List<@NotNull @Valid ItemCombo> itens, Integer pagueQuantidade) {
     }
 
     public record Response(Long id, Long lojaId, TipoOferta tipo, String nome, Situacao situacao, List<Integer> diasSemana,
             LocalTime horaInicio, LocalTime horaFim, LocalDate dataInicio, LocalDate dataFim, BigDecimal descontoPercentual,
-            BigDecimal precoCombo, Long produtoLojaId, Long categoriaLojaId, List<ItemCombo> itens) {
+            BigDecimal precoCombo, Long produtoLojaId, Long categoriaLojaId, List<ItemCombo> itens,
+            Integer pagueQuantidade) {
     }
 
     public record ItemVitrine(Long varianteId, Long produtoId, String nome, String sku, int quantidade) {
