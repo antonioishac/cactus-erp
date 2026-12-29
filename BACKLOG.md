@@ -54,6 +54,7 @@ Já existia: comparativo com o período anterior, ranking de vendedor/produto/fo
 
 ### Lacunas do PDV frente ao mercado (2026-12-28)
 - [x] Bar/restaurante: comanda de produção (mesa/comanda, menu F2 > 6), só itens novos e aviso de cancelamento; usa `CACTUS_PDV_IMPRESSORA_COZINHA`. Reiniciar o PDV (migration V15). Não visto na tela nem em impressora.
+- [x] Comanda de cozinha/bar também na venda direta e no quiosque (`CACTUS_PDV_COMANDA_VENDA=true`; `..._SUBGRUPOS` filtra). Não visto em impressora. Reimpressão da comanda não existe.
 - [x] Mercado/varejo: venda em espera (Ctrl+E pausa e retoma; bloqueia o fechamento do caixa). Reiniciar o PDV (migration V16). Coberto por `RetomadaVendaIT`; não visto na tela.
 - [ ] Varejo: orçamento/pré-venda convertível em venda. Não entregue no PDV: a venda em espera só pausa no mesmo caixa. Falta importar o orçamento do ERP (vendas-service) ou salvar pré-venda e convertê-la no caixa.
 - [ ] Varejo: vendedor por venda/item (comissão). Não entregue: só o operador é gravado; falta campo no cupom/item, escolha na tela, envio ao ERP e comissão.
@@ -1504,7 +1505,7 @@ Regras: `docs/claude/estoque-relatorios-mobile.md`.
 - [x] REL-06 Exportação em segundo plano e agendamento (diário/semanal/mensal, 6h) na central de estoque, com download na tela (V14 estoque). Envio por e-mail não feito. Fila supõe uma instância do serviço. Não testada no navegador nem a V14 em banco.
 - [x] MOB-01 Início e estoque baixo (/m): fila de decisões, ordem por venda em risco/dia, pedir (requisição), transferir, mínimo e adiar 3 dias (só neste aparelho). Lista = sugestão de reposição por consumo (não pelo mínimo cadastrado); preço só dos 60 de maior saída; transferência só entre depósitos da empresa ativa e fica para enviar/receber; sem teste em celular com serviços no ar.
 - [x] MOB-02 Mais vendidos e consulta por código (/m): aba Vendidos (hoje/semana/mês/ano, filial ativa, 30 primeiros) e Consulta com código de barras (digitação ou câmera via BarcodeDetector), preço e saldo por depósito. Sem endereço/lote; câmera sem teste em celular.
-- [ ] MOB-03 (parcial) Tarefas, contagem e conferência offline. Feito: contagem (fila no aparelho, envia ao reconectar, sem duplicar; recusado fica na tela). Pendente: tarefas, conferência/separação offline, abrir o app sem rede (cache no service worker) e teste em celular.
+- [ ] MOB-03 (parcial) Tarefas, contagem e conferência offline. Feito: contagem, conclusão de tarefas (com foto) e conferência/separação (fila no aparelho, envia ao reconectar, sem duplicar; recusado fica na tela; reenvio idêntico aceito por mobile-bff e vendas). Criar/cancelar tarefa exige rede. Pendente: abrir o app sem rede (cache no service worker) e teste em celular.
 - [x] MOB-04 Notificações e preferências (/m > Alertas > Notificações): tipos, silêncio e agrupamento por usuário e empresa; aviso retido sai somado depois (só o que continua aberto) e o resumo retido sai ao fim do silêncio. Sem fonte para validade, divergência em push próprio e pedido a aprovar; sem teste em celular.
 
 ## NF-e → estoque/financeiro (2026-12-24)

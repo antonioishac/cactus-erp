@@ -99,6 +99,7 @@ public class EncerramentoVendaController implements Initializable {
     private final EmissaoFiscalService emissaoFiscalService;
     private final FidelidadeService fidelidadeService;
     private final ImpressaoService impressaoService;
+    private final br.com.cactuserp.pdv.service.ComandaVendaService comandaVendaService;
     private final VendaTefOrquestrador vendaTefOrquestrador;
     private final TefComprovanteService tefComprovanteService;
     private final TefParcelamentoPolicy tefParcelamentoPolicy;
@@ -192,6 +193,7 @@ public class EncerramentoVendaController implements Initializable {
                                        EmissaoFiscalService emissaoFiscalService,
                                        FidelidadeService fidelidadeService,
                                        ImpressaoService impressaoService,
+                              br.com.cactuserp.pdv.service.ComandaVendaService comandaVendaService,
                                        VendaTefOrquestrador vendaTefOrquestrador,
                                        TefComprovanteService tefComprovanteService,
                                        TefParcelamentoPolicy tefParcelamentoPolicy,
@@ -207,6 +209,7 @@ public class EncerramentoVendaController implements Initializable {
         this.emissaoFiscalService = emissaoFiscalService;
         this.fidelidadeService = fidelidadeService;
         this.impressaoService = impressaoService;
+        this.comandaVendaService = comandaVendaService;
         this.vendaTefOrquestrador = vendaTefOrquestrador;
         this.tefComprovanteService = tefComprovanteService;
         this.tefParcelamentoPolicy = tefParcelamentoPolicy;
@@ -1075,6 +1078,11 @@ public class EncerramentoVendaController implements Initializable {
                 impressaoService.imprimirCupom(sessaoPdv.getCaixaAtual(), cupomFinalizado);
             } catch (Exception ex) {
                 LOGGER.error("Falha ao imprimir cupom #{}", cupomFinalizado.getId(), ex);
+            }
+
+            if (!comandaVendaService.imprimir(sessaoPdv.getCaixaAtual(), cupomFinalizado)) {
+                mostrarAlerta(Alert.AlertType.WARNING, "A comanda da cozinha/bar do pedido "
+                        + cupomFinalizado.getId() + " não foi impressa. Avise a produção.");
             }
 
             stageManager.resetarPdv();

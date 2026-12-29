@@ -76,6 +76,7 @@ public class QuiosqueController {
     private final VendaTefOrquestrador orquestrador;
     private final EmissaoFiscalService emissaoFiscalService;
     private final ImpressaoService impressaoService;
+    private final br.com.cactuserp.pdv.service.ComandaVendaService comandaVendaService;
     private final ProdutoImagemService produtoImagemService;
     private final TefComprovanteService comprovanteService;
     private final LoginService loginService;
@@ -93,7 +94,8 @@ public class QuiosqueController {
     public QuiosqueController(SessaoPdv sessaoPdv, StageManager stageManager, QuiosqueModo quiosqueModo,
                               QuiosqueService quiosqueService, VendaService vendaService,
                               VendaTefOrquestrador orquestrador, EmissaoFiscalService emissaoFiscalService,
-                              ImpressaoService impressaoService, TefComprovanteService comprovanteService,
+                              ImpressaoService impressaoService,
+                              br.com.cactuserp.pdv.service.ComandaVendaService comandaVendaService, TefComprovanteService comprovanteService,
                               LoginService loginService, IntervencaoService intervencaoService,
                               ProdutoImagemService produtoImagemService,
                               OpcaoProdutoService opcaoService,
@@ -108,6 +110,7 @@ public class QuiosqueController {
         this.orquestrador = orquestrador;
         this.emissaoFiscalService = emissaoFiscalService;
         this.impressaoService = impressaoService;
+        this.comandaVendaService = comandaVendaService;
         this.comprovanteService = comprovanteService;
         this.loginService = loginService;
         this.intervencaoService = intervencaoService;
@@ -400,8 +403,10 @@ public class QuiosqueController {
         } catch (Exception e) {
             LOGGER.error("Falha ao imprimir o cupom #{}", venda.getId(), e);
         }
+        boolean comandaSaiu = comandaVendaService.imprimir(sessaoPdv.getCaixaAtual(), venda);
         iniciarCompra();
-        mensagem("Pagamento aprovado. Obrigado! Retire o seu cupom.");
+        mensagem(comandaSaiu ? "Pagamento aprovado. Obrigado! Retire o seu cupom."
+                : "Pagamento aprovado. Avise o atendente: o pedido " + venda.getId() + " não chegou à cozinha.");
     }
 
     private void atualizar() {

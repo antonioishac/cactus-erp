@@ -323,3 +323,9 @@ Passo a passo:
 2. Copie `sync.env.exemplo` para `sync.env` (ao lado do `executar-pdv.cmd`; está no `.gitignore`) e preencha `CACTUS_SYNC_HABILITADO=true`, `CACTUS_SYNC_LOJA_ID`, `CACTUS_SYNC_CLIENT_ID`, `CACTUS_SYNC_CLIENT_SECRET` (opcionais: `CACTUS_SYNC_ERP_URL`, `CACTUS_SYNC_TOKEN_URL`).
 3. Inicie por `executar-pdv-sync.cmd`: valida o arquivo, avisa em português o que falta e nunca exibe o segredo.
 4. Indicador no cabeçalho da venda e no login (cinza = desligada, verde = ok, vermelho = erro, azul = sincronizando; clique na venda abre a tela). Na tela (F12 → Sincronização) **F9 / Testar conexão** diz em uma frase onde falha (variáveis, token, ERP, permissão da loja ou OK com contagem do feed).
+
+## Comanda de cozinha na venda direta e no quiosque
+
+`CACTUS_PDV_COMANDA_VENDA=true` imprime, depois da venda paga, a comanda em `CACTUS_PDV_IMPRESSORA_COZINHA` (vazia =
+impressora de cupom). `CACTUS_PDV_COMANDA_VENDA_SUBGRUPOS` limita aos ids de subgrupo de cozinha/bar (vazio = todos).
+Itens vindos de mesa/comanda não saem de novo (`ComandaVendaService`).
