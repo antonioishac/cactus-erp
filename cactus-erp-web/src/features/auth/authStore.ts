@@ -100,7 +100,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         effectiveToken: response.accessToken,
         effectiveAuthorities: response.authorities,
       })
-    } catch {
+    } catch (erro) {
+      // Sem resposta do servidor: fica o token anterior (o renovado é de outra
+      // empresa); o 401 depois do vencimento dispara nova renovação.
+      if ((erro as { kind?: string }).kind === 'network') return
       // Estado não pode ser garantido consistente (ex: usuário perdeu o papel
       // na empresa ativa entre uma renovação e outra) — força relogin limpo em
       // vez de arriscar operar com authorities erradas.
