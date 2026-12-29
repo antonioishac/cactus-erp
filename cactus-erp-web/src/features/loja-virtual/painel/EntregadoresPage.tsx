@@ -1,10 +1,13 @@
 import { useState } from 'react'
-import { App, Button, Card, Flex, Form, Input, Modal, Space, Switch, Table, Tag, Typography } from 'antd'
+import { useQuery } from '@tanstack/react-query'
+import { App, Button, Card, Flex, Form, Input, Modal, Select, Space, Switch, Table, Tag, Typography } from 'antd'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import { moeda } from '@shared/format/moeda'
+import { listarContasBancariasAtivas } from '@features/financeiro/api'
 import SeletorLoja from '../SeletorLoja'
+import { useTodasLojas } from '../queries'
 import {
   useAcerto,
   useEntregadores,
@@ -30,6 +33,13 @@ export default function EntregadoresPage() {
   const [acertando, setAcertando] = useState<Entregador>()
   const acerto = useAcerto(acertando?.id)
   const fechar = useFecharAcerto(acertando?.id)
+  const [contaId, setContaId] = useState<number>()
+  const empresaId = useTodasLojas().data?.find((l) => l.id === acertando?.lojaId)?.empresaId
+  const contas = useQuery({
+    queryKey: ['contas-ativas', empresaId],
+    enabled: empresaId != null && hasAuthority(authorities, 'CAIXA_CONSULTAR'),
+    queryFn: () => listarContasBancariasAtivas(empresaId!),
+  })
 
   async function executar(acao: () => Promise<unknown>) {
     try {
@@ -82,7 +92,7 @@ export default function EntregadoresPage() {
               title: 'Ações',
               render: (_, e) => (
                 <Space wrap>
-                  <Button size="small" onClick={() => setAcertando(e)}>Acerto</Button>
+                  <Button size="small" onClick={() => { setContaId(undefined); setAcertando(e) }}>Acerto</Button>
                   {podeGerenciar && (
                     <>
                       <Button size="small" onClick={() => setEdicao(e)}>Editar</Button>
@@ -127,7 +137,7 @@ export default function EntregadoresPage() {
         okText="Fechar acerto"
         okButtonProps={{ disabled: !podeGerenciar || !acerto.data?.pedidos.length, loading: fechar.isPending }}
         onOk={() => executar(async () => {
-          await fechar.mutateAsync(acerto.data!.pedidos.map((p) => p.pedidoId))
+          await fechar.mutateAsync({ pedidoIds: acerto.data!.pedidos.map((p) => p.pedidoId), contaBancariaId: contaId })
           message.success('Acerto fechado.')
           setAcertando(undefined)
         })}
@@ -153,6 +163,21 @@ export default function EntregadoresPage() {
               {acerto.data.saldo >= 0 ? `Entregador devolve ${moeda(acerto.data.saldo)}` : `Loja paga ${moeda(-acerto.data.saldo)}`}
             </strong>
           </Typography.Paragraph>
+        )}
+        {!!acerto.data?.totalDinheiro && contas.data && (
+          <>
+            <Select
+              allowClear
+              style={{ width: '100%' }}
+              placeholder="Caixa/conta onde o dinheiro entrou"
+              value={contaId}
+              onChange={setContaId}
+              options={contas.data.map((c) => ({ value: c.id, label: c.nome }))}
+            />
+            <Typography.Text type="secondary">
+              Com a conta escolhida, os títulos em dinheiro são baixados nela. As taxas do entregador não são lançadas.
+            </Typography.Text>
+          </>
         )}
       </Modal>
     </Flex>

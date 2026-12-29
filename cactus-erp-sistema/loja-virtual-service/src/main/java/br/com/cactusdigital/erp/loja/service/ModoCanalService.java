@@ -242,6 +242,7 @@ public class ModoCanalService {
                 .map(i -> new SituacaoErpResponse.Pendencia(i.getPedidoId(),
                         switch (i.getTipo()) {
                             case LANCAR, REDUZIR -> "TITULO";
+                            case BAIXAR -> "RECEBIMENTO";
                             case CANCELAR -> "CANCELAMENTO_TITULO";
                             case VENDA, REDUZIR_VENDA -> "VENDA";
                             case CANCELAR_VENDA -> "CANCELAMENTO_VENDA";

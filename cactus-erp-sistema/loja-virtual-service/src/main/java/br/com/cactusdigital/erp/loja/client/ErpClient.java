@@ -117,6 +117,13 @@ public class ErpClient {
         financeiro.post().uri("/api/v1/contas-receber/de-pedido-loja/{p}/cancelar", pedidoId).retrieve().toBodilessEntity();
     }
 
+    /** Baixa o saldo do título do pedido; repetir não muda nada. */
+    public void receberTitulo(Long pedidoId, Long contaBancariaId, LocalDate data) {
+        financeiro.post().uri("/api/v1/contas-receber/de-pedido-loja/{p}/receber", pedidoId)
+                .body(Map.of("contaBancariaId", contaBancariaId, "dataRecebimento", data.toString()))
+                .retrieve().toBodilessEntity();
+    }
+
     public record ItemVenda(Long produtoId, Long depositoId, BigDecimal quantidade, BigDecimal valorUnitario) {
     }
 

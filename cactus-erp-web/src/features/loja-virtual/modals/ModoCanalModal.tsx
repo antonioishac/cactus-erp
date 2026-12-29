@@ -17,6 +17,7 @@ const LANCAMENTO: Record<string, string> = {
   CANCELAMENTO_TITULO: 'Cancelar título',
   VENDA: 'Venda no ERP',
   CANCELAMENTO_VENDA: 'Cancelar venda',
+  RECEBIMENTO: 'Baixar título',
 }
 
 interface Props {

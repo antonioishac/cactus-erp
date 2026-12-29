@@ -153,6 +153,29 @@ class OperacaoDuplicadaIntegrationTest {
     }
 
     @Test
+    void acertoDoEntregadorBaixaOTituloDaLojaUmaVez() throws Exception {
+        long conta = conta();
+        criar(json("/api/v1/contas-receber/de-pedido-loja",
+                "{\"pedidoId\":9002,\"empresaId\":1,\"clienteId\":1,\"valor\":30,\"dataEmissao\":\"2026-12-01\",\"dataVencimento\":\"2026-12-01\"}"));
+        String url = "/api/v1/contas-receber/de-pedido-loja/9002/receber";
+        String corpo = "{\"contaBancariaId\":%d}".formatted(conta);
+        ExecutorService pool = Executors.newFixedThreadPool(4);
+        List<Future<Integer>> respostas = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            respostas.add(pool.submit(() -> mvc.perform(json(url, corpo).with(tesoureiro())).andReturn().getResponse().getStatus()));
+        }
+        for (Future<Integer> r : respostas) {
+            r.get();
+        }
+        pool.shutdown();
+        mvc.perform(json(url, corpo).with(tesoureiro())).andExpect(status().isOk());
+
+        assertThat(entradas(conta)).isEqualByComparingTo("30");
+        assertThat(jdbc.queryForObject("SELECT situacao FROM conta_receber WHERE origem_tipo = 'PEDIDO_LOJA' AND origem_id = 9002",
+                String.class)).isEqualTo("PAGA");
+    }
+
+    @Test
     void faltaDeCaixaListaSoSaidaDeConferenciaDaEmpresa() throws Exception {
         long conta = conta();
         for (String[] m : new String[][] {{"SAIDA", "CONFERENCIA_CAIXA_PDV", "12"}, {"ENTRADA", "CONFERENCIA_CAIXA_PDV", "5"},

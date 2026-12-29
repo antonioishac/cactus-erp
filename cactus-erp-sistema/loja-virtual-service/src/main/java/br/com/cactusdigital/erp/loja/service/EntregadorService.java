@@ -49,6 +49,7 @@ public class EntregadorService {
     private final LojaRepository lojas;
     private final PedidoService pedidoService;
     private final EscopoLoja escopo;
+    private final IntegracaoFinanceiraService integracaoFinanceira;
 
     @Transactional(readOnly = true)
     public List<Response> listar(Long lojaId) {
@@ -168,7 +169,7 @@ public class EntregadorService {
 
     /** Fecha só os pedidos que o usuário conferiu; um já acertado ou de outro entregador recusa o lote. */
     @Transactional
-    public Acerto fecharAcerto(Long entregadorId, List<Long> pedidoIds) {
+    public Acerto fecharAcerto(Long entregadorId, List<Long> pedidoIds, Long contaBancariaId) {
         buscar(entregadorId);
         List<Pedido> lote = new ArrayList<>();
         for (Long id : pedidoIds.stream().distinct().sorted().toList()) {
@@ -177,6 +178,9 @@ public class EntregadorService {
                 throw new ConflictException(LojaVirtualErrorCode.PEDIDO_SITUACAO_INVALIDA);
             }
             p.setAcertoEm(Instant.now());
+            if (contaBancariaId != null && p.getFormaPagamento() == FormaPagamentoLoja.DINHEIRO) {
+                integracaoFinanceira.registrarRecebimento(p, contaBancariaId);
+            }
             lote.add(p);
         }
         return totalizar(lote);

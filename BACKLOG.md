@@ -65,7 +65,7 @@ Já existia: comparativo com o período anterior, ranking de vendedor/produto/fo
 ### Pedidos da loja no PDV (2026-12-28)
 - [x] Menu F12 > Pedidos da Loja: pedidos da filial (token de caixa, via `/api/v1/sync/pedidos-loja`), aviso de pedido novo, avançar etapa e imprimir comanda; offline mostra a última lista; não gera venda nem mexe em estoque. Reiniciar seguranca (authority `LOJA_PDV_OPERAR`), loja-virtual, sincronizacao e o PDV. Sem teste ao vivo.
 - [x] Cancelar pelo caixa (F8, motivo + autorização de gerente), impressora de cozinha (`CACTUS_PDV_IMPRESSORA_COZINHA`) e impressão automática de pedido novo (`CACTUS_PDV_COMANDA_AUTOMATICA=true`, em um só caixa). Reiniciar loja-virtual, sincronizacao e o PDV. Sem teste ao vivo.
-- Falta: acerto do dinheiro recebido na entrega no caixa (hoje só marca entregue).
+- [x] 2026-12-29 Acerto do dinheiro da entrega: no fechamento do acerto do entregador escolhe-se a conta/caixa do financeiro e o título do pedido em dinheiro é baixado nela (fila da loja, idempotente, V60). Falta: lançar a taxa paga ao entregador como saída; maquininha segue pelo título. Reiniciar loja-virtual e financeiro. Não visto na tela.
 
 ### 🔴 Obrigação legal (depende de certificado/NT, não de código só)
 - Reforma Tributária IBS/CBS: fase 1 da NF-e entregue e auditada (v1.61, 12/12/2026) e NFC-e do PDV feita (23/12/2026).
@@ -85,7 +85,7 @@ Já existia: comparativo com o período anterior, ranking de vendedor/produto/fo
 - Servidor Linux real com domínio público (certificado automático) + agendar o backup (`deploy/agendar-backup.sh`). Já validado localmente em 2026-12-15: `docker compose config` válido e imagens construídas: `contabilidade-service` (`Dockerfile.java`), vitrine (`Dockerfile.loja`) e proxy com o ERP web (`Dockerfile.proxy`); falta subir a pilha inteira num servidor real.
 
 ### ▶ Pode ser feito agora (ordem sugerida)
-- **BYOK de IA (feito 2026-12-23)**: chave de nuvem por empresa cifrada (AES-GCM), CRUD `/api/v1/agentes/credenciais`, roteador e tela "Chave própria de IA". Pendente: custo em R$ por modelo; rotação da chave mestra; definir `CACTUS_AGENTES_BYOK_CHAVE_MESTRA` e `..._HOSTS` no `deploy/` antes de ligar em prod. Detalhe em `docs/claude/agentes-ia.md`.
+- **BYOK de IA (feito 2026-12-23)**: chave de nuvem por empresa cifrada (AES-GCM), CRUD `/api/v1/agentes/credenciais`, roteador e tela "Chave própria de IA". Custo em R$ por modelo (tabela vazia, preenchida pelo admin) e rotação da chave mestra feitos 2026-12-29; variáveis já declaradas no `deploy/` (preencher no `.env` do servidor antes de ligar em prod). Detalhe em `docs/claude/agentes-ia.md`.
 - **Agentes de IA (`agentes-service`, Spring AI)** — análise pronta em `docs/claude/agentes-ia.md`; próximo passo AG0 (fundação + Central de Agentes) e AG1 (agente de imagens de produto). Verificar antes se o PDV cacheia imagem de produto offline.
 1. CI no GitHub: verde no commit `40a9312` (run 58, 2026-12-17, inclui o job do PDV com Java 25); os runs anteriores foram cancelados pelo cancelamento de runs concorrentes, não por falha. Consulta sem login: `curl https://api.github.com/repos/antonioishac/cactus-erp/actions/runs`.
 2. Marca nova: conferida em claro/escuro; o PDV rodando com as imagens novas foi visto em 2026-12-18 (`TelasReaisIT`, tela de login com o logo novo e menu principal). Resolvido.

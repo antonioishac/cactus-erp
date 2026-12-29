@@ -96,12 +96,18 @@ public class ErpSincronizacaoService {
                 .findTop200BySituacaoNotOrderByTentativasAscIdAsc(SituacaoIntegracao.ENVIADO)) {
             // ajuste e cancelamento só depois que o lançamento de origem chegou
             TipoIntegracaoFinanceira origem = switch (item.getTipo()) {
-                case CANCELAR, REDUZIR -> TipoIntegracaoFinanceira.LANCAR;
+                case CANCELAR, REDUZIR, BAIXAR -> TipoIntegracaoFinanceira.LANCAR;
                 case CANCELAR_VENDA, REDUZIR_VENDA -> TipoIntegracaoFinanceira.VENDA;
                 case LANCAR, VENDA -> null;
             };
             if (origem != null && financeiraRepository.findByPedidoIdAndTipo(item.getPedidoId(), origem)
                     .map(l -> l.getSituacao() != SituacaoIntegracao.ENVIADO).orElse(false)) {
+                continue;
+            }
+            // a baixa quita o saldo: a redução por devolução precisa chegar antes
+            if (item.getTipo() == TipoIntegracaoFinanceira.BAIXAR
+                    && financeiraRepository.findByPedidoIdAndTipo(item.getPedidoId(), TipoIntegracaoFinanceira.REDUZIR)
+                            .map(r -> r.getSituacao() != SituacaoIntegracao.ENVIADO).orElse(false)) {
                 continue;
             }
             item.setTentativas(item.getTentativas() + 1);
@@ -113,6 +119,7 @@ public class ErpSincronizacaoService {
                             atual.getValor(), atual.getDataEmissao(), atual.getDataVencimento());
                     case REDUZIR -> erp.ajustarTitulo(atual.getPedidoId(), atual.getValor());
                     case CANCELAR -> erp.cancelarTitulo(atual.getPedidoId());
+                    case BAIXAR -> erp.receberTitulo(atual.getPedidoId(), atual.getContaBancariaId(), atual.getDataEmissao());
                     case VENDA -> erp.lancarVenda(montarVenda(atual));
                     case CANCELAR_VENDA -> erp.cancelarVenda(atual.getPedidoId());
                     case REDUZIR_VENDA -> erp.ajustarVenda(atual.getPedidoId(), atual.getValor(), itensRestantes(atual));

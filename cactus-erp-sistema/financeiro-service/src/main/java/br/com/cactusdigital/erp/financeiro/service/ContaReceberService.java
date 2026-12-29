@@ -57,6 +57,7 @@ public class ContaReceberService {
     private final BaixaContaReceberRepository baixaRepository;
     private final ConfiguracaoFinanceiroEmpresaService configuracaoService;
     private final MovimentoCaixaBancoService movimentoService;
+    private final br.com.cactusdigital.erp.financeiro.repository.ContaBancariaRepository contaBancariaRepository;
     private final FinanceiroMapper mapper;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -485,6 +486,34 @@ public class ContaReceberService {
             alterados++;
         }
         return alterados;
+    }
+
+    /**
+     * Acerto do entregador: baixa o saldo do título do pedido na conta informada, que precisa ser da mesma empresa.
+     * Título já quitado, cancelado ou renegociado não muda. Devolve quantos títulos foram baixados.
+     */
+    @Transactional
+    public int receberPorPedidoLoja(Long pedidoId, Long contaBancariaId, LocalDate data) {
+        // só os ids: uma entidade já carregada não seria relida pelo lock, e repetições concorrentes baixariam duas vezes
+        List<Long> ids = repository.idsPorOrigem(OrigemContaReceber.PEDIDO_LOJA, pedidoId);
+        if (ids.isEmpty()) {
+            throw NotFoundException.of("Título do pedido da loja", pedidoId);
+        }
+        int baixados = 0;
+        for (Long id : ids) {
+            ContaReceber conta = buscarEntidadeParaAtualizar(id);
+            if (conta.getSituacao() != SituacaoTitulo.ABERTA && conta.getSituacao() != SituacaoTitulo.PARCIAL) {
+                continue;
+            }
+            if (!contaBancariaRepository.findById(contaBancariaId)
+                    .map(c -> conta.getEmpresaId().equals(c.getEmpresaId())).orElse(false)) {
+                throw NotFoundException.of("Conta bancária", contaBancariaId);
+            }
+            registrarBaixa(conta.getId(), new BaixaRequest(data, conta.getValorSaldo(), null, null, contaBancariaId,
+                    null, null, "Acerto com o entregador", null));
+            baixados++;
+        }
+        return baixados;
     }
 
     private int cancelarEstrito(OrigemContaReceber origem, Long origemId, String motivo) {

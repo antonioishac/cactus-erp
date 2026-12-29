@@ -54,7 +54,7 @@ class EntregadorIntegrationTest {
     void preparar() {
         mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
         String sufixo = String.valueOf(System.nanoTime());
-        jdbc.update("INSERT INTO loja (nome, subdominio, data_criacao, data_atualizacao) VALUES ('Loja En', ?, NOW(6), NOW(6))", "en" + sufixo);
+        jdbc.update("INSERT INTO loja (nome, subdominio, empresa_id, cliente_erp_id, data_criacao, data_atualizacao) VALUES ('Loja En', ?, 1, 1, NOW(6), NOW(6))", "en" + sufixo);
         lojaId = jdbc.queryForObject("SELECT MAX(id) FROM loja", Long.class);
         jdbc.update("INSERT INTO categoria_loja (loja_id, nome, data_criacao, data_atualizacao) VALUES (?, 'C', NOW(6), NOW(6))", lojaId);
         long categoria = jdbc.queryForObject("SELECT MAX(id) FROM categoria_loja", Long.class);
@@ -97,9 +97,11 @@ class EntregadorIntegrationTest {
         corpo(json(post(base + "/pedidos/" + pedido + "/entregue"), "{\"codigo\":\"" + codigo + "\"}"), 204);
 
         assertThat(corpo(get("/api/v1/entregadores/" + entregador + "/acerto").with(lojista(lojaId)), 200)).contains("\"pedidoId\":" + pedido);
-        String fechar = "{\"pedidoIds\":[" + pedido + "]}";
+        String fechar = "{\"pedidoIds\":[" + pedido + "],\"contaBancariaId\":7}";
         corpo(json(post("/api/v1/entregadores/" + entregador + "/acerto").with(lojista(lojaId)), fechar), 200);
         corpo(json(post("/api/v1/entregadores/" + entregador + "/acerto").with(lojista(lojaId)), fechar), 409);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM integracao_financeira WHERE pedido_id = ? AND tipo = 'BAIXAR' AND conta_bancaria_id = 7",
+                Integer.class, pedido)).isEqualTo(1);
 
         corpo(delete("/api/v1/entregadores/" + entregador + "/link").with(lojista(lojaId)), 204);
         corpo(get(base), 404);

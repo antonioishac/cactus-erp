@@ -45,5 +45,6 @@ public final class EntregadorDtos {
     /** {@code saldo} positivo: o entregador devolve à loja; negativo: a loja paga o entregador. */
     public record Acerto(List<LinhaAcerto> pedidos, BigDecimal totalTaxas, BigDecimal totalDinheiro, BigDecimal saldo) {}
 
-    public record FecharAcertoRequest(@NotEmpty List<Long> pedidoIds) {}
+    /** {@code contaBancariaId}: onde o dinheiro entrou; sem ela o título segue em aberto no financeiro. */
+    public record FecharAcertoRequest(@NotEmpty List<Long> pedidoIds, Long contaBancariaId) {}
 }

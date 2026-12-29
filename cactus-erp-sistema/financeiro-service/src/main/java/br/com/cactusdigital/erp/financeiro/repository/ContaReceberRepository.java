@@ -4,6 +4,7 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.Lock;
 import jakarta.persistence.LockModeType;
 import br.com.cactusdigital.erp.financeiro.entity.ContaReceber;
+import br.com.cactusdigital.erp.financeiro.entity.OrigemContaReceber;
 import br.com.cactusdigital.erp.financeiro.entity.SituacaoTitulo;
 import java.time.LocalDate;
 import java.util.List;
@@ -28,6 +29,10 @@ public interface ContaReceberRepository extends JpaRepository<ContaReceber, Long
     boolean existsByOrigemTipoAndOrigemId(br.com.cactusdigital.erp.financeiro.entity.OrigemContaReceber origemTipo, Long origemId);
 
     /** Usado por {@code ContaReceberService#estornarPorVenda} — compensação de saga chamada pelo {@code vendas-service} (ver {@code common.saga.SagaOrchestrator}). */
+    @org.springframework.data.jpa.repository.Query("select c.id from ContaReceber c where c.origemTipo = :tipo and c.origemId = :origemId")
+    List<Long> idsPorOrigem(@org.springframework.data.repository.query.Param("tipo") OrigemContaReceber tipo,
+            @org.springframework.data.repository.query.Param("origemId") Long origemId);
+
     List<ContaReceber> findByOrigemTipoAndOrigemId(br.com.cactusdigital.erp.financeiro.entity.OrigemContaReceber origemTipo, Long origemId);
 
     /** Usado por {@code FluxoCaixaService} — só títulos ainda em aberto (ABERTA/PARCIAL), é fluxo de caixa PROJETADO, não realizado. */

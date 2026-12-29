@@ -53,6 +53,20 @@ public class IntegracaoFinanceiraService {
                 .build());
     }
 
+    /** Dinheiro conferido no acerto com o entregador: baixa o título já existente, uma vez por pedido. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void registrarRecebimento(Pedido pedido, Long contaBancariaId) {
+        if (repository.findByPedidoIdAndTipo(pedido.getId(), TipoIntegracaoFinanceira.BAIXAR).isPresent()) {
+            return;
+        }
+        repository.findByPedidoIdAndTipo(pedido.getId(), TipoIntegracaoFinanceira.LANCAR).ifPresent(titulo -> {
+            IntegracaoFinanceira baixa = copiar(titulo, TipoIntegracaoFinanceira.BAIXAR, pedido.getValorTotal());
+            baixa.setContaBancariaId(contaBancariaId);
+            baixa.setDataEmissao(LocalDate.now(FUSO));
+            repository.save(baixa);
+        });
+    }
+
     /** Devolução parcial: o título passa a valer {@code novoValor}. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void registrarReducao(Pedido pedido, BigDecimal novoValor) {
@@ -72,6 +86,9 @@ public class IntegracaoFinanceiraService {
     /** Pedido cancelado ou devolvido: o título deixa de existir. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void registrarCancelamento(Pedido pedido) {
+        repository.findByPedidoIdAndTipo(pedido.getId(), TipoIntegracaoFinanceira.BAIXAR)
+                .filter(b -> b.getSituacao() != SituacaoIntegracao.ENVIADO && b.getTentativas() == 0)
+                .ifPresent(repository::delete);
         cancelar(pedido, TipoIntegracaoFinanceira.LANCAR, TipoIntegracaoFinanceira.CANCELAR);
         cancelar(pedido, TipoIntegracaoFinanceira.VENDA, TipoIntegracaoFinanceira.CANCELAR_VENDA);
     }

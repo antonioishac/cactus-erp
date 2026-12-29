@@ -163,6 +163,14 @@ public class ContaReceberController {
         return new EstornoCompensacaoResponse(service.cancelarPorPedidoLoja(pedidoId));
     }
 
+    @Operation(summary = "Receber o título de um pedido da loja virtual (acerto do entregador)", description = "Baixa o saldo em aberto. Idempotente")
+    @PostMapping("/de-pedido-loja/{pedidoId}/receber")
+    @PreAuthorize("hasAuthority('FINANCEIRO_LANCAR')")
+    public EstornoCompensacaoResponse receberDePedidoLoja(
+            @PathVariable Long pedidoId, @Valid @RequestBody br.com.cactusdigital.erp.financeiro.dto.ReceberPedidoLojaRequest request) {
+        return new EstornoCompensacaoResponse(service.receberPorPedidoLoja(pedidoId, request.contaBancariaId(), request.dataRecebimento()));
+    }
+
     @Operation(summary = "Gerar contas a receber parceladas (lançamento manual)", description = "Parcelamento nativo — valor dividido igualmente, última parcela absorve o resto da divisão. Fecha o gap contra FIN_LANCAMENTO_RECEBER do fenix.sql")
     @ApiResponse(responseCode = "201", description = "Parcelas geradas")
     @PostMapping("/gerar-parcelado")

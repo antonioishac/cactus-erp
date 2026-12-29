@@ -42,6 +42,10 @@ public class IntegracaoFinanceira extends BaseEntity {
     @Column(name = "valor", nullable = false, precision = 18, scale = 6)
     private BigDecimal valor;
 
+    /** Só em {@code BAIXAR}. */
+    @Column(name = "conta_bancaria_id")
+    private Long contaBancariaId;
+
     @Column(name = "data_emissao", nullable = false)
     private LocalDate dataEmissao;
 
