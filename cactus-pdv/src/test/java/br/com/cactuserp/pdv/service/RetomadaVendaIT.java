@@ -75,6 +75,14 @@ class RetomadaVendaIT {
         });
     }
 
+    private TipoPagamento semearDinheiro() {
+        return formaRepo.findAll().stream().filter(TipoPagamento::ehDinheiro).findFirst().orElseGet(() -> {
+            jdbc.update("INSERT INTO PDV_TIPO_PAGAMENTO (CODIGO, DESCRICAO, TEF, PERMITE_TROCO, CODIGO_PAGAMENTO_NFCE) "
+                    + "VALUES ('01', 'DINHEIRO', 'N', 'S', '01')");
+            return formaRepo.findAll().stream().filter(TipoPagamento::ehDinheiro).findFirst().orElseThrow();
+        });
+    }
+
     private Produto semearProduto() {
         jdbc.update("INSERT INTO PRODUTO_TIPO (DESCRICAO) VALUES ('TIPO IT')");
         jdbc.update("INSERT INTO TRIBUT_GRUPO_TRIBUTARIO (DESCRICAO) VALUES ('GRUPO IT')");
@@ -127,7 +135,7 @@ class RetomadaVendaIT {
         vendaService.adicionarItem(recuperado, produto, new BigDecimal("1"));
         BigDecimal total = total(id);
         assertThat(total).isGreaterThan(totalAntes);
-        TipoPagamento dinheiro = formaRepo.findAll().stream().filter(f -> "01".equals(f.getCodigo())).findFirst().orElseThrow();
+        TipoPagamento dinheiro = semearDinheiro();
         PdvVendaCabecalho fechada = vendaService.finalizarVenda(recuperado,
                 List.of(new VendaService.PagamentoLancado(dinheiro, total)));
         assertThat(fechada.getStatusVenda().name()).isEqualTo("F");
