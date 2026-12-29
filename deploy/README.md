@@ -90,6 +90,7 @@ assinaturas existentes (cada usuário liga de novo).
 ## O que ainda depende de contratação ou decisão
 - Pagamento online: **não há mais simulador em produção** — defina `CACTUS_LOJA_PAGAMENTO_GATEWAY` com um gateway real (ver acima); sem isso a cobrança falha.
 - Frete: continua com provedor **simulado**.
+- Aviso de margem baixa por e-mail: **desligado** até preencher `CACTUS_MOBILE_EMAIL_SMTP_*`, `CACTUS_MOBILE_EMAIL_FROM` e `CACTUS_MOBILE_EMAIL_MARGEM_DESTINATARIOS` (por empresa) no `.env`, com `CACTUS_MOBILE_COLETOR_HABILITADO=true`. Sai no horário da coleta de margem, só quando há alerta novo, sem valores; falha de envio não é repetida (o alerta fica no sistema).
 - E-mail da loja: **desligado** até preencher `CACTUS_LOJA_EMAIL_SMTP_HOST`, `..._USER`, `..._PASSWORD` e `CACTUS_LOJA_EMAIL_FROM` no `.env` (ver `.env.example`; porta 587 STARTTLS ou 465 SSL). Enquanto desligado, as mensagens são marcadas como enviadas sem sair. Falha de envio é repetida após 1 min, 5 min, 30 min e 2 h; na 5ª falha fica como FALHA. Configure SPF/DKIM do domínio no provedor.
 - Documentos fiscais: emissão em **homologação**; produção exige certificado A1 e `CACTUS_FISCAL_PERMITIR_PRODUCAO`.
 - Mudou o endereço do servidor: altere `CACTUS_HOST` no `.env` e rode `docker compose up -d --build`.

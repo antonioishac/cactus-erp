@@ -163,7 +163,7 @@ class EmailTest {
 
     @Test
     void recusaInjecaoDeCabecalho() {
-        SmtpEnviadorEmail smtp = new SmtpEnviadorEmail();
+        SmtpEnviadorEmail smtp = smtp(1);
         assertThatThrownBy(() -> smtp.enviar("a@b.com\r\nBcc: x@y.com", "oi", "corpo")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> smtp.enviar("a@b.com", "oi\nBcc: x", "corpo")).isInstanceOf(IllegalArgumentException.class);
     }

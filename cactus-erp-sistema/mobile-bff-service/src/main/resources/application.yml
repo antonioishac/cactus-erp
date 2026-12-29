@@ -57,6 +57,17 @@ cactus:
       fuso: ${CACTUS_MOBILE_COLETOR_FUSO:America/Sao_Paulo}
       # alerta de margem abaixo do alvo (producao-service), uma vez por dia
       margem-cron: ${CACTUS_MOBILE_MARGEM_CRON:0 30 7 * * *}
+    email:
+      # Aviso de margem baixa também por e-mail (junto do coletor). Sem host ou sem destinatários = desligado.
+      smtp:
+        host: ${CACTUS_MOBILE_EMAIL_SMTP_HOST:}
+        port: ${CACTUS_MOBILE_EMAIL_SMTP_PORT:587}
+        security: ${CACTUS_MOBILE_EMAIL_SMTP_SECURITY:STARTTLS}
+        user: ${CACTUS_MOBILE_EMAIL_SMTP_USER:}
+        password: ${CACTUS_MOBILE_EMAIL_SMTP_PASSWORD:}
+      from: ${CACTUS_MOBILE_EMAIL_FROM:}
+      # empresaId:email,email;empresaId:email
+      margem-destinatarios: ${CACTUS_MOBILE_EMAIL_MARGEM_DESTINATARIOS:}
     resumo:
       # Push diário "resumo pronto" (sem valores). Desligado por padrão; horário em cron, no fuso do coletor.
       habilitado: ${CACTUS_MOBILE_RESUMO_HABILITADO:false}

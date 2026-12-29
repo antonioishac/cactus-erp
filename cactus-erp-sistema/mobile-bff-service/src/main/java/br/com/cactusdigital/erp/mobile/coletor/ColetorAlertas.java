@@ -6,6 +6,7 @@ import br.com.cactusdigital.erp.mobile.dto.SincronizarAlertasRequest.ItemAlerta;
 import br.com.cactusdigital.erp.mobile.repository.AlertaHistoricoRepository;
 import br.com.cactusdigital.erp.mobile.repository.PushAssinaturaRepository;
 import br.com.cactusdigital.erp.mobile.service.AlertaHistoricoService;
+import br.com.cactusdigital.erp.mobile.service.AvisoMargemEmail;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.Duration;
@@ -54,14 +55,17 @@ public class ColetorAlertas {
     private final AlertaHistoricoRepository alertas;
     private final PushAssinaturaRepository assinaturas;
     private final ZoneId fuso;
+    private final AvisoMargemEmail email;
 
     public ColetorAlertas(FontesErp fontes, AlertaHistoricoService historico, AlertaHistoricoRepository alertas,
-            PushAssinaturaRepository assinaturas, @Value("${cactus.mobile.coletor.fuso:America/Sao_Paulo}") ZoneId fuso) {
+            PushAssinaturaRepository assinaturas, @Value("${cactus.mobile.coletor.fuso:America/Sao_Paulo}") ZoneId fuso,
+            AvisoMargemEmail email) {
         this.fontes = fontes;
         this.historico = historico;
         this.alertas = alertas;
         this.assinaturas = assinaturas;
         this.fuso = fuso;
+        this.email = email;
     }
 
     @Scheduled(fixedDelayString = "${cactus.mobile.coletor.intervalo:PT5M}", initialDelayString = "PT1M")
@@ -86,8 +90,14 @@ public class ColetorAlertas {
         empresas.addAll(alertas.empresas());
         for (Long empresaId : empresas) {
             try {
-                fonte(empresaId, "produção", () -> margens(empresaId), itens -> historico.sincronizar(empresaId, null,
-                        new SincronizarAlertasRequest(List.of("margem-baixa"), itens.stream().limit(500).toList())));
+                fonte(empresaId, "produção", () -> margens(empresaId), itens -> {
+                    var resultado = historico.sincronizar(empresaId, null,
+                            new SincronizarAlertasRequest(List.of("margem-baixa"), itens.stream().limit(500).toList()));
+                    // e-mail só quando surge algo (novo ou reaberto), depois de gravado
+                    if (resultado.novos() + resultado.reabertos() > 0) {
+                        email.avisar(empresaId, itens.stream().map(ItemAlerta::titulo).toList());
+                    }
+                });
             } catch (RuntimeException e) {
                 log.warn("Coletor de margem falhou na empresa {}: {}", empresaId, e.getMessage());
             }

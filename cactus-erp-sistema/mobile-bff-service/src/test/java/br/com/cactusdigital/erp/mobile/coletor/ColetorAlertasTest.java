@@ -9,10 +9,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import br.com.cactusdigital.erp.mobile.dto.SincronizacaoResultado;
 import br.com.cactusdigital.erp.mobile.dto.SincronizarAlertasRequest;
 import br.com.cactusdigital.erp.mobile.repository.AlertaHistoricoRepository;
 import br.com.cactusdigital.erp.mobile.repository.PushAssinaturaRepository;
 import br.com.cactusdigital.erp.mobile.service.AlertaHistoricoService;
+import br.com.cactusdigital.erp.mobile.service.AvisoMargemEmail;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -47,7 +49,7 @@ class ColetorAlertasTest {
                 new FontesErp.RegistroPdv(6L, "SANGRIA", "CX1", null, Instant.now().minusSeconds(7200)),
                 new FontesErp.RegistroPdv(9L, "SANGRIA", "CX1", null, Instant.now())));
 
-        new ColetorAlertas(fontes, historico, alertas, assinaturas, fuso).coletar();
+        new ColetorAlertas(fontes, historico, alertas, assinaturas, fuso, mock(AvisoMargemEmail.class)).coletar();
 
         var pedido = ArgumentCaptor.forClass(SincronizarAlertasRequest.class);
         verify(historico).sincronizar(eq(1L), isNull(), pedido.capture());
@@ -69,8 +71,12 @@ class ColetorAlertasTest {
         when(fontes.perfisPreco(2L)).thenReturn(List.of(new FontesErp.Perfil(6L, "Loja", "ATIVO")));
         when(fontes.margens(6L)).thenReturn(new FontesErp.AlertaMargem(0, 3, List.of()));
 
+        when(historico.sincronizar(any(), isNull(), any())).thenReturn(new SincronizacaoResultado(1, 0, 0, 0));
+        var email = mock(AvisoMargemEmail.class);
+
         new ColetorAlertas(fontes, historico, mock(AlertaHistoricoRepository.class), assinaturas,
-                ZoneId.of("America/Sao_Paulo")).coletarMargem();
+                ZoneId.of("America/Sao_Paulo"), email).coletarMargem();
+        verify(email).avisar(1L, List.of("Pão · Balcão"));
 
         var pedido = ArgumentCaptor.forClass(SincronizarAlertasRequest.class);
         verify(historico).sincronizar(eq(1L), isNull(), pedido.capture());

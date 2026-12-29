@@ -1439,7 +1439,8 @@ Análise, padrões adotados e detalhe de cada item: `docs/claude/producao-pcp.md
 - [x] PRD-20 pendências: endpoint agregado `GET /api/v1/ordens/producao-por-produto` (BI deixa de fazer 1 chamada por ordem e não tem mais limite de 500); custo já oculto sem CUSTO_CONSULTAR e `MaisVendidosServiceTest` passando. Reiniciar producao e depois BI. (2026-12-28)
 - [x] PRD-21 Alerta de margem (Produção → Perfis de preço, `GET /api/v1/precos/alertas?perfilId`, exige CUSTO_CONSULTAR): regra determinística, fichas ativas com lucro abaixo do alvo ao custo do momento (limite 200). Não conferido em navegador. Reiniciar o producao-service. (2026-12-26)
 - [x] PRD-21 aviso ativo de margem: coletor diário do mobile-bff (`CACTUS_MOBILE_MARGEM_CRON`, 07:30, exige `CACTUS_MOBILE_COLETOR_HABILITADO`) grava alerta `margem-baixa` (sem valores) e avisa por push; só empresas com aparelho inscrito ou histórico. Sem e-mail (só há Web Push). Não conferido com serviços no ar. Devolução a fornecedor com depósito inexistente agora é 422. (2026-12-28)
-- [ ] PRD-21 pendências: aviso por e-mail e sugestão por IA no agentes-service.
+- [x] PRD-21 aviso de margem por e-mail (mobile-bff, `CACTUS_MOBILE_EMAIL_*`, destinatários por empresa, desligado por padrão, sem valores, sem retentativa; cliente SMTP foi para o `common`). Só testado com SMTP falso; só empresas atendidas pelo coletor (aparelho inscrito ou histórico). (2026-12-29)
+- [ ] PRD-21 pendência: sugestão por IA no agentes-service.
 
 ## Controle de estoque competitivo (2026-12-24)
 
