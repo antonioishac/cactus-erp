@@ -334,3 +334,8 @@ Itens vindos de mesa/comanda não saem de novo (`ComandaVendaService`).
 
 A venda em espera (Ctrl+E) é global no banco: outro caixa retoma e o cupom passa para o movimento dele.
 `CACTUS_PDV_PRE_VENDA_IMPRIMIR=true` imprime o comprovante de pré-venda (sem valor fiscal).
+
+## Orçamento do ERP e vendedor (2026-12-29)
+
+- `OrcamentoErpService`: Ctrl+O importa orçamento aprovado (reserva no ERP com referência do cupom antes de lançar), Ctrl+D escolhe o vendedor. Sempre online, via `/api/v1/sync/orcamentos` e `/vendedores`. Colunas em V21.
+- ERP: vendas V15; a authority `VENDAS_PDV_OPERAR` é do client `sincronizacao-service`.

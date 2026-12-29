@@ -286,6 +286,46 @@ public class VendaService {
         return inserirItemNovo(cupom, produto, quantidade, OpcaoProdutoService.Selecao.NENHUMA);
     }
 
+    /**
+     * Item de orçamento do ERP: preço e desconto combinados, sem faixa de preço e em linha própria (o texto impede o
+     * agrupamento).
+     */
+    @Transactional
+    public void adicionarItemDeOrcamento(PdvVendaCabecalho cupom, Produto produto, BigDecimal quantidade,
+                                         BigDecimal valorUnitario, BigDecimal desconto, String texto) {
+        validarAdicaoDeItem(cupom, produto, quantidade);
+        BigDecimal bruto = valorUnitario.multiply(quantidade);
+        BigDecimal desc = nullSafe(desconto).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal liquido = bruto.subtract(desc).setScale(2, RoundingMode.HALF_UP);
+
+        PdvVendaDetalhe detalhe = new PdvVendaDetalhe();
+        detalhe.setPdvVendaCabecalho(cupom);
+        detalhe.setProduto(produto);
+        detalhe.setItem((int) detalheRepository.countByPdvVendaCabecalho(cupom) + 1);
+        detalhe.setVersao(1);
+        detalhe.setGtin(produto.getGtin());
+        detalhe.setQuantidade(quantidade);
+        detalhe.setValorUnitario(valorUnitario);
+        detalhe.setValorOpcoes(BigDecimal.ZERO);
+        detalhe.setTextoOpcoes(texto);
+        detalhe.setValorDescontoItem(desc);
+        detalhe.setValorDesconto(desc);
+        detalhe.setValorTotal(liquido);
+        detalhe.setValorTotalItem(liquido);
+        detalhe.setCancelado(SimNao.N);
+        detalhe.setMovimentaEstoque(SimNao.S);
+        detalhe.setIdDispositivo(dispositivoInfo.getHostname());
+        calculoTributarioService.aplicarEm(detalhe, produto, liquido);
+
+        detalhe = detalheRepository.save(detalhe);
+        detalhe.setHashRegistro(HashCalculator.hashDoDetalhe(detalhe));
+        detalhe = detalheRepository.save(detalhe);
+        gravarHistoricoInsert(detalhe, texto);
+
+        cupom.setValorDesconto(nullSafe(cupom.getValorDesconto()).add(desc));
+        ajustarCabecalhoSomandoDelta(cupom, bruto.setScale(2, RoundingMode.HALF_UP));
+    }
+
     /** Item com adicionais: preço do produto mais o acréscimo, sempre em linha própria. */
     @Transactional
     public ResultadoAdicaoItem adicionarItemComOpcoes(PdvVendaCabecalho cupom, Produto produto,

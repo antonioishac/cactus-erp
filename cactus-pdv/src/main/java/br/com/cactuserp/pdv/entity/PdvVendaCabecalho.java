@@ -268,6 +268,19 @@ public class PdvVendaCabecalho {
 
     public void setIdentificacaoEspera(String v) { this.identificacaoEspera = v; }
 
+    /** Orçamento do ERP reservado por este cupom; volta a nulo quando a reserva é devolvida. */
+    @lombok.Setter
+    @Column(name = "ID_ORCAMENTO_ERP")
+    private Long idOrcamentoErp;
+
+    @lombok.Setter
+    @Column(name = "ID_VENDEDOR_ERP")
+    private Long idVendedorErp;
+
+    @lombok.Setter
+    @Column(name = "NOME_VENDEDOR", length = 100)
+    private String nomeVendedor;
+
     /** Atalho — true quando o cupom ainda pode receber itens. */
     public boolean estaAberto() {
         return statusVenda == StatusVenda.A;

@@ -22,6 +22,9 @@ import java.util.Optional;
 @Repository
 public interface PdvVendaCabecalhoRepository extends JpaRepository<PdvVendaCabecalho, Long> {
 
+    /** Reservas de orçamento presas a cupom cancelado, a devolver ao ERP. */
+    List<PdvVendaCabecalho> findByStatusVendaAndIdOrcamentoErpIsNotNull(br.com.cactuserp.pdv.entity.StatusVenda status);
+
     /**
      * Busca o cupom em aberto (status A) do movimento informado.
      *

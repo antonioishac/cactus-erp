@@ -159,6 +159,7 @@ public class Pdv4Controller implements Initializable {
 
     private final br.com.cactuserp.pdv.service.ImpressaoService impressaoService;
     private final boolean imprimirPreVenda;
+    private final br.com.cactuserp.pdv.service.OrcamentoErpService orcamentoErpService;
 
     public Pdv4Controller(StageManager stageManager,
                           ProdutoService produtoService,
@@ -172,9 +173,11 @@ public class Pdv4Controller implements Initializable {
                           FaixaPrecoService faixaPrecoService,
                           ContaSalaoAcoes contaSalaoAcoes,
                           br.com.cactuserp.pdv.service.ImpressaoService impressaoService,
+                          br.com.cactuserp.pdv.service.OrcamentoErpService orcamentoErpService,
                           @org.springframework.beans.factory.annotation.Value("${cactus.pdv.pre-venda.imprimir:false}")
                           boolean imprimirPreVenda) {
         this.impressaoService = impressaoService;
+        this.orcamentoErpService = orcamentoErpService;
         this.imprimirPreVenda = imprimirPreVenda;
         this.contaSalaoAcoes = contaSalaoAcoes;
         this.stageManager = stageManager;
@@ -692,6 +695,13 @@ public class Pdv4Controller implements Initializable {
             // Ctrl+E → venda em espera (pausa a atual ou retoma uma pausada)
             if (event.getCode() == KeyCode.E && event.isControlDown()) {
                 alternarEspera();
+                event.consume();
+                return;
+            }
+
+            // Ctrl+O → orçamento aprovado no ERP; Ctrl+D → vendedor da venda
+            if ((event.getCode() == KeyCode.O || event.getCode() == KeyCode.D) && event.isControlDown()) {
+                if (event.getCode() == KeyCode.O) importarOrcamento(); else escolherVendedor();
                 event.consume();
                 return;
             }
@@ -1467,6 +1477,82 @@ public class Pdv4Controller implements Initializable {
         } catch (IllegalStateException ex) {
             new Alert(Alert.AlertType.WARNING, ex.getMessage()).showAndWait();
         }
+    }
+
+    private boolean erpDisponivel() {
+        if (orcamentoErpService.configurado() && sessaoPdv.getMovimentoAtivo() != null) return true;
+        new Alert(Alert.AlertType.INFORMATION, "Ligue a sincronização com o ERP (e abra o caixa) para usar.")
+                .showAndWait();
+        return false;
+    }
+
+    /** Chamada de rede fora da thread da tela; o erro vira aviso. */
+    private <T> void noErp(java.util.function.Supplier<T> chamada, java.util.function.Consumer<T> depois) {
+        java.util.concurrent.CompletableFuture.supplyAsync(chamada).whenComplete((valor, erro) ->
+                javafx.application.Platform.runLater(() -> {
+                    if (erro == null) {
+                        depois.accept(valor);
+                        return;
+                    }
+                    Throwable causa = erro.getCause() != null ? erro.getCause() : erro;
+                    LOGGER.warn("Falha no ERP", causa);
+                    new Alert(Alert.AlertType.WARNING, causa.getMessage()).showAndWait();
+                    PdvVendaCabecalho cupom = sessaoPdv.getCupomAtivoOuNulo();
+                    if (cupom != null) repopularUiAPartirDoBanco(cupom);
+                }));
+    }
+
+    private void importarOrcamento() {
+        if (!erpDisponivel()) return;
+        noErp(orcamentoErpService::aprovados, lista -> {
+            if (lista.isEmpty()) {
+                new Alert(Alert.AlertType.INFORMATION, "Não há orçamento aprovado no ERP.").showAndWait();
+                return;
+            }
+            Map<String, br.com.cactuserp.pdv.service.OrcamentoErpService.Orcamento> opcoes = new LinkedHashMap<>();
+            lista.forEach(o -> opcoes.put("#" + o.id() + "  " + o.codigo() + "  " + formatarMoeda(o.valorTotal())
+                    + "  " + o.vendedorNome(), o));
+            ChoiceDialog<String> escolha = new ChoiceDialog<>(opcoes.keySet().iterator().next(), opcoes.keySet());
+            escolha.setTitle("Orçamentos aprovados");
+            escolha.setHeaderText("Qual orçamento vender?");
+            escolha.showAndWait().ifPresent(sel -> {
+                PdvVendaCabecalho cupom = vendaService.abrirCupomSeNaoExistir(sessaoPdv.getMovimentoAtivo());
+                sessaoPdv.setCupomAtivo(cupom);
+                noErp(() -> orcamentoErpService.importar(opcoes.get(sel), cupom), importado -> {
+                    sessaoPdv.setCupomAtivo(importado);
+                    clienteAtual = importado.getCliente();
+                    repopularUiAPartirDoBanco(importado);
+                    atualizarHeader();
+                });
+            });
+        });
+    }
+
+    private void escolherVendedor() {
+        if (!erpDisponivel()) return;
+        noErp(orcamentoErpService::vendedores, lista -> {
+            if (lista.isEmpty()) {
+                new Alert(Alert.AlertType.INFORMATION, "Não há vendedor ativo no ERP.").showAndWait();
+                return;
+            }
+            PdvVendaCabecalho atual = sessaoPdv.getCupomAtivoOuNulo();
+            var marcado = lista.stream()
+                    .filter(v -> atual != null && Long.valueOf(v.id()).equals(atual.getIdVendedorErp()))
+                    .findFirst().orElse(lista.get(0));
+            ChoiceDialog<br.com.cactuserp.pdv.service.OrcamentoErpService.Vendedor> escolha =
+                    new ChoiceDialog<>(marcado, lista);
+            escolha.setTitle("Vendedor");
+            escolha.setHeaderText(atual != null && atual.getNomeVendedor() != null
+                    ? "Vendedor atual: " + atual.getNomeVendedor() : "Quem atendeu esta venda?");
+            escolha.showAndWait().ifPresent(vendedor -> {
+                try {
+                    PdvVendaCabecalho cupom = vendaService.abrirCupomSeNaoExistir(sessaoPdv.getMovimentoAtivo());
+                    sessaoPdv.setCupomAtivo(orcamentoErpService.definirVendedor(cupom, vendedor));
+                } catch (IllegalStateException ex) {
+                    new Alert(Alert.AlertType.WARNING, ex.getMessage()).showAndWait();
+                }
+            });
+        });
     }
 
     private void resetarParaProximaVenda() {

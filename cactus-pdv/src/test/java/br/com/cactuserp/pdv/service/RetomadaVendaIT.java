@@ -49,6 +49,10 @@ class RetomadaVendaIT {
     @Autowired ProdutoRepository produtoRepo;
     @Autowired TipoPagamentoRepository formaRepo;
 
+    @Autowired OrcamentoErpService orcamentos;
+    @Autowired MontadorPayloadErp montador;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean ErpSincronizacaoClient erp;
+
     PdvOperador operador;
     PdvOperador gerente;
     PdvMovimento mov;
@@ -58,6 +62,9 @@ class RetomadaVendaIT {
     void abrir() {
         operador = semear("caixa.tatiane", "O");
         gerente = semear("gerente.marcos", "G");
+        if (caixaRepo.count() == 0) {
+            jdbc.update("INSERT INTO PDV_CAIXA (NOME) VALUES ('CAIXA IT 1')");
+        }
         PdvCaixa caixa = caixaRepo.findAllByOrderByNomeAsc().get(0);
         jdbc.update("UPDATE PDV_MOVIMENTO SET STATUS_MOVIMENTO = 'F' WHERE ID_PDV_CAIXA = ? AND STATUS_MOVIMENTO <> 'F'", caixa.getId());
         mov = movimentoService.abrirMovimento(operador, caixa, gerente, new BigDecimal("50.00"), "PDV-RETOMADA");
@@ -180,6 +187,29 @@ class RetomadaVendaIT {
             vendaService.buscarCupomAberto(caixa2).ifPresent(vendaService::cancelarCupom);
             jdbc.update("UPDATE PDV_MOVIMENTO SET STATUS_MOVIMENTO = 'F' WHERE ID = ?", caixa2.getId());
         }
+    }
+
+    @Test
+    void orcamentoDoErpEntraComPrecoCombinadoEVoltaAoErpSeOCupomForCancelado() throws Exception {
+        jdbc.update("UPDATE PRODUTO SET ID_ERP = 9000003 WHERE ID = ? AND ID_ERP IS NULL", produto.getId());
+        Long idErp = jdbc.queryForObject("SELECT ID_ERP FROM PRODUTO WHERE ID = ?", Long.class, produto.getId());
+        var resposta = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(java.util.Map.of(
+                "id", 5, "vendedorId", 7, "vendedorNome", "Ana", "valorTotal", 17,
+                "itens", List.of(java.util.Map.of("produtoId", idErp, "quantidade", 2, "valorUnitario", 10, "valorDesconto", 3))));
+        org.mockito.Mockito.when(erp.post(org.mockito.ArgumentMatchers.contains("/reservar"), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(new com.fasterxml.jackson.databind.ObjectMapper().readTree(resposta));
+        PdvVendaCabecalho cupom = vendaService.abrirCupomSeNaoExistir(mov);
+
+        cupom = orcamentos.importar(new OrcamentoErpService.Orcamento(5, "", "Ana", 7L, null, null, new BigDecimal("17"), List.of()),
+                cupom);
+
+        assertThat(total(cupom.getId())).isEqualByComparingTo("17");
+        assertThat(montador.venda(cupom.getId())).containsEntry("vendedorId", 7L);
+        vendaService.cancelarCupom(cupom);
+        orcamentos.devolverReservasCanceladas();
+        org.mockito.Mockito.verify(erp).post(org.mockito.ArgumentMatchers.contains("/liberar"), org.mockito.ArgumentMatchers.any());
+        assertThat(jdbc.queryForObject("SELECT ID_ORCAMENTO_ERP FROM PDV_VENDA_CABECALHO WHERE ID = ?", Long.class,
+                cupom.getId())).isNull();
     }
 
     private BigDecimal total(Long id) {

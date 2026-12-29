@@ -185,6 +185,7 @@ public class MontadorPayloadErp {
     public Map<String, Object> venda(long id) {
         Map<String, Object> v = linha("SELECT v.*, m.ID_PDV_CAIXA, m.ID_PDV_OPERADOR, o.LOGIN AS OPERADOR_NOME, c.NOME AS CAIXA_NOME, cl.ID_ERP AS CLIENTE_ERP "
                 + "FROM PDV_VENDA_CABECALHO v JOIN PDV_MOVIMENTO m ON m.ID = v.ID_PDV_MOVIMENTO "
+                + "LEFT JOIN PDV_OPERADOR o ON o.ID = m.ID_PDV_OPERADOR "
                 + "LEFT JOIN PDV_CAIXA c ON c.ID = m.ID_PDV_CAIXA LEFT JOIN CLIENTE cl ON cl.ID = v.ID_CLIENTE WHERE v.ID = ?", id);
         boolean cancelada = "C".equals(v.get("STATUS_VENDA"));
         Map<String, Object> p = new LinkedHashMap<>();
@@ -193,6 +194,7 @@ public class MontadorPayloadErp {
         p.put("pdvOperadorId", v.get("ID_PDV_OPERADOR"));
         p.put("pdvOperadorNome", v.get("OPERADOR_NOME"));
         p.put("clienteId", v.get("CLIENTE_ERP"));
+        p.put("vendedorId", v.get("ID_VENDEDOR_ERP"));
         p.put("nomeCliente", v.get("NOME_CLIENTE"));
         p.put("cpfCnpjCliente", v.get("CPF_CNPJ_CLIENTE"));
         p.put("dataHoraVenda", dataHora(v.get("DATA_VENDA"), v.get("HORA_VENDA")));

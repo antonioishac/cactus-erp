@@ -22,7 +22,8 @@ class Pdv4ControllerLogoutTest {
                 mock(ProdutoImagemService.class), mock(SessaoPdv.class), mock(VendaService.class),
                 mock(LoginService.class), mock(IntegracaoContaPdvService.class), mock(BalancaService.class),
                 mock(TefOperacoesController.class), mock(FaixaPrecoService.class),
-                mock(ContaSalaoAcoes.class), mock(br.com.cactuserp.pdv.service.ImpressaoService.class), false);
+                mock(ContaSalaoAcoes.class), mock(br.com.cactuserp.pdv.service.ImpressaoService.class),
+                mock(br.com.cactuserp.pdv.service.OrcamentoErpService.class), false);
         Field f = Pdv4Controller.class.getDeclaredField("itensVenda");
         f.setAccessible(true);
         ObservableList<ProdutoVenda> itens = (ObservableList<ProdutoVenda>) f.get(c);
