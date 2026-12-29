@@ -47,6 +47,12 @@ class ModoCanalIntegrationTest {
     PedidoService pedidoService;
     @Autowired
     JdbcTemplate jdbc;
+    @Autowired
+    br.com.cactusdigital.erp.loja.service.IntegracaoFinanceiraService financeiro;
+    @Autowired
+    br.com.cactusdigital.erp.loja.repository.PedidoRepository pedidos;
+    @Autowired
+    org.springframework.transaction.support.TransactionTemplate transacao;
     @MockitoBean
     ErpClient erp;
 
@@ -176,6 +182,31 @@ class ModoCanalIntegrationTest {
         canal.sincronizar(loja);
 
         verify(erp).cancelarVenda(pedido);
+    }
+
+    @Test
+    void devolucaoParcialReduzAVendaNoErp() {
+        ligar();
+        when(erp.cliente(5L)).thenReturn(Optional.of(new ErpClient.Cliente(5L)));
+        canal.vincularCliente(loja, 5L);
+        canal.vincularVenda(loja, new br.com.cactusdigital.erp.loja.dto.VinculoVendaRequest(1L, 2L, 3L, 4L));
+        pedidoService.confirmarPagamento(pedido);
+        jdbc.update("INSERT INTO devolucao (pedido_id, loja_id, situacao, motivo, data_criacao, data_atualizacao) "
+                + "VALUES (?, ?, 'CONCLUIDA', 'm', NOW(6), NOW(6))", pedido, loja);
+        jdbc.update("INSERT INTO devolucao_item (devolucao_id, item_pedido_id, quantidade, data_criacao, data_atualizacao) "
+                + "SELECT ?, id, 1, NOW(6), NOW(6) FROM item_pedido WHERE pedido_id = ?", ultimo("devolucao"), pedido);
+        transacao.executeWithoutResult(t -> financeiro.registrarReducao(
+                pedidos.findById(pedido).orElseThrow(), new BigDecimal("10")));
+
+        canal.sincronizar(loja);
+
+        @SuppressWarnings("unchecked")
+        org.mockito.ArgumentCaptor<java.util.List<ErpClient.ItemVenda>> itens =
+                org.mockito.ArgumentCaptor.forClass(java.util.List.class);
+        verify(erp).ajustarVenda(org.mockito.ArgumentMatchers.eq(pedido),
+                org.mockito.ArgumentMatchers.argThat(v -> v.compareTo(BigDecimal.TEN) == 0), itens.capture());
+        assertThat(itens.getValue()).singleElement()
+                .satisfies(i -> assertThat(i.quantidade()).isEqualByComparingTo("1"));
     }
 
     @Test

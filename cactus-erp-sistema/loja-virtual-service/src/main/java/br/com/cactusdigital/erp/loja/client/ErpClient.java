@@ -130,6 +130,12 @@ public class ErpClient {
         vendas.post().uri("/api/v1/vendas/de-pedido-loja").body(venda).retrieve().toBodilessEntity();
     }
 
+    /** Devolução parcial: o que sobrou da venda (repetir não muda nada). */
+    public void ajustarVenda(Long pedidoId, BigDecimal valorTotal, java.util.List<ItemVenda> itens) {
+        vendas.post().uri("/api/v1/vendas/de-pedido-loja/{p}/ajustar-valor", pedidoId)
+                .body(Map.of("valorTotal", valorTotal, "itens", itens)).retrieve().toBodilessEntity();
+    }
+
     public void cancelarVenda(Long pedidoId) {
         vendas.post().uri("/api/v1/vendas/de-pedido-loja/{p}/cancelar", pedidoId).retrieve().toBodilessEntity();
     }

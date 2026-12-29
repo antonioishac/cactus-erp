@@ -7,7 +7,11 @@ import br.com.cactusdigital.erp.vendas.entity.VendaItem;
 import br.com.cactusdigital.erp.vendas.event.ContabilizacaoSolicitadaEvent;
 import br.com.cactusdigital.erp.vendas.event.EstornoContabilSolicitadoEvent;
 import br.com.cactusdigital.erp.vendas.repository.VendaCabecalhoRepository;
+import br.com.cactusdigital.erp.vendas.dto.AjusteVendaPedidoLojaRequest;
+import br.com.cactusdigital.erp.vendas.entity.SituacaoComissao;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -26,6 +30,7 @@ public class VendaPedidoLojaService {
     private final NotaFiscalTipoService notaFiscalTipoService;
     private final VendedorService vendedorService;
     private final ApplicationEventPublisher eventPublisher;
+    private final br.com.cactusdigital.erp.vendas.repository.VendaComissaoRepository comissaoRepository;
 
     /** Repetir o mesmo pedido devolve a venda já criada. */
     @Transactional
@@ -47,10 +52,8 @@ public class VendaPedidoLojaService {
                 .observacao("Pedido #" + request.pedidoId() + " da loja virtual")
                 .situacao(SituacaoVenda.CONFIRMADA)
                 .build();
-        BigDecimal subtotal = BigDecimal.ZERO;
         for (VendaPedidoLojaRequest.Item item : request.itens()) {
             BigDecimal valor = item.quantidade().multiply(item.valorUnitario());
-            subtotal = subtotal.add(valor);
             venda.getItens().add(VendaItem.builder()
                     .venda(venda)
                     .produtoId(item.produtoId())
@@ -62,16 +65,77 @@ public class VendaPedidoLojaService {
                     .valorTotal(valor)
                     .build());
         }
-        // o total é o que o comprador pagou: a diferença vira desconto (cupom, saldo) ou acréscimo
-        BigDecimal diferenca = subtotal.add(request.valorFrete()).subtract(request.valorTotal());
-        venda.setValorSubtotal(subtotal);
-        venda.setValorDesconto(diferenca.max(BigDecimal.ZERO));
-        venda.setValorSeguro(diferenca.negate().max(BigDecimal.ZERO));
-        venda.setValorTotal(request.valorTotal());
+        totalizar(venda, request.valorTotal());
         venda = repository.save(venda);
         eventPublisher.publishEvent(new ContabilizacaoSolicitadaEvent(venda.getEmpresaId(), "VENDA_FATURADA",
                 venda.getId(), venda.getValorTotal(), venda.getDataVenda(), "Venda #" + venda.getId()));
         return venda.getId();
+    }
+
+    /**
+     * Devolução parcial: a venda passa a ter só os itens e o valor que restaram; a comissão pendente acompanha na
+     * mesma proporção. Sem venda ou já cancelada: não faz nada. O lançamento contábil não é refeito (a
+     * contabilidade não recontabiliza origem estornada).
+     */
+    @Transactional
+    public void ajustar(Long pedidoId, AjusteVendaPedidoLojaRequest request) {
+        VendaCabecalho venda = repository.findByPedidoLojaId(pedidoId)
+                .filter(v -> v.getSituacao() == SituacaoVenda.CONFIRMADA)
+                .orElse(null);
+        if (venda == null) {
+            return;
+        }
+        var restantes = new ArrayList<>(request.itens());
+        for (var linhas = venda.getItens().iterator(); linhas.hasNext(); ) {
+            VendaItem linha = linhas.next();
+            BigDecimal quantidade = BigDecimal.ZERO;
+            // o mesmo produto e preço pode estar em mais de uma linha: cada uma leva no máximo o que já tinha
+            for (int i = 0; i < restantes.size(); i++) {
+                var r = restantes.get(i);
+                if (r.produtoId().equals(linha.getProdutoId())
+                        && r.valorUnitario().compareTo(linha.getValorUnitario()) == 0) {
+                    BigDecimal usada = r.quantidade().min(linha.getQuantidade().subtract(quantidade));
+                    quantidade = quantidade.add(usada);
+                    restantes.set(i, new AjusteVendaPedidoLojaRequest.Item(
+                            r.produtoId(), r.quantidade().subtract(usada), r.valorUnitario()));
+                }
+            }
+            if (quantidade.signum() == 0) {
+                linhas.remove();
+                continue;
+            }
+            BigDecimal valor = quantidade.multiply(linha.getValorUnitario());
+            linha.setQuantidade(quantidade);
+            linha.setValorSubtotal(valor);
+            linha.setValorTotal(valor);
+        }
+        BigDecimal anterior = venda.getValorTotal();
+        BigDecimal novo = request.valorTotal();
+        totalizar(venda, novo);
+        if (anterior.signum() > 0 && anterior.compareTo(novo) != 0) {
+            venda.setValorComissao(proporcional(venda.getValorComissao(), novo, anterior));
+            comissaoRepository.findByVendaId(venda.getId()).stream()
+                    .filter(c -> c.getSituacao() == SituacaoComissao.PENDENTE)
+                    .forEach(c -> {
+                        c.setValorVenda(proporcional(c.getValorVenda(), novo, anterior));
+                        c.setValorComissao(proporcional(c.getValorComissao(), novo, anterior));
+                    });
+        }
+    }
+
+    private static BigDecimal proporcional(BigDecimal valor, BigDecimal novo, BigDecimal anterior) {
+        return valor == null ? null : valor.multiply(novo).divide(anterior, 6, RoundingMode.HALF_UP);
+    }
+
+    /** O total é o que o comprador pagou: a diferença vira desconto (cupom, saldo) ou acréscimo. */
+    private static void totalizar(VendaCabecalho venda, BigDecimal total) {
+        BigDecimal subtotal = venda.getItens().stream().map(VendaItem::getValorSubtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal diferenca = subtotal.add(venda.getValorFrete()).subtract(total);
+        venda.setValorSubtotal(subtotal);
+        venda.setValorDesconto(diferenca.max(BigDecimal.ZERO));
+        venda.setValorSeguro(diferenca.negate().max(BigDecimal.ZERO));
+        venda.setValorTotal(total);
     }
 
     /** Pedido cancelado ou devolvido por inteiro. Sem venda ou já cancelada: não faz nada. */

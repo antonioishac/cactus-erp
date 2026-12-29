@@ -56,23 +56,16 @@ public class IntegracaoFinanceiraService {
     /** Devolução parcial: o título passa a valer {@code novoValor}. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void registrarReducao(Pedido pedido, BigDecimal novoValor) {
+        // a venda é enfileirada mesmo sem ter sido enviada: o ajuste segue depois dela
+        repository.findByPedidoIdAndTipo(pedido.getId(), TipoIntegracaoFinanceira.VENDA)
+                .ifPresent(venda -> repository.save(copiar(venda, TipoIntegracaoFinanceira.REDUZIR_VENDA, novoValor)));
         repository.findByPedidoIdAndTipo(pedido.getId(), TipoIntegracaoFinanceira.LANCAR).ifPresent(titulo -> {
             boolean certamenteNaoLancado = titulo.getSituacao() == SituacaoIntegracao.PENDENTE && titulo.getTentativas() == 0;
             if (certamenteNaoLancado) {
                 titulo.setValor(novoValor);
                 return;
             }
-            repository.save(IntegracaoFinanceira.builder()
-                    .lojaId(titulo.getLojaId())
-                    .pedidoId(titulo.getPedidoId())
-                    .tipo(TipoIntegracaoFinanceira.REDUZIR)
-                    .empresaId(titulo.getEmpresaId())
-                    .clienteErpId(titulo.getClienteErpId())
-                    .valor(novoValor)
-                    .dataEmissao(titulo.getDataEmissao())
-                    .dataVencimento(titulo.getDataVencimento())
-                    .situacao(SituacaoIntegracao.PENDENTE)
-                    .build());
+            repository.save(copiar(titulo, TipoIntegracaoFinanceira.REDUZIR, novoValor));
         });
     }
 
@@ -91,18 +84,23 @@ public class IntegracaoFinanceiraService {
                 repository.delete(titulo);
                 return;
             }
-            repository.save(IntegracaoFinanceira.builder()
-                    .lojaId(titulo.getLojaId())
-                    .pedidoId(titulo.getPedidoId())
-                    .tipo(estorno)
-                    .empresaId(titulo.getEmpresaId())
-                    .clienteErpId(titulo.getClienteErpId())
-                    .valor(titulo.getValor())
-                    .dataEmissao(titulo.getDataEmissao())
-                    .dataVencimento(titulo.getDataVencimento())
-                    .situacao(SituacaoIntegracao.PENDENTE)
-                    .build());
+            repository.save(copiar(titulo, estorno, titulo.getValor()));
         });
+    }
+
+    private static IntegracaoFinanceira copiar(IntegracaoFinanceira origem, TipoIntegracaoFinanceira tipo,
+            BigDecimal valor) {
+        return IntegracaoFinanceira.builder()
+                .lojaId(origem.getLojaId())
+                .pedidoId(origem.getPedidoId())
+                .tipo(tipo)
+                .empresaId(origem.getEmpresaId())
+                .clienteErpId(origem.getClienteErpId())
+                .valor(valor)
+                .dataEmissao(origem.getDataEmissao())
+                .dataVencimento(origem.getDataVencimento())
+                .situacao(SituacaoIntegracao.PENDENTE)
+                .build();
     }
 
     /** Prazo usual de repasse do provedor; o título pode ser ajustado no financeiro. */

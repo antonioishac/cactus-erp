@@ -39,6 +39,8 @@ public class ErpSincronizacaoService {
     private final VarianteProdutoLojaRepository varianteRepository;
     private final br.com.cactusdigital.erp.loja.repository.PedidoRepository pedidoRepository;
     private final TransactionTemplate transacao;
+    private final br.com.cactusdigital.erp.loja.repository.DevolucaoRepository devolucaoRepository;
+    private final br.com.cactusdigital.erp.loja.repository.DevolucaoItemRepository devolucaoItemRepository;
     private final ReentrantLock trava = new ReentrantLock();
 
     @TarefaUnica("erp-sincronizacao")
@@ -95,7 +97,7 @@ public class ErpSincronizacaoService {
             // ajuste e cancelamento só depois que o lançamento de origem chegou
             TipoIntegracaoFinanceira origem = switch (item.getTipo()) {
                 case CANCELAR, REDUZIR -> TipoIntegracaoFinanceira.LANCAR;
-                case CANCELAR_VENDA -> TipoIntegracaoFinanceira.VENDA;
+                case CANCELAR_VENDA, REDUZIR_VENDA -> TipoIntegracaoFinanceira.VENDA;
                 case LANCAR, VENDA -> null;
             };
             if (origem != null && financeiraRepository.findByPedidoIdAndTipo(item.getPedidoId(), origem)
@@ -113,6 +115,7 @@ public class ErpSincronizacaoService {
                     case CANCELAR -> erp.cancelarTitulo(atual.getPedidoId());
                     case VENDA -> erp.lancarVenda(montarVenda(atual));
                     case CANCELAR_VENDA -> erp.cancelarVenda(atual.getPedidoId());
+                    case REDUZIR_VENDA -> erp.ajustarVenda(atual.getPedidoId(), atual.getValor(), itensRestantes(atual));
                 }
             });
             atual.setSituacao(r.situacao());
@@ -130,18 +133,41 @@ public class ErpSincronizacaoService {
                 throw new VendaIncompleta("Integração de vendas incompleta na loja");
             }
             var itens = pedido.getItens().stream().map(i -> {
-                Long produto = i.getProdutoErpIdSnapshot() != null ? i.getProdutoErpIdSnapshot()
-                        : varianteRepository.findById(i.getVarianteProdutoLojaId()).map(v -> v.getProdutoErpId()).orElse(null);
-                if (produto == null) {
-                    throw new VendaIncompleta("Item sem produto do ERP: " + i.getSkuSnapshot());
-                }
-                return new ErpClient.ItemVenda(produto, loja.getDepositoErpId(), i.getQuantidade(), i.getPrecoUnitario());
+                return new ErpClient.ItemVenda(produtoErp(i), loja.getDepositoErpId(), i.getQuantidade(),
+                        i.getPrecoUnitario());
             }).toList();
             return new ErpClient.Venda(pedido.getId(), item.getEmpresaId(), item.getClienteErpId(), vinculo.vendedorId(),
                     vinculo.condicoesPagamentoId(), vinculo.notaFiscalTipoId(), vinculo.formaPagamentoId(),
                     item.getDataEmissao(), pedido.getValorFrete() == null ? BigDecimal.ZERO : pedido.getValorFrete(),
                     item.getValor(), itens);
         });
+    }
+
+    private java.util.List<ErpClient.ItemVenda> itensRestantes(
+            br.com.cactusdigital.erp.loja.entity.IntegracaoFinanceira item) {
+        return transacao.execute(t -> {
+            var pedido = pedidoRepository.findById(item.getPedidoId()).orElseThrow();
+            var loja = lojaRepository.findById(item.getLojaId()).orElseThrow();
+            var devolvido = new java.util.HashMap<Long, BigDecimal>();
+            devolucaoRepository.findByPedidoId(item.getPedidoId())
+                    .ifPresent(d -> devolucaoItemRepository.findByDevolucaoId(d.getId())
+                            .forEach(i -> devolvido.put(i.getItemPedidoId(), i.getQuantidade())));
+            return pedido.getItens().stream()
+                    .map(i -> new ErpClient.ItemVenda(produtoErp(i), loja.getDepositoErpId(),
+                            i.getQuantidade().subtract(devolvido.getOrDefault(i.getId(), BigDecimal.ZERO)),
+                            i.getPrecoUnitario()))
+                    .filter(i -> i.quantidade().signum() > 0)
+                    .toList();
+        });
+    }
+
+    private Long produtoErp(br.com.cactusdigital.erp.loja.entity.ItemPedido i) {
+        Long produto = i.getProdutoErpIdSnapshot() != null ? i.getProdutoErpIdSnapshot()
+                : varianteRepository.findById(i.getVarianteProdutoLojaId()).map(v -> v.getProdutoErpId()).orElse(null);
+        if (produto == null) {
+            throw new VendaIncompleta("Item sem produto do ERP: " + i.getSkuSnapshot());
+        }
+        return produto;
     }
 
     private static final class VendaIncompleta extends RuntimeException {

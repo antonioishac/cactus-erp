@@ -37,4 +37,6 @@ public interface DevolucaoRepository extends JpaRepository<Devolucao, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT d FROM Devolucao d WHERE d.id = :id")
     Optional<Devolucao> buscarParaAtualizar(@Param("id") Long id);
+
+    java.util.Optional<br.com.cactusdigital.erp.loja.entity.Devolucao> findByPedidoId(Long pedidoId);
 }

@@ -138,6 +138,18 @@ class ConfirmarVendaIntegrationTest {
         long venda = jdbc.queryForObject("SELECT id FROM venda_cabecalho WHERE pedido_loja_id = 900", Long.class);
         mvc.perform(post("/api/v1/vendas/" + venda + "/cancelar").with(vendedor())).andExpect(status().isConflict());
 
+        // devolução parcial: repetir o ajuste não reduz de novo
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(post("/api/v1/vendas/de-pedido-loja/900/ajustar-valor").with(loja)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"valorTotal\":12,\"itens\":[{\"produtoId\":1,\"quantidade\":1,\"valorUnitario\":10}]}"))
+                    .andExpect(status().isNoContent());
+        }
+        assertThat(jdbc.queryForObject("""
+                SELECT CONCAT(ROUND(c.valor_total), ':', ROUND(SUM(i.quantidade)), ':', ROUND(MAX(c.valor_subtotal)))
+                FROM venda_cabecalho c JOIN venda_item i ON i.venda_id = c.id WHERE c.id = ? GROUP BY c.id
+                """, String.class, venda)).isEqualTo("12:1:10");
+
         mvc.perform(post("/api/v1/vendas/de-pedido-loja/900/cancelar").with(loja)).andExpect(status().isNoContent());
 
         assertThat(jdbc.queryForObject("SELECT situacao FROM venda_cabecalho WHERE id = ?", String.class, venda))

@@ -29,6 +29,14 @@ public class VendaPedidoLojaController {
         return Map.of("vendaId", service.registrar(request));
     }
 
+    @Operation(summary = "Refletir a devolução parcial na venda (idempotente; sem estoque, título ou documento fiscal)")
+    @PostMapping("/{pedidoId}/ajustar-valor")
+    public ResponseEntity<Void> ajustar(@PathVariable Long pedidoId,
+            @Valid @RequestBody br.com.cactusdigital.erp.vendas.dto.AjusteVendaPedidoLojaRequest request) {
+        service.ajustar(pedidoId, request);
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "Cancelar a venda de um pedido cancelado ou devolvido na loja")
     @PostMapping("/{pedidoId}/cancelar")
     public ResponseEntity<Void> cancelar(@PathVariable Long pedidoId) {
