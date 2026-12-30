@@ -169,7 +169,7 @@ public class EntregadorService {
 
     /** Fecha só os pedidos que o usuário conferiu; um já acertado ou de outro entregador recusa o lote. */
     @Transactional
-    public Acerto fecharAcerto(Long entregadorId, List<Long> pedidoIds, Long contaBancariaId) {
+    public Acerto fecharAcerto(Long entregadorId, List<Long> pedidoIds, Long contaBancariaId, Long contaTaxaId) {
         buscar(entregadorId);
         List<Pedido> lote = new ArrayList<>();
         for (Long id : pedidoIds.stream().distinct().sorted().toList()) {
@@ -180,6 +180,9 @@ public class EntregadorService {
             p.setAcertoEm(Instant.now());
             if (contaBancariaId != null && p.getFormaPagamento() == FormaPagamentoLoja.DINHEIRO) {
                 integracaoFinanceira.registrarRecebimento(p, contaBancariaId);
+            }
+            if (contaTaxaId != null) {
+                integracaoFinanceira.registrarTaxaEntregador(p, contaTaxaId);
             }
             lote.add(p);
         }

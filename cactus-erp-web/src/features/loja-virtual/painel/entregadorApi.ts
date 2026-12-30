@@ -79,6 +79,6 @@ export function useAcerto(entregadorId: number | undefined) {
 }
 
 export function useFecharAcerto(entregadorId: number | undefined) {
-  return useInvalidar('acerto', async (dados: { pedidoIds: number[]; contaBancariaId?: number }) =>
+  return useInvalidar('acerto', async (dados: { pedidoIds: number[]; contaBancariaId?: number; contaTaxaId?: number }) =>
     lojaApi.post(`${BASE}/entregadores/${entregadorId}/acerto`, dados))
 }

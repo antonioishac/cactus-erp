@@ -26,4 +26,6 @@ public interface MovimentoCaixaBancoRepository extends JpaRepository<MovimentoCa
 
     /** Usado por {@code ConciliacaoBancariaService} — candidatos a match automático/lista de pendências. */
     List<MovimentoCaixaBanco> findByContaBancariaIdAndConciliadoFalse(Long contaBancariaId);
+
+    boolean existsByOrigemTipoAndOrigemId(br.com.cactusdigital.erp.financeiro.entity.OrigemMovimentoCaixa origemTipo, Long origemId);
 }

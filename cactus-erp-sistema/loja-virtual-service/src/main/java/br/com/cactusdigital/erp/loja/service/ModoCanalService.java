@@ -243,6 +243,7 @@ public class ModoCanalService {
                         switch (i.getTipo()) {
                             case LANCAR, REDUZIR -> "TITULO";
                             case BAIXAR -> "RECEBIMENTO";
+                            case TAXA_ENTREGADOR -> "TAXA_ENTREGADOR";
                             case CANCELAR -> "CANCELAMENTO_TITULO";
                             case VENDA, REDUZIR_VENDA -> "VENDA";
                             case CANCELAR_VENDA -> "CANCELAMENTO_VENDA";

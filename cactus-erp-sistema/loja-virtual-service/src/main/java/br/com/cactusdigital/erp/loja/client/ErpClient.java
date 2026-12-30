@@ -124,6 +124,14 @@ public class ErpClient {
                 .retrieve().toBodilessEntity();
     }
 
+    /** Saída da taxa do entregador; repetir não muda nada. */
+    public void pagarTaxaEntregador(Long pedidoId, Long empresaId, Long contaBancariaId, BigDecimal valor, LocalDate data) {
+        financeiro.post().uri("/api/v1/movimentos-caixa-banco/taxa-entregador")
+                .body(Map.of("pedidoId", pedidoId, "empresaId", empresaId, "contaBancariaId", contaBancariaId,
+                        "valor", valor, "dataPagamento", data.toString()))
+                .retrieve().toBodilessEntity();
+    }
+
     public record ItemVenda(Long produtoId, Long depositoId, BigDecimal quantidade, BigDecimal valorUnitario) {
     }
 

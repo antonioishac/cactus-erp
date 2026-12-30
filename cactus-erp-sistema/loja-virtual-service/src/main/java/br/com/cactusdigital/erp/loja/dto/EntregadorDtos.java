@@ -46,5 +46,5 @@ public final class EntregadorDtos {
     public record Acerto(List<LinhaAcerto> pedidos, BigDecimal totalTaxas, BigDecimal totalDinheiro, BigDecimal saldo) {}
 
     /** {@code contaBancariaId}: onde o dinheiro entrou; sem ela o título segue em aberto no financeiro. */
-    public record FecharAcertoRequest(@NotEmpty List<Long> pedidoIds, Long contaBancariaId) {}
+    public record FecharAcertoRequest(@NotEmpty List<Long> pedidoIds, Long contaBancariaId, Long contaTaxaId) {}
 }

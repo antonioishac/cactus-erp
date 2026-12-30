@@ -128,7 +128,7 @@ export interface SituacaoErpResponse {
   lancamentosPendentes: number
   pendencias: {
     pedidoId: number
-    tipo: 'SAIDA' | 'ENTRADA' | 'TITULO' | 'CANCELAMENTO_TITULO' | 'RECEBIMENTO'
+    tipo: 'SAIDA' | 'ENTRADA' | 'TITULO' | 'CANCELAMENTO_TITULO' | 'RECEBIMENTO' | 'TAXA_ENTREGADOR'
     quantidade: number
     situacao: 'PENDENTE' | 'REJEITADO'
     tentativas: number

@@ -176,6 +176,25 @@ class OperacaoDuplicadaIntegrationTest {
     }
 
     @Test
+    void taxaDoEntregadorSaiDaContaUmaVez() throws Exception {
+        long conta = conta();
+        String url = "/api/v1/movimentos-caixa-banco/taxa-entregador";
+        String corpo = "{\"pedidoId\":9003,\"empresaId\":1,\"contaBancariaId\":%d,\"valor\":6}".formatted(conta);
+        ExecutorService pool = Executors.newFixedThreadPool(4);
+        List<Future<Integer>> respostas = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            respostas.add(pool.submit(() -> mvc.perform(json(url, corpo).with(tesoureiro())).andReturn().getResponse().getStatus()));
+        }
+        for (Future<Integer> r : respostas) {
+            assertThat(r.get()).isEqualTo(200);
+        }
+        pool.shutdown();
+
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM movimento_caixa_banco WHERE origem_tipo = 'TAXA_ENTREGADOR' "
+                + "AND origem_id = 9003 AND tipo_movimento = 'SAIDA' AND conta_bancaria_id = ?", Integer.class, conta)).isEqualTo(1);
+    }
+
+    @Test
     void faltaDeCaixaListaSoSaidaDeConferenciaDaEmpresa() throws Exception {
         long conta = conta();
         for (String[] m : new String[][] {{"SAIDA", "CONFERENCIA_CAIXA_PDV", "12"}, {"ENTRADA", "CONFERENCIA_CAIXA_PDV", "5"},

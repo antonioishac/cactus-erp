@@ -67,6 +67,34 @@ public class IntegracaoFinanceiraService {
         });
     }
 
+    /** Taxa paga ao entregador no acerto: saída no financeiro, uma vez por pedido. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void registrarTaxaEntregador(Pedido pedido, Long contaBancariaId) {
+        BigDecimal taxa = pedido.getValorFrete();
+        if (taxa == null || taxa.signum() <= 0
+                || repository.findByPedidoIdAndTipo(pedido.getId(), TipoIntegracaoFinanceira.TAXA_ENTREGADOR).isPresent()) {
+            return;
+        }
+        Loja loja = lojaRepository.findById(pedido.getLojaId()).orElseThrow();
+        if (loja.getEmpresaId() == null) {
+            return;
+        }
+        LocalDate hoje = LocalDate.now(FUSO);
+        repository.save(IntegracaoFinanceira.builder()
+                .lojaId(loja.getId())
+                .pedidoId(pedido.getId())
+                .tipo(TipoIntegracaoFinanceira.TAXA_ENTREGADOR)
+                .empresaId(loja.getEmpresaId())
+                // coluna obrigatória; a saída de caixa não tem cliente
+                .clienteErpId(loja.getClienteErpId() == null ? 0L : loja.getClienteErpId())
+                .valor(taxa)
+                .contaBancariaId(contaBancariaId)
+                .dataEmissao(hoje)
+                .dataVencimento(hoje)
+                .situacao(SituacaoIntegracao.PENDENTE)
+                .build());
+    }
+
     /** Devolução parcial: o título passa a valer {@code novoValor}. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void registrarReducao(Pedido pedido, BigDecimal novoValor) {

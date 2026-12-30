@@ -105,7 +105,7 @@ public class ErpSincronizacaoService {
             TipoIntegracaoFinanceira origem = switch (item.getTipo()) {
                 case CANCELAR, REDUZIR, BAIXAR -> TipoIntegracaoFinanceira.LANCAR;
                 case CANCELAR_VENDA, REDUZIR_VENDA -> TipoIntegracaoFinanceira.VENDA;
-                case LANCAR, VENDA -> null;
+                case LANCAR, VENDA, TAXA_ENTREGADOR -> null;
             };
             if (origem != null && financeiraRepository.findByPedidoIdAndTipo(item.getPedidoId(), origem)
                     .map(l -> l.getSituacao() != SituacaoIntegracao.ENVIADO).orElse(false)) {
@@ -127,6 +127,8 @@ public class ErpSincronizacaoService {
                     case REDUZIR -> erp.ajustarTitulo(atual.getPedidoId(), atual.getValor());
                     case CANCELAR -> erp.cancelarTitulo(atual.getPedidoId());
                     case BAIXAR -> erp.receberTitulo(atual.getPedidoId(), atual.getContaBancariaId(), atual.getDataEmissao());
+                    case TAXA_ENTREGADOR -> erp.pagarTaxaEntregador(atual.getPedidoId(), atual.getEmpresaId(),
+                            atual.getContaBancariaId(), atual.getValor(), atual.getDataEmissao());
                     case VENDA -> erp.lancarVenda(montarVenda(atual));
                     case CANCELAR_VENDA -> erp.cancelarVenda(atual.getPedidoId());
                     case REDUZIR_VENDA -> erp.ajustarVenda(atual.getPedidoId(), atual.getValor(), itensRestantes(atual));

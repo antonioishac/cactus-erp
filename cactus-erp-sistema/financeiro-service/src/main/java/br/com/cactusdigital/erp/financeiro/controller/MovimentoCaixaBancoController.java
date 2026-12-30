@@ -49,6 +49,14 @@ public class MovimentoCaixaBancoController {
         return service.faltasDeCaixa(empresaId, dias);
     }
 
+    @Operation(summary = "Pagar a taxa do entregador (acerto da loja virtual)", description = "Saída na conta escolhida. Idempotente por pedido")
+    @PostMapping("/taxa-entregador")
+    @PreAuthorize("hasAuthority('FINANCEIRO_LANCAR')")
+    public br.com.cactusdigital.erp.financeiro.dto.EstornoCompensacaoResponse pagarTaxaEntregador(
+            @Valid @RequestBody br.com.cactusdigital.erp.financeiro.dto.TaxaEntregadorRequest request) {
+        return new br.com.cactusdigital.erp.financeiro.dto.EstornoCompensacaoResponse(service.pagarTaxaEntregador(request));
+    }
+
     @Operation(summary = "Lançamento manual de ajuste", description = "Tarifa bancária, IOF, correção de saldo — só ENTRADA/SAIDA (transferência tem endpoint próprio em Contas Bancárias/Tesouraria)")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Movimento registrado"),

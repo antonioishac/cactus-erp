@@ -40,5 +40,7 @@ public enum OrigemMovimentoCaixa {
     VENDA_PDV,
     /** Saída que desfaz o {@link #VENDA_PDV} de uma venda cancelada depois de fechada — {@code origemId} =
      * {@code RegistroSincronizacao.id} do cancelamento. Via {@code POST /pdv/vendas/dinheiro/estorno}. */
-    CANCELAMENTO_VENDA_PDV
+    CANCELAMENTO_VENDA_PDV,
+    /** Taxa paga ao entregador no acerto da loja virtual: {@code origemId} = id do pedido. */
+    TAXA_ENTREGADOR
 }

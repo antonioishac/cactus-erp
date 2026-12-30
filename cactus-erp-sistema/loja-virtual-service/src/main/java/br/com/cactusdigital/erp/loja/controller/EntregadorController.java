@@ -59,7 +59,7 @@ public class EntregadorController {
     @PostMapping("/entregadores/{id}/acerto")
     @PreAuthorize("hasAuthority('LOJA_GERENCIAR')")
     public Acerto fecharAcerto(@PathVariable Long id, @Valid @RequestBody FecharAcertoRequest request) {
-        return service.fecharAcerto(id, request.pedidoIds(), request.contaBancariaId());
+        return service.fecharAcerto(id, request.pedidoIds(), request.contaBancariaId(), request.contaTaxaId());
     }
 
     @GetMapping("/pedidos/{id}/entregador")

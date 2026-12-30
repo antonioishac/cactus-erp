@@ -34,6 +34,7 @@ export default function EntregadoresPage() {
   const acerto = useAcerto(acertando?.id)
   const fechar = useFecharAcerto(acertando?.id)
   const [contaId, setContaId] = useState<number>()
+  const [contaTaxaId, setContaTaxaId] = useState<number>()
   const empresaId = useTodasLojas().data?.find((l) => l.id === acertando?.lojaId)?.empresaId
   const contas = useQuery({
     queryKey: ['contas-ativas', empresaId],
@@ -92,7 +93,7 @@ export default function EntregadoresPage() {
               title: 'Ações',
               render: (_, e) => (
                 <Space wrap>
-                  <Button size="small" onClick={() => { setContaId(undefined); setAcertando(e) }}>Acerto</Button>
+                  <Button size="small" onClick={() => { setContaId(undefined); setContaTaxaId(undefined); setAcertando(e) }}>Acerto</Button>
                   {podeGerenciar && (
                     <>
                       <Button size="small" onClick={() => setEdicao(e)}>Editar</Button>
@@ -137,7 +138,7 @@ export default function EntregadoresPage() {
         okText="Fechar acerto"
         okButtonProps={{ disabled: !podeGerenciar || !acerto.data?.pedidos.length, loading: fechar.isPending }}
         onOk={() => executar(async () => {
-          await fechar.mutateAsync({ pedidoIds: acerto.data!.pedidos.map((p) => p.pedidoId), contaBancariaId: contaId })
+          await fechar.mutateAsync({ pedidoIds: acerto.data!.pedidos.map((p) => p.pedidoId), contaBancariaId: contaId, contaTaxaId })
           message.success('Acerto fechado.')
           setAcertando(undefined)
         })}
@@ -175,9 +176,22 @@ export default function EntregadoresPage() {
               options={contas.data.map((c) => ({ value: c.id, label: c.nome }))}
             />
             <Typography.Text type="secondary">
-              Com a conta escolhida, os títulos em dinheiro são baixados nela. As taxas do entregador não são lançadas.
+              Com a conta escolhida, os títulos em dinheiro são baixados nela.
             </Typography.Text>
           </>
+        )}
+        {!!acerto.data?.totalTaxas && contas.data && (
+          <div style={{ marginTop: 12 }}>
+            <Select
+              allowClear
+              style={{ width: '100%' }}
+              placeholder="Caixa/conta de onde sai a taxa do entregador (opcional)"
+              value={contaTaxaId}
+              onChange={setContaTaxaId}
+              options={contas.data.map((c) => ({ value: c.id, label: c.nome }))}
+            />
+            <Typography.Text type="secondary">Sem conta escolhida, a taxa não é lançada no financeiro.</Typography.Text>
+          </div>
         )}
       </Modal>
     </Flex>

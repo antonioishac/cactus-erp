@@ -390,6 +390,7 @@ export const TIPO_MOVIMENTO_CAIXA_LABEL: Record<TipoMovimentoCaixa, string> = {
 
 export type OrigemMovimentoCaixa =
   | 'BAIXA_CONTA_RECEBER'
+  | 'TAXA_ENTREGADOR'
   | 'BAIXA_CONTA_PAGAR'
   | 'ESTORNO_BAIXA_RECEBER'
   | 'ESTORNO_BAIXA_PAGAR'
@@ -407,6 +408,7 @@ export type OrigemMovimentoCaixa =
   | 'VENDA_PDV'
 export const ORIGEM_MOVIMENTO_CAIXA_LABEL: Record<OrigemMovimentoCaixa, string> = {
   BAIXA_CONTA_RECEBER: 'Baixa de conta a receber',
+  TAXA_ENTREGADOR: 'Taxa do entregador',
   BAIXA_CONTA_PAGAR: 'Baixa de conta a pagar',
   ESTORNO_BAIXA_RECEBER: 'Estorno de baixa a receber',
   ESTORNO_BAIXA_PAGAR: 'Estorno de baixa a pagar',

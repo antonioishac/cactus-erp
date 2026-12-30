@@ -65,7 +65,7 @@ Já existia: comparativo com o período anterior, ranking de vendedor/produto/fo
 ### Pedidos da loja no PDV (2026-12-28)
 - [x] Menu F12 > Pedidos da Loja: pedidos da filial (token de caixa, via `/api/v1/sync/pedidos-loja`), aviso de pedido novo, avançar etapa e imprimir comanda; offline mostra a última lista; não gera venda nem mexe em estoque. Reiniciar seguranca (authority `LOJA_PDV_OPERAR`), loja-virtual, sincronizacao e o PDV. Sem teste ao vivo.
 - [x] Cancelar pelo caixa (F8, motivo + autorização de gerente), impressora de cozinha (`CACTUS_PDV_IMPRESSORA_COZINHA`) e impressão automática de pedido novo (`CACTUS_PDV_COMANDA_AUTOMATICA=true`, em um só caixa). Reiniciar loja-virtual, sincronizacao e o PDV. Sem teste ao vivo.
-- [x] 2026-12-29 Acerto do dinheiro da entrega: no fechamento do acerto do entregador escolhe-se a conta/caixa do financeiro e o título do pedido em dinheiro é baixado nela (fila da loja, idempotente, V60). Falta: lançar a taxa paga ao entregador como saída; maquininha segue pelo título. Reiniciar loja-virtual e financeiro. Não visto na tela.
+- [x] 2026-12-29 Acerto do dinheiro da entrega: no fechamento do acerto do entregador escolhe-se a conta/caixa do financeiro e o título do pedido em dinheiro é baixado nela (fila da loja, idempotente, V60). A taxa paga ao entregador pode sair de uma conta/caixa escolhida (uma por pedido). Maquininha segue pelo título. Reiniciar loja-virtual e financeiro. Não visto na tela.
 
 ### 🔴 Obrigação legal (depende de certificado/NT, não de código só)
 - Reforma Tributária IBS/CBS: fase 1 da NF-e entregue e auditada (v1.61, 12/12/2026) e NFC-e do PDV feita (23/12/2026).

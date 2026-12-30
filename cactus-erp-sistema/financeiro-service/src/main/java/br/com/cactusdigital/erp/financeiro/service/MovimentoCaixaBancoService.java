@@ -61,6 +61,20 @@ public class MovimentoCaixaBancoService {
         return mapper.toResponse(movimento);
     }
 
+    /** Saída da taxa do entregador, uma por pedido: a conta é travada antes de procurar o lançamento anterior. */
+    @Transactional
+    public int pagarTaxaEntregador(br.com.cactusdigital.erp.financeiro.dto.TaxaEntregadorRequest request) {
+        ContaBancaria conta = contaRepository.buscarParaAtualizarSaldo(request.contaBancariaId())
+                .filter(c -> request.empresaId().equals(c.getEmpresaId()))
+                .orElseThrow(() -> NotFoundException.of("Conta bancária", request.contaBancariaId()));
+        if (repository.existsByOrigemTipoAndOrigemId(OrigemMovimentoCaixa.TAXA_ENTREGADOR, request.pedidoId())) {
+            return 0;
+        }
+        registrar(conta.getId(), TipoMovimentoCaixa.SAIDA, OrigemMovimentoCaixa.TAXA_ENTREGADOR, request.pedidoId(),
+                request.valor(), request.dataPagamento(), "Taxa do entregador - pedido da loja " + request.pedidoId(), null);
+        return 1;
+    }
+
     /**
      * Núcleo reaproveitado por toda regra de negócio que precisa mexer em saldo (baixa de
      * título, transferência, aplicação/resgate, cheque). {@code valor} é sempre a
