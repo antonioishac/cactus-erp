@@ -159,6 +159,7 @@ public class Pdv4Controller implements Initializable {
 
     private final br.com.cactuserp.pdv.service.ImpressaoService impressaoService;
     private final boolean imprimirPreVenda;
+    private final int validadePreVendaDias;
     private final br.com.cactuserp.pdv.service.OrcamentoErpService orcamentoErpService;
 
     public Pdv4Controller(StageManager stageManager,
@@ -175,7 +176,10 @@ public class Pdv4Controller implements Initializable {
                           br.com.cactuserp.pdv.service.ImpressaoService impressaoService,
                           br.com.cactuserp.pdv.service.OrcamentoErpService orcamentoErpService,
                           @org.springframework.beans.factory.annotation.Value("${cactus.pdv.pre-venda.imprimir:false}")
-                          boolean imprimirPreVenda) {
+                          boolean imprimirPreVenda,
+                          @org.springframework.beans.factory.annotation.Value("${cactus.pdv.pre-venda.validade-dias:7}")
+                          int validadePreVendaDias) {
+        this.validadePreVendaDias = validadePreVendaDias;
         this.impressaoService = impressaoService;
         this.orcamentoErpService = orcamentoErpService;
         this.imprimirPreVenda = imprimirPreVenda;
@@ -1464,16 +1468,24 @@ public class Pdv4Controller implements Initializable {
                 if (id.isEmpty()) return;
                 vendaService.colocarEmEspera(cupom, id.get());
                 if (imprimirPreVenda) {
-                    impressaoService.imprimirPreVenda(sessaoPdv.getCaixaAtual(), cupom);
+                    impressaoService.imprimirPreVenda(sessaoPdv.getCaixaAtual(), cupom,
+                            br.com.cactuserp.pdv.service.ImpressaoService.validadePreVenda(
+                                    java.time.LocalDateTime.now(), validadePreVendaDias));
                 }
                 resetarParaProximaVenda();
                 return;
             }
             Map<String, Long> opcoes = new LinkedHashMap<>();
+            Map<Long, java.time.LocalDate> vencidas = new java.util.HashMap<>();
             for (PdvVendaCabecalho c : vendaService.listarEmEspera()) {
-                opcoes.put("#" + c.getId() + "  " + c.getEmEsperaDesde().format(DateTimeFormatter.ofPattern("HH:mm"))
+                java.time.LocalDate validade = br.com.cactuserp.pdv.service.ImpressaoService
+                        .validadePreVenda(c.getEmEsperaDesde(), validadePreVendaDias);
+                boolean vencida = validade != null && validade.isBefore(java.time.LocalDate.now());
+                if (vencida) vencidas.put(c.getId(), validade);
+                opcoes.put("#" + c.getId() + "  " + c.getEmEsperaDesde().format(DateTimeFormatter.ofPattern("dd/MM HH:mm"))
                         + "  " + formatarMoeda(c.getValorTotalDocumento())
-                        + (c.getIdentificacaoEspera() == null ? "" : "  " + c.getIdentificacaoEspera()), c.getId());
+                        + (c.getIdentificacaoEspera() == null ? "" : "  " + c.getIdentificacaoEspera())
+                        + (vencida ? "  (VENCIDA)" : ""), c.getId());
             }
             if (opcoes.isEmpty()) {
                 new Alert(Alert.AlertType.INFORMATION, "Não há venda em espera.").showAndWait();
@@ -1484,6 +1496,13 @@ public class Pdv4Controller implements Initializable {
             escolha.setHeaderText("Qual venda retomar?");
             Optional<String> sel = escolha.showAndWait();
             if (sel.isEmpty()) return;
+            java.time.LocalDate venceu = vencidas.get(opcoes.get(sel.get()));
+            if (venceu != null) {
+                Alert aviso = new Alert(Alert.AlertType.CONFIRMATION, "Pré-venda vencida em "
+                        + venceu.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                        + ". Os preços são os do dia em que foi criada. Retomar mesmo assim?");
+                if (aviso.showAndWait().filter(javafx.scene.control.ButtonType.OK::equals).isEmpty()) return;
+            }
             PdvVendaCabecalho retomado =
                     vendaService.retomarDaEspera(opcoes.get(sel.get()), sessaoPdv.getMovimentoAtivo());
             resetarParaProximaVenda();

@@ -98,12 +98,15 @@ public class ImpressaoService {
     }
 
     /** Pré-venda/orçamento sem valor fiscal, com o número que o caixa usa para retomar. Nunca lança. */
-    public void imprimirPreVenda(PdvCaixa caixa, PdvVendaCabecalho cupom) {
+    public void imprimirPreVenda(PdvCaixa caixa, PdvVendaCabecalho cupom, java.time.LocalDate validade) {
         List<PdvVendaDetalhe> itens = detalheRepository
                 .findByPdvVendaCabecalhoAndCanceladoOrderByItemAsc(cupom, SimNao.N);
         EscPosBuilder b = new EscPosBuilder().inicializar();
         b.alinhamento(1).negrito(true).linha("PRE-VENDA " + cupom.getId()).negrito(false);
         b.linha("Sem valor fiscal - sujeito a alteracao de preco e estoque");
+        if (validade != null) {
+            b.linha("Valida ate " + validade.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        }
         b.alinhamento(0).separador();
         BigDecimal total = BigDecimal.ZERO;
         for (PdvVendaDetalhe item : itens) {
@@ -166,6 +169,11 @@ public class ImpressaoService {
         PdvConfiguracao config = configuracaoRepository.findFirstByCaixaId(caixa.getId()).orElse(null);
         return config != null && config.getNomeImpressoraCupom() != null && !config.getNomeImpressoraCupom().isBlank()
                 && enviarParaImpressora(config.getNomeImpressoraCupom(), dados);
+    }
+
+    /** Último dia de validade da pré-venda; {@code null} quando não há prazo ({@code dias <= 0}). */
+    public static java.time.LocalDate validadePreVenda(java.time.LocalDateTime desde, int dias) {
+        return desde == null || dias <= 0 ? null : desde.toLocalDate().plusDays(dias);
     }
 
     void montarCupom(EscPosBuilder b, PdvVendaCabecalho cupom,

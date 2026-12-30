@@ -49,6 +49,14 @@ class ImpressaoServiceTest {
     }
 
     @Test
+    void validadeDaPreVendaContaEmDiasEZeroDesliga() {
+        var desde = java.time.LocalDateTime.of(2026, 12, 28, 18, 0);
+
+        assertThat(ImpressaoService.validadePreVenda(desde, 7)).isEqualTo("2027-01-04");
+        assertThat(ImpressaoService.validadePreVenda(desde, 0)).isNull();
+    }
+
+    @Test
     void cupomSemVendedorNaoImprimeALinha() {
         assertThat(imprimir(new PdvVendaCabecalho(), item(null))).doesNotContain("Vendedor");
     }
