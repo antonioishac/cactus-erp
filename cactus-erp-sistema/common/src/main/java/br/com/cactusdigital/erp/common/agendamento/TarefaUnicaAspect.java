@@ -1,6 +1,8 @@
 package br.com.cactusdigital.erp.common.agendamento;
 
+import com.zaxxer.hikari.HikariDataSource;
 import java.sql.Connection;
+import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -19,6 +21,8 @@ import org.springframework.stereotype.Component;
 /**
  * Implementa {@link TarefaUnica} com {@code GET_LOCK} do MySQL, sem tabela nem serviço novo. A trava é da
  * conexão, por isso uma conexão fica reservada enquanto a tarefa roda; se a réplica cair, o MySQL a libera.
+ * Ela é aberta por fora do pool: com ela tirada do pool, tarefas disparadas no mesmo instante ocupavam todas
+ * as conexões só com as travas e cada uma esperava outra para trabalhar, parando o serviço até o timeout.
  * Envolve a transação da tarefa (precedência máxima), para soltar a trava só depois do commit.
  */
 @Aspect
@@ -35,7 +39,7 @@ public class TarefaUnicaAspect {
 
     @Around("@annotation(tarefa)")
     public Object executar(ProceedingJoinPoint chamada, TarefaUnica tarefa) throws Throwable {
-        try (Connection conexao = dataSource.getConnection()) {
+        try (Connection conexao = conexaoDaTrava()) {
             if (!consultar(conexao, "SELECT GET_LOCK(" + NOME + ", 0)", tarefa.value())) {
                 log.debug("Tarefa {} já em execução em outra réplica", tarefa.value());
                 return semExecutar(((MethodSignature) chamada.getSignature()).getReturnType());
@@ -46,6 +50,17 @@ public class TarefaUnicaAspect {
                 consultar(conexao, "SELECT RELEASE_LOCK(" + NOME + ")", tarefa.value());
             }
         }
+    }
+
+    private Connection conexaoDaTrava() throws SQLException {
+        if (dataSource instanceof HikariDataSource pool) {
+            return DriverManager.getConnection(pool.getJdbcUrl(), pool.getUsername(), pool.getPassword());
+        }
+        if (dataSource.isWrapperFor(HikariDataSource.class)) {
+            HikariDataSource pool = dataSource.unwrap(HikariDataSource.class);
+            return DriverManager.getConnection(pool.getJdbcUrl(), pool.getUsername(), pool.getPassword());
+        }
+        return dataSource.getConnection();
     }
 
     private static boolean consultar(Connection conexao, String sql, String nome) throws SQLException {

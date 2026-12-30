@@ -8,6 +8,9 @@ x-ambiente: &ambiente
   SPRINGDOC_SWAGGER_UI_ENABLED: "false"
   JAVA_TOOL_OPTIONS: ${CACTUS_JAVA_OPTS:--Xmx384m}
   DB_HOST: mysql
+  # pool por serviço; a soma (e as travas de @TarefaUnica, fora do pool) precisa caber no max-connections do mysql
+  SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: ${CACTUS_DB_POOL:-10}
+  SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "2"
   # uma senha para os usuários de aplicação; cada serviço continua com usuário e schema próprios
   CACTUS_SEGURANCA_DB_PASSWORD: ${CACTUS_DB_PASSWORD:?rode gerar-env.sh}
   CACTUS_CADASTRO_BASE_DB_PASSWORD: ${CACTUS_DB_PASSWORD}
@@ -65,6 +68,7 @@ services:
   mysql:
     image: mysql:8.0
     restart: unless-stopped
+    command: --max-connections=500
     environment:
       TZ: America/Sao_Paulo
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?rode gerar-env.sh}
@@ -215,6 +219,8 @@ services:
     environment:
       <<: *ambiente
       CACTUS_LOJA_IMAGENS_PATH: /dados/loja
+      # vitrine pública dispara ~10 chamadas por página: pool maior que o dos demais
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: ${CACTUS_LOJA_DB_POOL:-20}
       CACTUS_LOJA_VITRINE_URL: https://${CACTUS_HOST}:3000
       CACTUS_LOJA_PAGAMENTO_WEBHOOK_SECRET: ${CACTUS_LOJA_WEBHOOK_SECRET:?rode gerar-env.sh}
       # gateway de pagamento REAL (ex.: MERCADO_PAGO) — sem default: o SIMULADOR não sobe em prod. Ver deploy/README.md
