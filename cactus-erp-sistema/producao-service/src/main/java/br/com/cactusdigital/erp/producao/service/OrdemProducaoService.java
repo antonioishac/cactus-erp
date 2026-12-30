@@ -45,6 +45,7 @@ public class OrdemProducaoService {
     private final CustoService custoService;
     private final EstoqueMovimentos estoque;
     private final OrdemMapper mapper;
+    private final br.com.cactusdigital.erp.producao.client.ProdutoCatalogo produtoCatalogo;
 
     @Transactional(readOnly = true)
     public Page<OrdemResponse> listar(Long empresaId, SituacaoOrdem situacao, Long produtoId, Pageable pageable) {
@@ -83,6 +84,8 @@ public class OrdemProducaoService {
         }
         validarDeposito(request.depositoInsumoId(), ficha.getEmpresaId());
         validarDeposito(request.depositoAcabadoId(), ficha.getEmpresaId());
+        produtoCatalogo.exigirAtivos(java.util.stream.Stream.concat(java.util.stream.Stream.of(ficha.getProdutoId()),
+                ficha.getItens().stream().map(i -> i.getProdutoId())).toList());
 
         OrdemProducao ordem = new OrdemProducao();
         ordem.setEmpresaId(ficha.getEmpresaId());

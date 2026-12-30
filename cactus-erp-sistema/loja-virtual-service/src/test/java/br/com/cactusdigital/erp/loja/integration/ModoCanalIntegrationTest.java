@@ -283,4 +283,15 @@ class ModoCanalIntegrationTest {
         verify(erp, never()).lancarMovimento(anyBoolean(), anyLong(), anyLong(), any(), anyLong());
         verify(erp, times(0)).saldoDisponivel(anyLong(), anyLong());
     }
+
+    @Test
+    void produtoInativoNoErpNaoEVinculadoESaiDeVenda() {
+        ligar();
+        when(erp.inativoOuExcluido(100L)).thenReturn(true);
+
+        canal.sincronizar(loja);
+
+        assertThat(campo("estoque_quantidade")).isEqualByComparingTo("2"); // só o que já está reservado
+        org.junit.jupiter.api.Assertions.assertThrows(BusinessException.class, () -> canal.vincularProduto(variante, 100L));
+    }
 }

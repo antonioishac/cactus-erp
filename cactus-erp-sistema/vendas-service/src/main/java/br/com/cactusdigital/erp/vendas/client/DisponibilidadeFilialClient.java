@@ -18,6 +18,11 @@ public class DisponibilidadeFilialClient {
 
     private final RestClient cadastroBaseRestClient;
 
+    /** 422 para produto inativo ou excluído do cadastro. */
+    public void exigirAtivos(Collection<Long> produtoIds) {
+        br.com.cactusdigital.erp.common.client.ProdutoAtivo.exigir(cadastroBaseRestClient, produtoIds);
+    }
+
     public List<Long> indisponiveis(Long empresaId, Collection<Long> produtoIds) {
         try {
             List<Long> ids = cadastroBaseRestClient.get()

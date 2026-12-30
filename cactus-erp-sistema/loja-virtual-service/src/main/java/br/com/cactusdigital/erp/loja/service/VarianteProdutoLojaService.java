@@ -152,6 +152,10 @@ public class VarianteProdutoLojaService {
     @Transactional
     VarianteProdutoLoja reservar(Long id, BigDecimal quantidade) {
         VarianteProdutoLoja variante = buscarParaAtualizarEstoque(id);
+        if (variante.getSituacao() != br.com.cactusdigital.erp.common.domain.Situacao.ATIVO
+                || variante.getProdutoLoja().getSituacao() != br.com.cactusdigital.erp.common.domain.Situacao.ATIVO) {
+            throw new BusinessException(br.com.cactusdigital.erp.common.exception.ErroComumCode.PRODUTO_INATIVO);
+        }
         if (variante.getEstoqueDisponivel().compareTo(quantidade) < 0) {
             throw new BusinessException(LojaVirtualErrorCode.ESTOQUE_INSUFICIENTE);
         }

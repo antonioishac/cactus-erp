@@ -50,6 +50,7 @@ public class TransferenciaEstoqueService {
     private final EstoqueMapper mapper;
     private final EmpresasDoUsuario empresasDoUsuario;
     private final ReservaEstoqueService reservaService;
+    private final ControleProdutoService controleProdutoService;
 
     /** Sem depósito: tudo que sai ou chega na empresa ativa (é como a filial de destino vê o que vai receber). */
     @Transactional(readOnly = true)
@@ -90,6 +91,8 @@ public class TransferenciaEstoqueService {
             EscopoEmpresa.exigir(destino);
             exigirFilialAcessivel(origem);
         }
+
+        controleProdutoService.exigirAtivos(List.of(request.produtoId()));
 
         TransferenciaEstoque transferencia = TransferenciaEstoque.builder()
                 .produtoId(request.produtoId())

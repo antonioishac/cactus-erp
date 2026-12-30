@@ -31,6 +31,7 @@ public class ConsignacaoService {
     private final ConsignacaoRepository repository;
     private final EstoqueMovimentoService movimentoService;
     private final DepositoService depositoService;
+    private final ControleProdutoService controleProdutoService;
 
     @Transactional(readOnly = true)
     public Page<ConsignacaoResponse> listar(TipoConsignacao tipo, Pageable pageable) {
@@ -42,6 +43,7 @@ public class ConsignacaoService {
         EscopoEmpresa.exigir(depositoService.buscarEntidade(request.depositoId()));
         Consignacao c = new Consignacao();
         c.setTipo(request.tipo());
+        controleProdutoService.exigirAtivos(java.util.List.of(request.produtoId()));
         c.setProdutoId(request.produtoId());
         c.setDepositoId(request.depositoId());
         c.setParceiroNome(request.parceiroNome().trim());

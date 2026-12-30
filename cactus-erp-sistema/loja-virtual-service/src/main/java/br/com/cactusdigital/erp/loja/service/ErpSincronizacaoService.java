@@ -225,7 +225,9 @@ public class ErpSincronizacaoService {
         for (Long varianteId : varianteRepository.idsVinculadosAoErp(lojaId)) {
             try {
                 Long produtoErp = varianteRepository.findById(varianteId).orElseThrow().getProdutoErpId();
-                BigDecimal disponivel = erp.saldoDisponivel(produtoErp, depositoId);
+                // inativo ou excluído no ERP sai de venda, mesmo com saldo no depósito
+                BigDecimal disponivel = erp.inativoOuExcluido(produtoErp) ? BigDecimal.ZERO
+                        : erp.saldoDisponivel(produtoErp, depositoId);
                 BigDecimal preco = erp.produto(produtoErp).map(ErpClient.Produto::valorVenda).orElse(null);
                 transacao.executeWithoutResult(t -> aplicar(varianteId, disponivel, preco));
                 atualizadas++;

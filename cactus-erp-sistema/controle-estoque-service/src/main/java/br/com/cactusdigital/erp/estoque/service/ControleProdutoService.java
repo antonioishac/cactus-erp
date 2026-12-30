@@ -14,6 +14,11 @@ public class ControleProdutoService {
 
     private final RestClient cadastroBaseRestClient;
 
+    /** 422 para produto inativo ou excluído do cadastro. */
+    public void exigirAtivos(java.util.Collection<Long> produtoIds) {
+        br.com.cactusdigital.erp.common.client.ProdutoAtivo.exigir(cadastroBaseRestClient, produtoIds);
+    }
+
     public Controle consultar(Long produtoId) {
         return cadastroBaseRestClient.get().uri("/api/v1/produtos/{id}", produtoId).retrieve().body(Controle.class);
     }

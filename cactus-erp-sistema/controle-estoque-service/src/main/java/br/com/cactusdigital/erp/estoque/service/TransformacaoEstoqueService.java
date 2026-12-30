@@ -34,6 +34,7 @@ public class TransformacaoEstoqueService {
     private final TransformacaoEstoqueRepository repository;
     private final EstoqueMovimentoService movimentoService;
     private final DepositoService depositoService;
+    private final ControleProdutoService controleProdutoService;
 
     @Transactional(readOnly = true)
     public Page<TransformacaoResponse> listar(Pageable pageable) {
@@ -46,6 +47,8 @@ public class TransformacaoEstoqueService {
         validar(request);
         TransformacaoEstoque t = new TransformacaoEstoque();
         t.setDepositoId(request.depositoId());
+        // a origem pode estar inativa (é baixa); o que nasce da transformação é entrada nova
+        controleProdutoService.exigirAtivos(request.itens().stream().map(i -> i.produtoId()).toList());
         t.setProdutoId(request.produtoId());
         t.setQuantidade(request.quantidade());
         t.setUsuarioId(usuarioId);

@@ -49,6 +49,8 @@ class AprovarOrcamentoOsIntegrationTest {
         registry.add("spring.datasource.password", MYSQL::getPassword);
     }
 
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    br.com.cactusdigital.erp.os.client.ProdutoCadastroClient produtos;
     @Autowired WebApplicationContext contexto;
     @Autowired JdbcTemplate jdbc;
     MockMvc mvc;
@@ -192,5 +194,18 @@ class AprovarOrcamentoOsIntegrationTest {
         }
         pool.shutdown();
         return codigos;
+    }
+
+    @Test
+    void pecaInativaOuExcluidaNaoEntraNaOs() throws Exception {
+        long osId = criarOs();
+        org.mockito.Mockito.doThrow(new br.com.cactusdigital.erp.common.exception.BusinessException(
+                br.com.cactusdigital.erp.common.exception.ErroComumCode.PRODUTO_INATIVO))
+                .when(produtos).exigirAtivo(5L);
+
+        mvc.perform(post("/api/v1/os-aberturas/" + osId + "/itens").with(operador()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tipo\":\"PRODUTO\",\"produtoId\":5,\"quantidade\":1,\"valorUnitario\":10}"))
+                .andExpect(status().is(422));
+        assertThat(total(osId)).isEqualByComparingTo("0");
     }
 }

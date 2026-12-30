@@ -109,4 +109,15 @@ class FichaTecnicaIntegrationTest extends BaseIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON).content(ficha(1, 9, 100, "KG")))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void insumoInativoOuExcluidoNaoEntraNaFicha() throws Exception {
+        org.mockito.Mockito.doThrow(new br.com.cactusdigital.erp.common.exception.BusinessException(
+                br.com.cactusdigital.erp.common.exception.ErroComumCode.PRODUTO_INATIVO))
+                .when(catalogo).exigirAtivos(java.util.List.of(199L));
+
+        mvc.perform(post("/api/v1/fichas").with(com("PRODUCAO_GERENCIAR"))
+                        .contentType(MediaType.APPLICATION_JSON).content(ficha(1, 40, 199, "KG")))
+                .andExpect(status().is(422));
+    }
 }

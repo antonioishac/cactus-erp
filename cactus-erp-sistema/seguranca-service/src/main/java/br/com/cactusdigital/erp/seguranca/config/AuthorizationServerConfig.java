@@ -92,6 +92,8 @@ public class AuthorizationServerConfig {
                     "CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_CLIENTE_CONSULTAR", "CADASTRO_COLABORADOR_CONSULTAR")),
             // os-service: nomes nos relatórios; no encerramento baixa as peças e gera o título a receber
             Map.entry("os-service", List.of("CADASTRO_CLIENTE_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR",
+                    // item novo recusa produto inativo ou excluído
+                    "CADASTRO_PRODUTO_CONSULTAR",
                     "ESTOQUE_CONSULTAR", "ESTOQUE_MOVIMENTAR", "FINANCEIRO_LANCAR")),
             // crm-service: só nome de cliente (somente leitura) nos relatórios exportados
             Map.entry("crm-service", List.of("CADASTRO_CLIENTE_CONSULTAR")),

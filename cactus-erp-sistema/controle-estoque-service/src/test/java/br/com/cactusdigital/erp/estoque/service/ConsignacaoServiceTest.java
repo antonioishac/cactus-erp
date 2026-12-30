@@ -20,7 +20,8 @@ class ConsignacaoServiceTest {
 
     private final ConsignacaoRepository repository = mock(ConsignacaoRepository.class);
     private final EstoqueMovimentoService movimentos = mock(EstoqueMovimentoService.class);
-    private final ConsignacaoService service = new ConsignacaoService(repository, movimentos, mock(DepositoService.class));
+    private final ConsignacaoService service = new ConsignacaoService(repository, movimentos, mock(DepositoService.class),
+            mock(ControleProdutoService.class));
 
     @Test
     void acertoDaEnviadaNaoMovimentaEEncerraSemPassarDoPendente() {

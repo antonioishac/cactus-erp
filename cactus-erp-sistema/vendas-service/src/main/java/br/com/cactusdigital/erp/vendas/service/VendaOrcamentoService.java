@@ -44,6 +44,7 @@ public class VendaOrcamentoService {
     private final VendedorService vendedorService;
     private final VendasMapper mapper;
     private final AlcadaDescontoService alcadaService;
+    private final br.com.cactusdigital.erp.vendas.client.DisponibilidadeFilialClient produtoClient;
 
     @Transactional(readOnly = true)
     public Page<VendaOrcamentoResponse> listar(Long clienteId, Pageable pageable) {
@@ -94,6 +95,8 @@ public class VendaOrcamentoService {
         // Item sem desconto próprio herda o "Desconto (%)" do cabeçalho, que sozinho não entra no total.
         BigDecimal taxa = request.taxaDesconto() != null ? request.taxaDesconto() : orcamento.getTaxaDesconto();
         BigDecimal descontoItem = calcularValorDesconto(subtotalItem, taxa);
+
+        produtoClient.exigirAtivos(java.util.List.of(request.produtoId()));
 
         VendaOrcamentoItem item = VendaOrcamentoItem.builder()
                 .orcamento(orcamento)

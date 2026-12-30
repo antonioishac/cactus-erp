@@ -151,6 +151,10 @@ public class EstoqueMovimentoService {
         }
 
         int sentido = sinalDoMovimento(request.tipoMovimento(), request.direcaoAjuste());
+        // entrada manual é lançamento novo; a saída manual segue livre para zerar o saldo que sobrou
+        if (request.origemTipo() == OrigemMovimentoEstoque.AJUSTE_MANUAL && sentido > 0) {
+            controleProdutoService.exigirAtivos(java.util.List.of(request.produtoId()));
+        }
         if ((BAIXAS_DE_VENDA.contains(request.origemTipo()) && sentido < 0)
                 || (ESTORNOS_DE_VENDA.contains(request.origemTipo()) && sentido > 0)) {
             if (montagemService.jaBaixada(chave)) {

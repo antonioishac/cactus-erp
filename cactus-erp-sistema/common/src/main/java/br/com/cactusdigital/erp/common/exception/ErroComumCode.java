@@ -21,6 +21,7 @@ public enum ErroComumCode implements ErrorCode {
     CONFLITO_INTEGRIDADE("Operação viola uma restrição de integridade (registro duplicado ou referenciado por outro cadastro)", HttpStatus.CONFLICT),
     NAO_AUTENTICADO("Autenticação necessária para acessar este recurso", HttpStatus.UNAUTHORIZED),
     ACESSO_NEGADO("Você não tem permissão para executar esta ação", HttpStatus.FORBIDDEN),
+    PRODUTO_INATIVO("Produto inativo ou excluído do cadastro", HttpStatus.UNPROCESSABLE_CONTENT),
     ERRO_INTERNO("Erro interno inesperado. Contate o suporte informando o código de rastreio.", HttpStatus.INTERNAL_SERVER_ERROR);
 
     private final String mensagemPadrao;

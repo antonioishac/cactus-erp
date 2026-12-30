@@ -63,6 +63,7 @@ public class OsAberturaService {
     private final OsEquipamentoService osEquipamentoService;
     private final OsMapper mapper;
     private final OsFaturamentoService faturamentoService;
+    private final br.com.cactusdigital.erp.os.client.ProdutoCadastroClient produtoCadastroClient;
 
     @Transactional(readOnly = true)
     public Page<OsAberturaResponse> listar(Long clienteId, Long empresaId, Long osStatusId, Long colaboradorId,
@@ -179,6 +180,10 @@ public class OsAberturaService {
         OsAbertura osAbertura = bloquearAberta(osAberturaId);
         if (request.tipo() == TipoItemOs.PRODUTO && request.produtoId() == null) {
             throw new BusinessException(OsErrorCode.ITEM_PRODUTO_SEM_PRODUTO_ID);
+        }
+
+        if (request.produtoId() != null) {
+            produtoCadastroClient.exigirAtivo(request.produtoId());
         }
 
         BigDecimal subtotal = request.quantidade().multiply(request.valorUnitario());

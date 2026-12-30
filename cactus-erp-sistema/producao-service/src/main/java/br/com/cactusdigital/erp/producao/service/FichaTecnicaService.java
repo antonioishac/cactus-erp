@@ -52,6 +52,7 @@ public class FichaTecnicaService {
 
     @Transactional
     public FichaResponse criar(FichaRequest request) {
+        catalogo.exigirAtivos(java.util.List.of(request.produtoId()));
         FichaTecnica ficha = new FichaTecnica();
         ficha.setEmpresaId(request.empresaId());
         ficha.setProdutoId(request.produtoId());
@@ -79,6 +80,8 @@ public class FichaTecnicaService {
     @Transactional
     public FichaResponse novaVersao(Long id) {
         FichaTecnica origem = entidade(id);
+        catalogo.exigirAtivos(java.util.stream.Stream.concat(java.util.stream.Stream.of(origem.getProdutoId()),
+                origem.getItens().stream().map(FichaTecnicaItem::getProdutoId)).toList());
         FichaTecnica nova = new FichaTecnica();
         nova.setEmpresaId(origem.getEmpresaId());
         nova.setProdutoId(origem.getProdutoId());
@@ -191,6 +194,7 @@ public class FichaTecnicaService {
     }
 
     private FichaTecnicaItem item(FichaItemRequest request) {
+        catalogo.exigirAtivos(java.util.List.of(request.produtoId()));
         String unidadeEstoque = unidadeDe(catalogo.buscar(request.produtoId()));
         String unidade = request.unidade() == null || request.unidade().isBlank()
                 ? unidadeEstoque : request.unidade().trim().toUpperCase();

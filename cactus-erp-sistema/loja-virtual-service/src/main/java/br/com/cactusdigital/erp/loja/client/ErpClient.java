@@ -59,6 +59,11 @@ public class ErpClient {
         }
     }
 
+    /** Inativo ou excluído no cadastro; sem resposta, {@code false}. */
+    public boolean inativoOuExcluido(Long id) {
+        return !br.com.cactusdigital.erp.common.client.ProdutoAtivo.recusados(cadastro, java.util.List.of(id)).isEmpty();
+    }
+
     private record Pagina(java.util.List<Produto> conteudo) {
     }
 

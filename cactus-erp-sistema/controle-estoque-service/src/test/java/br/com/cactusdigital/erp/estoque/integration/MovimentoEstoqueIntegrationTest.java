@@ -684,4 +684,23 @@ class MovimentoEstoqueIntegrationTest {
         System.out.println("EXPLAIN ficha: " + jdbc.queryForList("EXPLAIN SELECT * FROM estoque_movimento WHERE produto_id = 990001 "
                 + "AND data_movimento >= '2000-01-01' ORDER BY data_movimento"));
     }
+
+    @Test
+    void produtoInativoNaoEntraPorAjusteManualMasSaidaEEstornoSeguem() {
+        movimentos.registrar(new EstoqueMovimentoRequest(960L, depositoId, null, null, TipoMovimentoEstoque.ENTRADA, null,
+                BigDecimal.TEN, BigDecimal.ONE, OrigemMovimentoEstoque.COMPRA, null, null, null), 1L);
+        org.mockito.Mockito.doThrow(new br.com.cactusdigital.erp.common.exception.BusinessException(
+                br.com.cactusdigital.erp.common.exception.ErroComumCode.PRODUTO_INATIVO))
+                .when(controles).exigirAtivos(List.of(960L));
+
+        assertThatThrownBy(() -> movimentos.registrar(new EstoqueMovimentoRequest(960L, depositoId, null, null,
+                TipoMovimentoEstoque.ENTRADA, null, BigDecimal.ONE, BigDecimal.ONE, OrigemMovimentoEstoque.AJUSTE_MANUAL,
+                null, null, null), 1L)).hasMessageContaining("inativo");
+        movimentos.registrar(new EstoqueMovimentoRequest(960L, depositoId, null, null, TipoMovimentoEstoque.SAIDA, null,
+                BigDecimal.ONE, null, OrigemMovimentoEstoque.AJUSTE_MANUAL, null, null, null), 1L);
+        movimentos.registrar(new EstoqueMovimentoRequest(960L, depositoId, null, null, TipoMovimentoEstoque.ENTRADA, null,
+                BigDecimal.ONE, null, OrigemMovimentoEstoque.ESTORNO_VENDA, 9600L, null, null), 1L);
+
+        assertThat(coluna("quantidade", 960L)).isEqualByComparingTo("10");
+    }
 }

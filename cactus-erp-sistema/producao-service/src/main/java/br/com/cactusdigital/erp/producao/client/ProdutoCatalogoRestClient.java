@@ -18,6 +18,11 @@ public class ProdutoCatalogoRestClient implements ProdutoCatalogo {
     }
 
     @Override
+    public void exigirAtivos(java.util.Collection<Long> produtoIds) {
+        br.com.cactusdigital.erp.common.client.ProdutoAtivo.exigir(restClient, produtoIds);
+    }
+
+    @Override
     public void atualizarCusto(Long produtoId, java.math.BigDecimal valorCusto) {
         try {
             restClient.patch().uri("/api/v1/produtos/{id}/custo", produtoId)

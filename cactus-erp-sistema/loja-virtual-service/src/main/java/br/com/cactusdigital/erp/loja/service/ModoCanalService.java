@@ -94,6 +94,9 @@ public class ModoCanalService {
             if (chamarErp(() -> erp.produto(produtoId)).isEmpty()) {
                 throw NotFoundException.of("Produto do ERP", produtoId);
             }
+            if (erp.inativoOuExcluido(produtoId)) {
+                throw new BusinessException(br.com.cactusdigital.erp.common.exception.ErroComumCode.PRODUTO_INATIVO);
+            }
             Long lojaId = varianteRepository.lojaDaVariante(varianteId);
             // duas variantes no mesmo produto publicariam o mesmo saldo duas vezes
             if (varianteRepository.existsByProdutoLoja_LojaIdAndProdutoErpIdAndIdNot(lojaId, produtoId, varianteId)) {
@@ -169,6 +172,8 @@ public class ModoCanalService {
                 produto = chamarErp(() -> erp.produto(produtoId)).orElse(null);
                 if (produto == null) {
                     motivo = "Não encontrado no ERP";
+                } else if (erp.inativoOuExcluido(produtoId)) {
+                    motivo = "Inativo no ERP";
                 } else if (produto.valorVenda() == null || produto.valorVenda().signum() <= 0) {
                     motivo = "Sem preço de venda no ERP";
                 }

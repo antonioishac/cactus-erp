@@ -172,6 +172,7 @@ public class VendaService {
         // adicionarItem). Itens copiados do orçamento entram SEM depósito definido e
         // precisam ser complementados antes de confirmar — ver VENDA_SEM_ITENS/validação
         // de confirmar().
+        disponibilidadeClient.exigirAtivos(orcamento.getItens().stream().map(VendaOrcamentoItem::getProdutoId).toList());
         for (VendaOrcamentoItem origem : orcamento.getItens()) {
             venda.getItens().add(VendaItem.builder()
                     .venda(venda)
@@ -426,6 +427,7 @@ public class VendaService {
     }
 
     private void exigirDisponivelNaFilial(VendaCabecalho venda, List<Long> produtoIds) {
+        disponibilidadeClient.exigirAtivos(produtoIds);
         List<Long> bloqueados = disponibilidadeClient.indisponiveis(venda.getEmpresaId(), produtoIds);
         if (!bloqueados.isEmpty()) {
             throw new BusinessException(VendasErrorCode.VENDA_PRODUTO_INDISPONIVEL_NA_FILIAL,

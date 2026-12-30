@@ -166,5 +166,17 @@ class VendaServiceConfirmacaoTest {
         verify(financeiroClient).estornarContasDeVenda(any());
         assertEquals(SituacaoVenda.CANCELADA, venda.getSituacao());
     }
+
+    @Test
+    void produtoInativoNaoConfirmaNemBaixaEstoque() {
+        doThrow(new br.com.cactusdigital.erp.common.exception.BusinessException(
+                br.com.cactusdigital.erp.common.exception.ErroComumCode.PRODUTO_INATIVO))
+                .when(disponibilidadeClient).exigirAtivos(any());
+
+        assertThrows(br.com.cactusdigital.erp.common.exception.BusinessException.class, () -> service.confirmar(1L));
+
+        verifyNoInteractions(estoqueClient, financeiroClient);
+        assertNull(venda.getConfirmacaoIniciadaEm());
+    }
 }
 
