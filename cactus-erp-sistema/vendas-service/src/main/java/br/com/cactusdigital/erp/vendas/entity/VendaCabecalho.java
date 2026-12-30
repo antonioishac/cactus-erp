@@ -165,6 +165,10 @@ public class VendaCabecalho extends BaseEntity {
     @Column(name = "nfe_cancelada_em")
     private java.time.Instant nfeCanceladaEm;
 
+    /** Marca de confirmação em curso (chamadas remotas fora da transação); nula fora dela. */
+    @Column(name = "confirmacao_iniciada_em")
+    private java.time.Instant confirmacaoIniciadaEm;
+
     @Builder.Default
     @OneToMany(mappedBy = "venda", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<VendaItem> itens = new ArrayList<>();

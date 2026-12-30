@@ -20,6 +20,7 @@ public enum VendasErrorCode implements ErrorCode {
     VENDA_SITUACAO_INVALIDA("A venda não está numa situação válida para essa ação", HttpStatus.CONFLICT),
     VENDA_DA_LOJA_VIRTUAL("Venda gerada pela loja virtual: cancele ou devolva o pedido na loja", HttpStatus.CONFLICT),
     VENDA_COM_DEVOLUCAO("A venda tem NF-e de devolução, que já estorna estoque e títulos: não pode ser cancelada. Para o restante, emita outra devolução", HttpStatus.CONFLICT),
+    VENDA_CONFIRMACAO_EM_ANDAMENTO("A confirmação desta venda está em andamento; aguarde e atualize a tela", HttpStatus.CONFLICT),
     VENDA_SEPARACAO_INDISPONIVEL("Só venda confirmada e ainda não conferida pode ser separada", HttpStatus.CONFLICT),
     VENDA_SEPARACAO_ITEM_INVALIDO("Item de outra venda ou quantidade acima da pedida", HttpStatus.UNPROCESSABLE_ENTITY),
     VENDA_SEPARACAO_DIVERGENTE("Há itens faltando: confira todos antes de concluir", HttpStatus.UNPROCESSABLE_ENTITY),

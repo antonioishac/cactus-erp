@@ -180,13 +180,11 @@ public class NotificacaoPedidoService {
     @TarefaUnica("notificacao-envio")
     @Scheduled(fixedDelayString = "${cactus.loja.notificacao.dispatch-delay-ms:30000}",
             initialDelayString = "${cactus.loja.notificacao.dispatch-initial-delay-ms:0}")
-    @Transactional
     public void despacharAgendado() {
         despachar();
     }
 
     /** Envia um lote de pendentes; falha de uma mensagem não impede as outras. Devolve quantas foram enviadas. */
-    @Transactional
     public int despachar() {
         List<NotificacaoLoja> pendentes = repository.prontasParaEnvio(SituacaoNotificacao.PENDENTE, Instant.now(), PageRequest.of(0, LOTE));
         int enviadas = 0;
@@ -211,6 +209,8 @@ public class NotificacaoPedidoService {
                     n.setProximaTentativa(Instant.now().plus(ESPERAS.get(n.getTentativas() - 1)));
                 }
             }
+            // Sem transação em volta: o SMTP não segura conexão e cada resultado é gravado na hora.
+            repository.save(n);
         }
         return enviadas;
     }

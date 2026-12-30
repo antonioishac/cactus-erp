@@ -43,7 +43,13 @@ import br.com.cactusdigital.erp.vendas.repository.VendaFreteRepository;
 import br.com.cactusdigital.erp.vendas.repository.VendaItemRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import java.util.ArrayList;
 import br.com.cactusdigital.erp.vendas.entity.SituacaoComissao;
 import java.util.List;
@@ -90,6 +96,10 @@ public class VendaService {
     private final VendasMapper mapper;
     private final ApplicationEventPublisher eventPublisher;
     private final AlcadaDescontoService alcadaService;
+    private final PlatformTransactionManager transactionManager;
+
+    /** Depois disso uma confirmação abandonada (processo caiu no meio) pode ser retomada. */
+    private static final Duration VALIDADE_CONFIRMACAO = Duration.ofMinutes(15);
 
     @Transactional(readOnly = true)
     public Page<VendaResponse> listar(Long clienteId, Pageable pageable) {
@@ -313,8 +323,44 @@ public class VendaService {
      * {@code VendaCabecalho}), já coberta pelo rollback natural do {@code @Transactional}
      * se algo falhar antes dela, sem precisar de compensação cross-serviço.
      */
-    @Transactional
     public VendaResponse confirmar(Long id) {
+        TransactionTemplate transacao = new TransactionTemplate(transactionManager);
+        Reserva reserva = transacao.execute(status -> iniciarConfirmacao(id));
+        VendaCabecalho dados = reserva.venda();
+        AtomicReference<VendaResponse> resposta = new AtomicReference<>();
+        try {
+            exigirDisponivelNaFilial(dados, dados.getItens().stream().map(VendaItem::getProdutoId).distinct().toList());
+
+            List<SagaStep<VendaCabecalho>> passos = construirPassosConfirmacao(dados);
+            // Último passo: se a gravação local falhar, a saga compensa estoque e títulos.
+            passos.add(new SagaStep<VendaCabecalho>() {
+                @Override
+                public String nome() {
+                    return "concluir-venda";
+                }
+
+                @Override
+                public void executar(VendaCabecalho v) {
+                    resposta.set(transacao.execute(status -> concluirConfirmacao(id, reserva)));
+                }
+            });
+            sagaOrchestrator.executar("CONFIRMAR_VENDA", dados, passos, new VendaSagaAuditor(sagaAuditoriaService));
+        } catch (RuntimeException falha) {
+            try {
+                transacao.executeWithoutResult(status -> liberarConfirmacao(id, reserva.inicio()));
+            } catch (RuntimeException falhaAoLiberar) {
+                falha.addSuppressed(falhaAoLiberar); // a marca expira sozinha
+            }
+            throw falha;
+        }
+        return resposta.get();
+    }
+
+    private record Reserva(VendaCabecalho venda, Instant inicio, Optional<AlcadaDescontoService.Aprovacao> aprovacao) {
+    }
+
+    /** Transação curta: valida e marca a venda, o que barra outra confirmação, edição ou cancelamento. */
+    private Reserva iniciarConfirmacao(Long id) {
         VendaCabecalho venda = buscarEntidadeParaAtualizar(id);
         exigirSituacao(venda, SituacaoVenda.RASCUNHO, VendasErrorCode.VENDA_SITUACAO_INVALIDA);
         if (venda.getItens().isEmpty()) {
@@ -326,20 +372,27 @@ public class VendaService {
                         "Item de produto " + item.getProdutoId() + " sem depósito definido — não é possível confirmar a venda");
             }
         }
-        exigirDisponivelNaFilial(venda, venda.getItens().stream().map(VendaItem::getProdutoId).distinct().toList());
+        var aprovacao = alcadaService.validar(venda.getVendedor(),
+                venda.getItens().stream().map(VendaItem::getTaxaDesconto).toList(), venda.getDescontoAprovado());
+        venda.getCondicoesPagamento().getParcelas().size(); // usadas fora da transação
 
-        alcadaService.validar(venda.getVendedor(), venda.getItens().stream().map(VendaItem::getTaxaDesconto).toList(),
-                        venda.getDescontoAprovado())
-                .ifPresent(aprovacao -> {
-                    venda.setDescontoAprovado(aprovacao.taxa());
-                    venda.setDescontoAprovadoPor(aprovacao.aprovador());
-                });
+        Instant inicio = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        venda.setConfirmacaoIniciadaEm(inicio);
+        return new Reserva(venda, inicio, aprovacao);
+    }
 
+    private VendaResponse concluirConfirmacao(Long id, Reserva reserva) {
+        VendaCabecalho venda = buscarEntidadeParaAtualizar(id);
+        if (venda.getSituacao() != SituacaoVenda.RASCUNHO || !reserva.inicio().equals(venda.getConfirmacaoIniciadaEm())) {
+            throw new ConflictException(VendasErrorCode.VENDA_CONFIRMACAO_EM_ANDAMENTO);
+        }
+        reserva.aprovacao().ifPresent(aprovacao -> {
+            venda.setDescontoAprovado(aprovacao.taxa());
+            venda.setDescontoAprovadoPor(aprovacao.aprovador());
+        });
         gerarComissao(venda);
-        sagaOrchestrator.executar("CONFIRMAR_VENDA", venda, construirPassosConfirmacao(venda),
-                new VendaSagaAuditor(sagaAuditoriaService));
-
         venda.setSituacao(SituacaoVenda.CONFIRMADA);
+        venda.setConfirmacaoIniciadaEm(null);
 
         // Contabilização automática: entregue só após o commit, nunca derruba a confirmação.
         eventPublisher.publishEvent(new ContabilizacaoSolicitadaEvent(venda.getEmpresaId(), "VENDA_FATURADA",
@@ -347,6 +400,20 @@ public class VendaService {
                 venda.getDataVenda() != null ? venda.getDataVenda() : java.time.LocalDate.now(),
                 "Venda #" + venda.getId()));
         return mapper.toResponse(venda);
+    }
+
+    private void liberarConfirmacao(Long id, Instant inicio) {
+        VendaCabecalho venda = buscarEntidadeParaAtualizar(id);
+        if (inicio.equals(venda.getConfirmacaoIniciadaEm())) {
+            venda.setConfirmacaoIniciadaEm(null);
+        }
+    }
+
+    private void exigirSemConfirmacaoEmAndamento(VendaCabecalho venda) {
+        Instant inicio = venda.getConfirmacaoIniciadaEm();
+        if (inicio != null && inicio.isAfter(Instant.now().minus(VALIDADE_CONFIRMACAO))) {
+            throw new ConflictException(VendasErrorCode.VENDA_CONFIRMACAO_EM_ANDAMENTO);
+        }
     }
 
     private void exigirDisponivelNaFilial(VendaCabecalho venda, List<Long> produtoIds) {
@@ -439,6 +506,7 @@ public class VendaService {
         if (venda.getSituacao() != SituacaoVenda.RASCUNHO && !estavaConfirmada) {
             throw new ConflictException(VendasErrorCode.VENDA_SITUACAO_INVALIDA);
         }
+        exigirSemConfirmacaoEmAndamento(venda);
         if (venda.getPedidoLojaId() != null) {
             throw new ConflictException(VendasErrorCode.VENDA_DA_LOJA_VIRTUAL);
         }
@@ -609,6 +677,7 @@ public class VendaService {
     }
 
     private void exigirSituacao(VendaCabecalho venda, SituacaoVenda esperada, VendasErrorCode erro) {
+        exigirSemConfirmacaoEmAndamento(venda);
         if (venda.getSituacao() != esperada) {
             throw new ConflictException(erro);
         }

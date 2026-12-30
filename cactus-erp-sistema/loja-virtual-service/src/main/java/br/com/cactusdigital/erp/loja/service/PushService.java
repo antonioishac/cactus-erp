@@ -173,12 +173,10 @@ public class PushService {
 
     @TarefaUnica("push-envio")
     @Scheduled(fixedDelayString = "${cactus.loja.push.dispatch-delay-ms:15000}")
-    @Transactional
     public void despacharAgendado() {
         despachar();
     }
 
-    @Transactional
     public int despachar() {
         int enviadas = 0;
         for (PushNotificacao n : notificacoes.findBySituacaoOrderByIdAsc(SituacaoNotificacao.PENDENTE, PageRequest.of(0, 200))) {
@@ -199,14 +197,29 @@ public class PushService {
                 String erro = String.valueOf(e.getMessage());
                 n.setUltimoErro(erro.substring(0, Math.min(erro.length(), 300)));
                 if (e instanceof EnviadorPush.TokenInvalido) {
-                    d.setAtivo(false);
+                    dispositivos.findById(d.getId()).ifPresent(atual -> {
+                        atual.setAtivo(false);
+                        dispositivos.save(atual);
+                    });
                     n.setSituacao(SituacaoNotificacao.FALHA);
                 } else if (n.getTentativas() >= MAX_TENTATIVAS) {
                     n.setSituacao(SituacaoNotificacao.FALHA);
                 }
             }
+            gravarResultado(n);
         }
         return enviadas;
+    }
+
+    /** Relê antes de gravar: o aparelho pode ter lido ou apagado o aviso durante o envio. */
+    private void gravarResultado(PushNotificacao enviada) {
+        notificacoes.findById(enviada.getId()).ifPresent(atual -> {
+            atual.setSituacao(enviada.getSituacao());
+            atual.setDataEnvio(enviada.getDataEnvio());
+            atual.setUltimoErro(enviada.getUltimoErro());
+            atual.setTentativas(enviada.getTentativas());
+            notificacoes.save(atual);
+        });
     }
 
     private void desvincular(PushDispositivo d) {
