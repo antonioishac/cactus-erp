@@ -47,6 +47,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -326,12 +327,13 @@ public class VendaService {
     public VendaResponse confirmar(Long id) {
         TransactionTemplate transacao = new TransactionTemplate(transactionManager);
         Reserva reserva = transacao.execute(status -> iniciarConfirmacao(id));
+        AtomicBoolean pendente = new AtomicBoolean(); // sobrou efeito remoto sem desfazer
         VendaCabecalho dados = reserva.venda();
         AtomicReference<VendaResponse> resposta = new AtomicReference<>();
         try {
             exigirDisponivelNaFilial(dados, dados.getItens().stream().map(VendaItem::getProdutoId).distinct().toList());
 
-            List<SagaStep<VendaCabecalho>> passos = construirPassosConfirmacao(dados);
+            List<SagaStep<VendaCabecalho>> passos = construirPassosConfirmacao(dados, pendente);
             // Último passo: se a gravação local falhar, a saga compensa estoque e títulos.
             passos.add(new SagaStep<VendaCabecalho>() {
                 @Override
@@ -347,7 +349,7 @@ public class VendaService {
             sagaOrchestrator.executar("CONFIRMAR_VENDA", dados, passos, new VendaSagaAuditor(sagaAuditoriaService));
         } catch (RuntimeException falha) {
             try {
-                transacao.executeWithoutResult(status -> liberarConfirmacao(id, reserva.inicio()));
+                transacao.executeWithoutResult(status -> liberarConfirmacao(id, reserva.inicio(), pendente.get()));
             } catch (RuntimeException falhaAoLiberar) {
                 falha.addSuppressed(falhaAoLiberar); // a marca expira sozinha
             }
@@ -362,7 +364,10 @@ public class VendaService {
     /** Transação curta: valida e marca a venda, o que barra outra confirmação, edição ou cancelamento. */
     private Reserva iniciarConfirmacao(Long id) {
         VendaCabecalho venda = buscarEntidadeParaAtualizar(id);
-        exigirSituacao(venda, SituacaoVenda.RASCUNHO, VendasErrorCode.VENDA_SITUACAO_INVALIDA);
+        exigirSemConfirmacaoEmAndamento(venda); // uma confirmação abandonada pode ser retomada
+        if (venda.getSituacao() != SituacaoVenda.RASCUNHO) {
+            throw new ConflictException(VendasErrorCode.VENDA_SITUACAO_INVALIDA);
+        }
         if (venda.getItens().isEmpty()) {
             throw new BusinessException(VendasErrorCode.VENDA_SEM_ITENS);
         }
@@ -402,10 +407,14 @@ public class VendaService {
         return mapper.toResponse(venda);
     }
 
-    private void liberarConfirmacao(Long id, Instant inicio) {
+    /**
+     * @param pendente sobrou efeito remoto: a marca fica já vencida, o que permite confirmar de novo (idempotente) ou
+     *                 cancelar na hora, mas continua barrando a edição dos itens.
+     */
+    private void liberarConfirmacao(Long id, Instant inicio, boolean pendente) {
         VendaCabecalho venda = buscarEntidadeParaAtualizar(id);
         if (inicio.equals(venda.getConfirmacaoIniciadaEm())) {
-            venda.setConfirmacaoIniciadaEm(null);
+            venda.setConfirmacaoIniciadaEm(pendente ? Instant.EPOCH : null);
         }
     }
 
@@ -425,7 +434,7 @@ public class VendaService {
         }
     }
 
-    private List<SagaStep<VendaCabecalho>> construirPassosConfirmacao(VendaCabecalho venda) {
+    private List<SagaStep<VendaCabecalho>> construirPassosConfirmacao(VendaCabecalho venda, AtomicBoolean pendente) {
         List<SagaStep<VendaCabecalho>> passos = new ArrayList<>();
         for (VendaItem item : venda.getItens()) {
             passos.add(new SagaStep<VendaCabecalho>() {
@@ -436,19 +445,24 @@ public class VendaService {
 
                 @Override
                 public void executar(VendaCabecalho v) {
-                    estoqueClient.registrarSaida(new EstoqueMovimentoClientRequest(
-                            item.getProdutoId(), item.getDepositoId(), null, null,
-                            "SAIDA", null, item.getQuantidade(), item.getValorUnitario(),
-                            "VENDA", v.getId(), null, "Venda #" + v.getId(), "VENDA", v.getId()));
+                    try {
+                        estoqueClient.registrarSaida(movimentoDeVenda(v, item, "Venda #" + v.getId()));
+                    } catch (RuntimeException falha) {
+                        // sem resposta a baixa pode ter sido feita, e a saga não compensa o passo que falhou
+                        tentarDesfazer(() -> compensar(v), falha);
+                        throw falha;
+                    }
                 }
 
                 @Override
                 public void compensar(VendaCabecalho v) {
-                    estoqueClient.registrarEntrada(new EstoqueMovimentoClientRequest(
-                            item.getProdutoId(), item.getDepositoId(), null, null,
-                            "ENTRADA", null, item.getQuantidade(), item.getValorUnitario(),
-                            "ESTORNO_VENDA", v.getId(), null,
-                            "Estorno da venda #" + v.getId() + " (compensação de saga)", "VENDA", v.getId()));
+                    try {
+                        estoqueClient.registrarEntrada(estornoDeVenda(v, item,
+                                "Estorno da venda #" + v.getId() + " (compensação de saga)", true));
+                    } catch (RuntimeException falha) {
+                        pendente.set(true);
+                        throw falha;
+                    }
                 }
             });
         }
@@ -460,15 +474,57 @@ public class VendaService {
 
             @Override
             public void executar(VendaCabecalho v) {
-                gerarContasReceber(v);
+                try {
+                    gerarContasReceber(v);
+                } catch (RuntimeException falha) {
+                    tentarDesfazer(() -> compensar(v), falha);
+                    throw falha;
+                }
             }
 
             @Override
             public void compensar(VendaCabecalho v) {
-                financeiroClient.estornarContasDeVenda(v.getId());
+                try {
+                    financeiroClient.estornarContasDeVenda(v.getId());
+                } catch (RuntimeException falha) {
+                    pendente.set(true);
+                    throw falha;
+                }
             }
         });
         return passos;
+    }
+
+    private static void tentarDesfazer(Runnable desfazer, RuntimeException falhaOriginal) {
+        try {
+            desfazer.run();
+        } catch (RuntimeException falha) {
+            falhaOriginal.addSuppressed(falha);
+        }
+    }
+
+    /** Baixa do item: a chave impede que a repetição (retomada da confirmação) baixe de novo. */
+    private static EstoqueMovimentoClientRequest movimentoDeVenda(VendaCabecalho venda, VendaItem item, String observacao) {
+        return new EstoqueMovimentoClientRequest(item.getProdutoId(), item.getDepositoId(), null, null,
+                "SAIDA", null, item.getQuantidade(), item.getValorUnitario(), "VENDA", venda.getId(), null, observacao,
+                "VENDA", venda.getId(), chaveBaixa(venda, item), chaveEstorno(venda, item), false);
+    }
+
+    /** @param somenteSeAplicada só devolve se a baixa com a chave foi mesmo feita (compensação da confirmação). */
+    private static EstoqueMovimentoClientRequest estornoDeVenda(VendaCabecalho venda, VendaItem item, String observacao,
+            boolean somenteSeAplicada) {
+        return new EstoqueMovimentoClientRequest(item.getProdutoId(), item.getDepositoId(), null, null,
+                "ENTRADA", null, item.getQuantidade(), item.getValorUnitario(), "ESTORNO_VENDA", venda.getId(), null,
+                observacao, somenteSeAplicada ? "VENDA" : null, somenteSeAplicada ? venda.getId() : null,
+                chaveEstorno(venda, item), chaveBaixa(venda, item), somenteSeAplicada);
+    }
+
+    private static String chaveBaixa(VendaCabecalho venda, VendaItem item) {
+        return "VENDA:" + venda.getId() + ":" + item.getId();
+    }
+
+    private static String chaveEstorno(VendaCabecalho venda, VendaItem item) {
+        return "ESTORNO_VENDA:" + venda.getId() + ":" + item.getId();
     }
 
     /**
@@ -499,36 +555,93 @@ public class VendaService {
                 venda.getId(), venda.getEmpresaId(), venda.getClienteId(), venda.getDataVenda(), parcelasRequest));
     }
 
-    @Transactional
+    /** Como na confirmação, as chamadas remotas ficam fora da transação; a marca barra operações concorrentes. */
     public VendaResponse cancelar(Long id) {
+        TransactionTemplate transacao = new TransactionTemplate(transactionManager);
+        Cancelamento cancelamento = transacao.execute(status -> iniciarCancelamento(id));
+        if (cancelamento.concluido() != null) {
+            return cancelamento.concluido();
+        }
+        VendaCabecalho dados = cancelamento.venda();
+        AtomicReference<VendaResponse> resposta = new AtomicReference<>();
+        try {
+            if (cancelamento.confirmada()) {
+                // A devolução por NF-e já devolveu estoque e abateu títulos; cancelar devolveria tudo de novo.
+                if (fiscalClient.temDevolucao(id)) {
+                    throw new ConflictException(VendasErrorCode.VENDA_COM_DEVOLUCAO);
+                }
+                // Desfaz a confirmação em saga: devolve o estoque item a item, cancela os títulos (estrito: se algum
+                // já tem baixa, falha e a saga repõe o estoque) e só então grava o cancelamento.
+                List<SagaStep<VendaCabecalho>> passos = construirPassosCancelamento(dados);
+                passos.add(new SagaStep<VendaCabecalho>() {
+                    @Override
+                    public String nome() {
+                        return "concluir-cancelamento";
+                    }
+
+                    @Override
+                    public void executar(VendaCabecalho v) {
+                        resposta.set(transacao.execute(status -> concluirCancelamento(id, cancelamento)));
+                    }
+                });
+                sagaOrchestrator.executar("CANCELAR_VENDA", dados, passos, new VendaSagaAuditor(sagaAuditoriaService));
+            } else {
+                // Rascunho com confirmação interrompida: desfaz o que tiver sido baixado ou gerado.
+                dados.getItens().forEach(item -> estoqueClient.registrarEntrada(estornoDeVenda(dados, item,
+                        "Cancelamento da venda #" + id + " com confirmação interrompida", true)));
+                financeiroClient.estornarContasDeVenda(id);
+                resposta.set(transacao.execute(status -> concluirCancelamento(id, cancelamento)));
+            }
+        } catch (RuntimeException falha) {
+            try {
+                transacao.executeWithoutResult(
+                        status -> liberarConfirmacao(id, cancelamento.inicio(), !cancelamento.confirmada()));
+            } catch (RuntimeException falhaAoLiberar) {
+                falha.addSuppressed(falhaAoLiberar); // a marca expira sozinha
+            }
+            throw falha;
+        }
+        return resposta.get();
+    }
+
+    private record Cancelamento(VendaCabecalho venda, Instant inicio, boolean confirmada, VendaResponse concluido) {
+    }
+
+    private Cancelamento iniciarCancelamento(Long id) {
         VendaCabecalho venda = buscarEntidadeParaAtualizar(id);
-        boolean estavaConfirmada = venda.getSituacao() == SituacaoVenda.CONFIRMADA;
-        if (venda.getSituacao() != SituacaoVenda.RASCUNHO && !estavaConfirmada) {
+        boolean confirmada = venda.getSituacao() == SituacaoVenda.CONFIRMADA;
+        if (venda.getSituacao() != SituacaoVenda.RASCUNHO && !confirmada) {
             throw new ConflictException(VendasErrorCode.VENDA_SITUACAO_INVALIDA);
         }
         exigirSemConfirmacaoEmAndamento(venda);
         if (venda.getPedidoLojaId() != null) {
             throw new ConflictException(VendasErrorCode.VENDA_DA_LOJA_VIRTUAL);
         }
-        // A devolução por NF-e já devolveu estoque e abateu títulos; o cancelamento devolveria tudo de novo.
-        if (estavaConfirmada && fiscalClient.temDevolucao(id)) {
-            throw new ConflictException(VendasErrorCode.VENDA_COM_DEVOLUCAO);
-        }
-        if (estavaConfirmada) {
-            // Desfaz o que a confirmação fez, em saga: devolve o estoque item a item e, por último, cancela os títulos
-            // (estrito: se algum já tem baixa, falha e a saga repõe o estoque). Comissão é local (mesma transação).
-            sagaOrchestrator.executar("CANCELAR_VENDA", venda, construirPassosCancelamento(venda),
-                    new VendaSagaAuditor(sagaAuditoriaService));
-            comissaoRepository.findByVendaId(venda.getId()).forEach(c -> c.setSituacao(SituacaoComissao.CANCELADO));
-        }
-        venda.setSituacao(SituacaoVenda.CANCELADA);
-        if (!estavaConfirmada) {
+        if (!confirmada && venda.getConfirmacaoIniciadaEm() == null) {
+            venda.setSituacao(SituacaoVenda.CANCELADA);
             eventPublisher.publishEvent(new ReservaVendaSolicitadaEvent(venda.getId(), List.of()));
+            return new Cancelamento(venda, null, false, mapper.toResponse(venda));
         }
-        if (estavaConfirmada) {
+        venda.getItens().size(); // usados fora da transação
+        Instant inicio = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        venda.setConfirmacaoIniciadaEm(inicio);
+        return new Cancelamento(venda, inicio, confirmada, null);
+    }
+
+    private VendaResponse concluirCancelamento(Long id, Cancelamento cancelamento) {
+        VendaCabecalho venda = buscarEntidadeParaAtualizar(id);
+        if (!cancelamento.inicio().equals(venda.getConfirmacaoIniciadaEm())) {
+            throw new ConflictException(VendasErrorCode.VENDA_CONFIRMACAO_EM_ANDAMENTO);
+        }
+        venda.setConfirmacaoIniciadaEm(null);
+        venda.setSituacao(SituacaoVenda.CANCELADA);
+        if (cancelamento.confirmada()) {
+            comissaoRepository.findByVendaId(venda.getId()).forEach(c -> c.setSituacao(SituacaoComissao.CANCELADO));
             // Estorno contábil: entregue só após o commit, nunca derruba o cancelamento.
             eventPublisher.publishEvent(new EstornoContabilSolicitadoEvent(venda.getEmpresaId(), "VENDA_FATURADA",
                     venda.getId(), "Venda #" + venda.getId() + " cancelada"));
+        } else {
+            eventPublisher.publishEvent(new ReservaVendaSolicitadaEvent(venda.getId(), List.of()));
         }
         return mapper.toResponse(venda);
     }
@@ -544,19 +657,14 @@ public class VendaService {
 
                 @Override
                 public void executar(VendaCabecalho v) {
-                    estoqueClient.registrarEntrada(new EstoqueMovimentoClientRequest(
-                            item.getProdutoId(), item.getDepositoId(), null, null,
-                            "ENTRADA", null, item.getQuantidade(), item.getValorUnitario(),
-                            "ESTORNO_VENDA", v.getId(), null, "Cancelamento da venda #" + v.getId(), null, null));
+                    estoqueClient.registrarEntrada(
+                            estornoDeVenda(v, item, "Cancelamento da venda #" + v.getId(), false));
                 }
 
                 @Override
                 public void compensar(VendaCabecalho v) {
-                    estoqueClient.registrarSaida(new EstoqueMovimentoClientRequest(
-                            item.getProdutoId(), item.getDepositoId(), null, null,
-                            "SAIDA", null, item.getQuantidade(), item.getValorUnitario(),
-                            "VENDA", v.getId(), null,
-                            "Reversão do cancelamento da venda #" + v.getId() + " (compensação de saga)", null, null));
+                    estoqueClient.registrarSaida(movimentoDeVenda(v, item,
+                            "Reversão do cancelamento da venda #" + v.getId() + " (compensação de saga)"));
                 }
             });
         }
@@ -678,6 +786,9 @@ public class VendaService {
 
     private void exigirSituacao(VendaCabecalho venda, SituacaoVenda esperada, VendasErrorCode erro) {
         exigirSemConfirmacaoEmAndamento(venda);
+        if (venda.getSituacao() == SituacaoVenda.RASCUNHO && venda.getConfirmacaoIniciadaEm() != null) {
+            throw new ConflictException(VendasErrorCode.VENDA_CONFIRMACAO_PENDENTE);
+        }
         if (venda.getSituacao() != esperada) {
             throw new ConflictException(erro);
         }

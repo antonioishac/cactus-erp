@@ -146,6 +146,10 @@ public class EstoqueMovimentoService {
         Deposito deposito = depositoService.buscarEntidade(request.depositoId());
         EscopoEmpresa.exigir(deposito);
 
+        if (request.chaveIdempotencia() != null && !aplicarChave(request)) {
+            return null;
+        }
+
         int sentido = sinalDoMovimento(request.tipoMovimento(), request.direcaoAjuste());
         if ((BAIXAS_DE_VENDA.contains(request.origemTipo()) && sentido < 0)
                 || (ESTORNOS_DE_VENDA.contains(request.origemTipo()) && sentido > 0)) {
@@ -167,6 +171,22 @@ public class EstoqueMovimentoService {
         EstoqueMovimentoResponse movimento = lancar(request, deposito, usuarioId, aceitarSaldoNegativo);
         quarentenaService.depoisDoMovimento(request, deposito);
         return movimento;
+    }
+
+    /**
+     * {@code false} quando não há o que lançar: chave já aplicada, ou desfazimento condicional de algo que nunca foi
+     * aplicado. A chave desfeita é liberada para que o mesmo efeito possa ser aplicado de novo depois.
+     */
+    private boolean aplicarChave(EstoqueMovimentoRequest request) {
+        if (movimentoRepository.registrarChave(request.chaveIdempotencia()) == 0) {
+            return false;
+        }
+        if (request.chaveDesfeita() != null && movimentoRepository.apagarChave(request.chaveDesfeita()) == 0
+                && Boolean.TRUE.equals(request.somenteSeAplicada())) {
+            movimentoRepository.apagarChave(request.chaveIdempotencia());
+            return false;
+        }
+        return true;
     }
 
     /** O produto montado não se movimenta; devolve o primeiro lançamento de insumo. */

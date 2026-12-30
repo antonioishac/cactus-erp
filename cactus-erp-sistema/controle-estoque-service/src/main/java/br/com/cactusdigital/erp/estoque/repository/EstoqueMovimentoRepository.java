@@ -61,4 +61,15 @@ public interface EstoqueMovimentoRepository extends JpaRepository<EstoqueMovimen
             GROUP BY m.produtoId
             """)
     List<Object[]> ajustesEPerdasDesde(@Param("depositoId") Long depositoId, @Param("desde") Instant desde);
+
+    /** 0 quando a chave já existe (o efeito já foi aplicado); o concorrente espera o commit do outro. */
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query(
+            value = "INSERT IGNORE INTO movimento_idempotencia (chave) VALUES (:chave)", nativeQuery = true)
+    int registrarChave(@org.springframework.data.repository.query.Param("chave") String chave);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query(
+            value = "DELETE FROM movimento_idempotencia WHERE chave = :chave", nativeQuery = true)
+    int apagarChave(@org.springframework.data.repository.query.Param("chave") String chave);
 }

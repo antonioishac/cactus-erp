@@ -30,7 +30,7 @@ class ContabilizacaoEventListenerTest {
         listener.aoSolicitar(evento());
 
         ArgumentCaptor<ContabilizarEventoClientRequest> captor = ArgumentCaptor.forClass(ContabilizarEventoClientRequest.class);
-        verify(client).contabilizar(captor.capture());
+        verify(client, org.mockito.Mockito.timeout(2000)).contabilizar(captor.capture());
         assertThat(captor.getValue().empresaId()).isEqualTo(7L);
         assertThat(captor.getValue().evento()).isEqualTo("CONTA_RECEBER_BAIXADA");
         assertThat(captor.getValue().origemId()).isEqualTo(55L);
@@ -55,7 +55,7 @@ class ContabilizacaoEventListenerTest {
     void disparaEstornoComEventoOrigemEMotivo() {
         listener.aoSolicitarEstorno(new EstornoContabilSolicitadoEvent(7L, "CONTA_RECEBER_BAIXADA", 55L, "Baixa estornada"));
 
-        verify(client).estornar(new EstornarEventoClientRequest(7L, "CONTA_RECEBER_BAIXADA", 55L, "Baixa estornada"));
+        verify(client, org.mockito.Mockito.timeout(2000)).estornar(new EstornarEventoClientRequest(7L, "CONTA_RECEBER_BAIXADA", 55L, "Baixa estornada"));
     }
 
     @Test

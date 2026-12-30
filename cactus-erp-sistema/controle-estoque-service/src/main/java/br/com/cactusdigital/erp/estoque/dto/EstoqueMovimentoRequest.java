@@ -30,7 +30,19 @@ public record EstoqueMovimentoRequest(
         Long aprovadorId,
         @Size(max = 250) String observacao,
         OrigemReserva reservaTipo,
-        Long reservaOrigemId) {
+        Long reservaOrigemId,
+        @Size(max = 80) String chaveIdempotencia,
+        @Size(max = 80) String chaveDesfeita,
+        Boolean somenteSeAplicada) {
+
+    /** Lançamento sem chave de idempotência. */
+    public EstoqueMovimentoRequest(Long produtoId, Long depositoId, Long loteId, Long numeroSerieId,
+            TipoMovimentoEstoque tipoMovimento, DirecaoAjuste direcaoAjuste, BigDecimal quantidade, BigDecimal custoUnitario,
+            OrigemMovimentoEstoque origemTipo, Long origemId, Long aprovadorId, String observacao,
+            OrigemReserva reservaTipo, Long reservaOrigemId) {
+        this(produtoId, depositoId, loteId, numeroSerieId, tipoMovimento, direcaoAjuste, quantidade, custoUnitario,
+                origemTipo, origemId, aprovadorId, observacao, reservaTipo, reservaOrigemId, null, null, null);
+    }
 
     /** Lançamento sem reserva associada. */
     public EstoqueMovimentoRequest(Long produtoId, Long depositoId, Long loteId, Long numeroSerieId,

@@ -26,6 +26,7 @@ class VendaServiceCancelamentoTest {
     @Mock EstoqueClient estoqueClient;
     @Mock FinanceiroClient financeiroClient;
     @Mock FiscalClient fiscalClient;
+    @Mock org.springframework.transaction.PlatformTransactionManager transactionManager;
     @InjectMocks VendaService service;
 
     @Test

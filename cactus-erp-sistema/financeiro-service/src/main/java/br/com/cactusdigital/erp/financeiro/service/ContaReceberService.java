@@ -153,8 +153,11 @@ public class ContaReceberService {
     /** 1 {@link ContaReceber} por parcela — chamado pelo {@code vendas-service}. */
     @Transactional
     public List<ContaReceberResponse> gerarDeVenda(GerarContasReceberDeVendaRequest request) {
-        if (repository.existsByOrigemTipoAndOrigemId(OrigemContaReceber.VENDA, request.vendaId())) {
-            throw new ConflictException(FinanceiroErrorCode.VENDA_JA_GEROU_CONTAS_RECEBER);
+        // Retomada de uma confirmação interrompida devolve os títulos ativos; os cancelados não impedem gerar de novo.
+        List<ContaReceber> ativas = repository.findByOrigemTipoAndOrigemId(OrigemContaReceber.VENDA, request.vendaId())
+                .stream().filter(c -> c.getSituacao() != SituacaoTitulo.CANCELADA).toList();
+        if (!ativas.isEmpty()) {
+            return ativas.stream().map(this::mapComJurosMulta).toList();
         }
 
         return request.parcelas().stream()

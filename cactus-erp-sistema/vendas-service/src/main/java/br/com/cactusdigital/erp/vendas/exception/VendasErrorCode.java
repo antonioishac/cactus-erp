@@ -18,6 +18,7 @@ public enum VendasErrorCode implements ErrorCode {
     ORCAMENTO_SEM_ITENS("O orçamento não tem itens — não é possível gerar venda", HttpStatus.UNPROCESSABLE_ENTITY),
     ORCAMENTO_ITEM_APENAS_EM_RASCUNHO("Só é possível adicionar/remover item de orçamento em RASCUNHO", HttpStatus.CONFLICT),
     VENDA_SITUACAO_INVALIDA("A venda não está numa situação válida para essa ação", HttpStatus.CONFLICT),
+    VENDA_CONFIRMACAO_PENDENTE("Confirmação interrompida: confirme novamente ou cancele a venda", HttpStatus.CONFLICT),
     VENDA_DA_LOJA_VIRTUAL("Venda gerada pela loja virtual: cancele ou devolva o pedido na loja", HttpStatus.CONFLICT),
     VENDA_COM_DEVOLUCAO("A venda tem NF-e de devolução, que já estorna estoque e títulos: não pode ser cancelada. Para o restante, emita outra devolução", HttpStatus.CONFLICT),
     VENDA_CONFIRMACAO_EM_ANDAMENTO("A confirmação desta venda está em andamento; aguarde e atualize a tela", HttpStatus.CONFLICT),

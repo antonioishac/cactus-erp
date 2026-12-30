@@ -136,6 +136,31 @@ class MovimentoEstoqueIntegrationTest {
                 new br.com.cactusdigital.erp.estoque.dto.TransformacaoRequest.Item(922L, new BigDecimal("5"), new BigDecimal(p2))), null);
     }
 
+    @Test
+    void chaveDeIdempotenciaNaoBaixaDeNovoELiberaDepoisDoEstorno() {
+        movimentos.registrar(new EstoqueMovimentoRequest(970L, depositoId, null, null, TipoMovimentoEstoque.ENTRADA, null,
+                BigDecimal.TEN, BigDecimal.ONE, OrigemMovimentoEstoque.COMPRA, null, null, null), 1L);
+        var baixa = chaveado(TipoMovimentoEstoque.SAIDA, OrigemMovimentoEstoque.VENDA, "V:970", "E:970", false);
+        var desfaz = chaveado(TipoMovimentoEstoque.ENTRADA, OrigemMovimentoEstoque.ESTORNO_VENDA, "E:970", "V:970", true);
+
+        movimentos.registrar(desfaz, 1L); // nada foi baixado: não devolve nem bloqueia o que vier depois
+        assertThat(coluna("quantidade", 970L)).isEqualByComparingTo("10");
+        movimentos.registrar(baixa, 1L);
+        movimentos.registrar(baixa, 1L);
+        assertThat(coluna("quantidade", 970L)).isEqualByComparingTo("7");
+        movimentos.registrar(desfaz, 1L);
+        movimentos.registrar(desfaz, 1L);
+        assertThat(coluna("quantidade", 970L)).isEqualByComparingTo("10");
+        movimentos.registrar(baixa, 1L);
+        assertThat(coluna("quantidade", 970L)).isEqualByComparingTo("7");
+    }
+
+    private EstoqueMovimentoRequest chaveado(TipoMovimentoEstoque tipo, OrigemMovimentoEstoque origem, String chave,
+            String desfeita, boolean somenteSeAplicada) {
+        return new EstoqueMovimentoRequest(970L, depositoId, null, null, tipo, null, new BigDecimal("3"), null, origem,
+                9700L, null, null, null, null, chave, desfeita, somenteSeAplicada);
+    }
+
     private BigDecimal coluna(String nome, long produto) {
         return jdbc.queryForObject("SELECT " + nome + " FROM saldo_estoque WHERE produto_id = ? AND deposito_id = ?",
                 BigDecimal.class, produto, depositoId);

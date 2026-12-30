@@ -22,5 +22,8 @@ public record EstoqueMovimentoClientRequest(
         Long aprovadorId,
         String observacao,
         String reservaTipo,
-        Long reservaOrigemId) {
+        Long reservaOrigemId,
+        String chaveIdempotencia,
+        String chaveDesfeita,
+        boolean somenteSeAplicada) {
 }
