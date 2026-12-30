@@ -670,4 +670,18 @@ class MovimentoEstoqueIntegrationTest {
                 .delete("/api/v1/reservas/ORDEM_PRODUCAO/7").with(movimentador())).andExpect(status().isNoContent());
         assertThat(saldo(8402, "quantidade_reservada")).isEqualByComparingTo("0");
     }
+
+    @Autowired br.com.cactusdigital.erp.estoque.service.CurvaAbcService curvaAbc;
+
+    @Test
+    void curvaAbcSomaNoBancoEUsaIndice() {
+        jdbc.update("INSERT INTO estoque_movimento (produto_id, deposito_id, tipo_movimento, origem_tipo, quantidade, quantidade_anterior, quantidade_nova, custo_unitario, data_movimento, data_criacao, data_atualizacao) "
+                + "VALUES (990001, ?, 'SAIDA', 'VENDA_PDV', 2, 0, 0, 10, NOW(6), NOW(6), NOW(6)), (990001, ?, 'SAIDA', 'VENDA_PDV', 1, 0, 0, 10, NOW(6), NOW(6), NOW(6)), (990002, ?, 'SAIDA', 'VENDA_PDV', 1, 0, 0, NULL, NOW(6), NOW(6), NOW(6))",
+                depositoId, depositoId, depositoId);
+        var itens = curvaAbc.calcular(depositoId, 30);
+        assertThat(itens).filteredOn(i -> i.produtoId() == 990001L).singleElement()
+                .satisfies(i -> assertThat(i.valorMovimentado()).isEqualByComparingTo("30"));
+        System.out.println("EXPLAIN ficha: " + jdbc.queryForList("EXPLAIN SELECT * FROM estoque_movimento WHERE produto_id = 990001 "
+                + "AND data_movimento >= '2000-01-01' ORDER BY data_movimento"));
+    }
 }

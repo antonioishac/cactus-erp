@@ -1,7 +1,6 @@
 package br.com.cactusdigital.erp.estoque.service;
 
 import br.com.cactusdigital.erp.estoque.dto.CurvaAbcItemResponse;
-import br.com.cactusdigital.erp.estoque.entity.EstoqueMovimento;
 import br.com.cactusdigital.erp.estoque.entity.TipoMovimentoEstoque;
 import br.com.cactusdigital.erp.estoque.repository.EstoqueMovimentoRepository;
 import java.math.BigDecimal;
@@ -38,19 +37,10 @@ public class CurvaAbcService {
         Instant fim = Instant.now();
         Instant inicio = fim.minus(dias, ChronoUnit.DAYS);
 
-        List<EstoqueMovimento> saidas = repository.findByTipoMovimentoAndDataMovimentoBetween(TipoMovimentoEstoque.SAIDA, inicio, fim);
-
         Map<Long, BigDecimal> valorPorProduto = new LinkedHashMap<>();
-        for (EstoqueMovimento movimento : saidas) {
-            if (depositoId != null && !movimento.getDeposito().getId().equals(depositoId)) {
-                continue;
-            }
-            if (EscopoEmpresa.restrita() != null && !EscopoEmpresa.permite(movimento.getDeposito().getEmpresaId())) {
-                continue;
-            }
-            BigDecimal custo = movimento.getCustoUnitario() != null ? movimento.getCustoUnitario() : BigDecimal.ZERO;
-            BigDecimal valor = movimento.getQuantidade().multiply(custo);
-            valorPorProduto.merge(movimento.getProdutoId(), valor, BigDecimal::add);
+        for (Object[] linha : repository.valorPorProduto(
+                TipoMovimentoEstoque.SAIDA, inicio, fim, depositoId, EscopoEmpresa.restrita())) {
+            valorPorProduto.put((Long) linha[0], (BigDecimal) linha[1]);
         }
 
         BigDecimal total = valorPorProduto.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);

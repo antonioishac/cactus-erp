@@ -39,8 +39,16 @@ public interface EstoqueMovimentoRepository extends JpaRepository<EstoqueMovimen
 
     Page<EstoqueMovimento> findByDepositoId(Long depositoId, Pageable pageable);
 
-    /** Base pra curva ABC: todas as saídas do período, pra agregar valor movimentado por produto (sem paginação de propósito). */
-    List<EstoqueMovimento> findByTipoMovimentoAndDataMovimentoBetween(TipoMovimentoEstoque tipoMovimento, Instant inicio, Instant fim);
+    /** Base pra curva ABC: valor movimentado por produto no período, somado no banco. Cada linha: {@code [produtoId, valor]}. */
+    @Query("""
+            SELECT m.produtoId, SUM(m.quantidade * COALESCE(m.custoUnitario, 0)) FROM EstoqueMovimento m
+            WHERE m.tipoMovimento = :tipo AND m.dataMovimento BETWEEN :inicio AND :fim
+            AND (:depositoId IS NULL OR m.deposito.id = :depositoId)
+            AND (:empresaId IS NULL OR m.deposito.empresaId = :empresaId)
+            GROUP BY m.produtoId
+            """)
+    List<Object[]> valorPorProduto(@Param("tipo") TipoMovimentoEstoque tipo, @Param("inicio") Instant inicio,
+            @Param("fim") Instant fim, @Param("depositoId") Long depositoId, @Param("empresaId") Long empresaId);
 
     /** Base pra ficha de movimentação (relatório) — ledger cronológico de um produto no
      * período, limite superior exclusivo (mesmo critério já usado no {@code fiscal-service}
