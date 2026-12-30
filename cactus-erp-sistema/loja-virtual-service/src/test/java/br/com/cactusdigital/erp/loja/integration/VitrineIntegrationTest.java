@@ -230,4 +230,29 @@ class VitrineIntegrationTest {
     void escritaNaVitrineNaoEhPublica() throws Exception {
         mvc.perform(post("/api/v1/vitrine/azul/produtos")).andExpect(status().isUnauthorized());
     }
+
+    @Autowired jakarta.persistence.EntityManagerFactory emf;
+
+    @Test
+    void paginaDaVitrineNaoConsultaPorProdutoNemPorVariante() throws Exception {
+        long azul = jdbc.queryForObject("SELECT id FROM loja WHERE subdominio = 'azul'", Long.class);
+        long cat = categoria(azul, "Volume", "A");
+        jdbc.update("INSERT INTO atributo_categoria (categoria_loja_id, nome, tipo, data_criacao, data_atualizacao) VALUES (?, 'Cor', 'TEXTO', NOW(6), NOW(6))", cat);
+        long atributo = jdbc.queryForObject("SELECT MAX(id) FROM atributo_categoria", Long.class);
+        for (int i = 0; i < 20; i++) {
+            long p = produto(azul, cat, "Item " + i, "A");
+            for (int v = 0; v < 3; v++) {
+                variante(p, "V" + i + "-" + v, "10.00", null, "1", "A");
+                jdbc.update("INSERT INTO variante_atributo_valor (variante_produto_loja_id, atributo_categoria_id, valor, data_criacao, data_atualizacao) "
+                        + "VALUES ((SELECT MAX(id) FROM variante_produto_loja), ?, 'Azul', NOW(6), NOW(6))", atributo);
+            }
+        }
+        var estatisticas = emf.unwrap(org.hibernate.SessionFactory.class).getStatistics();
+        estatisticas.setStatisticsEnabled(true);
+        estatisticas.clear();
+        mvc.perform(get("/api/v1/vitrine/azul/produtos").param("size", "20")).andExpect(status().isOk());
+        long consultas = estatisticas.getPrepareStatementCount();
+        System.out.println("SQL vitrine (20 produtos x 3 variantes): " + consultas);
+        org.assertj.core.api.Assertions.assertThat(consultas).isLessThan(25);
+    }
 }
