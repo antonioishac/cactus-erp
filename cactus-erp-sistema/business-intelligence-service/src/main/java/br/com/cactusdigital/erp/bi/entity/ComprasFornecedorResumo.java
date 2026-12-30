@@ -5,6 +5,8 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import br.com.cactusdigital.erp.common.domain.FiltroEmpresa;
+import org.hibernate.annotations.Filter;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -19,12 +21,16 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
+@Filter(name = FiltroEmpresa.NOME, condition = "(:empresaId = 0 or empresa_id = :empresaId)")
 @Entity
 @Table(name = "compras_fornecedor_resumo")
 public class ComprasFornecedorResumo extends BaseEntity {
 
     @Column(name = "ano_mes", nullable = false, length = 7)
     private String anoMes;
+
+    @Column(name = "empresa_id")
+    private Long empresaId;
 
     @Column(name = "fornecedor_id", nullable = false)
     private Long fornecedorId;

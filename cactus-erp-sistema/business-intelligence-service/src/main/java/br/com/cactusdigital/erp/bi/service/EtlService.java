@@ -204,14 +204,15 @@ public class EtlService {
         };
         List<ComprasFornecedorResumo> resumos = comprasJdbcTemplate.query(
                 """
-                SELECT fornecedor_id, COUNT(*) AS quantidade_pedidos, SUM(valor_total) AS valor_total_comprado
+                SELECT empresa_id, fornecedor_id, COUNT(*) AS quantidade_pedidos, SUM(valor_total) AS valor_total_comprado
                 FROM pedido_compra
                 WHERE COALESCE(data_pedido, DATE(data_criacao)) BETWEEN ? AND ?
                   AND situacao IN (%s)
-                GROUP BY fornecedor_id
+                GROUP BY empresa_id, fornecedor_id
                 """.formatted(placeholders),
                 (rs, rowNum) -> ComprasFornecedorResumo.builder()
                         .anoMes(anoMes.toString())
+                        .empresaId(rs.getLong("empresa_id"))
                         .fornecedorId(rs.getLong("fornecedor_id"))
                         .quantidadePedidos(rs.getInt("quantidade_pedidos"))
                         .valorTotalComprado(rs.getBigDecimal("valor_total_comprado"))

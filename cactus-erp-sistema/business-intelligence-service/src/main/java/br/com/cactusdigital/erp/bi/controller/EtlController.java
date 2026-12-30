@@ -9,6 +9,10 @@ import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.context.SecurityContextImpl;
+import java.util.List;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -28,7 +32,16 @@ public class EtlController {
     @PreAuthorize("hasAuthority('BI_GERENCIAR')")
     public ResponseEntity<Void> executar(@RequestBody(required = false) EtlExecucaoRequest request) {
         LocalDate dataReferencia = request != null && request.dataReferencia() != null ? request.dataReferencia() : LocalDate.now();
-        service.executar(dataReferencia);
+        // o ETL regrava os dados de todas as empresas: com o filtro por empresa o delete deixaria linhas para trás
+        var contexto = SecurityContextHolder.getContext();
+        var usuario = contexto.getAuthentication();
+        try {
+            SecurityContextHolder.setContext(new SecurityContextImpl(
+                    UsernamePasswordAuthenticationToken.authenticated(usuario == null ? "etl" : usuario.getName(), null, List.of())));
+            service.executar(dataReferencia);
+        } finally {
+            SecurityContextHolder.setContext(contexto);
+        }
         return ResponseEntity.noContent().build();
     }
 }
