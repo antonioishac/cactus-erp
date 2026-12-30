@@ -211,6 +211,29 @@ class PagamentoIntegrationTest {
         assertThat(estoque()).as("debitado uma vez só").isEqualByComparingTo("8");
     }
 
+    @Test
+    void inicioSimultaneoDoPagamentoGeraUmaCobrancaSo() throws Exception {
+        String[] p = pedidoAguardando();
+        int threads = 4;
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        CountDownLatch largada = new CountDownLatch(1);
+        List<Future<Integer>> respostas = new ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            respostas.add(pool.submit(() -> {
+                largada.await();
+                return mvc.perform(post("/api/v1/carrinhos/" + p[0] + "/pagamento")).andReturn().getResponse().getStatus();
+            }));
+        }
+        largada.countDown();
+        for (Future<Integer> f : respostas) {
+            assertThat(f.get()).isEqualTo(201);
+        }
+        pool.shutdown();
+
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM pagamento_pedido WHERE pedido_id = ?", Integer.class,
+                Long.parseLong(p[1]))).isEqualTo(1);
+    }
+
     private int cancelar(String pedidoId) throws Exception {
         return mvc.perform(post("/api/v1/pedidos/" + pedidoId + "/cancelar")
                         .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt()

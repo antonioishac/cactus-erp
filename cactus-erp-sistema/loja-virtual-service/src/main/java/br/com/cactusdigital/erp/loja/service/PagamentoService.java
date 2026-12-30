@@ -78,7 +78,9 @@ public class PagamentoService {
      * Cria a cobrança (ou devolve a existente). Com {@code Idempotency-Key} repetida devolve sempre o mesmo pagamento;
      * sem ela, devolve a cobrança em aberto da mesma forma, se houver.
      */
-    @Transactional
+    // READ_COMMITTED: depois do FOR UPDATE do pedido é preciso enxergar a cobrança que a requisição paralela acabou de
+    // gravar; no REPEATABLE READ cliques simultâneos geravam várias cobranças do mesmo pedido.
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public PagamentoResponse iniciar(String tokenCarrinho, String chaveIdempotencia, IniciarPagamentoRequest request) {
         Pedido pedido = pedidoDoCarrinho(tokenCarrinho, true);
         if (pedido.getSituacao() != SituacaoPedido.AGUARDANDO_PAGAMENTO) {
@@ -286,9 +288,10 @@ public class PagamentoService {
     private Pedido pedidoDoCarrinho(String tokenCarrinho, boolean travar) {
         var carrinho = carrinhoRepository.findByToken(tokenCarrinho)
                 .orElseThrow(() -> NotFoundException.of("Carrinho", tokenCarrinho));
-        Pedido pedido = pedidoRepository.findByCarrinhoId(carrinho.getId())
-                .orElseThrow(() -> NotFoundException.of("Pedido do carrinho", tokenCarrinho));
-        return travar ? pedidoRepository.buscarParaAtualizar(pedido.getId()).orElseThrow() : pedido;
+        var pedido = travar
+                ? pedidoRepository.idDoCarrinho(carrinho.getId()).flatMap(pedidoRepository::buscarParaAtualizar)
+                : pedidoRepository.findByCarrinhoId(carrinho.getId());
+        return pedido.orElseThrow(() -> NotFoundException.of("Pedido do carrinho", tokenCarrinho));
     }
 
     private PagamentoResponse montar(PagamentoPedido pagamento, Pedido pedido, String token) {

@@ -26,6 +26,10 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     java.util.Optional<Pedido> findByCarrinhoId(Long carrinhoId);
 
+    /** Só o id: não carregar o pedido antes do {@code FOR UPDATE}. */
+    @Query("SELECT p.id FROM Pedido p WHERE p.carrinhoId = :carrinhoId")
+    java.util.Optional<Long> idDoCarrinho(@Param("carrinhoId") Long carrinhoId);
+
     List<Pedido> findByEntregadorIdAndSituacaoInOrderById(Long entregadorId, java.util.Collection<SituacaoPedido> situacoes);
 
     List<Pedido> findByEntregadorIdAndSituacaoAndAcertoEmIsNullOrderById(Long entregadorId, SituacaoPedido situacao);
