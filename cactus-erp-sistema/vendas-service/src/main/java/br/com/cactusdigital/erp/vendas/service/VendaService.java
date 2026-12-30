@@ -503,10 +503,13 @@ public class VendaService {
         }
     }
 
-    /** Baixa do item: a chave impede que a repetição (retomada da confirmação) baixe de novo. */
+    /**
+     * Baixa do item: a chave impede que a repetição (retomada da confirmação) baixe de novo. Custo nulo aqui e no estorno:
+     * quem valoriza é o estoque (custo médio/FIFO); o preço de venda como custo distorcia o custo médio no cancelamento.
+     */
     private static EstoqueMovimentoClientRequest movimentoDeVenda(VendaCabecalho venda, VendaItem item, String observacao) {
         return new EstoqueMovimentoClientRequest(item.getProdutoId(), item.getDepositoId(), null, null,
-                "SAIDA", null, item.getQuantidade(), item.getValorUnitario(), "VENDA", venda.getId(), null, observacao,
+                "SAIDA", null, item.getQuantidade(), null, "VENDA", venda.getId(), null, observacao,
                 "VENDA", venda.getId(), chaveBaixa(venda, item), chaveEstorno(venda, item), false);
     }
 
@@ -514,7 +517,7 @@ public class VendaService {
     private static EstoqueMovimentoClientRequest estornoDeVenda(VendaCabecalho venda, VendaItem item, String observacao,
             boolean somenteSeAplicada) {
         return new EstoqueMovimentoClientRequest(item.getProdutoId(), item.getDepositoId(), null, null,
-                "ENTRADA", null, item.getQuantidade(), item.getValorUnitario(), "ESTORNO_VENDA", venda.getId(), null,
+                "ENTRADA", null, item.getQuantidade(), null, "ESTORNO_VENDA", venda.getId(), null,
                 observacao, somenteSeAplicada ? "VENDA" : null, somenteSeAplicada ? venda.getId() : null,
                 chaveEstorno(venda, item), chaveBaixa(venda, item), somenteSeAplicada);
     }

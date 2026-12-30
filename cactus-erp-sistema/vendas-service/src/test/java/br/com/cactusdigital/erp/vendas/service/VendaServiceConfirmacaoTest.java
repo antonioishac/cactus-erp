@@ -137,6 +137,8 @@ class VendaServiceConfirmacaoTest {
         assertEquals(baixas.getAllValues().get(0).chaveIdempotencia(), baixas.getAllValues().get(1).chaveIdempotencia());
         assertEquals(baixas.getValue().chaveIdempotencia(), estornos.getValue().chaveDesfeita());
         assertTrue(estornos.getValue().somenteSeAplicada());
+        assertNull(baixas.getValue().custoUnitario()); // preço de venda não é custo: o estoque valoriza pelo médio/FIFO
+        assertNull(estornos.getValue().custoUnitario());
         assertNull(venda.getConfirmacaoIniciadaEm()); // tudo desfeito: pode editar e tentar de novo
     }
 
