@@ -10,6 +10,7 @@ import br.com.cactuserp.pdv.entity.PdvVendaDetalhe;
 import br.com.cactuserp.pdv.entity.TipoEntradaValor;
 import br.com.cactuserp.pdv.entity.TipoOperacaoDescontoAcrescimo;
 import br.com.cactuserp.pdv.service.DescontoAcrescimoService;
+import br.com.cactuserp.pdv.service.OfertaPdvService;
 import br.com.cactuserp.pdv.service.DescontoAcrescimoService.ResultadoCalculo;
 import br.com.cactuserp.pdv.service.LoginService;
 import javafx.application.Platform;
@@ -69,6 +70,7 @@ public class DescontoAcrescimoController {
     private final DescontoAcrescimoService descontoAcrescimoService;
     private final LoginService loginService;
     private final SessaoPdv sessaoPdv;
+    private final OfertaPdvService ofertaPdvService;
 
     private Stage stage;
     private Escopo escopo;
@@ -90,7 +92,9 @@ public class DescontoAcrescimoController {
 
     public DescontoAcrescimoController(DescontoAcrescimoService descontoAcrescimoService,
                                        LoginService loginService,
-                                       SessaoPdv sessaoPdv) {
+                                       SessaoPdv sessaoPdv,
+                                       OfertaPdvService ofertaPdvService) {
+        this.ofertaPdvService = ofertaPdvService;
         this.descontoAcrescimoService = descontoAcrescimoService;
         this.loginService = loginService;
         this.sessaoPdv = sessaoPdv;
@@ -394,7 +398,7 @@ public class DescontoAcrescimoController {
         // Aplica conforme escopo
         try {
             if (escopo == Escopo.ITEM) {
-                PdvVendaDetalhe atualizado = descontoAcrescimoService.aplicarEmItem(
+                PdvVendaDetalhe atualizado = ofertaPdvService.aplicarAjusteNoItem(
                         item, tipo, entrada, tipoEntrada, autorizador);
                 LOGGER.info("{} aplicado no item #{}: R$ {} ({}%)",
                         tipo, item.getId(), calc.getValorRS(), calc.getPercentual());

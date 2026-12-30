@@ -2,6 +2,9 @@ package br.com.cactuserp.pdv.service;
 
 import br.com.cactuserp.pdv.entity.PdvVendaCabecalho;
 import br.com.cactuserp.pdv.entity.PdvVendaDetalhe;
+import br.com.cactuserp.pdv.entity.TipoOperacaoDescontoAcrescimo;
+import br.com.cactuserp.pdv.entity.TipoEntradaValor;
+import br.com.cactuserp.pdv.entity.PdvOperador;
 import br.com.cactuserp.pdv.entity.SimNao;
 import br.com.cactuserp.pdv.repository.PdvVendaDetalheRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -153,9 +156,22 @@ public class OfertaPdvService {
         descontoService.aplicarOfertas(cupom, descontos, nomes);
     }
 
-    /** Só o preço base entra na oferta, nunca os adicionais; nulo para linha de orçamento. */
+    /** Desconto/acréscimo do operador na linha: ela sai da oferta e o resto do cupom é recalculado. */
+    @Transactional
+    public PdvVendaDetalhe aplicarAjusteNoItem(PdvVendaDetalhe item,
+            TipoOperacaoDescontoAcrescimo tipo, BigDecimal valor, TipoEntradaValor tipoEntrada,
+            PdvOperador autorizador) {
+        PdvVendaDetalhe atualizado = descontoService.aplicarEmItem(item, tipo, valor, tipoEntrada, autorizador);
+        // o cabeçalho do item recebido está fora da sessão; o do atualizado pertence a esta transação
+        aplicar(atualizado.getPdvVendaCabecalho());
+        return atualizado;
+    }
+
+    /** Só o preço base entra na oferta, nunca os adicionais; nulo para linha de orçamento ou de conta. */
     static Linha linhaDe(PdvVendaDetalhe d, long produtoErpId) {
-        if (d.getTextoOpcoes() != null && d.getTextoOpcoes().startsWith(OrcamentoErpService.TEXTO_ITEM)) return null;
+        // a conta já foi apresentada (e pode estar parcialmente paga): o total dela não muda
+        if (d.getContaAbertaItem() != null
+                || d.getTextoOpcoes() != null && d.getTextoOpcoes().startsWith(OrcamentoErpService.TEXTO_ITEM)) return null;
         BigDecimal opcoes = d.getValorOpcoes() == null ? BigDecimal.ZERO : d.getValorOpcoes();
         return new Linha(d.getId() == null ? 0 : d.getId(), produtoErpId, d.getQuantidade(),
                 d.getValorUnitario().subtract(opcoes));

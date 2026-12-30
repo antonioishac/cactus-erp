@@ -337,7 +337,10 @@ public class VendaService {
                                                       BigDecimal quantidade,
                                                       OpcaoProdutoService.Selecao opcoes) {
         validarAdicaoDeItem(cupom, produto, quantidade);
-        return inserirItemNovo(cupom, produto, quantidade, opcoes);
+        ofertaService.retirar(cupom);
+        ResultadoAdicaoItem resultado = inserirItemNovo(cupom, produto, quantidade, opcoes);
+        ofertaService.aplicar(cupom);
+        return resultado;
     }
 
     /**
