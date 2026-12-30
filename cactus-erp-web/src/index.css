@@ -372,3 +372,64 @@ h1, h2, h3, h4, .ant-typography h1, .ant-typography h2, .ant-typography h3 {
     flex-basis: 100% !important;
   }
 }
+
+/* Celular: listagens e telas de edição/detalhe cabem na largura. A tabela rola
+   dentro do próprio quadro, e cabeçalhos com título e botões quebram linha. */
+@media (max-width: 575px) {
+  .ant-layout-content .ant-table-wrapper .ant-table-content {
+    overflow-x: auto;
+  }
+  .ant-layout-content .ant-table-wrapper .ant-table-content > table {
+    width: max-content !important;
+    min-width: 100% !important;
+  }
+  .ant-layout-content .ant-table-thead > tr > th {
+    white-space: nowrap;
+  }
+  .ant-layout-content .ant-table-tbody > tr > td {
+    min-width: 96px;
+    max-width: 280px;
+  }
+  .ant-layout-content .ant-flex:not(.ant-flex-vertical),
+  .ant-layout-content .ant-space-horizontal,
+  .ant-layout-content .ant-card-head-wrapper {
+    flex-wrap: wrap;
+  }
+  .ant-layout-content .ant-card-head-title {
+    white-space: normal;
+  }
+  .ant-layout-content .ant-card-head-title {
+    flex: 1 1 9em;
+  }
+  .ant-form .ant-flex > .ant-form-item {
+    min-width: 0;
+  }
+  .ant-layout-content .ant-space-compact {
+    max-width: 100%;
+  }
+  .ant-layout-content .ant-space-compact > * {
+    min-width: 0;
+  }
+  /* Descrições com várias colunas fixas espremiam o valor: rótulo ao lado do valor, um par por linha. */
+  .ant-layout-content .ant-descriptions-view > table,
+  .ant-layout-content .ant-descriptions-view tbody {
+    display: block;
+    width: 100%;
+  }
+  .ant-layout-content .ant-descriptions-row {
+    display: flex;
+    flex-direction: column;
+  }
+  .ant-layout-content .ant-descriptions-bordered .ant-descriptions-row {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+  .ant-layout-content .ant-descriptions-view .ant-descriptions-row > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .ant-layout-content .ant-row:has(> .ant-col > .ant-card) > .ant-col:not([class*='ant-col-xs-']) {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+}

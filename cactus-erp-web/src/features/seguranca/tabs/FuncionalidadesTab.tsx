@@ -135,7 +135,7 @@ export default function FuncionalidadesTab({ papel, podeGerenciar }: Funcionalid
           }>
             <Row gutter={[16, 8]}>
               {funcionalidadesDoModulo.map((f) => (
-                <Col span={8} key={f.id}>
+                <Col xs={24} sm={12} lg={8} key={f.id}>
                   <Checkbox
                     disabled={!podeGerenciar}
                     checked={selecionadas.has(f.id)}
