@@ -166,7 +166,7 @@ public class ContaSalaoAcoes {
         List<OpcaoProdutoService.Grupo> grupos = opcaoService.grupos(produto.getId());
         List<List<OpcaoProdutoService.Opcao>> escolhas = new ArrayList<>();
         for (OpcaoProdutoService.Grupo g : grupos) {
-            StringBuilder texto = new StringBuilder(g.nome()).append(" (de ").append(g.min()).append(" a ")
+            StringBuilder texto = new StringBuilder(g.nome()).append(g.min() == g.max() ? " (escolha " : " (de ").append(g.min() == g.max() ? "" : g.min() + " a ")
                     .append(g.max()).append(g.cobraSoOMaior() ? ", cobra o mais caro" : "").append(")");
             for (int i = 0; i < g.opcoes().size(); i++) {
                 OpcaoProdutoService.Opcao o = g.opcoes().get(i);

@@ -113,7 +113,7 @@ public class ImpressaoService {
             String descricao = item.getProduto() != null && item.getProduto().getDescricaoPdv() != null
                     ? item.getProduto().getDescricaoPdv() : "Item";
             b.linha(item.comOpcoes(descricao));
-            b.linha(String.format("  %s x %s = %s", item.getQuantidade().stripTrailingZeros().toPlainString(),
+            b.linha(String.format("  %s x %s = %s", quantidade(item.getQuantidade()),
                     FormaterCurrency.fieldFormated(item.getValorUnitario()),
                     FormaterCurrency.fieldFormated(item.getValorTotalItem())));
             total = total.add(item.getValorTotalItem());
@@ -176,6 +176,11 @@ public class ImpressaoService {
         return desde == null || dias <= 0 ? null : desde.toLocalDate().plusDays(dias);
     }
 
+    /** 1.000 vira "1"; 0.350 vira "0,35". */
+    private static String quantidade(BigDecimal q) {
+        return q.stripTrailingZeros().toPlainString().replace('.', ',');
+    }
+
     void montarCupom(EscPosBuilder b, PdvVendaCabecalho cupom,
                              List<PdvVendaDetalhe> itens, List<PdvTotalTipoPagamento> pagamentos) {
         b.alinhamento(1).negrito(true).linha("CACTUS PDV").negrito(false);
@@ -203,7 +208,7 @@ public class ImpressaoService {
                     ? item.getProduto().getDescricaoPdv() : "Item";
             b.linha(item.comOpcoes(descricao));
             b.linha(String.format("  %s x %s = %s",
-                    item.getQuantidade(), item.getValorUnitario(),
+                    quantidade(item.getQuantidade()), FormaterCurrency.fieldFormated(item.getValorUnitario()),
                     FormaterCurrency.fieldFormated(item.getValorTotal())));
             if (item.getValorDescontoOferta() != null && item.getValorDescontoOferta().signum() > 0) {
                 b.linha("  " + (item.getNomeOferta() != null ? item.getNomeOferta() : "Oferta") + ": -"

@@ -137,6 +137,8 @@
                     <Label text="Caixa Livre" styleClass="pdv-area-vazia-titulo"/>
                     <Label text="Bipe ou digite o código de um produto para iniciar a venda"
                            styleClass="pdv-area-vazia-subtitulo"/>
+                    <Label text="Ctrl+E venda em espera  ·  Ctrl+O orçamento  ·  Ctrl+D vendedor  ·  Ctrl+Shift+D vendedor do item"
+                           styleClass="pdv-area-vazia-subtitulo"/>
                 </VBox>
 
                 <!-- Tabela de itens (escondida quando vazia) -->

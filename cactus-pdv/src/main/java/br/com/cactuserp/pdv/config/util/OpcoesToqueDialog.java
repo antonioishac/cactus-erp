@@ -61,7 +61,7 @@ public final class OpcoesToqueDialog {
             for (Opcao opcao : grupo.opcoes()) {
                 ToggleButton botao = new ToggleButton(opcao.nome() + (opcao.preco().signum() > 0
                         ? "\n+ R$ " + FormaterCurrency.fieldFormated(opcao.preco()) : ""));
-                botao.setPrefSize(220, 90);
+                botao.setPrefSize(220, 115); // cabe nome em 2 linhas + preço
                 botao.setWrapText(true);
                 botao.setFocusTraversable(false);
                 estilizar(botao);

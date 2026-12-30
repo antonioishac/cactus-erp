@@ -42,8 +42,9 @@ public final class ProdutoSemCodigoDialog {
         cartoes.setPrefColumns(4);
         Map<Button, String> grupoDoCartao = new LinkedHashMap<>();
         for (Produto produto : produtos) {
-            Button botao = new Button(produto.getDescricaoPdv() + "\nR$ "
-                    + FormaterCurrency.fieldFormated(produto.getValorVenda()));
+            // preço primeiro: nome comprido é cortado no fim e não pode esconder o preço
+            Button botao = new Button("R$ " + FormaterCurrency.fieldFormated(produto.getValorVenda())
+                    + "\n" + produto.getDescricaoPdv());
             ImageView foto = new ImageView();
             foto.setFitWidth(120);
             foto.setFitHeight(90);
@@ -51,7 +52,7 @@ public final class ProdutoSemCodigoDialog {
             foto.setImage(imagens.apply(produto.getId(), foto::setImage));
             botao.setGraphic(foto);
             botao.setContentDisplay(ContentDisplay.TOP);
-            botao.setPrefSize(200, 190);
+            botao.setPrefSize(200, 215);
             botao.setWrapText(true);
             botao.setStyle("-fx-font-size: 18px;");
             botao.setFocusTraversable(false);
@@ -93,6 +94,9 @@ public final class ProdutoSemCodigoDialog {
                 ? new Label("Nenhum produto sem código cadastrado. Chame o atendente.")
                 : new VBox(10, abas, rolagem));
         dialogo.getDialogPane().getButtonTypes().add(ButtonType.CANCEL);
+        Button cancelar = (Button) dialogo.getDialogPane().lookupButton(ButtonType.CANCEL);
+        cancelar.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-padding: 16 36;");
+        javafx.scene.control.ButtonBar.setButtonUniformSize(cancelar, false); // a letra "(C)" entra depois e cortava
         dialogo.setResultConverter(botao -> null);
         return dialogo.showAndWait();
     }
