@@ -50,6 +50,7 @@ class GeracaoPedidoCompraIntegrationTest {
         registry.add("spring.datasource.password", MYSQL::getPassword);
     }
 
+    @MockitoBean br.com.cactusdigital.erp.compras.client.CadastroClient cadastroClient;
     @MockitoBean EstoqueClient estoqueClient;
     @MockitoBean FinanceiroClient financeiroClient;
     @MockitoBean ContabilidadeClient contabilidadeClient;

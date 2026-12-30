@@ -141,6 +141,14 @@ public class PedidoCompra extends BaseEntity {
     @Column(name = "saldo_encerrado_motivo")
     private String saldoEncerradoMotivo;
 
+    /** Marca de recebimento em andamento (chamadas remotas fora da transação): barra operações concorrentes. */
+    @Column(name = "recebimento_iniciado_em")
+    private Instant recebimentoIniciadoEm;
+
+    /** Recebimento já gravado cuja saga ainda não concluiu; só sobra se o processo cair no meio. */
+    @Column(name = "recebimento_pendente_id")
+    private Long recebimentoPendenteId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "situacao", nullable = false, length = 25)
     private SituacaoPedidoCompra situacao;

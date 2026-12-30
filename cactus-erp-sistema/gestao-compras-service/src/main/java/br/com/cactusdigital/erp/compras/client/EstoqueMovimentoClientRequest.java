@@ -21,5 +21,16 @@ public record EstoqueMovimentoClientRequest(
         String origemTipo,
         Long origemId,
         Long aprovadorId,
-        String observacao) {
+        String observacao,
+        String chaveIdempotencia,
+        String chaveDesfeita,
+        Boolean somenteSeAplicada) {
+
+    /** Lançamento sem chave de idempotência. */
+    public EstoqueMovimentoClientRequest(Long produtoId, Long depositoId, Long loteId, Long numeroSerieId,
+            String tipoMovimento, String direcaoAjuste, BigDecimal quantidade, BigDecimal custoUnitario,
+            String origemTipo, Long origemId, Long aprovadorId, String observacao) {
+        this(produtoId, depositoId, loteId, numeroSerieId, tipoMovimento, direcaoAjuste, quantidade, custoUnitario,
+                origemTipo, origemId, aprovadorId, observacao, null, null, null);
+    }
 }

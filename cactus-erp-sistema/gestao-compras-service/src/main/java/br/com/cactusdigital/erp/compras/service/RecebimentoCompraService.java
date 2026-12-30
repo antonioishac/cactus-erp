@@ -8,6 +8,7 @@ import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport;
 import br.com.cactusdigital.erp.common.saga.SagaOrchestrator;
 import br.com.cactusdigital.erp.common.saga.SagaStep;
+import br.com.cactusdigital.erp.compras.client.CadastroClient;
 import br.com.cactusdigital.erp.compras.client.EstoqueClient;
 import br.com.cactusdigital.erp.compras.client.EstoqueMovimentoClientRequest;
 import br.com.cactusdigital.erp.compras.client.FinanceiroClient;
@@ -26,14 +27,23 @@ import br.com.cactusdigital.erp.compras.repository.RecebimentoCompraItemReposito
 import br.com.cactusdigital.erp.compras.repository.RecebimentoCompraRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Confirma o recebimento (total ou parcial) de um {@link PedidoCompra}. Cross-serviço
@@ -62,10 +72,14 @@ public class RecebimentoCompraService {
     private final SagaAuditoriaService sagaAuditoriaService;
     private final ComprasMapper mapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final CadastroClient cadastroClient;
+    private final PlatformTransactionManager transactionManager;
 
     @Transactional(readOnly = true)
     public Page<RecebimentoCompraResponse> listarPorPedido(Long pedidoId, Pageable pageable) {
-        Page<RecebimentoCompra> pagina = repository.findByPedidoId(pedidoId, pageable);
+        Long emAndamento = pedidoCompraService.buscarEntidade(pedidoId).getRecebimentoPendenteId();
+        Page<RecebimentoCompra> pagina = emAndamento == null ? repository.findByPedidoId(pedidoId, pageable)
+                : repository.findByPedidoIdAndIdNot(pedidoId, emAndamento, pageable);
         return PaginatedFetchSupport.comColecoesCarregadas(
                 pagina, RecebimentoCompra::getId, repository::buscarComItens, mapper::toResponse);
     }
@@ -75,14 +89,54 @@ public class RecebimentoCompraService {
         return mapper.toResponse(buscarEntidade(id));
     }
 
-    @Transactional
+    /**
+     * Três tempos, para não segurar conexão do banco durante chamadas remotas: transação curta que valida, grava o
+     * recebimento e marca o pedido; saga (cadastro, estoque, financeiro) sem transação; transação curta que aplica as
+     * quantidades ao pedido. As chaves de idempotência dependem do conteúdo, então repetir o mesmo recebimento depois
+     * de uma falha não lança duas vezes.
+     */
     public RecebimentoCompraResponse registrar(RecebimentoCompraRequest request, Long usuarioId) {
+        TransactionTemplate transacao = new TransactionTemplate(transactionManager);
+        Preparo preparo = transacao.execute(status -> iniciar(request, usuarioId));
+        AtomicReference<RecebimentoCompraResponse> resposta = new AtomicReference<>();
+        try {
+            // produto excluído depois do pedido: recusa antes de movimentar qualquer coisa
+            preparo.itens().stream().map(ItemParaEstoque::produtoId).distinct().forEach(cadastroClient::buscarProduto);
+
+            List<SagaStep<RecebimentoCompra>> passos = construirPassos(preparo);
+            // Último passo: se a gravação local falhar, a saga compensa estoque e títulos.
+            passos.add(new SagaStep<RecebimentoCompra>() {
+                @Override
+                public String nome() {
+                    return "concluir-recebimento";
+                }
+
+                @Override
+                public void executar(RecebimentoCompra r) {
+                    resposta.set(transacao.execute(status -> concluir(request, preparo)));
+                }
+            });
+            sagaOrchestrator.executar("RECEBER_COMPRA", preparo.recebimento(), passos,
+                    new CompraSagaAuditor<>(sagaAuditoriaService, "RECEBIMENTO_COMPRA"));
+        } catch (RuntimeException falha) {
+            try {
+                transacao.executeWithoutResult(status -> abandonar(request.pedidoId(), preparo.inicio()));
+            } catch (RuntimeException falhaAoLiberar) {
+                falha.addSuppressed(falhaAoLiberar); // a marca expira sozinha
+            }
+            throw falha;
+        }
+        return resposta.get();
+    }
+
+    private Preparo iniciar(RecebimentoCompraRequest request, Long usuarioId) {
         PedidoCompra pedido = pedidoCompraService.buscarEntidadeParaAtualizar(request.pedidoId());
         boolean situacaoValida = pedido.getSituacao() == SituacaoPedidoCompra.ENVIADO
                 || pedido.getSituacao() == SituacaoPedidoCompra.PARCIALMENTE_RECEBIDO;
         if (!situacaoValida) {
             throw new ConflictException(ComprasErrorCode.PEDIDO_SITUACAO_INVALIDA);
         }
+        pedidoCompraService.descartarRecebimentoPendente(pedido);
 
         // contas a pagar de pedido recebido por XML vêm das duplicatas da nota: digitar o resto cobraria em dobro
         if (importacaoRepository.existsByPedidoIdAndSituacao(pedido.getId(), SituacaoImportacaoNfe.CONFIRMADA)) {
@@ -93,47 +147,39 @@ public class RecebimentoCompraService {
             throw new ConflictException(ComprasErrorCode.NFE_JA_IMPORTADA);
         }
 
-        RecebimentoCompra recebimento = RecebimentoCompra.builder()
+        RecebimentoCompra recebimento = repository.save(RecebimentoCompra.builder()
                 .pedido(pedido)
                 .usuarioId(usuarioId)
                 .dataRecebimento(request.dataRecebimento())
                 .numeroNotaFiscal(request.numeroNotaFiscal())
                 .chaveAcessoNfe(request.chaveAcessoNfe())
                 .observacao(request.observacao())
-                .build();
-        recebimento = repository.save(recebimento);
+                .build());
 
-        // Preparação puramente LOCAL (persiste RecebimentoCompraItem, atualiza
-        // PedidoCompraItem.quantidadeRecebida) — ainda SEM nenhuma chamada cross-serviço.
-        // A chamada cross-serviço só acontece depois, via saga (ver construirPassos), pra
-        // que uma falha no meio tenha o que compensar de forma coerente.
-        List<ItemParaEstoque> itensParaEstoque = new ArrayList<>();
-        for (RecebimentoCompraItemRequest itemRequest : request.itens()) {
-            itensParaEstoque.add(prepararItem(recebimento, itemRequest));
+        Map<Long, BigDecimal> nestaChamada = new HashMap<>();
+        List<ItemParaEstoque> itens = new ArrayList<>();
+        for (int i = 0; i < request.itens().size(); i++) {
+            itens.add(prepararItem(recebimento, request.itens().get(i), i, nestaChamada));
         }
+        boolean completaPedido = pedido.getItens().stream().allMatch(item -> item.getQuantidadeRecebida()
+                .add(nestaChamada.getOrDefault(item.getId(), BigDecimal.ZERO)).compareTo(item.getQuantidade()) >= 0);
 
-        boolean completaPedido = pedidoCompraService.verificarTransicaoParaRecebidoTotal(pedido.getId());
-
-        sagaOrchestrator.executar("RECEBER_COMPRA", recebimento,
-                construirPassos(recebimento, pedido, itensParaEstoque, completaPedido),
-                new CompraSagaAuditor<>(sagaAuditoriaService, "RECEBIMENTO_COMPRA"));
-
-        if (completaPedido) {
-            // Contabilização automática: entregue só após o commit, nunca derruba o recebimento.
-            eventPublisher.publishEvent(new ContabilizacaoSolicitadaEvent(pedido.getEmpresaId(), "COMPRA_RECEBIDA",
-                    pedido.getId(), pedido.getValorTotal(), request.dataRecebimento(), "Pedido #" + pedido.getId()));
-        }
-
-        return mapper.toResponse(recebimento);
+        Instant inicio = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        pedido.setRecebimentoIniciadoEm(inicio);
+        pedido.setRecebimentoPendenteId(recebimento.getId());
+        return new Preparo(recebimento, pedido, inicio, itens, completaPedido);
     }
 
-    private ItemParaEstoque prepararItem(RecebimentoCompra recebimento, RecebimentoCompraItemRequest itemRequest) {
+    private ItemParaEstoque prepararItem(RecebimentoCompra recebimento, RecebimentoCompraItemRequest itemRequest,
+            int indice, Map<Long, BigDecimal> nestaChamada) {
         PedidoCompraItem pedidoItem = pedidoCompraService.buscarItemEntidade(
                 recebimento.getPedido().getId(), itemRequest.pedidoCompraItemId());
 
-        if (itemRequest.quantidadeRecebida().compareTo(pedidoItem.getQuantidadePendente()) > 0) {
+        BigDecimal anterior = nestaChamada.getOrDefault(pedidoItem.getId(), BigDecimal.ZERO);
+        if (itemRequest.quantidadeRecebida().compareTo(pedidoItem.getQuantidadePendente().subtract(anterior)) > 0) {
             throw new BusinessException(ComprasErrorCode.RECEBIMENTO_QUANTIDADE_EXCEDE_PEDIDO);
         }
+        nestaChamada.put(pedidoItem.getId(), anterior.add(itemRequest.quantidadeRecebida()));
 
         // custo/quantidade convertidos da unidade de COMPRA (a do pedido) pra unidade de
         // ESTOQUE (a que o controle-estoque-service entende) — ver Javadoc da classe.
@@ -141,11 +187,7 @@ public class RecebimentoCompraService {
         BigDecimal custoUnitarioEstoque = pedidoItem.getValorUnitario()
                 .divide(pedidoItem.getFatorConversaoEstoque(), 6, RoundingMode.HALF_UP);
 
-        pedidoItem.setQuantidadeRecebida(pedidoItem.getQuantidadeRecebida().add(itemRequest.quantidadeRecebida()));
-
-        // save explícito, mesmo achado real do vendas-service (Fase 7) — GenerationType.
-        // IDENTITY só atribui o id no INSERT de verdade; sem isso, o item apareceria com
-        // id=null na resposta deste POST (recebimento já é entidade gerenciada aqui).
+        // save explícito: GenerationType.IDENTITY só atribui o id no INSERT de verdade.
         RecebimentoCompraItem item = itemRepository.save(RecebimentoCompraItem.builder()
                 .recebimento(recebimento)
                 .pedidoCompraItem(pedidoItem)
@@ -155,22 +197,55 @@ public class RecebimentoCompraService {
                 .build());
         recebimento.getItens().add(item);
 
+        String conteudo = String.join("|", numero(pedidoItem.getQuantidadeRecebida()), numero(quantidadeEstoque),
+                String.valueOf(itemRequest.depositoId()), String.valueOf(itemRequest.loteId()));
+        String chave = pedidoItem.getId() + ":" + indice + ":"
+                + UUID.nameUUIDFromBytes(conteudo.getBytes(StandardCharsets.UTF_8));
         return new ItemParaEstoque(item.getId(), pedidoItem.getProdutoId(), itemRequest.depositoId(),
-                itemRequest.loteId(), quantidadeEstoque, custoUnitarioEstoque);
+                itemRequest.loteId(), quantidadeEstoque, custoUnitarioEstoque, "REC:" + chave, "EREC:" + chave);
+    }
+
+    private static String numero(BigDecimal valor) {
+        return valor.stripTrailingZeros().toPlainString();
+    }
+
+    private RecebimentoCompraResponse concluir(RecebimentoCompraRequest request, Preparo preparo) {
+        PedidoCompra pedido = pedidoCompraService.buscarEntidadeParaAtualizar(request.pedidoId());
+        if (!preparo.inicio().equals(pedido.getRecebimentoIniciadoEm())) {
+            throw new ConflictException(ComprasErrorCode.RECEBIMENTO_EM_ANDAMENTO);
+        }
+        RecebimentoCompra recebimento = buscarEntidade(preparo.recebimento().getId());
+        recebimento.getItens().forEach(item -> item.getPedidoCompraItem().setQuantidadeRecebida(
+                item.getPedidoCompraItem().getQuantidadeRecebida().add(item.getQuantidadeRecebida())));
+        pedidoCompraService.verificarTransicaoParaRecebidoTotal(pedido.getId());
+        pedido.setRecebimentoIniciadoEm(null);
+        pedido.setRecebimentoPendenteId(null);
+
+        if (preparo.completaPedido()) {
+            // Contabilização automática: entregue só após o commit, nunca derruba o recebimento.
+            eventPublisher.publishEvent(new ContabilizacaoSolicitadaEvent(pedido.getEmpresaId(), "COMPRA_RECEBIDA",
+                    pedido.getId(), pedido.getValorTotal(), request.dataRecebimento(), "Pedido #" + pedido.getId()));
+        }
+        return mapper.toResponse(recebimento);
+    }
+
+    private void abandonar(Long pedidoId, Instant inicio) {
+        PedidoCompra pedido = pedidoCompraService.buscarEntidadeParaAtualizar(pedidoId);
+        if (inicio.equals(pedido.getRecebimentoIniciadoEm())) {
+            pedido.setRecebimentoIniciadoEm(null);
+            pedidoCompraService.descartarRecebimentoPendente(pedido);
+        }
     }
 
     /**
-     * Monta os passos da saga: N "dar-entrada-estoque-item-X" (compensação real via
-     * {@link EstoqueClient#registrarSaida}, {@code origemTipo=ESTORNO_COMPRA}) seguidos,
-     * só quando {@code completaPedido}, de 1 "gerar-contas-a-pagar" (compensação via
-     * {@link FinanceiroClient#estornarContasDeCompra} — não exercitada nesta pilot por ser
-     * o ÚLTIMO passo da sequência, mesmo registro de transparência já feito em
-     * {@code vendas-service.VendaService#construirPassosConfirmacao}).
+     * Um passo "dar-entrada-estoque-item-X" por item (compensado por uma {@code SAIDA} {@code ESTORNO_COMPRA}) e,
+     * quando o recebimento completa o pedido, "gerar-contas-a-pagar". O passo que falha também é desfeito aqui: sem
+     * resposta, o efeito pode ter sido feito, e a saga só compensa os anteriores.
      */
-    private List<SagaStep<RecebimentoCompra>> construirPassos(RecebimentoCompra recebimento, PedidoCompra pedido,
-            List<ItemParaEstoque> itensParaEstoque, boolean completaPedido) {
+    private List<SagaStep<RecebimentoCompra>> construirPassos(Preparo preparo) {
+        PedidoCompra pedido = preparo.pedido();
         List<SagaStep<RecebimentoCompra>> passos = new ArrayList<>();
-        for (ItemParaEstoque item : itensParaEstoque) {
+        for (ItemParaEstoque item : preparo.itens()) {
             passos.add(new SagaStep<RecebimentoCompra>() {
                 @Override
                 public String nome() {
@@ -179,11 +254,17 @@ public class RecebimentoCompraService {
 
                 @Override
                 public void executar(RecebimentoCompra r) {
-                    estoqueClient.registrarEntrada(new EstoqueMovimentoClientRequest(
-                            item.produtoId(), item.depositoId(), item.loteId(), null,
-                            "ENTRADA", null, item.quantidadeEstoque(), item.custoUnitarioEstoque(),
-                            "COMPRA", r.getId(), null,
-                            "Recebimento #" + r.getId() + " — pedido #" + pedido.getId()));
+                    try {
+                        estoqueClient.registrarEntrada(new EstoqueMovimentoClientRequest(
+                                item.produtoId(), item.depositoId(), item.loteId(), null,
+                                "ENTRADA", null, item.quantidadeEstoque(), item.custoUnitarioEstoque(),
+                                "COMPRA", r.getId(), null,
+                                "Recebimento #" + r.getId() + " — pedido #" + pedido.getId(),
+                                item.chave(), item.chaveEstorno(), false));
+                    } catch (RuntimeException falha) {
+                        tentarDesfazer(() -> compensar(r), falha);
+                        throw falha;
+                    }
                 }
 
                 @Override
@@ -192,11 +273,12 @@ public class RecebimentoCompraService {
                             item.produtoId(), item.depositoId(), item.loteId(), null,
                             "SAIDA", null, item.quantidadeEstoque(), item.custoUnitarioEstoque(),
                             "ESTORNO_COMPRA", r.getId(), null,
-                            "Estorno do recebimento #" + r.getId() + " (compensação de saga)"));
+                            "Estorno do recebimento #" + r.getId() + " (compensação de saga)",
+                            item.chaveEstorno(), item.chave(), true));
                 }
             });
         }
-        if (completaPedido) {
+        if (preparo.completaPedido()) {
             passos.add(new SagaStep<RecebimentoCompra>() {
                 @Override
                 public String nome() {
@@ -205,7 +287,12 @@ public class RecebimentoCompraService {
 
                 @Override
                 public void executar(RecebimentoCompra r) {
-                    pedidoCompraService.gerarContasPagar(pedido);
+                    try {
+                        pedidoCompraService.gerarContasPagar(pedido);
+                    } catch (RuntimeException falha) {
+                        tentarDesfazer(() -> compensar(r), falha);
+                        throw falha;
+                    }
                 }
 
                 @Override
@@ -217,14 +304,28 @@ public class RecebimentoCompraService {
         return passos;
     }
 
-    /** Valores já convertidos pra unidade de estoque, computados em {@link #prepararItem} — usados pelos passos da saga em {@link #construirPassos}, montados DEPOIS que todo item já foi preparado localmente. */
+    private static void tentarDesfazer(Runnable desfazer, RuntimeException falhaOriginal) {
+        try {
+            desfazer.run();
+        } catch (RuntimeException falha) {
+            falhaOriginal.addSuppressed(falha);
+        }
+    }
+
+    private record Preparo(RecebimentoCompra recebimento, PedidoCompra pedido, Instant inicio,
+            List<ItemParaEstoque> itens, boolean completaPedido) {
+    }
+
+    /** Valores já convertidos pra unidade de estoque e as chaves de idempotência do movimento. */
     private record ItemParaEstoque(
             Long recebimentoCompraItemId,
             Long produtoId,
             Long depositoId,
             Long loteId,
             BigDecimal quantidadeEstoque,
-            BigDecimal custoUnitarioEstoque) {
+            BigDecimal custoUnitarioEstoque,
+            String chave,
+            String chaveEstorno) {
     }
 
     private RecebimentoCompra buscarEntidade(Long id) {

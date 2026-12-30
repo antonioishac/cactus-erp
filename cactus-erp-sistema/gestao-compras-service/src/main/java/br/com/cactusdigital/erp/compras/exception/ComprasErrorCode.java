@@ -16,6 +16,8 @@ public enum ComprasErrorCode implements ErrorCode {
     COTACAO_SEM_ITENS("O fornecedor não tem itens cotados — não é possível gerar pedido", HttpStatus.UNPROCESSABLE_ENTITY),
     PEDIDO_SITUACAO_INVALIDA("O pedido não está numa situação válida para essa ação", HttpStatus.CONFLICT),
     PEDIDO_EXIGE_OUTRO_APROVADOR("Este valor exige dois aprovadores diferentes", HttpStatus.CONFLICT),
+    RECEBIMENTO_EM_ANDAMENTO("Há um recebimento deste pedido em processamento; tente novamente em instantes", HttpStatus.CONFLICT),
+    PRODUTO_INEXISTENTE("Produto não encontrado no cadastro (pode ter sido excluído)", HttpStatus.UNPROCESSABLE_ENTITY),
     PEDIDO_SEM_ITENS("O pedido não tem itens — não é possível enviar", HttpStatus.UNPROCESSABLE_ENTITY),
     PEDIDO_ITEM_APENAS_EM_RASCUNHO("Só é possível adicionar/remover item de pedido em RASCUNHO", HttpStatus.CONFLICT),
     RECEBIMENTO_QUANTIDADE_EXCEDE_PEDIDO("A quantidade recebida excede a quantidade pendente do item", HttpStatus.UNPROCESSABLE_ENTITY),

@@ -6,7 +6,22 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.compras.client.ContabilidadeClient;
+import br.com.cactusdigital.erp.compras.client.EstoqueMovimentoClientRequest;
+import br.com.cactusdigital.erp.compras.exception.ComprasErrorCode;
+import org.mockito.ArgumentCaptor;
+import java.util.concurrent.TimeUnit;
 import br.com.cactusdigital.erp.compras.client.EstoqueClient;
 import br.com.cactusdigital.erp.compras.client.FinanceiroClient;
 import java.math.BigDecimal;
@@ -49,9 +64,13 @@ class RecebimentoCompraIntegrationTest {
         registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
         registry.add("spring.datasource.username", MYSQL::getUsername);
         registry.add("spring.datasource.password", MYSQL::getPassword);
+        // pool menor que o número de recebimentos simultâneos do teste
+        registry.add("spring.datasource.hikari.maximum-pool-size", () -> 3);
+        registry.add("spring.datasource.hikari.connection-timeout", () -> 5000);
     }
 
     @MockitoBean EstoqueClient estoqueClient;
+    @MockitoBean br.com.cactusdigital.erp.compras.client.CadastroClient cadastroClient;
     @MockitoBean FinanceiroClient financeiroClient;
     @MockitoBean ContabilidadeClient contabilidadeClient;
 
@@ -137,9 +156,97 @@ class RecebimentoCompraIntegrationTest {
 
         BigDecimal recebido = jdbc.queryForObject(
                 "SELECT quantidade_recebida FROM pedido_compra_item WHERE id = ?", BigDecimal.class, ids[1]);
-        // 10 unidades pedidas, recebimentos de 4: só cabem 2 (8); o terceiro excederia o pedido.
+        // 10 unidades pedidas, recebimentos de 4: cabem no máximo 2; com um em processamento os demais levam 409.
         assertThat(recebido).as("quantidade recebida do item").isLessThanOrEqualTo(new BigDecimal("10"));
-        assertThat(aceitos).as("recebimentos aceitos").isEqualTo(2);
+        assertThat(aceitos).as("recebimentos aceitos").isBetween(1, 2);
+        assertThat(recebido).isEqualByComparingTo(BigDecimal.valueOf(4L * aceitos));
+    }
+
+    @Test
+    void chamadaRemotaNaoRetemConexaoEBarraOutroRecebimentoDoMesmoPedido() throws Exception {
+        int simultaneos = 4; // um a mais que o pool
+        List<long[]> pedidos = new ArrayList<>();
+        for (int i = 0; i < simultaneos; i++) {
+            pedidos.add(pedidoEnviado());
+        }
+        CountDownLatch noEstoque = new CountDownLatch(simultaneos);
+        CountDownLatch liberar = new CountDownLatch(1);
+        doAnswer(chamada -> {
+            noEstoque.countDown();
+            assertThat(liberar.await(30, TimeUnit.SECONDS)).isTrue();
+            return null;
+        }).when(estoqueClient).registrarEntrada(any());
+
+        ExecutorService pool = Executors.newFixedThreadPool(simultaneos);
+        List<Future<Integer>> respostas = new ArrayList<>();
+        for (long[] ids : pedidos) {
+            respostas.add(pool.submit(() -> codigoDe("/api/v1/recebimentos", recebimento(ids[0], ids[1], "10"))));
+        }
+        try {
+            assertThat(noEstoque.await(20, TimeUnit.SECONDS)).as("todos no estoque ao mesmo tempo").isTrue();
+            long[] primeiro = pedidos.getFirst();
+            assertThat(codigoDe("/api/v1/recebimentos", recebimento(primeiro[0], primeiro[1], "10"))).isEqualTo(409);
+            assertThat(codigoDe("/api/v1/pedidos/" + primeiro[0] + "/cancelar", "{}")).isEqualTo(409);
+        } finally {
+            liberar.countDown();
+        }
+        for (Future<Integer> r : respostas) {
+            assertThat(r.get()).isEqualTo(201);
+        }
+        pool.shutdown();
+    }
+
+    @Test
+    void falhaRemotaCompensaENaoDeixaRecebimentoERepetirUsaAsMesmasChaves() throws Exception {
+        long[] ids = pedidoEnviado();
+        String corpo = recebimento(ids[0], ids[1], "10");
+        // o contas a pagar falha depois de o estoque já ter entrado
+        doThrow(new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_FINANCEIRO, "fora do ar"))
+                .doNothing().when(financeiroClient).gerarContasPagar(any());
+
+        assertThat(codigoDe("/api/v1/recebimentos", corpo)).isEqualTo(502);
+
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM recebimento_compra WHERE pedido_id = ?", Integer.class, ids[0]))
+                .isZero();
+        assertThat(jdbc.queryForObject("SELECT situacao FROM pedido_compra WHERE id = ? AND recebimento_iniciado_em IS NULL "
+                + "AND recebimento_pendente_id IS NULL", String.class, ids[0])).isEqualTo("ENVIADO");
+        verify(financeiroClient).estornarContasDeCompra(ids[0]);
+        var entradas = ArgumentCaptor.forClass(EstoqueMovimentoClientRequest.class);
+        var saidas = ArgumentCaptor.forClass(EstoqueMovimentoClientRequest.class);
+        verify(estoqueClient).registrarSaida(saidas.capture());
+
+        assertThat(codigoDe("/api/v1/recebimentos", corpo)).isEqualTo(201);
+
+        verify(estoqueClient, times(2)).registrarEntrada(entradas.capture());
+        var primeira = entradas.getAllValues().getFirst();
+        assertThat(entradas.getAllValues().getLast().chaveIdempotencia()).isEqualTo(primeira.chaveIdempotencia());
+        assertThat(saidas.getValue().chaveDesfeita()).isEqualTo(primeira.chaveIdempotencia());
+        assertThat(saidas.getValue().somenteSeAplicada()).isTrue();
+        assertThat(jdbc.queryForObject("SELECT quantidade_recebida FROM pedido_compra_item WHERE id = ?",
+                BigDecimal.class, ids[1])).isEqualByComparingTo("10");
+    }
+
+    @Test
+    void produtoExcluidoERecusadoNoItemENoRecebimentoSemMovimentarNada() throws Exception {
+        long[] ids = pedidoEnviado();
+        String novo = enviar("/api/v1/pedidos",
+                "{\"empresaId\":1,\"tipo\":\"NORMAL\",\"fornecedorId\":1,\"colaboradorId\":1,\"origemTipo\":\"AVULSO\"}");
+        when(cadastroClient.buscarProduto(anyLong()))
+                .thenThrow(new BusinessException(ComprasErrorCode.PRODUTO_INEXISTENTE));
+        clearInvocations(estoqueClient);
+
+        assertThat(codigoDe("/api/v1/pedidos/" + primeiroId(novo, "\"id\":(\\d+)") + "/itens",
+                "{\"produtoId\":1,\"quantidade\":1,\"valorUnitario\":5}")).isEqualTo(422);
+        assertThat(codigoDe("/api/v1/recebimentos", recebimento(ids[0], ids[1], "10"))).isEqualTo(422);
+
+        verifyNoInteractions(estoqueClient);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM recebimento_compra WHERE pedido_id = ?", Integer.class, ids[0]))
+                .isZero();
+    }
+
+    private int codigoDe(String url, String json) throws Exception {
+        return mvc.perform(post(url).with(operador()).contentType(MediaType.APPLICATION_JSON).content(json))
+                .andReturn().getResponse().getStatus();
     }
 
     @Test

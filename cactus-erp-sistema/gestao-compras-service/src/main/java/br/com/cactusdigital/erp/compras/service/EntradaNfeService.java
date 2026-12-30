@@ -223,6 +223,7 @@ public class EntradaNfeService {
 
     private void receberNoPedido(ImportacaoNfe importacao, ConfirmarImportacaoNfeRequest request, Long usuarioId) {
         PedidoCompra pedido = pedidoCompraService.buscarEntidadeParaAtualizar(importacao.getPedidoId());
+        pedidoCompraService.descartarRecebimentoPendente(pedido);
         conferencia.exigirCompativel(importacao, pedido);
         // divergências calculadas com a importação ainda pendente
         importacao.setSituacao(SituacaoImportacaoNfe.PENDENTE);

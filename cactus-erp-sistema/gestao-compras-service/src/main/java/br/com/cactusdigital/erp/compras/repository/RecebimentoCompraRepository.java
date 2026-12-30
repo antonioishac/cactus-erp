@@ -12,6 +12,8 @@ public interface RecebimentoCompraRepository extends JpaRepository<RecebimentoCo
 
     Page<RecebimentoCompra> findByPedidoId(Long pedidoId, Pageable pageable);
 
+    Page<RecebimentoCompra> findByPedidoIdAndIdNot(Long pedidoId, Long id, Pageable pageable);
+
     /** {@code LEFT JOIN FETCH} pra evitar N+1 ao montar a página com os itens já
      * carregados — ver {@link br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport}. */
     @Query("SELECT DISTINCT r FROM RecebimentoCompra r LEFT JOIN FETCH r.itens WHERE r.id IN :ids")

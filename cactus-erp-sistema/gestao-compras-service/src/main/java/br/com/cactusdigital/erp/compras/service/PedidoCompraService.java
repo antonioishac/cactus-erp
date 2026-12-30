@@ -4,6 +4,7 @@ import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport;
+import br.com.cactusdigital.erp.compras.client.CadastroClient;
 import br.com.cactusdigital.erp.compras.client.FinanceiroClient;
 import br.com.cactusdigital.erp.compras.client.GerarContasPagarClientRequest;
 import br.com.cactusdigital.erp.compras.client.ParcelaFinanceiroClientRequest;
@@ -26,8 +27,10 @@ import br.com.cactusdigital.erp.compras.exception.ComprasErrorCode;
 import br.com.cactusdigital.erp.compras.mapper.ComprasMapper;
 import br.com.cactusdigital.erp.compras.repository.PedidoCompraItemRepository;
 import br.com.cactusdigital.erp.compras.repository.PedidoCompraRepository;
+import br.com.cactusdigital.erp.compras.repository.RecebimentoCompraRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -37,7 +40,9 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Máquina de estados do pedido de compra: {@code RASCUNHO} → (enviar) →
@@ -65,6 +70,12 @@ public class PedidoCompraService {
     private final ImportacaoNfeRepository importacaoRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final ComprasMapper mapper;
+    private final CadastroClient cadastroClient;
+    private final RecebimentoCompraRepository recebimentoRepository;
+    private final PlatformTransactionManager transactionManager;
+
+    /** Depois disso um recebimento abandonado (processo caiu no meio) pode ser descartado. */
+    private static final Duration VALIDADE_RECEBIMENTO = Duration.ofMinutes(15);
 
     @Transactional(readOnly = true)
     public Page<PedidoCompraResponse> listar(Long fornecedorId, Pageable pageable) {
@@ -138,8 +149,16 @@ public class PedidoCompraService {
 
     /** Copia os itens do fornecedor vencedor de uma cotação pra um pedido novo (em
      * RASCUNHO) — a cotação vira FINALIZADA e a requisição de origem vira PEDIDO_GERADO. */
-    @Transactional
     public PedidoCompraResponse gerarAPartirDeCotacao(Long cotacaoId, Long fornecedorCotacaoId, GerarPedidoDeCotacaoRequest request) {
+        TransactionTemplate transacao = new TransactionTemplate(transactionManager);
+        List<Long> produtoIds = transacao.execute(status -> cotacaoCompraService
+                .buscarFornecedorCotacao(cotacaoId, fornecedorCotacaoId).getItens().stream()
+                .map(FornecedorCotacaoItem::getProdutoId).distinct().toList());
+        produtoIds.forEach(cadastroClient::buscarProduto); // fora da transação: não retém conexão
+        return transacao.execute(status -> criarDeCotacao(cotacaoId, fornecedorCotacaoId, request));
+    }
+
+    private PedidoCompraResponse criarDeCotacao(Long cotacaoId, Long fornecedorCotacaoId, GerarPedidoDeCotacaoRequest request) {
         cotacaoCompraService.bloquearAberta(cotacaoId);
         FornecedorCotacao fornecedorCotacao = cotacaoCompraService.buscarFornecedorCotacao(cotacaoId, fornecedorCotacaoId);
         if (fornecedorCotacao.getItens().isEmpty()) {
@@ -176,8 +195,12 @@ public class PedidoCompraService {
         return mapper.toResponse(pedido);
     }
 
-    @Transactional
     public PedidoCompraItemResponse adicionarItem(Long pedidoId, PedidoCompraItemRequest request) {
+        cadastroClient.buscarProduto(request.produtoId()); // fora da transação: não retém conexão
+        return new TransactionTemplate(transactionManager).execute(status -> gravarItem(pedidoId, request));
+    }
+
+    private PedidoCompraItemResponse gravarItem(Long pedidoId, PedidoCompraItemRequest request) {
         PedidoCompra pedido = buscarEntidadeParaAtualizar(pedidoId);
         exigirSituacao(pedido, SituacaoPedidoCompra.RASCUNHO, ComprasErrorCode.PEDIDO_ITEM_APENAS_EM_RASCUNHO);
 
@@ -263,6 +286,7 @@ public class PedidoCompraService {
         if (jaRecebeuAlgo || pedido.getSituacao() == SituacaoPedidoCompra.CANCELADO) {
             throw new ConflictException(ComprasErrorCode.PEDIDO_SITUACAO_INVALIDA);
         }
+        descartarRecebimentoPendente(pedido);
         pedido.setSituacao(SituacaoPedidoCompra.CANCELADO);
         return mapper.toResponse(pedido);
     }
@@ -275,6 +299,7 @@ public class PedidoCompraService {
     public PedidoCompraResponse encerrarSaldo(Long id, String motivo) {
         PedidoCompra pedido = buscarEntidadeParaAtualizar(id);
         exigirSituacao(pedido, SituacaoPedidoCompra.PARCIALMENTE_RECEBIDO, ComprasErrorCode.PEDIDO_SITUACAO_INVALIDA);
+        descartarRecebimentoPendente(pedido);
         pedido.setSituacao(SituacaoPedidoCompra.RECEBIDO_TOTAL);
         pedido.setSaldoEncerradoEm(Instant.now());
         pedido.setSaldoEncerradoMotivo(motivo.trim());
@@ -426,6 +451,23 @@ public class PedidoCompraService {
         if (pedido.getSituacao() != esperada) {
             throw new ConflictException(erro);
         }
+    }
+
+    /**
+     * Com o pedido travado: recusa se há recebimento em processamento; o que ficou abandonado (processo caiu no meio)
+     * é apagado. Os movimentos já feitos por ele não se repetem, pela chave de idempotência.
+     */
+    void descartarRecebimentoPendente(PedidoCompra pedido) {
+        Instant inicio = pedido.getRecebimentoIniciadoEm();
+        if (inicio != null && inicio.isAfter(Instant.now().minus(VALIDADE_RECEBIMENTO))) {
+            throw new ConflictException(ComprasErrorCode.RECEBIMENTO_EM_ANDAMENTO);
+        }
+        if (pedido.getRecebimentoPendenteId() != null) {
+            recebimentoRepository.findById(pedido.getRecebimentoPendenteId()).ifPresent(recebimentoRepository::delete);
+            recebimentoRepository.flush();
+        }
+        pedido.setRecebimentoIniciadoEm(null);
+        pedido.setRecebimentoPendenteId(null);
     }
 
     PedidoCompraItem buscarItemEntidade(Long pedidoId, Long itemId) {

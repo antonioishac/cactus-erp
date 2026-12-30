@@ -9,6 +9,7 @@ import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -78,9 +79,16 @@ public class CadastroClient {
         return achados.size() == 1 ? Optional.of(achados.getFirst()) : Optional.empty();
     }
 
+    /** Produto excluído ou inexistente é erro do pedido (422), não falha de integração. */
     public Produto buscarProduto(Long id) {
-        return consultar(() -> cadastroBaseRestClient.get().uri("/api/v1/produtos/{id}", id)
-                .retrieve().body(Produto.class));
+        return consultar(() -> {
+            try {
+                return cadastroBaseRestClient.get().uri("/api/v1/produtos/{id}", id).retrieve().body(Produto.class);
+            } catch (HttpClientErrorException.NotFound ex) {
+                throw new BusinessException(ComprasErrorCode.PRODUTO_INEXISTENTE,
+                        "Produto #" + id + " não encontrado no cadastro (pode ter sido excluído)");
+            }
+        });
     }
 
     public Empresa buscarEmpresa(Long id) {

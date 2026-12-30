@@ -47,8 +47,7 @@ import org.springframework.transaction.annotation.Transactional;
  * um {@code PedidoCompra} vira {@code RECEBIDO_TOTAL} (novo client cross-serviço, mesmo
  * padrão de {@code EstoqueClient}) — idempotente por {@code pedidoCompraId}
  * ({@code origemTipo=COMPRA}, {@code origemId=pedidoCompraId}): uma segunda chamada pro
- * mesmo pedido é rejeitada ({@link FinanceiroErrorCode#COMPRA_JA_GEROU_CONTAS_PAGAR}), não
- * gera duplicata. {@code MANUAL} continua sendo o único caminho de criação direta pela
+ * mesmo pedido devolve os títulos ativos, não gera duplicata. {@code MANUAL} continua sendo o único caminho de criação direta pela
  * API (ver {@link #criar}).
  * <p>
  * Desde 2026-09-06 toda {@link #registrarBaixa} gera um {@code MovimentoCaixaBanco} real
@@ -204,9 +203,13 @@ public class ContaPagarService {
 
     /** 1 {@link ContaPagar} por parcela — chamado pelo {@code gestao-compras-service}. */
     @Transactional
+    @Transactional
     public List<ContaPagarResponse> gerarDeCompra(GerarContasPagarDeCompraRequest request) {
-        if (repository.existsByOrigemTipoAndOrigemId(OrigemContaPagar.COMPRA, request.pedidoCompraId())) {
-            throw new ConflictException(FinanceiroErrorCode.COMPRA_JA_GEROU_CONTAS_PAGAR);
+        // Repetição do recebimento devolve os títulos ativos; os cancelados (compensação) não impedem gerar de novo.
+        List<ContaPagar> ativas = repository.findByOrigemTipoAndOrigemId(OrigemContaPagar.COMPRA, request.pedidoCompraId())
+                .stream().filter(c -> c.getSituacao() != SituacaoTitulo.CANCELADA).toList();
+        if (!ativas.isEmpty()) {
+            return ativas.stream().map(this::mapComJurosMulta).toList();
         }
 
         return request.parcelas().stream()
