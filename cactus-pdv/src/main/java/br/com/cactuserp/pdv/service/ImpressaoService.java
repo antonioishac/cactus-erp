@@ -168,7 +168,7 @@ public class ImpressaoService {
                 && enviarParaImpressora(config.getNomeImpressoraCupom(), dados);
     }
 
-    private void montarCupom(EscPosBuilder b, PdvVendaCabecalho cupom,
+    void montarCupom(EscPosBuilder b, PdvVendaCabecalho cupom,
                              List<PdvVendaDetalhe> itens, List<PdvTotalTipoPagamento> pagamentos) {
         b.alinhamento(1).negrito(true).linha("CACTUS PDV").negrito(false);
         b.linha("Cupom nao fiscal");
@@ -185,6 +185,9 @@ public class ImpressaoService {
         if (cupom.getNomeCliente() != null && !cupom.getNomeCliente().isBlank()) {
             b.linha("Cliente: " + cupom.getNomeCliente());
         }
+        if (cupom.getNomeVendedor() != null) {
+            b.linha("Vendedor: " + cupom.getNomeVendedor());
+        }
         b.separador();
 
         for (PdvVendaDetalhe item : itens) {
@@ -194,6 +197,9 @@ public class ImpressaoService {
             b.linha(String.format("  %s x %s = %s",
                     item.getQuantidade(), item.getValorUnitario(),
                     FormaterCurrency.fieldFormated(item.getValorTotal())));
+            if (item.getNomeVendedor() != null && !item.getNomeVendedor().equals(cupom.getNomeVendedor())) {
+                b.linha("  Vendedor: " + item.getNomeVendedor());
+            }
         }
 
         b.separador();
