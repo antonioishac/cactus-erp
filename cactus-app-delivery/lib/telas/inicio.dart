@@ -99,10 +99,20 @@ class _TelaInicioState extends State<TelaInicio> {
 
   Future<void> _adicionarCombo(List<dynamic> itens) async {
     try {
-      for (final i in itens) {
+      for (final i in itens.where((i) => i['exigeOpcao'] != true)) {
         await widget.estado.adicionar(i['varianteId'], i['quantidade']);
       }
-      if (mounted) avisar(context, 'Combo no carrinho.');
+      if (!mounted) return;
+      final comOpcao = itens.where((i) => i['exigeOpcao'] == true).toList();
+      if (comOpcao.isEmpty) {
+        avisar(context, 'Combo no carrinho.');
+        return;
+      }
+      avisar(context, 'Escolha as opções; o desconto do combo entra no carrinho.');
+      // empilha ao contrário: a tela do primeiro item fica por cima
+      for (final i in comOpcao.reversed) {
+        abrir(context, TelaProduto(widget.estado, i['produtoId']));
+      }
     } on ApiException catch (e) {
       if (mounted) avisar(context, e.mensagem);
     }

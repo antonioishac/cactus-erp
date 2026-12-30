@@ -43,6 +43,7 @@ public class OfertaService {
     private final ProdutoLojaRepository produtoRepository;
     private final CategoriaLojaRepository categoriaRepository;
     private final EscopoLoja escopo;
+    private final OpcaoProdutoService opcaoService;
 
     @Value("${loja.horario.fuso:America/Sao_Paulo}")
     private String fuso;
@@ -192,10 +193,16 @@ public class OfertaService {
                     null, null, o.getPrecoCombo(), normal, o.getItens().stream().map(i -> {
                         var v = variantes.get(i.varianteId());
                         return new ItemVitrine(v.getId(), v.getProdutoLoja().getId(), v.getProdutoLoja().getNome(), v.getSku(),
-                                i.quantidade());
+                                i.quantidade(),
+                                exigeOpcao(v.getProdutoLoja().getId()));
                     }).toList()));
         }
         return resultado;
+    }
+
+    /** Produto que não entra no carrinho sem escolher opção: o cliente precisa passar pela tela dele. */
+    private boolean exigeOpcao(Long produtoId) {
+        return opcaoService.publicas(produtoId).stream().anyMatch(g -> g.minEscolhas() > 0);
     }
 
     /** Quanto uma aplicação da oferta abate. */

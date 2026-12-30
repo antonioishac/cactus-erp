@@ -26,10 +26,23 @@ export function Ofertas({ ofertas }: { ofertas: Oferta[] }) {
               </>
             ) : (
               <form action={adicionarCombo} style={{ display: "grid", gap: 8 }}>
-                <input type="hidden" name="itens" value={o.itens.map((i) => `${i.varianteId}:${i.quantidade}`).join(",")} />
+                <input type="hidden" name="itens" value={o.itens.filter((i) => !i.exigeOpcao).map((i) => `${i.varianteId}:${i.quantidade}`).join(",")} />
                 <span className="suave">{o.itens.map((i) => `${i.quantidade}× ${i.nome}`).join(" + ")}</span>
                 <span><span className="riscado">{moeda(o.precoNormal ?? 0)}</span> <strong>{moeda(o.precoCombo ?? 0)}</strong></span>
-                <button type="submit" className="botao">Adicionar combo</button>
+                {o.itens.some((i) => i.exigeOpcao) && (
+                  <span className="suave">
+                    Escolha as opções de{" "}
+                    {o.itens.filter((i) => i.exigeOpcao).map((i, n) => (
+                      <span key={i.varianteId}>{n > 0 && ", "}<a href={`/produtos/${i.produtoId}`}>{i.quantidade}× {i.nome}</a></span>
+                    ))}
+                    ; o desconto do combo entra no carrinho.
+                  </span>
+                )}
+                {o.itens.some((i) => !i.exigeOpcao) && (
+                  <button type="submit" className="botao">
+                    {o.itens.some((i) => i.exigeOpcao) ? "Adicionar os demais itens" : "Adicionar combo"}
+                  </button>
+                )}
               </form>
             )}
           </div>

@@ -34,7 +34,8 @@ public final class OfertaDtos {
             Integer pagueQuantidade) {
     }
 
-    public record ItemVitrine(Long varianteId, Long produtoId, String nome, String sku, int quantidade) {
+    public record ItemVitrine(Long varianteId, Long produtoId, String nome, String sku, int quantidade,
+            boolean exigeOpcao) {
     }
 
     /** {@code precoNormal} e {@code itens} só no combo; {@code escopoNome} só no preço por horário. */

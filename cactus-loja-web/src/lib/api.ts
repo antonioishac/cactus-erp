@@ -210,7 +210,7 @@ export interface Oferta {
   escopoNome?: string | null;
   precoCombo?: number | null;
   precoNormal?: number | null;
-  itens: { varianteId: number; produtoId: number; nome: string; sku: string; quantidade: number }[];
+  itens: { varianteId: number; produtoId: number; nome: string; sku: string; quantidade: number; exigeOpcao?: boolean }[];
 }
 
 export interface Banner {

@@ -428,7 +428,7 @@ Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identifi
       atualizado 2026-10-12)
       - [x] 2026-12-20 Admin self-service do lojista (d309300): painel com tema e prévia, páginas/menus, promoções e frete. Bloco acima segue aberto pelo restante (gateway, NF-e/devoluções, SaaS).
 
-- [x] 2026-12-28 Delivery: preço por dia/horário (happy hour) e combos (`/api/v1/ofertas`, tela em Loja Virtual > Promoções, app e site; loja migration V55). Preço sempre do servidor e revisto no carrinho e no checkout; combo vira desconto no pedido e soma com cupom até o subtotal. Falta: combo com item de opção obrigatória; combos no pedido de balcão.
+- [x] 2026-12-28 Delivery: preço por dia/horário (happy hour) e combos (`/api/v1/ofertas`, tela em Loja Virtual > Promoções, app e site; loja migration V55). Preço sempre do servidor e revisto no carrinho e no checkout; combo vira desconto no pedido e soma com cupom até o subtotal. Item com opção obrigatória (2026-12-30): site e app levam à tela do produto para escolher as opções e adicionam os demais; o desconto entra sozinho (não visto em tela; reiniciar loja-virtual-service e loja-web, gerar APK). Combos no balcão: feitos no PDV (ver "leve X pague Y e combos no PDV").
 - [x] 2026-12-28 Loja: ordenação, filtros, facetas e "maior desconto" da vitrine usam o preço vigente (preço por horário).
 - [x] 2026-12-28 Loja: "Leve também" no carrinho do site e do app (`GET /vitrine/{sub}/leve-tambem`).
 - [x] 2026-12-28 App: favoritos no aparelho e seção "Mais pedidos" no início (o site já tinha os dois). SEO do site conferido, sem lacuna nova.
