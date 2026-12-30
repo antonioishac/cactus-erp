@@ -92,9 +92,7 @@ public class AuthorizationServerConfig {
                     "CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_CLIENTE_CONSULTAR", "CADASTRO_COLABORADOR_CONSULTAR")),
             // os-service: nomes nos relatórios; no encerramento baixa as peças e gera o título a receber
             Map.entry("os-service", List.of("CADASTRO_CLIENTE_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR",
-                    "ESTOQUE_CONSULTAR", "ESTOQUE_MOVIMENTAR", "FINANCEIRO_LANCAR",
-                    // aviso à venda de NF-e cancelada
-                    "VENDAS_NFE_AVISAR")),
+                    "ESTOQUE_CONSULTAR", "ESTOQUE_MOVIMENTAR", "FINANCEIRO_LANCAR")),
             // crm-service: só nome de cliente (somente leitura) nos relatórios exportados
             Map.entry("crm-service", List.of("CADASTRO_CLIENTE_CONSULTAR")),
             // fiscal-service (Fase 8) compõe NF-e a partir de uma Venda: lê venda
@@ -113,7 +111,9 @@ public class AuthorizationServerConfig {
                     // IBS/CBS (Reforma Tributária): classificação e alíquotas vigentes na hora de compor a NF-e
                     "CADASTRO_TRIBUTACAO_CONSULTAR",
                     // devolução e ICMS-ST da NF-e: estorno de estoque e ajuste dos títulos da venda
-                    "ESTOQUE_MOVIMENTAR", "FINANCEIRO_LANCAR")),
+                    "ESTOQUE_MOVIMENTAR", "FINANCEIRO_LANCAR",
+                    // aviso à venda de NF-e cancelada
+                    "VENDAS_NFE_AVISAR")),
             // producao-service: produto e custo médio, movimentos da produção, composição de venda e contabilização
             Map.entry("producao-service", List.of("CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_PRODUTO_CUSTO",
                     "ESTOQUE_CONSULTAR", "CUSTO_CONSULTAR",
