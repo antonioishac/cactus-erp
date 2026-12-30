@@ -9,11 +9,14 @@ import br.com.cactusdigital.erp.common.report.PermissaoCusto;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.security.core.Authentication;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -49,6 +52,16 @@ public class InsightsEstoqueController {
             @RequestParam Long empresaId,
             @RequestParam(defaultValue = "90") @Min(14) @Max(365) int diasHistorico) {
         return service.ruptura(empresaId, diasHistorico);
+    }
+
+    @Operation(summary = "Previsão de ruptura com pedidos em aberto",
+            description = "Mesma previsão, somando ao disponível o que está a caminho na data prevista")
+    @PostMapping("/ruptura")
+    @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
+    public List<br.com.cactusdigital.erp.estoque.dto.PrevisaoRupturaResponse> rupturaComPedidos(
+            @Valid @RequestBody br.com.cactusdigital.erp.estoque.dto.RupturaRequest request) {
+        return service.ruptura(request.empresaId(),
+                request.diasHistorico() == null ? 90 : request.diasHistorico(), request.aCaminho());
     }
 
     @Operation(summary = "Estoque parado", description = "Produtos com saldo e sem saída no período, o maior valor imobilizado primeiro")

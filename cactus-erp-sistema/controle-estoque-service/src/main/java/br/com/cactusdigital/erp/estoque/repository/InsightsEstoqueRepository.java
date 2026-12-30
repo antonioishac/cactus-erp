@@ -45,6 +45,15 @@ public interface InsightsEstoqueRepository extends Repository<EstoqueMovimento, 
             @Param("estornoCompra") OrigemMovimentoEstoque estornoCompra,
             @Param("estornosVenda") List<OrigemMovimentoEstoque> estornosVenda);
 
+    /** Quanto o saldo físico mudou, por hora. Cada linha: {@code [produtoId, instanteNaHora, variacao]}. */
+    @Query("""
+            SELECT m.produtoId, MIN(m.dataMovimento), SUM(m.quantidadeNova - m.quantidadeAnterior)
+            FROM EstoqueMovimento m
+            WHERE m.deposito.empresaId = :empresaId AND m.dataMovimento >= :inicio
+            GROUP BY m.produtoId, cast(m.dataMovimento as LocalDate), extract(hour from m.dataMovimento)
+            """)
+    List<Object[]> variacaoPorHora(@Param("empresaId") Long empresaId, @Param("inicio") Instant inicio);
+
     /** Cada linha: {@code [produtoId, primeiroMovimento, ultimaSaida]}. */
     @Query("""
             SELECT m.produtoId, MIN(m.dataMovimento),

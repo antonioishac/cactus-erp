@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
-import { estoqueApi } from '@shared/api/httpClients'
+import { comprasApi, estoqueApi } from '@shared/api/httpClients'
+import type { ProdutoEmPedido } from './pedidosPendentes'
 
 export interface PrevisaoRuptura {
   produtoId: number
@@ -9,12 +10,22 @@ export interface PrevisaoRuptura {
   confianca: 'ALTA' | 'MEDIA' | 'BAIXA' | 'INSUFICIENTE'
 }
 
+/** A previsão já soma os pedidos de compra em aberto; sem o serviço de compras, sai só com o disponível. */
 export function useRuptura(empresaId: number | undefined) {
-  return useQuery({
-    queryKey: ['estoque-insights-ruptura', empresaId],
-    queryFn: async () =>
-      (await estoqueApi.get<PrevisaoRuptura[]>('/api/v1/insights/ruptura', { params: { empresaId } })).data,
+  const pendentes = useQuery({
+    queryKey: ['compras-pendentes', empresaId],
+    queryFn: async () => (await comprasApi.get<ProdutoEmPedido[]>('/api/v1/pedidos/pendentes', { params: { empresaId } })).data,
     enabled: empresaId !== undefined,
+    retry: false,
+  })
+  return useQuery({
+    queryKey: ['estoque-insights-ruptura', empresaId, pendentes.data],
+    queryFn: async () =>
+      (await estoqueApi.post<PrevisaoRuptura[]>('/api/v1/insights/ruptura', {
+        empresaId,
+        aCaminho: (pendentes.data ?? []).filter((p) => p.quantidade > 0),
+      })).data,
+    enabled: empresaId !== undefined && !pendentes.isLoading,
   })
 }
 

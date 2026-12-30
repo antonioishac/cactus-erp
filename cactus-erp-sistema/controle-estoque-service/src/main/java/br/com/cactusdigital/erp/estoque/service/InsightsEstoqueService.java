@@ -2,6 +2,7 @@ package br.com.cactusdigital.erp.estoque.service;
 
 import br.com.cactusdigital.erp.estoque.dto.PerdaSuspeitaResponse;
 import br.com.cactusdigital.erp.estoque.dto.PrevisaoRupturaResponse;
+import br.com.cactusdigital.erp.estoque.dto.RupturaRequest;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import br.com.cactusdigital.erp.estoque.dto.EstoqueNegativoResponse;
@@ -86,6 +87,13 @@ public class InsightsEstoqueService {
     /** Só produtos com consumo na janela; o mais próximo de acabar primeiro. */
     @Transactional(readOnly = true)
     public List<PrevisaoRupturaResponse> ruptura(Long empresaId, int diasHistorico) {
+        return ruptura(empresaId, diasHistorico, List.of());
+    }
+
+    /** {@code aCaminho}: pedidos de compra em aberto, informados por quem chama (são do serviço de compras). */
+    @Transactional(readOnly = true)
+    public List<PrevisaoRupturaResponse> ruptura(Long empresaId, int diasHistorico,
+            List<RupturaRequest.ACaminho> aCaminho) {
         ZoneId zona = ZoneId.of("America/Sao_Paulo");
         LocalDate hoje = LocalDate.now(zona);
         LocalDate janela = hoje.minusDays(diasHistorico);
@@ -98,16 +106,33 @@ public class InsightsEstoqueService {
             consumo.computeIfAbsent((Long) l[0], k -> new HashMap<>())
                     .merge(LocalDate.ofInstant((Instant) l[1], zona), (BigDecimal) l[2], BigDecimal::add);
         }
+        Map<Long, Map<LocalDate, BigDecimal>> variacao = new HashMap<>();
+        for (Object[] l : repository.variacaoPorHora(empresaId, janela.atStartOfDay(zona).toInstant())) {
+            variacao.computeIfAbsent((Long) l[0], k -> new HashMap<>())
+                    .merge(LocalDate.ofInstant((Instant) l[1], zona), (BigDecimal) l[2], BigDecimal::add);
+        }
         Map<Long, BigDecimal> disponivel = new HashMap<>();
-        repository.saldos(empresaId).forEach(l -> disponivel.put((Long) l[0], (BigDecimal) l[1]));
+        Map<Long, BigDecimal> fisico = new HashMap<>();
+        repository.saldos(empresaId).forEach(l -> {
+            disponivel.put((Long) l[0], (BigDecimal) l[1]);
+            fisico.put((Long) l[0], (BigDecimal) l[2]);
+        });
+        Map<Long, RupturaRequest.ACaminho> pedidos = new HashMap<>();
+        aCaminho.forEach(p -> pedidos.put(p.produtoId(), p));
         Map<Long, LocalDate> primeiro = new HashMap<>();
         repository.historico(empresaId, TipoMovimentoEstoque.SAIDA, OrigemMovimentoEstoque.ESTORNO_COMPRA)
                 .forEach(l -> primeiro.put((Long) l[0], LocalDate.ofInstant((Instant) l[1], zona)));
 
         return consumo.entrySet().stream().map(e -> {
             LocalDate inicio = primeiro.getOrDefault(e.getKey(), janela);
+            LocalDate desde = inicio.isAfter(janela) ? inicio : janela;
+            RupturaRequest.ACaminho pedido = pedidos.get(e.getKey());
             return PrevisaoRuptura.prever(e.getKey(), disponivel.getOrDefault(e.getKey(), BigDecimal.ZERO),
-                    e.getValue(), inicio.isAfter(janela) ? inicio : janela, hoje);
+                    e.getValue(), desde, hoje,
+                    PrevisaoRuptura.diasEmFalta(fisico.getOrDefault(e.getKey(), BigDecimal.ZERO),
+                            variacao.getOrDefault(e.getKey(), Map.of()), e.getValue(), desde, hoje),
+                    pedido == null ? BigDecimal.ZERO : pedido.quantidade(),
+                    pedido == null ? null : pedido.previsao());
         }).sorted(Comparator.comparing(PrevisaoRupturaResponse::diasAteRuptura,
                 Comparator.nullsLast(Comparator.<Integer>naturalOrder()))).toList();
     }
