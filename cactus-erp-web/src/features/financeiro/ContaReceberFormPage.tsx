@@ -80,7 +80,7 @@ export default function ContaReceberFormPage() {
             <Title level={4} style={{ margin: 0 }}>
               Novo Título a Receber
             </Title>
-            <Space size="large">
+            <Space size="large" wrap>
               <Segmented
                 value={modo}
                 onChange={(v) => setModo(v as 'AVULSO' | 'PARCELADO')}

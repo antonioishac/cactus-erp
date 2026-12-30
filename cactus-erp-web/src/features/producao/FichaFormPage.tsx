@@ -158,7 +158,7 @@ export default function FichaFormPage() {
                         <ProdutoSelect />
                       </Form.Item>
                     </Col>
-                    <Col xs={8} md={4}>
+                    <Col xs={12} md={4}>
                       <Form.Item
                         name={[campo.name, 'quantidade']}
                         label="Quantidade"
@@ -171,12 +171,12 @@ export default function FichaFormPage() {
                         />
                       </Form.Item>
                     </Col>
-                    <Col xs={5} md={2}>
+                    <Col xs={12} md={2}>
                       <Form.Item name={[campo.name, 'unidade']} label="Unidade">
                         <Input maxLength={10} />
                       </Form.Item>
                     </Col>
-                    <Col xs={5} md={3}>
+                    <Col xs={10} md={3}>
                       <Form.Item name={[campo.name, 'fatorConversao']} label="Fator">
                         <InputNumber
                           style={{ width: '100%' }}
@@ -185,7 +185,7 @@ export default function FichaFormPage() {
                         />
                       </Form.Item>
                     </Col>
-                    <Col xs={4} md={3}>
+                    <Col xs={10} md={3}>
                       <Form.Item name={[campo.name, 'perdaPercentual']} label="Perda %">
                         <InputNumber
                           style={{ width: '100%' }}
@@ -195,7 +195,7 @@ export default function FichaFormPage() {
                         />
                       </Form.Item>
                     </Col>
-                    <Col xs={2} md={1}>
+                    <Col xs={4} md={1}>
                       <Form.Item>
                         <Button
                           danger
@@ -262,7 +262,7 @@ export default function FichaFormPage() {
                         <InputNumber style={{ width: '100%' }} min={0} decimalSeparator="," />
                       </Form.Item>
                     </Col>
-                    <Col xs={2} md={1}>
+                    <Col xs={4} md={1}>
                       <Form.Item>
                         <Button
                           danger

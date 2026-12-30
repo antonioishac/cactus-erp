@@ -1380,7 +1380,7 @@ Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identifi
 
 ## ERP web — passada de design do shell (2026-12-20)
 - Feito: menu em gaveta < 992px, cabeçalho fixo com busca larga (⌘K/Ctrl K), avatar com iniciais, link "pular para o conteúdo", foco visível, tokens de texto AA, `colorInfo` azul, KPIs sem borda arco-íris + teclado, `prefers-reduced-motion`.
-- Pendente: ilustração do 404 (azul, fora da marca); tags de situação no escuro com pouco contraste; revisar telas de formulário em 390px; teste `MinhaSenhaModal` estoura 5s em carga (flaky).
+- Feito (2026-12-30): 404 já na marca (8848a727); tag roxa no escuro 3,4→5,7:1 (demais ≥4,5:1); 28 telas de inclusão sem estouro em 390px (CSS global de uma coluna); `MinhaSenhaModal` com timeout folgado. Telas de edição/detalhe não foram auditadas. Com a máquina carregada o vitest pode falhar ao subir workers (usar `--pool=threads --maxWorkers=2`).
 
 ## Loja virtual — QA ao vivo da compra (2026-12-22)
 - [x] 2026-12-22 BUG (corrigido, `cactus-loja-web/src/lib/loja-do-host.ts`): em Server Actions (carrinho, "Comprar agora", etc.) o `host` chega como `localhost:3000`, então a loja caía na padrão (`LOJA_SUBDOMINIO`, cactus-tech). Resultado: na mercadinho, ao adicionar ao carrinho a página mostrava a marca Cactus Tech e a compra podia ir para a loja errada. Agora o host sai de `x-forwarded-host` antes do `host`. Verificado com 24 fluxos (2 lojas × PIX/cartão aprovado/cartão recusado/boleto × 1440, 390 e 390 escuro) e build de produção.

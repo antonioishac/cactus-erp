@@ -73,7 +73,7 @@ export default function ContaPagarFormPage() {
             <Title level={4} style={{ margin: 0 }}>
               Novo Título a Pagar
             </Title>
-            <Space size="large">
+            <Space size="large" wrap>
               <Segmented
                 value={modo}
                 onChange={(v) => setModo(v as 'AVULSO' | 'PARCELADO')}

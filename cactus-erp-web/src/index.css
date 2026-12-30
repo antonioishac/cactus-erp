@@ -356,3 +356,19 @@ h1, h2, h3, h4, .ant-typography h1, .ant-typography h2, .ant-typography h3 {
     display: none !important;
   }
 }
+
+/* Celular: formulários em uma coluna. Vários usam <Col span> fixo, o que deixava
+   campos com menos de 100px em telas de 390px. */
+@media (max-width: 575px) {
+  .ant-row:has(> .ant-col > .ant-form-item) > .ant-col:not(.ant-col-xs-24):not([class*='ant-col-xs-']) {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+  /* Campos lado a lado com Flex também quebram linha. */
+  .ant-form .ant-flex:has(> .ant-form-item) {
+    flex-wrap: wrap;
+  }
+  .ant-form .ant-flex > .ant-form-item {
+    flex-basis: 100% !important;
+  }
+}

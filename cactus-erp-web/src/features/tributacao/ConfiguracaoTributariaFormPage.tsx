@@ -176,6 +176,7 @@ export default function ConfiguracaoTributariaFormPage() {
           <Table<IcmsConfiguracaoDTO>
             rowKey={(icms) => icmsPorUf.indexOf(icms)}
             dataSource={icmsPorUf}
+            scroll={{ x: 'max-content' }}
             pagination={false}
             locale={{ emptyText: <Empty description="Nenhuma UF configurada" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
             columns={[
