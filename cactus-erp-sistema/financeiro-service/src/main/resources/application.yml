@@ -34,6 +34,8 @@ spring:
     properties:
       hibernate:
         format_sql: false
+        # associações e coleções lazy são carregadas em lote (IN), nunca uma consulta por linha
+        default_batch_fetch_size: 50
 
   flyway:
     enabled: true
