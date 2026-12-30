@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.loja.service;
 
+import java.util.Comparator;
 import br.com.cactusdigital.erp.common.agendamento.TarefaUnica;
 import br.com.cactusdigital.erp.loja.client.ErpClient;
 import br.com.cactusdigital.erp.loja.entity.IntegracaoEstoque;
@@ -71,8 +72,11 @@ public class ErpSincronizacaoService {
     }
 
     private void enviarPendentes() {
+        // saídas antes dos estornos: a ordem por tentativas pode trazer o estorno antes da saída que falhou
         for (IntegracaoEstoque item : integracaoRepository
-                .findTop200BySituacaoNotOrderByTentativasAscIdAsc(SituacaoIntegracao.ENVIADO)) {
+                .findTop200BySituacaoNotOrderByTentativasAscIdAsc(SituacaoIntegracao.ENVIADO).stream()
+                .sorted(Comparator.comparing((IntegracaoEstoque i) -> i.getTipo() != TipoIntegracaoEstoque.SAIDA))
+                .toList()) {
             boolean saida = item.getTipo() == TipoIntegracaoEstoque.SAIDA;
             // o estorno só faz sentido depois que a saída entrou
             if (!saida && integracaoRepository.findByItemPedidoIdAndTipo(item.getItemPedidoId(), TipoIntegracaoEstoque.SAIDA)
@@ -92,8 +96,11 @@ public class ErpSincronizacaoService {
     }
 
     private void enviarTitulos() {
+        // quem é pré-requisito vai primeiro, senão o dependente só sairia na rodada seguinte
         for (IntegracaoFinanceira item : financeiraRepository
-                .findTop200BySituacaoNotOrderByTentativasAscIdAsc(SituacaoIntegracao.ENVIADO)) {
+                .findTop200BySituacaoNotOrderByTentativasAscIdAsc(SituacaoIntegracao.ENVIADO).stream()
+                .sorted(Comparator.comparingInt((IntegracaoFinanceira i) -> etapa(i.getTipo())))
+                .toList()) {
             // ajuste e cancelamento só depois que o lançamento de origem chegou
             TipoIntegracaoFinanceira origem = switch (item.getTipo()) {
                 case CANCELAR, REDUZIR, BAIXAR -> TipoIntegracaoFinanceira.LANCAR;
@@ -129,6 +136,14 @@ public class ErpSincronizacaoService {
             atual.setUltimoErro(r.erro());
             financeiraRepository.save(atual);
         }
+    }
+
+    private static int etapa(TipoIntegracaoFinanceira tipo) {
+        return switch (tipo) {
+            case LANCAR, VENDA -> 0;
+            default -> 1;
+            case BAIXAR -> 2;
+        };
     }
 
     private ErpClient.Venda montarVenda(br.com.cactusdigital.erp.loja.entity.IntegracaoFinanceira item) {
