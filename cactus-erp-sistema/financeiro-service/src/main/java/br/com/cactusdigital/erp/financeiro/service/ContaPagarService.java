@@ -203,7 +203,6 @@ public class ContaPagarService {
 
     /** 1 {@link ContaPagar} por parcela — chamado pelo {@code gestao-compras-service}. */
     @Transactional
-    @Transactional
     public List<ContaPagarResponse> gerarDeCompra(GerarContasPagarDeCompraRequest request) {
         // Repetição do recebimento devolve os títulos ativos; os cancelados (compensação) não impedem gerar de novo.
         List<ContaPagar> ativas = repository.findByOrigemTipoAndOrigemId(OrigemContaPagar.COMPRA, request.pedidoCompraId())
