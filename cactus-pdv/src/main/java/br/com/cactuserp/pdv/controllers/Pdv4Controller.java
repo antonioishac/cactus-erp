@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import br.com.cactuserp.pdv.config.SessaoPdv;
 import br.com.cactuserp.pdv.config.StageManager;
+import br.com.cactuserp.pdv.config.util.CelulaProduto;
 import br.com.cactuserp.pdv.config.util.AutorizacaoGerencialDialog;
 import br.com.cactuserp.pdv.config.util.Formatadores;
 import br.com.cactuserp.pdv.config.util.FormaterCurrency;
@@ -253,7 +254,7 @@ public class Pdv4Controller implements Initializable {
 
         iniciaValoresVendas();
         setupTable();
-        configurarCellFactoryProdutoComBadge();
+        produtoColumn.setCellFactory(col -> new CelulaProduto());
     }
 
     // ====================================================================
@@ -1725,50 +1726,6 @@ public class Pdv4Controller implements Initializable {
         itensVenda.clear();
         clienteAtual = null;
         LOGGER.info("Pdv4Controller notificado de logout — recuperação será re-verificada no próximo login.");
-    }
-
-    /**
-     * Configura a coluna PRODUTO da tabela pra renderizar o nome do
-     * produto + um badge inline "ATACADO" (cor laranja) quando o item
-     * está em faixa de atacado.
-     *
-     * <p>A cor laranja foi escolhida pra contrastar com o fundo verde
-     * claro que a linha inteira ganha (.pdv-tabela-linha-atacado).
-     */
-    private void configurarCellFactoryProdutoComBadge() {
-        produtoColumn.setCellFactory(col -> new TableCell<ProdutoVenda, String>() {
-            @Override
-            protected void updateItem(String descricao, boolean empty) {
-                super.updateItem(descricao, empty);
-
-                if (empty || descricao == null) {
-                    setText(null);
-                    setGraphic(null);
-                    return;
-                }
-
-                ProdutoVenda pv = getTableRow() != null ? getTableRow().getItem() : null;
-
-                if (pv != null && pv.estaEmFaixaAtacado()) {
-                    // Renderiza: nome + badge
-                    Label nome = new Label(descricao);
-                    nome.setStyle("-fx-text-fill: #1f5a2b; -fx-font-weight: bold; -fx-font-size: 15px;");
-
-                    Label badge = new Label(pv.getRotuloFaixa());
-                    badge.getStyleClass().add("pdv-badge-atacado-mini");
-
-                    HBox box = new HBox(8);
-                    box.setAlignment(Pos.CENTER_LEFT);
-                    box.getChildren().addAll(nome, badge);
-
-                    setText(null);
-                    setGraphic(box);
-                } else {
-                    setText(descricao);
-                    setGraphic(null);
-                }
-            }
-        });
     }
 
     // ====================================================================

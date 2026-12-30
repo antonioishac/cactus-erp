@@ -23,6 +23,8 @@ public class EscPosBuilder {
 
     private static final Charset CODEPAGE = Charset.forName("ISO-8859-1");
 
+    private static final int COLUNAS = 42;
+
     private final ByteArrayOutputStream buffer = new ByteArrayOutputStream();
 
     /** ESC @ — reinicializa a impressora (limpa buffer, restaura formatação padrão). */
@@ -43,6 +45,18 @@ public class EscPosBuilder {
         return texto(texto).novaLinha();
     }
 
+    /** Linha quebrada entre palavras na largura do cupom, para a impressora não cortar no meio. */
+    public EscPosBuilder linhaQuebrada(String texto) {
+        String resto = texto == null ? "" : texto.strip();
+        while (resto.length() > COLUNAS) {
+            int corte = resto.lastIndexOf(' ', COLUNAS);
+            if (corte <= 0) corte = COLUNAS;
+            linha(resto.substring(0, corte).stripTrailing());
+            resto = resto.substring(corte).stripLeading();
+        }
+        return linha(resto);
+    }
+
     /** ESC E n — negrito ligado (n=1) ou desligado (n=0). */
     public EscPosBuilder negrito(boolean ligado) {
         return escrever(0x1B, 0x45, ligado ? 1 : 0);
@@ -54,7 +68,7 @@ public class EscPosBuilder {
     }
 
     public EscPosBuilder separador() {
-        return linha("------------------------------------------");
+        return linha("-".repeat(COLUNAS));
     }
 
     /** GS V 1 — corte parcial de papel (guilhotina). */

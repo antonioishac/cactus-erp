@@ -112,7 +112,7 @@ public class ImpressaoService {
         for (PdvVendaDetalhe item : itens) {
             String descricao = item.getProduto() != null && item.getProduto().getDescricaoPdv() != null
                     ? item.getProduto().getDescricaoPdv() : "Item";
-            b.linha(item.comOpcoes(descricao));
+            b.linhaQuebrada(item.comOpcoes(descricao));
             b.linha(String.format("  %s x %s = %s", quantidade(item.getQuantidade()),
                     FormaterCurrency.fieldFormated(item.getValorUnitario()),
                     FormaterCurrency.fieldFormated(item.getValorTotal())));
@@ -206,7 +206,7 @@ public class ImpressaoService {
         for (PdvVendaDetalhe item : itens) {
             String descricao = item.getProduto() != null && item.getProduto().getDescricaoPdv() != null
                     ? item.getProduto().getDescricaoPdv() : "Item";
-            b.linha(item.comOpcoes(descricao));
+            b.linhaQuebrada(item.comOpcoes(descricao));
             b.linha(String.format("  %s x %s = %s",
                     quantidade(item.getQuantidade()), FormaterCurrency.fieldFormated(item.getValorUnitario()),
                     FormaterCurrency.fieldFormated(item.getValorTotal())));

@@ -130,29 +130,7 @@ class Pdv4TelaPrincipalVisualTest {
         qtd.setCellValueFactory(p -> new SimpleStringProperty(p.getValue().getQtde().stripTrailingZeros().toPlainString().replace('.', ',')));
         unit.setCellValueFactory(p -> new SimpleStringProperty("u"));
         total.setCellValueFactory(p -> new SimpleStringProperty("t"));
-        prod.setCellFactory(c -> new TableCell<>() {
-            @Override
-            protected void updateItem(String d, boolean empty) {
-                super.updateItem(d, empty);
-                ProdutoVenda pv = getTableRow() != null ? getTableRow().getItem() : null;
-                if (empty || d == null || pv == null) {
-                    setText(null);
-                    setGraphic(null);
-                } else if (pv.estaEmFaixaAtacado()) {
-                    Label nome = new Label(d);
-                    nome.setStyle("-fx-text-fill: #1f5a2b; -fx-font-weight: bold; -fx-font-size: 15px;");
-                    Label badge = new Label(pv.getRotuloFaixa());
-                    badge.getStyleClass().add("pdv-badge-atacado-mini");
-                    HBox box = new HBox(8, nome, badge);
-                    box.setAlignment(Pos.CENTER_LEFT);
-                    setText(null);
-                    setGraphic(box);
-                } else {
-                    setText(d);
-                    setGraphic(null);
-                }
-            }
-        });
+        prod.setCellFactory(c -> new CelulaProduto());
         unit.setCellFactory(c -> new TableCell<>() {
             @Override
             protected void updateItem(String u, boolean empty) {
@@ -212,8 +190,8 @@ class Pdv4TelaPrincipalVisualTest {
         tabela.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         var todos = FXCollections.observableArrayList(
                 pv("1", "ARROZ TIPO 1 5KG", "2", "24.90", null),
-                pv("2", "FEIJAO CARIOCA 1KG", "3", "8.49", null),
-                pv("3", "REFRIGERANTE COLA 2L", "6", "6.50", "9.00"),
+                pv("2", "PIZZA GRANDE CALABRESA (Borda: catupiry; Adicionais: bacon, cheddar, ovo, cebola caramelizada; Ponto: bem passada; Sem azeitona)", "3", "8.49", null),
+                pv("3", "REFRIGERANTE COLA 2L RETORNAVEL FARDO PROMOCIONAL", "6", "6.50", "9.00"),
                 pv("4", "LEITE INTEGRAL 1L", "1", "5.99", null),
                 pv("5", "CAFE TORRADO MOIDO 500G", "1", "17.90", null),
                 cancelado(pv("6", "BISCOITO RECHEADO 140G", "1", "3.49", null)),

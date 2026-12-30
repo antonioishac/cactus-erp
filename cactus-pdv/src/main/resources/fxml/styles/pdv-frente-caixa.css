@@ -468,7 +468,7 @@
 
 /* Aumenta altura mínima das linhas */
 .pdv-tabela .table-row-cell {
-    -fx-cell-size: 42px;
+    -fx-min-height: 42px;
 }
 
 /* ---- Linha em destaque ATACADO (visual mais forte) --------------- */
@@ -666,7 +666,7 @@
 
 /* ===== Aumenta altura das linhas pra caber 2 textos ===== */
 .pdv-tabela .table-row-cell {
-    -fx-cell-size: 56px;            /* antes era 42px */
+    -fx-min-height: 56px;
 }
 
 .bloqueio-root {
@@ -987,7 +987,7 @@
     -fx-border-color: transparent transparent #EDF1EC transparent;
     -fx-border-width: 0 0 1 0;
     -fx-padding: 0;
-    -fx-cell-size: 56px;
+    -fx-min-height: 56px;
 }
 
 .pdv-tabela .table-row-cell:odd {
@@ -1166,7 +1166,7 @@
 .pdv-compacto .pdv-btn-atalho { -fx-font-size: 10px; -fx-min-height: 62; -fx-pref-height: 64; -fx-max-height: 66; -fx-padding: 3 2 3 2; }
 .pdv-compacto .pdv-btn-atalho-finalizar { -fx-font-size: 11px; }
 .pdv-compacto .pdv-tabela .table-cell { -fx-font-size: 13px; -fx-padding: 0 8 0 8; }
-.pdv-compacto .pdv-tabela .table-row-cell { -fx-cell-size: 48px; }
+.pdv-compacto .pdv-tabela .table-row-cell { -fx-min-height: 48px; }
 
 .pdv-amplo .pdv-footer { -fx-min-height: 122; -fx-pref-height: 122; -fx-max-height: 122; -fx-padding: 10 24 12 24; }
 .pdv-amplo .pdv-btn-atalho { -fx-font-size: 13px; -fx-min-height: 76; -fx-pref-height: 80; -fx-max-height: 84; }
