@@ -128,7 +128,7 @@ public class OfertaPdvService {
     }
 
     /**
-     * Recalcula as ofertas do cupom. Linha com adicionais/orçamento ou com desconto/acréscimo do operador na
+     * Recalcula as ofertas do cupom. Linha de orçamento (preço aprovado) ou com desconto/acréscimo do operador na
      * própria linha não participa.
      */
     @Transactional
@@ -139,15 +139,24 @@ public class OfertaPdvService {
         List<Linha> linhas = new ArrayList<>();
         if (!ofertas.isEmpty()) {
             for (PdvVendaDetalhe d : detalheRepository.buscarDetalhesComProduto(cupom)) {
-                if (d.getCancelado() == SimNao.S || d.getTextoOpcoes() != null || d.getProduto() == null
+                if (d.getCancelado() == SimNao.S || d.getProduto() == null
                         || positivo(d.getValorDescontoItem()) || positivo(d.getValorAcrescimoItem())) continue;
                 List<Long> idErp = jdbc.queryForList("SELECT ID_ERP FROM PRODUTO WHERE ID = ?", Long.class,
                         d.getProduto().getId());
                 if (idErp.isEmpty() || idErp.get(0) == null) continue;
-                linhas.add(new Linha(d.getId(), idErp.get(0), d.getQuantidade(), d.getValorUnitario()));
+                Linha linha = linhaDe(d, idErp.get(0));
+                if (linha != null) linhas.add(linha);
             }
         }
         descontoService.aplicarOfertas(cupom, calcular(ofertas, linhas));
+    }
+
+    /** Só o preço base entra na oferta, nunca os adicionais; nulo para linha de orçamento. */
+    static Linha linhaDe(PdvVendaDetalhe d, long produtoErpId) {
+        if (d.getTextoOpcoes() != null && d.getTextoOpcoes().startsWith(OrcamentoErpService.TEXTO_ITEM)) return null;
+        BigDecimal opcoes = d.getValorOpcoes() == null ? BigDecimal.ZERO : d.getValorOpcoes();
+        return new Linha(d.getId() == null ? 0 : d.getId(), produtoErpId, d.getQuantidade(),
+                d.getValorUnitario().subtract(opcoes));
     }
 
     private static boolean positivo(BigDecimal v) {

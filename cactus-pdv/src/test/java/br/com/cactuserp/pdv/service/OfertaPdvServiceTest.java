@@ -1,5 +1,6 @@
 package br.com.cactuserp.pdv.service;
 
+import br.com.cactuserp.pdv.entity.PdvVendaDetalhe;
 import br.com.cactuserp.pdv.service.OfertaPdvService.Linha;
 import br.com.cactuserp.pdv.service.OfertaPdvService.Oferta;
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,28 @@ class OfertaPdvServiceTest {
 
     private static Linha linha(long id, long produto, String qtd, String unitario) {
         return new Linha(id, produto, new BigDecimal(qtd), new BigDecimal(unitario));
+    }
+
+    private static PdvVendaDetalhe item(String unitario, String opcoes, String texto) {
+        var d = new PdvVendaDetalhe();
+        d.setQuantidade(BigDecimal.ONE);
+        d.setValorUnitario(new BigDecimal(unitario));
+        d.setValorOpcoes(new BigDecimal(opcoes));
+        d.setTextoOpcoes(texto);
+        return d;
+    }
+
+    @Test
+    void linhaComAdicionaisParticipaSoPeloPrecoBase() {
+        assertThat(OfertaPdvService.linhaDe(item("13.00", "3.00", "+ bacon"), 1L).valorUnitario())
+                .isEqualByComparingTo("10.00");
+        assertThat(OfertaPdvService.linhaDe(item("10.00", "0", "sem cebola"), 1L).valorUnitario())
+                .isEqualByComparingTo("10.00");
+    }
+
+    @Test
+    void linhaDeOrcamentoMantemOPrecoAprovado() {
+        assertThat(OfertaPdvService.linhaDe(item("10.00", "0", "Orçamento 7"), 1L)).isNull();
     }
 
     @Test

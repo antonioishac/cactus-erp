@@ -33,6 +33,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 public class OrcamentoErpService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(OrcamentoErpService.class);
+    /** Marca em TEXTO_OPCOES a linha vinda de orçamento. */
+    static final String TEXTO_ITEM = "Orçamento ";
     private static final String CAMINHO = "/api/v1/sync/orcamentos";
 
     public record Item(long produtoErp, BigDecimal quantidade, BigDecimal valorUnitario, BigDecimal valorDesconto) {}
@@ -174,7 +176,7 @@ public class OrcamentoErpService {
             produtos.put(item, produtoRepository.findById(id).orElseThrow());
         }
         produtos.forEach((item, produto) -> vendaService.adicionarItemDeOrcamento(cupom, produto, item.quantidade(),
-                item.valorUnitario(), item.valorDesconto(), "Orçamento " + orcamento.id()));
+                item.valorUnitario(), item.valorDesconto(), TEXTO_ITEM + orcamento.id()));
         if (orcamento.clienteErp() != null) {
             Long clienteId = jdbc.query("SELECT ID FROM CLIENTE WHERE ID_ERP = ?",
                     rs -> rs.next() ? rs.getLong(1) : null, orcamento.clienteErp());
