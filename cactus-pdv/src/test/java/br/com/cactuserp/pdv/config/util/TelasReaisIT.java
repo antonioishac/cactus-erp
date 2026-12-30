@@ -42,7 +42,14 @@ class TelasReaisIT {
     @Autowired StageManager stageManager;
     @Autowired org.springframework.transaction.PlatformTransactionManager tx;
     @Autowired br.com.cactuserp.pdv.repository.PdvVendaCabecalhoRepository cabecalhos;
-    @Autowired br.com.cactuserp.pdv.repository.PdvVendaDetalheRepository detalhes;
+    @Autowired br.com.cactuserp.pdv.service.VendaService vendaService;
+    @Autowired br.com.cactuserp.pdv.service.PdvMovimentoService movimentos;
+    @Autowired br.com.cactuserp.pdv.service.ImportadorCadastroErp importador;
+    @Autowired br.com.cactuserp.pdv.config.SessaoPdv sessao;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+    @Autowired br.com.cactuserp.pdv.repository.PdvCaixaRepository caixas;
+    @Autowired br.com.cactuserp.pdv.repository.PdvOperadorRepository operadores;
+    @Autowired br.com.cactuserp.pdv.repository.ProdutoRepository produtos;
 
     @Test
     void abreAsTelas() throws Exception {
@@ -67,31 +74,25 @@ class TelasReaisIT {
         });
         base.get(20, TimeUnit.SECONDS);
 
-        PdvVendaDetalhe real = new org.springframework.transaction.support.TransactionTemplate(tx).execute(st -> {
-            PdvVendaDetalhe d = detalhes.findAll().stream().findFirst().orElseThrow();
-            org.hibernate.Hibernate.initialize(d.getProduto());
-            return d;
-        });
-        PdvVendaCabecalho cupom = cabecalhos.findById(real.getPdvVendaCabecalho().getId()).orElseThrow();
-        PdvVendaDetalhe item = real;
-        if (false) {
-        item.setItem(1);
-        item.setQuantidade(new BigDecimal("2"));
-        item.setValorUnitario(new BigDecimal("12.50"));
-        item.setValorTotal(new BigDecimal("25.00"));
-        item.setValorTotalItem(new BigDecimal("25.00"));
-        }
+        VendaSemeada venda = semearVenda();
+        try {
+        PdvVendaCabecalho cupom = venda.cupom();
+        PdvVendaDetalhe item = venda.itens().get(0);
         ProdutoVenda pv = new ProdutoVenda("1", "7891000100103", "LEITE INTEGRAL 1L", new BigDecimal("2"), new BigDecimal("12.50"), new BigDecimal("25.00"), false);
 
         telaCheia(pasta, "TelaBloqueio", () -> stageManager.showTelaBloqueio(null));
+        var sessaoQuiosque = org.mockito.Mockito.mock(br.com.cactuserp.pdv.config.SessaoPdv.class);
+        var vendaQuiosque = org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.VendaService.class);
+        org.mockito.Mockito.when(sessaoQuiosque.getCupomAtivoOuNulo()).thenReturn(cupom);
+        org.mockito.Mockito.when(vendaQuiosque.listarDetalhes(cupom)).thenReturn(venda.itens());
         telaCheia(pasta, "Quiosque", () -> {
             try {
                 javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(getClass().getResource("/fxml/Quiosque.fxml"));
                 loader.setControllerFactory(tipo -> new br.com.cactuserp.pdv.controllers.QuiosqueController(
-                        org.mockito.Mockito.mock(br.com.cactuserp.pdv.config.SessaoPdv.class), stageManager,
+                        sessaoQuiosque, stageManager,
                         org.mockito.Mockito.mock(br.com.cactuserp.pdv.config.QuiosqueModo.class),
                         org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.QuiosqueService.class),
-                        org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.VendaService.class),
+                        vendaQuiosque,
                         org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.tef.VendaTefOrquestrador.class),
                         org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.EmissaoFiscalService.class),
                         org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.ImpressaoService.class),
@@ -109,6 +110,16 @@ class TelasReaisIT {
                 throw new IllegalStateException(e);
             }
         });
+        telaCheia(pasta, "VendaAoEntrar", () -> stageManager.showPdv4Scene());
+        // o PDV pergunta o que fazer com o cupom em aberto: Enter retoma
+        Platform.runLater(() -> Window.getWindows().stream()
+                .filter(w -> w instanceof Stage s && s.isShowing() && s.getModality() != javafx.stage.Modality.NONE)
+                .toList()
+                .forEach(w -> javafx.event.Event.fireEvent(w.getScene().getRoot(), new javafx.scene.input.KeyEvent(
+                        javafx.scene.input.KeyEvent.KEY_PRESSED, "", "", javafx.scene.input.KeyCode.ENTER,
+                        false, false, false, false))));
+        telaCheia(pasta, "VendaComItens", () -> { });
+        telaCheia(pasta, "Encerramento", () -> stageManager.showEncerramentoVenda(cupom.getValorTotalDocumento()));
         telaCheia(pasta, "Login", () -> stageManager.showLoginScene());
         telaCheia(pasta, "ConsultaProduto", () -> stageManager.showConsultaProduto());
         telaCheia(pasta, "ConsultaCupom", () -> stageManager.showConsultaCupom());
@@ -134,6 +145,62 @@ class TelasReaisIT {
         foto(pasta, "SelecionarItem", () -> stageManager.showSelecionarItem(List.of(pv), "Selecionar item", "Escolha o item", "Confirmar", Variante.values()[0], x -> { }));
         foto(pasta, "RecuperarCupom", () -> stageManager.showRecuperarCupom(cupom, r -> { }));
         foto(pasta, "FecharMovimento", () -> stageManager.showFecharMovimento(() -> { }));
+        } finally {
+            vendaService.cancelarCupom(venda.cupom());
+            jdbc.update("UPDATE PDV_MOVIMENTO SET STATUS_MOVIMENTO = 'F' WHERE ID = ?", venda.movimento());
+            sessao.limparCupom();
+            sessao.encerrarSessao();
+        }
+    }
+
+    record VendaSemeada(PdvVendaCabecalho cupom, List<PdvVendaDetalhe> itens, long movimento) {}
+
+    /** Movimento aberto e um cupom com quantidade, nome comprido e adicionais: o schema de teste pode estar vazio. */
+    private VendaSemeada semearVenda() throws Exception {
+        var operador = operador("caixa.tatiane", "O");
+        var gerente = operador("gerente.marcos", "G");
+        if (caixas.count() == 0) {
+            jdbc.update("INSERT INTO PDV_CAIXA (NOME) VALUES ('CAIXA IT 1')");
+        }
+        var caixa = caixas.findAllByOrderByNomeAsc().get(0);
+        jdbc.update("UPDATE PDV_MOVIMENTO SET STATUS_MOVIMENTO = 'F' WHERE ID_PDV_CAIXA = ? AND STATUS_MOVIMENTO <> 'F'", caixa.getId());
+        var mov = movimentos.abrirMovimento(operador, caixa, gerente, new BigDecimal("100.00"), "PDV-TELAS");
+        sessao.iniciarSessao(mov);
+        PdvVendaCabecalho cupom = vendaService.abrirCupomSeNaoExistir(mov);
+        sessao.setCupomAtivo(cupom);
+        vendaService.adicionarItem(cupom, produto(9200001, "LEITE INTEGRAL UHT TIPO A EMBALAGEM 1 LITRO", "6.49"),
+                new BigDecimal("12"));
+        vendaService.adicionarItemComOpcoes(cupom, produto(9200002, "HAMBURGUER ARTESANAL DA CASA", "28.90"), BigDecimal.ONE,
+                new br.com.cactuserp.pdv.service.OpcaoProdutoService.Selecao(new BigDecimal("7.50"),
+                        "Bacon em dobro, queijo cheddar, sem cebola, ponto bem passado"));
+        vendaService.adicionarItem(cupom, produto(9200003, "REFRIGERANTE LATA", "5.00"), new BigDecimal("2"));
+        var itens = new org.springframework.transaction.support.TransactionTemplate(tx).execute(st -> {
+            var lista = vendaService.listarDetalhes(cupom);
+            lista.forEach(d -> org.hibernate.Hibernate.initialize(d.getProduto()));
+            return lista;
+        });
+        return new VendaSemeada(cabecalhos.findById(cupom.getId()).orElseThrow(), itens, mov.getId());
+    }
+
+    private br.com.cactuserp.pdv.entity.PdvOperador operador(String login, String nivel) {
+        return operadores.findByLogin(login).orElseGet(() -> {
+            jdbc.update("INSERT INTO COLABORADOR (NOME, NIVEL_AUTORIZACAO) VALUES (?, ?)", login, nivel);
+            jdbc.update("INSERT INTO PDV_OPERADOR (ID_COLABORADOR, LOGIN, SENHA) VALUES (LAST_INSERT_ID(), ?, 'x')", login);
+            return operadores.findByLogin(login).orElseThrow();
+        });
+    }
+
+    private br.com.cactuserp.pdv.entity.Produto produto(long idErp, String nome, String preco) throws Exception {
+        if (jdbc.queryForObject("SELECT COUNT(*) FROM PRODUTO WHERE ID_ERP = ?", Integer.class, idErp) == 0) {
+            jdbc.update("INSERT INTO PRODUTO_TIPO (DESCRICAO) SELECT 'TIPO IT' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM PRODUTO_TIPO)");
+            jdbc.update("INSERT INTO TRIBUT_GRUPO_TRIBUTARIO (DESCRICAO) SELECT 'GRUPO IT' FROM DUAL "
+                    + "WHERE NOT EXISTS (SELECT 1 FROM TRIBUT_GRUPO_TRIBUTARIO)");
+            var json = new com.fasterxml.jackson.databind.ObjectMapper();
+            importador.importarProduto(json.valueToTree(java.util.Map.of("id", idErp, "nome", nome, "descricaoPdv", nome,
+                    "produtoUnidadeSigla", "UN", "valorVenda", new BigDecimal(preco), "quantidadeEstoque", 1000,
+                    "situacao", "ATIVO")));
+        }
+        return produtos.findById(jdbc.queryForObject("SELECT ID FROM PRODUTO WHERE ID_ERP = ?", Long.class, idErp)).orElseThrow();
     }
 
     /** Abre a janela (modal), tira o retrato assim que aparece e fecha. */

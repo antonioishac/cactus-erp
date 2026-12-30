@@ -273,6 +273,7 @@ public class VendaService {
                                              Produto produto,
                                              BigDecimal quantidade) {
         validarAdicaoDeItem(cupom, produto, quantidade);
+        atualizarTotaisDe(cupom);
         ofertaService.retirar(cupom);
 
         // linha com desconto/acréscimo (ex.: taxa de serviço da conta) não agrupa: o recálculo apagaria o ajuste
@@ -331,12 +332,28 @@ public class VendaService {
         ajustarCabecalhoSomandoDelta(cupom, bruto.setScale(2, RoundingMode.HALF_UP));
     }
 
+    /**
+     * O caixa segura o mesmo objeto do cupom entre um item e outro; desconto e cancelamento gravam os totais por outra
+     * instância, e sem reler aqui o item seguinte regravaria os totais antigos (cobrando sem o desconto).
+     */
+    private void atualizarTotaisDe(PdvVendaCabecalho cupom) {
+        cabecalhoRepository.findById(cupom.getId()).filter(atual -> atual != cupom).ifPresent(atual -> {
+            cupom.setValorDesconto(atual.getValorDesconto());
+            cupom.setValorAcrescimo(atual.getValorAcrescimo());
+            cupom.setValorTotalProdutos(atual.getValorTotalProdutos());
+            cupom.setValorVenda(atual.getValorVenda());
+            cupom.setValorTotalDocumento(atual.getValorTotalDocumento());
+            cupom.setValorCancelado(atual.getValorCancelado());
+        });
+    }
+
     /** Item com adicionais: preço do produto mais o acréscimo, sempre em linha própria. */
     @Transactional
     public ResultadoAdicaoItem adicionarItemComOpcoes(PdvVendaCabecalho cupom, Produto produto,
                                                       BigDecimal quantidade,
                                                       OpcaoProdutoService.Selecao opcoes) {
         validarAdicaoDeItem(cupom, produto, quantidade);
+        atualizarTotaisDe(cupom);
         ofertaService.retirar(cupom);
         ResultadoAdicaoItem resultado = inserirItemNovo(cupom, produto, quantidade, opcoes);
         ofertaService.aplicar(cupom);

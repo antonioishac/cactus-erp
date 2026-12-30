@@ -115,8 +115,8 @@ public class ImpressaoService {
             b.linha(item.comOpcoes(descricao));
             b.linha(String.format("  %s x %s = %s", quantidade(item.getQuantidade()),
                     FormaterCurrency.fieldFormated(item.getValorUnitario()),
-                    FormaterCurrency.fieldFormated(item.getValorTotalItem())));
-            total = total.add(item.getValorTotalItem());
+                    FormaterCurrency.fieldFormated(item.getValorTotal())));
+            total = total.add(item.getValorTotal());
         }
         b.separador().negrito(true).linha("TOTAL: " + FormaterCurrency.fieldFormated(total)).negrito(false);
         b.novaLinha().cortarPapel();

@@ -5,7 +5,7 @@
 .quiosque-cabecalho {
     -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, #2969c9, #1a4a8a);
     -fx-background-radius: 12;
-    -fx-padding: 18 26 18 26;
+    -fx-padding: 10 24 10 24;
     -fx-effect: dropshadow(gaussian, rgba(41,105,201,0.25), 14, 0, 0, 4);
 }
 .quiosque-titulo { -fx-font-size: 34px; -fx-font-weight: bold; -fx-text-fill: white; }
@@ -24,7 +24,7 @@
 .quiosque-cartao {
     -fx-background-color: white;
     -fx-background-radius: 12;
-    -fx-padding: 18;
+    -fx-padding: 12;
     -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 8, 0, 0, 2);
 }
 .quiosque-mensagem { -fx-font-size: 24px; -fx-text-fill: #333333; }
@@ -35,12 +35,12 @@
     -fx-border-color: #d0d4da;
     -fx-border-radius: 8;
     -fx-font-size: 22px;
-    -fx-padding: 12 16;
+    -fx-padding: 8 16;
 }
 .quiosque .text-field:focused { -fx-border-color: #2969c9; -fx-border-width: 2; }
 
 .quiosque .list-view { -fx-background-color: transparent; -fx-border-color: transparent; }
-.quiosque .list-cell { -fx-padding: 14 12; -fx-text-fill: #333333; -fx-font-size: 22px; -fx-background-color: #f4f6f9; -fx-border-color: transparent transparent #ffffff transparent; }
+.quiosque .list-cell { -fx-padding: 8 12; -fx-text-fill: #333333; -fx-font-size: 22px; -fx-background-color: #f4f6f9; -fx-border-color: transparent transparent #ffffff transparent; }
 .quiosque .list-cell:empty { -fx-background-color: transparent; -fx-border-color: transparent; }
 .quiosque .list-cell:filled:selected { -fx-background-color: #f0f7e8; -fx-text-fill: #333333; }
 
@@ -58,7 +58,7 @@
     -fx-text-fill: #555555;
     -fx-font-size: 20px;
     -fx-font-weight: bold;
-    -fx-padding: 14 24;
+    -fx-padding: 10 20;
     -fx-cursor: hand;
 }
 .quiosque-btn:hover { -fx-background-color: #f3f4f6; }

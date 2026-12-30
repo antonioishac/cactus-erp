@@ -236,7 +236,8 @@ public class MontadorPayloadErp {
             item.put("valorAcrescimo", zeroSeNulo(i.get("VALOR_ACRESCIMO")));
             item.put("textoOpcoes", i.get("TEXTO_OPCOES"));
             item.put("vendedorId", i.get("ID_VENDEDOR_ERP"));
-            item.put("valorTotal", i.get("VALOR_TOTAL_ITEM") != null ? i.get("VALOR_TOTAL_ITEM") : i.get("VALOR_TOTAL"));
+            // líquido (com oferta, desconto, taxa de serviço): VALOR_TOTAL_ITEM é o bruto do lançamento
+            item.put("valorTotal", i.get("VALOR_TOTAL") != null ? i.get("VALOR_TOTAL") : i.get("VALOR_TOTAL_ITEM"));
             item.put("cfop", i.get("CFOP"));
             item.put("cst", i.get("CST"));
             item.put("aliquotaIcms", i.get("TAXA_ICMS"));

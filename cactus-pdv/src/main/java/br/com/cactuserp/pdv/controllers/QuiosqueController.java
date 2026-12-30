@@ -124,13 +124,19 @@ public class QuiosqueController {
     @FXML
     private void initialize() {
         listaItens.setCellFactory(l -> new ListCell<>() {
+            {
+                // nome comprido ou com adicionais quebra a linha em vez de criar rolagem horizontal
+                setWrapText(true);
+                setPrefWidth(0);
+            }
+
             @Override
             protected void updateItem(PdvVendaDetalhe item, boolean vazio) {
                 super.updateItem(item, vazio);
                 setText(vazio || item == null ? null : String.format("%s   x %s   R$ %s",
                         item.comOpcoes(item.getProduto().getDescricaoPdv()),
                         item.getQuantidade().stripTrailingZeros().toPlainString().replace('.', ','),
-                        FormaterCurrency.fieldFormated(item.getValorTotalItem())));
+                        FormaterCurrency.fieldFormated(item.getValorTotal())));
             }
         });
         // o leitor de código de barras digita no campo: o foco volta para ele sempre
@@ -421,7 +427,7 @@ public class QuiosqueController {
         if (!itens.isEmpty()) {
             listaItens.scrollTo(itens.size() - 1);
         }
-        BigDecimal total = itens.stream().map(PdvVendaDetalhe::getValorTotalItem).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal total = itens.stream().map(PdvVendaDetalhe::getValorTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
         lbTotal.setText("R$ " + FormaterCurrency.fieldFormated(total));
         btRemover.setDisable(itens.isEmpty());
         btDesistir.setDisable(itens.isEmpty());

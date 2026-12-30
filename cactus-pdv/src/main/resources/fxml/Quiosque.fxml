@@ -11,9 +11,9 @@
 
 <!-- Autoatendimento: mesma identidade da tela de venda e da de pagamento (fundo cinza, cabeçalho azul, cartões brancos),
      com fontes e botões maiores para uso em tela de toque. -->
-<VBox spacing="16" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+<VBox spacing="10" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="br.com.cactuserp.pdv.controllers.QuiosqueController" styleClass="quiosque">
-    <padding><Insets top="20" right="28" bottom="20" left="28"/></padding>
+    <padding><Insets top="12" right="24" bottom="12" left="24"/></padding>
 
     <HBox spacing="12" alignment="CENTER_LEFT" styleClass="quiosque-cabecalho">
         <VBox spacing="2">
@@ -24,15 +24,15 @@
         <Button text="Sou atendente" onAction="#sair" focusTraversable="false" styleClass="quiosque-btn-cabecalho"/>
     </HBox>
 
-    <VBox styleClass="quiosque-cartao" spacing="12">
+    <VBox styleClass="quiosque-cartao" spacing="8">
         <Label fx:id="lbMensagem" styleClass="quiosque-mensagem" wrapText="true"/>
         <TextField fx:id="tfLeitura" onAction="#lerCodigo" promptText="Passe o código de barras"/>
         <Button text="Produto sem código (frutas, pães...)" onAction="#escolherSemCodigo" focusTraversable="false"
                 maxWidth="Infinity" styleClass="quiosque-btn"/>
     </VBox>
 
-    <VBox styleClass="quiosque-cartao" VBox.vgrow="ALWAYS">
-        <ListView fx:id="listaItens" VBox.vgrow="ALWAYS"/>
+    <VBox styleClass="quiosque-cartao" VBox.vgrow="ALWAYS" minHeight="190">
+        <ListView fx:id="listaItens" VBox.vgrow="ALWAYS" prefHeight="0"/>
     </VBox>
 
     <HBox spacing="12" alignment="CENTER_LEFT" styleClass="quiosque-acoes">
