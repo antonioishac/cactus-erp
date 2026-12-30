@@ -70,6 +70,10 @@ class OfertaPdvServiceTest {
         // leve 2 pague 1 abate 12; o combo abateria 5 e fica sem o item
         assertThat(descontos).containsOnlyKeys(10L);
         assertThat(descontos.get(10L)).isEqualByComparingTo("12.00");
+        var nomes = new java.util.HashMap<Long, String>();
+        OfertaPdvService.calcular(List.of(levePague(2, 1), combo),
+                List.of(linha(10, 1, "2", "12.00"), linha(11, 2, "1", "8.00")), nomes);
+        assertThat(nomes).containsOnlyKeys(10L);
     }
 
     @Test

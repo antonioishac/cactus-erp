@@ -148,7 +148,9 @@ public class OfertaPdvService {
                 if (linha != null) linhas.add(linha);
             }
         }
-        descontoService.aplicarOfertas(cupom, calcular(ofertas, linhas));
+        Map<Long, String> nomes = new HashMap<>();
+        Map<Long, BigDecimal> descontos = calcular(ofertas, linhas, nomes);
+        descontoService.aplicarOfertas(cupom, descontos, nomes);
     }
 
     /** Só o preço base entra na oferta, nunca os adicionais; nulo para linha de orçamento. */
@@ -165,6 +167,11 @@ public class OfertaPdvService {
 
     /** Desconto por linha (id), já filtradas as ofertas vigentes. */
     static Map<Long, BigDecimal> calcular(List<Oferta> ofertas, List<Linha> linhas) {
+        return calcular(ofertas, linhas, new HashMap<>());
+    }
+
+    /** {@code nomes} recebe, por linha com desconto, o nome das ofertas que a alcançaram. */
+    static Map<Long, BigDecimal> calcular(List<Oferta> ofertas, List<Linha> linhas, Map<Long, String> nomes) {
         Map<Long, List<Linha>> porProduto = new LinkedHashMap<>();
         linhas.forEach(l -> porProduto.computeIfAbsent(l.produtoErpId(), k -> new ArrayList<>()).add(l));
         Map<Long, BigDecimal> restante = new HashMap<>();
@@ -194,12 +201,14 @@ public class OfertaPdvService {
                 .sorted(Comparator.comparing(Candidata::ganho).reversed())
                 .toList();
         Map<Long, BigDecimal> porProdutoDesconto = new LinkedHashMap<>();
+        Map<Long, String> nomesPorProduto = new HashMap<>();
         for (Candidata c : candidatas) {
             var itens = c.oferta().itens();
             int vezes = itens.entrySet().stream()
                     .mapToInt(i -> restante.get(i.getKey()).divideToIntegralValue(BigDecimal.valueOf(i.getValue())).intValue())
                     .min().orElse(0);
             if (vezes <= 0) continue;
+            itens.keySet().forEach(produto -> nomesPorProduto.merge(produto, c.oferta().nome(), (a, b) -> a + " + " + b));
             Map<Long, BigDecimal> pesos = new LinkedHashMap<>();
             itens.forEach((produto, qtd) -> {
                 restante.merge(produto, BigDecimal.valueOf((long) qtd * vezes).negate(), BigDecimal::add);
@@ -213,6 +222,9 @@ public class OfertaPdvService {
             Map<Long, BigDecimal> pesos = new LinkedHashMap<>();
             porProduto.get(produto).forEach(l -> pesos.put(l.id(), l.bruto()));
             resultado.putAll(ratear(desconto, pesos));
+            String nome = nomesPorProduto.get(produto);
+            pesos.keySet().forEach(linha -> nomes.put(linha,
+                    nome.length() > 150 ? nome.substring(0, 150) : nome));
         });
         return resultado;
     }

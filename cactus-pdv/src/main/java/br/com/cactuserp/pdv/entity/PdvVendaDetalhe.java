@@ -117,6 +117,10 @@ public class PdvVendaDetalhe {
     @Column(name = "VALOR_DESCONTO_OFERTA", precision = 18, scale = 6)
     private BigDecimal valorDescontoOferta;
 
+    /** Nome(s) da oferta que deu o desconto, para o cupom. */
+    @Column(name = "NOME_OFERTA", length = 150)
+    private String nomeOferta;
+
     @Column(name = "VALOR_ACRESCIMO_ITEM", precision = 18, scale = 6)
     private BigDecimal valorAcrescimoItem;
 

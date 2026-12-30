@@ -40,6 +40,15 @@ class ImpressaoServiceTest {
     }
 
     @Test
+    void cupomMostraNomeEValorDaOferta() {
+        PdvVendaDetalhe d = item(null);
+        d.setValorDescontoOferta(new BigDecimal("2.50"));
+        d.setNomeOferta("Leve 3 pague 2");
+
+        assertThat(imprimir(new PdvVendaCabecalho(), d)).contains("  Leve 3 pague 2: -").contains("2,50");
+    }
+
+    @Test
     void cupomSemVendedorNaoImprimeALinha() {
         assertThat(imprimir(new PdvVendaCabecalho(), item(null))).doesNotContain("Vendedor");
     }

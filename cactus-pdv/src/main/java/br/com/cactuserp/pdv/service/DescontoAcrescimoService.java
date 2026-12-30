@@ -387,11 +387,19 @@ public class DescontoAcrescimoService {
      */
     @Transactional
     public void aplicarOfertas(PdvVendaCabecalho cabecalho, java.util.Map<Long, BigDecimal> porItem) {
+        aplicarOfertas(cabecalho, porItem, java.util.Map.of());
+    }
+
+    @Transactional
+    public void aplicarOfertas(PdvVendaCabecalho cabecalho, java.util.Map<Long, BigDecimal> porItem,
+                               java.util.Map<Long, String> nomes) {
         boolean mudou = false;
         for (PdvVendaDetalhe item : detalheRepository.buscarDetalhesComProduto(cabecalho)) {
             BigDecimal novo = porItem.getOrDefault(item.getId(), BigDecimal.ZERO);
-            if (item.getCancelado() == SimNao.S || novo.compareTo(nz(item.getValorDescontoOferta())) == 0) continue;
+            if (item.getCancelado() == SimNao.S || novo.compareTo(nz(item.getValorDescontoOferta())) == 0
+                    && java.util.Objects.equals(nomes.get(item.getId()), item.getNomeOferta())) continue;
             item.setValorDescontoOferta(novo);
+            item.setNomeOferta(nomes.get(item.getId()));
             consolidarCamposDeItem(item);
             detalheRepository.save(item);
             mudou = true;

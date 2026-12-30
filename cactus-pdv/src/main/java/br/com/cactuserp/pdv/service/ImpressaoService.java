@@ -197,6 +197,10 @@ public class ImpressaoService {
             b.linha(String.format("  %s x %s = %s",
                     item.getQuantidade(), item.getValorUnitario(),
                     FormaterCurrency.fieldFormated(item.getValorTotal())));
+            if (item.getValorDescontoOferta() != null && item.getValorDescontoOferta().signum() > 0) {
+                b.linha("  " + (item.getNomeOferta() != null ? item.getNomeOferta() : "Oferta") + ": -"
+                        + FormaterCurrency.fieldFormated(item.getValorDescontoOferta()));
+            }
             if (item.getNomeVendedor() != null && !item.getNomeVendedor().equals(cupom.getNomeVendedor())) {
                 b.linha("  Vendedor: " + item.getNomeVendedor());
             }
