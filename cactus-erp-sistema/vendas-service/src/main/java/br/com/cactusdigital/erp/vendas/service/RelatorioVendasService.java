@@ -181,9 +181,12 @@ public class RelatorioVendasService {
             quantidadePorVendedor.merge(vendedorId, 1L, Long::sum);
         }
         java.time.ZoneId fuso = java.time.ZoneId.of(fusoHorario);
-        for (var venda : vendaPdvRepository.buscarComVendedorNoPeriodo(
+        List<Long> idsPdv = vendaPdvRepository.buscarComVendedorNoPeriodo(
                 br.com.cactusdigital.erp.vendas.entity.SituacaoVendaPdv.FECHADA,
-                dataInicio.atStartOfDay(fuso).toInstant(), dataFim.plusDays(1).atStartOfDay(fuso).toInstant())) {
+                dataInicio.atStartOfDay(fuso).toInstant(), dataFim.plusDays(1).atStartOfDay(fuso).toInstant())
+                .stream().map(VendaPdv::getId).toList();
+        // itens numa consulta só; sem isso é um SELECT por venda do período
+        for (var venda : idsPdv.isEmpty() ? List.<VendaPdv>of() : vendaPdvRepository.hidratarItens(idsPdv)) {
             comissoesDaVenda(venda).forEach((vendedorId, valor) -> {
                 if (valor.signum() > 0) {
                     valorPorVendedor.merge(vendedorId, valor, BigDecimal::add);
