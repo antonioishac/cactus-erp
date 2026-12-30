@@ -58,6 +58,7 @@ class VendaPdvVendedorPorItemTest {
         assertThat(venda.getValorComissao()).isEqualByComparingTo("12.5");
 
         when(repository.buscarComVendedorNoPeriodo(any(), any(), any())).thenReturn(List.of(venda));
+        when(repository.hidratarItens(any())).thenReturn(List.of(venda));
         RelatorioVendasService relatorio = new RelatorioVendasService(mock(
                 br.com.cactusdigital.erp.vendas.repository.VendaCabecalhoRepository.class),
                 mock(VendaComissaoRepository.class), repository);

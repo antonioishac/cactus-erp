@@ -68,7 +68,8 @@ class ContabilizacaoServiceTest {
         assertThat(resultado.lancamento()).isSameAs(gerado);
         var captor = ArgumentCaptor.forClass(LancamentoContabilRequest.class);
         verify(lancamentoService).criar(captor.capture(), org.mockito.ArgumentMatchers.eq(OrigemLancamentoContabil.VENDA),
-                org.mockito.ArgumentMatchers.eq(99L), org.mockito.ArgumentMatchers.eq(EventoContabil.VENDA_FATURADA));
+                org.mockito.ArgumentMatchers.eq(99L), org.mockito.ArgumentMatchers.eq(EventoContabil.VENDA_FATURADA),
+                org.mockito.ArgumentMatchers.eq(new BigDecimal("150.00")));
         var req = captor.getValue();
         assertThat(req.historico()).isEqualTo("Venda 99 doc NF-10");
         assertThat(req.partidas()).hasSize(2);
