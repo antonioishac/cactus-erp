@@ -93,6 +93,16 @@ class IsolamentoLojaIntegrationTest {
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
     }
 
+    @Test
+    void caixaNaoLePedidosNemOfertasDeOutraEmpresa() throws Exception {
+        var caixa = jwt().jwt(j -> j.claim("usuarioId", 1L).claim("empresaId", 1L))
+                .authorities(new SimpleGrantedAuthority("LOJA_PDV_OPERAR"));
+        for (String rota : new String[] {"pdv-pedidos", "pdv-ofertas", "pdv-opcoes"}) {
+            mvc.perform(get("/api/v1/" + rota).param("empresaId", "2").with(caixa)).andExpect(status().isForbidden());
+            mvc.perform(get("/api/v1/" + rota).param("empresaId", "1").with(caixa)).andExpect(status().isOk());
+        }
+    }
+
     private RequestPostProcessor lojistaDaLojaA() {
         return jwt().jwt(j -> j.claim("lojaId", lojaA)).authorities(
                 new SimpleGrantedAuthority("LOJA_CONSULTAR"), new SimpleGrantedAuthority("LOJA_GERENCIAR"));

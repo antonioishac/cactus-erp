@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.seguranca.service;
 
+import br.com.cactusdigital.erp.common.security.EscopoEmpresa;
 import br.com.cactusdigital.erp.seguranca.dto.OperadorSincronizacaoResponse;
 import br.com.cactusdigital.erp.seguranca.entity.Papel;
 import br.com.cactusdigital.erp.seguranca.entity.Usuario;
@@ -47,6 +48,7 @@ public class OperadorSincronizacaoService {
 
     @Transactional(readOnly = true)
     public List<OperadorSincronizacaoResponse> listarPorEmpresa(Long empresaId) {
+        EscopoEmpresa.exigir(empresaId);
         List<UsuarioPapelEmpresa> vinculos = usuarioPapelEmpresaRepository.findByEmpresaId(empresaId);
 
         Map<Usuario, List<UsuarioPapelEmpresa>> porUsuario = vinculos.stream()

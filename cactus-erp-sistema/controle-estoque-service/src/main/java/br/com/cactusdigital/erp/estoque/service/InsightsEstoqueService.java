@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.estoque.service;
 
+import br.com.cactusdigital.erp.common.security.EscopoEmpresa;
 import br.com.cactusdigital.erp.estoque.dto.PerdaSuspeitaResponse;
 import br.com.cactusdigital.erp.estoque.dto.PrevisaoRupturaResponse;
 import br.com.cactusdigital.erp.estoque.dto.RupturaRequest;
@@ -44,6 +45,7 @@ public class InsightsEstoqueService {
 
     @Transactional(readOnly = true)
     public List<PerdaSuspeitaResponse> perdasSuspeitas(Long empresaId, int dias, int minimo) {
+        EscopoEmpresa.exigir(empresaId);
         return PerdasSuspeitas.analisar(repository.ajustesEPerdas(empresaId, Instant.now().minus(dias, ChronoUnit.DAYS),
                 List.of(TipoMovimentoEstoque.AJUSTE, TipoMovimentoEstoque.PERDA),
                 OrigemMovimentoEstoque.DESCARTE_BLOQUEIO), minimo);
@@ -51,6 +53,7 @@ public class InsightsEstoqueService {
 
     @Transactional(readOnly = true)
     public List<SugestaoReposicaoResponse> reposicao(Long empresaId, int diasHistorico, int prazoDias, int coberturaDias) {
+        EscopoEmpresa.exigir(empresaId);
         Map<Long, BigDecimal> disponivel = new HashMap<>();
         repository.saldos(empresaId).forEach(l -> disponivel.put((Long) l[0], (BigDecimal) l[1]));
 
@@ -87,6 +90,7 @@ public class InsightsEstoqueService {
     /** Só produtos com consumo na janela; o mais próximo de acabar primeiro. */
     @Transactional(readOnly = true)
     public List<PrevisaoRupturaResponse> ruptura(Long empresaId, int diasHistorico) {
+        EscopoEmpresa.exigir(empresaId);
         return ruptura(empresaId, diasHistorico, List.of());
     }
 
@@ -94,6 +98,7 @@ public class InsightsEstoqueService {
     @Transactional(readOnly = true)
     public List<PrevisaoRupturaResponse> ruptura(Long empresaId, int diasHistorico,
             List<RupturaRequest.ACaminho> aCaminho) {
+        EscopoEmpresa.exigir(empresaId);
         ZoneId zona = ZoneId.of("America/Sao_Paulo");
         LocalDate hoje = LocalDate.now(zona);
         LocalDate janela = hoje.minusDays(diasHistorico);
@@ -139,12 +144,14 @@ public class InsightsEstoqueService {
 
     @Transactional(readOnly = true)
     public List<EstoqueNegativoResponse> negativos(Long empresaId) {
+        EscopoEmpresa.exigir(empresaId);
         return repository.negativos(empresaId);
     }
 
     /** Só entra quem já tinha movimento antes do período: mercadoria recém-chegada não é estoque parado. */
     @Transactional(readOnly = true)
     public List<EstoqueParadoResponse> parados(Long empresaId, int dias) {
+        EscopoEmpresa.exigir(empresaId);
         Instant inicio = Instant.now().minus(dias, ChronoUnit.DAYS);
         Map<Long, Object[]> historico = new HashMap<>();
         repository.historico(empresaId, TipoMovimentoEstoque.SAIDA, OrigemMovimentoEstoque.ESTORNO_COMPRA)
@@ -175,6 +182,7 @@ public class InsightsEstoqueService {
     /** Vencidos e a vencer em até {@code dias}, o que vence primeiro na frente. */
     @Transactional(readOnly = true)
     public Page<VencimentoLoteResponse> vencimentos(Long empresaId, int dias, Pageable pageable) {
+        EscopoEmpresa.exigir(empresaId);
         LocalDate hoje = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
         Map<Long, Integer> ruptura = new HashMap<>();
         ruptura(empresaId, 90).forEach(r -> {

@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.loja.service;
 
+import br.com.cactusdigital.erp.common.security.EscopoEmpresa;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.loja.dto.CancelarPedidoRequest;
 import br.com.cactusdigital.erp.loja.dto.PedidoPdvResponse;
@@ -34,6 +35,7 @@ public class PedidoPdvService {
 
     @Transactional(readOnly = true)
     public List<PedidoPdvResponse> abertos(Long empresaId) {
+        EscopoEmpresa.exigir(empresaId);
         List<Long> lojaIds = lojas.findByEmpresaId(empresaId).stream().map(Loja::getId).toList();
         if (lojaIds.isEmpty()) {
             return List.of();

@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.loja.service;
 
+import br.com.cactusdigital.erp.common.security.EscopoEmpresa;
 import br.com.cactusdigital.erp.common.domain.Situacao;
 import br.com.cactusdigital.erp.loja.dto.GrupoOpcaoDto;
 import br.com.cactusdigital.erp.loja.repository.PdvOpcaoRepository;
@@ -23,6 +24,7 @@ public class PdvOpcaoService {
 
     @Transactional(readOnly = true)
     public List<OpcoesProduto> daFilial(Long empresaId) {
+        EscopoEmpresa.exigir(empresaId);
         Map<Long, Long> produtoLojaPorErp = new LinkedHashMap<>();
         for (var v : repository.vinculos(empresaId, Situacao.ATIVO)) {
             produtoLojaPorErp.putIfAbsent(v.getProdutoErpId(), v.getProdutoLojaId());

@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.loja.service;
 
+import br.com.cactusdigital.erp.common.security.EscopoEmpresa;
 import br.com.cactusdigital.erp.common.domain.Situacao;
 import br.com.cactusdigital.erp.loja.entity.ItemCombo;
 import br.com.cactusdigital.erp.loja.entity.OfertaLoja;
@@ -37,6 +38,7 @@ public class PdvOfertaService {
 
     @Transactional(readOnly = true)
     public List<OfertaPdv> daFilial(Long empresaId) {
+        EscopoEmpresa.exigir(empresaId);
         List<OfertaLoja> ofertas = repository.daFilial(empresaId, Situacao.ATIVO, TipoOferta.HORARIO);
         Map<Long, Long> erpPorVariante = varianteRepository
                 .findAllById(ofertas.stream().flatMap(o -> o.getItens().stream()).map(ItemCombo::varianteId).distinct().toList())
