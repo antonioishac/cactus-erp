@@ -115,6 +115,39 @@ class _TelaCheckoutState extends State<TelaCheckout> {
     if (r.isEmpty && (cep.length == 8 || bairro.isNotEmpty)) avisar(context, 'Não entregamos neste endereço.');
   }
 
+  Future<void> _calcularAvisando() async {
+    try {
+      await _calcular();
+    } on ApiException catch (e) {
+      if (mounted) avisar(context, e.mensagem);
+    }
+  }
+
+  /// Itens, taxa de entrega e total antes de confirmar; o valor que vale é o calculado pelo servidor.
+  Widget _resumo() {
+    final c = widget.estado.carrinho;
+    if (c == null) return const SizedBox.shrink();
+    final taxa = _opcoes.where((o) => o['servico'] == _frete).firstOrNull?['valor'] as num?;
+    Widget linha(String rotulo, String valor, [TextStyle? estilo]) => Row(
+      children: [
+        Expanded(child: Text(rotulo, style: estilo)),
+        Text(valor, style: estilo),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _Secao('Resumo'),
+        linha('Itens', moeda(c.total)),
+        if (c.descontoCombos > 0) linha('Combos', '-${moeda(c.descontoCombos)}'),
+        linha('Entrega', taxa == null ? 'a calcular' : (taxa == 0 ? 'Grátis' : moeda(taxa))),
+        linha('Total', moeda(c.total - c.descontoCombos + (taxa ?? 0)), Theme.of(context).textTheme.titleMedium),
+        if (widget.estado.cupom.isNotEmpty || _usarSaldo) const Text('Cupom e crédito entram no total do pedido.'),
+        const SizedBox(height: 12),
+      ],
+    );
+  }
+
   Future<void> _confirmar() async {
     if (!_form.currentState!.validate()) {
       avisar(context, 'Confira os campos destacados.');
@@ -163,8 +196,10 @@ class _TelaCheckoutState extends State<TelaCheckout> {
     TextInputType? teclado,
     bool obrigatorio = false,
     String? Function(String)? valida,
+    ValueChanged<String>? aoMudar,
   }) => TextFormField(
     controller: _c[k],
+    onChanged: aoMudar,
     keyboardType: teclado,
     maxLength: max,
     decoration: InputDecoration(labelText: rotulo, counterText: ''),
@@ -188,6 +223,7 @@ class _TelaCheckoutState extends State<TelaCheckout> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const _Secao('Seus dados'),
               _campo('nome', 'Nome', max: 120, obrigatorio: true),
               _campo(
                 'email',
@@ -205,21 +241,21 @@ class _TelaCheckoutState extends State<TelaCheckout> {
                 teclado: TextInputType.number,
                 valida: (v) => v.isEmpty || digitos(v).length == 11 ? null : 'CPF tem 11 números',
               ),
+              const _Secao('Entrega'),
               if (_loja?.bairros.isNotEmpty ?? false)
                 DropdownButtonFormField<String>(
                   isExpanded: true,
                   decoration: InputDecoration(labelText: _porBairro ? 'Bairro (para entrega)' : 'Bairro com taxa fixa'),
                   items: [
                     for (final b in _loja!.bairros)
-                      DropdownMenuItem(value: b.nome, child: Text('${b.nome} · ${b.taxa == 0 ? 'grátis' : moeda(b.taxa)}')),
+                      DropdownMenuItem(
+                        value: b.nome,
+                        child: Text('${b.nome} · ${b.taxa == 0 ? 'grátis' : moeda(b.taxa)}'),
+                      ),
                   ],
-                  onChanged: (b) async {
+                  onChanged: (b) {
                     _c['bairro']!.text = b ?? '';
-                    try {
-                      await _calcular();
-                    } on ApiException catch (e) {
-                      if (context.mounted) avisar(context, e.mensagem);
-                    }
+                    _calcularAvisando();
                   },
                 ),
               _campo(
@@ -228,7 +264,11 @@ class _TelaCheckoutState extends State<TelaCheckout> {
                 max: 9,
                 teclado: TextInputType.number,
                 obrigatorio: !_porBairro && _frete != _retirada,
+                aoMudar: (t) {
+                  if (digitos(t).length == 8) _calcularAvisando();
+                },
               ),
+              const SizedBox(height: 8),
               BotaoAcao('Calcular entrega', _calcular),
               RadioGroup<String>(
                 groupValue: _frete,
@@ -257,6 +297,7 @@ class _TelaCheckoutState extends State<TelaCheckout> {
                 _campo('municipio', 'Cidade', max: 80, obrigatorio: true),
                 _campo('uf', 'UF', max: 2, obrigatorio: true, valida: (v) => v.length == 2 ? null : '2 letras'),
               ],
+              const _Secao('Pagamento'),
               if (_loja?.pagamentoNaEntrega ?? false) ...[
                 RadioGroup<String>(
                   groupValue: _forma,
@@ -289,8 +330,12 @@ class _TelaCheckoutState extends State<TelaCheckout> {
                   controller: _indicacao,
                   maxLength: 12,
                   textCapitalization: TextCapitalization.characters,
-                  decoration: const InputDecoration(labelText: 'Código de indicação (primeira compra)', counterText: ''),
+                  decoration: const InputDecoration(
+                    labelText: 'Código de indicação (primeira compra)',
+                    counterText: '',
+                  ),
                 ),
+              _resumo(),
               FaixaFechada(widget.estado),
               ListenableBuilder(
                 listenable: widget.estado,
@@ -302,4 +347,15 @@ class _TelaCheckoutState extends State<TelaCheckout> {
       ),
     );
   }
+}
+
+class _Secao extends StatelessWidget {
+  const _Secao(this.titulo);
+  final String titulo;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 16, bottom: 4),
+    child: Text(titulo, style: Theme.of(context).textTheme.titleMedium),
+  );
 }

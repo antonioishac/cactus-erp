@@ -72,7 +72,7 @@ class GrupoOpcao {
       escolhidas(ids).fold<num>(0, (s, o) => maior ? (o.preco > s ? o.preco : s) : s + o.preco);
 
   String get regra {
-    final r = min == 0 ? 'opcional, até $max' : (min == max ? 'escolha $min' : 'escolha de $min a $max');
+    final r = min == 0 ? 'Opcional, até $max' : (min == max ? 'Escolha $min' : 'Escolha de $min a $max');
     return maior && max > 1 ? '$r (vale o maior preço)' : r;
   }
 }

@@ -66,7 +66,7 @@ class _TelaProdutoState extends State<TelaProduto> {
           final v =
               p.variantes.where((v) => v.id == _variante).firstOrNull ??
               p.variantes.where((v) => v.disponivel).firstOrNull;
-          return ListView(
+          final conteudo = ListView(
             padding: const EdgeInsets.all(16),
             children: [
               if (p.imagens.isNotEmpty)
@@ -77,7 +77,6 @@ class _TelaProdutoState extends State<TelaProduto> {
               const SizedBox(height: 12),
               Text(p.nome, style: Theme.of(context).textTheme.headlineSmall),
               if (v != null) Text(moeda(v.preco + extra), style: Theme.of(context).textTheme.titleLarge),
-              if (p.descricao != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(p.descricao!)),
               if (p.variantes.length > 1)
                 Wrap(
                   spacing: 8,
@@ -111,42 +110,60 @@ class _TelaProdutoState extends State<TelaProduto> {
                 maxLength: 200,
                 decoration: const InputDecoration(labelText: 'Observação (opcional)', hintText: 'Ex.: sem cebola'),
               ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  IconButton(
-                    tooltip: 'Menos',
-                    onPressed: _qtd > 1 ? () => setState(() => _qtd--) : null,
-                    icon: const Icon(Icons.remove_circle_outline),
+              if (p.descricao != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(p.descricao!)),
+            ],
+          );
+          // quantidade e botão fixos: a descrição longa não os esconde
+          return Column(
+            children: [
+              Expanded(child: conteudo),
+              Material(
+                elevation: 8,
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          tooltip: 'Menos',
+                          onPressed: _qtd > 1 ? () => setState(() => _qtd--) : null,
+                          icon: const Icon(Icons.remove_circle_outline),
+                        ),
+                        Text('$_qtd'),
+                        IconButton(
+                          tooltip: 'Mais',
+                          onPressed: () => setState(() => _qtd++),
+                          icon: const Icon(Icons.add_circle_outline),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: BotaoAcao(
+                            v == null || !v.disponivel
+                                ? 'Indisponível'
+                                : faltando != null
+                                ? 'Escolha: ${faltando.nome}'
+                                : 'Adicionar ${moeda((v.preco + extra) * _qtd)}',
+                            v == null || !v.disponivel || faltando != null
+                                ? null
+                                : () async {
+                                    await widget.estado.adicionar(
+                                      v.id,
+                                      _qtd,
+                                      opcoes: [for (final g in grupos) ...g.escolhidas(_marcadas).map((o) => o.id)],
+                                      observacao: _observacao.text.trim(),
+                                    );
+                                    if (context.mounted) {
+                                      avisar(context, 'Adicionado ao carrinho.');
+                                      Navigator.pop(context);
+                                    }
+                                  },
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  Text('$_qtd'),
-                  IconButton(
-                    tooltip: 'Mais',
-                    onPressed: () => setState(() => _qtd++),
-                    icon: const Icon(Icons.add_circle_outline),
-                  ),
-                ],
-              ),
-              BotaoAcao(
-                v == null || !v.disponivel
-                    ? 'Indisponível'
-                    : faltando != null
-                    ? 'Escolha: ${faltando.nome}'
-                    : 'Adicionar ${moeda((v.preco + extra) * _qtd)}',
-                v == null || !v.disponivel || faltando != null
-                    ? null
-                    : () async {
-                        await widget.estado.adicionar(
-                          v.id,
-                          _qtd,
-                          opcoes: [for (final g in grupos) ...g.escolhidas(_marcadas).map((o) => o.id)],
-                          observacao: _observacao.text.trim(),
-                        );
-                        if (context.mounted) {
-                          avisar(context, 'Adicionado ao carrinho.');
-                          Navigator.pop(context);
-                        }
-                      },
+                ),
               ),
             ],
           );

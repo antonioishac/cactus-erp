@@ -43,7 +43,8 @@ class TelaCarrinho extends StatelessWidget {
               ListTile(
                 title: Text(i.nome),
                 subtitle: Text(
-                  '${i.detalhe.isEmpty ? '' : '${i.detalhe}\n'}${moeda(i.precoUnitario)} · ${moeda(i.total)}',
+                  '${i.detalhe.isEmpty ? '' : '${i.detalhe}\n'}'
+                  '${i.quantidade == 1 ? '' : '${moeda(i.precoUnitario)} cada · '}${moeda(i.total)}',
                 ),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,

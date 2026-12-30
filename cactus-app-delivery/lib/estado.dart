@@ -123,10 +123,15 @@ class Estado extends ChangeNotifier {
   Future<String> finalizar(Map<String, dynamic> dados) async {
     final token = carrinho!.token;
     final forma = dados['formaPagamento'] ?? 'PIX';
-    await api.post(
-      '/carrinhos/$token/finalizar-compra',
-      corpo: {...dados, 'formaPagamento': forma, 'cupom': cupom.isEmpty ? null : cupom},
-    );
+    try {
+      await api.post(
+        '/carrinhos/$token/finalizar-compra',
+        corpo: {...dados, 'formaPagamento': forma, 'cupom': cupom.isEmpty ? null : cupom},
+      );
+    } on ApiException catch (e) {
+      // sem resposta (ou 409 ao insistir) o pedido pode já existir: conferir antes de acusar erro
+      if (!(e.offline || e.status == 409) || !await _virouPedido(token)) rethrow;
+    }
     tokenPedido = token;
     carrinho = null;
     cupom = '';
@@ -145,6 +150,14 @@ class Estado extends ChangeNotifier {
       // o pedido já existe; a tela de pagamento oferece gerar o PIX de novo
     }
     return token;
+  }
+
+  Future<bool> _virouPedido(String token) async {
+    try {
+      return !Carrinho.de(await api.get('/carrinhos/$token')).aberto;
+    } on ApiException {
+      return false;
+    }
   }
 
   /// Repete um pedido. Devolve os itens que o cliente precisa escolher à mão (sumiu, esgotou ou mudou).

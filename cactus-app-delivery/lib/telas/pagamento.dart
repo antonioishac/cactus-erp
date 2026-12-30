@@ -70,7 +70,14 @@ class _TelaPagamentoState extends State<TelaPagamento> {
       body: p == null
           ? (_erro == null
                 ? const Center(child: CircularProgressIndicator())
-                : Aviso(icone: Icons.wifi_off, texto: _erro!, acao: _atualizar))
+                : Aviso(
+                    icone: Icons.wifi_off,
+                    texto: _erro!,
+                    acao: () {
+                      setState(() => _erro = null); // volta o indicador enquanto tenta
+                      _atualizar();
+                    },
+                  ))
           : RefreshIndicator(
               onRefresh: _atualizar,
               child: ListView(

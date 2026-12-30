@@ -150,3 +150,6 @@ Ainda não validado: build Android/iOS de verdade (licenças do SDK e Mac). Pend
   `POST /vitrine/{sub}/acesso/codigo` `{"email","codigo"}` -> `{"sessao"}`; erro 422 igual para conta inexistente.
 - `meus-pedidos`: itens com `varianteId` (além de `opcoes` e `observacao`) e pedido com `entregador` (nome, pode ser null).
   O app repete a mesma variante com opções e observação.
+
+## Conferência em build web (2026-12-30)
+Fluxos percorridos num build web temporário (pasta `web` fora do repositório) contra o serviço local: cardápio, produto, carrinho, checkout, PIX, acompanhamento; conta, pedidos, vantagens e combo com respostas simuladas. Emulador/aparelho continua pendente.

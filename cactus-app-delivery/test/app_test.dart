@@ -51,6 +51,26 @@ void main() {
     expect([cofre.dados['pedido'], cofre.dados['carrinho']], ['t1', null]);
   });
 
+  test('finalizar sem confirmação: carrinho já finalizado no servidor vale como pedido feito', () async {
+    var finalizado = false;
+    final cofre = CofreMemoria()..dados['carrinho'] = 't1';
+    final estado = Estado(
+      Api(
+        cliente: MockClient((r) async {
+          if (r.url.path.endsWith('/finalizar-compra')) {
+            finalizado = true;
+            return json({'detail': 'Este carrinho já foi finalizado'}, 409);
+          }
+          return json({'token': 't1', 'situacao': finalizado ? 'FINALIZADO' : 'ABERTO', 'itens': []});
+        }),
+      ),
+      cofre,
+    );
+    await estado.atualizarCarrinho();
+    await estado.finalizar({'nome': 'Ana', 'formaPagamento': 'DINHEIRO'});
+    expect([cofre.dados['pedido'], estado.carrinho], ['t1', null]);
+  });
+
   test('na entrega não gera cobrança e mostra o pedido como confirmado', () async {
     final chamadas = <http.Request>[];
     final estado = Estado(
