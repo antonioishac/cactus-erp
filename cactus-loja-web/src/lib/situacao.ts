@@ -17,7 +17,9 @@ export function situacaoExibida(situacaoPedido: string, situacaoPagamento?: stri
 }
 
 /** Rótulo do pedido considerando a etapa de preparo do delivery, quando a loja informa. */
-export function rotuloSituacao(situacao: string, etapa?: string | null, retirada = false): string {
+export function rotuloSituacao(situacao: string, etapa?: string | null, retirada = false, naEntrega = false): string {
+  // pagamento na entrega fica "PAGO" no servidor ao confirmar, mas o dinheiro ainda não entrou
+  if (naEntrega && situacao === "PAGO" && !etapa) return "Confirmado";
   const preparando = situacao === "PAGO" || situacao === "EM_SEPARACAO";
   if (preparando && etapa === "EM_PREPARO") return "Em preparo";
   if (preparando && etapa === "PRONTO") return retirada ? "Pronto para retirada" : "Pronto";

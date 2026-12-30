@@ -12,5 +12,5 @@ export function SituacaoPedido({ situacao, pagamento, etapa, retirada, naEntrega
     return () => window.removeEventListener(EVENTO_PAGAMENTO, ouvir);
   }, []);
   const atual = situacaoExibida(situacao, pg);
-  return <strong style={{ color: "var(--texto)" }}>{naEntrega && atual === "PAGO" && !etapa ? "Confirmado" : rotuloSituacao(atual, etapa, retirada)}</strong>;
+  return <strong style={{ color: "var(--texto)" }}>{rotuloSituacao(atual, etapa, retirada, naEntrega)}</strong>;
 }

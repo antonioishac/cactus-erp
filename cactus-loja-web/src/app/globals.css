@@ -512,6 +512,9 @@ input[aria-invalid="true"] { border-color: var(--perigo); }
   .item-carrinho .fim { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
   .etapas li span.rot { display: none; }
   .etapas li.atual span.rot { display: inline; }
+  .etapas li { gap: 6px; }
+  .etapas li + li::before { margin-right: 4px; min-width: 4px; }
+  .etapas li .num { width: 28px; height: 28px; }
   .hero-lado { grid-template-columns: 1fr; gap: 12px; }
   .banner-mini { padding: 16px 18px; flex-direction: row; align-items: center; gap: 14px; flex-wrap: wrap; }
   .banner-mini .ic { margin: 0; }
@@ -586,6 +589,8 @@ a.barra-nota:hover, a.barra-nota[aria-current] { background: var(--marca-suave);
 .stepper button, .stepper button[type="submit"]:not(.nu) { background: transparent; color: var(--texto); border: 0; border-radius: 0; min-height: 40px; padding: 0; box-shadow: none; font-weight: 500; }
 .stepper button:hover, .stepper button[type="submit"]:not(.nu):hover { background: var(--marca-suave); box-shadow: none; }
 .duas-col > * { min-width: 0; }
+/* o andamento do pedido não pode alargar a coluna em tela estreita */
+.duas-col > div:has(> .etapas) { grid-template-columns: minmax(0, 1fr); }
 .campo > input, .campo > select { width: 100%; min-width: 0; }
 .cartao-opcao .corpo { min-width: 0; }
 

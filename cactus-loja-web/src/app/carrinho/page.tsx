@@ -75,7 +75,7 @@ export default async function CarrinhoPage() {
               {combo > 0 && <div><dt>{carrinho.combos?.join(", ")}</dt><dd>-{moeda(combo)}</dd></div>}
               <div className="tot"><dt>Total</dt><dd>{moeda(subtotal - combo)}</dd></div>
             </dl>
-            <p className="suave">{lojaCfg && textoParcelas(subtotal, lojaCfg.parcelasSemJuros, lojaCfg.parcelaMinima) ? `No cartão: ${textoParcelas(subtotal, lojaCfg.parcelasSemJuros, lojaCfg.parcelaMinima)}. ` : ""}Também aceitamos PIX e boleto.</p>
+            <p className="suave">{lojaCfg && textoParcelas(subtotal - combo, lojaCfg.parcelasSemJuros, lojaCfg.parcelaMinima) ? `No cartão: ${textoParcelas(subtotal - combo, lojaCfg.parcelasSemJuros, lojaCfg.parcelaMinima)}. ` : ""}Também aceitamos PIX e boleto.</p>
             {lojaCfg?.aberta === false ? (
               <button type="button" className="botao grande bloco" disabled>Loja fechada agora</button>
             ) : subtotal < (lojaCfg?.entrega?.pedidoMinimo ?? 0) ? (

@@ -14,6 +14,7 @@ interface MeuPedido {
   etapa?: string | null;
   servicoFrete?: string | null;
   valorTotal: number;
+  formaPagamento?: string | null;
   transportadora: string | null;
   codigoRastreio: string | null;
   itens: { id: number; nome: string; quantidade: number; valorTotal: number; produtoId: number | null; podeAvaliar: boolean; opcoes?: { grupo: string; nome: string }[]; observacao?: string | null }[];
@@ -89,7 +90,7 @@ export default async function MeusPedidosPage({ searchParams }: Props) {
                 </>
               )}
             </span>
-            <span>{rotuloSituacao(p.situacao, p.etapa, p.servicoFrete === "RETIRADA_NA_LOJA")}</span>
+            <span>{rotuloSituacao(p.situacao, p.etapa, p.servicoFrete === "RETIRADA_NA_LOJA", p.formaPagamento === "DINHEIRO" || p.formaPagamento === "MAQUININHA")}</span>
             <span className="preco">{moeda(p.valorTotal)}</span>
             {p.itens
               .filter((i, indice) => i.podeAvaliar && p.itens.findIndex((x) => x.produtoId === i.produtoId) === indice)
