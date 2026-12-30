@@ -2,7 +2,8 @@
 FROM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /src
 COPY . .
-RUN mvn -q -B -DskipTests package
+# cache das dependências entre builds: atualizar o código não baixa tudo de novo
+RUN --mount=type=cache,target=/root/.m2 mvn -q -B -DskipTests package
 
 FROM eclipse-temurin:25-jre
 ARG SERVICE

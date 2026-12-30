@@ -93,7 +93,9 @@ services:
     volumes:
       - rabbitmq:/var/lib/rabbitmq
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      # o diagnóstico roda como root: se rodar antes de o servidor criar o cookie, cria um que o servidor não lê (eacces)
+      test: ["CMD-SHELL", "test -f /var/lib/rabbitmq/.erlang.cookie && rabbitmq-diagnostics -q ping"]
+      timeout: 60s
       interval: 10s
       retries: 30
 
