@@ -31,10 +31,17 @@ export function CustosIaCard({ podeGerenciar }: { podeGerenciar: boolean }) {
     }
   }
 
+  if (error && !data) {
+    return (
+      <Card title="Custo por modelo no mês">
+        <Alert type="error" showIcon title="Não foi possível carregar os custos" />
+      </Card>
+    )
+  }
+
   return (
     <Card title="Custo por modelo no mês" loading={isLoading}>
       <Flex vertical gap={16}>
-        {error && <Alert type="error" showIcon title="Não foi possível carregar os custos" />}
         <Table
           size="small"
           rowKey="modelo"

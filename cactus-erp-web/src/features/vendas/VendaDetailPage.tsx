@@ -184,7 +184,11 @@ export default function VendaDetailPage() {
             type="warning"
             showIcon
             title={`NF-e nº ${venda.nfeCanceladaNumero} cancelada em ${dayjs(venda.nfeCanceladaEm).format('DD/MM/YYYY HH:mm')}`}
-            description="A venda, o estoque e os títulos continuam como estavam: emita uma nova NF-e ou acerte a venda."
+            description={
+              venda.situacao === 'CANCELADA'
+                ? 'A venda também está cancelada.'
+                : 'A venda, o estoque e os títulos continuam como estavam: emita uma nova NF-e ou acerte a venda.'
+            }
           />
         )}
 

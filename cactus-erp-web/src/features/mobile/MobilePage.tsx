@@ -50,7 +50,7 @@ export default function MobilePage() {
       {ativa ? (
         <>
           <div style={{ position: 'sticky', top: 0, zIndex: 1, background: token.colorBgLayout, paddingBlock: 4, overflowX: 'auto' }}>
-            <Segmented block value={ativa.value} onChange={setAba} options={abas.map((a) => ({ value: a.value, label: a.label }))} />
+            <Segmented style={{ minWidth: 'max-content' }} value={ativa.value} onChange={setAba} options={abas.map((a) => ({ value: a.value, label: a.label }))} />
           </div>
           <ativa.Conteudo irPara={setAba} />
         </>

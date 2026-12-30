@@ -107,76 +107,79 @@ export default function CredenciaisIaPage() {
         <Alert type="info" showIcon title="Chave própria indisponível neste ambiente" description="O administrador do servidor precisa habilitar o recurso (cactus.agentes.byok)." />
       )}
 
-      <Card loading={isLoading} title={atual ? 'Credencial cadastrada' : 'Nenhuma chave cadastrada'}>
-        {atual && !editando && (
-          <Flex vertical gap={16}>
-            <CredencialResumo credencial={atual} tokensNoMes={empresa?.tokensNoMes ?? 0} limiteMensalTokens={empresa?.limiteMensalTokens ?? null} />
-            <Space>
-              <Tooltip title={semPermissao}>
-                <span>
-                  <Button disabled={!podeGerenciar || !data?.byokHabilitado} onClick={() => abrir(atual)}>
-                    Trocar chave / editar
-                  </Button>
-                </span>
-              </Tooltip>
-              <Button disabled={!podeGerenciar || !data?.byokHabilitado} loading={testar.isPending} onClick={aoTestar}>
-                Testar conexão
-              </Button>
-              <Popconfirm title="Remover a chave própria?" description="A empresa volta ao modelo padrão." okText="Remover" cancelText="Voltar" onConfirm={aoRemover} disabled={!podeGerenciar}>
-                <Button danger disabled={!podeGerenciar} loading={remover.isPending}>
-                  Remover
+      {/* Com a consulta em erro não se sabe se há chave: não afirmar que não há. */}
+      {!(error && !data) && (
+        <Card loading={isLoading} title={atual ? 'Credencial cadastrada' : 'Nenhuma chave cadastrada'}>
+          {atual && !editando && (
+            <Flex vertical gap={16}>
+              <CredencialResumo credencial={atual} tokensNoMes={empresa?.tokensNoMes ?? 0} limiteMensalTokens={empresa?.limiteMensalTokens ?? null} />
+              <Space>
+                <Tooltip title={semPermissao}>
+                  <span>
+                    <Button disabled={!podeGerenciar || !data?.byokHabilitado} onClick={() => abrir(atual)}>
+                      Trocar chave / editar
+                    </Button>
+                  </span>
+                </Tooltip>
+                <Button disabled={!podeGerenciar || !data?.byokHabilitado} loading={testar.isPending} onClick={aoTestar}>
+                  Testar conexão
                 </Button>
-              </Popconfirm>
-            </Space>
-          </Flex>
-        )}
+                <Popconfirm title="Remover a chave própria?" description="A empresa volta ao modelo padrão." okText="Remover" cancelText="Voltar" onConfirm={aoRemover} disabled={!podeGerenciar}>
+                  <Button danger disabled={!podeGerenciar} loading={remover.isPending}>
+                    Remover
+                  </Button>
+                </Popconfirm>
+              </Space>
+            </Flex>
+          )}
 
-        {!atual && !editando && (
-          <Tooltip title={semPermissao}>
-            <span>
-              <Button type="primary" disabled={!podeGerenciar || !data?.byokHabilitado} onClick={() => abrir()}>
-                Cadastrar chave
-              </Button>
-            </span>
-          </Tooltip>
-        )}
+          {!atual && !editando && (
+            <Tooltip title={semPermissao}>
+              <span>
+                <Button type="primary" disabled={!podeGerenciar || !data?.byokHabilitado} onClick={() => abrir()}>
+                  Cadastrar chave
+                </Button>
+              </span>
+            </Tooltip>
+          )}
 
-        {editando && (
-          <Form layout="vertical" autoComplete="off" onFinish={salvar} style={{ maxWidth: 520 }}>
-            <Form.Item label="Provedor">
-              <Select
-                value={form.provedor}
-                options={(Object.keys(ROTULO_PROVEDOR) as ProvedorIa[]).map((p) => ({ value: p, label: ROTULO_PROVEDOR[p] }))}
-                onChange={(p: ProvedorIa) => setForm({ ...form, provedor: p, modelo: form.modelo || MODELO_SUGERIDO[p] })}
-              />
-            </Form.Item>
-            {form.provedor === 'OPENAI_COMPATIVEL' && (
-              <Form.Item label="URL base" validateStatus={erros.urlBase ? 'error' : undefined} help={erros.urlBase ?? 'Ex.: https://api.openai.com/v1 (https público; o servidor pode restringir os hosts).'}>
-                <Input value={form.urlBase} onChange={(e) => setForm({ ...form, urlBase: e.target.value })} />
+          {editando && (
+            <Form layout="vertical" autoComplete="off" onFinish={salvar} style={{ maxWidth: 520 }}>
+              <Form.Item label="Provedor">
+                <Select
+                  value={form.provedor}
+                  options={(Object.keys(ROTULO_PROVEDOR) as ProvedorIa[]).map((p) => ({ value: p, label: ROTULO_PROVEDOR[p] }))}
+                  onChange={(p: ProvedorIa) => setForm({ ...form, provedor: p, modelo: form.modelo || MODELO_SUGERIDO[p] })}
+                />
               </Form.Item>
-            )}
-            <Form.Item label="Modelo" validateStatus={erros.modelo ? 'error' : undefined} help={erros.modelo}>
-              <Input value={form.modelo} onChange={(e) => setForm({ ...form, modelo: e.target.value })} />
-            </Form.Item>
-            <Form.Item
-              label={atual ? 'Nova chave (deixe em branco para manter a atual)' : 'Chave do provedor'}
-              validateStatus={erros.chave ? 'error' : undefined}
-              help={erros.chave}
-            >
-              <Input.Password value={form.chave} autoComplete="new-password" onChange={(e) => setForm({ ...form, chave: e.target.value })} />
-            </Form.Item>
-            <Form.Item label="Usar esta chave">
-              <Switch checked={form.ativa} onChange={(ativa) => setForm({ ...form, ativa })} />
-            </Form.Item>
-            <Space>
-              <Button type="primary" htmlType="submit" loading={criar.isPending || atualizar.isPending}>
-                Salvar
-              </Button>
-              <Button onClick={() => setEditando(false)}>Cancelar</Button>
-            </Space>
-          </Form>
-        )}
-      </Card>
+              {form.provedor === 'OPENAI_COMPATIVEL' && (
+                <Form.Item label="URL base" validateStatus={erros.urlBase ? 'error' : undefined} help={erros.urlBase ?? 'Ex.: https://api.openai.com/v1 (https público; o servidor pode restringir os hosts).'}>
+                  <Input value={form.urlBase} onChange={(e) => setForm({ ...form, urlBase: e.target.value })} />
+                </Form.Item>
+              )}
+              <Form.Item label="Modelo" validateStatus={erros.modelo ? 'error' : undefined} help={erros.modelo}>
+                <Input value={form.modelo} onChange={(e) => setForm({ ...form, modelo: e.target.value })} />
+              </Form.Item>
+              <Form.Item
+                label={atual ? 'Nova chave (deixe em branco para manter a atual)' : 'Chave do provedor'}
+                validateStatus={erros.chave ? 'error' : undefined}
+                help={erros.chave}
+              >
+                <Input.Password value={form.chave} autoComplete="new-password" onChange={(e) => setForm({ ...form, chave: e.target.value })} />
+              </Form.Item>
+              <Form.Item label="Usar esta chave">
+                <Switch checked={form.ativa} onChange={(ativa) => setForm({ ...form, ativa })} />
+              </Form.Item>
+              <Space>
+                <Button type="primary" htmlType="submit" loading={criar.isPending || atualizar.isPending}>
+                  Salvar
+                </Button>
+                <Button onClick={() => setEditando(false)}>Cancelar</Button>
+              </Space>
+            </Form>
+          )}
+        </Card>
+      )}
 
       <CustosIaCard podeGerenciar={podeGerenciar} />
     </Flex>

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Alert, Card, Flex, InputNumber, Table, Tabs, Tag, Typography } from 'antd'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
-import { pecaAte, useRuptura } from './ruptura'
+import { textoPedido, useRuptura } from './ruptura'
 import {
   useEstoqueParado,
   usePerdasSuspeitas,
@@ -91,7 +91,7 @@ export default function InsightsPage() {
                   </Flex>
                   <Text type="secondary">
                     Média das saídas dos últimos 60 dias, somando os depósitos, menos o que já está em pedido de compra. O prazo de
-                    entrega é a média do último ano de cada produto (em cinza, o informado acima). A previsão usa 90 dias, por dia da semana, sem contar o que já foi pedido; não
+                    entrega é a média do último ano de cada produto (em cinza, o informado acima). A previsão usa 90 dias, por dia da semana, e soma o pedido em aberto na data prevista; não
                     considera sazonalidade do ano.
                     {reposicao.semPedidos && ' Não foi possível consultar os pedidos de compra: nada foi descontado.'}
                   </Text>
@@ -137,8 +137,8 @@ export default function InsightsPage() {
                           return (
                             <Flex vertical>
                               <span>
-                                {r.diasAteRuptura === 0 ? 'Acaba hoje' : `Acaba em ${r.diasAteRuptura} dia(s)`}, peça até{' '}
-                                {pecaAte(r.dataRuptura, s.prazoHistorico ?? prazo)}
+                                {r.diasAteRuptura === 0 ? 'Acaba hoje' : `Acaba em ${r.diasAteRuptura} dia(s)`};{' '}
+                                {textoPedido(r.dataRuptura, s.prazoHistorico ?? prazo)}
                               </span>
                               <Text type="secondary">Confiança {r.confianca === 'MEDIA' ? 'média' : r.confianca.toLowerCase()}</Text>
                             </Flex>

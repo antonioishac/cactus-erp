@@ -39,3 +39,8 @@ export function pecaAte(dataRuptura: string, prazoDias: number): string {
   if (dias === 0) return 'hoje'
   return `${SEMANA[limite.day()]}, ${limite.format('DD/MM')}`
 }
+
+export function textoPedido(dataRuptura: string, prazoDias: number): string {
+  const limite = pecaAte(dataRuptura, prazoDias)
+  return limite.startsWith('atrasado') ? 'pedido atrasado, peça já' : `peça até ${limite}`
+}

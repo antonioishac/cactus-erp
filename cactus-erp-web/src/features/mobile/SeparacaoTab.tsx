@@ -221,7 +221,7 @@ function Fila({ empresaId }: { empresaId: number }) {
           placeholder="Venda a separar"
           value={atual?.vendaId}
           onChange={setEscolhida}
-          options={lista?.map((s) => ({ value: s.vendaId, label: `Venda #${s.vendaId} (${s.itens.length} itens)` }))}
+          options={lista?.map((s) => ({ value: s.vendaId, label: `Venda #${s.vendaId} (${s.itens.length} ${s.itens.length === 1 ? 'item' : 'itens'})` }))}
         />
       )}
       {atual && <Conferencia key={atual.vendaId} separacao={atual} />}
