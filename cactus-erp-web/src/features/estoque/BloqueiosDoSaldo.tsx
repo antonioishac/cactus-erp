@@ -4,6 +4,7 @@ import dayjs from 'dayjs'
 import { useState } from 'react'
 import { estoqueApi } from '@shared/api/httpClients'
 import type { PageResponse } from '@shared/api/pageResponse'
+import { mensagemErro } from '@shared/api/mensagemErro'
 
 const MOTIVOS = { BLOQUEIO: 'Bloqueio', QUARENTENA: 'Quarentena', AVARIA: 'Avaria' }
 
@@ -41,8 +42,8 @@ export default function BloqueiosDoSaldo({ produtoId, depositoId }: { produtoId:
       fechar()
       return cliente.invalidateQueries({ queryKey: ['estoque'] })
     },
-    onError: (erro: { response?: { data?: { detail?: string } } }) => {
-      message.error(erro.response?.data?.detail ?? 'Não foi possível concluir a operação')
+    onError: (erro) => {
+      message.error(mensagemErro(erro, 'Não foi possível concluir a operação'))
     },
   })
 

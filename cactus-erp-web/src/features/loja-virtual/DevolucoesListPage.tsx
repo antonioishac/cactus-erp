@@ -5,6 +5,7 @@ import { App, Button, Card, Flex, Segmented, Select, Space, Table, Tag, Typograp
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
+import AvisoFalhaLista from './AvisoFalhaLista'
 import SeletorLoja from './SeletorLoja'
 import KanbanColunas, { type ColunaKanban } from './painel/KanbanColunas'
 import DevolucaoModal, { type AcaoDevolucao } from './modals/DevolucaoModal'
@@ -45,7 +46,7 @@ export default function DevolucoesListPage() {
   const [pagina, setPagina] = useState(0)
   const [decisao, setDecisao] = useState<{ devolucao: DevolucaoResponse; acao: AcaoDevolucao } | null>(null)
 
-  const { data, isLoading, isPlaceholderData } = useDevolucoes(lojaId, situacao, pagina, TAMANHO_PAGINA)
+  const { data, isLoading, isPlaceholderData, error } = useDevolucoes(lojaId, situacao, pagina, TAMANHO_PAGINA)
   const { data: todas, isLoading: carregandoQuadro } = useDevolucoes(lojaId, undefined, 0, 200)
 
   const colunas: ColunaKanban<DevolucaoResponse>[] = ORDEM.map((sit) => ({
@@ -71,6 +72,7 @@ export default function DevolucoesListPage() {
       </Title>
 
       <Card>
+        <AvisoFalhaLista erro={error} lojaId={lojaId} />
         <Flex gap={12} wrap="wrap" style={{ marginBottom: 16 }}>
           <Segmented
             value={modo}

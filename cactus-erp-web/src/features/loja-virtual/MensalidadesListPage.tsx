@@ -4,6 +4,7 @@ import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import { moeda } from '@shared/format/moeda'
+import AvisoFalhaLista from './AvisoFalhaLista'
 import SeletorLoja from './SeletorLoja'
 import { useBaixarMensalidade, useCancelarMensalidade, useGerarMensalidades, useMensalidades } from './queries'
 import { PLANO_ASSINATURA_LABEL, SITUACAO_MENSALIDADE_LABEL } from './types'
@@ -23,7 +24,7 @@ export default function MensalidadesListPage() {
   const [pagina, setPagina] = useState(0)
   const [competencia, setCompetencia] = useState(dayjs())
 
-  const { data, isLoading, isPlaceholderData } = useMensalidades(lojaId, situacao, pagina, TAMANHO_PAGINA)
+  const { data, isLoading, isPlaceholderData, error } = useMensalidades(lojaId, situacao, pagina, TAMANHO_PAGINA)
   const gerar = useGerarMensalidades()
   const baixar = useBaixarMensalidade()
   const cancelar = useCancelarMensalidade()
@@ -73,6 +74,7 @@ export default function MensalidadesListPage() {
       </Flex>
 
       <Card>
+        <AvisoFalhaLista erro={error} lojaId={lojaId} />
         <Flex gap={8} style={{ marginBottom: 16 }} wrap>
           <SeletorLoja
             value={lojaId}

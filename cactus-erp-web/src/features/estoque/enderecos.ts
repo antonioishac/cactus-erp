@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { estoqueApi } from '@shared/api/httpClients'
+import { mensagemErro } from '@shared/api/mensagemErro'
 
 export const TIPOS_ENDERECO = {
   PICKING: 'Picking',
@@ -41,5 +42,4 @@ export const useLocalizacoes = (empresaId: number | null | undefined, produtoIds
       ).data,
   }).data ?? []
 
-export const detalheDoErro = (erro: unknown) =>
-  (erro as { response?: { data?: { detail?: string } } }).response?.data?.detail ?? 'Não foi possível concluir a operação'
+export const detalheDoErro = (erro: unknown) => mensagemErro(erro, 'Não foi possível concluir a operação')

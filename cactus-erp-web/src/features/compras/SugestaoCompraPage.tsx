@@ -22,11 +22,11 @@ import {
   type LinhaSugestao,
   type UltimaCompra,
 } from './sugestaoCompra'
+import { mensagemErro } from '@shared/api/mensagemErro'
 
 const { Title, Text } = Typography
 const numero = (v: number) => v.toLocaleString('pt-BR')
-const erro = (e: unknown) =>
-  (e as { response?: { data?: { detail?: string } } }).response?.data?.detail ?? 'Não foi possível concluir.'
+const erro = (e: unknown) => mensagemErro(e)
 
 function NomeFornecedor({ id }: { id: number }) {
   const { data } = useFornecedorResumo(id)

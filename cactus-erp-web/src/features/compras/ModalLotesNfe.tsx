@@ -1,6 +1,7 @@
 import { App, Button, DatePicker, Flex, Form, Input, InputNumber, Modal, Typography } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useInformarLotes, type ItemImportacaoNfe } from './importacaoNfe'
+import { mensagemErro } from '@shared/api/mensagemErro'
 
 interface Linha {
   codigo: string
@@ -22,7 +23,7 @@ export default function ModalLotesNfe({ importacaoId, item, onClose }: { importa
       {
         onSuccess: onClose,
         onError: (e) =>
-          message.error((e as { response?: { data?: { message?: string } } }).response?.data?.message ?? 'Não foi possível salvar os lotes.'),
+          message.error(mensagemErro(e, 'Não foi possível salvar os lotes.')),
       },
     )
 

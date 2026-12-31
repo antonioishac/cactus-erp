@@ -17,13 +17,13 @@ import {
   type PontoReposicao,
   type ReposicaoDeposito,
 } from './pontosReposicao'
+import { mensagemErro } from '@shared/api/mensagemErro'
 
 const { Title, Text } = Typography
 
 const numero = (v: number | null) => (v == null ? '—' : v.toLocaleString('pt-BR'))
 const chave = (r: ReposicaoDeposito) => `${r.produtoId}-${r.depositoId}`
-const erro = (e: unknown) =>
-  (e as { response?: { data?: { detail?: string } } }).response?.data?.detail ?? 'Não foi possível concluir.'
+const erro = (e: unknown) => mensagemErro(e)
 
 interface Edicao {
   produtoId?: number

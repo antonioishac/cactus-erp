@@ -8,6 +8,7 @@ import 'dayjs/locale/pt-br'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import { moeda } from '@shared/format/moeda'
+import AvisoFalhaLista from '../AvisoFalhaLista'
 import SeletorLoja from '../SeletorLoja'
 import CancelarPedidoModal from '../modals/CancelarPedidoModal'
 import EnvioPedidoModal from '../modals/EnvioPedidoModal'
@@ -62,7 +63,7 @@ export default function PedidosQuadroPage() {
   const [enviando, setEnviando] = useState<number | undefined>(undefined)
   const [cancelando, setCancelando] = useState<number | undefined>(undefined)
   const [ocupado, setOcupado] = useState<number | undefined>(undefined)
-  const { data: colunas, isLoading } = useQuadro(lojaId)
+  const { data: colunas, isLoading, error } = useQuadro(lojaId)
 
   const avisar = useCallback(
     (id: number) => notification.info({ message: `Novo pedido pago: #${id}`, duration: 10 }),
@@ -181,6 +182,8 @@ export default function PedidosQuadroPage() {
           <Button onClick={() => navigate('/loja-virtual/pedidos')}>Histórico completo</Button>
         </Flex>
       </Flex>
+
+      <AvisoFalhaLista erro={error} lojaId={lojaId} />
 
       {isLoading ? (
         <Skeleton active />

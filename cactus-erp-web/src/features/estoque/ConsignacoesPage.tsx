@@ -4,6 +4,7 @@ import { App, Button, Card, Flex, Form, Input, InputNumber, Modal, Select, Table
 import { useAuth } from '@features/auth/useAuth'
 import { estoqueApi } from '@shared/api/httpClients'
 import { useBuscaProdutosParaSelecao, useDepositosAtivos } from './queries'
+import { mensagemErro } from '@shared/api/mensagemErro'
 
 const { Title } = Typography
 
@@ -29,8 +30,7 @@ interface Baixa {
 }
 
 const numero = (v: number | null) => (v == null ? '—' : v.toLocaleString('pt-BR'))
-const erro = (e: unknown) =>
-  (e as { response?: { data?: { detail?: string } } }).response?.data?.detail ?? 'Não foi possível concluir.'
+const erro = (e: unknown) => mensagemErro(e)
 
 export default function ConsignacoesPage() {
   const { empresaAtivaId } = useAuth()

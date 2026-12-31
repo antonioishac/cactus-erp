@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { Card, Flex, Input, Select, Table, Tag, Typography } from 'antd'
 import dayjs from 'dayjs'
 import ExportarRelatorioButtons from '@shared/ui/ExportarRelatorioButtons'
+import AvisoFalhaLista from './AvisoFalhaLista'
 import SeletorLoja from './SeletorLoja'
 import { exportarPedidosLojaPeriodo } from './api'
 import { usePedidos } from './queries'
@@ -31,7 +32,7 @@ export default function PedidosListPage() {
   const [dataFim, setDataFim] = useState('')
   const [situacaoRelatorio, setSituacaoRelatorio] = useState<SituacaoPedido | undefined>(undefined)
 
-  const { data, isLoading, isPlaceholderData } = usePedidos({ lojaId }, pagina, TAMANHO_PAGINA)
+  const { data, isLoading, isPlaceholderData, error } = usePedidos({ lojaId }, pagina, TAMANHO_PAGINA)
   const filtroRelatorioCompleto = !!dataInicio && !!dataFim
 
   return (
@@ -41,6 +42,7 @@ export default function PedidosListPage() {
       </Title>
 
       <Card>
+        <AvisoFalhaLista erro={error} lojaId={lojaId} />
         <Flex gap={12} wrap="wrap" align="center" style={{ marginBottom: 16 }}>
           <SeletorLoja
             value={lojaId}

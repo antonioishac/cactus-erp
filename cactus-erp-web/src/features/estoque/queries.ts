@@ -77,7 +77,7 @@ export function useDepositosAtivos(empresaId: number | undefined) {
   return useQuery({
     queryKey: ['depositos-ativos', empresaId ?? -1],
     queryFn: () => listarDepositosAtivos(empresaId as number),
-    enabled: empresaId !== undefined,
+    enabled: empresaId != null, // loja sem empresa manda null
   })
 }
 

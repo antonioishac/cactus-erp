@@ -3,6 +3,7 @@ import { App, Button, Card, Flex, Input, Modal, Rate, Segmented, Space, Table, T
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
+import AvisoFalhaLista from './AvisoFalhaLista'
 import SeletorLoja from './SeletorLoja'
 import KanbanColunas, { type ColunaKanban } from './painel/KanbanColunas'
 import { useAvaliacoes, useModerarAvaliacao } from './queries'
@@ -28,7 +29,7 @@ export default function AvaliacoesListPage() {
   const [pagina, setPagina] = useState(0)
   const [respondendo, setRespondendo] = useState<AvaliacaoResponse | null>(null)
   const [resposta, setResposta] = useState('')
-  const { data, isLoading, isPlaceholderData } = useAvaliacoes(lojaId, pagina, TAMANHO_PAGINA)
+  const { data, isLoading, isPlaceholderData, error } = useAvaliacoes(lojaId, pagina, TAMANHO_PAGINA)
   const { data: todas, isLoading: carregandoQuadro } = useAvaliacoes(lojaId, 0, 200)
   const moderar = useModerarAvaliacao()
 
@@ -68,6 +69,7 @@ export default function AvaliacoesListPage() {
       </Title>
 
       <Card>
+        <AvisoFalhaLista erro={error} lojaId={lojaId} />
         <Flex gap={12} wrap="wrap" style={{ marginBottom: 16 }}>
           <Segmented
             value={modo}

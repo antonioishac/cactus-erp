@@ -7,6 +7,7 @@ import { hasAuthority } from '@features/auth/authority'
 import { estoqueApi } from '@shared/api/httpClients'
 import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
 import { useBuscaProdutosParaSelecao, useDepositosAtivos } from './queries'
+import { mensagemErro } from '@shared/api/mensagemErro'
 
 const { Title, Text } = Typography
 
@@ -23,8 +24,7 @@ interface Transformacao {
 
 const moeda = (v: number | null) =>
   v == null ? '—' : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-const erro = (e: unknown) =>
-  (e as { response?: { data?: { detail?: string } } }).response?.data?.detail ?? 'Não foi possível concluir.'
+const erro = (e: unknown) => mensagemErro(e)
 
 function Produto({ value, onChange }: { value?: number; onChange?: (v: number) => void }) {
   const [termo, setTermo] = useState<string>()

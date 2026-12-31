@@ -6,6 +6,7 @@ import { useAuth } from '@features/auth/useAuth'
 import { estoqueApi } from '@shared/api/httpClients'
 import type { PageResponse } from '@shared/api/pageResponse'
 import { useBuscaProdutosParaSelecao } from './queries'
+import { mensagemErro } from '@shared/api/mensagemErro'
 
 const SITUACOES = { PENDENTE: 'Pendente', APROVADA: 'Aprovada', REPROVADA: 'Reprovada', CANCELADA: 'Cancelada' }
 const ORIGENS: Record<string, string> = { PRODUCAO_ENTRADA: 'Produção', COMPRA: 'Compra', COMPRA_NFE: 'NF-e de compra' }
@@ -39,8 +40,7 @@ interface Plano {
   exigirChecklist?: boolean
 }
 
-const erro = (e: unknown) =>
-  (e as { response?: { data?: { detail?: string } } }).response?.data?.detail ?? 'Não foi possível concluir.'
+const erro = (e: unknown) => mensagemErro(e)
 
 export default function QualidadePage() {
   const { empresaAtivaId: empresaId } = useAuth()
@@ -171,7 +171,7 @@ export default function QualidadePage() {
               label: 'Planos de inspeção',
               children: (
                 <Flex vertical gap={12} align="start">
-                  <Button onClick={() => setPlano({ inspecionarProducao: true, inspecionarCompra: false, ativo: true })}>
+                  <Button onClick={() => setPlano({ inspecionarProducao: true, inspecionarCompra: false, exigirChecklist: false, ativo: true })}>
                     Novo
                   </Button>
                   <Table<Plano>

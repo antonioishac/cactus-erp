@@ -6,6 +6,7 @@ import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import SituacaoTag from '@shared/ui/SituacaoTag'
+import AvisoFalhaLista from './AvisoFalhaLista'
 import SeletorLoja from './SeletorLoja'
 import { formatarValorCupom } from './cupomUtils'
 import CupomModal from './modals/CupomModal'
@@ -24,7 +25,7 @@ export default function CuponsListPage() {
   const [pagina, setPagina] = useState(0)
   const [modalAberto, setModalAberto] = useState(false)
 
-  const { data, isLoading, isPlaceholderData } = useCupons(lojaId, pagina, TAMANHO_PAGINA)
+  const { data, isLoading, isPlaceholderData, error } = useCupons(lojaId, pagina, TAMANHO_PAGINA)
   const alterarSituacao = useAlterarSituacaoCupom()
 
   async function handleAlterarSituacao(cupom: CupomResponse) {
@@ -59,6 +60,7 @@ export default function CuponsListPage() {
       </Flex>
 
       <Card>
+        <AvisoFalhaLista erro={error} lojaId={lojaId} />
         <Flex style={{ marginBottom: 16 }}>
           <SeletorLoja
             value={lojaId}

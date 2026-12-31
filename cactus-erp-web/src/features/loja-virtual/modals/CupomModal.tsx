@@ -20,7 +20,7 @@ export default function CupomModal({ open, lojaId, onClose }: Props) {
   const [form] = Form.useForm<FormValores>()
   const criar = useCriarCupom()
   const { data: categorias = [] } = useTodasCategorias(open ? lojaId : undefined)
-  const { data: produtos } = useProdutos(open ? lojaId : undefined, 0, 200)
+  const { data: produtos } = useProdutos(lojaId, 0, 200)
   const tipo = Form.useWatch('tipo', form) as TipoCupom | undefined
 
   useEffect(() => {

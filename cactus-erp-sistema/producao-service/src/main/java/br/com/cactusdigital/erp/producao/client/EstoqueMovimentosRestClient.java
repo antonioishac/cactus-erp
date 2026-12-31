@@ -26,13 +26,13 @@ public class EstoqueMovimentosRestClient implements EstoqueMovimentos {
     private record Lote(Long id, String codigo, LocalDate dataValidade) {
     }
 
-    private record Lotes(List<Lote> content, int totalPages) {
+    private record Lotes(List<Lote> conteudo, int totalPaginas) {
     }
 
     private record Baixa(Long loteId, BigDecimal quantidade, String origemTipo, Long origemId) {
     }
 
-    private record Baixas(List<Baixa> content) {
+    private record Baixas(List<Baixa> conteudo) {
     }
 
     private final RestClient restClient;
@@ -89,8 +89,8 @@ public class EstoqueMovimentosRestClient implements EstoqueMovimentos {
         for (int pagina = 0; pagina < paginas; pagina++) {
             Lotes lotes = restClient.get().uri("/api/v1/lotes?produtoId={p}&page={n}&size=200", produtoId, pagina)
                     .retrieve().body(Lotes.class);
-            paginas = lotes.totalPages();
-            var achado = lotes.content().stream().filter(l -> l.codigo().equalsIgnoreCase(codigo)).findFirst();
+            paginas = lotes.totalPaginas();
+            var achado = lotes.conteudo().stream().filter(l -> l.codigo().equalsIgnoreCase(codigo)).findFirst();
             if (achado.isPresent()) {
                 return achado.get();
             }
@@ -105,7 +105,7 @@ public class EstoqueMovimentosRestClient implements EstoqueMovimentos {
             Baixas baixas = restClient.get()
                     .uri("/api/v1/movimentos?produtoId={p}&depositoId={d}&sort=id,desc&size=100", produtoId, depositoId)
                     .retrieve().body(Baixas.class);
-            return baixas.content().stream()
+            return baixas.conteudo().stream()
                     .filter(b -> b.loteId() != null && origemTipo.equals(b.origemTipo()) && origemId.equals(b.origemId()))
                     .map(b -> {
                         Lote lote = restClient.get().uri("/api/v1/lotes/{id}", b.loteId()).retrieve().body(Lote.class);

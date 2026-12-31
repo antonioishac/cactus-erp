@@ -6,6 +6,7 @@ import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import LoteProdutosModal from './painel/LoteProdutosModal'
 import SituacaoTag from '@shared/ui/SituacaoTag'
+import AvisoFalhaLista from './AvisoFalhaLista'
 import SeletorLoja from './SeletorLoja'
 import { useProdutos, useUsoPlano } from './queries'
 import type { ProdutoLojaResponse } from './types'
@@ -22,7 +23,7 @@ export default function ProdutosListPage() {
   const [selecionados, setSelecionados] = useState<number[]>([])
   const [emLote, setEmLote] = useState(false)
 
-  const { data, isLoading, isPlaceholderData } = useProdutos(lojaId, pagina, TAMANHO_PAGINA)
+  const { data, isLoading, isPlaceholderData, error } = useProdutos(lojaId, pagina, TAMANHO_PAGINA)
   const { data: uso } = useUsoPlano(lojaId)
 
   return (
@@ -44,6 +45,7 @@ export default function ProdutosListPage() {
       </Flex>
 
       <Card>
+        <AvisoFalhaLista erro={error} lojaId={lojaId} />
         <Flex style={{ marginBottom: 16 }} align="center" gap={16} wrap="wrap">
           <SeletorLoja
             value={lojaId}
