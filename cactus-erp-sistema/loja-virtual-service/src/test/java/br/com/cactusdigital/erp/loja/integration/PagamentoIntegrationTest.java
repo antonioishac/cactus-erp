@@ -47,7 +47,7 @@ class PagamentoIntegrationTest {
 
     @Autowired WebApplicationContext contexto;
     @Autowired JdbcTemplate jdbc;
-    @Autowired SimuladorGatewayPagamento simulador;
+    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean SimuladorGatewayPagamento simulador;
     @Autowired br.com.cactusdigital.erp.loja.service.PedidoExpiracaoService expiracao;
     MockMvc mvc;
     long lojaId;
@@ -309,5 +309,24 @@ class PagamentoIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT estoque_reservado FROM variante_produto_loja WHERE id = ?", BigDecimal.class, varianteId))
                 .as("reserva do pedido expirado liberada").isEqualByComparingTo("0");
         assertThat(expiracao.expirarCriadosAntesDe(java.time.Instant.now().plusSeconds(60))).as("idempotente").isZero();
+    }
+
+    @Test
+    void falhaDoGatewayNaoDeixaCobrancaENovaTentativaCobraSemTransacaoAberta() throws Exception {
+        String[] p = pedidoAguardando();
+        org.mockito.Mockito.doThrow(new IllegalStateException("gateway fora"))
+                .when(simulador).cobrar(org.mockito.ArgumentMatchers.any());
+        mvc.perform(post("/api/v1/carrinhos/" + p[0] + "/pagamento")).andExpect(status().isBadGateway());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM pagamento_pedido WHERE pedido_id = ?", Integer.class,
+                Long.parseLong(p[1]))).isZero();
+        assertThat(situacaoPedido(p[1])).isEqualTo("AGUARDANDO_PAGAMENTO");
+
+        var semTransacao = new java.util.concurrent.atomic.AtomicBoolean();
+        org.mockito.Mockito.doAnswer(chamada -> {
+            semTransacao.set(!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());
+            return chamada.callRealMethod();
+        }).when(simulador).cobrar(org.mockito.ArgumentMatchers.any());
+        mvc.perform(post("/api/v1/carrinhos/" + p[0] + "/pagamento")).andExpect(status().isCreated());
+        assertThat(semTransacao).isTrue();
     }
 }
