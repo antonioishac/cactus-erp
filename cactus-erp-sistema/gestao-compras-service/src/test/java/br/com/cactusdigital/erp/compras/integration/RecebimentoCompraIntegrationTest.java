@@ -244,6 +244,145 @@ class RecebimentoCompraIntegrationTest {
                 .isZero();
     }
 
+    private String devolucao(long itemId, String chave) {
+        return """
+                {"chave":"%s","motivo":"avaria","itens":[{"pedidoCompraItemId":%d,"quantidade":4,"depositoId":1}]}
+                """.formatted(chave, itemId);
+    }
+
+    private long[] pedidoRecebido() throws Exception {
+        long[] ids = pedidoEnviado();
+        enviar("/api/v1/recebimentos", recebimento(ids[0], ids[1], "10"));
+        when(estoqueClient.buscarDeposito(1L)).thenReturn(new EstoqueClient.Deposito(1L, 1L));
+        clearInvocations(estoqueClient, financeiroClient);
+        return ids;
+    }
+
+    private int devolucoes(long pedidoId) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM devolucao_compra WHERE pedido_id = ?", Integer.class, pedidoId);
+    }
+
+    @Test
+    void devolucaoComFalhaNoEstoqueDesfazENaoDeixaRegistro() throws Exception {
+        long[] ids = pedidoRecebido();
+        doThrow(new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_ESTOQUE, "sem resposta"))
+                .when(estoqueClient).registrarSaida(any());
+
+        assertThat(codigoDe("/api/v1/pedidos/" + ids[0] + "/devolucoes", devolucao(ids[1], "f1"))).isEqualTo(502);
+
+        var saida = ArgumentCaptor.forClass(EstoqueMovimentoClientRequest.class);
+        var entrada = ArgumentCaptor.forClass(EstoqueMovimentoClientRequest.class);
+        verify(estoqueClient).registrarSaida(saida.capture());
+        verify(estoqueClient).registrarEntrada(entrada.capture());
+        assertThat(entrada.getValue().chaveDesfeita()).isEqualTo(saida.getValue().chaveIdempotencia());
+        assertThat(entrada.getValue().somenteSeAplicada()).isTrue();
+        assertThat(devolucoes(ids[0])).isZero();
+        verifyNoInteractions(financeiroClient);
+    }
+
+    @Test
+    void devolucaoComFalhaNoFinanceiroFicaPendenteERepetirUsaOMesmoId() throws Exception {
+        long[] ids = pedidoRecebido();
+        String url = "/api/v1/pedidos/" + ids[0] + "/devolucoes";
+        when(financeiroClient.abaterDevolucao(any()))
+                .thenThrow(new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_FINANCEIRO, "sem resposta"))
+                .thenReturn(new BigDecimal("20"));
+
+        assertThat(codigoDe(url, devolucao(ids[1], "a"))).isEqualTo(502);
+        assertThat(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(url)
+                .with(operador())).andReturn().getResponse().getContentAsString()).isEqualTo("[]");
+        // tela reaberta gera outra chave: retoma a mesma devolução
+        enviar(url, devolucao(ids[1], "b"));
+
+        var abatimentos = ArgumentCaptor.forClass(br.com.cactusdigital.erp.compras.client.AbaterDevolucaoClientRequest.class);
+        verify(financeiroClient, times(2)).abaterDevolucao(abatimentos.capture());
+        assertThat(abatimentos.getAllValues().getFirst().devolucaoId())
+                .isEqualTo(abatimentos.getAllValues().getLast().devolucaoId());
+        assertThat(devolucoes(ids[0])).isEqualTo(1);
+        var saidas = ArgumentCaptor.forClass(EstoqueMovimentoClientRequest.class);
+        verify(estoqueClient, times(2)).registrarSaida(saidas.capture());
+        assertThat(saidas.getAllValues().getFirst().chaveIdempotencia())
+                .isEqualTo(saidas.getAllValues().getLast().chaveIdempotencia());
+    }
+
+    @Test
+    void devolucaoEmAndamentoNaoRetemConexaoEReservaAQuantidade() throws Exception {
+        long[] ids = pedidoRecebido();
+        String url = "/api/v1/pedidos/" + ids[0] + "/devolucoes";
+        when(financeiroClient.abaterDevolucao(any())).thenReturn(BigDecimal.ZERO);
+        CountDownLatch noEstoque = new CountDownLatch(1);
+        CountDownLatch liberar = new CountDownLatch(1);
+        doAnswer(chamada -> {
+            noEstoque.countDown();
+            assertThat(liberar.await(30, TimeUnit.SECONDS)).isTrue();
+            return null;
+        }).when(estoqueClient).registrarSaida(any());
+
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        Future<Integer> primeira = pool.submit(() -> codigoDe(url, devolucao(ids[1], "r1")));
+        try {
+            assertThat(noEstoque.await(20, TimeUnit.SECONDS)).isTrue();
+            assertThat(codigoDe(url, devolucao(ids[1], "r1"))).isEqualTo(409);
+            // 4 reservadas: não cabem mais 7
+            assertThat(codigoDe(url, devolucao(ids[1], "r2").replace("\"quantidade\":4", "\"quantidade\":7")))
+                    .isEqualTo(422);
+        } finally {
+            liberar.countDown();
+        }
+        assertThat(primeira.get()).isBetween(200, 201);
+        pool.shutdown();
+        assertThat(devolucoes(ids[0])).isEqualTo(1);
+    }
+
+    @Test
+    void encerrarSaldoSemConexaoRetidaEFalhaNoFinanceiroNaoEncerra() throws Exception {
+        long[] ids = pedidoEnviado();
+        enviar("/api/v1/recebimentos", recebimento(ids[0], ids[1], "4"));
+        String url = "/api/v1/pedidos/" + ids[0] + "/encerrar-saldo";
+        doThrow(new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_FINANCEIRO, "sem resposta"))
+                .when(financeiroClient).gerarContasPagar(any());
+
+        assertThat(codigoDe(url, "{\"motivo\":\"sem estoque\"}")).isEqualTo(502);
+        verify(financeiroClient).estornarContasDeCompra(ids[0]);
+        assertThat(jdbc.queryForObject("SELECT situacao FROM pedido_compra WHERE id = ? AND recebimento_iniciado_em IS NULL",
+                String.class, ids[0])).isEqualTo("PARCIALMENTE_RECEBIDO");
+
+        CountDownLatch noFinanceiro = new CountDownLatch(1);
+        CountDownLatch liberar = new CountDownLatch(1);
+        doAnswer(chamada -> {
+            noFinanceiro.countDown();
+            assertThat(liberar.await(30, TimeUnit.SECONDS)).isTrue();
+            return null;
+        }).when(financeiroClient).gerarContasPagar(any());
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        Future<Integer> encerrar = pool.submit(() -> codigoDe(url, "{\"motivo\":\"sem estoque\"}"));
+        try {
+            assertThat(noFinanceiro.await(20, TimeUnit.SECONDS)).isTrue();
+            assertThat(codigoDe(url, "{\"motivo\":\"x\"}")).isEqualTo(409);
+            assertThat(codigoDe("/api/v1/recebimentos", recebimento(ids[0], ids[1], "6"))).isEqualTo(409);
+        } finally {
+            liberar.countDown();
+        }
+        assertThat(encerrar.get()).isEqualTo(200);
+        pool.shutdown();
+        assertThat(jdbc.queryForObject("SELECT situacao FROM pedido_compra WHERE id = ?", String.class, ids[0]))
+                .isEqualTo("RECEBIDO_TOTAL");
+    }
+
+    @Test
+    void produtoInativoERecusadoEmDocumentoNovo() throws Exception {
+        long[] ids = pedidoEnviado();
+        String novo = enviar("/api/v1/pedidos",
+                "{\"empresaId\":1,\"tipo\":\"NORMAL\",\"fornecedorId\":1,\"colaboradorId\":1,\"origemTipo\":\"AVULSO\"}");
+        doThrow(new BusinessException(br.com.cactusdigital.erp.common.exception.ErroComumCode.PRODUTO_INATIVO))
+                .when(cadastroClient).exigirProdutosAtivos(any());
+
+        assertThat(codigoDe("/api/v1/pedidos/" + primeiroId(novo, "\"id\":(\\d+)") + "/itens",
+                "{\"produtoId\":1,\"quantidade\":1,\"valorUnitario\":5}")).isEqualTo(422);
+        // pedido já enviado continua podendo ser recebido
+        assertThat(codigoDe("/api/v1/recebimentos", recebimento(ids[0], ids[1], "10"))).isEqualTo(201);
+    }
+
     private int codigoDe(String url, String json) throws Exception {
         return mvc.perform(post(url).with(operador()).contentType(MediaType.APPLICATION_JSON).content(json))
                 .andReturn().getResponse().getStatus();

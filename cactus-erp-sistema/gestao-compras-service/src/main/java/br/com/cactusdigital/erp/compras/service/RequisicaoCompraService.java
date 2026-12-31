@@ -3,6 +3,7 @@ package br.com.cactusdigital.erp.compras.service;
 import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport;
+import br.com.cactusdigital.erp.compras.client.CadastroClient;
 import br.com.cactusdigital.erp.compras.dto.RequisicaoCompraRequest;
 import br.com.cactusdigital.erp.compras.dto.RequisicaoCompraResponse;
 import br.com.cactusdigital.erp.compras.entity.RequisicaoCompra;
@@ -27,6 +28,7 @@ public class RequisicaoCompraService {
 
     private final RequisicaoCompraRepository repository;
     private final ComprasMapper mapper;
+    private final CadastroClient cadastroClient;
 
     @Transactional(readOnly = true)
     public Page<RequisicaoCompraResponse> listar(Long empresaId, Long colaboradorId, Pageable pageable) {
@@ -40,8 +42,9 @@ public class RequisicaoCompraService {
         return mapper.toResponse(buscarEntidade(id));
     }
 
-    @Transactional
+    /** Sem transação própria: a consulta ao cadastro não retém conexão e o save grava requisição e itens juntos. */
     public RequisicaoCompraResponse criar(RequisicaoCompraRequest request) {
+        cadastroClient.exigirProdutosAtivos(request.itens().stream().map(item -> item.produtoId()).toList());
         RequisicaoCompra requisicao = RequisicaoCompra.builder()
                 .empresaId(empresaPermitida(request.empresaId()))
                 .colaboradorId(request.colaboradorId())

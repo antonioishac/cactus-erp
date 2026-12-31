@@ -3,6 +3,7 @@ package br.com.cactusdigital.erp.compras.service;
 import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport;
+import br.com.cactusdigital.erp.compras.client.CadastroClient;
 import br.com.cactusdigital.erp.compras.dto.CotacaoCompraRequest;
 import br.com.cactusdigital.erp.compras.dto.CotacaoCompraResponse;
 import br.com.cactusdigital.erp.compras.dto.FornecedorCotacaoItemRequest;
@@ -25,7 +26,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Cotação de compra — vinculada a uma {@link RequisicaoCompra}, agrega N fornecedores
@@ -42,6 +45,8 @@ public class CotacaoCompraService {
     private final FornecedorCotacaoItemRepository fornecedorCotacaoItemRepository;
     private final RequisicaoCompraService requisicaoCompraService;
     private final ComprasMapper mapper;
+    private final CadastroClient cadastroClient;
+    private final PlatformTransactionManager transactionManager;
 
     @Transactional(readOnly = true)
     public Page<CotacaoCompraResponse> listarPorRequisicao(Long requisicaoId, Pageable pageable) {
@@ -111,8 +116,13 @@ public class CotacaoCompraService {
         return mapper.toResponse(fornecedorCotacaoRepository.save(fornecedorCotacao));
     }
 
-    @Transactional
     public FornecedorCotacaoResponse adicionarItem(Long cotacaoId, Long fornecedorCotacaoId, FornecedorCotacaoItemRequest request) {
+        cadastroClient.exigirProdutosAtivos(List.of(request.produtoId())); // fora da transação
+        return new TransactionTemplate(transactionManager)
+                .execute(status -> gravarItem(cotacaoId, fornecedorCotacaoId, request));
+    }
+
+    private FornecedorCotacaoResponse gravarItem(Long cotacaoId, Long fornecedorCotacaoId, FornecedorCotacaoItemRequest request) {
         CotacaoCompra cotacao = bloquear(cotacaoId);
         exigirSituacao(cotacao, SituacaoCotacaoCompra.ABERTA);
         FornecedorCotacao fornecedorCotacao = buscarFornecedorCotacao(cotacaoId, fornecedorCotacaoId);

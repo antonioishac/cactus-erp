@@ -271,7 +271,8 @@ public class ImportacaoNfeService {
     private ImportacaoNfe pendenteParaAtualizar(Long id) {
         ImportacaoNfe importacao = repository.buscarParaAtualizar(id)
                 .orElseThrow(() -> NotFoundException.of("Importação de NF-e", id));
-        if (importacao.getSituacao() != SituacaoImportacaoNfe.PENDENTE) {
+        if (importacao.getSituacao() != SituacaoImportacaoNfe.PENDENTE
+                || PedidoCompraService.emProcessamento(importacao.getProcessandoDesde())) {
             throw new ConflictException(ComprasErrorCode.NFE_SITUACAO_INVALIDA);
         }
         return importacao;

@@ -33,6 +33,7 @@ import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -155,6 +156,7 @@ public class PedidoCompraService {
                 .buscarFornecedorCotacao(cotacaoId, fornecedorCotacaoId).getItens().stream()
                 .map(FornecedorCotacaoItem::getProdutoId).distinct().toList());
         produtoIds.forEach(cadastroClient::buscarProduto); // fora da transação: não retém conexão
+        cadastroClient.exigirProdutosAtivos(produtoIds);
         return transacao.execute(status -> criarDeCotacao(cotacaoId, fornecedorCotacaoId, request));
     }
 
@@ -197,6 +199,7 @@ public class PedidoCompraService {
 
     public PedidoCompraItemResponse adicionarItem(Long pedidoId, PedidoCompraItemRequest request) {
         cadastroClient.buscarProduto(request.produtoId()); // fora da transação: não retém conexão
+        cadastroClient.exigirProdutosAtivos(List.of(request.produtoId()));
         return new TransactionTemplate(transactionManager).execute(status -> gravarItem(pedidoId, request));
     }
 
@@ -295,21 +298,55 @@ public class PedidoCompraService {
      * Encerra o que o fornecedor não vai entregar: o pedido sai das pendências e o que chegou vira conta a
      * pagar (proporcional, com frete e despesas). Pedido recebido por XML já tem as contas das duplicatas.
      */
-    @Transactional
     public PedidoCompraResponse encerrarSaldo(Long id, String motivo) {
+        TransactionTemplate transacao = new TransactionTemplate(transactionManager);
+        Encerramento encerramento = transacao.execute(status -> iniciarEncerramento(id));
+        boolean gerarTitulos = encerramento.valorAPagar().signum() > 0;
+        try {
+            if (gerarTitulos) {
+                // sem transação; repetir devolve os títulos ativos
+                gerarContasPagar(encerramento.pedido(), encerramento.valorAPagar());
+            }
+            return transacao.execute(status -> concluirEncerramento(id, motivo, encerramento));
+        } catch (RuntimeException falha) {
+            // sem resposta, os títulos podem ter sido gerados
+            if (gerarTitulos) {
+                try {
+                    financeiroClient.estornarContasDeCompra(id);
+                } catch (RuntimeException falhaAoEstornar) {
+                    falha.addSuppressed(falhaAoEstornar);
+                }
+            }
+            try {
+                transacao.executeWithoutResult(status -> liberarMarca(id, encerramento.inicio()));
+            } catch (RuntimeException falhaAoLiberar) {
+                falha.addSuppressed(falhaAoLiberar); // a marca expira sozinha
+            }
+            throw falha;
+        }
+    }
+
+    private record Encerramento(PedidoCompra pedido, Instant inicio, BigDecimal valorAPagar) {
+    }
+
+    private Encerramento iniciarEncerramento(Long id) {
         PedidoCompra pedido = buscarEntidadeParaAtualizar(id);
         exigirSituacao(pedido, SituacaoPedidoCompra.PARCIALMENTE_RECEBIDO, ComprasErrorCode.PEDIDO_SITUACAO_INVALIDA);
-        descartarRecebimentoPendente(pedido);
+        boolean porNfe = importacaoRepository.existsByPedidoIdAndSituacao(id, SituacaoImportacaoNfe.CONFIRMADA);
+        BigDecimal valor = porNfe ? BigDecimal.ZERO : valorRecebido(pedido);
+        return new Encerramento(pedido, marcarEmProcessamento(pedido), valor);
+    }
+
+    private PedidoCompraResponse concluirEncerramento(Long id, String motivo, Encerramento encerramento) {
+        PedidoCompra pedido = buscarEntidadeParaAtualizar(id);
+        exigirMarca(pedido, encerramento.inicio());
+        pedido.setRecebimentoIniciadoEm(null);
         pedido.setSituacao(SituacaoPedidoCompra.RECEBIDO_TOTAL);
         pedido.setSaldoEncerradoEm(Instant.now());
         pedido.setSaldoEncerradoMotivo(motivo.trim());
-
-        BigDecimal valorRecebido = valorRecebido(pedido);
-        boolean porNfe = importacaoRepository.existsByPedidoIdAndSituacao(id, SituacaoImportacaoNfe.CONFIRMADA);
-        if (!porNfe && valorRecebido.signum() > 0) {
+        if (encerramento.valorAPagar().signum() > 0) {
             eventPublisher.publishEvent(new ContabilizacaoSolicitadaEvent(pedido.getEmpresaId(), "COMPRA_RECEBIDA",
-                    pedido.getId(), valorRecebido, LocalDate.now(), "Pedido #" + pedido.getId()));
-            gerarContasPagar(pedido, valorRecebido); // por último: é a única chamada remota
+                    pedido.getId(), encerramento.valorAPagar(), LocalDate.now(), "Pedido #" + pedido.getId()));
         }
         return mapper.toResponse(pedido);
     }
@@ -458,8 +495,7 @@ public class PedidoCompraService {
      * é apagado. Os movimentos já feitos por ele não se repetem, pela chave de idempotência.
      */
     void descartarRecebimentoPendente(PedidoCompra pedido) {
-        Instant inicio = pedido.getRecebimentoIniciadoEm();
-        if (inicio != null && inicio.isAfter(Instant.now().minus(VALIDADE_RECEBIMENTO))) {
+        if (emProcessamento(pedido.getRecebimentoIniciadoEm())) {
             throw new ConflictException(ComprasErrorCode.RECEBIMENTO_EM_ANDAMENTO);
         }
         if (pedido.getRecebimentoPendenteId() != null) {
@@ -468,6 +504,31 @@ public class PedidoCompraService {
         }
         pedido.setRecebimentoIniciadoEm(null);
         pedido.setRecebimentoPendenteId(null);
+    }
+
+    /** Marca (com o pedido travado) uma operação cujas chamadas remotas correm fora da transação. */
+    Instant marcarEmProcessamento(PedidoCompra pedido) {
+        descartarRecebimentoPendente(pedido);
+        Instant inicio = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        pedido.setRecebimentoIniciadoEm(inicio);
+        return inicio;
+    }
+
+    void exigirMarca(PedidoCompra pedido, Instant inicio) {
+        if (!inicio.equals(pedido.getRecebimentoIniciadoEm())) {
+            throw new ConflictException(ComprasErrorCode.RECEBIMENTO_EM_ANDAMENTO);
+        }
+    }
+
+    void liberarMarca(Long pedidoId, Instant inicio) {
+        PedidoCompra pedido = buscarEntidadeParaAtualizar(pedidoId);
+        if (inicio.equals(pedido.getRecebimentoIniciadoEm())) {
+            pedido.setRecebimentoIniciadoEm(null);
+        }
+    }
+
+    static boolean emProcessamento(Instant inicio) {
+        return inicio != null && inicio.isAfter(Instant.now().minus(VALIDADE_RECEBIMENTO));
     }
 
     PedidoCompraItem buscarItemEntidade(Long pedidoId, Long itemId) {

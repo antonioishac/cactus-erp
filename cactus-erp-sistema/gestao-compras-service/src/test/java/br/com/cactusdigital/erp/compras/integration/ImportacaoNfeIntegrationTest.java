@@ -225,6 +225,67 @@ class ImportacaoNfeIntegrationTest {
         assertThat(ok(confirmar(id, CONFIRMAR))).contains("\"situacao\":\"CONFIRMADA\"");
     }
 
+    @Test
+    void confirmacaoEmAndamentoBarraOutraEFalhaNoEstoqueDesfazPelaChave() throws Exception {
+        long id = importacaoPronta(30);
+        var noEstoque = new java.util.concurrent.CountDownLatch(1);
+        var liberar = new java.util.concurrent.CountDownLatch(1);
+        org.mockito.Mockito.doAnswer(c -> {
+            noEstoque.countDown();
+            assertThat(liberar.await(30, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            throw new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_ESTOQUE, "sem resposta");
+        }).when(estoqueClient).registrarEntrada(any());
+        org.mockito.Mockito.clearInvocations(estoqueClient);
+
+        var pool = java.util.concurrent.Executors.newSingleThreadExecutor();
+        var primeira = pool.submit(() -> chamar(confirmar(id, CONFIRMAR)).getResponse().getStatus());
+        try {
+            assertThat(noEstoque.await(20, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            assertThat(chamar(confirmar(id, CONFIRMAR)).getResponse().getStatus()).isEqualTo(409);
+            assertThat(chamar(post("/api/v1/importacoes-nfe/" + id + "/revincular")).getResponse().getStatus())
+                    .isEqualTo(409);
+        } finally {
+            liberar.countDown();
+        }
+        assertThat(primeira.get()).isEqualTo(502);
+        pool.shutdown();
+
+        var entrada = ArgumentCaptor.forClass(EstoqueMovimentoClientRequest.class);
+        var saida = ArgumentCaptor.forClass(EstoqueMovimentoClientRequest.class);
+        verify(estoqueClient).registrarEntrada(entrada.capture());
+        verify(estoqueClient).registrarSaida(saida.capture());
+        assertThat(saida.getValue().chaveDesfeita()).isEqualTo(entrada.getValue().chaveIdempotencia());
+        assertThat(saida.getValue().somenteSeAplicada()).isTrue();
+        assertThat(coluna("SELECT situacao FROM importacao_nfe WHERE id = ? AND processando_desde IS NULL", id))
+                .isEqualTo("PENDENTE");
+    }
+
+    @Test
+    void estornoRecusadoPeloFinanceiroDevolveOEstoqueComAsChavesDaEntrada() throws Exception {
+        long id = importacaoPronta(31);
+        org.mockito.Mockito.clearInvocations(estoqueClient);
+        ok(confirmar(id, CONFIRMAR));
+        var entradas = ArgumentCaptor.forClass(EstoqueMovimentoClientRequest.class);
+        verify(estoqueClient, times(3)).registrarEntrada(entradas.capture());
+        doThrow(new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_FINANCEIRO, "parcela paga"))
+                .when(financeiroClient).estornarContasDeNfe(id);
+        org.mockito.Mockito.clearInvocations(estoqueClient);
+
+        assertThat(chamar(post("/api/v1/importacoes-nfe/" + id + "/estornar")).getResponse().getStatus()).isEqualTo(502);
+
+        var saidas = ArgumentCaptor.forClass(EstoqueMovimentoClientRequest.class);
+        var repostas = ArgumentCaptor.forClass(EstoqueMovimentoClientRequest.class);
+        verify(estoqueClient, times(3)).registrarSaida(saidas.capture());
+        verify(estoqueClient, times(3)).registrarEntrada(repostas.capture());
+        var chaves = entradas.getAllValues().stream().map(EstoqueMovimentoClientRequest::chaveIdempotencia).toList();
+        assertThat(saidas.getAllValues()).extracting(EstoqueMovimentoClientRequest::chaveDesfeita)
+                .containsExactlyElementsOf(chaves);
+        assertThat(repostas.getAllValues()).extracting(EstoqueMovimentoClientRequest::chaveIdempotencia)
+                .containsExactlyInAnyOrderElementsOf(chaves);
+        assertThat(coluna("SELECT situacao FROM importacao_nfe WHERE id = ? AND processando_desde IS NULL", id))
+                .isEqualTo("CONFIRMADA");
+    }
+
     private static long numero(String json, String regex) {
         Matcher m = Pattern.compile(regex).matcher(json);
         assertThat(m.find()).as("%s em %s", regex, json).isTrue();

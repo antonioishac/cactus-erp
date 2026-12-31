@@ -91,6 +91,11 @@ public class CadastroClient {
         });
     }
 
+    /** Documento novo não aceita produto inativo ou excluído. */
+    public void exigirProdutosAtivos(java.util.Collection<Long> produtoIds) {
+        br.com.cactusdigital.erp.common.client.ProdutoAtivo.exigir(cadastroBaseRestClient, produtoIds);
+    }
+
     public Empresa buscarEmpresa(Long id) {
         return consultar(() -> cadastroBaseRestClient.get().uri("/api/v1/empresas/{id}", id)
                 .retrieve().body(Empresa.class));

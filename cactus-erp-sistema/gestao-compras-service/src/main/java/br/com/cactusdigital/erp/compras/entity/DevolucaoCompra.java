@@ -4,6 +4,7 @@ import br.com.cactusdigital.erp.common.domain.BaseEntity;
 import br.com.cactusdigital.erp.common.domain.FiltroEmpresa;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.time.Instant;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.Filter;
@@ -47,6 +48,15 @@ public class DevolucaoCompra extends BaseEntity {
     @Builder.Default
     @Column(name = "valor_abatido", nullable = false, precision = 18, scale = 6)
     private BigDecimal valorAbatido = BigDecimal.ZERO;
+
+    /** Falso enquanto a saga não conclui; a quantidade já fica reservada. */
+    @Builder.Default
+    @Column(name = "concluida", nullable = false)
+    private boolean concluida = false;
+
+    /** Nulo quando não há processamento em andamento. */
+    @Column(name = "iniciada_em")
+    private Instant iniciadaEm;
 
     @Builder.Default
     @OneToMany(mappedBy = "devolucao", cascade = CascadeType.ALL, fetch = FetchType.LAZY)

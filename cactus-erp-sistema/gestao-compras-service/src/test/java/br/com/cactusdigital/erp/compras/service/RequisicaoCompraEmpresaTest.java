@@ -21,7 +21,8 @@ import static org.mockito.Mockito.when;
 class RequisicaoCompraEmpresaTest {
 
     private final RequisicaoCompraRepository repository = mock(RequisicaoCompraRepository.class);
-    private final RequisicaoCompraService service = new RequisicaoCompraService(repository, mock(ComprasMapper.class));
+    private final RequisicaoCompraService service = new RequisicaoCompraService(repository, mock(ComprasMapper.class),
+            mock(br.com.cactusdigital.erp.compras.client.CadastroClient.class));
 
     @AfterEach
     void limpar() {

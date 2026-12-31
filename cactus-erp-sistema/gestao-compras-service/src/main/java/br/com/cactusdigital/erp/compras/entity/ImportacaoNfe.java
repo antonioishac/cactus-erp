@@ -55,6 +55,8 @@ public class ImportacaoNfe extends BaseEntity {
     private int tentativa;
     private Long usuarioId;
     private Instant dataConfirmacao;
+    /** Confirmação ou estorno em andamento (chamadas remotas fora da transação). */
+    private Instant processandoDesde;
     @Column(columnDefinition = "mediumtext")
     private String xml;
 

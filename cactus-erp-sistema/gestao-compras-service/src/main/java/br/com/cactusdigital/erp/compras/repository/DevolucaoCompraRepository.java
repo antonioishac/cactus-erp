@@ -12,7 +12,9 @@ public interface DevolucaoCompraRepository extends JpaRepository<DevolucaoCompra
 
     Optional<DevolucaoCompra> findByPedidoIdAndChave(Long pedidoId, String chave);
 
-    List<DevolucaoCompra> findByPedidoIdOrderById(Long pedidoId);
+    List<DevolucaoCompra> findByPedidoIdAndConcluidaTrueOrderById(Long pedidoId);
+
+    List<DevolucaoCompra> findByPedidoIdAndConcluidaFalse(Long pedidoId);
 
     @Query("SELECT COALESCE(SUM(i.quantidade), 0) FROM DevolucaoCompraItem i WHERE i.pedidoCompraItem.id = :itemId")
     BigDecimal quantidadeDevolvida(@Param("itemId") Long itemId);
