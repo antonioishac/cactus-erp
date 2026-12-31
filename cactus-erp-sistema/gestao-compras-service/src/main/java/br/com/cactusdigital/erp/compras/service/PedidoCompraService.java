@@ -411,7 +411,7 @@ public class PedidoCompraService {
         int quantidade = pedido.getQuantidadeParcelas() != null && pedido.getQuantidadeParcelas() > 0
                 ? pedido.getQuantidadeParcelas() : 1;
 
-        BigDecimal valorParcela = total.divide(BigDecimal.valueOf(quantidade), 6, RoundingMode.DOWN);
+        BigDecimal valorParcela = total.divide(BigDecimal.valueOf(quantidade), 2, RoundingMode.DOWN); // centavos; a última leva a sobra
         BigDecimal somaParcelas = valorParcela.multiply(BigDecimal.valueOf(quantidade));
         BigDecimal ajusteUltimaParcela = total.subtract(somaParcelas);
 
