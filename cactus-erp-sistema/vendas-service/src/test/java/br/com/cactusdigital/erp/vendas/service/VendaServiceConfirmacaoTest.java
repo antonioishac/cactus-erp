@@ -112,7 +112,7 @@ class VendaServiceConfirmacaoTest {
     void falhaAoConcluirCompensaEstoqueETitulos() {
         // outra execução assumiu a marca enquanto as chamadas remotas rodavam
         doAnswer(i -> {
-            venda.setConfirmacaoIniciadaEm(Instant.EPOCH);
+            venda.setConfirmacaoIniciadaEm(VendaService.MARCA_VENCIDA);
             return null;
         }).when(financeiroClient).gerarContasReceber(any());
 
@@ -149,14 +149,14 @@ class VendaServiceConfirmacaoTest {
 
         assertThrows(IllegalStateException.class, () -> service.confirmar(1L));
 
-        assertEquals(Instant.EPOCH, venda.getConfirmacaoIniciadaEm());
+        assertEquals(VendaService.MARCA_VENCIDA, venda.getConfirmacaoIniciadaEm());
         when(repository.findById(1L)).thenReturn(Optional.of(venda));
         assertThrows(ConflictException.class, () -> service.removerItem(1L, 1L));
     }
 
     @Test
     void cancelarRascunhoComConfirmacaoInterrompidaDevolveSoOQueFoiBaixado() {
-        venda.setConfirmacaoIniciadaEm(Instant.EPOCH);
+        venda.setConfirmacaoIniciadaEm(VendaService.MARCA_VENCIDA);
 
         service.cancelar(1L);
 
