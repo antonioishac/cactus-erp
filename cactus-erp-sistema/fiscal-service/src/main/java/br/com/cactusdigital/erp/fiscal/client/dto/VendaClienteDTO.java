@@ -21,5 +21,6 @@ public record VendaClienteDTO(
         BigDecimal valorDesconto,
         BigDecimal valorTotal,
         String situacao,
-        List<VendaItemClienteDTO> itens) {
+        List<VendaItemClienteDTO> itens,
+        Long condicoesPagamentoId) {
 }

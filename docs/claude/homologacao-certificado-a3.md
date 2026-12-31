@@ -73,7 +73,7 @@ Hoje o `fiscal-service` só preenche o grupo IBS/CBS (UB/W03) para **CRT 3**. A 
 | Cenário | Resultado |
 |---|---|
 | HML-NFE-01 | OK (cStat 100) |
-| HML-DANFE | OK; defeitos visuais em BACKLOG A3-10 |
+| HML-DANFE | OK; defeitos visuais (BACKLOG A3-10) corrigidos no código, falta repetir |
 | HML-NFE-03 | OK (409 no ERP; reenvio reconciliado, cStat 100) |
 | HML-NFE-07 | OK (135, nSeqEvento 1 e 2) |
 | HML-NFE-04 | OK (135) |
@@ -135,6 +135,7 @@ Todas: **USO AUTORIZADO SOMENTE EM HOMOLOGAÇÃO (tpAmb=2). Produção proibida 
 ### A3-10 — DANF-E/DANFCE oficial
 - **Aceite:** PDF gerado a partir do XML autorizado em homologação, conferido visualmente (chave, protocolo, QR-Code, marca "SEM VALOR FISCAL"); sem dados reais no repositório.
 - **Dependências:** A3-04/05. **Risco:** baixo-médio (biblioteca de DANFE × geração própria).
+- **Status (2026-12-31):** DANF-e próprio (JasperReports) copia do `nfeProc` o nome do destinatário, `dhRecbto`, `orig`, `modFrete`, `infCpl` e `dup`. XML: `infCpl` com o texto do Simples (CRT 1/4; Resolução CGSN 140, arts. 59/60) e `cobr` em venda a prazo (`FaturaNfeService`, mesma divisão das contas a receber, em centavos). Validado no XSD e por render; **não** transmitido: repetir HML-DANFE após reiniciar o `fiscal-service`, com venda a prazo (observar rejeições 851–857).
 
 ### A3-11 — Evidências de teste sem dados reais
 - **Escopo:** modelo de relatório por sessão (cenário, data, cStat, xMotivo, chave mascarada, resultado) e rotina de máscara de XML.

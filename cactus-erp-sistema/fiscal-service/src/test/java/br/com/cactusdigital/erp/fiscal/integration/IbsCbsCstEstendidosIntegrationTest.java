@@ -168,7 +168,7 @@ class IbsCbsCstEstendidosIntegrationTest {
         return new VendaClienteDTO(id, 1L, 2L, null, null, LocalDate.of(2026, 12, 23), new BigDecimal("2000.00"), ZERO,
                 new BigDecimal("2000.00"), "CONFIRMADA", List.of(
                         new VendaItemClienteDTO(1L, produtoA, BigDecimal.ONE, new BigDecimal("1000.00"), new BigDecimal("1000.00"), ZERO),
-                        new VendaItemClienteDTO(2L, produtoB, BigDecimal.ONE, new BigDecimal("1000.00"), new BigDecimal("1000.00"), ZERO)));
+                        new VendaItemClienteDTO(2L, produtoB, BigDecimal.ONE, new BigDecimal("1000.00"), new BigDecimal("1000.00"), ZERO)), null);
     }
 
     private static NotaFiscalEletronicaItemResponse item(NotaFiscalEletronicaResponse nota, int numero) {

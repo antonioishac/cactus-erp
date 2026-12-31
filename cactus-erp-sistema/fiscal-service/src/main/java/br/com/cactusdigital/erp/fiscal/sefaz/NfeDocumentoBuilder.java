@@ -5,6 +5,7 @@ import br.com.cactusdigital.erp.fiscal.client.dto.ClienteFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.EmpresaFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.EnderecoClienteDTO;
 import br.com.cactusdigital.erp.fiscal.entity.AmbienteFiscal;
+import br.com.cactusdigital.erp.fiscal.entity.DuplicataNfe;
 import br.com.cactusdigital.erp.fiscal.entity.NotaFiscalEletronica;
 import br.com.cactusdigital.erp.fiscal.entity.NotaFiscalEletronicaItem;
 import br.com.cactusdigital.erp.fiscal.exception.FiscalErrorCode;
@@ -38,6 +39,10 @@ import com.fincatto.documentofiscal.nfe400.classes.nota.NFIndicadorPresencaCompr
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFMeioPagamento;
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFNota;
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfo;
+import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoCobranca;
+import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoFatura;
+import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoInformacoesAdicionais;
+import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoParcela;
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoDestinatario;
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoEmitente;
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoFormaPagamento;
@@ -81,11 +86,13 @@ import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoVolume;
 import com.fincatto.documentofiscal.nfe400.classes.nota.NFOperacaoConsumidorFinal;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -115,10 +122,10 @@ import org.springframework.stereotype.Component;
  * </ul>
  */
 @Component
-class NfeDocumentoBuilder {
+public class NfeDocumentoBuilder {
 
     /** Exigido pela SEFAZ como nome do destinatário em homologação (rejeição 598 quando diferente). */
-    static final String NOME_DESTINATARIO_HOMOLOGACAO = "NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL";
+    public static final String NOME_DESTINATARIO_HOMOLOGACAO = "NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL";
     static final String VERSAO_EMISSOR = "CactusERP 1.0";
     private static final ZoneId FUSO_BRASILIA = ZoneId.of("America/Sao_Paulo");
     private static final String CFOP_PADRAO = "5102";
@@ -195,7 +202,9 @@ class NfeDocumentoBuilder {
             }
         }
         volume(nota).ifPresent(v -> info.getTransporte().setVolumes(List.of(v)));
+        cobranca(nota, totalIcms.getValorTotalNFe(), codigoMeioPagamento).ifPresent(info::setCobranca);
         info.setPagamento(pagamento(totalIcms.getValorTotalNFe(), codigoMeioPagamento));
+        informacoesAdicionais(nota, emitente).ifPresent(info::setInformacoesAdicionais);
         responsavelTecnico().ifPresent(info::setInformacaoResposavelTecnico);
 
         NFNota nfNota = new NFNota();
@@ -835,6 +844,54 @@ class NfeDocumentoBuilder {
         }
         transporte.setTransportador(transportador);
         return transporte;
+    }
+
+    /**
+     * Grupo Y (fatura e duplicatas). Só sai quando as parcelas somam o vNF (rejeição 851) e nenhuma vence antes da
+     * emissão: título que não bate com a nota (ex.: IPI/ST cobrados à parte) fica fora em vez de ir errado.
+     */
+    private Optional<NFNotaInfoCobranca> cobranca(NotaFiscalEletronica nota, String valorNota, String codigoMeioPagamento) {
+        List<DuplicataNfe> duplicatas = nota.getDuplicatas();
+        if (duplicatas.isEmpty() || meioPagamento(codigoMeioPagamento) == NFMeioPagamento.SEM_PAGAMENTO) {
+            return Optional.empty();
+        }
+        BigDecimal total = new BigDecimal(valorNota);
+        LocalDate emissao = LocalDate.ofInstant(nota.getDataEmissao(), FUSO_BRASILIA);
+        BigDecimal soma = duplicatas.stream().map(DuplicataNfe::valor).reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (soma.compareTo(total) != 0 || duplicatas.stream().anyMatch(d -> d.vencimento().isBefore(emissao))) {
+            return Optional.empty();
+        }
+        NFNotaInfoFatura fatura = new NFNotaInfoFatura();
+        fatura.setNumeroFatura(String.valueOf(nota.getNumero()));
+        fatura.setValorOriginalFatura(dinheiro(total));
+        fatura.setValorDesconto(dinheiro(BigDecimal.ZERO));
+        fatura.setValorLiquidoFatura(dinheiro(total));
+        NFNotaInfoCobranca cobranca = new NFNotaInfoCobranca();
+        cobranca.setFatura(fatura);
+        cobranca.setParcelas(duplicatas.stream().map(d -> {
+            NFNotaInfoParcela parcela = new NFNotaInfoParcela();
+            parcela.setNumeroParcela(d.numero());
+            parcela.setDataVencimento(d.vencimento());
+            parcela.setValorParcela(dinheiro(d.valor()));
+            return parcela;
+        }).toList());
+        return Optional.of(cobranca);
+    }
+
+    private Optional<NFNotaInfoInformacoesAdicionais> informacoesAdicionais(NotaFiscalEletronica nota,
+                                                                          EmpresaFiscalDTO emitente) {
+        BigDecimal credito = nota.getItens().stream().map(NotaFiscalEletronicaItem::getValorCreditoSn)
+                .filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal percentualCredito = nota.getItens().stream().map(NotaFiscalEletronicaItem::getPercentualCreditoSn)
+                .filter(Objects::nonNull).findFirst().orElse(null);
+        String texto = InformacoesComplementaresNfe.montar(emitente.crt(), credito, percentualCredito,
+                nota.getNotaOrigemId() != null ? nota.getChaveReferenciada() : null, nota.getPedidoId());
+        if (texto == null) {
+            return Optional.empty();
+        }
+        NFNotaInfoInformacoesAdicionais informacoes = new NFNotaInfoInformacoesAdicionais();
+        informacoes.setInformacoesComplementaresInteresseContribuinte(texto);
+        return Optional.of(informacoes);
     }
 
     /**

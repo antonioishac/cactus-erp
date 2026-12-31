@@ -1,6 +1,7 @@
 package br.com.cactusdigital.erp.fiscal.client;
 
 import br.com.cactusdigital.erp.common.exception.BusinessException;
+import br.com.cactusdigital.erp.fiscal.client.dto.CondicaoPagamentoClienteDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.VendaClienteDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.VendaFreteClienteDTO;
 import br.com.cactusdigital.erp.fiscal.exception.FiscalErrorCode;
@@ -25,6 +26,18 @@ public class VendaClient {
         } catch (RestClientException ex) {
             throw new BusinessException(FiscalErrorCode.FALHA_INTEGRACAO_VENDAS,
                     "Falha ao consultar a venda #" + vendaId + " no vendas-service: " + ex.getMessage());
+        }
+    }
+
+    public CondicaoPagamentoClienteDTO buscarCondicaoPagamento(Long id) {
+        try {
+            return vendasRestClient.get()
+                    .uri("/api/v1/condicoes-pagamento/{id}", id)
+                    .retrieve()
+                    .body(CondicaoPagamentoClienteDTO.class);
+        } catch (RestClientException ex) {
+            throw new BusinessException(FiscalErrorCode.FALHA_INTEGRACAO_VENDAS,
+                    "Falha ao consultar a condição de pagamento #" + id + " no vendas-service: " + ex.getMessage());
         }
     }
 

@@ -45,6 +45,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.hibernate.Hibernate;
 import lombok.RequiredArgsConstructor;
@@ -91,6 +92,7 @@ public class NotaFiscalEletronicaService {
     private final br.com.cactusdigital.erp.fiscal.client.LojaVirtualClient lojaVirtualClient;
     private final CadastroClient cadastroClient;
     private final NotaFiscalEletronicaXmlRepository xmlRepository;
+    private final FaturaNfeService faturaNfe;
     private final EmissorNfe emissorNfe;
     private final EventosNfe eventosNfe;
     private final TravaSomenteHomologacao travaHomologacao;
@@ -332,7 +334,10 @@ public class NotaFiscalEletronicaService {
                         recalcularIbsCbs(nota);
                     }
                     travaHomologacao.verificar(configuracao, nota.getAmbiente());
-                    String meioPagamento = codigoMeioPagamento(nota);
+                    VendaClienteDTO venda = nota.getVendaId() != null && nota.getNotaOrigemId() == null
+                            ? vendaClient.buscarVenda(nota.getVendaId()) : null;
+                    String meioPagamento = codigoMeioPagamento(nota, venda);
+                    nota.setDuplicatas(faturaNfe.duplicatas(venda));
                     return () -> {
                         try {
                             RetornoSefazNfe retorno = emissorNfe.autorizar(nota, emitente, destinatario, transportadora,
@@ -360,17 +365,17 @@ public class NotaFiscalEletronicaService {
     }
 
     /** {@code tPag} da forma de pagamento da venda de origem; {@code null} (vira 99 no documento) quando não há venda ou forma. */
-    private String codigoMeioPagamento(NotaFiscalEletronica nota) {
+    private String codigoMeioPagamento(NotaFiscalEletronica nota, VendaClienteDTO venda) {
         if (nota.getNotaOrigemId() != null) {
             return "90"; // sem pagamento
         }
         if (nota.getPedidoId() != null) {
             return NfceIniBuilder.codigoMeioPagamento(lojaVirtualClient.buscarPedido(nota.getPedidoId()).formaPagamento());
         }
-        if (nota.getVendaId() == null) {
+        if (venda == null) {
             return null;
         }
-        Long formaPagamentoId = vendaClient.buscarVenda(nota.getVendaId()).formaPagamentoId();
+        Long formaPagamentoId = venda.formaPagamentoId();
         return formaPagamentoId == null ? null : cadastroClient.buscarFormaPagamento(formaPagamentoId).codigoPagamentoNfce();
     }
 
@@ -444,6 +449,12 @@ public class NotaFiscalEletronicaService {
                     xml -> xml.registrarCancelamento(retorno.xml()),
                     () -> log.warn("NF-e #{} cancelada (protocolo {}) sem nfeProc guardado para anexar o evento", nota.getId(), retorno.protocolo()));
         }
+    }
+
+    /** Como {@link #buscarXmlProcessado}, sem lançar (exceção aqui marcaria a transação de quem chama para rollback). */
+    @Transactional(readOnly = true)
+    public Optional<String> xmlProcessadoSeHouver(Long id) {
+        return xmlRepository.findById(id).map(NotaFiscalEletronicaXml::getXmlProcessado);
     }
 
     /** {@code nfeProc} da nota autorizada/denegada — o documento fiscal de fato, guarda obrigatória por 5 anos. */

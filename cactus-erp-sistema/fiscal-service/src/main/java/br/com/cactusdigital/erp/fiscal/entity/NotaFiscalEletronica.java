@@ -11,6 +11,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -177,4 +178,9 @@ public class NotaFiscalEletronica extends BaseEntity implements Transmissivel {
     @Builder.Default
     @OneToMany(mappedBy = "notaFiscal", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<NotaFiscalEletronicaItem> itens = new ArrayList<>();
+
+    /** Parcelas da venda a prazo, preenchidas só durante a transmissão (ver {@code FaturaNfeService}). */
+    @Builder.Default
+    @Transient
+    private List<DuplicataNfe> duplicatas = new ArrayList<>();
 }

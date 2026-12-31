@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -34,8 +35,12 @@ class DanfeNfeServiceTest {
     @Mock private CadastroClient cadastroClient;
 
     private NotaFiscalEletronicaResponse nota(SituacaoNotaFiscal situacao) {
+        return nota(situacao, "00", null);
+    }
+
+    private NotaFiscalEletronicaResponse nota(SituacaoNotaFiscal situacao, String cst, String csosn) {
         NotaFiscalEletronicaItemResponse item = new NotaFiscalEletronicaItemResponse(1L, 1, 5L, "Refrigerante Cactus Cola 2L", null, "22021000",
-                "5102", "UN", new BigDecimal("2"), new BigDecimal("8.50"), new BigDecimal("17.00"), null, "00", null,
+                "5102", "UN", new BigDecimal("2"), new BigDecimal("8.50"), new BigDecimal("17.00"), null, cst, csosn,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null,
                 new BigDecimal("17.00"), null, null, new BigDecimal("3.00"));
@@ -45,9 +50,13 @@ class DanfeNfeServiceTest {
                 Instant.parse("2026-12-16T12:00:00Z"), 3, "Caixa", new BigDecimal("10.500"), new BigDecimal("11.250"));
     }
 
+    private static final String NOME_HOMOLOGACAO = "NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL";
+
+    private String crt = "3";
+
     private DanfeNfeService servico() {
         when(cadastroClient.buscarEmpresa(1L)).thenReturn(new EmpresaFiscalDTO(1L, "Cactus Digital LTDA", "Cactus", "11222333000181", "123",
-                "3", null, "Rua A", "10", null, "Centro", "01001000", "São Paulo", "SP", 3550308, 35));
+                crt, null, "Rua A", "10", null, "Centro", "01001000", "São Paulo", "SP", 3550308, 35));
         when(cadastroClient.buscarCliente(anyLong())).thenReturn(new ClienteFiscalDTO(9L, "Maria da Silva", "FISICA", "12345678909", null, null, List.of(), null));
         return new DanfeNfeService(notaService, cadastroClient, new ReportEngine());
     }
@@ -79,7 +88,8 @@ class DanfeNfeServiceTest {
                 .contains("3526 1011 2223 3300 0181 5500 1000 0000 1012 3456 7890")
                 .contains("DANFE")
                 .contains("RECEBEMOS DE Cactus Digital LTDA")
-                .contains("Maria da Silva")
+                .contains(NOME_HOMOLOGACAO)
+                .doesNotContain("Maria da Silva")
                 .contains("Venda de mercadoria")
                 .contains("BASE DE CÁLCULO DO ICMS")
                 .contains("VALOR DO FRETE")
@@ -89,6 +99,59 @@ class DanfeNfeServiceTest {
                 .contains("3 Caixa")
                 .contains("11,250")
                 .contains("Folha 1 de 1");
+    }
+
+    private String textoDoPdf() throws Exception {
+        com.lowagie.text.pdf.PdfReader reader = new com.lowagie.text.pdf.PdfReader(servico().gerar(7L));
+        StringBuilder sb = new StringBuilder();
+        com.lowagie.text.pdf.parser.PdfTextExtractor extrator = new com.lowagie.text.pdf.parser.PdfTextExtractor(reader);
+        for (int i = 1; i <= reader.getNumberOfPages(); i++) {
+            sb.append(extrator.getTextFromPage(i)).append(' ');
+        }
+        return sb.toString().replaceAll("\\s+", " ");
+    }
+
+    private static final String XML_AUTORIZADO = """
+            <nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><NFe><infNFe>
+            <dest><CPF>12345678909</CPF><xNome>NOME QUE FOI NO XML</xNome></dest>
+            <det nItem="1"><imposto><ICMS><ICMSSN102><orig>5</orig><CSOSN>102</CSOSN></ICMSSN102></ICMS></imposto></det>
+            <transp><modFrete>9</modFrete></transp>
+            <cobr><fat><nFat>10</nFat></fat>
+            <dup><nDup>001</nDup><dVenc>2027-01-14</dVenc><vDup>8.50</vDup></dup>
+            <dup><nDup>002</nDup><dVenc>2027-02-13</dVenc><vDup>8.50</vDup></dup></cobr>
+            <infAdic><infCpl>TEXTO COMPLEMENTAR DO XML</infCpl></infAdic>
+            </infNFe></NFe><protNFe><infProt><dhRecbto>2026-12-15T10:02:07-03:00</dhRecbto></infProt></protNFe></nfeProc>
+            """;
+
+    @Test
+    void danfeCopiaDoXmlNomeProtocoloOrigemFaturaEInformacoesComplementares() throws Exception {
+        when(notaService.buscarPorId(7L)).thenReturn(nota(SituacaoNotaFiscal.AUTORIZADA, null, "102"));
+        when(notaService.xmlProcessadoSeHouver(7L)).thenReturn(Optional.of(XML_AUTORIZADO));
+
+        assertThat(textoDoPdf())
+                .contains("NOME QUE FOI NO XML", "135260000000010 - 15/12/2026 10:02:07", "O/CSOSN", "5102")
+                .contains("FATURA / DUPLICATAS", "001 14/01/2027", "002 13/02/2027")
+                .contains("TEXTO COMPLEMENTAR DO XML", "9 - Sem transporte", "Sem transporte")
+                .doesNotContain("Sem transportador", "retirada");
+    }
+
+    @Test
+    void documentosECepSaemMascaradosESemFaturaNaoHaQuadro() throws Exception {
+        when(notaService.buscarPorId(7L)).thenReturn(nota(SituacaoNotaFiscal.AUTORIZADA));
+
+        assertThat(textoDoPdf())
+                .contains("11.222.333/0001-81", "123.456.789-09", "01001-000", "O/CST", "VALOR TOTAL DA NOTA")
+                .doesNotContain("DUPLICATAS", "SIMPLES NACIONAL");
+    }
+
+    @Test
+    void emitenteDoSimplesTemOTextoObrigatorioMesmoSemInfCplNoXml() throws Exception {
+        crt = "1";
+        when(notaService.buscarPorId(7L)).thenReturn(nota(SituacaoNotaFiscal.AUTORIZADA, null, "102"));
+
+        assertThat(textoDoPdf())
+                .contains("DOCUMENTO EMITIDO POR ME OU EPP OPTANTE PELO SIMPLES NACIONAL.")
+                .contains("NÃO GERA DIREITO A CRÉDITO FISCAL DE IPI.");
     }
 
     @Test

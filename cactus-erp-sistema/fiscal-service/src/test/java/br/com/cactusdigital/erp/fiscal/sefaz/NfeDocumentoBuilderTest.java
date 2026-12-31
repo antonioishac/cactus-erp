@@ -11,6 +11,7 @@ import br.com.cactusdigital.erp.fiscal.client.dto.EmpresaFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.EnderecoClienteDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.TributacaoResolvidaDTO;
 import br.com.cactusdigital.erp.fiscal.entity.AmbienteFiscal;
+import br.com.cactusdigital.erp.fiscal.entity.DuplicataNfe;
 import br.com.cactusdigital.erp.fiscal.entity.NotaFiscalEletronica;
 import br.com.cactusdigital.erp.fiscal.entity.NotaFiscalEletronicaItem;
 import br.com.cactusdigital.erp.fiscal.service.CalculadoraIbsCbs;
@@ -32,6 +33,7 @@ import java.nio.file.Path;
 import java.security.KeyStore;
 import java.security.cert.X509Certificate;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -332,7 +334,59 @@ class NfeDocumentoBuilderTest {
         String xml = assinarEValidar(builder.construir(nota, emitente("1"), destinatario("RJ", "12345678"), null, null));
 
         assertThat(xml).contains("<ICMSSN101>", "<pCredSN>2.50</pCredSN><vCredICMSSN>2.50</vCredICMSSN>",
-                "<ICMSSN201>", "<ICMSSN202>", "<vICMSST>13.20</vICMSST>", "<vST>26.40</vST>", "<vNF>326.40</vNF>");
+                "<ICMSSN201>", "<ICMSSN202>", "<vICMSST>13.20</vICMSST>", "<vST>26.40</vST>", "<vNF>326.40</vNF>")
+                .contains("PERMITE O APROVEITAMENTO DO CRÉDITO DE ICMS NO VALOR DE R$ ", "ART. 23 DA LC 123/2006.");
+    }
+
+    @Test
+    void simplesNacionalLevaOTextoObrigatorioNoInfCplERegimeNormalNao() throws Exception {
+        NotaFiscalEletronica nota = nota();
+        nota.getItens().add(itemSimples("10.00"));
+
+        assertThat(assinarEValidar(builder.construir(nota, emitente("1"), destinatario("SP", null), null, null)))
+                .contains("<infAdic><infCpl>DOCUMENTO EMITIDO POR ME OU EPP OPTANTE PELO SIMPLES NACIONAL. "
+                        + "NÃO GERA DIREITO A CRÉDITO FISCAL DE IPI.</infCpl></infAdic>")
+                .doesNotContain("APROVEITAMENTO");
+
+        NotaFiscalEletronica normal = nota();
+        normal.getItens().add(item(1, "1", "10.00", "0", "40"));
+        assertThat(assinarEValidar(builder.construir(normal, emitente("3"), destinatario("SP", null), null, null)))
+                .doesNotContain("<infAdic>", "<cobr>");
+    }
+
+    @Test
+    void vendaAPrazoLevaFaturaEDuplicatasEPassaNoXsd() throws Exception {
+        NotaFiscalEletronica nota = nota();
+        nota.getItens().add(itemSimples("10.00"));
+        nota.setDuplicatas(List.of(
+                new DuplicataNfe("001", LocalDate.of(2026, 11, 24), new BigDecimal("5.00")),
+                new DuplicataNfe("002", LocalDate.of(2026, 12, 24), new BigDecimal("5.00"))));
+
+        assertThat(assinarEValidar(builder.construir(nota, emitente("1"), destinatario("SP", null), null, "15")))
+                .contains("<cobr><fat><nFat>10</nFat><vOrig>10.00</vOrig><vDesc>0.00</vDesc><vLiq>10.00</vLiq></fat>"
+                        + "<dup><nDup>001</nDup><dVenc>2026-11-24</dVenc><vDup>5.00</vDup></dup>"
+                        + "<dup><nDup>002</nDup><dVenc>2026-12-24</dVenc><vDup>5.00</vDup></dup></cobr>");
+    }
+
+    @Test
+    void duplicatasQueNaoFechamComANotaOuVencidasAntesDaEmissaoNaoVaoNoXml() throws Exception {
+        NotaFiscalEletronica nota = nota();
+        nota.getItens().add(itemSimples("10.00"));
+        nota.setDuplicatas(List.of(new DuplicataNfe("001", LocalDate.of(2026, 11, 24), new BigDecimal("9.00"))));
+        assertThat(assinarEValidar(builder.construir(nota, emitente("1"), destinatario("SP", null), null, null)))
+                .doesNotContain("<cobr>");
+
+        nota.setDuplicatas(List.of(new DuplicataNfe("001", LocalDate.of(2026, 10, 1), new BigDecimal("10.00"))));
+        assertThat(assinarEValidar(builder.construir(nota, emitente("1"), destinatario("SP", null), null, null)))
+                .doesNotContain("<cobr>");
+    }
+
+    private static NotaFiscalEletronicaItem itemSimples(String unitario) {
+        NotaFiscalEletronicaItem item = item(1, "1", unitario, "0", null);
+        item.setCsosn("102");
+        item.setCstPis("49");
+        item.setCstCofins("49");
+        return item;
     }
 
     @Test
