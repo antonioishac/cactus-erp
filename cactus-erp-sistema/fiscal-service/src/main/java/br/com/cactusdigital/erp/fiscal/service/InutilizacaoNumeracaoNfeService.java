@@ -88,7 +88,7 @@ public class InutilizacaoNumeracaoNfeService {
         return inutilizacao.getXmlRetorno();
     }
 
-    @Transactional
+    /** Sem transação em volta de propósito (não há linha a travar): cada gravação é a sua, e a SEFAZ recusa faixa repetida. */
     public InutilizacaoNumeracaoNfeResponse inutilizar(InutilizarNumeracaoNfeRequest request) {
         Long empresaId = request.empresaId();
         if (request.numeroFinal() < request.numeroInicial()) {

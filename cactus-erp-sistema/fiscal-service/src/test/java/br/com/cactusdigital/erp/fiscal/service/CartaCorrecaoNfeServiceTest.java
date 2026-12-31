@@ -53,6 +53,7 @@ class CartaCorrecaoNfeServiceTest {
     @Mock private EventosNfe eventosNfe;
     @Mock private br.com.cactusdigital.erp.fiscal.sefaz.TravaSomenteHomologacao travaHomologacao;
     @Mock private FiscalMapper mapper;
+    @org.mockito.Spy private Transmissoes transmissoes = new Transmissoes(org.mockito.Mockito.mock(org.springframework.transaction.PlatformTransactionManager.class));
     @InjectMocks private CartaCorrecaoNfeService service;
 
     private NotaFiscalEletronica nota;

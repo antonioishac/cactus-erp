@@ -13,6 +13,7 @@ public enum FiscalErrorCode implements ErrorCode {
 
     VENDA_JA_TEM_NOTA_FISCAL("Esta venda já tem uma nota fiscal eletrônica gerada", HttpStatus.CONFLICT),
     VENDA_SITUACAO_INVALIDA_PARA_NOTA_FISCAL("A venda precisa estar CONFIRMADA para gerar nota fiscal", HttpStatus.UNPROCESSABLE_ENTITY),
+    DOCUMENTO_EM_TRANSMISSAO("Documento em transmissão: aguarde o retorno e atualize a tela (sem resposta, tente de novo em 5 minutos)", HttpStatus.CONFLICT),
     NOTA_FISCAL_SITUACAO_INVALIDA("A nota fiscal não está numa situação válida para essa ação", HttpStatus.CONFLICT),
     EMPRESA_SEM_CONFIGURACAO_FISCAL("A empresa não tem configuração fiscal cadastrada (certificado/série/ambiente)", HttpStatus.UNPROCESSABLE_ENTITY),
     FALHA_INTEGRACAO_VENDAS("Falha ao consultar a venda no vendas-service", HttpStatus.BAD_GATEWAY),

@@ -61,7 +61,13 @@ import lombok.experimental.SuperBuilder;
 @Filter(name = FiltroEmpresa.NOME)
 @Entity
 @Table(name = "cte_cabecalho")
-public class CteCabecalho extends BaseEntity {
+public class CteCabecalho extends BaseEntity implements Transmissivel {
+
+    @Column(name = "transmissao_token", columnDefinition = "char(36)", length = 36)
+    private String transmissaoToken;
+
+    @Column(name = "transmissao_em")
+    private Instant transmissaoEm;
 
     @Column(name = "venda_id", nullable = false, unique = true)
     private Long vendaId;

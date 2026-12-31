@@ -40,6 +40,9 @@ import java.time.Instant;
 import br.com.cactusdigital.erp.fiscal.sefaz.EmissorCte;
 import br.com.cactusdigital.erp.fiscal.sefaz.FalhaComunicacaoSefazException;
 import br.com.cactusdigital.erp.fiscal.sefaz.RetornoCte;
+import java.util.EnumSet;
+import java.util.function.Consumer;
+import org.hibernate.Hibernate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -68,6 +71,7 @@ public class CteCabecalhoService {
     private final MdfeCabecalhoRepository mdfeRepository;
     private final EmissorCte emissor;
     private final FiscalMapper mapper;
+    private final Transmissoes transmissoes;
 
     @Transactional(readOnly = true)
     public Page<CteCabecalhoResponse> listar(Pageable pageable) {
@@ -89,7 +93,6 @@ public class CteCabecalhoService {
      * Compõe o CT-e (RASCUNHO) a partir da Venda + seu Frete — não chama o ACBr Monitor
      * ainda (isso só acontece em {@link #emitir}).
      */
-    @Transactional
     public CteCabecalhoResponse gerarDeVenda(Long vendaId, GerarCteDeVendaRequest request) {
         if (repository.existsByVendaId(vendaId)) {
             throw new ConflictException(FiscalErrorCode.VENDA_JA_TEM_CTE);
@@ -244,83 +247,94 @@ public class CteCabecalhoService {
      * somente-homologação é aplicada pelo emissor antes de qualquer trabalho. Falha de comunicação deixa o CT-e em
      * {@code ERRO} (retransmissível: a data de emissão é mantida e a chave se repete).
      */
-    @Transactional
     public CteCabecalhoResponse emitir(Long id) {
-        repository.buscarParaAtualizar(id); // segundo clique espera e encontra a nova situação
-        CteCabecalho cte = buscarEntidade(id);
-        if (cte.getSituacao() != SituacaoNotaFiscal.RASCUNHO && cte.getSituacao() != SituacaoNotaFiscal.ERRO) {
-            throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA);
-        }
+        CteCabecalho emitido = transmissoes.emitir(() -> travar(id),
+                EnumSet.of(SituacaoNotaFiscal.RASCUNHO, SituacaoNotaFiscal.ERRO), repository::save, cte -> {
+                    EmpresaConfiguracaoFiscalDTO configuracao = cadastroClient.buscarConfiguracaoFiscal(cte.getEmpresaId());
+                    EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(cte.getEmpresaId());
+                    ClienteFiscalDTO destinatario = cadastroClient.buscarCliente(cte.getClienteId());
+                    ClienteFiscalDTO transportadora = cadastroClient.buscarTransportadora(cte.getTransportadoraId());
+                    ParticipantesCte participantes = new ParticipantesCte(participante(cte.getExpedidorClienteId()),
+                            participante(cte.getRecebedorClienteId()), participante(cte.getTomadorClienteId()));
+                    return () -> transmitir(cte, emitente, destinatario, transportadora, configuracao, participantes);
+                });
+        return mapper.toResponse(emitido);
+    }
 
-        EmpresaConfiguracaoFiscalDTO configuracao = cadastroClient.buscarConfiguracaoFiscal(cte.getEmpresaId());
-        EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(cte.getEmpresaId());
-        ClienteFiscalDTO destinatario = cadastroClient.buscarCliente(cte.getClienteId());
-        ClienteFiscalDTO transportadora = cadastroClient.buscarTransportadora(cte.getTransportadoraId());
-        ParticipantesCte participantes = new ParticipantesCte(participante(cte.getExpedidorClienteId()),
-                participante(cte.getRecebedorClienteId()), participante(cte.getTomadorClienteId()));
-
-        // Em ERRO a data é mantida: a mesma chave faz a SEFAZ responder duplicidade, reconciliada por consulta.
-        if (cte.getSituacao() != SituacaoNotaFiscal.ERRO || cte.getDataEmissao() == null) {
-            cte.setDataEmissao(Instant.now());
-        }
-        cte.setSituacao(SituacaoNotaFiscal.ENVIADA);
+    private Consumer<CteCabecalho> transmitir(CteCabecalho cte, EmpresaFiscalDTO emitente, ClienteFiscalDTO destinatario,
+            ClienteFiscalDTO transportadora, EmpresaConfiguracaoFiscalDTO configuracao, ParticipantesCte participantes) {
         RetornoCte retorno;
         try {
             retorno = emissor.autorizar(cte, emitente, destinatario, transportadora, configuracao, participantes);
         } catch (FalhaComunicacaoSefazException ex) {
-            cte.setSituacao(SituacaoNotaFiscal.ERRO);
-            cte.setMensagemSefaz(truncar(ex.getMessage(), 500));
-            return mapper.toResponse(cte);
+            return atual -> {
+                atual.setSituacao(SituacaoNotaFiscal.ERRO);
+                atual.setMensagemSefaz(truncar(ex.getMessage(), 500));
+            };
         }
-        if (retorno.resultado() == RetornoCte.Resultado.REJEITADO) {
-            cte.setSituacao(SituacaoNotaFiscal.REJEITADA);
-            cte.setMensagemSefaz(truncar(retorno.codigoStatus() != null ? retorno.codigoStatus() + " - " + retorno.motivo() : retorno.motivo(), 500));
-            return mapper.toResponse(cte);
-        }
-        cte.setSituacao(SituacaoNotaFiscal.AUTORIZADA);
-        cte.setChaveAcesso(retorno.chaveAcesso());
-        cte.setProtocoloAutorizacao(retorno.protocolo());
-        cte.setMensagemSefaz("Autorizado.");
-        return mapper.toResponse(cte);
+        return atual -> {
+            if (retorno.resultado() == RetornoCte.Resultado.REJEITADO) {
+                atual.setSituacao(SituacaoNotaFiscal.REJEITADA);
+                atual.setMensagemSefaz(truncar(retorno.codigoStatus() != null ? retorno.codigoStatus() + " - " + retorno.motivo() : retorno.motivo(), 500));
+                return;
+            }
+            atual.setSituacao(SituacaoNotaFiscal.AUTORIZADA);
+            atual.setChaveAcesso(retorno.chaveAcesso());
+            atual.setProtocoloAutorizacao(retorno.protocolo());
+            atual.setMensagemSefaz("Autorizado.");
+        };
+    }
+
+    /** Trava a linha e carrega o que é usado fora da transação. */
+    private CteCabecalho travar(Long id) {
+        repository.buscarParaAtualizar(id);
+        CteCabecalho cte = buscarEntidade(id);
+        Hibernate.initialize(cte.getDocumentos());
+        Hibernate.initialize(cte.getComponentes());
+        Hibernate.initialize(cte.getDuplicatas());
+        return cte;
     }
 
     /**
      * Evento de Cancelamento (110111). Só CT-e AUTORIZADA, em até 7 dias da autorização e sem MDF-e ativo vinculado
      * (cancele o manifesto antes). Rejeição vira 422 e falha de comunicação 502; nos dois casos a situação não muda.
      */
-    @Transactional
     public CteCabecalhoResponse cancelar(Long id, CancelarCteRequest request) {
-        repository.buscarParaAtualizar(id); // segundo clique espera e encontra a nova situação
-        CteCabecalho cte = buscarEntidade(id);
-        if (cte.getSituacao() != SituacaoNotaFiscal.AUTORIZADA) {
-            throw new ConflictException(FiscalErrorCode.CTE_EVENTO_SITUACAO_INVALIDA,
-                    "CT-e #" + id + " está " + cte.getSituacao() + " — o cancelamento só vale para CT-e AUTORIZADA");
-        }
-        if (cte.getDataEmissao() == null || cte.getDataEmissao().plus(Duration.ofDays(7)).isBefore(Instant.now())) {
-            throw new BusinessException(FiscalErrorCode.CTE_PRAZO_CANCELAMENTO_EXPIRADO);
-        }
-        if (!mdfeRepository.buscarCteIdsJaVinculados(List.of(id)).isEmpty()) {
-            throw new ConflictException(FiscalErrorCode.CTE_VINCULADO_A_MDFE);
-        }
-        EmpresaConfiguracaoFiscalDTO configuracao = cadastroClient.buscarConfiguracaoFiscal(cte.getEmpresaId());
-        EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(cte.getEmpresaId());
-
-        cte.setJustificativaCancelamento(request.justificativa().strip());
-        RetornoEventoSefaz retorno;
-        try {
-            retorno = emissor.cancelar(cte, emitente, configuracao);
-        } catch (FalhaComunicacaoSefazException ex) {
-            throw new BusinessException(FiscalErrorCode.FALHA_COMUNICACAO_SEFAZ, ex.getMessage());
-        }
-        if (!retorno.homologado()) {
-            throw new BusinessException(FiscalErrorCode.SEFAZ_REJEITOU_DOCUMENTO,
-                    truncar(retorno.motivo() != null ? "SEFAZ: " + retorno.motivo() : "Evento não registrado pela SEFAZ", 500));
-        }
-        cte.setDataCancelamento(Instant.now());
-        cte.setProtocoloCancelamento(truncar(retorno.protocolo(), 30));
-        cte.setMensagemSefaz(truncar(retorno.motivo(), 500));
-        cte.setSituacao(SituacaoNotaFiscal.CANCELADA);
-        return mapper.toResponse(cte);
+        String justificativa = request.justificativa().strip();
+        CteCabecalho cancelado = transmissoes.evento(() -> travar(id), cte -> {
+            if (cte.getSituacao() != SituacaoNotaFiscal.AUTORIZADA) {
+                throw new ConflictException(FiscalErrorCode.CTE_EVENTO_SITUACAO_INVALIDA,
+                        "CT-e #" + id + " está " + cte.getSituacao() + " — o cancelamento só vale para CT-e AUTORIZADA");
+            }
+            if (cte.getDataEmissao() == null || cte.getDataEmissao().plus(Duration.ofDays(7)).isBefore(Instant.now())) {
+                throw new BusinessException(FiscalErrorCode.CTE_PRAZO_CANCELAMENTO_EXPIRADO);
+            }
+            if (!mdfeRepository.buscarCteIdsJaVinculados(List.of(id)).isEmpty()) {
+                throw new ConflictException(FiscalErrorCode.CTE_VINCULADO_A_MDFE);
+            }
+        }, cte -> {
+            EmpresaConfiguracaoFiscalDTO configuracao = cadastroClient.buscarConfiguracaoFiscal(cte.getEmpresaId());
+            EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(cte.getEmpresaId());
+            cte.setJustificativaCancelamento(justificativa);
+            RetornoEventoSefaz retorno;
+            try {
+                retorno = emissor.cancelar(cte, emitente, configuracao);
+            } catch (FalhaComunicacaoSefazException ex) {
+                throw new BusinessException(FiscalErrorCode.FALHA_COMUNICACAO_SEFAZ, ex.getMessage());
+            }
+            if (!retorno.homologado()) {
+                throw new BusinessException(FiscalErrorCode.SEFAZ_REJEITOU_DOCUMENTO,
+                        truncar(retorno.motivo() != null ? "SEFAZ: " + retorno.motivo() : "Evento não registrado pela SEFAZ", 500));
+            }
+            return atual -> {
+                atual.setJustificativaCancelamento(justificativa);
+                atual.setDataCancelamento(Instant.now());
+                atual.setProtocoloCancelamento(truncar(retorno.protocolo(), 30));
+                atual.setMensagemSefaz(truncar(retorno.motivo(), 500));
+                atual.setSituacao(SituacaoNotaFiscal.CANCELADA);
+            };
+        });
+        return mapper.toResponse(cancelado);
     }
 
     private String truncar(String texto, int max) {

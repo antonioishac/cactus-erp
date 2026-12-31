@@ -95,7 +95,7 @@ export default function NotaFiscalDetailPage() {
   }
 
   // REJEITADA pode ser reenviada com o mesmo número depois de corrigir o cadastro (rejeição não consome numeração).
-  const podeEmitirAgora = ['RASCUNHO', 'ERRO', 'REJEITADA'].includes(nota.situacao) && podeEmitir
+  const podeEmitirAgora = ['RASCUNHO', 'ERRO', 'REJEITADA', 'ENVIADA'].includes(nota.situacao) && podeEmitir
   const temXml = nota.situacao === 'AUTORIZADA' || nota.situacao === 'DENEGADA' || nota.situacao === 'CANCELADA'
   const podeCancelarAgora = nota.situacao === 'AUTORIZADA' && podeGerenciar
 

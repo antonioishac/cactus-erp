@@ -54,7 +54,7 @@ export default function CteDetailPage() {
     )
   }
 
-  const podeEmitirAgora = (cte.situacao === 'RASCUNHO' || cte.situacao === 'ERRO') && podeEmitir
+  const podeEmitirAgora = (cte.situacao === 'RASCUNHO' || cte.situacao === 'ERRO' || cte.situacao === 'ENVIADA') && podeEmitir
 
   return (
     <Flex vertical gap={16}>

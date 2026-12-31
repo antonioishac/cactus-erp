@@ -31,7 +31,6 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * NF-e 55 da venda online <b>interestadual</b> (NFC-e só vale dentro da UF). Atrás de
@@ -55,7 +54,6 @@ public class NotaFiscalPedidoService {
     private final PoliticaNfeLoja politica;
     private final FiscalMapper mapper;
 
-    @Transactional
     public NotaFiscalEletronicaResponse gerarDePedido(Long pedidoId, Integer codigoIbgeMunicipio) {
         if (!politica.nfeInterestadual()) {
             throw recusa("NF-e de venda online está desligada (cactus.fiscal.loja.nfe-interestadual)");

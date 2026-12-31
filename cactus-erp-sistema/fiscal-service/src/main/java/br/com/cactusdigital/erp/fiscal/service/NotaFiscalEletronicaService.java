@@ -46,6 +46,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.hibernate.Hibernate;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -102,6 +103,7 @@ public class NotaFiscalEletronicaService {
     private final RegrasEmissaoIbsCbs regrasEmissaoIbsCbs;
     private final TributacaoIcmsNfe tributacaoIcms;
     private final DestinatarioNfe destinatarioNfe;
+    private final Transmissoes transmissoes;
 
     /** CRT do emitente que exige IBS/CBS na NF-e hoje (NT 2025.002-RTC: obrigatório para o Regime Normal desde
      * 03/08/2026; Simples Nacional/MEI aguardam NT futura e seguem sem o grupo). */
@@ -117,7 +119,7 @@ public class NotaFiscalEletronicaService {
     @Transactional(readOnly = true)
     public boolean temDevolucao(Long vendaId) {
         return repository.existsByVendaIdAndNotaOrigemIdIsNotNullAndSituacaoIn(vendaId,
-                java.util.List.of(SituacaoNotaFiscal.AUTORIZADA, SituacaoNotaFiscal.ERRO));
+                java.util.List.of(SituacaoNotaFiscal.AUTORIZADA, SituacaoNotaFiscal.ERRO, SituacaoNotaFiscal.ENVIADA));
     }
 
     @Transactional(readOnly = true)
@@ -132,6 +134,7 @@ public class NotaFiscalEletronicaService {
     public NotaFiscalEletronicaResponse informarTransporte(Long id, br.com.cactusdigital.erp.fiscal.dto.DadosTransporteNfeRequest request) {
         repository.buscarParaAtualizar(id);
         NotaFiscalEletronica nota = buscarEntidade(id);
+        Transmissoes.exigirLivre(nota);
         if (nota.getSituacao() != SituacaoNotaFiscal.RASCUNHO && nota.getSituacao() != SituacaoNotaFiscal.REJEITADA) {
             throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA);
         }
@@ -158,7 +161,6 @@ public class NotaFiscalEletronicaService {
      * e pro que a compensação faz de diferente aqui (registra o gap, não tenta reverter o
      * número). Não transmite nada ainda — isso só acontece em {@link #emitir}.
      */
-    @Transactional
     public NotaFiscalEletronicaResponse gerarDeVenda(Long vendaId) {
         if (repository.existsByVendaIdAndSituacaoNotIn(vendaId, SITUACOES_QUE_LIBERAM_NOVA_NOTA)) {
             throw new ConflictException(FiscalErrorCode.VENDA_JA_TEM_NOTA_FISCAL);
@@ -315,41 +317,46 @@ public class NotaFiscalEletronicaService {
      * sair idêntico e uma eventual autorização perdida ser reconciliada pela duplicidade (ver {@code SefazEmissorNfe}).
      * Erro de montagem, certificado ou ambiente lança 422 e desfaz tudo: nada foi enviado, a nota continua como estava.
      */
-    @Transactional
     public NotaFiscalEletronicaResponse emitir(Long id) {
-        repository.buscarParaAtualizar(id); // segundo clique espera e encontra a nova situação
+        NotaFiscalEletronica emitida = transmissoes.emitir(() -> travar(id),
+                EnumSet.of(SituacaoNotaFiscal.RASCUNHO, SituacaoNotaFiscal.ERRO, SituacaoNotaFiscal.REJEITADA),
+                repository::save, nota -> {
+                    EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(nota.getEmpresaId());
+                    ClienteFiscalDTO destinatario = destinatarioNfe.resolver(nota);
+                    ClienteFiscalDTO transportadora = nota.getTransportadoraId() != null
+                            ? cadastroClient.buscarTransportadora(nota.getTransportadoraId())
+                            : null;
+                    EmpresaConfiguracaoFiscalDTO configuracao = cadastroClient.buscarConfiguracaoFiscal(nota.getEmpresaId());
+                    // A devolução repete a tributação (e as alíquotas) da nota de origem.
+                    if (CRT_REGIME_NORMAL.equals(emitente.crt()) && nota.getNotaOrigemId() == null) {
+                        recalcularIbsCbs(nota);
+                    }
+                    travaHomologacao.verificar(configuracao, nota.getAmbiente());
+                    String meioPagamento = codigoMeioPagamento(nota);
+                    return () -> {
+                        try {
+                            RetornoSefazNfe retorno = emissorNfe.autorizar(nota, emitente, destinatario, transportadora,
+                                    configuracao, meioPagamento);
+                            return atual -> aplicarRetorno(atual, retorno);
+                        } catch (FalhaComunicacaoSefazException ex) {
+                            return atual -> {
+                                atual.setSituacao(SituacaoNotaFiscal.ERRO);
+                                atual.setChaveAcesso(ex.getChaveAcesso());
+                                atual.setCodigoStatusSefaz(null);
+                                atual.setMensagemSefaz(truncar(ex.getMessage(), 500));
+                            };
+                        }
+                    };
+                });
+        return mapper.toResponse(emitida);
+    }
+
+    /** Trava a linha e carrega o que é usado fora da transação. */
+    private NotaFiscalEletronica travar(Long id) {
+        repository.buscarParaAtualizar(id);
         NotaFiscalEletronica nota = buscarEntidade(id);
-        SituacaoNotaFiscal situacao = nota.getSituacao();
-        if (situacao != SituacaoNotaFiscal.RASCUNHO && situacao != SituacaoNotaFiscal.ERRO && situacao != SituacaoNotaFiscal.REJEITADA) {
-            throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA);
-        }
-
-        EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(nota.getEmpresaId());
-        ClienteFiscalDTO destinatario = destinatarioNfe.resolver(nota);
-        ClienteFiscalDTO transportadora = nota.getTransportadoraId() != null
-                ? cadastroClient.buscarTransportadora(nota.getTransportadoraId())
-                : null;
-        EmpresaConfiguracaoFiscalDTO configuracao = cadastroClient.buscarConfiguracaoFiscal(nota.getEmpresaId());
-
-        if (situacao != SituacaoNotaFiscal.ERRO || nota.getDataEmissao() == null) {
-            nota.setDataEmissao(Instant.now());
-        }
-        // A devolução repete a tributação (e as alíquotas) da nota de origem.
-        if (CRT_REGIME_NORMAL.equals(emitente.crt()) && nota.getNotaOrigemId() == null) {
-            recalcularIbsCbs(nota);
-        }
-
-        travaHomologacao.verificar(configuracao, nota.getAmbiente());
-        try {
-            aplicarRetorno(nota, emissorNfe.autorizar(nota, emitente, destinatario, transportadora, configuracao,
-                    codigoMeioPagamento(nota)));
-        } catch (FalhaComunicacaoSefazException ex) {
-            nota.setSituacao(SituacaoNotaFiscal.ERRO);
-            nota.setChaveAcesso(ex.getChaveAcesso());
-            nota.setCodigoStatusSefaz(null);
-            nota.setMensagemSefaz(truncar(ex.getMessage(), 500));
-        }
-        return mapper.toResponse(nota);
+        Hibernate.initialize(nota.getItens());
+        return nota;
     }
 
     /** {@code tPag} da forma de pagamento da venda de origem; {@code null} (vira 99 no documento) quando não há venda ou forma. */
@@ -373,24 +380,31 @@ public class NotaFiscalEletronicaService {
      * válida, nada é alterado. Homologado (135/155), a nota vira {@code CANCELADA} e o {@code procEventoNFe} é guardado
      * junto do {@code nfeProc}.
      */
-    @Transactional
     public NotaFiscalEletronicaResponse cancelar(Long id, CancelarNotaFiscalRequest request) {
-        repository.buscarParaAtualizar(id); // segundo clique espera e encontra a nova situação
-        NotaFiscalEletronica nota = buscarEntidade(id);
-        if (nota.getSituacao() != SituacaoNotaFiscal.AUTORIZADA) {
-            throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA, "Só NF-e AUTORIZADA pode ser cancelada (situação atual: " + nota.getSituacao() + ")");
-        }
-        if (!repository.buscarDevolucoesAtivas(id).isEmpty()) {
-            throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA,
-                    "NF-e com devolução emitida ou em rascunho não pode ser cancelada");
-        }
+        NotaFiscalEletronica cancelada = transmissoes.evento(() -> travar(id), nota -> {
+            if (nota.getSituacao() != SituacaoNotaFiscal.AUTORIZADA) {
+                throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA, "Só NF-e AUTORIZADA pode ser cancelada (situação atual: " + nota.getSituacao() + ")");
+            }
+            if (!repository.buscarDevolucoesAtivas(id).isEmpty()) {
+                throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA,
+                        "NF-e com devolução emitida ou em rascunho não pode ser cancelada");
+            }
+        }, nota -> {
+            RetornoEventoSefaz homologado = enviarCancelamento(nota, request.justificativa());
+            return atual -> registrarCancelamento(atual, homologado, request.justificativa());
+        });
+        return mapper.toResponse(cancelada);
+    }
+
+    /** Só devolve retorno homologado; 573 (já registrado, resposta anterior perdida) é reconciliado pela consulta. */
+    private RetornoEventoSefaz enviarCancelamento(NotaFiscalEletronica nota, String justificativa) {
         EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(nota.getEmpresaId());
         EmpresaConfiguracaoFiscalDTO configuracao = cadastroClient.buscarConfiguracaoFiscal(nota.getEmpresaId());
 
         travaHomologacao.verificar(configuracao, nota.getAmbiente());
         RetornoEventoSefaz retorno;
         try {
-            retorno = eventosNfe.cancelar(nota, emitente, configuracao, request.justificativa());
+            retorno = eventosNfe.cancelar(nota, emitente, configuracao, justificativa);
         } catch (FalhaComunicacaoSefazException ex) {
             throw new BusinessException(FiscalErrorCode.FALHA_COMUNICACAO_SEFAZ, ex.getMessage());
         }
@@ -399,7 +413,7 @@ public class NotaFiscalEletronicaService {
             try {
                 RetornoEventoSefaz consulta = eventosNfe.consultarCancelamento(nota, emitente, configuracao);
                 if (consulta.homologado()) {
-                    log.info("NF-e #{}: cancelamento já registrado na SEFAZ (573), reconciliado pela consulta", id);
+                    log.info("NF-e #{}: cancelamento já registrado na SEFAZ (573), reconciliado pela consulta", nota.getId());
                     retorno = consulta;
                 }
             } catch (FalhaComunicacaoSefazException ex) {
@@ -410,11 +424,14 @@ public class NotaFiscalEletronicaService {
             throw new BusinessException(FiscalErrorCode.SEFAZ_REJEITOU_DOCUMENTO,
                     "Cancelamento rejeitado pela SEFAZ: " + retorno.codigoStatus() + " - " + retorno.motivo());
         }
+        return retorno;
+    }
 
+    private void registrarCancelamento(NotaFiscalEletronica nota, RetornoEventoSefaz retorno, String justificativa) {
         nota.setSituacao(SituacaoNotaFiscal.CANCELADA);
         nota.setProtocoloCancelamento(retorno.protocolo());
         nota.setDataCancelamento(retorno.dataRegistro());
-        nota.setJustificativaCancelamento(request.justificativa());
+        nota.setJustificativaCancelamento(justificativa);
         nota.setCodigoStatusSefaz(retorno.codigoStatus());
         nota.setMensagemSefaz(truncar(retorno.codigoStatus() + " - " + retorno.motivo(), 500));
         nota.setIntegradoEm(null); // o título de ICMS-ST precisa ser cancelado junto
@@ -423,12 +440,10 @@ public class NotaFiscalEletronicaService {
                     + ". Verifique a obrigação de ajustes fiscais/escrituração.", 500));
         }
         if (retorno.xml() != null) {
-            final RetornoEventoSefaz homologado = retorno;
-            xmlRepository.findById(id).ifPresentOrElse(
-                    xml -> xml.registrarCancelamento(homologado.xml()),
-                    () -> log.warn("NF-e #{} cancelada (protocolo {}) sem nfeProc guardado para anexar o evento", id, homologado.protocolo()));
+            xmlRepository.findById(nota.getId()).ifPresentOrElse(
+                    xml -> xml.registrarCancelamento(retorno.xml()),
+                    () -> log.warn("NF-e #{} cancelada (protocolo {}) sem nfeProc guardado para anexar o evento", nota.getId(), retorno.protocolo()));
         }
-        return mapper.toResponse(nota);
     }
 
     /** {@code nfeProc} da nota autorizada/denegada — o documento fiscal de fato, guarda obrigatória por 5 anos. */

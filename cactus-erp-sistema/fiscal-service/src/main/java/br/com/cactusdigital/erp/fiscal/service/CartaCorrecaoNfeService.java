@@ -19,6 +19,8 @@ import br.com.cactusdigital.erp.fiscal.sefaz.TravaSomenteHomologacao;
 import br.com.cactusdigital.erp.fiscal.sefaz.FalhaComunicacaoSefazException;
 import br.com.cactusdigital.erp.fiscal.sefaz.RetornoEventoSefaz;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,42 +43,48 @@ public class CartaCorrecaoNfeService {
     private final EventosNfe eventosNfe;
     private final TravaSomenteHomologacao travaHomologacao;
     private final FiscalMapper mapper;
+    private final Transmissoes transmissoes;
 
-    @Transactional
     public CartaCorrecaoResponse corrigir(Long notaId, CartaCorrecaoRequest request) {
-        notaRepository.buscarParaAtualizar(notaId); // duas cartas simultâneas não disputam o mesmo nSeqEvento
-        NotaFiscalEletronica nota = buscarNota(notaId);
-        if (nota.getSituacao() != SituacaoNotaFiscal.AUTORIZADA) {
-            throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA,
-                    "Só NF-e AUTORIZADA recebe carta de correção (situação atual: " + nota.getSituacao() + ")");
-        }
-        long homologadas = repository.countByNotaFiscalIdAndSituacao(notaId, SituacaoCartaCorrecao.HOMOLOGADA);
-        if (homologadas >= LIMITE_POR_NOTA) {
-            throw new BusinessException(FiscalErrorCode.CARTA_CORRECAO_LIMITE);
-        }
-        int sequencia = (int) homologadas + 1;
         String texto = request.texto().trim();
-
-        var configuracao = cadastroClient.buscarConfiguracaoFiscal(nota.getEmpresaId());
-        travaHomologacao.verificar(configuracao, nota.getAmbiente());
-        RetornoEventoSefaz retorno;
-        try {
-            retorno = eventosNfe.corrigir(nota, cadastroClient.buscarEmpresa(nota.getEmpresaId()), configuracao, texto, sequencia);
-        } catch (FalhaComunicacaoSefazException ex) {
-            throw new BusinessException(FiscalErrorCode.FALHA_COMUNICACAO_SEFAZ, ex.getMessage());
-        }
-        CartaCorrecaoNfe carta = repository.save(CartaCorrecaoNfe.builder()
-                .notaFiscalId(notaId)
-                .sequencia((short) sequencia)
-                .texto(texto)
-                .situacao(retorno.homologado() ? SituacaoCartaCorrecao.HOMOLOGADA : SituacaoCartaCorrecao.REJEITADA)
-                .protocolo(retorno.protocolo())
-                .codigoStatusSefaz(retorno.codigoStatus())
-                .mensagemSefaz(truncar(retorno.codigoStatus() + " - " + retorno.motivo()))
-                .dataRegistro(retorno.homologado() ? retorno.dataRegistro() : null)
-                .xmlEvento(retorno.xml())
-                .build());
-        return mapper.toResponse(carta);
+        AtomicInteger sequencia = new AtomicInteger();
+        AtomicReference<CartaCorrecaoNfe> carta = new AtomicReference<>();
+        // A reserva na nota impede que duas cartas disputem o mesmo nSeqEvento.
+        transmissoes.evento(() -> {
+            notaRepository.buscarParaAtualizar(notaId);
+            return buscarNota(notaId);
+        }, nota -> {
+            if (nota.getSituacao() != SituacaoNotaFiscal.AUTORIZADA) {
+                throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA,
+                        "Só NF-e AUTORIZADA recebe carta de correção (situação atual: " + nota.getSituacao() + ")");
+            }
+            long homologadas = repository.countByNotaFiscalIdAndSituacao(notaId, SituacaoCartaCorrecao.HOMOLOGADA);
+            if (homologadas >= LIMITE_POR_NOTA) {
+                throw new BusinessException(FiscalErrorCode.CARTA_CORRECAO_LIMITE);
+            }
+            sequencia.set((int) homologadas + 1);
+        }, nota -> {
+            var configuracao = cadastroClient.buscarConfiguracaoFiscal(nota.getEmpresaId());
+            travaHomologacao.verificar(configuracao, nota.getAmbiente());
+            RetornoEventoSefaz retorno;
+            try {
+                retorno = eventosNfe.corrigir(nota, cadastroClient.buscarEmpresa(nota.getEmpresaId()), configuracao, texto, sequencia.get());
+            } catch (FalhaComunicacaoSefazException ex) {
+                throw new BusinessException(FiscalErrorCode.FALHA_COMUNICACAO_SEFAZ, ex.getMessage());
+            }
+            return atual -> carta.set(repository.save(CartaCorrecaoNfe.builder()
+                    .notaFiscalId(notaId)
+                    .sequencia((short) sequencia.get())
+                    .texto(texto)
+                    .situacao(retorno.homologado() ? SituacaoCartaCorrecao.HOMOLOGADA : SituacaoCartaCorrecao.REJEITADA)
+                    .protocolo(retorno.protocolo())
+                    .codigoStatusSefaz(retorno.codigoStatus())
+                    .mensagemSefaz(truncar(retorno.codigoStatus() + " - " + retorno.motivo()))
+                    .dataRegistro(retorno.homologado() ? retorno.dataRegistro() : null)
+                    .xmlEvento(retorno.xml())
+                    .build()));
+        });
+        return mapper.toResponse(carta.get());
     }
 
     @Transactional(readOnly = true)

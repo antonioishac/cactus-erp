@@ -397,3 +397,10 @@ Flag `CACTUS_FISCAL_LOJA_NFE_INTERESTADUAL=true` (`cactus.fiscal.loja.nfe-intere
 ## DANFCE da NFC-e da loja (2026-12-24)
 
 `GET /api/v1/notas-consumidor/{id}/danfce` (só AUTORIZADA): PDF de 80 mm com QR Code versão 2 (CSC). Exige CSC + Id do CSC na empresa e, por UF, `CACTUS_FISCAL_NFCE_URL_QRCODE_<UF>` e `CACTUS_FISCAL_NFCE_URL_CONSULTA_<UF>` (URLs oficiais da SEFAZ, não embutidas); sem isso, 422. **Pendente**: conferir o leiaute e o QR num ambiente de homologação real (NT 2025 traz o QR versão 3, sem CSC), tributos aproximados (Lei 12.741), consumidor/pagamento no PDF e botão no web. O PDV tem o DANFCE próprio (não mexido aqui).
+
+## Transmissão fora da transação (2026-12-31)
+
+- Emissão (NF-e, NFC-e, NFS-e, CT-e, MDF-e) e eventos (cancelamento NF-e/CT-e/MDF-e, encerramento, CC-e): `fiscal-service/service/Transmissoes` faz reserva (tx curta) → cadastro/SEFAZ/ACBr sem conexão → gravação do retorno (tx curta). Migration V26: `transmissao_token`/`transmissao_em`; reserva vale 5 min.
+- Emissão fica `ENVIADA` durante o envio. `ENVIADA` vencida (queda) pode ser reenviada como `ERRO`: mesma data, número e chave; na SEFAZ a duplicidade é reconciliada por consulta. ACBr (NFC-e/NFS-e) não tem consulta: reenvia o mesmo número, e um envio já autorizado volta como rejeição de duplicidade, a conferir no portal.
+- Limites conhecidos (anteriores à mudança): cancelamento CT-e/MDF-e e CC-e com resposta perdida não são reconciliados.
+- Não alterados: devolução (reserva o número sob a trava da nota de origem, que impede devolver além do saldo), manifestação do destinatário e distribuição DF-e (a trava serializa NSU; soltar arrisca consumo indevido).

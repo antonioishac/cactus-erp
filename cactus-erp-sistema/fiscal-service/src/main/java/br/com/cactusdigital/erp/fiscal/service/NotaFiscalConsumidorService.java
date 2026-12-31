@@ -34,6 +34,9 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import br.com.cactusdigital.erp.fiscal.sefaz.TravaSomenteHomologacao;
+import java.util.EnumSet;
+import java.util.function.Consumer;
+import org.hibernate.Hibernate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -58,6 +61,7 @@ public class NotaFiscalConsumidorService {
     private final NfceIniBuilder iniBuilder;
     private final TributacaoNfceRegimeNormal tributacao;
     private final FiscalMapper mapper;
+    private final Transmissoes transmissoes;
     private final PoliticaNfeLoja politicaNfe;
     private final br.com.cactusdigital.erp.fiscal.repository.NotaFiscalEletronicaRepository nfeRepository;
 
@@ -89,7 +93,6 @@ public class NotaFiscalConsumidorService {
      * configurado (senão {@code ITEM_SEM_TRIBUTACAO_CONFIGURADA}). Reserva o próximo
      * número de NFC-e da série configurada. Não chama o ACBr Monitor ainda.
      */
-    @Transactional
     public NotaFiscalConsumidorResponse gerarDePedido(Long pedidoId) {
         if (repository.existsByPedidoId(pedidoId) || nfeRepository.existePedidoAtivo(pedidoId)) {
             throw new ConflictException(FiscalErrorCode.PEDIDO_JA_TEM_NOTA_CONSUMIDOR);
@@ -138,42 +141,46 @@ public class NotaFiscalConsumidorService {
     }
 
     /** Monta o comando {@code NFE.CriarEnviarNFe} (via {@link NfceIniBuilder}) e chama o ACBr Monitor. Nunca invocado ao vivo nesta sessão. */
-    @Transactional
     public NotaFiscalConsumidorResponse emitir(Long id) {
-        repository.buscarParaAtualizar(id); // segundo clique espera e encontra a nova situação
-        NotaFiscalConsumidor nota = buscarEntidade(id);
-        if (nota.getSituacao() != SituacaoNotaFiscal.RASCUNHO && nota.getSituacao() != SituacaoNotaFiscal.ERRO) {
-            throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA);
-        }
+        NotaFiscalConsumidor emitida = transmissoes.emitir(() -> {
+            repository.buscarParaAtualizar(id);
+            NotaFiscalConsumidor nota = buscarEntidade(id);
+            Hibernate.initialize(nota.getItens());
+            return nota;
+        }, EnumSet.of(SituacaoNotaFiscal.RASCUNHO, SituacaoNotaFiscal.ERRO), repository::save, nota -> {
+            travaHomologacao.verificarViaAcbr(cadastroClient.buscarConfiguracaoFiscal(nota.getEmpresaId()), nota.getAmbiente());
+            EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(nota.getEmpresaId());
+            PedidoLojaClienteDTO pedido = lojaVirtualClient.buscarPedido(nota.getPedidoId());
+            if (CRT_REGIME_NORMAL.equals(emitente.crt())) {
+                // rascunho composto em dezembro pode ser emitido em janeiro: alíquotas do ano da emissão
+                calcularIbsCbs(nota.getItens(), LocalDate.ofInstant(nota.getDataEmissao(), FUSO_BRASILIA));
+            }
+            String comando = iniBuilder.construirComando(nota, emitente, pedido, 1);
+            return () -> transmitir(comando);
+        });
+        return mapper.toResponse(emitida);
+    }
 
-        travaHomologacao.verificarViaAcbr(cadastroClient.buscarConfiguracaoFiscal(nota.getEmpresaId()), nota.getAmbiente());
-        EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(nota.getEmpresaId());
-        PedidoLojaClienteDTO pedido = lojaVirtualClient.buscarPedido(nota.getPedidoId());
-
-        nota.setDataEmissao(Instant.now());
-        if (CRT_REGIME_NORMAL.equals(emitente.crt())) {
-            // rascunho composto em dezembro pode ser emitido em janeiro: alíquotas do ano da emissão
-            calcularIbsCbs(nota.getItens(), LocalDate.ofInstant(nota.getDataEmissao(), FUSO_BRASILIA));
-        }
-        String comando = iniBuilder.construirComando(nota, emitente, pedido, 1);
-
-        nota.setSituacao(SituacaoNotaFiscal.ENVIADA);
+    private Consumer<NotaFiscalConsumidor> transmitir(String comando) {
         try {
             String resposta = acbrMonitorClient.enviarComando(acbrHost, acbrPorta, comando);
             if (acbrMonitorClient.respostaComErro(resposta)) {
-                nota.setSituacao(SituacaoNotaFiscal.REJEITADA);
-                nota.setMensagemSefaz(truncar(resposta, 500));
-                return mapper.toResponse(nota);
+                return nota -> {
+                    nota.setSituacao(SituacaoNotaFiscal.REJEITADA);
+                    nota.setMensagemSefaz(truncar(resposta, 500));
+                };
             }
-            nota.setSituacao(SituacaoNotaFiscal.AUTORIZADA);
-            nota.setChaveAcesso(extrair(resposta, "ChDFe", 44));
-            nota.setProtocoloAutorizacao(extrair(resposta, "NProt", 30));
-            nota.setMensagemSefaz(truncar("Autorizada.", 500));
-            return mapper.toResponse(nota);
+            return nota -> {
+                nota.setSituacao(SituacaoNotaFiscal.AUTORIZADA);
+                nota.setChaveAcesso(extrair(resposta, "ChDFe", 44));
+                nota.setProtocoloAutorizacao(extrair(resposta, "NProt", 30));
+                nota.setMensagemSefaz(truncar("Autorizada.", 500));
+            };
         } catch (IOException ex) {
-            nota.setSituacao(SituacaoNotaFiscal.ERRO);
-            nota.setMensagemSefaz(truncar("Falha de comunicação com o ACBr Monitor: " + ex.getMessage(), 500));
-            return mapper.toResponse(nota);
+            return nota -> {
+                nota.setSituacao(SituacaoNotaFiscal.ERRO);
+                nota.setMensagemSefaz(truncar("Falha de comunicação com o ACBr Monitor: " + ex.getMessage(), 500));
+            };
         }
     }
 

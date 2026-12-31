@@ -28,6 +28,9 @@ import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.List;
 import br.com.cactusdigital.erp.fiscal.sefaz.TravaSomenteHomologacao;
+import java.util.EnumSet;
+import java.util.function.Consumer;
+import org.hibernate.Hibernate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -59,6 +62,7 @@ public class NotaFiscalServicoService {
     private final AcbrMonitorClient acbrMonitorClient;
     private final NfseIniBuilder iniBuilder;
     private final FiscalMapper mapper;
+    private final Transmissoes transmissoes;
 
     @Value("${cactus.acbr.host}")
     private String acbrHost;
@@ -78,7 +82,6 @@ public class NotaFiscalServicoService {
         return mapper.toResponse(buscarEntidade(id));
     }
 
-    @Transactional
     public NotaFiscalServicoResponse gerarDeOs(Long osAberturaId, GerarNotaServicoRequest request) {
         if (repository.existsByOsAberturaId(osAberturaId)) {
             throw new ConflictException(FiscalErrorCode.OS_JA_TEM_NOTA_SERVICO);
@@ -183,45 +186,43 @@ public class NotaFiscalServicoService {
      * primeiro comando já falhar, o segundo nem é tentado (não faz sentido enviar um
      * lote que não recebeu RPS nenhum).
      */
-    @Transactional
     public NotaFiscalServicoResponse emitir(Long id) {
-        repository.buscarParaAtualizar(id); // segundo clique espera e encontra a nova situação
-        NotaFiscalServico nota = buscarEntidade(id);
-        if (nota.getSituacao() != SituacaoNotaFiscal.RASCUNHO && nota.getSituacao() != SituacaoNotaFiscal.ERRO) {
-            throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA);
-        }
+        NotaFiscalServico emitida = transmissoes.emitir(() -> {
+            repository.buscarParaAtualizar(id);
+            NotaFiscalServico nota = buscarEntidade(id);
+            nota.getItens().forEach(item -> Hibernate.initialize(item.getListaServico()));
+            return nota;
+        }, EnumSet.of(SituacaoNotaFiscal.RASCUNHO, SituacaoNotaFiscal.ERRO), repository::save, nota -> {
+            travaHomologacao.verificarViaAcbr(cadastroClient.buscarConfiguracaoFiscal(nota.getEmpresaId()), nota.getAmbiente());
+            EmpresaFiscalDTO prestador = cadastroClient.buscarEmpresa(nota.getEmpresaId());
+            ClienteFiscalDTO tomador = cadastroClient.buscarCliente(nota.getClienteId());
+            String comandoAdicionar = iniBuilder.construirComandoAdicionarRps(nota, prestador, tomador, NUMERO_LOTE);
+            return () -> transmitir(comandoAdicionar);
+        });
+        return mapper.toResponse(emitida);
+    }
 
-        travaHomologacao.verificarViaAcbr(cadastroClient.buscarConfiguracaoFiscal(nota.getEmpresaId()), nota.getAmbiente());
-        EmpresaFiscalDTO prestador = cadastroClient.buscarEmpresa(nota.getEmpresaId());
-        ClienteFiscalDTO tomador = cadastroClient.buscarCliente(nota.getClienteId());
-
-        nota.setDataEmissao(Instant.now());
-        String comandoAdicionar = iniBuilder.construirComandoAdicionarRps(nota, prestador, tomador, NUMERO_LOTE);
-
+    private Consumer<NotaFiscalServico> transmitir(String comandoAdicionar) {
         try {
             String respostaAdicionar = acbrMonitorClient.enviarComando(acbrHost, acbrPorta, comandoAdicionar);
             if (acbrMonitorClient.respostaComErro(respostaAdicionar)) {
-                nota.setSituacao(SituacaoNotaFiscal.REJEITADA);
-                nota.setMensagemSefaz(truncar(respostaAdicionar, 500));
-                return mapper.toResponse(nota);
+                return resultado(SituacaoNotaFiscal.REJEITADA, respostaAdicionar);
             }
 
             String comandoEnviar = iniBuilder.construirComandoEnviarLote(NUMERO_LOTE);
             String respostaEnviar = acbrMonitorClient.enviarComando(acbrHost, acbrPorta, comandoEnviar);
-            if (acbrMonitorClient.respostaComErro(respostaEnviar)) {
-                nota.setSituacao(SituacaoNotaFiscal.REJEITADA);
-                nota.setMensagemSefaz(truncar(respostaEnviar, 500));
-                return mapper.toResponse(nota);
-            }
-
-            nota.setSituacao(SituacaoNotaFiscal.AUTORIZADA);
-            nota.setMensagemSefaz(truncar(respostaEnviar, 500));
-            return mapper.toResponse(nota);
+            return resultado(acbrMonitorClient.respostaComErro(respostaEnviar)
+                    ? SituacaoNotaFiscal.REJEITADA : SituacaoNotaFiscal.AUTORIZADA, respostaEnviar);
         } catch (IOException ex) {
-            nota.setSituacao(SituacaoNotaFiscal.ERRO);
-            nota.setMensagemSefaz(truncar("Falha de comunicação com o ACBr Monitor: " + ex.getMessage(), 500));
-            return mapper.toResponse(nota);
+            return resultado(SituacaoNotaFiscal.ERRO, "Falha de comunicação com o ACBr Monitor: " + ex.getMessage());
         }
+    }
+
+    private Consumer<NotaFiscalServico> resultado(SituacaoNotaFiscal situacao, String mensagem) {
+        return nota -> {
+            nota.setSituacao(situacao);
+            nota.setMensagemSefaz(truncar(mensagem, 500));
+        };
     }
 
     private String truncar(String texto, int max) {

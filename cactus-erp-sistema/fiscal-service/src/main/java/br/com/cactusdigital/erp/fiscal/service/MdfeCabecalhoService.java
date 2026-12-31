@@ -36,6 +36,8 @@ import br.com.cactusdigital.erp.fiscal.sefaz.EmissorMdfe;
 import br.com.cactusdigital.erp.fiscal.sefaz.FalhaComunicacaoSefazException;
 import br.com.cactusdigital.erp.fiscal.sefaz.RetornoEventoSefaz;
 import br.com.cactusdigital.erp.fiscal.sefaz.RetornoMdfe;
+import java.util.EnumSet;
+import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -64,6 +66,7 @@ public class MdfeCabecalhoService {
     private final CadastroClient cadastroClient;
     private final EmissorMdfe emissor;
     private final FiscalMapper mapper;
+    private final Transmissoes transmissoes;
 
     @Transactional(readOnly = true)
     public Page<MdfeCabecalhoResponse> listar(Pageable pageable) {
@@ -83,7 +86,6 @@ public class MdfeCabecalhoService {
         return mapper.toResponse(buscarComDocumentos(id));
     }
 
-    @Transactional
     public MdfeCabecalhoResponse gerar(GerarMdfeRequest request) {
         if (new HashSet<>(request.cteIds()).size() != request.cteIds().size()) {
             throw new BusinessException(FiscalErrorCode.MDFE_CTE_DUPLICADO_NA_REQUISICAO);
@@ -96,6 +98,7 @@ public class MdfeCabecalhoService {
             throw NotFoundException.of("CT-e", ausente);
         }
         for (CteCabecalho cte : ctes) {
+            Transmissoes.exigirLivre(cte); // cancelamento em andamento
             if (cte.getSituacao() != SituacaoNotaFiscal.AUTORIZADA) {
                 throw new BusinessException(FiscalErrorCode.MDFE_CTE_NAO_AUTORIZADO,
                         "CT-e #" + cte.getId() + " está " + cte.getSituacao() + " — precisa estar AUTORIZADA");
@@ -172,39 +175,43 @@ public class MdfeCabecalhoService {
      * somente-homologação é aplicada pelo emissor antes de qualquer trabalho. Falha de comunicação deixa o MDF-e em
      * {@code ERRO} (retransmissível: a data de emissão é mantida e a chave se repete).
      */
-    @Transactional
     public MdfeCabecalhoResponse emitir(Long id) {
-        repository.buscarParaAtualizar(id); // segundo clique espera e encontra a nova situação
-        MdfeCabecalho mdfe = buscarComDocumentos(id);
-        if (mdfe.getSituacao() != SituacaoNotaFiscal.RASCUNHO && mdfe.getSituacao() != SituacaoNotaFiscal.ERRO) {
-            throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA);
-        }
-        EmpresaConfiguracaoFiscalDTO configuracao = cadastroClient.buscarConfiguracaoFiscal(mdfe.getEmpresaId());
-        EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(mdfe.getEmpresaId());
+        MdfeCabecalho emitido = transmissoes.emitir(() -> travar(id),
+                EnumSet.of(SituacaoNotaFiscal.RASCUNHO, SituacaoNotaFiscal.ERRO), repository::save, mdfe -> {
+                    EmpresaConfiguracaoFiscalDTO configuracao = cadastroClient.buscarConfiguracaoFiscal(mdfe.getEmpresaId());
+                    EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(mdfe.getEmpresaId());
+                    return () -> transmitir(mdfe, emitente, configuracao);
+                });
+        return mapper.toResponse(emitido);
+    }
 
-        // Em ERRO a data é mantida: a mesma chave faz a SEFAZ responder duplicidade, reconciliada por consulta.
-        if (mdfe.getSituacao() != SituacaoNotaFiscal.ERRO || mdfe.getDataEmissao() == null) {
-            mdfe.setDataEmissao(Instant.now());
-        }
-        mdfe.setSituacao(SituacaoNotaFiscal.ENVIADA);
+    private Consumer<MdfeCabecalho> transmitir(MdfeCabecalho mdfe, EmpresaFiscalDTO emitente,
+            EmpresaConfiguracaoFiscalDTO configuracao) {
         RetornoMdfe retorno;
         try {
             retorno = emissor.autorizar(mdfe, emitente, configuracao);
         } catch (FalhaComunicacaoSefazException ex) {
-            mdfe.setSituacao(SituacaoNotaFiscal.ERRO);
-            mdfe.setMensagemSefaz(truncar(ex.getMessage(), 500));
-            return mapper.toResponse(mdfe);
+            return atual -> {
+                atual.setSituacao(SituacaoNotaFiscal.ERRO);
+                atual.setMensagemSefaz(truncar(ex.getMessage(), 500));
+            };
         }
-        if (retorno.resultado() == RetornoMdfe.Resultado.REJEITADO) {
-            mdfe.setSituacao(SituacaoNotaFiscal.REJEITADA);
-            mdfe.setMensagemSefaz(truncar(retorno.codigoStatus() != null ? retorno.codigoStatus() + " - " + retorno.motivo() : retorno.motivo(), 500));
-            return mapper.toResponse(mdfe);
-        }
-        mdfe.setSituacao(SituacaoNotaFiscal.AUTORIZADA);
-        mdfe.setChaveAcesso(retorno.chaveAcesso());
-        mdfe.setProtocoloAutorizacao(retorno.protocolo());
-        mdfe.setMensagemSefaz("Autorizado.");
-        return mapper.toResponse(mdfe);
+        return atual -> {
+            if (retorno.resultado() == RetornoMdfe.Resultado.REJEITADO) {
+                atual.setSituacao(SituacaoNotaFiscal.REJEITADA);
+                atual.setMensagemSefaz(truncar(retorno.codigoStatus() != null ? retorno.codigoStatus() + " - " + retorno.motivo() : retorno.motivo(), 500));
+                return;
+            }
+            atual.setSituacao(SituacaoNotaFiscal.AUTORIZADA);
+            atual.setChaveAcesso(retorno.chaveAcesso());
+            atual.setProtocoloAutorizacao(retorno.protocolo());
+            atual.setMensagemSefaz("Autorizado.");
+        };
+    }
+
+    private MdfeCabecalho travar(Long id) {
+        repository.buscarParaAtualizar(id);
+        return buscarComDocumentos(id);
     }
 
     /**
@@ -213,30 +220,32 @@ public class MdfeCabecalhoService {
      * aqui NUNCA muda a situação: o MDF-e continua {@code AUTORIZADA} (o documento em si segue válido) e
      * o erro volta ao chamador — rejeição da SEFAZ como 422, falha de comunicação como 502.
      */
-    @Transactional
     public MdfeCabecalhoResponse encerrar(Long id, EncerrarMdfeRequest request) {
-        repository.buscarParaAtualizar(id); // segundo clique espera e encontra a nova situação
-        MdfeCabecalho mdfe = buscarComDocumentos(id);
-        exigirAutorizada(mdfe);
-        EmpresaConfiguracaoFiscalDTO configuracao = cadastroClient.buscarConfiguracaoFiscal(mdfe.getEmpresaId());
+        MdfeCabecalho encerrado = transmissoes.evento(() -> travar(id), this::exigirAutorizada, mdfe -> {
+            EmpresaConfiguracaoFiscalDTO configuracao = cadastroClient.buscarConfiguracaoFiscal(mdfe.getEmpresaId());
 
-        LocalDate data = request != null && request.dataEncerramento() != null ? request.dataEncerramento() : LocalDate.now();
-        if (data.isAfter(LocalDate.now())
-                || (mdfe.getDataInicioViagem() != null && data.isBefore(mdfe.getDataInicioViagem()))) {
-            throw new BusinessException(FiscalErrorCode.MDFE_DATA_ENCERRAMENTO_INVALIDA);
-        }
-        Integer municipio = request != null && request.municipioCodigoIbge() != null
-                ? request.municipioCodigoIbge()
-                : mdfe.getDocumentos().get(mdfe.getDocumentos().size() - 1).getMunicipioDescargaCodigoIbge();
+            LocalDate data = request != null && request.dataEncerramento() != null ? request.dataEncerramento() : LocalDate.now();
+            if (data.isAfter(LocalDate.now())
+                    || (mdfe.getDataInicioViagem() != null && data.isBefore(mdfe.getDataInicioViagem()))) {
+                throw new BusinessException(FiscalErrorCode.MDFE_DATA_ENCERRAMENTO_INVALIDA);
+            }
+            Integer municipio = request != null && request.municipioCodigoIbge() != null
+                    ? request.municipioCodigoIbge()
+                    : mdfe.getDocumentos().get(mdfe.getDocumentos().size() - 1).getMunicipioDescargaCodigoIbge();
 
-        mdfe.setDataEncerramento(data);
-        mdfe.setMunicipioEncerramentoCodigoIbge(municipio);
-        RetornoEventoSefaz retorno = enviarEvento(() -> emissor.encerrar(mdfe, cadastroClient.buscarEmpresa(mdfe.getEmpresaId()), configuracao));
+            mdfe.setDataEncerramento(data);
+            mdfe.setMunicipioEncerramentoCodigoIbge(municipio);
+            RetornoEventoSefaz retorno = enviarEvento(() -> emissor.encerrar(mdfe, cadastroClient.buscarEmpresa(mdfe.getEmpresaId()), configuracao));
 
-        mdfe.setProtocoloEncerramento(truncar(retorno.protocolo(), 30));
-        mdfe.setMensagemSefaz(truncar(retorno.motivo(), 500));
-        mdfe.setSituacao(SituacaoNotaFiscal.ENCERRADA);
-        return mapper.toResponse(mdfe);
+            return atual -> {
+                atual.setDataEncerramento(data);
+                atual.setMunicipioEncerramentoCodigoIbge(municipio);
+                atual.setProtocoloEncerramento(truncar(retorno.protocolo(), 30));
+                atual.setMensagemSefaz(truncar(retorno.motivo(), 500));
+                atual.setSituacao(SituacaoNotaFiscal.ENCERRADA);
+            };
+        });
+        return mapper.toResponse(encerrado);
     }
 
     /**
@@ -245,24 +254,26 @@ public class MdfeCabecalhoService {
      * um novo MDF-e (ver {@code MdfeCabecalhoRepository#buscarCteIdsJaVinculados}). Falha não muda a
      * situação, mesmo critério de {@link #encerrar}.
      */
-    @Transactional
     public MdfeCabecalhoResponse cancelar(Long id, CancelarMdfeRequest request) {
-        repository.buscarParaAtualizar(id); // segundo clique espera e encontra a nova situação
-        MdfeCabecalho mdfe = buscarComDocumentos(id);
-        exigirAutorizada(mdfe);
-        EmpresaConfiguracaoFiscalDTO configuracao = cadastroClient.buscarConfiguracaoFiscal(mdfe.getEmpresaId());
-        if (mdfe.getDataEmissao() == null || mdfe.getDataEmissao().plus(Duration.ofHours(24)).isBefore(Instant.now())) {
-            throw new BusinessException(FiscalErrorCode.MDFE_PRAZO_CANCELAMENTO_EXPIRADO);
-        }
+        String justificativa = request.justificativa().strip();
+        MdfeCabecalho cancelado = transmissoes.evento(() -> travar(id), this::exigirAutorizada, mdfe -> {
+            EmpresaConfiguracaoFiscalDTO configuracao = cadastroClient.buscarConfiguracaoFiscal(mdfe.getEmpresaId());
+            if (mdfe.getDataEmissao() == null || mdfe.getDataEmissao().plus(Duration.ofHours(24)).isBefore(Instant.now())) {
+                throw new BusinessException(FiscalErrorCode.MDFE_PRAZO_CANCELAMENTO_EXPIRADO);
+            }
 
-        mdfe.setJustificativaCancelamento(request.justificativa().strip());
-        RetornoEventoSefaz retorno = enviarEvento(() -> emissor.cancelar(mdfe, cadastroClient.buscarEmpresa(mdfe.getEmpresaId()), configuracao));
+            mdfe.setJustificativaCancelamento(justificativa);
+            RetornoEventoSefaz retorno = enviarEvento(() -> emissor.cancelar(mdfe, cadastroClient.buscarEmpresa(mdfe.getEmpresaId()), configuracao));
 
-        mdfe.setDataCancelamento(Instant.now());
-        mdfe.setProtocoloCancelamento(truncar(retorno.protocolo(), 30));
-        mdfe.setMensagemSefaz(truncar(retorno.motivo(), 500));
-        mdfe.setSituacao(SituacaoNotaFiscal.CANCELADA);
-        return mapper.toResponse(mdfe);
+            return atual -> {
+                atual.setJustificativaCancelamento(justificativa);
+                atual.setDataCancelamento(Instant.now());
+                atual.setProtocoloCancelamento(truncar(retorno.protocolo(), 30));
+                atual.setMensagemSefaz(truncar(retorno.motivo(), 500));
+                atual.setSituacao(SituacaoNotaFiscal.CANCELADA);
+            };
+        });
+        return mapper.toResponse(cancelado);
     }
 
     private void exigirAutorizada(MdfeCabecalho mdfe) {

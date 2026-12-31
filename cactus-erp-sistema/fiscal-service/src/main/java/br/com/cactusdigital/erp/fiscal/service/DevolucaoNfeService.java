@@ -57,6 +57,7 @@ public class DevolucaoNfeService {
         repository.buscarParaAtualizar(notaId); // duas devoluções simultâneas não passam do saldo
         NotaFiscalEletronica original = repository.findById(notaId)
                 .orElseThrow(() -> NotFoundException.of("Nota fiscal eletrônica", notaId));
+        Transmissoes.exigirLivre(original); // cancelamento em andamento
         if (original.getSituacao() != SituacaoNotaFiscal.AUTORIZADA || original.getNotaOrigemId() != null) {
             throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA,
                     "Só uma NF-e de venda AUTORIZADA pode ser devolvida");

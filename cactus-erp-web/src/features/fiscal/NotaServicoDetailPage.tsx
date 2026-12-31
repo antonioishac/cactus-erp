@@ -59,7 +59,7 @@ export default function NotaServicoDetailPage() {
     )
   }
 
-  const podeEmitirAgora = (nota.situacao === 'RASCUNHO' || nota.situacao === 'ERRO') && podeEmitir
+  const podeEmitirAgora = (nota.situacao === 'RASCUNHO' || nota.situacao === 'ERRO' || nota.situacao === 'ENVIADA') && podeEmitir
 
   return (
     <Flex vertical gap={16}>
