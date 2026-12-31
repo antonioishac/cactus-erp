@@ -113,6 +113,18 @@ public class OsAbertura extends BaseEntity {
     @Column(name = "faturada", nullable = false)
     private boolean faturada = false;
 
+    /**
+     * Encerramento ou reabertura em andamento (chamadas remotas fora da transação). Vencida, indica operação
+     * interrompida: numa OS aberta, o próximo encerramento ou reabertura desfaz o que sobrou.
+     */
+    @Column(name = "operacao_iniciada_em")
+    private Instant operacaoIniciadaEm;
+
+    public boolean operacaoEmAndamento() {
+        return operacaoIniciadaEm != null
+                && operacaoIniciadaEm.isAfter(Instant.now().minus(java.time.Duration.ofMinutes(15)));
+    }
+
     @Builder.Default
     @OneToMany(mappedBy = "osAbertura", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<OsAberturaEquipamento> equipamentos = new ArrayList<>();

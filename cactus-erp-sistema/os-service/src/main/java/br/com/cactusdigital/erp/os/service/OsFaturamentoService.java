@@ -1,145 +1,249 @@
 package br.com.cactusdigital.erp.os.service;
 
 import br.com.cactusdigital.erp.common.exception.BusinessException;
-import br.com.cactusdigital.erp.common.saga.SagaOrchestrator;
-import br.com.cactusdigital.erp.common.saga.SagaStep;
+import br.com.cactusdigital.erp.common.exception.ConflictException;
+import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.os.client.EstoqueClient;
 import br.com.cactusdigital.erp.os.client.FinanceiroClient;
 import br.com.cactusdigital.erp.os.dto.EncerrarOsRequest;
+import br.com.cactusdigital.erp.os.dto.OsAberturaResponse;
 import br.com.cactusdigital.erp.os.entity.OsAbertura;
 import br.com.cactusdigital.erp.os.entity.OsBaixaEstoque;
-import br.com.cactusdigital.erp.os.entity.OsProdutoServico;
+import br.com.cactusdigital.erp.os.entity.OsEvolucao;
 import br.com.cactusdigital.erp.os.entity.TipoItemOs;
 import br.com.cactusdigital.erp.os.exception.OsErrorCode;
+import br.com.cactusdigital.erp.os.mapper.OsMapper;
+import br.com.cactusdigital.erp.os.repository.OsAberturaRepository;
 import br.com.cactusdigital.erp.os.repository.OsBaixaEstoqueRepository;
+import br.com.cactusdigital.erp.os.repository.OsEvolucaoRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Efeitos do encerramento da OS nos outros serviços. Roda dentro da transação que trava a OS.
+ * Encerramento e reabertura da OS e seus efeitos nos outros serviços. As chamadas remotas ficam fora de transação:
+ * uma transação curta marca a OS ({@code operacaoIniciadaEm}), outra conclui.
  * <p>
- * Encerrar é uma saga (baixa por peça, título por último). Cada tentativa grava linhas novas de baixa, então uma
- * tentativa compensada nunca reaproveita o {@code origemId} de outra. Reabrir não precisa de compensação: cancelar o
- * título (primeiro, é o único passo que pode ser recusado) e devolver as peças são idempotentes, basta repetir.
+ * Encerrar: se falhar, o título é cancelado e as peças voltam (só as que de fato saíram). O que não der para desfazer
+ * na hora fica marcado e é desfeito pelo próximo encerramento ou reabertura. Cada tentativa grava linhas novas de
+ * baixa, antes de chamar o estoque. Reabrir não precisa de compensação: cancelar o título (primeiro, é o único passo
+ * que pode ser recusado) e devolver as peças são idempotentes, basta repetir.
  */
 @Service
 @RequiredArgsConstructor
-@Transactional(propagation = Propagation.MANDATORY)
 public class OsFaturamentoService {
 
+    private static final DateTimeFormatter FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm:ss");
+
+    private final OsAberturaRepository repository;
     private final OsBaixaEstoqueRepository baixaRepository;
+    private final OsEvolucaoRepository evolucaoRepository;
     private final EstoqueClient estoqueClient;
     private final FinanceiroClient financeiroClient;
-    private final SagaOrchestrator sagaOrchestrator;
+    private final OsMapper mapper;
+    private final TransactionTemplate transacao;
 
-    public void faturar(OsAbertura os, EncerrarOsRequest request) {
-        List<OsProdutoServico> pecas = os.getItens().stream().filter(i -> i.getTipo() == TipoItemOs.PRODUTO).toList();
+    private record Peca(Long produtoId, BigDecimal quantidade) {
+    }
+
+    private record Fechamento(Instant marca, boolean interrompido, Long empresaId, Long clienteId, BigDecimal valorTotal,
+            List<Peca> pecas, boolean cobrar, int parcelas) {
+    }
+
+    private record Reabertura(Instant marca, boolean encerrada, boolean faturada) {
+    }
+
+    public OsAberturaResponse encerrar(Long id, EncerrarOsRequest request) {
+        Fechamento f = transacao.execute(status -> iniciarEncerramento(id, request));
+        boolean tituloPendente = f.interrompido();
+        try {
+            if (f.interrompido()) {
+                desfazerInterrompido(id, true);
+                tituloPendente = false;
+            }
+            List<OsBaixaEstoque> baixas = List.of();
+            if (!f.pecas().isEmpty()) {
+                exigirDepositoDaEmpresa(f.empresaId(), request.depositoId());
+                baixas = transacao.execute(status -> baixaRepository.saveAll(f.pecas().stream()
+                        .<OsBaixaEstoque>map(p -> OsBaixaEstoque.builder()
+                                .osAberturaId(id)
+                                .produtoId(p.produtoId())
+                                .depositoId(request.depositoId())
+                                .quantidade(p.quantidade())
+                                .build())
+                        .toList()));
+            }
+            baixas.forEach(b -> estoqueClient.baixar(
+                    b.getProdutoId(), b.getDepositoId(), b.getQuantidade(), b.getId(), id));
+            if (f.cobrar()) {
+                tituloPendente = true; // mesmo sem resposta o título pode ter sido criado
+                gerarTitulos(id, f, request);
+            }
+            return transacao.execute(status -> {
+                OsAbertura os = daMarca(id, f.marca());
+                os.setFaturada(f.cobrar());
+                os.setDataFim(LocalDate.now());
+                os.setOperacaoIniciadaEm(null);
+                return mapper.toResponse(os);
+            });
+        } catch (RuntimeException falha) {
+            if (donaDaMarca(id, f.marca())) {
+                Instant pendencia = null;
+                try {
+                    desfazerInterrompido(id, tituloPendente);
+                } catch (RuntimeException aoDesfazer) {
+                    falha.addSuppressed(aoDesfazer);
+                    pendencia = Instant.EPOCH;
+                }
+                liberar(id, f.marca(), pendencia, falha);
+            }
+            throw falha;
+        }
+    }
+
+    public OsAberturaResponse reabrir(Long id, String motivo) {
+        Reabertura r = transacao.execute(status -> iniciarReabertura(id));
+        try {
+            if (!r.encerrada()) {
+                desfazerInterrompido(id, true);
+            } else {
+                if (r.faturada()) {
+                    financeiroClient.cancelar(id);
+                    transacao.executeWithoutResult(status -> daMarca(id, r.marca()).setFaturada(false));
+                }
+                devolver(id, false);
+            }
+            return transacao.execute(status -> {
+                OsAbertura os = daMarca(id, r.marca());
+                baixaRepository.deleteAll(baixaRepository.findByOsAberturaId(id));
+                os.setFaturada(false);
+                os.setDataFim(null);
+                os.setOperacaoIniciadaEm(null);
+                os.getEvolucoes().add(evolucaoRepository.save(OsEvolucao.builder()
+                        .osAbertura(os)
+                        .dataRegistro(LocalDate.now())
+                        .horaRegistro(LocalTime.now().format(FORMATO_HORA))
+                        .observacao("OS reaberta: " + motivo.trim())
+                        .enviarEmail(false)
+                        .build()));
+                return mapper.toResponse(os);
+            });
+        } catch (RuntimeException falha) {
+            liberar(id, r.marca(), r.encerrada() ? null : Instant.EPOCH, falha);
+            throw falha;
+        }
+    }
+
+    private Fechamento iniciarEncerramento(Long id, EncerrarOsRequest request) {
+        OsAbertura os = bloquear(id);
+        if (os.getDataFim() != null) {
+            throw new ConflictException(OsErrorCode.ENCERRADA);
+        }
+        exigirLivre(os);
+        List<Peca> pecas = os.getItens().stream().filter(i -> i.getTipo() == TipoItemOs.PRODUTO)
+                .map(i -> new Peca(i.getProdutoId(), i.getQuantidade())).toList();
         boolean cobrar = !Boolean.FALSE.equals(request.faturar()) && os.getValorTotal().signum() > 0;
-
-        int quantidadeParcelas = request.parcelas() != null ? request.parcelas() : 1;
-        if (cobrar && os.getValorTotal().compareTo(BigDecimal.valueOf(quantidadeParcelas, 2)) < 0) {
+        int parcelas = request.parcelas() != null ? request.parcelas() : 1;
+        if (cobrar && os.getValorTotal().compareTo(BigDecimal.valueOf(parcelas, 2)) < 0) {
             throw new BusinessException(OsErrorCode.VALOR_MENOR_QUE_PARCELAS);
         }
-
-        List<SagaStep<OsAbertura>> passos = new ArrayList<>();
-        if (!pecas.isEmpty()) {
-            exigirDepositoDaEmpresa(os, request.depositoId());
-            for (OsProdutoServico peca : pecas) {
-                passos.add(baixa(baixaRepository.save(OsBaixaEstoque.builder()
-                        .osAberturaId(os.getId())
-                        .produtoId(peca.getProdutoId())
-                        .depositoId(request.depositoId())
-                        .quantidade(peca.getQuantidade())
-                        .build())));
-            }
-        }
-        if (cobrar) {
-            passos.add(titulos(request, quantidadeParcelas));
-        }
-        if (!passos.isEmpty()) {
-            sagaOrchestrator.executar("ENCERRAR_OS", os, passos);
-        }
-        os.setFaturada(cobrar);
-    }
-
-    public void desfazer(OsAbertura os) {
-        if (os.isFaturada()) {
-            financeiroClient.cancelar(os.getId());
-            os.setFaturada(false);
-        }
-        List<OsBaixaEstoque> baixas = baixaRepository.findByOsAberturaId(os.getId());
-        baixas.forEach(b -> estoqueClient.devolver(
-                b.getProdutoId(), b.getDepositoId(), b.getQuantidade(), b.getId(), os.getId()));
-        baixaRepository.deleteAll(baixas);
-    }
-
-    private void exigirDepositoDaEmpresa(OsAbertura os, Long depositoId) {
-        if (depositoId == null) {
+        if (!pecas.isEmpty() && request.depositoId() == null) {
             throw new BusinessException(OsErrorCode.DEPOSITO_OBRIGATORIO);
         }
-        if (!Objects.equals(estoqueClient.empresaDoDeposito(depositoId), os.getEmpresaId())) {
+        boolean interrompido = os.getOperacaoIniciadaEm() != null;
+        return new Fechamento(marcar(os), interrompido, os.getEmpresaId(), os.getClienteId(), os.getValorTotal(),
+                pecas, cobrar, parcelas);
+    }
+
+    private Reabertura iniciarReabertura(Long id) {
+        OsAbertura os = bloquear(id);
+        exigirLivre(os);
+        boolean encerrada = os.getDataFim() != null;
+        if (!encerrada && os.getOperacaoIniciadaEm() == null) {
+            throw new ConflictException(OsErrorCode.NAO_ENCERRADA);
+        }
+        return new Reabertura(marcar(os), encerrada, os.isFaturada());
+    }
+
+    /** OS que não chegou a encerrar: cancela o título e devolve o que saiu. Pode repetir. */
+    private void desfazerInterrompido(Long id, boolean cancelarTitulo) {
+        if (cancelarTitulo) {
+            financeiroClient.cancelar(id);
+        }
+        List<OsBaixaEstoque> baixas = devolver(id, true);
+        transacao.executeWithoutResult(status -> baixaRepository.deleteAll(baixas));
+    }
+
+    private List<OsBaixaEstoque> devolver(Long osId, boolean somenteSeBaixada) {
+        List<OsBaixaEstoque> baixas = baixaRepository.findByOsAberturaId(osId);
+        baixas.forEach(b -> estoqueClient.devolver(
+                b.getProdutoId(), b.getDepositoId(), b.getQuantidade(), b.getId(), osId, somenteSeBaixada));
+        return baixas;
+    }
+
+    private void gerarTitulos(Long osId, Fechamento f, EncerrarOsRequest request) {
+        LocalDate hoje = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
+        LocalDate vencimento = request.primeiroVencimento() != null ? request.primeiroVencimento() : hoje;
+        financeiroClient.gerar(new FinanceiroClient.Titulos(osId, f.empresaId(), f.clienteId(), hoje,
+                parcelas(f.valorTotal(), vencimento, f.parcelas())));
+    }
+
+    private void exigirDepositoDaEmpresa(Long empresaId, Long depositoId) {
+        if (!Objects.equals(estoqueClient.empresaDoDeposito(depositoId), empresaId)) {
             throw new BusinessException(OsErrorCode.DEPOSITO_DE_OUTRA_EMPRESA);
         }
     }
 
-    private SagaStep<OsAbertura> baixa(OsBaixaEstoque b) {
-        return new SagaStep<>() {
-            @Override
-            public String nome() {
-                return "baixar-peca-" + b.getId();
-            }
-
-            @Override
-            public void executar(OsAbertura os) {
-                estoqueClient.baixar(b.getProdutoId(), b.getDepositoId(), b.getQuantidade(), b.getId(), os.getId());
-            }
-
-            @Override
-            public void compensar(OsAbertura os) {
-                estoqueClient.devolver(b.getProdutoId(), b.getDepositoId(), b.getQuantidade(), b.getId(), os.getId());
-            }
-        };
+    private OsAbertura bloquear(Long id) {
+        return repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Ordem de serviço", id));
     }
 
-    private SagaStep<OsAbertura> titulos(EncerrarOsRequest request, int quantidade) {
-        return new SagaStep<>() {
-            @Override
-            public String nome() {
-                return "gerar-contas-a-receber";
-            }
+    private static void exigirLivre(OsAbertura os) {
+        if (os.operacaoEmAndamento()) {
+            throw new ConflictException(OsErrorCode.OPERACAO_EM_ANDAMENTO);
+        }
+    }
 
-            @Override
-            public void executar(OsAbertura os) {
-                LocalDate hoje = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
-                LocalDate vencimento = request.primeiroVencimento() != null ? request.primeiroVencimento() : hoje;
-                try {
-                    financeiroClient.gerar(new FinanceiroClient.Titulos(os.getId(), os.getEmpresaId(), os.getClienteId(),
-                            hoje, parcelas(os.getValorTotal(), vencimento, quantidade)));
-                } catch (RuntimeException falha) {
-                    // resposta perdida: o título pode ter sido criado; o cancelamento é idempotente
-                    try {
-                        financeiroClient.cancelar(os.getId());
-                    } catch (RuntimeException aoCancelar) {
-                        falha.addSuppressed(aoCancelar);
-                    }
-                    throw falha;
+    private static Instant marcar(OsAbertura os) {
+        Instant marca = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        os.setOperacaoIniciadaEm(marca);
+        return marca;
+    }
+
+    private OsAbertura daMarca(Long id, Instant marca) {
+        OsAbertura os = bloquear(id);
+        if (!marca.equals(os.getOperacaoIniciadaEm())) {
+            throw new ConflictException(OsErrorCode.OPERACAO_EM_ANDAMENTO);
+        }
+        return os;
+    }
+
+    private boolean donaDaMarca(Long id, Instant marca) {
+        return transacao.execute(status -> marca.equals(bloquear(id).getOperacaoIniciadaEm()));
+    }
+
+    private void liberar(Long id, Instant marca, Instant novaMarca, RuntimeException falha) {
+        try {
+            transacao.executeWithoutResult(status -> {
+                OsAbertura os = bloquear(id);
+                if (marca.equals(os.getOperacaoIniciadaEm())) {
+                    os.setOperacaoIniciadaEm(novaMarca);
                 }
-            }
-
-            @Override
-            public void compensar(OsAbertura os) {
-                financeiroClient.cancelar(os.getId());
-            }
-        };
+            });
+        } catch (RuntimeException aoLiberar) {
+            falha.addSuppressed(aoLiberar); // a marca expira sozinha
+        }
     }
 
     /** Divide em parcelas iguais (centavos); a última absorve o resto. */

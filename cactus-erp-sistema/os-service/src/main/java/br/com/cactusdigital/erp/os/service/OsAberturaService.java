@@ -130,26 +130,15 @@ public class OsAberturaService {
         return mapper.toResponse(osAbertura);
     }
 
-    @Transactional
+    /** Sem transação aqui: as chamadas ao estoque e ao financeiro não podem prender conexão. */
     public OsAberturaResponse encerrar(Long id, EncerrarOsRequest request) {
-        OsAbertura osAbertura = bloquearAberta(id);
-        faturamentoService.faturar(osAbertura,
+        return faturamentoService.encerrar(id,
                 request != null ? request : new EncerrarOsRequest(null, null, null, null));
-        osAbertura.setDataFim(LocalDate.now());
-        return mapper.toResponse(osAbertura);
     }
 
     /** Volta a permitir alterações; o motivo fica registrado na evolução da OS. */
-    @Transactional
     public OsAberturaResponse reabrir(Long id, String motivo) {
-        OsAbertura osAbertura = bloquear(id);
-        if (osAbertura.getDataFim() == null) {
-            throw new ConflictException(OsErrorCode.NAO_ENCERRADA);
-        }
-        faturamentoService.desfazer(osAbertura);
-        osAbertura.setDataFim(null);
-        adicionarEvolucao(id, new OsEvolucaoRequest("OS reaberta: " + motivo.trim(), false));
-        return mapper.toResponse(osAbertura);
+        return faturamentoService.reabrir(id, motivo);
     }
 
     @Transactional
@@ -256,6 +245,9 @@ public class OsAberturaService {
         OsAbertura osAbertura = bloquear(id);
         if (osAbertura.getDataFim() != null) {
             throw new ConflictException(OsErrorCode.ENCERRADA);
+        }
+        if (osAbertura.operacaoEmAndamento()) {
+            throw new ConflictException(OsErrorCode.OPERACAO_EM_ANDAMENTO);
         }
         return osAbertura;
     }

@@ -18,7 +18,8 @@ public class EstoqueClient {
     private final RestClient estoqueRestClient;
 
     private record Movimento(Long produtoId, Long depositoId, String tipoMovimento, BigDecimal quantidade,
-            String origemTipo, Long origemId, String observacao) {
+            String origemTipo, Long origemId, String observacao, String chaveIdempotencia, String chaveDesfeita,
+            Boolean somenteSeAplicada) {
     }
 
     private record DepositoDaEmpresa(Long empresaId) {
@@ -37,13 +38,19 @@ public class EstoqueClient {
     }
 
     public void baixar(Long produtoId, Long depositoId, BigDecimal quantidade, Long baixaId, Long osId) {
-        postar(new Movimento(produtoId, depositoId, "SAIDA", quantidade, "ORDEM_SERVICO", baixaId, "OS #" + osId));
+        postar(new Movimento(produtoId, depositoId, "SAIDA", quantidade, "ORDEM_SERVICO", baixaId, "OS #" + osId,
+                "OS-BAIXA:" + baixaId, null, null));
     }
 
-    /** Volta pelo custo médio (sem informar custo). */
-    public void devolver(Long produtoId, Long depositoId, BigDecimal quantidade, Long baixaId, Long osId) {
+    /**
+     * Volta pelo custo médio (sem informar custo).
+     *
+     * @param somenteSeBaixada o resultado da baixa é desconhecido (falha no meio): só devolve o que de fato saiu.
+     */
+    public void devolver(Long produtoId, Long depositoId, BigDecimal quantidade, Long baixaId, Long osId,
+            boolean somenteSeBaixada) {
         postar(new Movimento(produtoId, depositoId, "ENTRADA", quantidade, "ESTORNO_ORDEM_SERVICO", baixaId,
-                "Estorno da OS #" + osId));
+                "Estorno da OS #" + osId, "OS-DEVOLUCAO:" + baixaId, "OS-BAIXA:" + baixaId, somenteSeBaixada));
     }
 
     private void postar(Movimento movimento) {

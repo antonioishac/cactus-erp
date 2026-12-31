@@ -2,10 +2,13 @@ package br.com.cactusdigital.erp.os.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -84,12 +87,12 @@ class FaturamentoOsIntegrationTest {
 
         doThrow(new ConflictException(OsErrorCode.TITULO_COM_BAIXA)).when(financeiro).cancelar(osId);
         reabrir(osId).andExpect(status().isConflict());
-        verify(estoque, never()).devolver(any(), any(), any(), any(), any());
+        verify(estoque, never()).devolver(any(), any(), any(), any(), any(), anyBoolean());
         assertThat(contar(osId)).isEqualTo(1);
 
         doNothing().when(financeiro).cancelar(osId);
         reabrir(osId).andExpect(status().isOk());
-        verify(estoque).devolver(any(), any(), any(), any(), any());
+        verify(estoque).devolver(any(), any(), any(), any(), any(), eq(false));
         assertThat(contar(osId)).isZero();
     }
 
@@ -100,10 +103,55 @@ class FaturamentoOsIntegrationTest {
 
         encerrar(osId).andExpect(status().isBadGateway());
 
-        verify(estoque).devolver(any(), any(), any(), any(), any());
+        verify(estoque).devolver(any(), any(), any(), any(), any(), eq(true));
         verify(financeiro).cancelar(anyLong());
         assertThat(contar(osId)).isZero();
         assertThat(jdbc.queryForObject("SELECT data_fim IS NULL FROM os_abertura WHERE id = ?", Boolean.class, osId)).isTrue();
+    }
+
+    @Test
+    void compensacaoQueFalhaFicaPendenteEARepeticaoDesfazAntesDeEncerrar() throws Exception {
+        long osId = criarOsComPeca();
+        doThrow(new BusinessException(OsErrorCode.FALHA_INTEGRACAO_ESTOQUE)).when(estoque)
+                .baixar(any(), any(), any(), any(), any());
+        doThrow(new BusinessException(OsErrorCode.FALHA_INTEGRACAO_ESTOQUE)).when(estoque)
+                .devolver(any(), any(), any(), any(), any(), anyBoolean());
+
+        encerrar(osId).andExpect(status().isBadGateway());
+
+        assertThat(contar(osId)).isEqualTo(1);
+        verify(financeiro, never()).gerar(any());
+
+        reset(estoque, financeiro);
+        when(estoque.empresaDoDeposito(5L)).thenReturn(1L);
+        encerrar(osId).andExpect(status().isOk());
+
+        verify(financeiro).cancelar(osId);
+        verify(estoque).devolver(any(), any(), any(), any(), any(), eq(true));
+        verify(estoque).baixar(any(), any(), any(), any(), any());
+        verify(financeiro).gerar(any());
+        assertThat(contar(osId)).isEqualTo(1);
+        encerrar(osId).andExpect(status().isConflict());
+        verify(financeiro).gerar(any());
+    }
+
+    @Test
+    void operacaoEmAndamentoBloqueiaEAReaberturaRepeteADevolucao() throws Exception {
+        long osId = criarOsComPeca();
+        jdbc.update("UPDATE os_abertura SET operacao_iniciada_em = UTC_TIMESTAMP(6) + INTERVAL 1 DAY WHERE id = ?", osId);
+        encerrar(osId).andExpect(status().isConflict());
+        reabrir(osId).andExpect(status().isConflict());
+        jdbc.update("UPDATE os_abertura SET operacao_iniciada_em = NULL WHERE id = ?", osId);
+        encerrar(osId).andExpect(status().isOk());
+
+        doThrow(new BusinessException(OsErrorCode.FALHA_INTEGRACAO_ESTOQUE)).when(estoque)
+                .devolver(any(), any(), any(), any(), any(), anyBoolean());
+        reabrir(osId).andExpect(status().isBadGateway());
+        assertThat(contar(osId)).isEqualTo(1);
+
+        doNothing().when(estoque).devolver(any(), any(), any(), any(), any(), anyBoolean());
+        reabrir(osId).andExpect(status().isOk());
+        assertThat(contar(osId)).isZero();
     }
 
     @Test
