@@ -34,6 +34,7 @@ class OrdemProducaoIntegrationTest extends BaseIntegrationTest {
     @MockitoBean CustoEstoque custoEstoque;
     @MockitoBean EstoqueMovimentos estoque;
     @MockitoBean br.com.cactusdigital.erp.producao.client.Contabilidade contabilidade;
+    @org.springframework.beans.factory.annotation.Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     /** Estoque de mentira, idempotente por origem como o real. */
     private final Map<String, EstoqueMovimentos.Lancamento> razao = new LinkedHashMap<>();
@@ -185,6 +186,45 @@ class OrdemProducaoIntegrationTest extends BaseIntegrationTest {
         mvc.perform(get(ordem).with(com("PRODUCAO_CONSULTAR", "CUSTO_CONSULTAR")))
                 .andExpect(jsonPath("$.situacao").value("EM_PRODUCAO"))
                 .andExpect(jsonPath("$.quantidadeProduzida").value(8.0));
+    }
+
+    @Test
+    void falhaNoEstoqueNaoMudaASituacaoEARepeticaoConclui() throws Exception {
+        String ficha = id(enviar("/api/v1/fichas", """
+                {"empresaId":30,"produtoId":700,"descricao":"Falha","tipo":"PRODUCAO","rendimento":10,"itens":[
+                 {"produtoId":701,"quantidade":2,"unidade":"KG"}]}
+                """).andExpect(status().isCreated()));
+        String numero = id(enviar("/api/v1/ordens",
+                "{\"fichaId\":%s,\"quantidade\":10,\"depositoInsumoId\":1,\"depositoAcabadoId\":2}".formatted(ficha)));
+        String ordem = "/api/v1/ordens/" + numero;
+        long ordemId = Long.parseLong(numero);
+        List<Integer> reservas = new ArrayList<>(); // quantos itens cada chamada pediu
+        org.mockito.Mockito.doAnswer(c -> {
+            List<EstoqueMovimentos.ItemReserva> itens = c.getArgument(1);
+            reservas.add(itens.size());
+            if (falhas.remove("reserva")) {
+                throw new BusinessException(ProducaoErrorCode.INTEGRACAO_INDISPONIVEL);
+            }
+            return null;
+        }).when(estoque).reservar(org.mockito.ArgumentMatchers.eq(ordemId), any());
+
+        falhas.add("reserva");
+        enviar(ordem + "/liberar", "").andExpect(status().isServiceUnavailable());
+        assertThat(reservas).containsExactly(1, 0); // compensa a resposta possivelmente perdida
+        enviar(ordem + "/liberar", "").andExpect(status().isOk()).andExpect(jsonPath("$.situacao").value("LIBERADA"));
+        enviar(ordem + "/liberar", "").andExpect(status().isUnprocessableEntity());
+
+        reservas.clear();
+        falhas.add("reserva");
+        enviar(ordem + "/cancelar", "").andExpect(status().isServiceUnavailable());
+        assertThat(reservas).containsExactly(0, 1); // repõe o empenho
+        mvc.perform(get(ordem).with(com("PRODUCAO_CONSULTAR"))).andExpect(jsonPath("$.situacao").value("LIBERADA"));
+
+        jdbc.update("UPDATE ordem_producao SET transicao_iniciada_em = UTC_TIMESTAMP(6) + INTERVAL 1 DAY WHERE id = ?", ordemId);
+        enviar(ordem + "/cancelar", "").andExpect(status().isConflict());
+        enviar(ordem + "/apontamentos", "{\"chave\":\"t\",\"quantidadeBoa\":1}").andExpect(status().isConflict());
+        jdbc.update("UPDATE ordem_producao SET transicao_iniciada_em = NULL WHERE id = ?", ordemId);
+        enviar(ordem + "/cancelar", "").andExpect(status().isOk()).andExpect(jsonPath("$.situacao").value("CANCELADA"));
     }
 
     @Test

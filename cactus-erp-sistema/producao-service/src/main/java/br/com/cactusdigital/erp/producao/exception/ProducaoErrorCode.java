@@ -21,6 +21,8 @@ public enum ProducaoErrorCode implements ErrorCode {
     DEPOSITO_INVALIDO("Depósito não encontrado ou de outra empresa", HttpStatus.UNPROCESSABLE_ENTITY),
     FICHA_NAO_PRODUZIVEL("A ficha precisa estar ativa, vigente e ser do tipo produção", HttpStatus.UNPROCESSABLE_ENTITY),
     ORDEM_SITUACAO_INVALIDA("A situação da ordem não permite esta operação", HttpStatus.UNPROCESSABLE_ENTITY),
+    ORDEM_TRANSICAO_EM_ANDAMENTO("Há uma liberação, conclusão ou cancelamento desta ordem em andamento; tente de novo",
+            HttpStatus.CONFLICT),
     ORDEM_COM_APONTAMENTO("A ordem tem apontamentos ativos: estorne-os antes", HttpStatus.UNPROCESSABLE_ENTITY),
     APONTAMENTO_PENDENTE("Há um lançamento interrompido nesta ordem: reprocesse-o antes", HttpStatus.CONFLICT),
     APONTAMENTO_INVALIDO("Informe quantidade boa ou refugo (refugo exige motivo)", HttpStatus.UNPROCESSABLE_ENTITY),

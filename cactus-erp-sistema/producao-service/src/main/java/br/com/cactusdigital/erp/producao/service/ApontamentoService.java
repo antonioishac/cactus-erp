@@ -58,7 +58,7 @@ public class ApontamentoService {
 
     public ApontamentoResponse estornar(Long ordemId, Long apontamentoId) {
         transacao.executeWithoutResult(status -> {
-            ordemService.travar(ordemId);
+            ordemService.exigirSemTransicao(ordemService.travar(ordemId));
             Apontamento apontamento = entidade(ordemId, apontamentoId);
             if (apontamento.getSituacao() == SituacaoApontamento.CONCLUIDO) {
                 ordemService.exigirSemPendencia(ordemId);
@@ -77,6 +77,7 @@ public class ApontamentoService {
         if (existente.isPresent()) {
             return existente.get().getId();
         }
+        ordemService.exigirSemTransicao(ordem);
         if (ordem.getSituacao() != SituacaoOrdem.LIBERADA && ordem.getSituacao() != SituacaoOrdem.EM_PRODUCAO) {
             throw new BusinessException(ProducaoErrorCode.ORDEM_SITUACAO_INVALIDA);
         }

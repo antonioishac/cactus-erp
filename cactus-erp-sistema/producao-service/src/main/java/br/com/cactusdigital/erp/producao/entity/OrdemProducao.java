@@ -64,6 +64,15 @@ public class OrdemProducao extends BaseEntity {
     @Column(name = "observacao", length = 1000)
     private String observacao;
 
+    /** Mudança de situação em andamento (chamada ao estoque fora da transação); vencida, pode ser retomada. */
+    @Column(name = "transicao_iniciada_em")
+    private java.time.Instant transicaoIniciadaEm;
+
+    public boolean transicaoEmAndamento() {
+        return transicaoIniciadaEm != null
+                && transicaoIniciadaEm.isAfter(java.time.Instant.now().minus(java.time.Duration.ofMinutes(15)));
+    }
+
     @OneToMany(mappedBy = "ordem", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id")
     private List<OrdemProducaoMaterial> materiais = new ArrayList<>();

@@ -18,14 +18,16 @@ import br.com.cactusdigital.erp.producao.mapper.FichaMapper;
 import br.com.cactusdigital.erp.producao.repository.FichaTecnicaRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import br.com.cactusdigital.erp.producao.client.EstoqueMovimentos;
-import java.math.RoundingMode;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 @RequiredArgsConstructor
@@ -37,7 +39,8 @@ public class FichaTecnicaService {
     private final DetectorCiclo detectorCiclo;
     private final FichaMapper mapper;
     private final CentroTrabalhoService centros;
-    private final EstoqueMovimentos estoque;
+    private final PublicadorComposicao publicador;
+    private final TransactionTemplate transacao;
 
     @Transactional(readOnly = true)
     public Page<FichaResponse> listar(Long empresaId, Long produtoId, TipoFicha tipo, Situacao situacao, String descricao,
@@ -50,38 +53,97 @@ public class FichaTecnicaService {
         return mapper.completa(entidade(id));
     }
 
-    @Transactional
+    /** O cadastro é consultado antes e o estoque avisado depois: nenhum dos dois dentro da transação. */
     public FichaResponse criar(FichaRequest request) {
-        catalogo.exigirAtivos(java.util.List.of(request.produtoId()));
-        FichaTecnica ficha = new FichaTecnica();
-        ficha.setEmpresaId(request.empresaId());
-        ficha.setProdutoId(request.produtoId());
-        ficha.setVersao(repository.ultimaVersao(request.empresaId(), request.produtoId()) + 1);
-        preencher(ficha, request);
-        FichaTecnica salva = repository.save(ficha);
-        publicarMontagem(salva, false);
-        return mapper.completa(salva);
+        Map<Long, String> unidades = unidades(request);
+        return gravar(() -> {
+            FichaTecnica ficha = new FichaTecnica();
+            ficha.setEmpresaId(request.empresaId());
+            ficha.setProdutoId(request.produtoId());
+            ficha.setVersao(repository.ultimaVersao(request.empresaId(), request.produtoId()) + 1);
+            preencher(ficha, request, unidades);
+            return new Gravada(repository.save(ficha), false);
+        });
     }
 
-    @Transactional
     public FichaResponse atualizar(Long id, FichaRequest request) {
-        FichaTecnica ficha = entidade(id);
-        if (!ficha.getEmpresaId().equals(request.empresaId()) || !ficha.getProdutoId().equals(request.produtoId())) {
-            throw new BusinessException(ProducaoErrorCode.FICHA_PRODUTO_IMUTAVEL);
-        }
-        boolean eraMontagem = ficha.getTipo() == TipoFicha.MONTAGEM_VENDA;
-        preencher(ficha, request);
-        repository.flush();
-        publicarMontagem(ficha, eraMontagem);
-        return mapper.completa(ficha);
+        Map<Long, String> unidades = unidades(request);
+        return gravar(() -> {
+            FichaTecnica ficha = entidade(id);
+            if (!ficha.getEmpresaId().equals(request.empresaId()) || !ficha.getProdutoId().equals(request.produtoId())) {
+                throw new BusinessException(ProducaoErrorCode.FICHA_PRODUTO_IMUTAVEL);
+            }
+            boolean eraMontagem = ficha.getTipo() == TipoFicha.MONTAGEM_VENDA;
+            preencher(ficha, request, unidades);
+            repository.flush();
+            return new Gravada(ficha, eraMontagem);
+        });
     }
 
     /** Copia a ficha para a próxima versão, vigente a partir de hoje; a anterior fica como histórico. */
-    @Transactional
     public FichaResponse novaVersao(Long id) {
-        FichaTecnica origem = entidade(id);
-        catalogo.exigirAtivos(java.util.stream.Stream.concat(java.util.stream.Stream.of(origem.getProdutoId()),
-                origem.getItens().stream().map(FichaTecnicaItem::getProdutoId)).toList());
+        catalogo.exigirAtivos(transacao.execute(status -> {
+            FichaTecnica origem = entidade(id);
+            return java.util.stream.Stream.concat(java.util.stream.Stream.of(origem.getProdutoId()),
+                    origem.getItens().stream().map(FichaTecnicaItem::getProdutoId)).toList();
+        }));
+        return gravar(() -> new Gravada(copiar(entidade(id)), false));
+    }
+
+    public FichaResponse alterarSituacao(Long id, Situacao situacao) {
+        return gravar(() -> {
+            FichaTecnica ficha = entidade(id);
+            ficha.setSituacao(situacao);
+            if (situacao == Situacao.ATIVO) {
+                validarCiclo(ficha, id);
+            }
+            return new Gravada(ficha, false);
+        });
+    }
+
+    public void excluir(Long id) {
+        gravar(() -> {
+            FichaTecnica ficha = entidade(id);
+            repository.delete(ficha);
+            return new Gravada(ficha, false);
+        });
+    }
+
+    /**
+     * Reenvia ao estoque a composição de todos os produtos com ficha de montagem (fichas salvas antes da baixa na
+     * venda, ou estoque fora de sincronia). Idempotente: cada envio substitui a composição do produto.
+     */
+    public int republicarMontagem(Long empresaId) {
+        List<Long> produtos = repository.produtosComFicha(empresaId, TipoFicha.MONTAGEM_VENDA);
+        produtos.forEach(produtoId -> publicador.publicar(empresaId, produtoId));
+        return produtos.size();
+    }
+
+    private record Gravada(FichaTecnica ficha, boolean eraMontagem) {
+    }
+
+    private record Resultado(FichaResponse resposta, Long empresaId, Long produtoId, boolean publicar) {
+    }
+
+    /** Grava numa transação, já com a pendência de envio, e publica a composição depois do commit. */
+    private FichaResponse gravar(Supplier<Gravada> alteracao) {
+        Resultado r = transacao.execute(status -> {
+            Gravada g = alteracao.get();
+            FichaTecnica ficha = g.ficha();
+            boolean publicar = g.eraMontagem() || ficha.getTipo() == TipoFicha.MONTAGEM_VENDA;
+            if (publicar) {
+                repository.flush();
+                publicador.marcar(ficha.getEmpresaId(), ficha.getProdutoId());
+            }
+            return new Resultado(mapper.completa(ficha), ficha.getEmpresaId(), ficha.getProdutoId(), publicar);
+        });
+        if (r.publicar()) {
+            publicador.publicarOuAgendar(r.empresaId(), r.produtoId());
+        }
+        return r.resposta();
+    }
+
+    private FichaTecnica copiar(FichaTecnica origem) {
         FichaTecnica nova = new FichaTecnica();
         nova.setEmpresaId(origem.getEmpresaId());
         nova.setProdutoId(origem.getProdutoId());
@@ -106,65 +168,27 @@ public class FichaTecnicaService {
                     operacao.getTempoPreparacaoMin(), operacao.getTempoExecucaoMin()));
         }
         validarCiclo(nova, null);
-        FichaTecnica salva = repository.save(nova);
-        publicarMontagem(salva, false);
-        return mapper.completa(salva);
+        return repository.save(nova);
     }
 
-    @Transactional
-    public FichaResponse alterarSituacao(Long id, Situacao situacao) {
-        FichaTecnica ficha = entidade(id);
-        ficha.setSituacao(situacao);
-        if (situacao == Situacao.ATIVO) {
-            validarCiclo(ficha, id);
-        }
-        publicarMontagem(ficha, false);
-        return mapper.completa(ficha);
-    }
-
-    @Transactional
-    public void excluir(Long id) {
-        FichaTecnica ficha = entidade(id);
-        repository.delete(ficha);
-        publicarMontagem(ficha, false);
-    }
-
-    /** Envia ao estoque as fichas ativas de montagem do produto; é o que a venda usa para baixar os insumos. */
-    private void publicarMontagem(FichaTecnica ficha, boolean eraMontagem) {
-        if (ficha.getTipo() != TipoFicha.MONTAGEM_VENDA && !eraMontagem) {
-            return;
-        }
-        repository.flush();
-        publicarComposicao(ficha.getEmpresaId(), ficha.getProdutoId());
-    }
-
-    /**
-     * Reenvia ao estoque a composição de todos os produtos com ficha de montagem (fichas salvas antes da baixa na
-     * venda, ou estoque fora de sincronia). Idempotente: cada envio substitui a composição do produto.
-     */
-    @Transactional(readOnly = true)
-    public int republicarMontagem(Long empresaId) {
-        List<Long> produtos = repository.produtosComFicha(empresaId, TipoFicha.MONTAGEM_VENDA);
-        produtos.forEach(produtoId -> publicarComposicao(empresaId, produtoId));
-        return produtos.size();
-    }
-
-    private void publicarComposicao(Long empresaId, Long produtoId) {
-        List<EstoqueMovimentos.ItemComposicao> itens = repository
-                .buscar(empresaId, produtoId, TipoFicha.MONTAGEM_VENDA, Situacao.ATIVO, null, Pageable.unpaged())
-                .stream()
-                .flatMap(f -> f.getItens().stream().map(i -> new EstoqueMovimentos.ItemComposicao(i.getProdutoId(),
-                        i.consumoBruto().divide(f.getRendimento(), 9, RoundingMode.HALF_UP),
-                        f.getVersao(), f.getVigenciaInicio(), f.getVigenciaFim())))
-                .toList();
-        estoque.publicarComposicao(new EstoqueMovimentos.Composicao(empresaId, produtoId, itens));
+    /** Recusa produto inativo e devolve a unidade de estoque do produto e de cada insumo. */
+    private Map<Long, String> unidades(FichaRequest request) {
+        Map<Long, String> unidades = new HashMap<>();
+        java.util.stream.Stream.concat(java.util.stream.Stream.of(request.produtoId()),
+                request.itens().stream().map(FichaItemRequest::produtoId)).forEach(produtoId -> {
+                    if (!unidades.containsKey(produtoId)) {
+                        catalogo.exigirAtivos(java.util.List.of(produtoId));
+                        unidades.put(produtoId, unidadeDe(catalogo.buscar(produtoId)));
+                    }
+                });
+        return unidades;
     }
 
     FichaTecnica entidade(Long id) {
         return repository.findById(id).orElseThrow(() -> NotFoundException.of("Ficha técnica", id));
     }
 
-    private void preencher(FichaTecnica ficha, FichaRequest request) {
+    private void preencher(FichaTecnica ficha, FichaRequest request, Map<Long, String> unidades) {
         LocalDate inicio = request.vigenciaInicio() != null ? request.vigenciaInicio() : LocalDate.now();
         if (request.vigenciaFim() != null && request.vigenciaFim().isBefore(inicio)) {
             throw new BusinessException(ProducaoErrorCode.FICHA_VIGENCIA_INVALIDA);
@@ -172,13 +196,13 @@ public class FichaTecnicaService {
         ficha.setDescricao(request.descricao().trim());
         ficha.setTipo(request.tipo());
         ficha.setRendimento(request.rendimento());
-        ficha.setUnidade(unidadeDe(catalogo.buscar(ficha.getProdutoId())));
+        ficha.setUnidade(unidades.get(ficha.getProdutoId()));
         ficha.setVigenciaInicio(inicio);
         ficha.setVigenciaFim(request.vigenciaFim());
         ficha.setObservacao(request.observacao());
         ficha.setSituacao(request.situacao() != null ? request.situacao() : Situacao.ATIVO);
         ficha.getItens().clear();
-        request.itens().forEach(item -> ficha.adicionarItem(item(item)));
+        request.itens().forEach(item -> ficha.adicionarItem(item(item, unidades.get(item.produtoId()))));
         ficha.getOperacoes().clear();
         if (request.operacoes() != null) {
             request.operacoes().forEach(o -> ficha.adicionarOperacao(operacao(centros.entidade(o.centroId(), ficha.getEmpresaId()),
@@ -193,9 +217,7 @@ public class FichaTecnicaService {
                 ficha.getItens().stream().map(FichaTecnicaItem::getProdutoId).toList(), ignorar);
     }
 
-    private FichaTecnicaItem item(FichaItemRequest request) {
-        catalogo.exigirAtivos(java.util.List.of(request.produtoId()));
-        String unidadeEstoque = unidadeDe(catalogo.buscar(request.produtoId()));
+    private FichaTecnicaItem item(FichaItemRequest request, String unidadeEstoque) {
         String unidade = request.unidade() == null || request.unidade().isBlank()
                 ? unidadeEstoque : request.unidade().trim().toUpperCase();
         FichaTecnicaItem item = new FichaTecnicaItem();

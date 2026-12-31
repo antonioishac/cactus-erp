@@ -30,7 +30,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /** Explode a ficha (multinível) e valoriza as folhas pelo custo médio do estoque, com o cadastro como reserva. */
 @Service
@@ -44,6 +43,7 @@ public class CustoService {
     private final FichaTecnicaRepository repository;
     private final ProdutoCatalogo catalogo;
     private final CustoEstoque custoEstoque;
+    private final org.springframework.transaction.support.TransactionTemplate transacao;
 
     /** Dados lidos uma única vez por cálculo (atual e simulado usam a mesma base). */
     private record Base(Map<Long, FichaTecnica> subfichas, Map<Long, ProdutoInfo> produtos, Map<Long, BigDecimal> medios) {
@@ -52,16 +52,15 @@ public class CustoService {
     private record Valor(BigDecimal total, boolean completo) {
     }
 
-    @Transactional(readOnly = true)
     public CustoResponse calcular(Long fichaId, BigDecimal quantidade) {
-        FichaTecnica ficha = fichaService.entidade(fichaId);
-        return calcular(ficha, quantidade, carregar(ficha), Map.of());
+        Estrutura estrutura = transacao.execute(status -> estrutura(fichaId));
+        return calcular(estrutura.ficha(), quantidade, carregar(estrutura), Map.of());
     }
 
-    @Transactional(readOnly = true)
     public SimulacaoResponse simular(Long fichaId, SimulacaoRequest request) {
-        FichaTecnica ficha = fichaService.entidade(fichaId);
-        Base base = carregar(ficha);
+        Estrutura estrutura = transacao.execute(status -> estrutura(fichaId));
+        FichaTecnica ficha = estrutura.ficha();
+        Base base = carregar(estrutura);
         Map<Long, BigDecimal> multiplicadores = request.ajustes().stream()
                 .collect(Collectors.toMap(SimulacaoRequest.Ajuste::produtoId,
                         a -> BigDecimal.ONE.add(a.percentual().movePointLeft(2)), BigDecimal::multiply));
@@ -166,8 +165,13 @@ public class CustoService {
         return operacoes.stream().map(OperacaoCusto::custoTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    /** Carrega as subfichas vigentes nível a nível (vale a maior versão) e depois os produtos e custos das folhas. */
-    private Base carregar(FichaTecnica raiz) {
+    private record Estrutura(FichaTecnica ficha, Map<Long, FichaTecnica> subfichas, Set<Long> produtos) {
+    }
+
+    /** Carrega as subfichas vigentes nível a nível (vale a maior versão), já com tudo o que o cálculo vai ler. */
+    private Estrutura estrutura(Long fichaId) {
+        FichaTecnica raiz = fichaService.entidade(fichaId);
+        inicializar(raiz);
         LocalDate hoje = LocalDate.now();
         Map<Long, FichaTecnica> subfichas = new HashMap<>();
         Set<Long> vistos = new HashSet<>();
@@ -184,13 +188,24 @@ public class CustoService {
             proximo.removeAll(vistos);
             nivel = proximo;
         }
+        subfichas.values().forEach(CustoService::inicializar);
+        return new Estrutura(raiz, subfichas, vistos);
+    }
+
+    private static void inicializar(FichaTecnica ficha) {
+        ficha.getItens().size();
+        ficha.getOperacoes().forEach(o -> o.getCentro().getNome());
+    }
+
+    private Base carregar(Estrutura estrutura) {
+        FichaTecnica raiz = estrutura.ficha();
         Map<Long, ProdutoInfo> produtos = new HashMap<>();
-        vistos.forEach(id -> produtos.put(id, catalogo.buscar(id)));
-        List<Long> folhas = vistos.stream()
-                .filter(id -> !id.equals(raiz.getProdutoId()) && !subfichas.containsKey(id))
+        estrutura.produtos().forEach(id -> produtos.put(id, catalogo.buscar(id)));
+        List<Long> folhas = estrutura.produtos().stream()
+                .filter(id -> !id.equals(raiz.getProdutoId()) && !estrutura.subfichas().containsKey(id))
                 .toList();
         Map<Long, BigDecimal> medios = folhas.isEmpty() ? Map.of() : custoEstoque.custosMedios(raiz.getEmpresaId(), folhas);
-        return new Base(subfichas, produtos, medios);
+        return new Base(estrutura.subfichas(), produtos, medios);
     }
 
     private static Set<Long> insumos(FichaTecnica ficha) {

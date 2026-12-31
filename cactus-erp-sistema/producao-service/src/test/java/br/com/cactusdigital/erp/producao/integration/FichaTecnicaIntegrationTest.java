@@ -17,6 +17,11 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 class FichaTecnicaIntegrationTest extends BaseIntegrationTest {
+    @org.springframework.beans.factory.annotation.Autowired
+    br.com.cactusdigital.erp.producao.service.PublicadorComposicao publicador;
+    @org.springframework.beans.factory.annotation.Autowired
+    org.springframework.jdbc.core.JdbcTemplate jdbc;
+
 
     @MockitoBean ProdutoCatalogo catalogo;
     @MockitoBean br.com.cactusdigital.erp.producao.client.EstoqueMovimentos estoque;
@@ -101,6 +106,28 @@ class FichaTecnicaIntegrationTest extends BaseIntegrationTest {
         org.mockito.Mockito.verify(estoque).publicarComposicao(org.mockito.ArgumentMatchers.argThat(
                 c -> c.produtoId() == 1L && c.itens().size() == 1));
         org.mockito.Mockito.verifyNoMoreInteractions(estoque);
+    }
+
+    @Test
+    void estoqueForaNaoPerdeAFichaEAComposicaoEReenviada() throws Exception {
+        org.mockito.Mockito.doThrow(new br.com.cactusdigital.erp.common.exception.BusinessException(
+                br.com.cactusdigital.erp.producao.exception.ProducaoErrorCode.INTEGRACAO_INDISPONIVEL))
+                .when(estoque).publicarComposicao(org.mockito.ArgumentMatchers.any());
+        criar(ficha(8, 1, 100, "KG").replace("\"PRODUCAO\"", "\"MONTAGEM_VENDA\""));
+        publicador.reenviarPendentes();
+        assertThat(pendentes()).isEqualTo(1);
+
+        org.mockito.Mockito.reset(estoque);
+        publicador.reenviarPendentes();
+        publicador.reenviarPendentes();
+
+        org.mockito.Mockito.verify(estoque).publicarComposicao(org.mockito.ArgumentMatchers.argThat(
+                c -> c.empresaId() == 8L && c.itens().size() == 1));
+        assertThat(pendentes()).isZero();
+    }
+
+    private int pendentes() {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM composicao_pendente WHERE empresa_id = 8", Integer.class);
     }
 
     @Test
