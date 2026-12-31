@@ -31,6 +31,24 @@ exceto a obrigação legal marcada com 🔴.
 - [x] CCG-12 Compras: mostrar no pedido as contas a pagar geradas (inclui as de NF-e importada; precisa de `FINANCEIRO_CONSULTAR`).
 - [x] CCG-13 CRM por empresa (lead, oportunidade, atividade, interação): registro novo fica na empresa ativa e os filhos herdam a do pai. **Decisão** para o legado: o schema do CRM não tem de onde derivar a empresa (vendedor e usuário são de outros serviços), então fica sem empresa e só aparece para quem tem `CRM_GERENCIAR`. Estágios do funil seguem compartilhados.
 
+## Suprimentos: ciclo completo percorrido ao vivo (2026-12-31)
+
+- [x] SUP-01 Custo de entrada pelo valor líquido (desconto) com rateio de frete/seguro/despesas; antes o estoque entrava pelo preço cheio. Saldos já lançados não são recalculados.
+- [x] SUP-02 Cotação sem fornecedor/produto duplicado (dobrava a quantidade do pedido); pedido gerado herda data, previsão de entrega e parcelas ("30/60/90"); parcelas em centavos.
+- [x] SUP-03 Recusa do estoque/financeiro chega como mensagem (422), sem JSON/URL; recebimento na tela já preenchido e cria o lote na hora.
+- [x] SUP-04 Recusa segundo inventário em aberto com os mesmos produtos. Reiniciar gestao-compras e controle-estoque.
+
+Faltam para competir (por prioridade):
+
+- [ ] SUP-05 (alta) Inventário: movimento entre a abertura e a contagem vira ajuste errado (a divergência usa o saldo da abertura); comparar com o saldo no momento da contagem.
+- [ ] SUP-06 (alta) Saldo por lote no inventário e na transferência: contagem é só por produto (ajuste sem lote) e a tela de transferência não escolhe lote.
+- [ ] SUP-07 (alta) Recebimento manual não atualiza o último preço de compra do produto (só a entrada por XML).
+- [ ] SUP-08 (média) Validar solicitante/comprador e fornecedor na requisição e no pedido (aceita id inexistente e a tela mostra "#1").
+- [ ] SUP-09 (média) Transferência com vários itens por documento, saldo disponível da origem no formulário e mensagem de saldo com o nome do produto (hoje "Produto 108").
+- [ ] SUP-10 (média) Envio do pedido ao fornecedor (PDF/e-mail) e coluna de data/previsão na lista de pedidos; aviso de entrega atrasada.
+- [ ] SUP-11 (média) Cotação: excluir item/fornecedor lançado errado (hoje só dá para corrigir o preço informando de novo).
+- [ ] SUP-12 (baixa) Lançamento contábil da devolução de compra e estorno de devolução.
+
 ## Financeiro / Contábil / BI: lacunas frente a ERPs de mercado (2026-12-28, priorizado)
 
 - [x] FIN-G1 DRE gerencial (receitas × despesas das contas, contra o período anterior) — `/contabilidade/dre`.
