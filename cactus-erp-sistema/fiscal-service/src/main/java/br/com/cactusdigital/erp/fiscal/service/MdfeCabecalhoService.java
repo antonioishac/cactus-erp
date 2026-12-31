@@ -177,7 +177,7 @@ public class MdfeCabecalhoService {
      */
     public MdfeCabecalhoResponse emitir(Long id) {
         MdfeCabecalho emitido = transmissoes.emitir(() -> travar(id),
-                EnumSet.of(SituacaoNotaFiscal.RASCUNHO, SituacaoNotaFiscal.ERRO), repository::save, mdfe -> {
+                EnumSet.of(SituacaoNotaFiscal.RASCUNHO, SituacaoNotaFiscal.ERRO, SituacaoNotaFiscal.REJEITADA), repository::save, mdfe -> {
                     EmpresaConfiguracaoFiscalDTO configuracao = cadastroClient.buscarConfiguracaoFiscal(mdfe.getEmpresaId());
                     EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(mdfe.getEmpresaId());
                     return () -> transmitir(mdfe, emitente, configuracao);

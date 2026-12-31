@@ -249,7 +249,7 @@ public class CteCabecalhoService {
      */
     public CteCabecalhoResponse emitir(Long id) {
         CteCabecalho emitido = transmissoes.emitir(() -> travar(id),
-                EnumSet.of(SituacaoNotaFiscal.RASCUNHO, SituacaoNotaFiscal.ERRO), repository::save, cte -> {
+                EnumSet.of(SituacaoNotaFiscal.RASCUNHO, SituacaoNotaFiscal.ERRO, SituacaoNotaFiscal.REJEITADA), repository::save, cte -> {
                     EmpresaConfiguracaoFiscalDTO configuracao = cadastroClient.buscarConfiguracaoFiscal(cte.getEmpresaId());
                     EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(cte.getEmpresaId());
                     ClienteFiscalDTO destinatario = cadastroClient.buscarCliente(cte.getClienteId());

@@ -51,7 +51,7 @@ export default function MdfeDetailPage() {
   }
 
   const autorizada = mdfe.situacao === 'AUTORIZADA'
-  const podeEmitirAgora = (mdfe.situacao === 'RASCUNHO' || mdfe.situacao === 'ERRO' || mdfe.situacao === 'ENVIADA') && podeEmitir
+  const podeEmitirAgora = (mdfe.situacao === 'RASCUNHO' || mdfe.situacao === 'ERRO' || mdfe.situacao === 'REJEITADA' || mdfe.situacao === 'ENVIADA') && podeEmitir
   const dentroDoPrazo =
     mdfe.dataEmissao != null && dayjs().diff(dayjs(mdfe.dataEmissao), 'hour', true) < PRAZO_CANCELAMENTO_HORAS
   const motivoSemCancelar = !podeGerenciar
