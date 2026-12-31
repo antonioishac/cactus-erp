@@ -68,6 +68,22 @@ O certificado usado pelo ACBr fica no `ACBrMonitor.ini`, invisível ao fiscal-se
 ### Limitação: regime Simples Nacional × IBS/CBS
 Hoje o `fiscal-service` só preenche o grupo IBS/CBS (UB/W03) para **CRT 3**. A NT 2025.002-RTC diz que as regras para CRT 1/2/4 sairão em NT futura; empresa ME no Simples não exercita esse caminho. **Alternativas:** (a) validar IBS/CBS só contra uma empresa de teste CRT 3 — para isso é preciso outro certificado/IE de Regime Normal em homologação, ou emitir com o certificado A3 declarando CRT 3 apenas no ambiente de homologação **se a SEFAZ da UF aceitar** (confirmar antes; é só homologação, sem valor fiscal, mas o emitente fica inconsistente com o cadastro — registrar como risco); (b) deixar a validação IBS/CBS (A3-09) bloqueada até haver NT do Simples (obrigatório 04/01/2027 segundo a agenda divulgada, texto da NT ainda a confirmar) ou certificado de Regime Normal. Os demais cenários (autorização, cancelamento, inutilização, NFC-e, DFe) independem do regime.
 
+## Execução em homologação (SEFAZ-SP, A1, 2026-12-31)
+
+| Cenário | Resultado |
+|---|---|
+| HML-NFE-01 | OK (cStat 100) |
+| HML-DANFE | OK; defeitos visuais em BACKLOG A3-10 |
+| HML-NFE-03 | OK (409 no ERP; reenvio reconciliado, cStat 100) |
+| HML-NFE-07 | OK (135, nSeqEvento 1 e 2) |
+| HML-NFE-04 | OK (135) |
+| HML-NFE-02 | **Falhou**: nota autorizada (cStat 100) |
+| HML-NFE-06 | OK (DISPENSADA em SP) |
+| HML-DFE-01 | OK (137) |
+| HML-NFE-05/08/09, HML-DFE-02 | Não executados |
+
+**Causa do HML-NFE-02** (conferida no XML armazenado e no banco): o script criava o destinatário como pessoa física com IE inválida, mas o `cadastro-base-service` só gravava IE de pessoa jurídica e descartava a de pessoa física sem erro. O XML saiu como não contribuinte (`indIEDest=9`), válido para a SEFAZ. Correção: `pessoa_fisica.inscricao_estadual` (V24, produtor rural), campo nas telas de cliente/fornecedor/transportadora, e `ClienteFiscalDTO.contribuinteIcms()` no fiscal (IE sem dígitos, como "ISENTO", não é contribuinte). Exige reiniciar cadastro-base e fiscal antes de repetir o cenário; o `preparar` agora para se a IE não for gravada.
+
 ## 3. Features de backlog (A3-xx)
 
 Todas: **USO AUTORIZADO SOMENTE EM HOMOLOGAÇÃO (tpAmb=2). Produção proibida sem nova autorização expressa do titular.**
