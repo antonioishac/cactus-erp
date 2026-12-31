@@ -27,7 +27,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mysql.MySQLContainer;
 
-/** Motor contábil de ponta a ponta com MySQL real (migrations Flyway V1–V4 + validate do Hibernate). */
+/** Motor contábil de ponta a ponta com MySQL real (migrations Flyway + validate do Hibernate). */
 @Testcontainers
 @SpringBootTest
 class ContabilizacaoIntegrationTest {
@@ -194,6 +194,44 @@ class ContabilizacaoIntegrationTest {
             assertThat(r.get()).isIn(200, 201, 409);
         }
         pool.shutdown();
+    }
+
+    @Test
+    void eventoRecusadoFicaPendenteAcompanhaDevolucaoECancelamentoEReprocessa() throws Exception {
+        EventoContabil ev = EventoContabil.PDV_VENDA_FATURADA;
+        for (long origem : new long[] {801, 802}) {
+            mvc.perform(post("/api/v1/contabilizacao/eventos").with(lancador())
+                    .contentType(MediaType.APPLICATION_JSON).content(evento(ev.name(), origem, "100.00")))
+                    .andExpect(status().isUnprocessableEntity());
+        }
+        // devolução parcial e cancelamento chegam antes de existir lançamento
+        mvc.perform(post("/api/v1/contabilizacao/eventos/ajuste").with(lancador()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"empresaId":%d,"evento":"%s","origemId":801,"valorFinal":60.00,"motivo":"devolução"}
+                                """.formatted(EMPRESA, ev.name())))
+                .andExpect(status().isUnprocessableEntity());
+        mvc.perform(post("/api/v1/contabilizacao/eventos/estorno").with(lancador()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"empresaId":%d,"evento":"%s","origemId":802,"motivo":"cancelada"}
+                                """.formatted(EMPRESA, ev.name())))
+                .andExpect(status().isUnprocessableEntity());
+
+        List<Long> contas = jdbc.queryForList(
+                "SELECT id FROM plano_conta WHERE empresa_id = ? AND conta_analitica = 1 ORDER BY id LIMIT 2", Long.class, EMPRESA);
+        regraService.criar(new RegraContabilizacaoRequest(EMPRESA, ev, "PDV IT", contas.get(0), contas.get(1), null,
+                "Venda PDV {origemId}", null));
+
+        mvc.perform(post("/api/v1/contabilizacao/pendencias/reprocessar").param("empresaId", "1").with(lancador()))
+                .andExpect(status().isOk());
+
+        assertThat(jdbc.queryForObject("SELECT valor_evento FROM lancamento_contabil WHERE evento_contabil = ? AND origem_id = 801",
+                java.math.BigDecimal.class, ev.name())).isEqualByComparingTo("60.00");
+        assertThat(jdbc.queryForList("SELECT origem_id FROM evento_contabil_pendente WHERE evento = ? AND cancelado = 0",
+                Long.class, ev.name())).isEmpty();
+        // a venda cancelada não volta por reenvio
+        mvc.perform(post("/api/v1/contabilizacao/eventos").with(lancador())
+                        .contentType(MediaType.APPLICATION_JSON).content(evento(ev.name(), 802, "100.00")))
+                .andExpect(status().isConflict());
     }
 
     @Test

@@ -182,6 +182,9 @@ const PlanoContasListPage = lazy(() => import('@features/contabilidade/PlanoCont
 const RegrasContabilizacaoListPage = lazy(
   () => import('@features/contabilidade/RegrasContabilizacaoListPage'),
 )
+const PendenciasContabilizacaoPage = lazy(
+  () => import('@features/contabilidade/PendenciasContabilizacaoPage'),
+)
 const CentrosCustoListPage = lazy(() => import('@features/contabilidade/CentrosCustoListPage'))
 const LancamentosListPage = lazy(() => import('@features/contabilidade/LancamentosListPage'))
 const LancamentoFormPage = lazy(() => import('@features/contabilidade/LancamentoFormPage'))
@@ -733,6 +736,7 @@ const router = createBrowserRouter([
           { path: 'plano-contas', element: <PlanoContasListPage /> },
           { path: 'centros-custo', element: <CentrosCustoListPage /> },
           { path: 'regras', element: <RegrasContabilizacaoListPage /> },
+          { path: 'pendencias', element: <PendenciasContabilizacaoPage /> },
           { path: 'lancamentos', element: <LancamentosListPage /> },
           { path: 'lancamentos/novo', element: <LancamentoFormPage /> },
           { path: 'lancamentos/:id', element: <LancamentoDetailPage /> },

@@ -1,17 +1,16 @@
 package br.com.cactusdigital.erp.vendas.service;
 
-import java.math.RoundingMode;
-import br.com.cactusdigital.erp.vendas.dto.PrecoForaDoPadraoResponse;
-import br.com.cactusdigital.erp.common.text.Moeda;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport;
-import br.com.cactusdigital.erp.vendas.client.FinanceiroClient;
+import br.com.cactusdigital.erp.common.text.Moeda;
 import br.com.cactusdigital.erp.vendas.client.EstornoRecebiveisVendaPdvClientRequest;
+import br.com.cactusdigital.erp.vendas.client.FinanceiroClient;
 import br.com.cactusdigital.erp.vendas.client.RecebiveisVendaPdvClientRequest;
 import br.com.cactusdigital.erp.vendas.client.RecebivelPdvPagamentoClientRequest;
 import br.com.cactusdigital.erp.vendas.client.VendaPdvDinheiroClientRequest;
 import br.com.cactusdigital.erp.vendas.dto.AnomaliaOperadorResponse;
+import br.com.cactusdigital.erp.vendas.dto.PrecoForaDoPadraoResponse;
 import br.com.cactusdigital.erp.vendas.dto.TerminalPdvResponse;
 import br.com.cactusdigital.erp.vendas.dto.VendaPdvResponse;
 import br.com.cactusdigital.erp.vendas.entity.OrigemVendaPdv;
@@ -21,22 +20,27 @@ import br.com.cactusdigital.erp.vendas.entity.VendaPdvDevolucao;
 import br.com.cactusdigital.erp.vendas.entity.VendaPdvItem;
 import br.com.cactusdigital.erp.vendas.entity.VendaPdvPagamento;
 import br.com.cactusdigital.erp.vendas.entity.Vendedor;
+import br.com.cactusdigital.erp.vendas.event.AjusteContabilSolicitadoEvent;
+import br.com.cactusdigital.erp.vendas.event.ContabilizacaoSolicitadaEvent;
+import br.com.cactusdigital.erp.vendas.event.EstornoContabilSolicitadoEvent;
 import br.com.cactusdigital.erp.vendas.exception.VendasErrorCode;
 import br.com.cactusdigital.erp.vendas.mapper.VendaPdvMapper;
 import br.com.cactusdigital.erp.vendas.repository.VendaPdvDevolucaoRepository;
 import br.com.cactusdigital.erp.vendas.repository.VendaPdvRepository;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Map;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -82,6 +86,10 @@ public class VendaPdvService {
     private final VendaPdvDevolucaoRepository devolucaoRepository;
     private final FinanceiroClient financeiroClient;
     private final VendaPdvMapper mapper;
+    private final ApplicationEventPublisher eventPublisher;
+
+    /** Evento contábil próprio: a numeração de venda_pdv é separada da venda do ERP. */
+    static final String EVENTO_CONTABIL = "PDV_VENDA_FATURADA";
 
     /** Fuso da loja: o PDV manda data/hora local, o ERP guarda {@link Instant}. */
     @Value("${cactus.vendas.pdv.fuso-horario:America/Sao_Paulo}")
@@ -230,6 +238,12 @@ public class VendaPdvService {
                     "venda " + venda.getIdOrigem()));
         }
         registrarRecebiveis(venda, registroId);
+        // Contabilização automática: entregue só após o commit, nunca derruba o registro da venda.
+        if (situacao == SituacaoVendaPdv.FECHADA && venda.getValorFinal().signum() > 0) {
+            eventPublisher.publishEvent(new ContabilizacaoSolicitadaEvent(empresaId, EVENTO_CONTABIL, venda.getId(),
+                    venda.getValorFinal(), LocalDate.ofInstant(venda.getDataHoraVenda(), ZoneId.of(fusoHorario)),
+                    "Venda PDV #" + venda.getId()));
+        }
         return true;
     }
 
@@ -371,7 +385,23 @@ public class VendaPdvService {
                 .pdvGerenteAutorizadorId(m.get("pdvGerenteAutorizadorId").asLong())
                 .dataHoraDevolucao(instante(m, "dataHoraDevolucao"))
                 .build()));
+        contabilizarDevolucao(venda);
         return true;
+    }
+
+    /** O valor contábil passa a ser o total menos tudo que já voltou; devolução integral estorna o lançamento. */
+    private void contabilizarDevolucao(VendaPdv venda) {
+        if (venda.getValorFinal().signum() <= 0) {
+            return;
+        }
+        BigDecimal devolvido = venda.getDevolucoes().stream()
+                .map(VendaPdvDevolucao::getValorDevolvido)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal restante = venda.getValorFinal().subtract(devolvido);
+        String motivo = "Devolução na venda PDV #" + venda.getId();
+        eventPublisher.publishEvent(restante.signum() > 0
+                ? new AjusteContabilSolicitadoEvent(venda.getEmpresaId(), EVENTO_CONTABIL, venda.getId(), restante, motivo)
+                : new EstornoContabilSolicitadoEvent(venda.getEmpresaId(), EVENTO_CONTABIL, venda.getId(), motivo));
     }
 
     /**
@@ -414,6 +444,8 @@ public class VendaPdvService {
         }
         financeiroClient.estornarRecebiveisVendaPdv(new EstornoRecebiveisVendaPdvClientRequest(
                 venda.getRegistroSincronizacaoId(), registroId, empresaId, venda.getPdvDispositivoId()));
+        eventPublisher.publishEvent(new EstornoContabilSolicitadoEvent(empresaId, EVENTO_CONTABIL, venda.getId(),
+                "Venda PDV #" + venda.getId() + " cancelada"));
         return true;
     }
 

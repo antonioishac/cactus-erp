@@ -11,6 +11,10 @@ import {
   criarLancamento,
   criarPlanoConta,
   criarRegra,
+  descartarPendencia,
+  listarPendencias,
+  reprocessarPendencia,
+  reprocessarPendencias,
   estornarLancamento,
   excluirCentroCusto,
   excluirPlanoConta,
@@ -252,3 +256,31 @@ export function useRazao(
     enabled: !!contaId && !!dataInicio && !!dataFim,
   })
 }
+
+// --- Pendências de contabilização ---
+
+const QUERY_KEY_PENDENCIAS = ['pendencias-contabilizacao']
+
+export function usePendencias(
+  empresaId: number,
+  evento: import('./types').EventoContabil | undefined,
+  pagina: number,
+  tamanhoPagina: number,
+) {
+  return useQuery({
+    queryKey: [...QUERY_KEY_PENDENCIAS, empresaId, evento, pagina, tamanhoPagina],
+    queryFn: () => listarPendencias(empresaId, evento, pagina, tamanhoPagina),
+  })
+}
+
+function useAcaoPendencia<V, R>(mutationFn: (variaveis: V) => Promise<R>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY_PENDENCIAS }),
+  })
+}
+
+export const useReprocessarPendencia = () => useAcaoPendencia(reprocessarPendencia)
+export const useReprocessarPendencias = () => useAcaoPendencia(reprocessarPendencias)
+export const useDescartarPendencia = () => useAcaoPendencia(descartarPendencia)

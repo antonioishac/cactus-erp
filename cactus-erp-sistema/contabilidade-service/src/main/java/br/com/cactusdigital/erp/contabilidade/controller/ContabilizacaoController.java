@@ -5,8 +5,7 @@ import br.com.cactusdigital.erp.contabilidade.dto.ContabilizarEventoRequest;
 import br.com.cactusdigital.erp.contabilidade.dto.LancamentoContabilResponse;
 import br.com.cactusdigital.erp.contabilidade.dto.ResultadoContabilizacao;
 import br.com.cactusdigital.erp.contabilidade.dto.EstornarEventoRequest;
-import br.com.cactusdigital.erp.contabilidade.service.ContabilizacaoEstornoService;
-import br.com.cactusdigital.erp.contabilidade.service.ContabilizacaoService;
+import br.com.cactusdigital.erp.contabilidade.service.RecepcaoEventoContabilService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -30,15 +29,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class ContabilizacaoController {
 
-    private final ContabilizacaoService service;
-    private final ContabilizacaoEstornoService estornoService;
+    private final RecepcaoEventoContabilService service;
 
     @Operation(summary = "Contabilizar um evento de negócio",
             description = "Idempotente por (empresa, evento, origemId): reenvio devolve o lançamento já gerado com 200, sem duplicar")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Lançamento gerado"),
             @ApiResponse(responseCode = "200", description = "Origem já contabilizada — devolve o lançamento existente"),
-            @ApiResponse(responseCode = "422", description = "Sem regra ativa para o evento, ou regra com contas inválidas", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+            @ApiResponse(responseCode = "422", description = "Sem regra ativa para o evento, ou regra com contas inválidas (o evento fica nas pendências)", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
     @PostMapping("/eventos")
     @PreAuthorize("hasAuthority('CONTABIL_LANCAR')")
@@ -57,7 +55,7 @@ public class ContabilizacaoController {
     @PostMapping("/eventos/estorno")
     @PreAuthorize("hasAuthority('CONTABIL_LANCAR')")
     public ResponseEntity<LancamentoContabilResponse> estornar(@Valid @RequestBody EstornarEventoRequest request) {
-        ResultadoContabilizacao resultado = estornoService.estornar(request);
+        ResultadoContabilizacao resultado = service.estornar(request);
         return ResponseEntity.status(resultado.criado() ? HttpStatus.CREATED : HttpStatus.OK).body(resultado.lancamento());
     }
 
@@ -66,7 +64,7 @@ public class ContabilizacaoController {
     @PostMapping("/eventos/ajuste")
     @PreAuthorize("hasAuthority('CONTABIL_LANCAR')")
     public ResponseEntity<LancamentoContabilResponse> ajustar(@Valid @RequestBody AjustarEventoRequest request) {
-        ResultadoContabilizacao resultado = estornoService.ajustar(request);
+        ResultadoContabilizacao resultado = service.ajustar(request);
         return ResponseEntity.status(resultado.criado() ? HttpStatus.CREATED : HttpStatus.OK).body(resultado.lancamento());
     }
 }

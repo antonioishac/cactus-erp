@@ -404,3 +404,17 @@ Flag `CACTUS_FISCAL_LOJA_NFE_INTERESTADUAL=true` (`cactus.fiscal.loja.nfe-intere
 - Emissão fica `ENVIADA` durante o envio. `ENVIADA` vencida (queda) pode ser reenviada como `ERRO`: mesma data, número e chave; na SEFAZ a duplicidade é reconciliada por consulta. ACBr (NFC-e/NFS-e) não tem consulta: reenvia o mesmo número, e um envio já autorizado volta como rejeição de duplicidade, a conferir no portal.
 - Limites conhecidos (anteriores à mudança): cancelamento CT-e/MDF-e e CC-e com resposta perdida não são reconciliados.
 - Não alterados: devolução (reserva o número sob a trava da nota de origem, que impede devolver além do saldo), manifestação do destinatário e distribuição DF-e (a trava serializa NSU; soltar arrisca consumo indevido).
+
+## Contabilização automática: PDV e pendências (2026-12-31)
+
+- **PDV**: `vendas-service` publica `PDV_VENDA_FATURADA` (origem = `venda_pdv.id`, numeração separada da venda
+  do ERP, por isso evento próprio) pelo valor final da venda fechada. Devolução: ajuste para
+  `valorFinal - total devolvido` (zerou: estorno). Cancelamento: estorno. A empresa precisa de regra própria
+  para o evento. Fiado segue o mesmo critério da venda a prazo (receita na venda, título na baixa).
+- **Pendências** (`evento_contabil_pendente`, V7): os serviços de origem enviam uma vez só, então evento
+  recusado (422: sem regra, conta inválida) é guardado. `GET /api/v1/contabilizacao/pendencias`,
+  `POST .../{id}/reprocessar`, `POST .../reprocessar?empresaId=` (até 500), `DELETE .../{id}` (descarta).
+  Idempotente por (empresa, evento, origem). Estorno de fato pendente cancela a pendência (reenvio dá 409);
+  devolução parcial reduz o valor guardado. Reprocessamento é manual, de propósito (rastro de quem lançou).
+  A data do lançamento continua a do fato.
+- **Fora**: falha de rede/serviço fora do ar não gera pendência (falta outbox nos serviços de origem).

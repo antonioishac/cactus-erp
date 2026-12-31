@@ -27,13 +27,16 @@ class VendaPdvVendedorPorItemTest {
 
     private final VendaPdvRepository repository = mock(VendaPdvRepository.class);
     private final VendedorRepository vendedores = mock(VendedorRepository.class);
+    private final VendaPdvDevolucaoRepository devolucoes = mock(VendaPdvDevolucaoRepository.class);
     private final VendaPdvService service = new VendaPdvService(repository, vendedores, new CalculoComissaoService(null),
-            mock(VendaPdvDevolucaoRepository.class), mock(FinanceiroClient.class), mock(VendaPdvMapper.class));
+            devolucoes, mock(FinanceiroClient.class), mock(VendaPdvMapper.class),
+            mock(org.springframework.context.ApplicationEventPublisher.class));
     private final JsonMapper json = JsonMapper.builder().build();
 
     @Test
     void comissaoSegueOVendedorDoItemEADevolucaoEstornaSoODele() throws Exception {
         ReflectionTestUtils.setField(service, "fusoHorario", "America/Sao_Paulo");
+        when(devolucoes.save(any())).thenAnswer(i -> i.getArgument(0));
         for (long[] v : new long[][] {{7, 10}, {8, 5}}) {
             Vendedor vendedor = mock(Vendedor.class);
             when(vendedor.getComissaoPercentual()).thenReturn(BigDecimal.valueOf(v[1]));

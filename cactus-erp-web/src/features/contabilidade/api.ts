@@ -257,3 +257,34 @@ export async function definirOrcamento(request: import('./types').OrcamentoReque
 export async function baixarLancamentosCsv(empresaId: number, dataInicio: string, dataFim: string) {
   await baixarArquivo(contabilidadeApi, '/api/v1/lancamentos-contabeis/exportar-csv', 'lancamentos.csv', { empresaId, dataInicio, dataFim })
 }
+
+// --- Pendências de contabilização ---
+
+export async function listarPendencias(
+  empresaId: number,
+  evento: import('./types').EventoContabil | undefined,
+  pagina: number,
+  tamanhoPagina: number,
+): Promise<PageResponse<import('./types').EventoPendenteResponse>> {
+  const { data } = await contabilidadeApi.get(`${BASE}/contabilizacao/pendencias`, {
+    params: { empresaId, evento, page: pagina, size: tamanhoPagina },
+  })
+  return data
+}
+
+export async function reprocessarPendencia(id: number): Promise<void> {
+  await contabilidadeApi.post(`${BASE}/contabilizacao/pendencias/${id}/reprocessar`)
+}
+
+export async function reprocessarPendencias(
+  empresaId: number,
+): Promise<{ contabilizados: number; aindaPendentes: number }> {
+  const { data } = await contabilidadeApi.post(`${BASE}/contabilizacao/pendencias/reprocessar`, null, {
+    params: { empresaId },
+  })
+  return data
+}
+
+export async function descartarPendencia(id: number): Promise<void> {
+  await contabilidadeApi.delete(`${BASE}/contabilizacao/pendencias/${id}`)
+}

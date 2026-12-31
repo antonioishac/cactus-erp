@@ -2874,3 +2874,9 @@ de-para com fator, pedido, divergências, confirmação, estorno e manifestaçã
 
 Tela `/loja-virtual/entregadores` (cadastro, link, acerto), card "Entrega" no detalhe do pedido (atribuição e comanda) e
 página pública `/entregador/:token`, fora do `RequireAuth`, com axios próprio (não envia o token do ERP).
+
+## Pendências de contabilização (2026-12-31)
+
+Contabilidade > Pendências (`/contabilidade/pendencias`, `PendenciasContabilizacaoPage`): eventos que o motor
+recusou, com reprocessar (um ou todos) e descartar (`CONTABIL_LANCAR`). `contabilidade.d.ts` teve só o enum
+de evento editado à mão. Tela não vista em navegador.

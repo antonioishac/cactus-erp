@@ -790,6 +790,12 @@ export const MODULE_NAV: ModuleNavEntry[] = [
         requiredAuthorities: ['CONTABIL_CONSULTAR'],
       },
       {
+        key: 'contabilidade-pendencias',
+        label: 'Pendências de Contabilização',
+        path: '/contabilidade/pendencias',
+        requiredAuthorities: ['CONTABIL_CONSULTAR'],
+      },
+      {
         key: 'contabilidade-lancamentos',
         label: 'Lançamentos Contábeis',
         path: '/contabilidade/lancamentos',

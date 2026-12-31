@@ -3,6 +3,8 @@ package br.com.cactusdigital.erp.contabilidade.entity;
 /** Evento de negócio contabilizável; cada um pertence a uma {@link OrigemLancamentoContabil}. */
 public enum EventoContabil {
     VENDA_FATURADA(OrigemLancamentoContabil.VENDA),
+    /** Venda fechada no PDV (origem = venda_pdv do vendas-service; numeração separada da venda do ERP). */
+    PDV_VENDA_FATURADA(OrigemLancamentoContabil.VENDA),
     COMPRA_RECEBIDA(OrigemLancamentoContabil.COMPRA),
     CONTA_RECEBER_BAIXADA(OrigemLancamentoContabil.FINANCEIRO),
     CONTA_PAGAR_BAIXADA(OrigemLancamentoContabil.FINANCEIRO),

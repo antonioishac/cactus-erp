@@ -14,6 +14,9 @@ import br.com.cactusdigital.erp.vendas.entity.SituacaoVendaPdv;
 import br.com.cactusdigital.erp.vendas.entity.VendaPdv;
 import br.com.cactusdigital.erp.vendas.mapper.VendaPdvMapper;
 import br.com.cactusdigital.erp.vendas.repository.VendaPdvDevolucaoRepository;
+import br.com.cactusdigital.erp.vendas.event.AjusteContabilSolicitadoEvent;
+import br.com.cactusdigital.erp.vendas.event.ContabilizacaoSolicitadaEvent;
+import br.com.cactusdigital.erp.vendas.event.EstornoContabilSolicitadoEvent;
 import br.com.cactusdigital.erp.vendas.repository.VendaPdvRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -28,12 +31,17 @@ class VendaPdvServiceRecebiveisTest {
 
     private final VendaPdvRepository repository = mock(VendaPdvRepository.class);
     private final FinanceiroClient financeiro = mock(FinanceiroClient.class);
+    private final VendaPdvDevolucaoRepository devolucoes = mock(VendaPdvDevolucaoRepository.class);
+    private final org.springframework.context.ApplicationEventPublisher eventos =
+            mock(org.springframework.context.ApplicationEventPublisher.class);
     private final VendaPdvService service = new VendaPdvService(repository, mock(br.com.cactusdigital.erp.vendas.repository.VendedorRepository.class),
-            new CalculoComissaoService(null), mock(VendaPdvDevolucaoRepository.class), financeiro, mock(VendaPdvMapper.class));
+            new CalculoComissaoService(null), devolucoes, financeiro, mock(VendaPdvMapper.class),
+            eventos);
     private final JsonMapper json = JsonMapper.builder().build();
 
     VendaPdvServiceRecebiveisTest() {
         ReflectionTestUtils.setField(service, "fusoHorario", "America/Sao_Paulo");
+        when(devolucoes.save(any())).thenAnswer(i -> i.getArgument(0));
     }
 
     private JsonNode venda(String pagamentos, String valorFinal) throws Exception {
@@ -97,6 +105,14 @@ class VendaPdvServiceRecebiveisTest {
     }
 
     @Test
+    void vendaFechadaPedeAContabilizacaoPeloValorFinal() throws Exception {
+        service.registrarVenda(venda("[{\"codigoPagamentoNfce\":\"01\",\"valor\":\"20.00\"}]", "20.00"));
+
+        verify(eventos).publishEvent(new ContabilizacaoSolicitadaEvent(1L, "PDV_VENDA_FATURADA", null,
+                new BigDecimal("20.00"), LocalDate.of(2026, 12, 1), "Venda PDV #null"));
+    }
+
+    @Test
     void reentregaDaVendaNaoChamaOFinanceiroDeNovo() throws Exception {
         when(repository.existsByRegistroSincronizacaoId(10L)).thenReturn(true);
 
@@ -108,7 +124,7 @@ class VendaPdvServiceRecebiveisTest {
     @Test
     void devolucaoParcialEstornaAComissaoNaProporcaoAteZerar() throws Exception {
         VendaPdv venda = VendaPdv.builder().empresaId(1L).idOrigem("V-1").situacao(SituacaoVendaPdv.FECHADA)
-                .valorComissao(new BigDecimal("10")).build();
+                .valorComissao(new BigDecimal("10")).valorFinal(new BigDecimal("99.99")).build();
         venda.getItens().add(br.com.cactusdigital.erp.vendas.entity.VendaPdvItem.builder().numeroItem(1)
                 .quantidade(new BigDecimal("3")).valorTotal(new BigDecimal("100")).build());
         when(repository.findByEmpresaIdAndIdOrigem(1L, "V-1")).thenReturn(Optional.of(venda));
@@ -120,6 +136,13 @@ class VendaPdvServiceRecebiveisTest {
                      "valorDevolvido":"33.33","pdvGerenteAutorizadorId":2,"dataHoraDevolucao":"2026-12-02T09:00:00"}""".formatted(n)));
             assertThat(venda.getValorComissao()).isEqualByComparingTo(esperado[n]);
         }
+        // o lançamento contábil acompanha: dois ajustes e, devolvido tudo, o estorno
+        verify(eventos).publishEvent(new AjusteContabilSolicitadoEvent(1L, "PDV_VENDA_FATURADA", null,
+                new BigDecimal("66.66"), "Devolução na venda PDV #null"));
+        verify(eventos).publishEvent(new AjusteContabilSolicitadoEvent(1L, "PDV_VENDA_FATURADA", null,
+                new BigDecimal("33.33"), "Devolução na venda PDV #null"));
+        verify(eventos).publishEvent(new EstornoContabilSolicitadoEvent(1L, "PDV_VENDA_FATURADA", null,
+                "Devolução na venda PDV #null"));
     }
 
     @Test
@@ -136,6 +159,8 @@ class VendaPdvServiceRecebiveisTest {
         ArgumentCaptor<EstornoRecebiveisVendaPdvClientRequest> c = ArgumentCaptor.forClass(EstornoRecebiveisVendaPdvClientRequest.class);
         verify(financeiro).estornarRecebiveisVendaPdv(c.capture());
         assertThat(c.getValue().vendaRegistroId()).isEqualTo(10L);
+        verify(eventos).publishEvent(new EstornoContabilSolicitadoEvent(1L, "PDV_VENDA_FATURADA", null,
+                "Venda PDV #null cancelada"));
         assertThat(c.getValue().registroCancelamentoId()).isEqualTo(55L);
         assertThat(c.getValue().empresaId()).isEqualTo(1L);
     }

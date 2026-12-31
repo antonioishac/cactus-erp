@@ -94,7 +94,7 @@ Já existia: comparativo com o período anterior, ranking de vendedor/produto/fo
 5a. Storefront (`cactus-loja-web`, 2026-12-20): SEO (canonical, OG, JSON-LD Product+BreadcrumbList, noindex em busca/filtros), PWA (manifest + ícones gerados), `next/image` (AVIF/WebP), a11y (axe WCAG 2.1 AA sem violações, gaveta com foco preso) e testes (Vitest 12 + Playwright 40 desktop/mobile) FEITOS. Falta: Lighthouse em celular físico/CI estável (TBT oscila com a máquina carregada), service worker offline (PWA hoje só instalável), fonte da loja sem preload (FOUT leve), `h3` dos cartões na listagem pula nível (h1→h3), e `OG image` por produto em tamanho 1200x630.
 5. Loja Virtual: próximas sub-fases da Fase 13 e roadmap E0–E10 (`docs/claude/ecommerce-roadmap.md`).
 6. Mobile: alertas, histórico no servidor (`mobile-bff-service`) e push em código prontos; falta só ligar num servidor com HTTPS + `deploy/gerar-vapid.sh` e ver chegar num aparelho real (item de servidor, em ⏸).
-7. Contabilização automática: motor, hooks, estorno, tela e teste de integração prontos (2026-12-13); resta só o hook de venda, inerte enquanto `cancelar` só vale em RASCUNHO.
+7. Contabilização automática: concluída (venda do ERP/loja/PDV, compra, baixas, produção, estorno, pendências reprocessáveis); resta a retentativa quando a contabilidade está fora do ar.
 8. NF-e: próximas fatias da emissão direta — carta de correção feita (2026-12-15, API + botão/lista na NF-e do ERP web; tela vista no navegador em 2026-12-15 com NF-e temporária: botões, download do DANFE e validação do modal; envio à SEFAZ real não testado); DANF-E simplificado em PDF feito (2026-12-15; o código de barras Code 128 da chave já está nele, decodificado de volta à chave; já tem canhoto, transportador e cálculo do imposto; ver campos abaixo. Campos do Manual no DANF-E (2026-12-26): natureza/tipo de operação, BC ICMS, BC/valor ST, frete/seguro/outras, frete por conta, itens com código/BC/ICMS/IPI/alíquota, dados adicionais, reservado ao fisco e folha X/Y. Data/hora de saída e volumes/peso feitos em 2026-12-28 (`PUT /api/v1/notas-fiscais/{id}/transporte`, V25, XML `dhSaiEnt`/`vol` validado no XSD, só API); fica sem dado no ERP: fatura/duplicatas; falta conferir o leiaute em HML.); interestadual/DIFAL, ST/redução de base e CSOSN com crédito feitos em 2026-12-24 (ver `docs/claude/fiscal-tributario.md`); falta o contador validar e o financeiro cobrar o ICMS-ST (hoje entra só no total da NF-e).
 9. Fase 17 Relatórios: rollout concluído; identidade visual com logo da empresa (marca Cactus como padrão) feita em 2026-12-18 nos 23 relatórios + aba "Logo e Relatórios" vista no navegador (ver `docs/claude/relatorios.md`); nada pendente além de novos relatórios sob demanda.
 10. Telas ainda não vistas em navegador (`/m` no celular com a nova marca também visto em 2026-12-15; o vale-troca ao concluir devolução já foi visto: modal com opção e aviso ok); NF-e de devolução da loja e troca com novo pedido (o vale-troca de 2026-12-15 cobre o crédito para a próxima compra).
@@ -710,18 +710,15 @@ Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identifi
       e mais profunda (campo-a-campo de cada subgrupo) antes de qualquer
       código, pra não modelar tributo real "no chute". (2026-09-13, root
       `CLAUDE.md`, ANÁLISE: MÓDULO CONTÁBIL E FISCAL)
-- [ ] **Contabilização automática (motor de regras por evento de negócio —
-      Venda/Compra/Baixa financeira → Lançamento Contábil)** — sub-fase 2 do
-      `contabilidade-service` (Fase 14), deliberadamente fora do MVP. Padrão
-      SAP FI/TOTVS Protheus: uma tabela de regra de contabilização (por
-      natureza/tipo de evento → conta+centro de custo débito/crédito) que
-      geraria `LancamentoContabil` automaticamente a partir de hooks em
-      `vendas-service`/`gestao-compras-service`/`financeiro-service` —
-      `OrigemLancamentoContabil.VENDA/COMPRA/FINANCEIRO` já existem no enum
-      (sem migration necessária quando essa fase começar), só nunca usadas
-      ainda (todo lançamento hoje nasce `MANUAL`). (2026-09-13, root
-      `CLAUDE.md`, ANÁLISE: MÓDULO CONTÁBIL E FISCAL)
-      **Parcial em 2026-12-12**: motor pronto no `contabilidade-service` (migration V3, regras por empresa+evento, `POST /api/v1/contabilizacao/eventos` idempotente, 8 testes verdes; migration/endpoints sem teste de integração). **Múltiplas partidas/rateio feito em 2026-12-13**: migration V4 (`regra_contabilizacao_partida`: tipo, conta, centro de custo, `base_valor` TOTAL/PRINCIPAL/JUROS/MULTA/DESCONTO, `percentual`; par antigo vira opcional e regra sem filhas segue no modo antigo); `RateioPartidasCalculator` valida (grupo tipo+base soma 100%, partida dobrada provada por coeficientes) e rateia (centavos na última partida); `ContabilizarEventoRequest` ganhou `principal/juros/multa/desconto` opcionais; 6 novos ErrorCodes; estorno já inverte N partidas; 27 testes no módulo (migration V4 coberta pelo teste de integração). **Atualização 2026-12-13**: hooks de vendas/compras/financeiro **feitos** (commit 205f2fd) e estorno idempotente feito (06b1f49); tela de regras com partidas/rateio **feita** (frontend); validado ao vivo contra MySQL (V4: regra com 6 partidas, rateio 54,01+36,00, partida dobrada, idempotência). **Falta**: hook de venda fica inerte enquanto `cancelar` só vale em RASCUNHO; **teste de integração automatizado feito em 2026-12-13** (`ContabilizacaoIntegrationTest`: Testcontainers MySQL 8.0.22 + Flyway V1–V4 + `ddl-auto=validate`; 201→200 idempotente, estorno 201→200, recontabilizar origem estornada → 409, sem regra → 422, sem authority → 403; é o primeiro teste Testcontainers do monorepo, pom do contabilidade ganhou as 3 dependências).
+- [x] **Contabilização automática (motor de regras por evento de negócio)**, sub-fase 2 da
+      Fase 14: motor, rateio, hooks de venda/compra/baixa/produção, estorno e tela (dez/2026).
+      Fechado em 2026-12-31 com a venda do PDV (`PDV_VENDA_FATURADA`, devolução e cancelamento) e as
+      **pendências de contabilização** (evento recusado fica guardado e é reprocessável em
+      Contabilidade > Pendências). Detalhe e decisões em `docs/claude/fiscal-tributario.md`.
+- [ ] Contabilização: evento enviado com o contabilidade-service fora do ar (ou token falhando) ainda se
+      perde, só fica o log no serviço de origem. Falta outbox/retentativa em vendas, compras e
+      financeiro. Vendas do PDV registradas antes de 2026-12-31 não são contabilizadas retroativamente.
+      Tela de pendências não vista em navegador; reiniciar o vendas-service para o hook do PDV valer.
 - [x] ~~`mvn compile -am` falha no reactor inteiro~~ — reverificado em 2026-09-03
       (`mvn -q compile` na raiz do monorepo, 9 módulos incluindo o novo
       `vendas-service`): reactor inteiro compila limpo, exit 0. Já não

@@ -23,7 +23,7 @@ class VendaPdvServiceListagemTest {
 
     private final VendaPdvRepository repository = mock(VendaPdvRepository.class);
     private final VendaPdvService service = new VendaPdvService(repository, null, null, mock(VendaPdvDevolucaoRepository.class),
-            null, mock(VendaPdvMapper.class));
+            null, mock(VendaPdvMapper.class), mock(org.springframework.context.ApplicationEventPublisher.class));
 
     VendaPdvServiceListagemTest() {
         ReflectionTestUtils.setField(service, "fusoHorario", "America/Sao_Paulo");
