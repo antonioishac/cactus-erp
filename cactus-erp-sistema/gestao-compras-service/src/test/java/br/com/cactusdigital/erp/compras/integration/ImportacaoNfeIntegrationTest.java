@@ -18,7 +18,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.compras.client.CadastroClient;
-import br.com.cactusdigital.erp.compras.client.ContabilidadeClient;
+import br.com.cactusdigital.erp.common.outbox.EnvioContabil;
 import br.com.cactusdigital.erp.compras.client.EstoqueClient;
 import br.com.cactusdigital.erp.compras.client.EstoqueMovimentoClientRequest;
 import br.com.cactusdigital.erp.compras.client.FinanceiroClient;
@@ -71,7 +71,7 @@ class ImportacaoNfeIntegrationTest {
     @MockitoBean FiscalClient fiscalClient;
     @MockitoBean EstoqueClient estoqueClient;
     @MockitoBean FinanceiroClient financeiroClient;
-    @MockitoBean ContabilidadeClient contabilidadeClient;
+    @MockitoBean EnvioContabil envioContabil;
 
     @Autowired WebApplicationContext contexto;
     @Autowired JdbcTemplate jdbc;

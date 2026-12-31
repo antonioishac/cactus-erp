@@ -5,7 +5,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-import br.com.cactusdigital.erp.compras.client.ContabilidadeClient;
+import br.com.cactusdigital.erp.common.outbox.EnvioContabil;
 import br.com.cactusdigital.erp.compras.client.EstoqueClient;
 import br.com.cactusdigital.erp.compras.client.FinanceiroClient;
 import java.math.BigDecimal;
@@ -53,7 +53,7 @@ class GeracaoPedidoCompraIntegrationTest {
     @MockitoBean br.com.cactusdigital.erp.compras.client.CadastroClient cadastroClient;
     @MockitoBean EstoqueClient estoqueClient;
     @MockitoBean FinanceiroClient financeiroClient;
-    @MockitoBean ContabilidadeClient contabilidadeClient;
+    @MockitoBean EnvioContabil envioContabil;
 
     @Autowired WebApplicationContext contexto;
     @Autowired JdbcTemplate jdbc;

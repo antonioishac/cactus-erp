@@ -9,7 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import br.com.cactusdigital.erp.vendas.client.ContabilidadeClient;
+import br.com.cactusdigital.erp.common.outbox.EnvioContabil;
 import br.com.cactusdigital.erp.vendas.client.EstoqueClient;
 import br.com.cactusdigital.erp.vendas.client.FinanceiroClient;
 import java.util.regex.Matcher;
@@ -49,7 +49,7 @@ class FreteVendaIntegrationTest {
 
     @MockitoBean EstoqueClient estoqueClient;
     @MockitoBean FinanceiroClient financeiroClient;
-    @MockitoBean ContabilidadeClient contabilidadeClient;
+    @MockitoBean EnvioContabil envioContabil;
 
     @Autowired WebApplicationContext contexto;
     MockMvc mvc;
@@ -57,7 +57,7 @@ class FreteVendaIntegrationTest {
     @BeforeEach
     void montarMvc() {
         mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
-        Mockito.reset(estoqueClient, financeiroClient, contabilidadeClient);
+        Mockito.reset(estoqueClient, financeiroClient, envioContabil);
     }
 
     private static RequestPostProcessor vendedor() {

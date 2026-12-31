@@ -87,6 +87,8 @@ spring:
             token-uri: ${CACTUS_SEGURANCA_TOKEN_URI:http://localhost:8082/oauth2/token}
 
 cactus:
+  outbox-contabil:
+    ativo: true
   clients:
     fiscal-service:
       base-url: ${CACTUS_FISCAL_BASE_URL:http://localhost:8089}

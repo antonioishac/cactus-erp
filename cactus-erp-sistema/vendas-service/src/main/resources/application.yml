@@ -88,6 +88,8 @@ spring:
             token-uri: ${CACTUS_SEGURANCA_TOKEN_URI:http://localhost:8082/oauth2/token}
 
 cactus:
+  outbox-contabil:
+    ativo: true
   vendas:
     alcada:
       # Teto (%) de quem não tem vendedor vinculado nem VENDAS_APROVAR_DESCONTO.

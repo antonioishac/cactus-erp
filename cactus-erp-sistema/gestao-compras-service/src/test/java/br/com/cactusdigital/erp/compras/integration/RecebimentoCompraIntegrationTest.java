@@ -17,7 +17,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import br.com.cactusdigital.erp.common.exception.BusinessException;
-import br.com.cactusdigital.erp.compras.client.ContabilidadeClient;
+import br.com.cactusdigital.erp.common.outbox.EnvioContabil;
 import br.com.cactusdigital.erp.compras.client.EstoqueMovimentoClientRequest;
 import br.com.cactusdigital.erp.compras.exception.ComprasErrorCode;
 import org.mockito.ArgumentCaptor;
@@ -72,7 +72,7 @@ class RecebimentoCompraIntegrationTest {
     @MockitoBean EstoqueClient estoqueClient;
     @MockitoBean br.com.cactusdigital.erp.compras.client.CadastroClient cadastroClient;
     @MockitoBean FinanceiroClient financeiroClient;
-    @MockitoBean ContabilidadeClient contabilidadeClient;
+    @MockitoBean EnvioContabil envioContabil;
 
     @Autowired WebApplicationContext contexto;
     @Autowired JdbcTemplate jdbc;

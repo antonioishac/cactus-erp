@@ -417,4 +417,22 @@ Flag `CACTUS_FISCAL_LOJA_NFE_INTERESTADUAL=true` (`cactus.fiscal.loja.nfe-intere
   Idempotente por (empresa, evento, origem). Estorno de fato pendente cancela a pendência (reenvio dá 409);
   devolução parcial reduz o valor guardado. Reprocessamento é manual, de propósito (rastro de quem lançou).
   A data do lançamento continua a do fato.
-- **Fora**: falha de rede/serviço fora do ar não gera pendência (falta outbox nos serviços de origem).
+- **Fora**: falha de rede/serviço fora do ar não gera pendência (resolvido pela outbox, ver seção seguinte).
+
+## Contabilização: outbox e retentativa (2026-12-31)
+
+Antes, o envio era uma chamada best-effort depois do commit: contabilidade fora do ar, evento perdido (só log).
+
+- **Vendas, financeiro e compras** (`common.outbox`, ligado por `cactus.outbox-contabil.ativo=true`): o listener
+  grava `outbox_contabil` na mesma transação do fato. Um disparo pós-commit envia na hora e o agendamento (15 s,
+  `@TarefaUnica`) cobre quedas. JDBC, não JPA, para os demais serviços não precisarem da tabela.
+- **Entrega**: 2xx = `ENVIADO`; 400, 422 e 409 "já estornado" = `RECUSADO` (sem regra, o evento está nas pendências
+  da contabilidade, V7); 5xx, 401/403/404, timeout ou token falhando continuam `PENDENTE`, espera de 30 s dobrando
+  até 1 h, sem desistir. Estorno/ajuste nunca passam na frente do lançamento pendente do mesmo (empresa, evento,
+  origem). Repetir é seguro: o receptor é idempotente.
+- **Visibilidade**: `GET /api/v1/envios-contabeis?empresaId=&situacao=` (`CONTABIL_CONSULTAR`) e
+  `POST /api/v1/envios-contabeis/{id}/reenviar` (`CONTABIL_LANCAR`) em cada serviço; falha vira WARN.
+- **Produção**: não usa a tabela (a entrada do acabado depende do resultado da transformação). O apontamento ganha
+  `contabil_proxima`/`contabil_tentativas`, marcados na transação que conclui ou estorna; `ReenvioContabil` repete
+  a sincronização (1 min dobrando até 1 h) enquanto a falha for passageira, e o motivo aparece em `aviso_contabil`.
+- **Loja virtual** não chama a contabilidade (passa pelo vendas).

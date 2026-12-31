@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -34,6 +35,11 @@ public interface ApontamentoRepository extends JpaRepository<Apontamento, Long> 
     List<ProducaoProdutoResponse> somarPorProduto(Long empresaId, SituacaoApontamento situacao, Instant inicio);
 
     Optional<Apontamento> findByOrdemIdAndChave(Long ordemId, String chave);
+
+    /** {@code [ordemId, apontamentoId]} com envio contábil vencido. */
+    @Query("select a.ordem.id, a.id from Apontamento a where a.contabilProxima <= :agora and a.situacao in :situacoes "
+            + "order by a.contabilProxima")
+    List<Object[]> comReenvioContabil(Instant agora, Collection<SituacaoApontamento> situacoes, Pageable pagina);
 
     boolean existsByOrdemIdAndSituacaoIn(Long ordemId, Collection<SituacaoApontamento> situacoes);
 }

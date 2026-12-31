@@ -80,6 +80,8 @@ logging:
     br.com.cactusdigital.erp: INFO
 
 cactus:
+  outbox-contabil:
+    ativo: true
   financeiro:
     pdv:
       # O PDV não tem vencimento de fiado: o título nasce vencendo N dias depois da compra.

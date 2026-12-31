@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.producao.service;
 
+import br.com.cactusdigital.erp.producao.client.Contabilidade;
 import br.com.cactusdigital.erp.producao.client.ProdutoCatalogo;
 import br.com.cactusdigital.erp.producao.dto.ApontamentoRequest;
 import br.com.cactusdigital.erp.producao.dto.ApontamentoResponse;
@@ -17,6 +18,7 @@ import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -49,6 +51,8 @@ public class ApontamentoService {
     private final TransactionTemplate transacao;
     private final CentroTrabalhoService centros;
     private final ProdutoCatalogo catalogo;
+
+    private static final Duration ESPERA_INICIAL = Duration.ofMinutes(1);
 
     public ApontamentoResponse apontar(Long ordemId, ApontamentoRequest request) {
         Long id = transacao.execute(status -> registrar(ordemId, request));
@@ -204,20 +208,39 @@ public class ApontamentoService {
                 custo = CustoAcabado.de(carga.ordem(), carga.apontamento());
             }
         }
+        gravarCusto(custo);
+        return contabilizar(ordemId, apontamentoId);
+    }
+
+    /** Também usado pelo {@link ReenvioContabil}: repetir é seguro, o receptor é idempotente por origem. */
+    ApontamentoResponse contabilizar(Long ordemId, Long apontamentoId) {
         ContabilizacaoProducao.Fato fato = transacao.execute(
                 status -> ContabilizacaoProducao.Fato.de(entidade(ordemId, apontamentoId)));
-        gravarCusto(custo);
         // fora da transação: a contabilidade não segura a trava da ordem
         boolean contabil = fato.situacao() == SituacaoApontamento.CONCLUIDO
                 || fato.situacao() == SituacaoApontamento.ESTORNADO;
         String aviso = contabil ? contabilizacao.sincronizar(fato) : null;
         return transacao.execute(status -> {
             Apontamento apontamento = entidade(ordemId, apontamentoId);
-            if (contabil) {
+            // se a situação mudou durante o envio, a marca fica e o reenvio acerta a contabilidade
+            if (contabil && apontamento.getSituacao() == fato.situacao()) {
                 apontamento.setAvisoContabil(aviso);
+                reagendar(apontamento, aviso);
             }
             return mapper.apontamento(apontamento);
         });
+    }
+
+    /** 1 min dobrando até 1 h, sem desistir. */
+    private static void reagendar(Apontamento apontamento, String aviso) {
+        if (aviso == null || !aviso.contains(Contabilidade.REENVIO)) {
+            apontamento.setContabilProxima(null);
+            apontamento.setContabilTentativas(0);
+            return;
+        }
+        long minutos = Math.min(60, 1L << Math.min(apontamento.getContabilTentativas(), 6));
+        apontamento.setContabilTentativas(apontamento.getContabilTentativas() + 1);
+        apontamento.setContabilProxima(Instant.now().plus(minutos, ChronoUnit.MINUTES));
     }
 
     /** Sem marca quando não há o que lançar no estoque. */
@@ -247,6 +270,12 @@ public class ApontamentoService {
         }
         Apontamento apontamento = entidade(lancada.getId(), lancado.getId());
         apontamento.setSituacao(lancado.getSituacao());
+        if (lancado.getSituacao() == SituacaoApontamento.CONCLUIDO
+                || lancado.getSituacao() == SituacaoApontamento.ESTORNADO) {
+            // mesma transação da mudança: se o processo cair antes de enviar, o reenvio pega
+            apontamento.setContabilProxima(Instant.now().plus(ESPERA_INICIAL));
+            apontamento.setContabilTentativas(0);
+        }
         apontamento.setMensagem(lancado.getMensagem());
         apontamento.setCustoMaterial(lancado.getCustoMaterial());
         apontamento.setCustoCompleto(lancado.isCustoCompleto());

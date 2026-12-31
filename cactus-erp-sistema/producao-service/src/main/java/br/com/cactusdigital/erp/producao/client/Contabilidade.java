@@ -6,6 +6,9 @@ import java.time.LocalDate;
 /** Contabilização da produção no contabilidade-service: idempotente por (empresa, evento, origemId). */
 public interface Contabilidade {
 
+    /** Marca, no motivo devolvido, a falha passageira que o serviço reenvia sozinho. */
+    String REENVIO = "será reenviado automaticamente";
+
     /** @return o motivo de não ter lançado, ou {@code null} se o lançamento existe. */
     String contabilizar(Evento evento);
 

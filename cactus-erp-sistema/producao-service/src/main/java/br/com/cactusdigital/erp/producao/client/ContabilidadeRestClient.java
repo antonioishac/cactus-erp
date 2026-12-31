@@ -51,6 +51,16 @@ public class ContabilidadeRestClient implements Contabilidade {
 
     private static String falha(String prefixo, Exception e) {
         log.warn("{}: {}", prefixo, e.toString());
-        return prefixo + ": contabilidade indisponível ou recusou; reprocesse o apontamento";
+        if (e instanceof RestClientResponseException r && recusaDefinitiva(r)) {
+            return prefixo + ": contabilidade recusou; confira as pendências de contabilização";
+        }
+        return prefixo + ": contabilidade indisponível, " + REENVIO;
+    }
+
+    /** Regra de negócio: repetir sozinho não muda o resultado. */
+    private static boolean recusaDefinitiva(RestClientResponseException e) {
+        int status = e.getStatusCode().value();
+        return status == 400 || status == 422
+                || (status == 409 && e.getResponseBodyAsString().contains("ESTORNAD"));
     }
 }

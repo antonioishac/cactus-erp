@@ -55,6 +55,13 @@ public class Apontamento extends BaseEntity {
     @Column(name = "aviso_contabil", length = 500)
     private String avisoContabil;
 
+    /** Próximo envio à contabilidade; {@code null} quando não há nada a reenviar. */
+    @Column(name = "contabil_proxima")
+    private java.time.Instant contabilProxima;
+
+    @Column(name = "contabil_tentativas", nullable = false)
+    private int contabilTentativas;
+
     @Column(name = "lote_codigo", length = 60)
     private String loteCodigo;
 

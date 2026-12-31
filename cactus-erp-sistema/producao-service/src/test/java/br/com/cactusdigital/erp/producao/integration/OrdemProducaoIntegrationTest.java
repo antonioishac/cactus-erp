@@ -317,4 +317,35 @@ class OrdemProducaoIntegrationTest extends BaseIntegrationTest {
         org.mockito.Mockito.verify(contabilidade).estornar(30L, "PRODUCAO_TRANSFORMACAO", Long.valueOf(apontamento));
         enviar(ordem + "/concluir", "").andExpect(status().isOk()); // solta o empenho: o banco é compartilhado
     }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    br.com.cactusdigital.erp.producao.service.ReenvioContabil reenvio;
+
+    @Test
+    void contabilidadeForaDoArReenviaSozinho() throws Exception {
+        String ficha = id(enviar("/api/v1/fichas", """
+                {"empresaId":30,"produtoId":620,"descricao":"Reenvio","tipo":"PRODUCAO","rendimento":10,"itens":[
+                 {"produtoId":601,"quantidade":2,"unidade":"KG"}]}
+                """).andExpect(status().isCreated()));
+        String ordem = "/api/v1/ordens/" + id(enviar("/api/v1/ordens",
+                "{\"fichaId\":%s,\"quantidade\":10,\"depositoInsumoId\":1,\"depositoAcabadoId\":2}".formatted(ficha))
+                .andExpect(status().isCreated()));
+        enviar(ordem + "/liberar", "").andExpect(status().isOk());
+        when(contabilidade.contabilizar(any())).thenReturn(
+                "Não contabilizado: contabilidade indisponível, "
+                        + br.com.cactusdigital.erp.producao.client.Contabilidade.REENVIO);
+        String apontamento = id(enviar(ordem + "/apontamentos", "{\"chave\":\"r\",\"quantidadeBoa\":10}")
+                .andExpect(status().isCreated()));
+        String pendente = "SELECT COUNT(*) FROM apontamento WHERE contabil_proxima IS NOT NULL AND id = " + apontamento;
+        assertThat(jdbc.queryForObject(pendente, Integer.class)).isEqualTo(1);
+
+        when(contabilidade.contabilizar(any())).thenReturn(null);
+        jdbc.update("UPDATE apontamento SET contabil_proxima = '2000-01-01' WHERE id = " + apontamento);
+        reenvio.reenviar();
+
+        assertThat(jdbc.queryForObject(pendente, Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT aviso_contabil FROM apontamento WHERE id = " + apontamento,
+                String.class)).isNull();
+        enviar(ordem + "/concluir", "").andExpect(status().isOk());
+    }
 }

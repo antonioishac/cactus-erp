@@ -733,10 +733,13 @@ Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identifi
       Fechado em 2026-12-31 com a venda do PDV (`PDV_VENDA_FATURADA`, devolução e cancelamento) e as
       **pendências de contabilização** (evento recusado fica guardado e é reprocessável em
       Contabilidade > Pendências). Detalhe e decisões em `docs/claude/fiscal-tributario.md`.
-- [ ] Contabilização: evento enviado com o contabilidade-service fora do ar (ou token falhando) ainda se
-      perde, só fica o log no serviço de origem. Falta outbox/retentativa em vendas, compras e
-      financeiro. Vendas do PDV registradas antes de 2026-12-31 não são contabilizadas retroativamente.
-      Tela de pendências não vista em navegador; reiniciar o vendas-service para o hook do PDV valer.
+- [x] 2026-12-31 Contabilização não se perde mais com o contabilidade-service fora do ar: outbox
+      transacional `outbox_contabil` em vendas (V22), financeiro (V16) e compras (V13), e reenvio
+      agendado na produção (V12). Detalhe em `docs/claude/fiscal-tributario.md`.
+- [ ] Contabilização, restos: reiniciar vendas, financeiro, compras e produção (reconstruir o jar)
+      para valer; tela no web para `GET /api/v1/envios-contabeis` (hoje só API); expurgo das linhas
+      `ENVIADO` antigas. Eventos perdidos antes de 2026-12-31 (vendas/compras/financeiro) e vendas do
+      PDV anteriores à data não são refeitos; a tela de pendências ainda não foi vista em navegador.
 - [x] ~~`mvn compile -am` falha no reactor inteiro~~ — reverificado em 2026-09-03
       (`mvn -q compile` na raiz do monorepo, 9 módulos incluindo o novo
       `vendas-service`): reactor inteiro compila limpo, exit 0. Já não

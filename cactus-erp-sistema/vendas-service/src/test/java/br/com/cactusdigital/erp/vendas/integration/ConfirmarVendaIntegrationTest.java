@@ -10,7 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import br.com.cactusdigital.erp.vendas.client.ContabilidadeClient;
+import br.com.cactusdigital.erp.common.outbox.EnvioContabil;
 import br.com.cactusdigital.erp.vendas.client.EstoqueClient;
 import br.com.cactusdigital.erp.vendas.client.EstoqueMovimentoClientRequest;
 import br.com.cactusdigital.erp.vendas.client.FinanceiroClient;
@@ -60,7 +60,7 @@ class ConfirmarVendaIntegrationTest {
     @MockitoBean br.com.cactusdigital.erp.vendas.client.DisponibilidadeFilialClient disponibilidadeClient;
     @MockitoBean FinanceiroClient financeiroClient;
     @MockitoBean br.com.cactusdigital.erp.vendas.client.FiscalClient fiscalClient;
-    @MockitoBean ContabilidadeClient contabilidadeClient;
+    @MockitoBean EnvioContabil envioContabil;
 
     @Autowired WebApplicationContext contexto;
     @Autowired JdbcTemplate jdbc;
@@ -69,7 +69,7 @@ class ConfirmarVendaIntegrationTest {
     @BeforeEach
     void montarMvc() {
         mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
-        Mockito.reset(estoqueClient, financeiroClient, contabilidadeClient, fiscalClient);
+        Mockito.reset(estoqueClient, financeiroClient, envioContabil, fiscalClient);
         Mockito.when(estoqueClient.empresaDoDeposito(1L)).thenReturn(1L);
     }
 
