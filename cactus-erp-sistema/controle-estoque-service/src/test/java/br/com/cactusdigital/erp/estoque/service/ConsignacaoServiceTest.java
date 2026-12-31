@@ -21,7 +21,7 @@ class ConsignacaoServiceTest {
     private final ConsignacaoRepository repository = mock(ConsignacaoRepository.class);
     private final EstoqueMovimentoService movimentos = mock(EstoqueMovimentoService.class);
     private final ConsignacaoService service = new ConsignacaoService(repository, movimentos, mock(DepositoService.class),
-            mock(ControleProdutoService.class));
+            mock(ControleProdutoService.class), mock(org.springframework.transaction.PlatformTransactionManager.class));
 
     @Test
     void acertoDaEnviadaNaoMovimentaEEncerraSemPassarDoPendente() {

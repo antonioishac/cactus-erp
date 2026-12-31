@@ -29,6 +29,7 @@ public class PagamentoGestaoService {
     private final PedidoRepository pedidoRepository;
     private final PedidoService pedidoService;
     private final ReembolsoPagamentoService reembolsoService;
+    private final ReembolsoGateway reembolsoGateway;
     private final PagamentoAssembler assembler;
     private final EscopoLoja escopo;
 
@@ -39,8 +40,11 @@ public class PagamentoGestaoService {
                 .map(p -> assembler.montar(p, pedido.getSituacao(), null)).toList();
     }
 
-    @Transactional
     public PagamentoResponse reembolsar(Long pagamentoId, BigDecimal valor) {
+        return reembolsoGateway.executar(() -> reembolsarNaTransacao(pagamentoId, valor));
+    }
+
+    private PagamentoResponse reembolsarNaTransacao(Long pagamentoId, BigDecimal valor) {
         PagamentoPedido p = pagamentoRepository.findById(pagamentoId).orElseThrow(() -> NotFoundException.of("Pagamento", pagamentoId));
         Pedido pedido = pedido(p.getPedidoId());
         PagamentoPedido atualizado = reembolsoService.reembolsarPagamento(pagamentoId, valor);
@@ -48,8 +52,11 @@ public class PagamentoGestaoService {
     }
 
     /** Aprova (paga o pedido) ou recusa (devolve o valor ao comprador) um pagamento retido pelo antifraude. */
-    @Transactional
     public PagamentoResponse decidirAnalise(Long pagamentoId, boolean aprovar, String motivo) {
+        return reembolsoGateway.executar(() -> decidirNaTransacao(pagamentoId, aprovar, motivo));
+    }
+
+    private PagamentoResponse decidirNaTransacao(Long pagamentoId, boolean aprovar, String motivo) {
         PagamentoPedido p = pagamentoRepository.buscarParaAtualizarPorId(pagamentoId)
                 .orElseThrow(() -> NotFoundException.of("Pagamento", pagamentoId));
         Pedido pedido = pedido(p.getPedidoId());
@@ -57,6 +64,7 @@ public class PagamentoGestaoService {
             throw new BusinessException(LojaVirtualErrorCode.PAGAMENTO_ESTADO_INVALIDO);
         }
         if (aprovar) {
+            reembolsoGateway.exigirSemReembolsoEmCurso(p.getPedidoId());
             p.transitar(SituacaoPagamento.APROVADO);
             Pedido travado = pedidoRepository.buscarParaAtualizar(pedido.getId()).orElseThrow();
             if (travado.getSituacao() == SituacaoPedido.AGUARDANDO_PAGAMENTO) {

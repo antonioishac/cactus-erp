@@ -290,6 +290,60 @@ class PagamentoIntegrationTest {
         assertThat(estoque()).isEqualByComparingTo("8");
     }
 
+    private String[] pedidoPago() throws Exception {
+        String[] p = pedidoAguardando();
+        String r = mvc.perform(post("/api/v1/carrinhos/" + p[0] + "/pagamento")).andReturn().getResponse().getContentAsString();
+        String corpo = evento(texto(r, "referenciaExterna"), "APROVADO");
+        assertThat(webhook(corpo, simulador.assinar(corpo))).isEqualTo(200);
+        return p;
+    }
+
+    @Test
+    void reembolsoVaiAoGatewayForaDeTransacao() throws Exception {
+        String[] p = pedidoPago();
+        var emTransacao = new java.util.concurrent.atomic.AtomicBoolean(true);
+        org.mockito.Mockito.doAnswer(i -> {
+            emTransacao.set(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());
+            return null;
+        }).when(simulador).reembolsar(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.anyString());
+
+        assertThat(cancelar(p[1])).isEqualTo(200);
+        assertThat(emTransacao).isFalse();
+        assertThat(situacaoPagamento(p[1])).isEqualTo("REEMBOLSADO");
+    }
+
+    @Test
+    void reembolsoJaConfirmadoPeloGatewayNaoEhEnviadoDeNovo() throws Exception {
+        String[] p = pedidoPago();
+        // o gateway devolveu o dinheiro e o processo caiu antes de gravar o cancelamento
+        gravarReembolso(p[1], "CONFIRMADO");
+
+        assertThat(cancelar(p[1])).isEqualTo(200);
+        org.mockito.Mockito.verify(simulador, org.mockito.Mockito.never()).reembolsar(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString());
+        assertThat(situacaoPagamento(p[1])).isEqualTo("REEMBOLSADO");
+        assertThat(situacaoPedido(p[1])).isEqualTo("CANCELADO");
+    }
+
+    @Test
+    void reembolsoEmVooBloqueiaOutraTentativa() throws Exception {
+        String[] p = pedidoPago();
+        gravarReembolso(p[1], "ENVIANDO");
+
+        assertThat(cancelar(p[1])).isEqualTo(409);
+        org.mockito.Mockito.verify(simulador, org.mockito.Mockito.never()).reembolsar(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString());
+        assertThat(situacaoPedido(p[1])).isEqualTo("PAGO");
+    }
+
+    private void gravarReembolso(String pedidoId, String situacao) {
+        jdbc.update("""
+                INSERT INTO reembolso_gateway (pagamento_id, pedido_id, ja_reembolsado, valor, situacao, atualizado_em)
+                SELECT id, pedido_id, 0, valor, ?, ? FROM pagamento_pedido WHERE pedido_id = ?
+                """, situacao, java.sql.Timestamp.from(java.time.Instant.now()), Long.parseLong(pedidoId));
+    }
+
     @Test
     void pedidoSemPagamentoExpiraELiberaAReservaMasPedidoPagoNaoEhTocado() throws Exception {
         String[] semPagar = pedidoAguardando();

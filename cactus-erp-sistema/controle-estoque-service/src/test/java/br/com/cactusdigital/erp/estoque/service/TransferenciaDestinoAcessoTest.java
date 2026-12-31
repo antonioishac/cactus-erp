@@ -29,9 +29,11 @@ class TransferenciaDestinoAcessoTest {
     private final TransferenciaEstoqueRepository repository = mock(TransferenciaEstoqueRepository.class);
     private final DepositoService depositos = mock(DepositoService.class);
     private final EmpresasDoUsuario empresas = mock(EmpresasDoUsuario.class);
+    private final ControleProdutoService produtos = mock(ControleProdutoService.class);
     private final TransferenciaEstoqueService service = new TransferenciaEstoqueService(repository, depositos,
             mock(EstoqueMovimentoService.class), mock(SaldoEstoqueService.class), mock(EstoqueMapper.class), empresas,
-            mock(ReservaEstoqueService.class), mock(ControleProdutoService.class));
+            mock(ReservaEstoqueService.class), produtos,
+            mock(org.springframework.transaction.PlatformTransactionManager.class));
 
     @AfterEach
     void limpar() {
@@ -49,6 +51,22 @@ class TransferenciaDestinoAcessoTest {
         var request = new TransferenciaEstoqueRequest(5L, 10L, 20L, null, BigDecimal.ONE, null);
 
         assertThatThrownBy(() -> service.criar(request)).isInstanceOf(AccessDeniedException.class);
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void cadastroForaDoArNaoGravaTransferencia() {
+        Jwt jwt = Jwt.withTokenValue("t").header("alg", "none").claim("usuarioId", 1L).claim("empresaId", 1L).build();
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
+        when(depositos.buscarEntidade(10L)).thenReturn(Deposito.builder().empresaId(1L).build());
+        when(depositos.buscarEntidade(20L)).thenReturn(Deposito.builder().empresaId(1L).build());
+        org.mockito.Mockito.doThrow(new org.springframework.web.client.ResourceAccessException("fora do ar"))
+                .when(produtos).exigirAtivos(org.mockito.ArgumentMatchers.any());
+
+        var request = new TransferenciaEstoqueRequest(5L, 10L, 20L, null, BigDecimal.ONE, null);
+
+        assertThatThrownBy(() -> service.criar(request))
+                .isInstanceOf(org.springframework.web.client.ResourceAccessException.class);
         verifyNoInteractions(repository);
     }
 

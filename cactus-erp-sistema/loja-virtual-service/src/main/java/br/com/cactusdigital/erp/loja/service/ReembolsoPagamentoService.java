@@ -4,22 +4,15 @@ import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.loja.entity.PagamentoPedido;
 import br.com.cactusdigital.erp.loja.entity.SituacaoPagamento;
 import br.com.cactusdigital.erp.loja.exception.LojaVirtualErrorCode;
-import br.com.cactusdigital.erp.loja.gateway.GatewayPagamento;
 import br.com.cactusdigital.erp.loja.repository.PagamentoPedidoRepository;
-import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Devolve ao comprador o dinheiro de pagamentos aprovados de um pedido que não vai ser entregue (cancelamento depois
- * de pago, ou aprovação que chega depois do cancelamento). Se o gateway falhar, a exceção desfaz a transação de quem
- * chamou — o pedido NÃO fica cancelado sem reembolso; basta repetir a operação.
+ * de pago, ou aprovação que chega depois do cancelamento). Quem chama roda dentro de {@link ReembolsoGateway#executar}:
+ * se o gateway falhar, o pedido NÃO fica cancelado sem reembolso; basta repetir a operação.
  */
-@Slf4j
 @Service
 public class ReembolsoPagamentoService {
 
@@ -27,11 +20,11 @@ public class ReembolsoPagamentoService {
     private PushService pushService;
 
     private final PagamentoPedidoRepository repository;
-    private final Map<String, GatewayPagamento> gateways;
+    private final ReembolsoGateway remoto;
 
-    public ReembolsoPagamentoService(PagamentoPedidoRepository repository, List<GatewayPagamento> gateways) {
+    public ReembolsoPagamentoService(PagamentoPedidoRepository repository, ReembolsoGateway remoto) {
         this.repository = repository;
-        this.gateways = gateways.stream().collect(Collectors.toMap(GatewayPagamento::nome, Function.identity()));
+        this.remoto = remoto;
     }
 
     /** Reembolsa todo pagamento APROVADO do pedido. Idempotente: pagamentos já reembolsados são ignorados. */
@@ -52,6 +45,7 @@ public class ReembolsoPagamentoService {
      */
     @Transactional
     public java.math.BigDecimal converterEmCredito(Long pedidoId, java.math.BigDecimal valorParcial) {
+        remoto.exigirSemReembolsoPendente(pedidoId);
         java.math.BigDecimal pago = java.math.BigDecimal.ZERO;
         java.util.List<PagamentoPedido> aprovados = repository.findByPedidoIdAndSituacao(pedidoId, SituacaoPagamento.APROVADO);
         for (PagamentoPedido pagamento : aprovados) {
@@ -128,16 +122,8 @@ public class ReembolsoPagamentoService {
         noGateway(pagamento, pagamento.getValor());
     }
 
+    /** O gateway é chamado fora desta transação; ver {@link ReembolsoGateway}. */
     private void noGateway(PagamentoPedido pagamento, java.math.BigDecimal valor) {
-        GatewayPagamento gateway = gateways.get(pagamento.getGateway());
-        if (gateway == null) {
-            throw new BusinessException(LojaVirtualErrorCode.PAGAMENTO_REEMBOLSO_FALHOU);
-        }
-        try {
-            gateway.reembolsar(pagamento.getReferenciaExterna(), valor);
-        } catch (RuntimeException e) {
-            log.error("Reembolso do pagamento {} falhou no gateway {}", pagamento.getId(), pagamento.getGateway(), e);
-            throw new BusinessException(LojaVirtualErrorCode.PAGAMENTO_REEMBOLSO_FALHOU);
-        }
+        remoto.exigirConfirmado(pagamento, valor);
     }
 }

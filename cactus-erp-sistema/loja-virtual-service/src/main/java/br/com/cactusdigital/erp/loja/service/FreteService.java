@@ -24,7 +24,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Cotação e validação de frete. O valor do frete do pedido é SEMPRE recalculado aqui no servidor a partir do CEP e
@@ -51,11 +52,14 @@ public class FreteService {
     private final EntregaService entrega;
     private final ConfiguracaoLojaService configuracao;
     private final CupomService cupomService;
+    private final TransactionTemplate leitura;
 
     public FreteService(CarrinhoRepository carrinhoRepository, LojaRepository lojaRepository, List<ProvedorFrete> provedores,
             @Value("${cactus.loja.frete.provedor:SIMULADOR}") String provedorAtivo, FreteRegraService regras,
             ConfiguracaoLojaService configuracao, CupomService cupomService,
-            EntregaService entrega) {
+            EntregaService entrega, PlatformTransactionManager gerenciadorTransacao) {
+        this.leitura = new TransactionTemplate(gerenciadorTransacao);
+        this.leitura.setReadOnly(true);
         this.entrega = entrega;
         this.regras = regras;
         this.configuracao = configuracao;
@@ -67,22 +71,28 @@ public class FreteService {
     }
 
     /** {@code cupom}: código de cupom FRETE_GRATIS a simular (sem consumir uso); inválido ou de outro tipo é ignorado. */
-    @Transactional(readOnly = true)
     public List<OpcaoFrete> cotar(String tokenCarrinho, String cepDestino, String cupom, String bairro) {
-        Carrinho carrinho = carrinhoRepository.findByToken(tokenCarrinho)
-                .orElseThrow(() -> NotFoundException.of("Carrinho", tokenCarrinho));
-        return cotar(carrinho, cepDestino, cupom, bairro);
+        return comCotacoes(cotacoes -> {
+            Carrinho carrinho = carrinhoRepository.findByToken(tokenCarrinho)
+                    .orElseThrow(() -> NotFoundException.of("Carrinho", tokenCarrinho));
+            return cotar(carrinho, cepDestino, cupom, bairro, cotacoes);
+        });
+    }
+
+    /** Leitura em transação com o provedor consultado fora dela. */
+    <T> T comCotacoes(Function<CotacoesFrete, T> operacao) {
+        return CotacoesFrete.executar(leitura, operacao);
     }
 
     /** Opções para o carrinho: retirada na loja (grátis) + as do provedor. Exige CEP de 8 dígitos. */
-    List<OpcaoFrete> cotar(Carrinho carrinho, String cepDestino, String cupom, String bairro) {
+    private List<OpcaoFrete> cotar(Carrinho carrinho, String cepDestino, String cupom, String bairro, CotacoesFrete cotacoes) {
         Loja loja = lojaRepository.findById(carrinho.getLojaId()).orElseThrow(() -> NotFoundException.of("Loja", carrinho.getLojaId()));
         List<ItemFrete> itens = new ArrayList<>();
         for (ItemCarrinho item : carrinho.getItens()) {
             itens.add(itemFrete(item.getVarianteProdutoLoja(), loja, item.getQuantidade(),
                     item.getPrecoUnitario().multiply(item.getQuantidade())));
         }
-        Cotacao cotacao = consultar(loja, cepDestino, itens, cupom, bairro);
+        Cotacao cotacao = consultar(loja, cepDestino, itens, cupom, bairro, cotacoes);
         List<OpcaoFrete> opcoes = new ArrayList<>();
         if (cotacao.retiradaAtiva()) {
             opcoes.add(retirada());
@@ -98,7 +108,7 @@ public class FreteService {
      * Cotação do provedor para os itens, sem carrinho (vitrine pública). As regras de frete grátis são as mesmas
      * do checkout, que recalcula tudo no servidor.
      */
-    public Cotacao consultar(Loja loja, String cepDestino, List<ItemFrete> itens, String cupom, String bairro) {
+    Cotacao consultar(Loja loja, String cepDestino, List<ItemFrete> itens, String cupom, String bairro, CotacoesFrete cotacoes) {
         var delivery = entrega.da(loja.getId());
         boolean somenteBairro = delivery.somenteBairro() && !delivery.bairros().isEmpty();
         String cep = somenteBairro ? (cepDestino == null ? "" : cepDestino.replaceAll("\\D", "")) : normalizarCep(cepDestino);
@@ -116,7 +126,7 @@ public class FreteService {
         EntregaService.bairro(delivery.bairros(), bairro).ifPresent(b -> todas.add(
                 new OpcaoFrete(ENTREGA_BAIRRO, "Entrega no bairro " + b.bairro(), b.taxa().setScale(2, RoundingMode.HALF_UP), 0)));
         if (!somenteBairro) {
-            todas.addAll(provedor.cotarVolumes(cep, volumes));
+            todas.addAll(cotacoes.de(provedor, cep, volumes));
             todas.addAll(regras.opcoes(loja.getId(), cep, pesoCobravel, valor));
         }
         // gratisPorCupom: o cupom foi o motivo; se o valor mínimo já zera o frete, o cupom não é contado como causa.
@@ -158,14 +168,14 @@ public class FreteService {
     }
 
     /** Resolve o serviço escolhido no checkout; retirada dispensa CEP. Serviço inexistente → 422. */
-    OpcaoFrete resolver(Carrinho carrinho, String servico, String cepDestino, String bairro) {
+    OpcaoFrete resolver(Carrinho carrinho, String servico, String cepDestino, String bairro, CotacoesFrete cotacoes) {
         if (RETIRADA_NA_LOJA.equals(servico)) {
             if (!configuracao.da(carrinho.getLojaId()).isRetiradaAtiva()) {
                 throw new BusinessException(LojaVirtualErrorCode.FRETE_SERVICO_INVALIDO);
             }
             return new OpcaoFrete(RETIRADA_NA_LOJA, "Retirada na loja", BigDecimal.ZERO.setScale(2), 0);
         }
-        return cotar(carrinho, cepDestino, null, bairro).stream()
+        return cotar(carrinho, cepDestino, null, bairro, cotacoes).stream()
                 .filter(o -> o.servico().equals(servico))
                 .findFirst()
                 .orElseThrow(() -> new BusinessException(LojaVirtualErrorCode.FRETE_SERVICO_INVALIDO));

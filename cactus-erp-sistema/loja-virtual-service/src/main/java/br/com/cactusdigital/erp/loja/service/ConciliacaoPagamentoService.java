@@ -12,7 +12,6 @@ import br.com.cactusdigital.erp.loja.repository.PedidoRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Concilia o aviso do gateway com o pagamento, o pedido e a reserva de estoque. Idempotente (evento repetido não faz
@@ -35,10 +34,14 @@ public class ConciliacaoPagamentoService {
     private final PedidoRepository pedidoRepository;
     private final PedidoService pedidoService;
     private final ReembolsoPagamentoService reembolsoService;
+    private final ReembolsoGateway reembolsoGateway;
 
     /** Resultado aplicado: {@code false} quando o evento não mudou nada (repetido ou fora de ordem). */
-    @Transactional
     public boolean aplicar(String gateway, EventoPagamento evento) {
+        return reembolsoGateway.executar(() -> aplicarNaTransacao(gateway, evento));
+    }
+
+    private boolean aplicarNaTransacao(String gateway, EventoPagamento evento) {
         PagamentoPedido pagamento = pagamentoRepository.buscarParaAtualizar(gateway, evento.referenciaExterna())
                 .orElseThrow(() -> NotFoundException.of("Pagamento", evento.referenciaExterna()));
         SituacaoPagamento atual = pagamento.getSituacao();

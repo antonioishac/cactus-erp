@@ -29,7 +29,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Fluxo: SOLICITADA → APROVADA → SEPARADA → EM_TRANSITO → CONCLUIDA. A origem (ou o destino) solicita; a origem
@@ -51,6 +53,7 @@ public class TransferenciaEstoqueService {
     private final EmpresasDoUsuario empresasDoUsuario;
     private final ReservaEstoqueService reservaService;
     private final ControleProdutoService controleProdutoService;
+    private final PlatformTransactionManager gerenciadorTransacao;
 
     /** Sem depósito: tudo que sai ou chega na empresa ativa (é como a filial de destino vê o que vai receber). */
     @Transactional(readOnly = true)
@@ -77,23 +80,30 @@ public class TransferenciaEstoqueService {
         return mapper.toResponse(transferencia);
     }
 
-    @Transactional
+    /** Sem {@code @Transactional}: acesso à outra filial e produto são consultados em outros serviços. */
     public TransferenciaEstoqueResponse criar(TransferenciaEstoqueRequest request) {
         if (request.depositoOrigemId().equals(request.depositoDestinoId())) {
             throw new BusinessException(EstoqueErrorCode.TRANSFERENCIA_DEPOSITO_IGUAL);
         }
+        TransactionTemplate transacao = new TransactionTemplate(gerenciadorTransacao);
+        // Uma das pontas é da empresa ativa; a outra precisa ser uma filial a que o usuário tem acesso.
+        Deposito outra = transacao.execute(s -> {
+            Deposito origem = depositoService.buscarEntidade(request.depositoOrigemId());
+            Deposito destino = depositoService.buscarEntidade(request.depositoDestinoId());
+            if (EscopoEmpresa.permite(origem.getEmpresaId())) {
+                return destino;
+            }
+            EscopoEmpresa.exigir(destino);
+            return origem;
+        });
+        exigirFilialAcessivel(outra);
+        controleProdutoService.exigirAtivos(List.of(request.produtoId()));
+        return transacao.execute(s -> gravar(request));
+    }
+
+    private TransferenciaEstoqueResponse gravar(TransferenciaEstoqueRequest request) {
         Deposito origem = depositoService.buscarEntidade(request.depositoOrigemId());
         Deposito destino = depositoService.buscarEntidade(request.depositoDestinoId());
-        // Uma das pontas é da empresa ativa; a outra precisa ser uma filial a que o usuário tem acesso.
-        if (EscopoEmpresa.permite(origem.getEmpresaId())) {
-            exigirFilialAcessivel(destino);
-        } else {
-            EscopoEmpresa.exigir(destino);
-            exigirFilialAcessivel(origem);
-        }
-
-        controleProdutoService.exigirAtivos(List.of(request.produtoId()));
-
         TransferenciaEstoque transferencia = TransferenciaEstoque.builder()
                 .produtoId(request.produtoId())
                 .depositoOrigem(origem)
@@ -105,7 +115,6 @@ public class TransferenciaEstoqueService {
         return mapper.toResponse(repository.save(transferencia));
     }
 
-    @Transactional(readOnly = true)
     public List<DepositoResponse> depositosDisponiveis() {
         Set<Long> empresas = empresasDoUsuario.listar().stream()
                 .filter(a -> a.pode("ESTOQUE_CONSULTAR"))

@@ -14,7 +14,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.HashSet;
@@ -35,20 +37,26 @@ public class TransformacaoEstoqueService {
     private final EstoqueMovimentoService movimentoService;
     private final DepositoService depositoService;
     private final ControleProdutoService controleProdutoService;
+    private final PlatformTransactionManager gerenciadorTransacao;
 
     @Transactional(readOnly = true)
     public Page<TransformacaoResponse> listar(Pageable pageable) {
         return repository.buscar(EscopoEmpresa.restrita(), pageable).map(TransformacaoEstoqueService::resposta);
     }
 
-    @Transactional
+    /** Sem {@code @Transactional}: o cadastro é consultado antes de abrir a transação de gravação. */
     public TransformacaoResponse transformar(TransformacaoRequest request, Long usuarioId) {
-        EscopoEmpresa.exigir(depositoService.buscarEntidade(request.depositoId()));
+        TransactionTemplate transacao = new TransactionTemplate(gerenciadorTransacao);
+        transacao.executeWithoutResult(s -> EscopoEmpresa.exigir(depositoService.buscarEntidade(request.depositoId())));
         validar(request);
-        TransformacaoEstoque t = new TransformacaoEstoque();
-        t.setDepositoId(request.depositoId());
         // a origem pode estar inativa (é baixa); o que nasce da transformação é entrada nova
         controleProdutoService.exigirAtivos(request.itens().stream().map(i -> i.produtoId()).toList());
+        return transacao.execute(s -> gravar(request, usuarioId));
+    }
+
+    private TransformacaoResponse gravar(TransformacaoRequest request, Long usuarioId) {
+        TransformacaoEstoque t = new TransformacaoEstoque();
+        t.setDepositoId(request.depositoId());
         t.setProdutoId(request.produtoId());
         t.setQuantidade(request.quantidade());
         t.setUsuarioId(usuarioId);

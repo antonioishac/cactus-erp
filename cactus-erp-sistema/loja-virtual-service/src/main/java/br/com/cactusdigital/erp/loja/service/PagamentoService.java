@@ -72,6 +72,7 @@ public class PagamentoService {
     private final ConfigPagamentoService configService;
     private final CartaoTokenService tokenService;
     private final ConciliacaoPagamentoService conciliacao;
+    private final ReembolsoGateway reembolsoGateway;
     private final PagamentoAssembler assembler;
     private final Environment ambiente;
     private final PlatformTransactionManager gerenciadorTransacao;
@@ -312,8 +313,11 @@ public class PagamentoService {
      * Só no provedor simulado e fora de produção: confirma o PIX/boleto em aberto como se o banco tivesse avisado, pelo
      * mesmo caminho do webhook (para demonstração e testes ponta a ponta sem banco).
      */
-    @Transactional
     public PagamentoResponse simularConfirmacao(String tokenCarrinho) {
+        return reembolsoGateway.executar(() -> confirmarSimulado(tokenCarrinho));
+    }
+
+    private PagamentoResponse confirmarSimulado(String tokenCarrinho) {
         if (!confirmacaoSimuladaHabilitada || ambiente.acceptsProfiles(Profiles.of("prod"))) {
             throw new BusinessException(LojaVirtualErrorCode.PAGAMENTO_SIMULACAO_INDISPONIVEL);
         }

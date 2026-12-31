@@ -61,7 +61,7 @@ public class PedidoPdvService {
         }
     }
 
-    @Transactional
+    /** Sem transação aqui: o reembolso do cancelamento vai ao gateway fora dela. */
     public void cancelar(Long empresaId, Long id, CancelarPedidoRequest request) {
         exigirDaFilial(empresaId, id);
         pedidoService.cancelar(id, request);

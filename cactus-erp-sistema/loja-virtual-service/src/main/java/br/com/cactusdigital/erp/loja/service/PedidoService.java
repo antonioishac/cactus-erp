@@ -34,6 +34,7 @@ public class PedidoService {
     private final VarianteProdutoLojaService varianteService;
     private final NotificacaoPedidoService notificacaoService;
     private final ReembolsoPagamentoService reembolsoService;
+    private final ReembolsoGateway reembolsoGateway;
     private final CupomService cupomService;
     private final IntegracaoEstoqueService integracaoEstoque;
     private final IntegracaoFinanceiraService integracaoFinanceira;
@@ -125,6 +126,7 @@ public class PedidoService {
         if (pedido.getSituacao() != SituacaoPedido.PAGO && pedido.getSituacao() != SituacaoPedido.EM_SEPARACAO) {
             throw new ConflictException(LojaVirtualErrorCode.PEDIDO_SITUACAO_INVALIDA);
         }
+        reembolsoGateway.exigirSemReembolsoEmCurso(id);
         if (etapa == br.com.cactusdigital.erp.loja.entity.EtapaDelivery.SAIU_PARA_ENTREGA) {
             if (FreteService.RETIRADA_NA_LOJA.equals(pedido.getServicoFrete())) {
                 throw new ConflictException(LojaVirtualErrorCode.PEDIDO_SITUACAO_INVALIDA);
@@ -184,8 +186,11 @@ public class PedidoService {
      * {@code EM_SEPARACAO}, o estoque físico já foi debitado em {@link #confirmarPagamento}
      * e precisa voltar de verdade ({@code VarianteProdutoLojaService#devolverEstoque}).
      */
-    @Transactional
     public PedidoResponse cancelar(Long id, CancelarPedidoRequest request) {
+        return reembolsoGateway.executar(() -> cancelarNaTransacao(id, request));
+    }
+
+    private PedidoResponse cancelarNaTransacao(Long id, CancelarPedidoRequest request) {
         Pedido pedido = buscarEntidadeParaAtualizar(id);
         SituacaoPedido situacaoAnterior = pedido.getSituacao();
         // na entrega e ainda não recebido: o comprador pode recusar com o pedido já na rua
@@ -220,6 +225,7 @@ public class PedidoService {
     }
 
     private void exigirSituacao(Pedido pedido, SituacaoPedido esperada) {
+        reembolsoGateway.exigirSemReembolsoEmCurso(pedido.getId());
         if (pedido.getSituacao() != esperada) {
             throw new ConflictException(LojaVirtualErrorCode.PEDIDO_SITUACAO_INVALIDA);
         }

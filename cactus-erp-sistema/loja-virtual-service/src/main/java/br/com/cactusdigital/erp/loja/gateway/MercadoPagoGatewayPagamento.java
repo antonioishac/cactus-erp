@@ -118,10 +118,15 @@ public class MercadoPagoGatewayPagamento implements GatewayPagamento {
 
     @Override
     public void reembolsar(String referenciaExterna, BigDecimal valor) {
-        BigDecimal v = valor.setScale(2, RoundingMode.HALF_UP);
         // Chave determinística: repetir o mesmo reembolso (retry) não devolve o dinheiro duas vezes.
+        reembolsar(referenciaExterna, valor, "refund-" + referenciaExterna + "-" + valor.setScale(2, RoundingMode.HALF_UP).toPlainString());
+    }
+
+    @Override
+    public void reembolsar(String referenciaExterna, BigDecimal valor, String chaveIdempotencia) {
+        BigDecimal v = valor.setScale(2, RoundingMode.HALF_UP);
         client.post().uri("/v1/payments/{id}/refunds", referenciaExterna)
-                .header("X-Idempotency-Key", "refund-" + referenciaExterna + "-" + v.toPlainString())
+                .header("X-Idempotency-Key", chaveIdempotencia)
                 .header("Content-Type", "application/json")
                 .body(objectMapper.writeValueAsString(Map.of("amount", v)))
                 .retrieve().toBodilessEntity();

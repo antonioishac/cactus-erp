@@ -19,7 +19,6 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /** Cotação de frete pública (sem carrinho) para a página de produto e para o "simular frete" do carrinho. */
 @Service
@@ -31,8 +30,11 @@ public class VitrineFreteService {
     private final OfertaService ofertaService;
     private final VarianteProdutoLojaRepository varianteRepository;
 
-    @Transactional(readOnly = true)
     public CotacaoFreteVitrineResponse cotar(String subdominio, CotacaoFreteVitrineRequest request) {
+        return freteService.comCotacoes(cotacoes -> cotar(subdominio, request, cotacoes));
+    }
+
+    private CotacaoFreteVitrineResponse cotar(String subdominio, CotacaoFreteVitrineRequest request, CotacoesFrete cotacoes) {
         Loja loja = vitrine.lojaAtiva(subdominio);
         List<Long> ids = request.itens().stream().map(CotacaoFreteVitrineRequest.Item::varianteId).distinct().toList();
         Map<Long, VarianteProdutoLoja> variantes = varianteRepository.findAllById(ids).stream()
@@ -54,7 +56,7 @@ public class VitrineFreteService {
         if (subtotal.signum() <= 0) {
             throw new BusinessException(LojaVirtualErrorCode.FRETE_CEP_INVALIDO);
         }
-        var cotacao = freteService.consultar(loja, request.cep(), itens, request.cupom(), request.bairro());
+        var cotacao = freteService.consultar(loja, request.cep(), itens, request.cupom(), request.bairro(), cotacoes);
         List<CotacaoFreteVitrineResponse.Opcao> opcoes = new ArrayList<>();
         var retirada = FreteService.retirada();
         if (cotacao.retiradaAtiva()) {

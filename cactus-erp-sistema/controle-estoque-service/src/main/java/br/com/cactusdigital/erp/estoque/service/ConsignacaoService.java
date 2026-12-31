@@ -16,7 +16,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import java.math.BigDecimal;
 
 /**
@@ -32,18 +34,24 @@ public class ConsignacaoService {
     private final EstoqueMovimentoService movimentoService;
     private final DepositoService depositoService;
     private final ControleProdutoService controleProdutoService;
+    private final PlatformTransactionManager gerenciadorTransacao;
 
     @Transactional(readOnly = true)
     public Page<ConsignacaoResponse> listar(TipoConsignacao tipo, Pageable pageable) {
         return repository.buscar(tipo, EscopoEmpresa.restrita(), pageable).map(ConsignacaoService::resposta);
     }
 
-    @Transactional
+    /** Sem {@code @Transactional}: o cadastro é consultado antes de abrir a transação de gravação. */
     public ConsignacaoResponse abrir(ConsignacaoRequest request, Long usuarioId) {
-        EscopoEmpresa.exigir(depositoService.buscarEntidade(request.depositoId()));
+        TransactionTemplate transacao = new TransactionTemplate(gerenciadorTransacao);
+        transacao.executeWithoutResult(s -> EscopoEmpresa.exigir(depositoService.buscarEntidade(request.depositoId())));
+        controleProdutoService.exigirAtivos(java.util.List.of(request.produtoId()));
+        return transacao.execute(s -> gravar(request, usuarioId));
+    }
+
+    private ConsignacaoResponse gravar(ConsignacaoRequest request, Long usuarioId) {
         Consignacao c = new Consignacao();
         c.setTipo(request.tipo());
-        controleProdutoService.exigirAtivos(java.util.List.of(request.produtoId()));
         c.setProdutoId(request.produtoId());
         c.setDepositoId(request.depositoId());
         c.setParceiroNome(request.parceiroNome().trim());

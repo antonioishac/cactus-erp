@@ -48,6 +48,7 @@ public class DevolucaoService {
     private final EscopoLoja escopo;
     private final VarianteProdutoLojaService varianteService;
     private final ReembolsoPagamentoService reembolsoService;
+    private final ReembolsoGateway reembolsoGateway;
     private final FidelidadeService fidelidade;
     private final NotificacaoPedidoService notificacaoService;
     private final IntegracaoEstoqueService integracaoEstoque;
@@ -108,8 +109,11 @@ public class DevolucaoService {
     }
 
     /** Mercadoria recebida: reembolsa (falha do gateway desfaz tudo), repõe o estoque e encerra o pedido. */
-    @Transactional
     public DevolucaoResponse concluir(Long id, boolean reporEstoque, FormaReembolso forma) {
+        return reembolsoGateway.executar(() -> concluirNaTransacao(id, reporEstoque, forma));
+    }
+
+    private DevolucaoResponse concluirNaTransacao(Long id, boolean reporEstoque, FormaReembolso forma) {
         Devolucao d = travar(id, SituacaoDevolucao.APROVADA);
         Pedido pedido = travarPedido(d.getPedidoId());
         d.setFormaReembolso(forma == null ? FormaReembolso.DINHEIRO : forma);

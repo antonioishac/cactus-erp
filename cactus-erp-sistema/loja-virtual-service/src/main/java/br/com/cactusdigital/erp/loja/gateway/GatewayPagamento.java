@@ -26,6 +26,11 @@ public interface GatewayPagamento {
     /** Devolve o valor ao comprador; lança exceção se o gateway recusar ou estiver indisponível. */
     void reembolsar(String referenciaExterna, BigDecimal valor);
 
+    /** Igual, com chave de idempotência do chamador (distingue dois reembolsos parciais de mesmo valor). */
+    default void reembolsar(String referenciaExterna, BigDecimal valor, String chaveIdempotencia) {
+        reembolsar(referenciaExterna, valor);
+    }
+
     /** Confere a autenticidade do webhook (cada provedor assina de um jeito: corpo, cabeçalhos, query). */
     boolean assinaturaValida(WebhookRequest requisicao);
 

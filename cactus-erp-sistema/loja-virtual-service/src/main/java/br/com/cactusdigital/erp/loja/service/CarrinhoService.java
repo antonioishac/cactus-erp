@@ -26,7 +26,9 @@ import java.math.BigDecimal;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Carrinho — SEM autenticação OAuth2, ver Javadoc de {@link Carrinho} e CLAUDE.md
@@ -53,6 +55,7 @@ public class CarrinhoService {
     private final VarianteProdutoLojaService varianteService;
     private final ClienteLojaService clienteLojaService;
     private final FreteService freteService;
+    private final PlatformTransactionManager gerenciadorTransacao;
     private final CupomService cupomService;
     private final NotificacaoPedidoService notificacaoService;
     private final LojaVirtualMapper mapper;
@@ -168,8 +171,12 @@ public class CarrinhoService {
      * {@code Pedido} nasce {@code AGUARDANDO_PAGAMENTO} — nenhum gateway é chamado
      * aqui, ver Javadoc de {@code PedidoService#confirmarPagamento}.
      */
-    @Transactional
     public PedidoResponse finalizarCompra(String token, FinalizarCompraRequest request, String sessao) {
+        return CotacoesFrete.executar(new TransactionTemplate(gerenciadorTransacao),
+                cotacoes -> finalizarNaTransacao(token, request, sessao, cotacoes));
+    }
+
+    private PedidoResponse finalizarNaTransacao(String token, FinalizarCompraRequest request, String sessao, CotacoesFrete cotacoes) {
         Carrinho carrinho = buscarEntidade(token);
         exigirAberto(carrinho);
         if (carrinho.getItens().isEmpty()) {
@@ -237,7 +244,7 @@ public class CarrinhoService {
         }
         BigDecimal frete = BigDecimal.ZERO;
         if (request.servicoFrete() != null && !request.servicoFrete().isBlank()) {
-            var opcao = freteService.resolver(carrinho, request.servicoFrete(), request.cepEntrega(), request.bairroEntrega());
+            var opcao = freteService.resolver(carrinho, request.servicoFrete(), request.cepEntrega(), request.bairroEntrega(), cotacoes);
             frete = opcao.valor();
             pedido.setValorFrete(frete);
             pedido.setServicoFrete(opcao.servico());
