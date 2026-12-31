@@ -278,6 +278,8 @@ export function useCriarRecebimento(pedidoId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['compras-recebimentos', pedidoId] })
       queryClient.invalidateQueries({ queryKey: queryKeyPedido(pedidoId) })
+      queryClient.invalidateQueries({ queryKey: ['compras', 'pedido-contas-pagar', pedidoId] })
+      queryClient.invalidateQueries({ queryKey: ['lotes-para-selecao-compras'] })
     },
   })
 }

@@ -266,6 +266,14 @@ export async function listarLotesParaSelecao(produtoId: number | undefined): Pro
   return data.conteudo
 }
 
+/** Id do lote do produto com esse código, criando-o no estoque se ainda não existir. */
+export async function obterOuCriarLote(produtoId: number, codigo: string, dataValidade?: string): Promise<number> {
+  const existente = (await listarLotesParaSelecao(produtoId)).find((l) => l.codigo.toLowerCase() === codigo.toLowerCase())
+  if (existente) return existente.id
+  const { data } = await estoqueApi.post<LoteResumo>('/api/v1/lotes', { produtoId, codigo, dataValidade, situacao: 'ATIVO' })
+  return data.id
+}
+
 // --- Relatório: Pedidos de Compra por Período ---
 
 export interface PedidoCompraRelatorioItem {

@@ -1,6 +1,8 @@
-import { App, Col, DatePicker, Form, Input, InputNumber, Modal, Row, Select, theme } from 'antd'
+import { App, AutoComplete, Col, DatePicker, Form, Input, InputNumber, Modal, Row, Select, theme } from 'antd'
 import dayjs from 'dayjs'
+import { useProdutoResumo } from '@shared/hooks/useProdutoResumo'
 import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
+import { obterOuCriarLote } from '../api'
 import { useCriarRecebimento, useDepositosAtivos, useLotesParaSelecao } from '../queries'
 import type { DepositoResumo, PedidoCompraItemResponse, RecebimentoCompraItemRequest } from '../types'
 
@@ -17,7 +19,7 @@ interface FormValues {
   numeroNotaFiscal?: string
   chaveAcessoNfe?: string
   observacao?: string
-  itens: { quantidadeRecebida?: number; depositoId?: number; loteId?: number }[]
+  itens: { quantidadeRecebida?: number; depositoId?: number; lote?: string; validade?: dayjs.Dayjs }[]
 }
 
 /**
@@ -38,6 +40,12 @@ function LinhaItemRecebimento({
 }) {
   const { token } = theme.useToken()
   const { data: lotes } = useLotesParaSelecao(item.produtoId)
+  const { data: produto } = useProdutoResumo(item.produtoId)
+  const form = Form.useFormInstance<FormValues>()
+  const lote = Form.useWatch(['itens', index, 'lote'], form)?.trim()
+  const quantidade = Form.useWatch(['itens', index, 'quantidadeRecebida'], form)
+  const loteNovo = Boolean(lote) && !lotes?.some((l) => l.codigo.toLowerCase() === lote?.toLowerCase())
+  const exigeLote = Boolean(produto?.controlaLote) && Boolean(quantidade)
   return (
     <Row gutter={12} align="middle" style={{ marginBottom: 4 }}>
       <Col span={7}>
@@ -47,21 +55,37 @@ function LinhaItemRecebimento({
       <Col span={5}>
         <Form.Item
           name={['itens', index, 'quantidadeRecebida']}
-          rules={[{ required: true, message: 'Informe a quantidade' }]}
           style={{ marginBottom: 0 }}
         >
-          <InputNumber style={{ width: '100%' }} min={0.001} max={item.quantidadePendente} precision={3} placeholder="Qtd. recebida" />
+          <InputNumber style={{ width: '100%' }} min={0} max={item.quantidadePendente} precision={3} placeholder="Não chegou" />
         </Form.Item>
       </Col>
       <Col span={7}>
-        <Form.Item name={['itens', index, 'depositoId']} rules={[{ required: true, message: 'Selecione o depósito' }]} style={{ marginBottom: 0 }}>
+        <Form.Item
+          name={['itens', index, 'depositoId']}
+          rules={[{ required: Boolean(quantidade), message: 'Selecione o depósito' }]}
+          style={{ marginBottom: 0 }}
+        >
           <Select placeholder="Depósito" options={depositos?.map((d) => ({ value: d.id, label: d.nome }))} />
         </Form.Item>
       </Col>
       <Col span={5}>
-        <Form.Item name={['itens', index, 'loteId']} style={{ marginBottom: 0 }}>
-          <Select allowClear placeholder="Lote (opcional)" options={lotes?.map((l) => ({ value: l.id, label: l.codigo }))} />
+        <Form.Item
+          name={['itens', index, 'lote']}
+          rules={[{ required: exigeLote, whitespace: true, message: 'Informe o lote' }, { max: 60 }]}
+          style={{ marginBottom: 0 }}
+        >
+          <AutoComplete
+            allowClear
+            placeholder={produto?.controlaLote ? 'Lote' : 'Lote (opcional)'}
+            options={lotes?.map((l) => ({ value: l.codigo }))}
+          />
         </Form.Item>
+        {loteNovo && (
+          <Form.Item name={['itens', index, 'validade']} style={{ margin: '4px 0 0' }} extra="Lote novo: será criado">
+            <DatePicker style={{ width: '100%' }} format="DD/MM/YYYY" placeholder="Validade" />
+          </Form.Item>
+        )}
       </Col>
     </Row>
   )
@@ -75,16 +99,27 @@ export default function NovoRecebimentoModal({ open, pedidoId, empresaId, itensP
 
   const handleOk = () => {
     form.validateFields().then(async (valores) => {
-      const itens: RecebimentoCompraItemRequest[] = valores.itens
-        .map((linha, index) => ({
-          pedidoCompraItemId: itensPendentes[index]?.id as number,
-          quantidadeRecebida: linha.quantidadeRecebida as number,
-          depositoId: linha.depositoId as number,
-          loteId: linha.loteId,
-        }))
-        .filter((linha) => linha.quantidadeRecebida > 0)
+      const linhas = valores.itens
+        .map((linha, index) => ({ ...linha, item: itensPendentes[index] as PedidoCompraItemResponse }))
+        .filter((linha) => (linha.quantidadeRecebida ?? 0) > 0)
+      if (linhas.length === 0) {
+        message.warning('Informe a quantidade recebida de pelo menos um item.')
+        return
+      }
 
       try {
+        const itens: RecebimentoCompraItemRequest[] = []
+        for (const linha of linhas) {
+          const codigo = linha.lote?.trim()
+          itens.push({
+            pedidoCompraItemId: linha.item.id,
+            quantidadeRecebida: linha.quantidadeRecebida as number,
+            depositoId: linha.depositoId as number,
+            loteId: codigo
+              ? await obterOuCriarLote(linha.item.produtoId, codigo, linha.validade?.format('YYYY-MM-DD'))
+              : undefined,
+          })
+        }
         await criar.mutateAsync({
           pedidoId,
           dataRecebimento: valores.dataRecebimento.format('YYYY-MM-DD'),
@@ -114,7 +149,21 @@ export default function NovoRecebimentoModal({ open, pedidoId, empresaId, itensP
       width={780}
       destroyOnHidden
     >
-      <Form form={form} name="novoRecebimentoForm" layout="vertical" initialValues={{ dataRecebimento: dayjs() }}>
+      {/* já vem com o pendente preenchido: o caso comum é chegar tudo, e o usuário só ajusta a diferença */}
+      <Form
+        key={depositos?.length === 1 ? 'um-deposito' : 'escolher-deposito'}
+        form={form}
+        preserve={false}
+        name="novoRecebimentoForm"
+        layout="vertical"
+        initialValues={{
+          dataRecebimento: dayjs(),
+          itens: itensPendentes.map((item) => ({
+            quantidadeRecebida: item.quantidadePendente,
+            depositoId: depositos?.length === 1 ? depositos[0]?.id : undefined,
+          })),
+        }}
+      >
         <Row gutter={12}>
           <Col span={8}>
             <Form.Item name="dataRecebimento" label="Data do recebimento" rules={[{ required: true, message: 'Informe a data' }]}>

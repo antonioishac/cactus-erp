@@ -12,6 +12,7 @@ export interface ProdutoResumo {
   id: number
   codigoInterno: string
   nome: string
+  controlaLote?: boolean
 }
 
 export async function buscarProdutoResumo(id: number): Promise<ProdutoResumo> {
