@@ -200,9 +200,19 @@ def endereco():
 
 def cliente(nome, cpf, ie=None):
     existente = achar(lista('cad', '/api/v1/clientes'), lambda c: c.get('nome') == nome)
-    return existente or post('cad', '/api/v1/clientes', {
-        'nome': nome, 'tipoPessoa': 'FISICA', 'cpf': cpf, 'inscricaoEstadual': ie,
-        'enderecos': [endereco()], 'situacao': 'ATIVO'})
+    corpo = {'nome': nome, 'tipoPessoa': 'FISICA', 'cpf': cpf, 'inscricaoEstadual': ie,
+             'enderecos': [endereco()], 'situacao': 'ATIVO'}
+    registro = existente or post('cad', '/api/v1/clientes', corpo)
+    if not ie:
+        return registro
+    registro = get('cad', f'/api/v1/clientes/{registro["id"]}')
+    if registro.get('inscricaoEstadual') != ie:
+        corpo['cpf'] = registro.get('documento') or cpf
+        registro = chamar('cad', 'PUT', f'/api/v1/clientes/{registro["id"]}', corpo)
+    if registro.get('inscricaoEstadual') != ie:
+        # Sem a IE gravada a nota sai como não contribuinte e é AUTORIZADA: o HML-NFE-02 não testa nada.
+        raise Parar('o cadastro-base não gravou a IE do cliente de teste: reinicie o cadastro-base-service')
+    return registro
 
 
 def preparar():

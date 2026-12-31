@@ -20,4 +20,9 @@ public record ClienteFiscalDTO(
         String email,
         List<EnderecoClienteDTO> enderecos,
         String rntrc) {
+
+    /** Só há IE quando há dígitos: vazio ou "ISENTO" é não contribuinte. */
+    public boolean contribuinteIcms() {
+        return inscricaoEstadual != null && inscricaoEstadual.chars().anyMatch(Character::isDigit);
+    }
 }

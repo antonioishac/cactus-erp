@@ -144,7 +144,7 @@ class NfeDocumentoBuilder {
                 .orElseThrow(() -> new BusinessException(FiscalErrorCode.DESTINATARIO_SEM_ENDERECO,
                         "Cliente #" + destinatario.id() + " (" + destinatario.nome() + ") sem endereço com código IBGE do município"));
         boolean interestadual = !emitente.uf().equalsIgnoreCase(enderecoDestinatario.uf());
-        NFIndicadorIEDestinatario indicadorIe = temTexto(destinatario.inscricaoEstadual())
+        NFIndicadorIEDestinatario indicadorIe = destinatario.contribuinteIcms()
                 ? NFIndicadorIEDestinatario.CONTRIBUINTE_ICMS
                 : NFIndicadorIEDestinatario.NAO_CONTRIBUINTE;
 

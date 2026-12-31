@@ -56,7 +56,9 @@ public class PessoaAssembler {
                 fisica == null || dataNascimento != null ? dataNascimento : fisica.getDataNascimento(),
                 cnpj,
                 juridica == null ? nomeFantasia : preferir(nomeFantasia, juridica.getNomeFantasia()),
-                juridica == null ? inscricaoEstadual : preferir(inscricaoEstadual, juridica.getInscricaoEstadual()),
+                tipoPessoa == TipoPessoa.FISICA
+                        ? preferir(inscricaoEstadual, fisica == null ? null : fisica.getInscricaoEstadual())
+                        : preferir(inscricaoEstadual, juridica == null ? null : juridica.getInscricaoEstadual()),
                 juridica == null ? inscricaoMunicipal : preferir(inscricaoMunicipal, juridica.getInscricaoMunicipal()));
 
         if (existente == null) {
@@ -121,6 +123,7 @@ public class PessoaAssembler {
             pessoaFisica.setPessoa(pessoa);
             pessoaFisica.setCpf(cpf);
             pessoaFisica.setRg(rg);
+            pessoaFisica.setInscricaoEstadual(inscricaoEstadual);
             pessoaFisica.setDataNascimento(dataNascimento);
             pessoa.setPessoaFisica(pessoaFisica);
         } else {

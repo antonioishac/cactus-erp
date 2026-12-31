@@ -231,6 +231,24 @@ class NfeDocumentoBuilderTest {
     }
 
     @Test
+    void ieDoDestinatarioVaiNoXmlComoInformadaEIsentoNaoViraContribuinte() throws Exception {
+        NotaFiscalEletronica nota = nota();
+        NotaFiscalEletronicaItem item = item(1, "1", "10", "0", null);
+        item.setCsosn("102");
+        item.setCstPis("49");
+        item.setCstCofins("49");
+        nota.getItens().add(item);
+
+        // A IE inválida precisa chegar à SEFAZ (cenário HML-NFE-02): o ERP não a descarta nem corrige.
+        String contribuinte = assinarEValidar(
+                builder.construir(nota, emitente("1"), destinatario("SP", "111111111111"), null, null));
+        assertThat(contribuinte).contains("<indIEDest>1</indIEDest><IE>111111111111</IE>");
+
+        String isento = assinarEValidar(builder.construir(nota, emitente("1"), destinatario("SP", "ISENTO"), null, null));
+        assertThat(isento).contains("<indIEDest>9</indIEDest>", "<indFinal>1</indFinal>");
+    }
+
+    @Test
     void simplesNacionalSemIbsCbsPassaNoXsd() throws Exception {
         NotaFiscalEletronica nota = nota();
         NotaFiscalEletronicaItem item = item(1, "3", "9.99", "0", null);

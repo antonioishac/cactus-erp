@@ -64,7 +64,7 @@ public class DevolucaoNfeService {
         }
         // Comprador da loja (pedido) é sempre pessoa física não contribuinte.
         ClienteFiscalDTO destinatario = original.getPedidoId() != null ? null : cadastroClient.buscarCliente(original.getClienteId());
-        if (destinatario != null && destinatario.inscricaoEstadual() != null && !destinatario.inscricaoEstadual().isBlank()) {
+        if (destinatario != null && destinatario.contribuinteIcms()) {
             throw new BusinessException(FiscalErrorCode.DEVOLUCAO_NAO_SUPORTADA,
                     "Destinatário contribuinte do ICMS: a nota de devolução é emitida por ele");
         }

@@ -277,7 +277,7 @@ public class NotaFiscalEletronicaService {
         String uf = cliente == null || cliente.enderecos() == null ? null : cliente.enderecos().stream()
                 .filter(e -> e.codigoIbgeMunicipio() != null).map(e -> e.uf()).findFirst().orElse(null);
         boolean interestadual = uf != null && emitente.uf() != null && !emitente.uf().equalsIgnoreCase(uf);
-        boolean naoContribuinte = cliente == null || cliente.inscricaoEstadual() == null || cliente.inscricaoEstadual().isBlank();
+        boolean naoContribuinte = cliente == null || !cliente.contribuinteIcms();
         Map<Long, RegraItem> regras = new HashMap<>();
         EmpresaConfiguracaoFiscalDTO configuracao = null;
         for (ProdutoFiscalDTO produto : produtos) {

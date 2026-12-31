@@ -47,6 +47,10 @@ public class PessoaFisica extends AuditMetadata {
     @Column(name = "orgao_rg", length = 20)
     private String orgaoRg;
 
+    /** Produtor rural: contribuinte de ICMS inscrito com CPF. */
+    @Column(name = "inscricao_estadual", length = 20)
+    private String inscricaoEstadual;
+
     @Column(name = "data_nascimento")
     private LocalDate dataNascimento;
 

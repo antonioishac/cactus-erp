@@ -27,6 +27,7 @@ export default function DadosGeraisTab({ tipoPessoa }: DadosGeraisTabProps) {
       </Row>
 
       {tipoPessoa === 'FISICA' ? (
+        <>
         <Row gutter={12}>
           <Col span={8}>
             <Form.Item name="cpf" label="CPF" rules={[{ max: 11 }, regraCpf]}>
@@ -44,6 +45,14 @@ export default function DadosGeraisTab({ tipoPessoa }: DadosGeraisTabProps) {
             </Form.Item>
           </Col>
         </Row>
+          <Row gutter={12}>
+            <Col span={8}>
+              <Form.Item name="inscricaoEstadual" label="Inscrição estadual (produtor rural)">
+                <Input maxLength={20} />
+              </Form.Item>
+            </Col>
+          </Row>
+        </>
       ) : (
         <>
           <Row gutter={12}>

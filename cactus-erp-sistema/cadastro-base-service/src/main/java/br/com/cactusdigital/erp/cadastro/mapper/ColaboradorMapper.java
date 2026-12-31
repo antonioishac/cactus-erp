@@ -42,7 +42,10 @@ public interface ColaboradorMapper {
     }
 
     default String inscricaoEstadual(Pessoa pessoa) {
-        return pessoa.getPessoaJuridica() != null ? pessoa.getPessoaJuridica().getInscricaoEstadual() : null;
+        if (pessoa.getPessoaJuridica() != null) {
+            return pessoa.getPessoaJuridica().getInscricaoEstadual();
+        }
+        return pessoa.getPessoaFisica() != null ? pessoa.getPessoaFisica().getInscricaoEstadual() : null;
     }
 
     default String inscricaoMunicipal(Pessoa pessoa) {
