@@ -22,6 +22,7 @@ public enum FiscalErrorCode implements ErrorCode {
     FALHA_INTEGRACAO_CADASTRO("Falha ao consultar cadastro base (cliente/produto/empresa/transportadora)", HttpStatus.BAD_GATEWAY),
     FALHA_INTEGRACAO_OS("Falha ao consultar a OS no os-service", HttpStatus.BAD_GATEWAY),
     FALHA_COMUNICACAO_ACBR("Falha ao comunicar com o ACBr Monitor", HttpStatus.BAD_GATEWAY),
+    EMITENTE_SEM_UF("A empresa emitente não tem UF cadastrada — complete o endereço da empresa antes de emitir", HttpStatus.UNPROCESSABLE_ENTITY),
     CERTIFICADO_NAO_CONFIGURADO("A empresa não tem certificado digital A1 configurado para emissão", HttpStatus.UNPROCESSABLE_ENTITY),
     PACOTE_CONTADOR_INVALIDO("Não foi possível montar o pacote do contador", HttpStatus.UNPROCESSABLE_ENTITY),
     CERTIFICADO_INVALIDO("O certificado digital da empresa não pôde ser usado (arquivo, senha ou validade)", HttpStatus.UNPROCESSABLE_ENTITY),

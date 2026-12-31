@@ -35,7 +35,7 @@ class NfeConfigFactory {
     NFeConfig criar(AmbienteFiscal ambiente, EmpresaFiscalDTO emitente, EmpresaConfiguracaoFiscalDTO configuracao) {
         validar(ambiente, configuracao);
         return new CactusNFeConfig(
-                DFUnidadeFederativa.valueOfCodigo(emitente.uf()),
+                uf(emitente),
                 ambiente == AmbienteFiscal.PRODUCAO ? DFAmbiente.PRODUCAO : DFAmbiente.HOMOLOGACAO,
                 certificadoProvider.obter(configuracao),
                 cadeiaProvider.obter(ambiente));
@@ -45,7 +45,7 @@ class NfeConfigFactory {
     MDFeConfig criarMdfe(AmbienteFiscal ambiente, EmpresaFiscalDTO emitente, EmpresaConfiguracaoFiscalDTO configuracao) {
         validar(ambiente, configuracao);
         return new CactusMDFeConfig(
-                DFUnidadeFederativa.valueOfCodigo(emitente.uf()),
+                uf(emitente),
                 ambiente == AmbienteFiscal.PRODUCAO ? DFAmbiente.PRODUCAO : DFAmbiente.HOMOLOGACAO,
                 certificadoProvider.obter(configuracao),
                 cadeiaProvider.obter(ambiente));
@@ -55,10 +55,18 @@ class NfeConfigFactory {
     CTeConfig criarCte(AmbienteFiscal ambiente, EmpresaFiscalDTO emitente, EmpresaConfiguracaoFiscalDTO configuracao) {
         validar(ambiente, configuracao);
         return new CactusCTeConfig(
-                DFUnidadeFederativa.valueOfCodigo(emitente.uf()),
+                uf(emitente),
                 ambiente == AmbienteFiscal.PRODUCAO ? DFAmbiente.PRODUCAO : DFAmbiente.HOMOLOGACAO,
                 certificadoProvider.obter(configuracao),
                 cadeiaProvider.obter(ambiente));
+    }
+
+    /** Emitente sem UF não monta configuração: erro de cadastro, antes de qualquer envio. */
+    private static DFUnidadeFederativa uf(EmpresaFiscalDTO emitente) {
+        if (emitente.uf() == null || emitente.uf().isBlank()) {
+            throw new BusinessException(FiscalErrorCode.EMITENTE_SEM_UF);
+        }
+        return DFUnidadeFederativa.valueOfCodigo(emitente.uf());
     }
 
     private void validar(AmbienteFiscal ambiente, EmpresaConfiguracaoFiscalDTO configuracao) {

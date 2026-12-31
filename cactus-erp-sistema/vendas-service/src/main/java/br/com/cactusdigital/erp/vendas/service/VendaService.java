@@ -99,9 +99,9 @@ public class VendaService {
     private final AlcadaDescontoService alcadaService;
     private final PlatformTransactionManager transactionManager;
 
-    /** Depois disso uma confirmação abandonada (processo caiu no meio) pode ser retomada. */
     /** Marca já vencida de confirmação pendente. Instant.EPOCH fica fora do intervalo do TIMESTAMP do MySQL. */
     static final Instant MARCA_VENCIDA = Instant.parse("2000-01-01T00:00:00Z");
+    /** Depois disso uma confirmação abandonada (processo caiu no meio) pode ser retomada. */
     private static final Duration VALIDADE_CONFIRMACAO = Duration.ofMinutes(15);
 
     @Transactional(readOnly = true)
