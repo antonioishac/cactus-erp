@@ -703,4 +703,17 @@ class MovimentoEstoqueIntegrationTest {
 
         assertThat(coluna("quantidade", 960L)).isEqualByComparingTo("10");
     }
+
+    @Test
+    void produtoExcluidoAindaPermiteSaidaManualParaZerarOSaldo() {
+        movimentos.registrar(new EstoqueMovimentoRequest(961L, depositoId, null, null, TipoMovimentoEstoque.ENTRADA, null,
+                BigDecimal.TEN, BigDecimal.ONE, OrigemMovimentoEstoque.COMPRA, null, null, null), 1L);
+        when(controles.consultar(961L)).thenThrow(org.springframework.web.client.HttpClientErrorException.create(
+                org.springframework.http.HttpStatus.NOT_FOUND, "", org.springframework.http.HttpHeaders.EMPTY, new byte[0], null));
+
+        movimentos.registrar(new EstoqueMovimentoRequest(961L, depositoId, null, null, TipoMovimentoEstoque.SAIDA, null,
+                BigDecimal.TEN, null, OrigemMovimentoEstoque.AJUSTE_MANUAL, null, null, null), 1L);
+
+        assertThat(coluna("quantidade", 961L)).isEqualByComparingTo("0");
+    }
 }

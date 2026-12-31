@@ -349,7 +349,15 @@ public class EstoqueMovimentoService {
         if (!manual && !entrada) {
             return;
         }
-        ControleProdutoService.Controle controle = controleProdutoService.consultar(request.produtoId());
+        ControleProdutoService.Controle controle;
+        try {
+            controle = controleProdutoService.consultar(request.produtoId());
+        } catch (org.springframework.web.client.HttpClientErrorException.NotFound e) {
+            if (entrada) {
+                throw new BusinessException(br.com.cactusdigital.erp.common.exception.ErroComumCode.PRODUTO_INATIVO);
+            }
+            return; // produto excluído: a saída manual zera o saldo que sobrou
+        }
         if (entrada && (controle.controlaLote() || controle.controlaValidade()) && lote == null) {
             throw new BusinessException(EstoqueErrorCode.LOTE_OBRIGATORIO);
         }
