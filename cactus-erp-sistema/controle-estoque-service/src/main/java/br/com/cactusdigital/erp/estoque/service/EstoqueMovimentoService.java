@@ -29,6 +29,9 @@ import br.com.cactusdigital.erp.estoque.repository.SaldoEstoqueRepository;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.LinkedHashMap;
+import java.util.function.Supplier;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import java.util.ArrayList;
 import java.time.LocalDate;
 import java.math.BigDecimal;
@@ -77,6 +80,7 @@ public class EstoqueMovimentoService {
     private final ReservaEstoqueService reservaService;
     private final EstoqueMapper mapper;
     private final ControleProdutoService controleProdutoService;
+    private final PlatformTransactionManager gerenciadorTransacao;
     private final MontagemVendaService montagemService;
     private final QuarentenaQualidadeService quarentenaService;
     private final EnderecoEstoqueService enderecoService;
@@ -102,9 +106,11 @@ public class EstoqueMovimentoService {
         return mapper.toResponse(movimento);
     }
 
-    @Transactional
+    /** Sem {@code @Transactional}: o cadastro é consultado antes de abrir a transação, para não segurar conexão. */
     public EstoqueMovimentoResponse registrar(EstoqueMovimentoRequest request, Long usuarioId) {
-        return registrar(request, usuarioId, false);
+        Cadastro adiantado = adiantar(request);
+        return new TransactionTemplate(gerenciadorTransacao)
+                .execute(s -> aplicar(request, usuarioId, false, null, null, adiantado));
     }
 
     /**
@@ -131,6 +137,47 @@ public class EstoqueMovimentoService {
     @Transactional
     public EstoqueMovimentoResponse registrar(EstoqueMovimentoRequest request, Long usuarioId, boolean aceitarSaldoNegativo,
             String chave, String itemVendaPdv) {
+        return aplicar(request, usuarioId, aceitarSaldoNegativo, chave, itemVendaPdv, sobDemanda(request));
+    }
+
+    /** O que o lançamento pergunta ao cadastro-base sobre o produto. */
+    private record Cadastro(Supplier<Void> ativo, Supplier<ControleProdutoService.Controle> controle) {
+    }
+
+    private Cadastro sobDemanda(EstoqueMovimentoRequest request) {
+        return new Cadastro(() -> {
+            controleProdutoService.exigirAtivos(java.util.List.of(request.produtoId()));
+            return null;
+        }, () -> controleProdutoService.consultar(request.produtoId()));
+    }
+
+    /** Faz já as consultas que o lançamento fará; a falha só é relançada no ponto em que a resposta seria usada. */
+    private Cadastro adiantar(EstoqueMovimentoRequest request) {
+        Cadastro cadastro = sobDemanda(request);
+        if (request.tipoMovimento() == TipoMovimentoEstoque.AJUSTE && request.direcaoAjuste() == null) {
+            return cadastro;
+        }
+        boolean manual = request.origemTipo() == OrigemMovimentoEstoque.AJUSTE_MANUAL;
+        boolean entrada = sinalDoMovimento(request.tipoMovimento(), request.direcaoAjuste()) > 0;
+        boolean consulta = manual || (entrada && (request.origemTipo() == OrigemMovimentoEstoque.COMPRA
+                || request.origemTipo() == OrigemMovimentoEstoque.PRODUCAO_ENTRADA));
+        return new Cadastro(manual && entrada ? obtido(cadastro.ativo()) : cadastro.ativo(),
+                consulta ? obtido(cadastro.controle()) : cadastro.controle());
+    }
+
+    private static <T> Supplier<T> obtido(Supplier<T> consulta) {
+        try {
+            T valor = consulta.get();
+            return () -> valor;
+        } catch (RuntimeException falha) {
+            return () -> {
+                throw falha;
+            };
+        }
+    }
+
+    private EstoqueMovimentoResponse aplicar(EstoqueMovimentoRequest request, Long usuarioId, boolean aceitarSaldoNegativo,
+            String chave, String itemVendaPdv, Cadastro cadastro) {
         if (request.tipoMovimento() == TipoMovimentoEstoque.AJUSTE && request.direcaoAjuste() == null) {
             throw new BusinessException(EstoqueErrorCode.AJUSTE_DIRECAO_OBRIGATORIA);
         }
@@ -153,7 +200,7 @@ public class EstoqueMovimentoService {
         int sentido = sinalDoMovimento(request.tipoMovimento(), request.direcaoAjuste());
         // entrada manual é lançamento novo; a saída manual segue livre para zerar o saldo que sobrou
         if (request.origemTipo() == OrigemMovimentoEstoque.AJUSTE_MANUAL && sentido > 0) {
-            controleProdutoService.exigirAtivos(java.util.List.of(request.produtoId()));
+            cadastro.ativo().get();
         }
         if ((BAIXAS_DE_VENDA.contains(request.origemTipo()) && sentido < 0)
                 || (ESTORNOS_DE_VENDA.contains(request.origemTipo()) && sentido > 0)) {
@@ -172,7 +219,7 @@ public class EstoqueMovimentoService {
             }
         }
         quarentenaService.antesDoMovimento(request, deposito);
-        EstoqueMovimentoResponse movimento = lancar(request, deposito, usuarioId, aceitarSaldoNegativo);
+        EstoqueMovimentoResponse movimento = lancar(request, deposito, usuarioId, aceitarSaldoNegativo, cadastro.controle());
         quarentenaService.depoisDoMovimento(request, deposito);
         return movimento;
     }
@@ -217,7 +264,8 @@ public class EstoqueMovimentoService {
             // custo nulo: o do request é o preço de venda do produto, não o custo do insumo
             var movimento = lancar(new EstoqueMovimentoRequest(insumo.getKey(), deposito.getId(), null, null,
                     request.tipoMovimento(), request.direcaoAjuste(), insumo.getValue(), null,
-                    request.origemTipo(), request.origemId(), null, texto), deposito, usuarioId, aceitarSaldoNegativo);
+                    request.origemTipo(), request.origemId(), null, texto), deposito, usuarioId, aceitarSaldoNegativo,
+                    sobDemanda(request).controle());
             montagemService.anotar(request.origemTipo(), request.origemId(), chave, request.produtoId(),
                     request.quantidade().multiply(sinalBaixa), insumo.getKey(), insumo.getValue().multiply(sinalBaixa),
                     itemVendaPdv);
@@ -229,12 +277,13 @@ public class EstoqueMovimentoService {
     }
 
     private EstoqueMovimentoResponse lancar(EstoqueMovimentoRequest request, Deposito deposito, Long usuarioId,
-            boolean aceitarSaldoNegativo) {
+            boolean aceitarSaldoNegativo,
+            Supplier<ControleProdutoService.Controle> consulta) {
         Lote lote = buscarLoteOpcional(request.loteId());
         NumeroSerie numeroSerie = buscarNumeroSerieOpcional(request.numeroSerieId());
 
         fechamentoService.exigirEstornoAberto(deposito.getEmpresaId(), request.origemTipo(), request.origemId());
-        exigirControles(request, lote, numeroSerie);
+        exigirControles(request, lote, numeroSerie, consulta);
 
         SaldoEstoque saldo = buscarOuCriarSaldo(request.produtoId(), deposito);
         BigDecimal quantidadeAnterior = saldo.getQuantidade();
@@ -339,7 +388,8 @@ public class EstoqueMovimentoService {
      * Só cobra o que o usuário informa nas telas (lançamento manual e recebimento de compra). Venda, PDV, produção,
      * XML de fornecedor, estornos e inventário nunca são bloqueados: a saída sem lote baixa por FEFO.
      */
-    private void exigirControles(EstoqueMovimentoRequest request, Lote lote, NumeroSerie numeroSerie) {
+    private void exigirControles(EstoqueMovimentoRequest request, Lote lote, NumeroSerie numeroSerie,
+            Supplier<ControleProdutoService.Controle> consulta) {
         boolean manual = request.origemTipo() == OrigemMovimentoEstoque.AJUSTE_MANUAL;
         if (!manual && request.origemTipo() != OrigemMovimentoEstoque.COMPRA
                 && request.origemTipo() != OrigemMovimentoEstoque.PRODUCAO_ENTRADA) {
@@ -351,7 +401,7 @@ public class EstoqueMovimentoService {
         }
         ControleProdutoService.Controle controle;
         try {
-            controle = controleProdutoService.consultar(request.produtoId());
+            controle = consulta.get();
         } catch (org.springframework.web.client.HttpClientErrorException.NotFound e) {
             if (entrada) {
                 throw new BusinessException(br.com.cactusdigital.erp.common.exception.ErroComumCode.PRODUTO_INATIVO);

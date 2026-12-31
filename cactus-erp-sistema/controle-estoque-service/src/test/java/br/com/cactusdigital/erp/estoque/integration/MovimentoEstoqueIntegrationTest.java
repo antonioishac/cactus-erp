@@ -716,4 +716,21 @@ class MovimentoEstoqueIntegrationTest {
 
         assertThat(coluna("quantidade", 961L)).isEqualByComparingTo("0");
     }
+
+    @Test
+    void cadastroEConsultadoForaDaTransacaoEFalhaNaoLancaNada() {
+        var emTransacao = new java.util.concurrent.atomic.AtomicBoolean(true);
+        when(controles.consultar(962L)).thenAnswer(chamada -> {
+            emTransacao.set(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());
+            throw new org.springframework.web.client.ResourceAccessException("cadastro fora");
+        });
+        var entrada = new EstoqueMovimentoRequest(962L, depositoId, null, null, TipoMovimentoEstoque.ENTRADA, null,
+                BigDecimal.TEN, BigDecimal.ONE, OrigemMovimentoEstoque.COMPRA, null, null, null);
+
+        assertThatThrownBy(() -> movimentos.registrar(entrada, 1L))
+                .isInstanceOf(org.springframework.web.client.ResourceAccessException.class);
+
+        assertThat(emTransacao).isFalse();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM estoque_movimento WHERE produto_id = 962", Integer.class)).isZero();
+    }
 }
