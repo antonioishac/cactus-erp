@@ -7,6 +7,8 @@ import static org.mockito.Mockito.when;
 
 import br.com.cactusdigital.erp.common.report.ReportEngine;
 import br.com.cactusdigital.erp.fiscal.client.CadastroClient;
+import br.com.cactusdigital.erp.fiscal.client.LojaVirtualClient;
+import br.com.cactusdigital.erp.fiscal.client.dto.PedidoLojaClienteDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.EmpresaConfiguracaoFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.EmpresaFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.entity.AmbienteFiscal;
@@ -36,19 +38,28 @@ class DanfceServiceTest {
                 "123", "1", null, "Rua A", "10", null, "Centro", "01001000", "São Paulo", "SP", 3550308, 35));
         when(cadastro.buscarConfiguracaoFiscal(1L)).thenReturn(new EmpresaConfiguracaoFiscalDTO(1L, null, null, "HOMOLOGACAO",
                 null, null, null, null, "1", 11L, null, null, null, null, null, null, null, null, csc, "000001"));
-        return new DanfceService(notas, cadastro, new ReportEngine(), new DanfceService.Urls(urls, urls));
+        LojaVirtualClient loja = mock(LojaVirtualClient.class);
+        PedidoLojaClienteDTO pedido = mock(PedidoLojaClienteDTO.class);
+        when(pedido.clienteCpf()).thenReturn("12345678909");
+        when(pedido.clienteNome()).thenReturn("Maria da Silva");
+        when(pedido.formaPagamento()).thenReturn("PIX");
+        when(loja.buscarPedido(org.mockito.ArgumentMatchers.any())).thenReturn(pedido);
+        return new DanfceService(notas, cadastro, new ReportEngine(), new DanfceService.Urls(urls, urls), loja);
     }
 
     @Test
-    void geraPdfComQrCode() {
-        byte[] pdf = servico(Map.of("sp", "https://exemplo.invalid/qrcode"), "CSC-DE-TESTE").gerar(7L);
+    void geraPdfComAsDivisoesUsandoAsUrlsOficiaisDeSaoPaulo() throws Exception {
+        byte[] pdf = servico(Map.of(), "CSC-DE-TESTE").gerar(7L);
 
-        assertThat(new String(pdf, 0, 5)).isEqualTo("%PDF-");
+        java.nio.file.Files.write(java.nio.file.Path.of("target", "danfce-exemplo.pdf"), pdf);
+        String texto = new com.lowagie.text.pdf.parser.PdfTextExtractor(new com.lowagie.text.pdf.PdfReader(pdf))
+                .getTextFromPage(1).replaceAll("\\s+", " ");
+        assertThat(texto).contains("CNPJ 11.222.333/0001-81", "DANFE NFC-e", "HOMOLOGAÇÃO", "VALOR A PAGAR", "PIX",
+                "homologacao.nfce.fazenda.sp.gov.br", "CONSUMIDOR CPF 123.456.789-09", "NFC-e nº 10");
     }
 
     @Test
-    void semUrlOuCscRecusaEmVezDeInventar() {
-        assertThatThrownBy(() -> servico(Map.of(), "CSC").gerar(7L)).hasMessageContaining("UF SP");
+    void semCscRecusaEmVezDeInventar() {
         assertThatThrownBy(() -> servico(Map.of("SP", "https://exemplo.invalid/q"), null).gerar(7L)).hasMessageContaining("CSC");
     }
 

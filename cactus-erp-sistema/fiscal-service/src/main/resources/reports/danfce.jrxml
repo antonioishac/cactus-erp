@@ -12,20 +12,22 @@
     <parameter name="P_EMITENTE_END" class="java.lang.String"/>
     <parameter name="P_HOMOLOGACAO" class="java.lang.String"/>
     <parameter name="P_NUMERO_SERIE" class="java.lang.String"/>
-    <parameter name="P_TOTAL" class="java.lang.String"/>
+    <parameter name="P_TOTAIS_ROTULOS" class="java.lang.String"/>
+    <parameter name="P_TOTAIS_VALORES" class="java.lang.String"/>
+    <parameter name="P_CONSUMIDOR" class="java.lang.String"/>
     <parameter name="P_PROTOCOLO" class="java.lang.String"/>
     <parameter name="P_URL_CONSULTA" class="java.lang.String"/>
     <parameter name="P_CHAVE" class="java.lang.String"/>
     <parameter name="P_QRCODE" class="java.awt.Image"/>
 
-    <field name="numeroItem" class="java.lang.Integer"/>
+    <field name="codigo" class="java.lang.String"/>
     <field name="descricao" class="java.lang.String"/>
     <field name="quantidade" class="java.math.BigDecimal"/>
     <field name="valorUnitario" class="java.math.BigDecimal"/>
     <field name="valorTotal" class="java.math.BigDecimal"/>
 
     <title>
-        <band height="70">
+        <band height="84">
             <textField textAdjust="StretchHeight">
                 <reportElement positionType="Float" x="0" y="0" width="207" height="11"/>
                 <textElement textAlignment="Center"><font size="8" isBold="true"/></textElement>
@@ -51,6 +53,11 @@
                 <textElement textAlignment="Center"><font size="8" isBold="true"/></textElement>
                 <textFieldExpression><![CDATA[$P{P_HOMOLOGACAO}]]></textFieldExpression>
             </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement positionType="Float" x="0" y="68" width="207" height="9"/>
+                <textElement textAlignment="Left"><font size="7" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA["CÓDIGO  DESCRIÇÃO  /  QTDE x VL UNIT  =  VL TOTAL"]]></textFieldExpression>
+            </textField>
         </band>
     </title>
     <detail>
@@ -58,46 +65,61 @@
             <textField textAdjust="StretchHeight">
                 <reportElement positionType="Float" x="0" y="0" width="207" height="9"/>
                 <textElement textAlignment="Left"><font size="7"/></textElement>
-                <textFieldExpression><![CDATA[$F{numeroItem} + " " + $F{descricao}]]></textFieldExpression>
+                <textFieldExpression><![CDATA[$F{codigo} + " " + $F{descricao}]]></textFieldExpression>
             </textField>
             <textField textAdjust="StretchHeight">
                 <reportElement positionType="Float" x="0" y="9" width="207" height="9"/>
                 <textElement textAlignment="Right"><font size="7"/></textElement>
-                <textFieldExpression><![CDATA[new java.text.DecimalFormat("#,##0.###").format($F{quantidade}) + " x " + new java.text.DecimalFormat("#,##0.00").format($F{valorUnitario}) + " = " + new java.text.DecimalFormat("#,##0.00").format($F{valorTotal})]]></textFieldExpression>
+                <textFieldExpression><![CDATA[new java.text.DecimalFormat("#,##0.###").format($F{quantidade}) + " UN x " + new java.text.DecimalFormat("#,##0.00").format($F{valorUnitario}) + " = " + new java.text.DecimalFormat("#,##0.00").format($F{valorTotal})]]></textFieldExpression>
             </textField>
         </band>
     </detail>
     <summary>
-        <band height="270">
+        <band height="282">
             <textField textAdjust="StretchHeight">
-                <reportElement positionType="Float" x="0" y="4" width="207" height="12"/>
-                <textElement textAlignment="Right"><font size="9" isBold="true"/></textElement>
-                <textFieldExpression><![CDATA["VALOR TOTAL: " + $P{P_TOTAL}]]></textFieldExpression>
+                <reportElement positionType="Float" x="0" y="4" width="130" height="10"/>
+                <textElement textAlignment="Left"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$P{P_TOTAIS_ROTULOS}]]></textFieldExpression>
             </textField>
             <textField textAdjust="StretchHeight">
-                <reportElement positionType="Float" x="0" y="22" width="207" height="9"/>
+                <reportElement positionType="Float" x="130" y="4" width="77" height="10"/>
+                <textElement textAlignment="Right"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$P{P_TOTAIS_VALORES}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement positionType="Float" x="0" y="62" width="207" height="9"/>
                 <textElement textAlignment="Center"><font size="7"/></textElement>
-                <textFieldExpression><![CDATA["Consulte pela chave de acesso em " + $P{P_URL_CONSULTA}]]></textFieldExpression>
+                <textFieldExpression><![CDATA["Consulte pela Chave de Acesso em\n" + $P{P_URL_CONSULTA}]]></textFieldExpression>
             </textField>
             <textField textAdjust="StretchHeight">
-                <reportElement positionType="Float" x="0" y="40" width="207" height="9"/>
+                <reportElement positionType="Float" x="0" y="82" width="207" height="9"/>
                 <textElement textAlignment="Center"><font size="7"/></textElement>
                 <textFieldExpression><![CDATA[$P{P_CHAVE}]]></textFieldExpression>
             </textField>
             <textField textAdjust="StretchHeight">
-                <reportElement positionType="Float" x="0" y="58" width="207" height="9"/>
+                <reportElement positionType="Float" x="0" y="94" width="207" height="9"/>
+                <textElement textAlignment="Center"><font size="7" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$P{P_CONSUMIDOR}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement positionType="Float" x="0" y="106" width="207" height="9"/>
                 <textElement textAlignment="Center"><font size="7"/></textElement>
                 <textFieldExpression><![CDATA[$P{P_NUMERO_SERIE}]]></textFieldExpression>
             </textField>
             <textField textAdjust="StretchHeight">
-                <reportElement positionType="Float" x="0" y="74" width="207" height="9"/>
+                <reportElement positionType="Float" x="0" y="116" width="207" height="9"/>
                 <textElement textAlignment="Center"><font size="7"/></textElement>
                 <textFieldExpression><![CDATA[$P{P_PROTOCOLO}]]></textFieldExpression>
             </textField>
             <image scaleImage="RetainShape" hAlign="Center">
-                <reportElement positionType="Float" x="33" y="94" width="140" height="140"/>
+                <reportElement positionType="Float" x="33" y="128" width="140" height="140"/>
                 <imageExpression><![CDATA[$P{P_QRCODE}]]></imageExpression>
             </image>
+            <textField textAdjust="StretchHeight">
+                <reportElement positionType="Float" x="0" y="270" width="207" height="10"/>
+                <textElement textAlignment="Center"><font size="8" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$P{P_HOMOLOGACAO}]]></textFieldExpression>
+            </textField>
         </band>
     </summary>
 </jasperReport>
