@@ -1,5 +1,7 @@
 package br.com.cactusdigital.erp.fiscal.dto;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -27,5 +29,38 @@ public record GerarMdfeRequest(
         /** {@code null} = usa o RNTRC do primeiro CT-e vinculado. */
         @Size(max = 8) String rntrc,
         /** {@code null} = data de geração do MDF-e. */
-        LocalDate dataInicioViagem) {
+        LocalDate dataInicioViagem,
+        @NotNull @Valid Seguro seguro,
+        @NotNull @Valid ProdutoPredominante produto,
+        @NotNull @Pattern(regexp = "\\d{12}", message = "CIOT deve ter 12 dígitos") String ciot,
+        /** {@code null} = CNPJ do emitente. */
+        @Pattern(regexp = "\\d{11}|\\d{14}", message = "CNPJ/CPF do responsável pelo CIOT inválido") String ciotResponsavelDocumento,
+        /** Obrigatório quando o manifesto tem um único CT-e (carga lotação). */
+        @Valid Pagamento pagamento) {
+
+    public enum ResponsavelSeguro {
+        EMITENTE, CONTRATANTE
+    }
+
+    public record Seguro(
+            @NotNull ResponsavelSeguro responsavel,
+            @NotBlank @Size(min = 2, max = 30) String seguradoraNome,
+            @NotNull @Pattern(regexp = "\\d{14}", message = "CNPJ da seguradora deve ter 14 dígitos") String seguradoraCnpj,
+            @NotBlank @Size(max = 20) String apolice,
+            @NotBlank @Size(max = 40) String averbacao) {
+    }
+
+    public record ProdutoPredominante(
+            @NotNull @Pattern(regexp = "0[1-9]|1[01]", message = "Tipo de carga deve ir de 01 a 11") String tipoCarga,
+            @NotBlank @Size(min = 2, max = 120) String descricao,
+            @Pattern(regexp = "\\d{8}", message = "NCM deve ter 8 dígitos") String ncm) {
+    }
+
+    /** Conta de recebimento do frete: PIX, ou banco e agência, ou CNPJ da instituição de pagamento (IPEF). */
+    public record Pagamento(
+            @Size(max = 60) String pix,
+            @Size(max = 5) String banco,
+            @Size(max = 10) String agencia,
+            @Pattern(regexp = "\\d{14}", message = "CNPJ da IPEF deve ter 14 dígitos") String ipefCnpj) {
+    }
 }

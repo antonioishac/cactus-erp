@@ -56,7 +56,8 @@ class SefazEmissorCteTest {
 
     private final NfeConfigFactory configFactory = mock(NfeConfigFactory.class);
     private final WSFacade facade = mock(WSFacade.class);
-    private final CteDocumentoBuilder builder = new CteDocumentoBuilder();
+    private final CteDocumentoBuilder builder = new CteDocumentoBuilder(new CteSimplesNacionalProperties(null, null),
+            new FiscalProperties(false, null, null, new FiscalProperties.ResponsavelTecnico("11222333000181", "Suporte", "fiscal@exemplo.com.br", "11999990000")));
     private SefazEmissorCte emissor;
 
     private final EmpresaConfiguracaoFiscalDTO configuracao = new EmpresaConfiguracaoFiscalDTO(1L, "A1", "teste", "HOMOLOGACAO",
@@ -94,7 +95,7 @@ class SefazEmissorCteTest {
         String xml = nota.toString();
         assertThat(xml).contains("<ICMS00>").contains("<CST>00</CST>").contains("<pICMS>18.00</pICMS>")
                 .contains("<vTPrest>100.00</vTPrest>").contains("<vTotDFe>100.00</vTotDFe>").contains("<xNome>Pedagio</xNome>").contains("<RNTRC>12345678</RNTRC>")
-                .contains("<toma>3</toma>").contains("<indIEToma>2</indIEToma>").contains("<cMunFim>3509502</cMunFim>")
+                .contains("<toma>3</toma>").contains("<indIEToma>9</indIEToma>").contains("<CFOP>5357</CFOP>").contains("<cMunFim>3509502</cMunFim>")
                 .contains("<tpMed>PESO BRUTO</tpMed>").contains("<proPred>Autopecas</proPred>");
     }
 
@@ -135,6 +136,60 @@ class SefazEmissorCteTest {
             String assinado = new DFAssinaturaDigital(config).assinarDocumento(nota.toString(), "infCte");
             assertThat(DFXMLValidador.validaNotaCte400(assinado)).as("CRT " + emit.crt()).isTrue();
         }
+    }
+
+    @Test
+    void documentoTransmitidoLevaQrCodeDeSaoPauloEPassaNoXsd() throws Exception {
+        CTeNota nota = builder.construir(cte(null, null), emitente("1"), destinatario, transportadora);
+        SefazEmissorCte.qrCode(nota, config);
+
+        String chave = nota.getCteNotaInfo().getChaveAcesso();
+        assertThat(nota.getInfoSuplementares().getQrCode())
+                .isEqualTo("https://homologacao.nfe.fazenda.sp.gov.br/CTeConsulta/qrCode?chCTe=" + chave + "&tpAmb=2");
+        String assinado = new DFAssinaturaDigital(config).assinarDocumento(nota.toString(), "infCte");
+        assertThat(assinado).contains("<infCTeSupl><qrCodCTe>").containsSubsequence("</infCte>", "<infCTeSupl>", "<Signature");
+        assertThat(DFXMLValidador.validaNotaCte400(assinado)).isTrue();
+    }
+
+    @Test
+    void simplesNacionalLevaGTribSnSemGIbsCbsEMeiNaoLevaNada() {
+        String crt1 = builder.construir(cte(null, null), emitente("1"), destinatario, transportadora).toString();
+        assertThat(crt1).contains("<cClassTrib>000001</cClassTrib>").contains("<gTribSN>").contains("<gIBSSN>").contains("<gCBSSN>")
+                .doesNotContain("<gIBSCBS>");
+        assertThat(builder.construir(cte(null, null), emitente("2"), destinatario, transportadora).toString())
+                .contains("<gCBSSN>").doesNotContain("<gIBSSN>");
+        assertThat(builder.construir(cte(null, null), emitente("4"), destinatario, transportadora).toString()).doesNotContain("<IBSCBS>");
+    }
+
+    @Test
+    void producaoSemAliquotaDoSimplesEhRecusada() {
+        CteCabecalho cte = cte(null, null);
+        cte.setAmbiente(AmbienteFiscal.PRODUCAO);
+
+        assertThatThrownBy(() -> builder.construir(cte, emitente("1"), destinatario, transportadora))
+                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode()).isEqualTo(FiscalErrorCode.TRIBUTACAO_ITEM_NAO_SUPORTADA));
+    }
+
+    @Test
+    void tomadorIsentoEmUfQueAceitaLevaOLiteralIsentoECfopInterestadual() throws Exception {
+        var parana = new ClienteFiscalDTO(2L, "CLIENTE DE TESTE LTDA", "JURIDICA", "99.888.777/0001-66", "ISENTO", null,
+                List.of(new EnderecoClienteDTO("Av Cliente", "50", null, "Centro", "80000-000", "Curitiba", "PR", 4106902, 41)), null);
+
+        CTeNota nota = builder.construir(cte("00", "12.00"), emitente("3"), parana, transportadora);
+
+        assertThat(nota.toString()).contains("<indIEToma>2</indIEToma>").contains("<IE>ISENTO</IE>").contains("<CFOP>6353</CFOP>");
+        assertThat(DFXMLValidador.validaNotaCte400(new DFAssinaturaDigital(config).assinarDocumento(nota.toString(), "infCte"))).isTrue();
+    }
+
+    @Test
+    void semRntrcOuSemPesoEhRecusadoComMensagem() {
+        var semRntrc = new ClienteFiscalDTO(3L, "TRANSPORTADORA", "JURIDICA", "55555555000155", null, null, List.of(), null);
+        assertThatThrownBy(() -> builder.construir(cte(null, null), emitente("1"), destinatario, semRntrc)).hasMessageContaining("RNTRC");
+
+        CteCabecalho semPeso = cte(null, null);
+        semPeso.setPesoBruto(null);
+        semPeso.setQuantidadeVolume(null);
+        assertThatThrownBy(() -> builder.construir(semPeso, emitente("1"), destinatario, transportadora)).hasMessageContaining("peso");
     }
 
     @Test

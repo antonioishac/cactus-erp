@@ -59,6 +59,11 @@ import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoInformacoesRe
 import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoInformacoesRelativasImpostosICMS90;
 import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoInformacoesRelativasImpostosICMSSN;
 import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoRemetente;
+import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoInformacoesRelativasImpostosIBSCBS;
+import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoResponsavelTecnico;
+import com.fincatto.documentofiscal.cte400.classes.nota.CTeTTribSN;
+import com.fincatto.documentofiscal.cte400.classes.nota.CTeTTribSNCBS;
+import com.fincatto.documentofiscal.cte400.classes.nota.CTeTTribSNIBS;
 import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoValorPrestacaoServico;
 import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoValorPrestacaoServicoComponentesValorPrestacao;
 import com.fincatto.documentofiscal.cte400.utils.CTeGeraChave;
@@ -67,6 +72,7 @@ import java.math.RoundingMode;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 
 /**
@@ -79,7 +85,11 @@ import org.springframework.stereotype.Component;
  * <p><b>ICMS</b>: emitente Simples Nacional (CRT 1 ou 4) → grupo {@code ICMSSN} (CST 90, indSN=1). Regime normal →
  * {@code ICMS00} (CST 00), {@code ICMS45} (40/41/51) ou {@code ICMS90} (90); sem CST informado, vale 00 se há alíquota
  * e 40 (isenta) se não há. CST 20 e 60 exigem redução de base / ICMS-ST retido, que o {@link CteCabecalho} ainda não
- * guarda: recusados com 422 em vez de enviar tributação errada. IBS/CBS do CT-e fica para a fase da Reforma no CT-e.</p>
+ * guarda: recusados com 422 em vez de enviar tributação errada.</p>
+ *
+ * <p><b>IBS/CBS</b> (NT 2026.005, em produção desde 14/12/2026): Simples Nacional (CRT 1) leva {@code IBSCBS/gTribSN}
+ * sem {@code gIBSCBS} (rejeições 1100/1101); CRT 2 só {@code gCBSSN} (1103/1104); MEI (CRT 4) nada (1107). No regime
+ * normal o IBS/CBS do CT-e ainda não é emitido (pendência no BACKLOG).</p>
  *
  * <p>No leiaute 4.00 o grupo rodoviário só leva o RNTRC (placa, lotação e data prevista deixaram de existir).
  * A chave é determinística (cCT deriva da data de emissão), então retransmitir um CT-e em {@code ERRO} gera a mesma chave.</p>
@@ -87,10 +97,21 @@ import org.springframework.stereotype.Component;
 @Component
 public class CteDocumentoBuilder {
 
-    private static final String CFOP_PADRAO = "5353";
+    /** UFs que não aceitam tomador "isento de inscrição" (indIEToma=2, rejeição 617): vai como não contribuinte. */
+    private static final Set<String> UF_SEM_ISENTO =
+            Set.of("AM", "BA", "CE", "GO", "MG", "MS", "MT", "PE", "PI", "PA", "RJ", "RN", "SE", "SP");
+    private static final String ISENTO = "ISENTO";
     private static final String VERSAO_PROCESSO = "CactusERP 1.0";
     /** Exigido em homologação como xNome de remetente, destinatário, expedidor e recebedor (rejeição 646 e afins). */
     static final String NOME_HOMOLOGACAO = "CTE EMITIDO EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL";
+
+    private final CteSimplesNacionalProperties simplesNacional;
+    private final FiscalProperties properties;
+
+    public CteDocumentoBuilder(CteSimplesNacionalProperties simplesNacional, FiscalProperties properties) {
+        this.simplesNacional = simplesNacional;
+        this.properties = properties;
+    }
 
     public CTeNota construir(CteCabecalho cte, EmpresaFiscalDTO emitente, ClienteFiscalDTO destinatario, ClienteFiscalDTO transportadora) {
         return construir(cte, emitente, destinatario, transportadora, ParticipantesCte.NENHUM);
@@ -122,6 +143,8 @@ public class CteDocumentoBuilder {
         info.setValorPrestacaoServico(valores(cte));
         info.setInformacoesRelativasImpostos(impostos(cte, emitente));
         info.setCteNormal(normal(cte, transportadora));
+        responsavelTecnico(info);
+        isentoDoTomador(cte, info);
 
         if (cte.getAmbiente() != AmbienteFiscal.PRODUCAO) {
             mascararNomes(info);
@@ -152,7 +175,6 @@ public class CteDocumentoBuilder {
                                                    Participante expedidor, Participante recebedor, ParticipantesCte participantes) {
         CTeNotaInfoIdentificacao ide = new CTeNotaInfoIdentificacao();
         ide.setCodigoUF(DFUnidadeFederativa.valueOfCodigo(emitente.uf()));
-        ide.setCfop(temTexto(cte.getCfop()) ? cte.getCfop() : CFOP_PADRAO);
         ide.setNaturezaOperacao(cte.getNaturezaOperacao());
         ide.setModelo(DFModelo.CTE);
         ide.setSerie(Integer.valueOf(cte.getSerie()));
@@ -184,8 +206,9 @@ public class CteDocumentoBuilder {
             if (outro == null) {
                 throw new BusinessException(FiscalErrorCode.CTE_PARTICIPANTE_INVALIDO, "Tomador 'outros' não informado");
             }
-            ide.setIndIEToma(indicadorIe(outro.cadastro()));
+            ide.setIndIEToma(indicadorIe(outro.cadastro(), outro.endereco().uf()));
             ide.setTomadorServico4(toma4(outro));
+            cfop(cte, emitente, ide, fim.uf());
             return ide;
         }
         Participante pagador = tipo == TipoTomadorCte.EXPEDIDOR ? expedidor : recebedor;
@@ -195,8 +218,8 @@ public class CteDocumentoBuilder {
         // REMETENTE é o próprio emitente (contribuinte); os demais seguem a IE do cadastro.
         ide.setIndIEToma(switch (tipo) {
             case REMETENTE -> CTIndicadorTomador.CONTRIBUINTE_ICMS;
-            case DESTINATARIO -> indicadorIe(destinatario);
-            default -> indicadorIe(pagador.cadastro());
+            case DESTINATARIO -> indicadorIe(destinatario, destino.uf());
+            default -> indicadorIe(pagador.cadastro(), pagador.endereco().uf());
         });
         CTeNotaInfoIdentificacaoTomadorServico3 toma = new CTeNotaInfoIdentificacaoTomadorServico3();
         toma.setTomadorServico(switch (tipo) {
@@ -206,15 +229,53 @@ public class CteDocumentoBuilder {
             default -> CTTomadorServico.RECEBEDOR;
         });
         ide.setTomadorServico3(toma);
+        cfop(cte, emitente, ide, fim.uf());
         return ide;
     }
 
-    private static CTIndicadorTomador indicadorIe(ClienteFiscalDTO cliente) {
+    private static CTIndicadorTomador indicadorIe(ClienteFiscalDTO cliente, String uf) {
         String ie = cliente.inscricaoEstadual();
-        if (!temTexto(ie)) {
+        if (!temTexto(ie) || isento(ie) && UF_SEM_ISENTO.contains(uf)) {
             return CTIndicadorTomador.NAO_CONTRIBUINTE;
         }
-        return "ISENTO".equalsIgnoreCase(ie.strip()) ? CTIndicadorTomador.CONTRIBUINTE_ISENTO : CTIndicadorTomador.CONTRIBUINTE_ICMS;
+        return isento(ie) ? CTIndicadorTomador.CONTRIBUINTE_ISENTO : CTIndicadorTomador.CONTRIBUINTE_ICMS;
+    }
+
+    private static boolean isento(String ie) {
+        return ie != null && ISENTO.equalsIgnoreCase(ie.strip());
+    }
+
+    /** indIEToma=2 exige o literal ISENTO na IE de quem é o tomador (rejeição 482). */
+    private static void isentoDoTomador(CteCabecalho cte, CTeNotaInfo info) {
+        if (info.getIdentificacao().getIndIEToma() != CTIndicadorTomador.CONTRIBUINTE_ISENTO) {
+            return;
+        }
+        switch (cte.getTomador()) {
+            case DESTINATARIO -> info.getDestinatario().setInscricaoEstadual(ISENTO);
+            case EXPEDIDOR -> info.getExpedidorCarga().setInscricaoEstadual(ISENTO);
+            case RECEBEDOR -> info.getRecebedorCarga().setInscricaoEstadual(ISENTO);
+            case OUTROS -> info.getIdentificacao().getTomadorServico4().setInscricaoEstadual(ISENTO);
+            case REMETENTE -> { }
+        }
+    }
+
+    /**
+     * CFOP coerente com o trajeto (rejeições 519/524/908): 6xxx quando muda de UF; x932 quando a prestação começa fora
+     * da UF do emitente; x357 para tomador não contribuinte; senão x353. Um CFOP gravado no CT-e prevalece.
+     */
+    private static void cfop(CteCabecalho cte, EmpresaFiscalDTO emitente, CTeNotaInfoIdentificacao ide, String ufFim) {
+        String ufInicio = ide.getSiglaUfInicio();
+        boolean naoContribuinte = ide.getIndIEToma() == CTIndicadorTomador.NAO_CONTRIBUINTE;
+        if (naoContribuinte && !ufInicio.equals(ufFim) && !simplesNacional(emitente)) {
+            throw new BusinessException(FiscalErrorCode.TRIBUTACAO_ITEM_NAO_SUPORTADA,
+                    "CT-e interestadual para não contribuinte no regime normal exige o DIFAL (ICMSUFFim), ainda não suportado");
+        }
+        if (temTexto(cte.getCfop())) {
+            ide.setCfop(cte.getCfop());
+            return;
+        }
+        String sufixo = !emitente.uf().equals(ufInicio) ? "932" : naoContribuinte ? "357" : "353";
+        ide.setCfop((ufInicio.equals(ufFim) ? "5" : "6") + sufixo);
     }
 
     private record Participante(ClienteFiscalDTO cadastro, EnderecoClienteDTO endereco, String documento, String ie) {
@@ -233,7 +294,7 @@ public class CteDocumentoBuilder {
             throw new BusinessException(FiscalErrorCode.CTE_PARTICIPANTE_INVALIDO,
                     papel + " do CT-e sem nome, CNPJ/CPF ou endereço completo com município IBGE");
         }
-        String ie = temTexto(cadastro.inscricaoEstadual()) && !"ISENTO".equalsIgnoreCase(cadastro.inscricaoEstadual().strip())
+        String ie = temTexto(cadastro.inscricaoEstadual()) && !isento(cadastro.inscricaoEstadual())
                 ? digitos(cadastro.inscricaoEstadual()) : null;
         return new Participante(cadastro, e, documento, ie);
     }
@@ -404,7 +465,7 @@ public class CteDocumentoBuilder {
                 dest.setCpf(documento);
             }
         }
-        if (temTexto(cliente.inscricaoEstadual()) && !"ISENTO".equalsIgnoreCase(cliente.inscricaoEstadual().strip())) {
+        if (temTexto(cliente.inscricaoEstadual()) && !isento(cliente.inscricaoEstadual())) {
             dest.setInscricaoEstadual(digitos(cliente.inscricaoEstadual()));
         }
         dest.setRazaoSocial(cliente.nome());
@@ -470,9 +531,62 @@ public class CteDocumentoBuilder {
         }
         CTeNotaInfoInformacoesRelativasImpostos imp = new CTeNotaInfoInformacoesRelativasImpostos();
         imp.setIcms(icms);
+        imp.setIbsCbs(ibsCbsSimplesNacional(cte, emitente));
         // Sem grupo IBS/CBS o total do DF-e é o da prestação; sem a tag a SEFAZ compara vRec com zero (rejeição 531).
         imp.setVTotDFe(escala(cte.getValorTotalServico(), 2));
         return imp;
+    }
+
+    private CTeNotaInfoInformacoesRelativasImpostosIBSCBS ibsCbsSimplesNacional(CteCabecalho cte, EmpresaFiscalDTO emitente) {
+        boolean excessoSublimite = "2".equals(emitente.crt());
+        if (!"1".equals(emitente.crt()) && !excessoSublimite) {
+            return null;
+        }
+        var trib = new CTeTTribSN();
+        BigDecimal base = escala(cte.getValorTotalServico(), 2);
+        if (!excessoSublimite) {
+            BigDecimal aliquota = aliquotaSn(cte, simplesNacional.percentualIbs(), "IBS");
+            var ibs = new CTeTTribSNIBS();
+            ibs.setPIBSSN(aliquota);
+            ibs.setVIBSSN(percentual(base, aliquota));
+            trib.setGIBSSN(ibs);
+        }
+        BigDecimal aliquota = aliquotaSn(cte, simplesNacional.percentualCbs(), "CBS");
+        var cbs = new CTeTTribSNCBS();
+        cbs.setPCBSSN(aliquota);
+        cbs.setVCBSSN(percentual(base, aliquota));
+        trib.setGCBSSN(cbs);
+
+        var grupo = new CTeNotaInfoInformacoesRelativasImpostosIBSCBS();
+        grupo.setCST("000");
+        grupo.setCClassTrib("000001");
+        grupo.setGTribSN(trib);
+        return grupo;
+    }
+
+    private static BigDecimal aliquotaSn(CteCabecalho cte, BigDecimal configurada, String tributo) {
+        if (configurada == null && cte.getAmbiente() == AmbienteFiscal.PRODUCAO) {
+            throw new BusinessException(FiscalErrorCode.TRIBUTACAO_ITEM_NAO_SUPORTADA,
+                    "Alíquota do " + tributo + " do Simples Nacional não configurada (cactus.fiscal.cte.simples-nacional)");
+        }
+        return escala(configurada, 4);
+    }
+
+    private static BigDecimal percentual(BigDecimal base, BigDecimal aliquota) {
+        return base.multiply(aliquota).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+    }
+
+    private void responsavelTecnico(CTeNotaInfo info) {
+        FiscalProperties.ResponsavelTecnico r = properties.responsavelTecnico();
+        if (r == null || !temTexto(r.cnpj())) {
+            return;
+        }
+        var resp = new CTeNotaInfoResponsavelTecnico();
+        resp.setCnpj(digitos(r.cnpj()));
+        resp.setContatoNome(r.contato());
+        resp.setEmail(r.email());
+        resp.setTelefone(digitos(r.telefone()));
+        info.setInformacaoResposavelTecnico(resp);
     }
 
     private CTeNotaInfoCTeNormal normal(CteCabecalho cte, ClienteFiscalDTO transportadora) {
@@ -483,13 +597,22 @@ public class CteDocumentoBuilder {
         if (cte.getQuantidadeVolume() != null) {
             quantidades.add(quantidade(CTUnidadeMedida.UNIDADE, "VOLUMES", cte.getQuantidadeVolume()));
         }
+        if (quantidades.isEmpty()) {
+            throw new BusinessException(FiscalErrorCode.DOCUMENTO_FISCAL_INVALIDO,
+                    "CT-e sem peso bruto nem quantidade de volumes: informe no frete da venda");
+        }
         CTeNotaInfoCTeNormalInfoCarga carga = new CTeNotaInfoCTeNormalInfoCarga();
         carga.setValorTotalCarga(escala(cte.getValorTotalCarga(), 2));
         carga.setDescricaoProdutoPredominante(cte.getProdutoPredominante());
         carga.setInformacoesQuantidadeCarga(quantidades);
 
         CTeNotaInfoCTeNormalInfoModalRodoviario rodo = new CTeNotaInfoCTeNormalInfoModalRodoviario();
-        rodo.setRntrc(temTexto(cte.getRntrc()) ? cte.getRntrc() : (transportadora != null ? transportadora.rntrc() : null));
+        String rntrc = temTexto(cte.getRntrc()) ? cte.getRntrc() : (transportadora != null ? transportadora.rntrc() : null);
+        if (rntrc == null || !rntrc.matches("\\d{8}|ISENTO")) {
+            throw new BusinessException(FiscalErrorCode.DOCUMENTO_FISCAL_INVALIDO,
+                    "CT-e sem RNTRC válido (8 dígitos): informe no cadastro da transportadora");
+        }
+        rodo.setRntrc(rntrc);
         CTeNotaInfoCTeNormalInfoModal modal = new CTeNotaInfoCTeNormalInfoModal();
         modal.setVersao("4.00");
         modal.setRodoviario(rodo);

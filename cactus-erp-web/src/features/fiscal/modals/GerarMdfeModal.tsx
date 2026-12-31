@@ -7,6 +7,23 @@ import { useAuth } from '@features/auth/useAuth'
 import { useCtesDisponiveisParaMdfe, useGerarMdfe } from '../queries'
 import type { GerarMdfeRequest } from '../types'
 
+const TIPOS_CARGA = [
+  ['01', 'Granel sólido'],
+  ['02', 'Granel líquido'],
+  ['03', 'Frigorificada'],
+  ['04', 'Conteinerizada'],
+  ['05', 'Carga geral'],
+  ['06', 'Neogranel'],
+  ['07', 'Perigosa (granel sólido)'],
+  ['08', 'Perigosa (granel líquido)'],
+  ['09', 'Perigosa (frigorificada)'],
+  ['10', 'Perigosa (conteinerizada)'],
+  ['11', 'Perigosa (carga geral)'],
+].map(([value, label]) => ({ value, label }))
+
+const obrigatorio = (message: string) => ({ required: true, message })
+const digitos = (n: number) => ({ pattern: new RegExp(`^\\d{${n}}$`), message: `${n} dígitos, só números` })
+
 interface GerarMdfeModalProps {
   open: boolean
   onClose: () => void
@@ -28,6 +45,7 @@ export default function GerarMdfeModal({ open, onClose }: GerarMdfeModalProps) {
   const { empresaAtivaId } = useAuth()
   const [form] = Form.useForm<FormValues>()
   const gerar = useGerarMdfe()
+  const lotacao = (Form.useWatch('cteIds', form)?.length ?? 0) === 1
   const { data: ctes, isLoading: carregando } = useCtesDisponiveisParaMdfe(empresaAtivaId, open)
 
   const opcoes = useMemo(
@@ -51,6 +69,9 @@ export default function GerarMdfeModal({ open, onClose }: GerarMdfeModalProps) {
         veiculoPlaca: valores.veiculoPlaca.toUpperCase(),
         veiculoUf: valores.veiculoUf?.toUpperCase() || undefined,
         dataInicioViagem: valores.dataInicioViagem ? valores.dataInicioViagem.format('YYYY-MM-DD') : undefined,
+        ciotResponsavelDocumento: valores.ciotResponsavelDocumento || undefined,
+        produto: { ...valores.produto, ncm: valores.produto.ncm || undefined },
+        pagamento: lotacao ? valores.pagamento : undefined,
       }
       try {
         const mdfe = await gerar.mutateAsync(request)
@@ -154,6 +175,107 @@ export default function GerarMdfeModal({ open, onClose }: GerarMdfeModalProps) {
             </Form.Item>
           </Col>
         </Row>
+        <Row gutter={12}>
+          <Col span={12}>
+            <Form.Item name="ciot" label="CIOT" rules={[obrigatorio('Informe o CIOT'), digitos(12)]}>
+              <Input maxLength={12} />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item
+              name="ciotResponsavelDocumento"
+              label="CNPJ/CPF responsável pelo CIOT"
+              tooltip="Vazio = CNPJ da empresa"
+              rules={[{ pattern: /^(\d{11}|\d{14})$/, message: '11 ou 14 dígitos' }]}
+            >
+              <Input maxLength={14} />
+            </Form.Item>
+          </Col>
+        </Row>
+        <Row gutter={12}>
+          <Col span={8}>
+            <Form.Item name={['produto', 'tipoCarga']} label="Tipo de carga" rules={[obrigatorio('Informe o tipo')]}>
+              <Select options={TIPOS_CARGA} />
+            </Form.Item>
+          </Col>
+          <Col span={10}>
+            <Form.Item name={['produto', 'descricao']} label="Produto predominante" rules={[obrigatorio('Informe o produto'), { min: 2, max: 120 }]}>
+              <Input maxLength={120} />
+            </Form.Item>
+          </Col>
+          <Col span={6}>
+            <Form.Item name={['produto', 'ncm']} label="NCM" rules={[{ required: lotacao, message: 'Informe o NCM' }, digitos(8)]}>
+              <Input maxLength={8} />
+            </Form.Item>
+          </Col>
+        </Row>
+        <Row gutter={12}>
+          <Col span={12}>
+            <Form.Item name={['seguro', 'seguradoraNome']} label="Seguradora" rules={[obrigatorio('Informe a seguradora'), { min: 2, max: 30 }]}>
+              <Input maxLength={30} />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item name={['seguro', 'seguradoraCnpj']} label="CNPJ da seguradora" rules={[obrigatorio('Informe o CNPJ'), digitos(14)]}>
+              <Input maxLength={14} />
+            </Form.Item>
+          </Col>
+        </Row>
+        <Row gutter={12}>
+          <Col span={8}>
+            <Form.Item name={['seguro', 'apolice']} label="Apólice" rules={[obrigatorio('Informe a apólice'), { max: 20 }]}>
+              <Input maxLength={20} />
+            </Form.Item>
+          </Col>
+          <Col span={8}>
+            <Form.Item name={['seguro', 'averbacao']} label="Averbação" rules={[obrigatorio('Informe a averbação'), { max: 40 }]}>
+              <Input maxLength={40} />
+            </Form.Item>
+          </Col>
+          <Col span={8}>
+            <Form.Item name={['seguro', 'responsavel']} label="Responsável pelo seguro" initialValue="EMITENTE">
+              <Select
+                options={[
+                  { value: 'EMITENTE', label: 'Emitente do MDF-e' },
+                  { value: 'CONTRATANTE', label: 'Contratante' },
+                ]}
+              />
+            </Form.Item>
+          </Col>
+        </Row>
+        {lotacao && (
+          <>
+            <Alert
+              style={{ marginBottom: 16 }}
+              type="info"
+              showIcon
+              title="Carga lotação (um único CT-e)"
+              description="Informe onde o frete é recebido: PIX, ou banco e agência, ou o CNPJ da instituição de pagamento."
+            />
+            <Row gutter={12}>
+              <Col span={8}>
+                <Form.Item name={['pagamento', 'pix']} label="Chave PIX" rules={[{ max: 60 }]}>
+                  <Input maxLength={60} />
+                </Form.Item>
+              </Col>
+              <Col span={4}>
+                <Form.Item name={['pagamento', 'banco']} label="Banco" rules={[{ max: 5 }]}>
+                  <Input maxLength={5} />
+                </Form.Item>
+              </Col>
+              <Col span={4}>
+                <Form.Item name={['pagamento', 'agencia']} label="Agência" rules={[{ max: 10 }]}>
+                  <Input maxLength={10} />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item name={['pagamento', 'ipefCnpj']} label="CNPJ da IPEF" rules={[digitos(14)]}>
+                  <Input maxLength={14} />
+                </Form.Item>
+              </Col>
+            </Row>
+          </>
+        )}
       </Form>
     </Modal>
   )

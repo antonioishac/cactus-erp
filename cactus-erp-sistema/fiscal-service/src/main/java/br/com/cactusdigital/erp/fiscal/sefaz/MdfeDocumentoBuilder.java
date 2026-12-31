@@ -15,7 +15,10 @@ import com.fincatto.documentofiscal.mdfe3.classes.def.MDFTipoCarroceria;
 import com.fincatto.documentofiscal.mdfe3.classes.def.MDFTipoEmissao;
 import com.fincatto.documentofiscal.mdfe3.classes.def.MDFTipoEmitente;
 import com.fincatto.documentofiscal.mdfe3.classes.def.MDFTipoRodado;
-import com.fincatto.documentofiscal.mdfe3.classes.def.MDFTipoTranportador;
+import com.fincatto.documentofiscal.mdfe3.classes.def.MDFTipoCargaProdutoPredominante;
+import com.fincatto.documentofiscal.mdfe3.classes.def.MDFTipoInfPag;
+import com.fincatto.documentofiscal.mdfe3.classes.def.MDFTipoInfPagComp;
+import com.fincatto.documentofiscal.mdfe3.classes.def.MDFTipoResponsavelSeguro;
 import com.fincatto.documentofiscal.mdfe3.classes.def.MDFUnidadeMedidaPesoBrutoCarga;
 import com.fincatto.documentofiscal.mdfe3.classes.nota.MDFInfo;
 import com.fincatto.documentofiscal.mdfe3.classes.nota.MDFInfoEmitente;
@@ -28,6 +31,18 @@ import com.fincatto.documentofiscal.mdfe3.classes.nota.MDFInfoInformacoesMunicip
 import com.fincatto.documentofiscal.mdfe3.classes.nota.MDFInfoModal;
 import com.fincatto.documentofiscal.mdfe3.classes.nota.MDFInfoModalRodoviario;
 import com.fincatto.documentofiscal.mdfe3.classes.nota.MDFInfoModalRodoviarioANTT;
+import com.fincatto.documentofiscal.mdfe3.classes.nota.MDFInfoModalRodoviarioInfCIOT;
+import com.fincatto.documentofiscal.mdfe3.classes.nota.MDFInfoModalRodoviarioInfContratante;
+import com.fincatto.documentofiscal.mdfe3.classes.nota.MDFInfoModalRodoviarioInfPag;
+import com.fincatto.documentofiscal.mdfe3.classes.nota.MDFInfoModalRodoviarioInfPagBanco;
+import com.fincatto.documentofiscal.mdfe3.classes.nota.MDFInfoModalRodoviarioInfPagComp;
+import com.fincatto.documentofiscal.mdfe3.classes.nota.MDFInfoProdutoPredominante;
+import com.fincatto.documentofiscal.mdfe3.classes.nota.MDFInfoProdutoPredominanteInfLotacao;
+import com.fincatto.documentofiscal.mdfe3.classes.nota.MDFInfoProdutoPredominanteInfLotacaoLocalCarrega;
+import com.fincatto.documentofiscal.mdfe3.classes.nota.MDFInfoProdutoPredominanteInfLotacaoLocalDescarrega;
+import com.fincatto.documentofiscal.mdfe3.classes.nota.MDFInfoSeguro;
+import com.fincatto.documentofiscal.mdfe3.classes.nota.MDFInfoSeguroInfo;
+import com.fincatto.documentofiscal.mdfe3.classes.nota.MDFInfoSeguroResponsavel;
 import com.fincatto.documentofiscal.mdfe3.classes.nota.MDFInfoModalRodoviarioVeiculoCondutor;
 import com.fincatto.documentofiscal.mdfe3.classes.nota.MDFInfoModalRodoviarioVeiculoTracao;
 import com.fincatto.documentofiscal.mdfe3.classes.nota.MDFInfoTotal;
@@ -38,6 +53,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,8 +65,9 @@ import org.springframework.stereotype.Component;
  * município de carregamento (o do emitente), um veículo de tração e um condutor; documentos vinculados são CT-e
  * próprios ({@code tpEmit=1}).
  *
- * <p>Premissas a confirmar com a empresa de teste (registradas no BACKLOG A3-06): {@code tpTransp=1} (ETC) quando o
- * emitente é prestador de serviço; {@code tpRod=06} (outros) e {@code tpCar=02} (fechada/baú) por falta de campo próprio.</p>
+ * <p>Como prestador de serviço ({@code tpEmit=1}) leva seguro da carga, produto predominante, CIOT e contratante; com um
+ * único CT-e (lotação) também NCM, CEPs e pagamento do frete. Sem proprietário de veículo não há {@code tpTransp}
+ * (rejeição 745). {@code tpRod=06} (outros) e {@code tpCar=02} (fechada/baú) por falta de campo próprio.</p>
  *
  * <p>A chave é determinística: {@code cMDF} deriva da data de emissão (biblioteca), então retransmitir um MDF-e em
  * {@code ERRO} com a mesma data produz a mesma chave e a SEFAZ responde duplicidade, reconciliada por consulta.</p>
@@ -74,9 +91,12 @@ public class MdfeDocumentoBuilder {
 
         MDFInfo info = new MDFInfo();
         info.setIdentificacao(identificacao(mdfe, emitente, emissao));
+        exigirDados(mdfe);
         info.setEmitente(emitente(emitente));
         info.setMdfInfoModal(modal(mdfe));
         info.setInformacoesDocumentos(documentos(mdfe));
+        info.setSeguro(List.of(seguro(mdfe)));
+        info.setProdPred(produtoPredominante(mdfe));
         info.setInfoTotal(total(mdfe));
         responsavelTecnico(info);
 
@@ -95,7 +115,6 @@ public class MdfeDocumentoBuilder {
         ide.setCodigoUF(DFUnidadeFederativa.valueOfCodigo(emitente.uf()));
         ide.setAmbiente(mdfe.getAmbiente() == AmbienteFiscal.PRODUCAO ? DFAmbiente.PRODUCAO : DFAmbiente.HOMOLOGACAO);
         ide.setTipoEmitente(MDFTipoEmitente.PRESTADOR_SERVICO_TRANSPORTE);
-        ide.setTipoTranportador(MDFTipoTranportador.ETC);
         ide.setSerie(Integer.valueOf(mdfe.getSerie()));
         ide.setNumero(Math.toIntExact(mdfe.getNumero()));
         ide.setModalidadeFrete(MDFModalidadeTransporte.RODOVIARIO);
@@ -146,6 +165,11 @@ public class MdfeDocumentoBuilder {
     private MDFInfoModal modal(MdfeCabecalho mdfe) {
         MDFInfoModalRodoviarioANTT antt = new MDFInfoModalRodoviarioANTT();
         antt.setRntrc(mdfe.getRntrc());
+        antt.setInfCIOT(List.of(ciot(mdfe)));
+        antt.setInfContratante(Arrays.stream(mdfe.getContratanteDocumentos().split(",")).map(MdfeDocumentoBuilder::contratante).toList());
+        if (lotacao(mdfe)) {
+            antt.setInfPag(List.of(pagamento(mdfe)));
+        }
 
         MDFInfoModalRodoviarioVeiculoCondutor condutor = new MDFInfoModalRodoviarioVeiculoCondutor();
         condutor.setNomeCondutor(mdfe.getCondutorNome());
@@ -171,6 +195,119 @@ public class MdfeDocumentoBuilder {
         modal.setVersao("3.00");
         modal.setRodoviario(rodoviario);
         return modal;
+    }
+
+    /** MDF-e gravado antes destes campos (ou incompleto) é recusado com clareza, sem chegar à SEFAZ. */
+    private static void exigirDados(MdfeCabecalho mdfe) {
+        String falta = !temTexto(mdfe.getSeguroApolice()) || !temTexto(mdfe.getSeguroAverbacao()) || !temTexto(mdfe.getSeguradoraCnpj()) ? "seguro da carga"
+                : !temTexto(mdfe.getTipoCarga()) || !temTexto(mdfe.getProdutoPredominante()) ? "produto predominante"
+                : !temTexto(mdfe.getCiot()) ? "CIOT"
+                : !temTexto(mdfe.getContratanteDocumentos()) ? "contratante"
+                : !temTexto(mdfe.getRntrc()) ? "RNTRC"
+                : mdfe.getPesoBrutoTotal() == null || mdfe.getPesoBrutoTotal().signum() <= 0 ? "peso bruto da carga (frete da venda)"
+                : lotacao(mdfe) && (mdfe.getValorFrete() == null || !temTexto(mdfe.getProdutoNcm())) ? "NCM e pagamento da carga lotação"
+                : null;
+        if (falta != null) {
+            throw new BusinessException(FiscalErrorCode.MDFE_DADOS_OBRIGATORIOS, "MDF-e sem " + falta + ": gere um novo manifesto");
+        }
+    }
+
+    private static boolean lotacao(MdfeCabecalho mdfe) {
+        return mdfe.getDocumentos().size() == 1;
+    }
+
+    private static MDFInfoSeguro seguro(MdfeCabecalho mdfe) {
+        MDFInfoSeguroResponsavel responsavel = new MDFInfoSeguroResponsavel();
+        boolean contratante = "CONTRATANTE".equals(mdfe.getSeguroResponsavel());
+        responsavel.setResponsavelSeguro(contratante ? MDFTipoResponsavelSeguro.CONTRATANTE_MDFE : MDFTipoResponsavelSeguro.EMITENTE_MDFE);
+        if (contratante) {
+            String documento = mdfe.getContratanteDocumentos().split(",")[0];
+            if (documento.length() == 14) {
+                responsavel.setCnpj(documento);
+            } else {
+                responsavel.setCpf(documento);
+            }
+        }
+        MDFInfoSeguroInfo seguradora = new MDFInfoSeguroInfo();
+        seguradora.setSeguradora(mdfe.getSeguradoraNome());
+        seguradora.setCnpj(mdfe.getSeguradoraCnpj());
+        MDFInfoSeguro seguro = new MDFInfoSeguro();
+        seguro.setResponsavelSeguro(responsavel);
+        seguro.setInfo(seguradora);
+        seguro.setApolice(mdfe.getSeguroApolice());
+        seguro.setAverbacao(List.of(mdfe.getSeguroAverbacao()));
+        return seguro;
+    }
+
+    private static MDFInfoProdutoPredominante produtoPredominante(MdfeCabecalho mdfe) {
+        MDFInfoProdutoPredominante produto = new MDFInfoProdutoPredominante();
+        produto.setTpCarga(Arrays.stream(MDFTipoCargaProdutoPredominante.values())
+                .filter(t -> t.getCodigo().equals(mdfe.getTipoCarga())).findFirst()
+                .orElseThrow(() -> new BusinessException(FiscalErrorCode.MDFE_DADOS_OBRIGATORIOS, "Tipo de carga inválido")));
+        produto.setXProd(mdfe.getProdutoPredominante());
+        if (temTexto(mdfe.getProdutoNcm())) {
+            produto.setNCM(mdfe.getProdutoNcm());
+        }
+        if (lotacao(mdfe)) {
+            var carrega = new MDFInfoProdutoPredominanteInfLotacaoLocalCarrega();
+            carrega.setCEP(mdfe.getCepCarregamento());
+            var descarrega = new MDFInfoProdutoPredominanteInfLotacaoLocalDescarrega();
+            descarrega.setCEP(mdfe.getCepDescarga());
+            var lotacao = new MDFInfoProdutoPredominanteInfLotacao();
+            lotacao.setInfLocalCarrega(carrega);
+            lotacao.setInfLocalDescarrega(descarrega);
+            produto.setInfLotacao(lotacao);
+        }
+        return produto;
+    }
+
+    private static MDFInfoModalRodoviarioInfCIOT ciot(MdfeCabecalho mdfe) {
+        MDFInfoModalRodoviarioInfCIOT ciot = new MDFInfoModalRodoviarioInfCIOT();
+        ciot.setCiot(mdfe.getCiot());
+        if (mdfe.getCiotDocumento().length() == 14) {
+            ciot.setCnpj(mdfe.getCiotDocumento());
+        } else {
+            ciot.setCpf(mdfe.getCiotDocumento());
+        }
+        return ciot;
+    }
+
+    private static MDFInfoModalRodoviarioInfContratante contratante(String documento) {
+        MDFInfoModalRodoviarioInfContratante contratante = new MDFInfoModalRodoviarioInfContratante();
+        if (documento.length() == 14) {
+            contratante.setCnpj(documento);
+        } else {
+            contratante.setCpf(documento);
+        }
+        return contratante;
+    }
+
+    /** Frete à vista, um componente (04 - frete) igual ao valor do contrato (rejeição 746). */
+    private static MDFInfoModalRodoviarioInfPag pagamento(MdfeCabecalho mdfe) {
+        String pagador = mdfe.getContratanteDocumentos().split(",")[0];
+        MDFInfoModalRodoviarioInfPag pag = new MDFInfoModalRodoviarioInfPag();
+        if (pagador.length() == 14) {
+            pag.setCnpj(pagador);
+        } else {
+            pag.setCpf(pagador);
+        }
+        MDFInfoModalRodoviarioInfPagComp frete = new MDFInfoModalRodoviarioInfPagComp();
+        frete.setTpComp(MDFTipoInfPagComp.FRETE);
+        frete.setVComp(escala(mdfe.getValorFrete(), 2));
+        pag.setComp(List.of(frete));
+        pag.setVContrato(escala(mdfe.getValorFrete(), 2));
+        pag.setIndPag(MDFTipoInfPag.A_VISTA);
+        MDFInfoModalRodoviarioInfPagBanco banco = new MDFInfoModalRodoviarioInfPagBanco();
+        if (temTexto(mdfe.getPagamentoPix())) {
+            banco.setPIX(mdfe.getPagamentoPix());
+        } else if (temTexto(mdfe.getPagamentoIpef())) {
+            banco.setCNPJIPEF(mdfe.getPagamentoIpef());
+        } else {
+            banco.setCodBanco(mdfe.getPagamentoBanco());
+            banco.setCodAgencia(mdfe.getPagamentoAgencia());
+        }
+        pag.setInfBanc(banco);
+        return pag;
     }
 
     /** Um município de descarga por código IBGE distinto, cada um com os CT-e que desceram ali. */

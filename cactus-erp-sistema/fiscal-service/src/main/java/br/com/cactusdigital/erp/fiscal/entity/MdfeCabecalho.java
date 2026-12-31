@@ -148,6 +148,66 @@ public class MdfeCabecalho extends BaseEntity implements Transmissivel {
     @Column(name = "mensagem_sefaz", length = 500)
     private String mensagemSefaz;
 
+    // --- Grupos obrigatórios para prestador de serviço (V27) ---
+    /** EMITENTE ou CONTRATANTE (respSeg). */
+    @Column(name = "seguro_responsavel", length = 15)
+    private String seguroResponsavel;
+
+    @Column(name = "seguradora_nome", length = 30)
+    private String seguradoraNome;
+
+    @Column(name = "seguradora_cnpj", length = 14)
+    private String seguradoraCnpj;
+
+    @Column(name = "seguro_apolice", length = 20)
+    private String seguroApolice;
+
+    @Column(name = "seguro_averbacao", length = 40)
+    private String seguroAverbacao;
+
+    /** tpCarga (01 a 11). */
+    @Column(name = "tipo_carga", length = 2)
+    private String tipoCarga;
+
+    @Column(name = "produto_predominante", length = 120)
+    private String produtoPredominante;
+
+    @Column(name = "produto_ncm", length = 8)
+    private String produtoNcm;
+
+    @Column(name = "ciot", length = 12)
+    private String ciot;
+
+    /** CNPJ/CPF do responsável pela geração do CIOT. */
+    @Column(name = "ciot_documento", length = 14)
+    private String ciotDocumento;
+
+    /** CNPJ/CPF dos tomadores dos CT-e (infContratante), separados por vírgula. */
+    @Column(name = "contratante_documentos", length = 500)
+    private String contratanteDocumentos;
+
+    // --- Carga lotação (um único DF-e): infLotacao e infPag ---
+    @Column(name = "cep_carregamento", length = 8)
+    private String cepCarregamento;
+
+    @Column(name = "cep_descarga", length = 8)
+    private String cepDescarga;
+
+    @Column(name = "valor_frete", precision = 18, scale = 2)
+    private BigDecimal valorFrete;
+
+    @Column(name = "pagamento_pix", length = 60)
+    private String pagamentoPix;
+
+    @Column(name = "pagamento_banco", length = 5)
+    private String pagamentoBanco;
+
+    @Column(name = "pagamento_agencia", length = 10)
+    private String pagamentoAgencia;
+
+    @Column(name = "pagamento_ipef", length = 14)
+    private String pagamentoIpef;
+
     // --- Evento de Encerramento (110112) ---
     @Column(name = "data_encerramento")
     private LocalDate dataEncerramento;

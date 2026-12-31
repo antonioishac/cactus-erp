@@ -14,6 +14,8 @@ import com.fincatto.documentofiscal.cte400.classes.envio.CTeEnvioRetorno;
 import com.fincatto.documentofiscal.cte400.classes.envio.CTeProtocoloInfo;
 import com.fincatto.documentofiscal.cte400.classes.nota.CTeNota;
 import com.fincatto.documentofiscal.cte400.classes.nota.consulta.CTeNotaConsultaRetorno;
+import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoSuplementares;
+import com.fincatto.documentofiscal.cte400.utils.CTeGeraQRCode;
 import com.fincatto.documentofiscal.cte400.webservices.WSFacade;
 import java.time.Instant;
 import org.slf4j.Logger;
@@ -37,6 +39,8 @@ class SefazEmissorCte implements EmissorCte {
     private static final Logger log = LoggerFactory.getLogger(SefazEmissorCte.class);
     private static final String AUTORIZADO = "100";
     private static final String DUPLICIDADE = "204";
+    /** O reenvio de um documento em ERRO pode estourar o prazo da data de emissão tendo sido autorizado antes. */
+    private static final String EMISSAO_ATRASADA = "228";
     private static final String EVENTO_REGISTRADO = "135";
 
     private final NfeConfigFactory configFactory;
@@ -53,6 +57,7 @@ class SefazEmissorCte implements EmissorCte {
         CTeConfig config = configFactory.criarCte(cte.getAmbiente(), emitente, configuracao);
         CTeNota documento = montar(cte, emitente, destinatario, transportadora, participantes);
         String chave = documento.getCteNotaInfo().getChaveAcesso();
+        qrCode(documento, config);
 
         WSFacade facade;
         try {
@@ -65,7 +70,7 @@ class SefazEmissorCte implements EmissorCte {
             CTeProtocoloInfo protocolo = retorno.getProtocolo() != null ? retorno.getProtocolo().getInfo() : null;
             String status = protocolo != null ? protocolo.getStatus() : retorno.getStatus();
             String motivo = protocolo != null ? protocolo.getMotivo() : retorno.getMotivo();
-            if (DUPLICIDADE.equals(status)) {
+            if (DUPLICIDADE.equals(status) || EMISSAO_ATRASADA.equals(status)) {
                 return reconciliarDuplicidade(facade, chave, status, motivo);
             }
             if (AUTORIZADO.equals(status) && protocolo != null) {
@@ -136,6 +141,15 @@ class SefazEmissorCte implements EmissorCte {
         } catch (RuntimeException ex) {
             // Os setters da biblioteca validam tamanho/formato de cada campo do leiaute.
             throw new BusinessException(FiscalErrorCode.DOCUMENTO_FISCAL_INVALIDO, String.valueOf(ex.getMessage()));
+        }
+    }
+
+    /** {@code infCTeSupl/qrCodCTe} (rejeições 850-852): URL da UF da chave; em contingência a biblioteca assina a chave. */
+    static void qrCode(CTeNota documento, CTeConfig config) {
+        try {
+            documento.setInfoSuplementares(new CTeNotaInfoSuplementares().setQrCode(new CTeGeraQRCode(config).getQRCode(documento)));
+        } catch (Exception ex) {
+            throw new BusinessException(FiscalErrorCode.CERTIFICADO_INVALIDO, "Não foi possível gerar o QR Code do CT-e: " + ex.getMessage());
         }
     }
 

@@ -322,6 +322,18 @@ export interface GerarMdfeRequest {
   condutorCpf: string
   rntrc?: string
   dataInicioViagem?: string
+  seguro: {
+    responsavel: 'EMITENTE' | 'CONTRATANTE'
+    seguradoraNome: string
+    seguradoraCnpj: string
+    apolice: string
+    averbacao: string
+  }
+  produto: { tipoCarga: string; descricao: string; ncm?: string }
+  ciot: string
+  ciotResponsavelDocumento?: string
+  /** Obrigatório quando o manifesto tem um único CT-e (carga lotação). */
+  pagamento?: { pix?: string; banco?: string; agencia?: string; ipefCnpj?: string }
 }
 
 export interface EncerrarMdfeRequest {

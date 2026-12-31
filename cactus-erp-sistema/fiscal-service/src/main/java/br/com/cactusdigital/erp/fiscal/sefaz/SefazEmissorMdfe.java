@@ -9,6 +9,8 @@ import com.fincatto.documentofiscal.DFUnidadeFederativa;
 import com.fincatto.documentofiscal.mdfe3.MDFeConfig;
 import com.fincatto.documentofiscal.mdfe3.classes.MDFProtocoloInfo;
 import com.fincatto.documentofiscal.mdfe3.classes.nota.MDFe;
+import com.fincatto.documentofiscal.mdfe3.classes.nota.MDFInfoSuplementar;
+import com.fincatto.documentofiscal.mdfe3.utils.MDFGeraQRCode;
 import com.fincatto.documentofiscal.mdfe3.classes.nota.consulta.MDFeNotaConsultaRetorno;
 import com.fincatto.documentofiscal.mdfe3.classes.nota.envio.MDFEnvioRetorno;
 import com.fincatto.documentofiscal.mdfe3.classes.nota.evento.MDFeInfoEventoRetorno;
@@ -38,6 +40,8 @@ class SefazEmissorMdfe implements EmissorMdfe {
     private static final Logger log = LoggerFactory.getLogger(SefazEmissorMdfe.class);
     private static final String AUTORIZADO = "100";
     private static final String DUPLICIDADE = "204";
+    /** O reenvio de um documento em ERRO pode estourar o prazo da data de emissão tendo sido autorizado antes. */
+    private static final String EMISSAO_ATRASADA = "228";
     private static final String EVENTO_REGISTRADO = "135";
 
     private final NfeConfigFactory configFactory;
@@ -53,13 +57,14 @@ class SefazEmissorMdfe implements EmissorMdfe {
         MDFeConfig config = configFactory.criarMdfe(mdfe.getAmbiente(), emitente, configuracao);
         MDFe documento = montar(mdfe, emitente);
         String chave = documento.getInfo().getChaveAcesso();
+        qrCode(documento, config);
 
         return comFacade(config, chave, facade -> {
             MDFEnvioRetorno retorno = facade.envioRecepcaoSinc(documento).getRetorno();
             MDFProtocoloInfo protocolo = retorno.getMdfProtocolo() != null ? retorno.getMdfProtocolo().getProtocoloInfo() : null;
             String status = protocolo != null ? protocolo.getStatus() : retorno.getStatus();
             String motivo = protocolo != null ? protocolo.getMotivo() : retorno.getMotivo();
-            if (DUPLICIDADE.equals(status)) {
+            if (DUPLICIDADE.equals(status) || EMISSAO_ATRASADA.equals(status)) {
                 return reconciliarDuplicidade(facade, chave, status, motivo);
             }
             if (AUTORIZADO.equals(status) && protocolo != null) {
@@ -139,6 +144,17 @@ class SefazEmissorMdfe implements EmissorMdfe {
         } catch (Exception ex) {
             log.warn("MDF-e {}: SEFAZ sem resposta utilizável", referencia, ex);
             throw new FalhaComunicacaoSefazException(referencia, ex);
+        }
+    }
+
+    /** {@code infMDFeSupl/qrCodMDFe} (rejeições 480/479/481): portal nacional (SVRS) para todas as UFs. */
+    static void qrCode(MDFe documento, MDFeConfig config) {
+        try {
+            MDFInfoSuplementar suplemento = new MDFInfoSuplementar();
+            suplemento.setQrCodMDFe(new MDFGeraQRCode(documento, config).getQRCode());
+            documento.setMdfInfoSuplementar(suplemento);
+        } catch (Exception ex) {
+            throw new BusinessException(FiscalErrorCode.CERTIFICADO_INVALIDO, "Não foi possível gerar o QR Code do MDF-e: " + ex.getMessage());
         }
     }
 

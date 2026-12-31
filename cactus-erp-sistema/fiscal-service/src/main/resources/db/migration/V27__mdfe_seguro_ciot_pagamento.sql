@@ -1,0 +1,20 @@
+-- Grupos obrigatórios do MDF-e para prestador de serviço (MOC 3.00b: rejeições 698/699, 725, 684, 578, 301/302, 726).
+ALTER TABLE mdfe_cabecalho
+    ADD COLUMN seguro_responsavel VARCHAR(15) NULL,
+    ADD COLUMN seguradora_nome VARCHAR(30) NULL,
+    ADD COLUMN seguradora_cnpj VARCHAR(14) NULL,
+    ADD COLUMN seguro_apolice VARCHAR(20) NULL,
+    ADD COLUMN seguro_averbacao VARCHAR(40) NULL,
+    ADD COLUMN tipo_carga VARCHAR(2) NULL,
+    ADD COLUMN produto_predominante VARCHAR(120) NULL,
+    ADD COLUMN produto_ncm VARCHAR(8) NULL,
+    ADD COLUMN ciot VARCHAR(12) NULL,
+    ADD COLUMN ciot_documento VARCHAR(14) NULL,
+    ADD COLUMN contratante_documentos VARCHAR(500) NULL,
+    ADD COLUMN cep_carregamento VARCHAR(8) NULL,
+    ADD COLUMN cep_descarga VARCHAR(8) NULL,
+    ADD COLUMN valor_frete DECIMAL(18,2) NULL,
+    ADD COLUMN pagamento_pix VARCHAR(60) NULL,
+    ADD COLUMN pagamento_banco VARCHAR(5) NULL,
+    ADD COLUMN pagamento_agencia VARCHAR(10) NULL,
+    ADD COLUMN pagamento_ipef VARCHAR(14) NULL;

@@ -103,6 +103,51 @@ class SefazEmissorMdfeTest {
     }
 
     @Test
+    void qrCodeSeguroCiotEContratantePassamNoXsdSemTipoDeTransportador() throws Exception {
+        MDFe doc = new MdfeDocumentoBuilder(properties).construir(mdfe(), emitente);
+        SefazEmissorMdfe.qrCode(doc, config);
+
+        assertThat(doc.getMdfInfoSuplementar().getQrCodMDFe()).isEqualTo(
+                "https://dfe-portal.svrs.rs.gov.br/mdfe/qrCode?chMDFe=" + doc.getInfo().getChaveAcesso() + "&tpAmb=2");
+        String assinado = new com.fincatto.documentofiscal.utils.DFAssinaturaDigital(config).assinarDocumento(doc.toString(), "infMDFe");
+        assertThat(assinado).contains("<infMDFeSupl>").contains("<nApol>APOL-1</nApol>").contains("<nAver>AVERB-1</nAver>")
+                .contains("<CIOT>123456789012</CIOT>").contains("<infContratante>").contains("<tpCarga>05</tpCarga>")
+                .doesNotContain("<tpTransp>").doesNotContain("<infPag>").doesNotContain("<infLotacao>");
+        assertThat(com.fincatto.documentofiscal.validadores.DFXMLValidador.validaMDFe(assinado)).isTrue();
+    }
+
+    @Test
+    void cargaLotacaoLevaCepsNcmEPagamentoDoFrete() throws Exception {
+        MdfeCabecalho mdfe = mdfe();
+        mdfe.getDocumentos().remove(1);
+        mdfe.setProdutoNcm("87089990");
+        mdfe.setCepCarregamento("01000000");
+        mdfe.setCepDescarga("13000000");
+        mdfe.setValorFrete(new BigDecimal("100.00"));
+        for (String conta : new String[] {"PIX", "BANCO"}) {
+            mdfe.setPagamentoPix("PIX".equals(conta) ? "fiscal@exemplo.com.br" : null);
+            mdfe.setPagamentoBanco("001");
+            mdfe.setPagamentoAgencia("1234");
+            MDFe doc = new MdfeDocumentoBuilder(properties).construir(mdfe, emitente);
+            SefazEmissorMdfe.qrCode(doc, config);
+            String assinado = new com.fincatto.documentofiscal.utils.DFAssinaturaDigital(config).assinarDocumento(doc.toString(), "infMDFe");
+
+            assertThat(assinado).contains("<infLotacao>").contains("<NCM>87089990</NCM>").contains("<vContrato>100.00</vContrato>")
+                    .contains("<indPag>0</indPag>").contains("PIX".equals(conta) ? "<PIX>" : "<codBanco>001</codBanco>");
+            assertThat(com.fincatto.documentofiscal.validadores.DFXMLValidador.validaMDFe(assinado)).isTrue();
+        }
+    }
+
+    @Test
+    void manifestoSemSeguroEhRecusadoAntesDeEnviar() {
+        MdfeCabecalho mdfe = mdfe();
+        mdfe.setSeguroApolice(null);
+
+        assertThatThrownBy(() -> emissor.autorizar(mdfe, emitente, configuracao))
+                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode()).isEqualTo(FiscalErrorCode.MDFE_DADOS_OBRIGATORIOS));
+    }
+
+    @Test
     void chaveEDeterministicaParaARetransmissao() {
         MdfeDocumentoBuilder builder = new MdfeDocumentoBuilder(properties);
         assertThat(builder.construir(mdfe(), emitente).getInfo().getChaveAcesso())
@@ -260,6 +305,9 @@ class SefazEmissorMdfeTest {
                 .dataInicioViagem(LocalDate.of(2026, 10, 24))
                 .valorTotalCarga(new BigDecimal("300.00")).pesoBrutoTotal(new BigDecimal("45.5"))
                 .dataEmissao(Instant.parse("2026-10-24T15:00:00Z"))
+                .seguroResponsavel("EMITENTE").seguradoraNome("SEGURADORA DE TESTE").seguradoraCnpj("33000167000101")
+                .seguroApolice("APOL-1").seguroAverbacao("AVERB-1").tipoCarga("05").produtoPredominante("Autopecas")
+                .ciot("123456789012").ciotDocumento("11222333000181").contratanteDocumentos("99888777000166")
                 .build();
         mdfe.setId(42L);
         mdfe.getDocumentos().add(documento(mdfe, 3550308, "Sao Paulo"));

@@ -73,6 +73,8 @@ public enum FiscalErrorCode implements ErrorCode {
     MDFE_VIAGEM_INTERESTADUAL_NAO_SUPORTADA("Só viagem intra-UF é suportada nesta fase — o destinatário de todo CT-e precisa estar na mesma UF do emitente", HttpStatus.UNPROCESSABLE_ENTITY),
     MDFE_EVENTO_SITUACAO_INVALIDA("Encerramento e cancelamento só são possíveis num MDF-e AUTORIZADA", HttpStatus.CONFLICT),
     MDFE_PRAZO_CANCELAMENTO_EXPIRADO("O MDF-e só pode ser cancelado em até 24 horas após a autorização — passado isso, encerre-o", HttpStatus.UNPROCESSABLE_ENTITY),
+    MDFE_DADOS_OBRIGATORIOS("Faltam dados obrigatórios do MDF-e", HttpStatus.UNPROCESSABLE_ENTITY),
+    MDFE_MUNICIPIO_ENCERRAMENTO_INVALIDO("O município de encerramento precisa pertencer à UF do manifesto", HttpStatus.UNPROCESSABLE_ENTITY),
     MDFE_DATA_ENCERRAMENTO_INVALIDA("A data de encerramento não pode ser anterior ao início da viagem nem futura", HttpStatus.UNPROCESSABLE_ENTITY),
     MDFE_EMITENTE_SEM_ENDERECO("A empresa emitente não tem UF e código IBGE de município cadastrados — necessários para UF da viagem e município de carregamento", HttpStatus.UNPROCESSABLE_ENTITY),
     MDFE_DESTINATARIO_SEM_ENDERECO("O destinatário de um CT-e vinculado não tem endereço com código IBGE de município — necessário para o município de descarga", HttpStatus.UNPROCESSABLE_ENTITY),

@@ -171,4 +171,26 @@ Pré-condições comuns (**PC**): token plugado e reconhecido; certificado váli
 > HML-SEG-01 é puramente local e roda mesmo sem token.
 
 ## 5. Ordem sugerida
+
 A3-11 → A3-02 → A3-01 → A3-03 → A3-04 → A3-08 → A3-05 → A3-07 → A3-10 → A3-06 → A3-09. Itens independentes de certificado (A3-02, A3-08 parcial, A3-11) podem avançar já.
+
+## 6. CT-e e MDF-e: QR Code e revisão contra o MOC (2026-12-31)
+
+Fontes: MOC on-line (`moc.sped.fazenda.pr.gov.br`, regras de validação CT-e e MDF-e) e URLs de `dfe-portal.svrs.rs.gov.br/CTe/Servicos` e `/Mdfe/Servicos`.
+
+**QR Code**
+- CT-e: `<URL da UF da chave>?chCTe=<chave>&tpAmb=<1|2>`; SP (e SVSP) usa `https://homologacao.nfe.fazenda.sp.gov.br/CTeConsulta/qrCode` e `https://nfe.fazenda.sp.gov.br/CTeConsulta/qrCode`.
+- MDF-e: `https://dfe-portal.svrs.rs.gov.br/mdfe/qrCode?chMDFe=<chave>&tpAmb=<1|2>` (todas as UFs, os dois ambientes).
+- Contingência (CT-e offline/EPEC, MDF-e offline) acrescenta `&sign=` (RSA SHA-1 da chave, Base64). A biblioteca gera; o ERP só emite em modo normal.
+
+**Armadilhas que causariam as próximas rejeições** (corrigidas)
+- Simples Nacional, produção desde 14/12/2026: `imp/IBSCBS` com `gTribSN` e sem `gIBSCBS` (1100/1101).
+- SP não aceita tomador `indIEToma=2`: cliente "ISENTO" vai como 9. Nas UFs que aceitam, a IE precisa ser o literal `ISENTO`.
+- CFOP: 5/6 pelo trajeto, x932 quando começa fora da UF do emitente, x357 para não contribuinte.
+- MDF-e de prestador: `tpTransp` proibido sem proprietário do veículo; seguro, `prodPred`, `infCIOT` e `infContratante` obrigatórios; um só CT-e é "lotação" (NCM, `infLotacao`, `infPag`).
+
+**Para o teste em homologação (dados que só o usuário tem)**
+- Empresa credenciada como emitente de CT-e e MDF-e na SEFAZ-SP (rejeição 203).
+- RNTRC real na transportadora (8 dígitos) e peso ou volumes no frete da venda.
+- MDF-e: CIOT (12 dígitos), seguradora, apólice, averbação e, com um CT-e só, NCM e chave PIX/conta.
+- MDF-e aberto para a mesma placa bloqueia o próximo (611/686): encerrar depois de cada teste.

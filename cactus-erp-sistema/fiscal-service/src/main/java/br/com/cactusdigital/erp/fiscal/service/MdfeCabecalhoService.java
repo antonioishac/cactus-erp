@@ -13,6 +13,10 @@ import br.com.cactusdigital.erp.fiscal.dto.CancelarMdfeRequest;
 import br.com.cactusdigital.erp.fiscal.dto.CteDisponivelMdfeResponse;
 import br.com.cactusdigital.erp.fiscal.dto.EncerrarMdfeRequest;
 import br.com.cactusdigital.erp.fiscal.dto.GerarMdfeRequest;
+import br.com.cactusdigital.erp.fiscal.entity.TipoTomadorCte;
+import com.fincatto.documentofiscal.DFUnidadeFederativa;
+import java.time.ZoneId;
+import java.util.stream.Collectors;
 import java.time.Duration;
 import br.com.cactusdigital.erp.fiscal.dto.MdfeCabecalhoResponse;
 import br.com.cactusdigital.erp.fiscal.entity.AmbienteFiscal;
@@ -25,6 +29,7 @@ import br.com.cactusdigital.erp.fiscal.mapper.FiscalMapper;
 import br.com.cactusdigital.erp.fiscal.repository.CteCabecalhoRepository;
 import br.com.cactusdigital.erp.fiscal.repository.MdfeCabecalhoRepository;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -119,9 +124,11 @@ public class MdfeCabecalhoService {
         if (emitente.uf() == null || emitente.codigoIbgeMunicipio() == null) {
             throw new BusinessException(FiscalErrorCode.MDFE_EMITENTE_SEM_ENDERECO);
         }
+        Map<Long, ClienteFiscalDTO> clientes = new HashMap<>();
         Map<Long, EnderecoClienteDTO> enderecoPorCliente = new HashMap<>();
         for (CteCabecalho cte : ctes) {
-            EnderecoClienteDTO endereco = enderecoPorCliente.computeIfAbsent(cte.getClienteId(), this::enderecoDescarga);
+            EnderecoClienteDTO endereco = enderecoPorCliente.computeIfAbsent(cte.getClienteId(),
+                    id -> enderecoDescarga(clientes.computeIfAbsent(id, cadastroClient::buscarCliente)));
             if (endereco == null || endereco.codigoIbgeMunicipio() == null) {
                 throw new BusinessException(FiscalErrorCode.MDFE_DESTINATARIO_SEM_ENDERECO,
                         "Destinatário (cliente #" + cte.getClienteId() + ") do CT-e #" + cte.getId() + " sem município IBGE");
@@ -132,6 +139,20 @@ public class MdfeCabecalhoService {
             }
         }
 
+        // Tudo que a SEFAZ exige é conferido antes de reservar o número.
+        String rntrc = rntrc(request, ctes.get(0));
+        String contratantes = ctes.stream().map(c -> documentoTomador(c, emitente, clientes))
+                .distinct().collect(Collectors.joining(","));
+        boolean lotacao = ctes.size() == 1;
+        String cepCarregamento = null;
+        String cepDescarga = null;
+        GerarMdfeRequest.Pagamento pagamento = request.pagamento();
+        if (lotacao) {
+            cepCarregamento = digitos(emitente.cep());
+            cepDescarga = digitos(enderecoPorCliente.get(ctes.get(0).getClienteId()).cep());
+            exigirLotacao(request, cepCarregamento, cepDescarga);
+        }
+
         EmpresaConfiguracaoFiscalDTO configFiscal = cadastroClient.reservarProximoNumeroMdfe(request.empresaId());
 
         MdfeCabecalho mdfe = MdfeCabecalho.builder()
@@ -140,7 +161,25 @@ public class MdfeCabecalhoService {
                 .numero(configFiscal.proximoNumeroMdfe())
                 .ambiente("PRODUCAO".equalsIgnoreCase(configFiscal.ambienteFiscal()) ? AmbienteFiscal.PRODUCAO : AmbienteFiscal.HOMOLOGACAO)
                 .uf(emitente.uf())
-                .rntrc(request.rntrc() != null ? request.rntrc() : ctes.get(0).getRntrc())
+                .rntrc(rntrc)
+                .seguroResponsavel(request.seguro().responsavel().name())
+                .seguradoraNome(request.seguro().seguradoraNome().strip())
+                .seguradoraCnpj(request.seguro().seguradoraCnpj())
+                .seguroApolice(request.seguro().apolice().strip())
+                .seguroAverbacao(request.seguro().averbacao().strip())
+                .tipoCarga(request.produto().tipoCarga())
+                .produtoPredominante(request.produto().descricao().strip())
+                .produtoNcm(request.produto().ncm())
+                .ciot(request.ciot())
+                .ciotDocumento(request.ciotResponsavelDocumento() != null ? request.ciotResponsavelDocumento() : digitos(emitente.cnpj()))
+                .contratanteDocumentos(contratantes)
+                .cepCarregamento(cepCarregamento)
+                .cepDescarga(cepDescarga)
+                .valorFrete(lotacao ? ctes.get(0).getValorTotalServico().setScale(2, RoundingMode.HALF_UP) : null)
+                .pagamentoPix(lotacao ? pagamento.pix() : null)
+                .pagamentoBanco(lotacao ? pagamento.banco() : null)
+                .pagamentoAgencia(lotacao ? pagamento.agencia() : null)
+                .pagamentoIpef(lotacao ? pagamento.ipefCnpj() : null)
                 .veiculoPlaca(request.veiculoPlaca())
                 .veiculoUf(request.veiculoUf() != null ? request.veiculoUf() : emitente.uf())
                 .veiculoRenavam(request.veiculoRenavam())
@@ -226,12 +265,20 @@ public class MdfeCabecalhoService {
 
             LocalDate data = request != null && request.dataEncerramento() != null ? request.dataEncerramento() : LocalDate.now();
             if (data.isAfter(LocalDate.now())
-                    || (mdfe.getDataInicioViagem() != null && data.isBefore(mdfe.getDataInicioViagem()))) {
+                    || (mdfe.getDataInicioViagem() != null && data.isBefore(mdfe.getDataInicioViagem()))
+                    // rejeição 615: nunca antes da emissão
+                    || (mdfe.getDataEmissao() != null
+                            && data.isBefore(mdfe.getDataEmissao().atZone(ZoneId.of("America/Sao_Paulo")).toLocalDate()))) {
                 throw new BusinessException(FiscalErrorCode.MDFE_DATA_ENCERRAMENTO_INVALIDA);
             }
             Integer municipio = request != null && request.municipioCodigoIbge() != null
                     ? request.municipioCodigoIbge()
                     : mdfe.getDocumentos().get(mdfe.getDocumentos().size() - 1).getMunicipioDescargaCodigoIbge();
+
+            // rejeição 614: o município precisa ser da UF informada no evento
+            if (municipio / 100000 != Integer.parseInt(DFUnidadeFederativa.valueOfCodigo(mdfe.getUf()).getCodigoIbge())) {
+                throw new BusinessException(FiscalErrorCode.MDFE_MUNICIPIO_ENCERRAMENTO_INVALIDO);
+            }
 
             mdfe.setDataEncerramento(data);
             mdfe.setMunicipioEncerramentoCodigoIbge(municipio);
@@ -301,9 +348,59 @@ public class MdfeCabecalhoService {
         return retorno;
     }
 
-    private EnderecoClienteDTO enderecoDescarga(Long clienteId) {
-        ClienteFiscalDTO cliente = cadastroClient.buscarCliente(clienteId);
+    private static EnderecoClienteDTO enderecoDescarga(ClienteFiscalDTO cliente) {
         return cliente.enderecos() != null && !cliente.enderecos().isEmpty() ? cliente.enderecos().get(0) : null;
+    }
+
+    private String rntrc(GerarMdfeRequest request, CteCabecalho primeiro) {
+        String rntrc = request.rntrc() != null && !request.rntrc().isBlank() ? request.rntrc() : primeiro.getRntrc();
+        if (rntrc == null || rntrc.isBlank()) {
+            ClienteFiscalDTO transportadora = cadastroClient.buscarTransportadora(primeiro.getTransportadoraId());
+            rntrc = transportadora != null ? transportadora.rntrc() : null;
+        }
+        if (rntrc == null || !rntrc.matches("\\d{8}")) {
+            throw new BusinessException(FiscalErrorCode.MDFE_DADOS_OBRIGATORIOS, "RNTRC de 8 dígitos não informado");
+        }
+        return rntrc;
+    }
+
+    /** infContratante: quem contratou o transporte é o tomador de cada CT-e. */
+    private String documentoTomador(CteCabecalho cte, EmpresaFiscalDTO emitente, Map<Long, ClienteFiscalDTO> clientes) {
+        Long clienteId = switch (cte.getTomador()) {
+            case REMETENTE -> null;
+            case DESTINATARIO -> cte.getClienteId();
+            case EXPEDIDOR -> cte.getExpedidorClienteId();
+            case RECEBEDOR -> cte.getRecebedorClienteId();
+            case OUTROS -> cte.getTomadorClienteId();
+        };
+        String documento = digitos(cte.getTomador() == TipoTomadorCte.REMETENTE ? emitente.cnpj()
+                : clientes.computeIfAbsent(clienteId, cadastroClient::buscarCliente).documento());
+        if (documento == null || documento.length() != 11 && documento.length() != 14) {
+            throw new BusinessException(FiscalErrorCode.MDFE_DADOS_OBRIGATORIOS,
+                    "Tomador do CT-e #" + cte.getId() + " sem CNPJ/CPF");
+        }
+        return documento;
+    }
+
+    private static void exigirLotacao(GerarMdfeRequest request, String cepCarregamento, String cepDescarga) {
+        GerarMdfeRequest.Pagamento p = request.pagamento();
+        boolean conta = p != null && (temTexto(p.pix()) || temTexto(p.ipefCnpj()) || temTexto(p.banco()) && temTexto(p.agencia()));
+        String falta = request.produto().ncm() == null ? "NCM do produto predominante"
+                : !conta ? "dados de pagamento do frete (PIX, banco e agência, ou CNPJ da IPEF)"
+                : cepCarregamento == null || cepCarregamento.length() != 8 ? "CEP do emitente"
+                : cepDescarga == null || cepDescarga.length() != 8 ? "CEP do destinatário" : null;
+        if (falta != null) {
+            throw new BusinessException(FiscalErrorCode.MDFE_DADOS_OBRIGATORIOS,
+                    "MDF-e com um único CT-e é carga lotação: falta " + falta);
+        }
+    }
+
+    private static boolean temTexto(String valor) {
+        return valor != null && !valor.isBlank();
+    }
+
+    private static String digitos(String valor) {
+        return valor == null ? null : valor.replaceAll("\\D", "");
     }
 
     private BigDecimal somar(List<CteCabecalho> ctes, java.util.function.Function<CteCabecalho, BigDecimal> campo) {

@@ -115,7 +115,7 @@ public class CteCabecalhoService {
 
         // Validação de existência por efeito colateral (mesmo padrão de NotaFiscalEletronicaService).
         cadastroClient.buscarCliente(venda.clienteId());
-        cadastroClient.buscarTransportadora(frete.transportadoraId());
+        ClienteFiscalDTO transportadoraFrete = cadastroClient.buscarTransportadora(frete.transportadoraId());
         participante(request.expedidorClienteId());
         participante(request.recebedorClienteId());
         participante(request.tomadorClienteId());
@@ -144,6 +144,7 @@ public class CteCabecalhoService {
                 .indicadorLotacao(request.indicadorLotacao() != null ? request.indicadorLotacao() : "0")
                 .dataPrevistaEntrega(request.dataPrevistaEntrega())
                 .ciot(request.ciot())
+                .rntrc(transportadoraFrete != null ? transportadoraFrete.rntrc() : null)
                 .placa(frete.placa())
                 .ufPlaca(frete.ufPlaca())
                 .pesoBruto(frete.pesoBruto())
