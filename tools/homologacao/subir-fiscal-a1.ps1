@@ -27,9 +27,16 @@ $env:CACTUS_FISCAL_PERMITIR_PRODUCAO = 'false'
 $env:CACTUS_FISCAL_CERTIFICADOS_HOMOLOG_TIPO = 'A1_ARQUIVO'
 $env:CACTUS_FISCAL_CERTIFICADOS_HOMOLOG_ARQUIVO = 'file:' + ($caminho -replace '\\', '/')
 $env:CACTUS_FISCAL_CERTIFICADOS_HOMOLOG_SOMENTEHOMOLOGACAO = 'true'
+# Para o servico (o jar fica travado enquanto roda) e reconstroi com o codigo atual antes de subir,
+# antes de colocar a senha no ambiente.
+python tools/massa-demo/stack.py derrubar fiscal-service
+"Reconstruindo o fiscal-service..."
+$mvn = 'C:\Apache\maven\bin\mvn.cmd'
+if (-not (Test-Path -LiteralPath $mvn)) { $mvn = 'mvn' }
+& $mvn -q -o -f cactus-erp-sistema/pom.xml -DskipTests -pl fiscal-service -am clean package
+if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar o fiscal-service." }
 try {
     $env:CACTUS_FISCAL_CERTIFICADOS_HOMOLOG_SENHA = [System.Net.NetworkCredential]::new('', $segura).Password
-    python tools/massa-demo/stack.py derrubar fiscal-service
     python tools/massa-demo/stack.py subir fiscal-service
 } finally {
     Remove-Item Env:CACTUS_FISCAL_CERTIFICADOS_HOMOLOG_SENHA -ErrorAction SilentlyContinue
