@@ -45,7 +45,7 @@ public class OrcamentoErpService {
     public record Vendedor(long id, String nome) {
         @Override
         public String toString() {
-            return id + " - " + nome;
+            return id == 0 ? nome : id + " - " + nome;
         }
     }
 

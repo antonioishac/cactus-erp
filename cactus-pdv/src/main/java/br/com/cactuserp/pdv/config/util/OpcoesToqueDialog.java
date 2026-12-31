@@ -4,6 +4,8 @@ import br.com.cactuserp.pdv.service.OpcaoProdutoService;
 import br.com.cactuserp.pdv.service.OpcaoProdutoService.Grupo;
 import br.com.cactuserp.pdv.service.OpcaoProdutoService.Opcao;
 import javafx.scene.control.Button;
+import javafx.scene.layout.Region;
+import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonBar.ButtonData;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
@@ -93,8 +95,11 @@ public final class OpcoesToqueDialog {
         rolagem.setPrefViewportHeight(430);
         dialogo.getDialogPane().setContent(rolagem);
         for (ButtonType tipo : List.of(cancelar, confirmar)) {
-            dialogo.getDialogPane().lookupButton(tipo)
-                    .setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-padding: 16 36;");
+            Button botao = (Button) dialogo.getDialogPane().lookupButton(tipo);
+            botao.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-padding: 16 36;");
+            // sem isto a barra de botões fixa a largura padrão e o rótulo grande vira "Adicio..."
+            ButtonBar.setButtonUniformSize(botao, false);
+            botao.setMinWidth(Region.USE_PREF_SIZE);
         }
 
         dialogo.setResultConverter(tipo -> {
