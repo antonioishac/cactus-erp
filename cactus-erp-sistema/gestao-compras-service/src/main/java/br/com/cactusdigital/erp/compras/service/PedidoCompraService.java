@@ -175,8 +175,10 @@ public class PedidoCompraService {
                 .colaboradorId(cotacao.getRequisicao().getColaboradorId())
                 .origemTipo(OrigemPedidoCompra.COTACAO)
                 .origemId(cotacaoId)
+                .dataPedido(LocalDate.now())
                 .situacao(SituacaoPedidoCompra.RASCUNHO)
                 .build();
+        CondicaoCotada.aplicar(pedido, fornecedorCotacao.getCondicoesPagamento(), fornecedorCotacao.getPrazoEntrega());
 
         for (FornecedorCotacaoItem item : fornecedorCotacao.getItens()) {
             pedido.getItens().add(PedidoCompraItem.builder()

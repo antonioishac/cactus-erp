@@ -106,6 +106,10 @@ public class CotacaoCompraService {
         CotacaoCompra cotacao = bloquear(cotacaoId);
         exigirSituacao(cotacao, SituacaoCotacaoCompra.ABERTA);
 
+        if (cotacao.getFornecedores().stream().anyMatch(f -> f.getFornecedorId().equals(request.fornecedorId()))) {
+            throw new ConflictException(ComprasErrorCode.FORNECEDOR_JA_COTADO);
+        }
+
         FornecedorCotacao fornecedorCotacao = FornecedorCotacao.builder()
                 .cotacao(cotacao)
                 .fornecedorId(request.fornecedorId())
@@ -130,21 +134,27 @@ public class CotacaoCompraService {
         BigDecimal valorSubtotalItem = request.quantidade().multiply(request.valorUnitario());
         BigDecimal valorDescontoItem = calcularValorDesconto(valorSubtotalItem, request.taxaDesconto());
 
-        FornecedorCotacaoItem item = FornecedorCotacaoItem.builder()
-                .fornecedorCotacao(fornecedorCotacao)
-                .produtoId(request.produtoId())
-                .quantidade(request.quantidade())
-                .valorUnitario(request.valorUnitario())
-                .taxaDesconto(request.taxaDesconto())
-                .valorDesconto(valorDescontoItem)
-                .valorTotal(valorSubtotalItem.subtract(valorDescontoItem))
-                .build();
+        // um produto por fornecedor: informar de novo corrige o preço (e não dobra a quantidade no pedido)
+        FornecedorCotacaoItem item = fornecedorCotacao.getItens().stream()
+                .filter(i -> i.getProdutoId().equals(request.produtoId()))
+                .findFirst()
+                .orElseGet(() -> FornecedorCotacaoItem.builder()
+                        .fornecedorCotacao(fornecedorCotacao)
+                        .produtoId(request.produtoId())
+                        .build());
+        boolean novo = item.getId() == null;
+        item.setQuantidade(request.quantidade());
+        item.setValorUnitario(request.valorUnitario());
+        item.setTaxaDesconto(request.taxaDesconto());
+        item.setValorDesconto(valorDescontoItem);
+        item.setValorTotal(valorSubtotalItem.subtract(valorDescontoItem));
         // save explícito, mesmo achado real do vendas-service (Fase 7) e de
         // PedidoCompraService#adicionarItem — GenerationType.IDENTITY só atribui o id
         // no INSERT de verdade, cascade+dirty-checking sozinho deixaria item.id=null
         // nesta resposta (o pai, fornecedorCotacao, já é uma entidade gerenciada).
-        item = fornecedorCotacaoItemRepository.save(item);
-        fornecedorCotacao.getItens().add(item);
+        if (novo) {
+            fornecedorCotacao.getItens().add(fornecedorCotacaoItemRepository.save(item));
+        }
 
         recalcularTotais(fornecedorCotacao);
         return mapper.toResponse(fornecedorCotacao);

@@ -1,6 +1,5 @@
 package br.com.cactusdigital.erp.compras.client;
 
-import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.compras.exception.ComprasErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -31,12 +30,12 @@ public class EstoqueClient {
     private final RestClient estoqueRestClient;
 
     public void registrarEntrada(EstoqueMovimentoClientRequest request) {
-        postMovimento(request, "Falha ao registrar entrada de estoque no controle-estoque-service: ");
+        postMovimento(request, "Entrada no estoque não registrada");
     }
 
     /** Compensação de {@link #registrarEntrada} — gera {@code SAIDA} real (ledger append-only, nunca apaga o movimento original), usado só pela saga em {@code RecebimentoCompraService#registrar}. */
     public void registrarSaida(EstoqueMovimentoClientRequest request) {
-        postMovimento(request, "Falha ao registrar saída de estoque (compensação) no controle-estoque-service: ");
+        postMovimento(request, "Saída de estoque não registrada");
     }
 
     public record Deposito(Long id, Long empresaId) {
@@ -58,8 +57,7 @@ public class EstoqueClient {
         } catch (HttpClientErrorException.NotFound ex) {
             return null; // inexistente é erro do pedido, não da integração
         } catch (RestClientException ex) {
-            throw new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_ESTOQUE,
-                    "Falha ao consultar o depósito: " + ex.getMessage());
+            throw FalhaRemota.de(ex, ComprasErrorCode.FALHA_INTEGRACAO_ESTOQUE, "Depósito não consultado");
         }
     }
 
@@ -76,8 +74,7 @@ public class EstoqueClient {
                             .body(new NovoLote(produtoId, codigo, fabricacao, validade, "ATIVO"))
                             .retrieve().body(Lote.class).id());
         } catch (RestClientException ex) {
-            throw new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_ESTOQUE,
-                    "Falha ao registrar o lote " + codigo + ": " + ex.getMessage());
+            throw FalhaRemota.de(ex, ComprasErrorCode.FALHA_INTEGRACAO_ESTOQUE, "Lote " + codigo + " não registrado");
         }
     }
 
@@ -89,7 +86,7 @@ public class EstoqueClient {
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientException ex) {
-            throw new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_ESTOQUE, mensagemErro + ex.getMessage());
+            throw FalhaRemota.de(ex, ComprasErrorCode.FALHA_INTEGRACAO_ESTOQUE, mensagemErro);
         }
     }
 }

@@ -1,6 +1,5 @@
 package br.com.cactusdigital.erp.compras.client;
 
-import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.compras.exception.ComprasErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -34,8 +33,7 @@ public class FinanceiroClient {
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientException ex) {
-            throw new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_FINANCEIRO,
-                    "Falha ao gerar contas a pagar no financeiro-service: " + ex.getMessage());
+            throw FalhaRemota.de(ex, ComprasErrorCode.FALHA_INTEGRACAO_FINANCEIRO, "Contas a pagar não geradas");
         }
     }
 
@@ -47,8 +45,7 @@ public class FinanceiroClient {
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientException ex) {
-            throw new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_FINANCEIRO,
-                    "Falha ao estornar contas a pagar (compensação) no financeiro-service: " + ex.getMessage());
+            throw FalhaRemota.de(ex, ComprasErrorCode.FALHA_INTEGRACAO_FINANCEIRO, "Contas a pagar não estornadas");
         }
     }
 
@@ -61,8 +58,7 @@ public class FinanceiroClient {
             return financeiroRestClient.post().uri("/api/v1/contas-pagar/abater-devolucao").body(request)
                     .retrieve().body(Abatimento.class).valorAbatido();
         } catch (RestClientException ex) {
-            throw new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_FINANCEIRO,
-                    "Falha ao abater a devolução no financeiro-service: " + ex.getMessage());
+            throw FalhaRemota.de(ex, ComprasErrorCode.FALHA_INTEGRACAO_FINANCEIRO, "Devolução não abatida no contas a pagar");
         }
     }
 
@@ -71,8 +67,7 @@ public class FinanceiroClient {
             financeiroRestClient.post().uri("/api/v1/contas-pagar/gerar-de-nfe").body(request)
                     .retrieve().toBodilessEntity();
         } catch (RestClientException ex) {
-            throw new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_FINANCEIRO,
-                    "Falha ao gerar contas a pagar no financeiro-service: " + ex.getMessage());
+            throw FalhaRemota.de(ex, ComprasErrorCode.FALHA_INTEGRACAO_FINANCEIRO, "Contas a pagar não geradas");
         }
     }
 
@@ -82,8 +77,7 @@ public class FinanceiroClient {
             financeiroRestClient.post().uri("/api/v1/contas-pagar/de-nfe/{id}/estornar", importacaoId)
                     .retrieve().toBodilessEntity();
         } catch (RestClientException ex) {
-            throw new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_FINANCEIRO,
-                    "Falha ao estornar contas a pagar no financeiro-service: " + ex.getMessage());
+            throw FalhaRemota.de(ex, ComprasErrorCode.FALHA_INTEGRACAO_FINANCEIRO, "Contas a pagar não estornadas");
         }
     }
 }

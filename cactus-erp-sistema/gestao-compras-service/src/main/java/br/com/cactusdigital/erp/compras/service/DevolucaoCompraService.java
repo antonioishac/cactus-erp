@@ -167,7 +167,7 @@ public class DevolucaoCompraService {
             String sufixo = devolucao.getId() + ":" + UUID.nameUUIDFromBytes(conteudo.getBytes(StandardCharsets.UTF_8));
             itens.add(new ItemDevolvido(item.getId(), pedidoItem.getProdutoId(), item.getDepositoId(), item.getLoteId(),
                     item.getQuantidade().multiply(fator),
-                    pedidoItem.getValorUnitario().divide(fator, 6, RoundingMode.HALF_UP),
+                    RecebimentoCompraService.custoUnitarioEstoque(devolucao.getPedido(), pedidoItem),
                     "DEV:" + sufixo, "EDEV:" + sufixo));
         }
         return new Preparo(null, devolucao, inicio, itens, new AbaterDevolucaoClientRequest(devolucao.getId(),

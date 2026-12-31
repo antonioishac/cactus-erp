@@ -38,6 +38,8 @@ public enum ComprasErrorCode implements ErrorCode {
     NFE_DIVERGENCIA_NAO_ACEITA("A nota diverge do pedido; confira e aceite as divergências", HttpStatus.UNPROCESSABLE_ENTITY),
     NFE_DEPOSITO_INVALIDO("Depósito inexistente ou de outra empresa", HttpStatus.UNPROCESSABLE_ENTITY),
     PEDIDO_RECEBIDO_POR_NFE("Este pedido é recebido pelo XML da NF-e", HttpStatus.CONFLICT),
+    FORNECEDOR_JA_COTADO("Este fornecedor já está nesta cotação", HttpStatus.CONFLICT),
+    OPERACAO_RECUSADA("Operação recusada", HttpStatus.UNPROCESSABLE_ENTITY),
     FALHA_INTEGRACAO_CADASTRO("Falha ao consultar o cadastro-base-service", HttpStatus.BAD_GATEWAY),
     FALHA_INTEGRACAO_FISCAL("Falha ao consultar o fiscal-service", HttpStatus.BAD_GATEWAY),
     FALHA_INTEGRACAO_ESTOQUE("Falha ao registrar a entrada de estoque no controle-estoque-service", HttpStatus.BAD_GATEWAY),

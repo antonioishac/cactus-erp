@@ -184,8 +184,7 @@ public class RecebimentoCompraService {
         // custo/quantidade convertidos da unidade de COMPRA (a do pedido) pra unidade de
         // ESTOQUE (a que o controle-estoque-service entende) — ver Javadoc da classe.
         BigDecimal quantidadeEstoque = itemRequest.quantidadeRecebida().multiply(pedidoItem.getFatorConversaoEstoque());
-        BigDecimal custoUnitarioEstoque = pedidoItem.getValorUnitario()
-                .divide(pedidoItem.getFatorConversaoEstoque(), 6, RoundingMode.HALF_UP);
+        BigDecimal custoUnitarioEstoque = custoUnitarioEstoque(recebimento.getPedido(), pedidoItem);
 
         // save explícito: GenerationType.IDENTITY só atribui o id no INSERT de verdade.
         RecebimentoCompraItem item = itemRepository.save(RecebimentoCompraItem.builder()
@@ -203,6 +202,21 @@ public class RecebimentoCompraService {
                 + UUID.nameUUIDFromBytes(conteudo.getBytes(StandardCharsets.UTF_8));
         return new ItemParaEstoque(item.getId(), pedidoItem.getProdutoId(), itemRequest.depositoId(),
                 itemRequest.loteId(), quantidadeEstoque, custoUnitarioEstoque, "REC:" + chave, "EREC:" + chave);
+    }
+
+    /**
+     * Custo por unidade de estoque: o que se paga de fato pelo item — líquido de desconto, com o rateio proporcional
+     * de frete, seguro e outras despesas (o mesmo rateio do contas a pagar e da devolução).
+     */
+    static BigDecimal custoUnitarioEstoque(PedidoCompra pedido, PedidoCompraItem item) {
+        BigDecimal liquido = pedido.getItens().stream().map(PedidoCompraItem::getValorTotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (liquido.signum() == 0) {
+            return BigDecimal.ZERO;
+        }
+        return pedido.getValorTotal().multiply(item.getValorTotal())
+                .divide(liquido.multiply(item.getQuantidade()).multiply(item.getFatorConversaoEstoque()),
+                        6, RoundingMode.HALF_UP);
     }
 
     private static String numero(BigDecimal valor) {
