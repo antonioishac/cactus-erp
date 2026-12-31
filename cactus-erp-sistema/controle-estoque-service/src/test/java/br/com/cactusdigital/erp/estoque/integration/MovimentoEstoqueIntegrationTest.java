@@ -161,6 +161,23 @@ class MovimentoEstoqueIntegrationTest {
                 9700L, null, null, null, null, chave, desfeita, somenteSeAplicada);
     }
 
+    @Autowired br.com.cactusdigital.erp.estoque.service.InventarioFisicoService inventarios;
+
+    @Test
+    void segundoInventarioDosMesmosProdutosERecusadoAteOPrimeiroFechar() {
+        registrar(981L, TipoMovimentoEstoque.ENTRADA, null, "5", OrigemMovimentoEstoque.COMPRA, null);
+        var abrir = new br.com.cactusdigital.erp.estoque.dto.InventarioFisicoAbrirRequest(1L, depositoId,
+                br.com.cactusdigital.erp.estoque.entity.TipoInventario.POR_SALDO, null, null, null,
+                java.util.List.of(981L));
+        long primeiro = inventarios.abrir(abrir, 1L).id();
+
+        assertThatThrownBy(() -> inventarios.abrir(abrir, 1L))
+                .isInstanceOf(br.com.cactusdigital.erp.common.exception.ConflictException.class)
+                .hasMessageContaining("#" + primeiro);
+        inventarios.cancelar(primeiro);
+        inventarios.cancelar(inventarios.abrir(abrir, 1L).id());
+    }
+
     private BigDecimal coluna(String nome, long produto) {
         return jdbc.queryForObject("SELECT " + nome + " FROM saldo_estoque WHERE produto_id = ? AND deposito_id = ?",
                 BigDecimal.class, produto, depositoId);

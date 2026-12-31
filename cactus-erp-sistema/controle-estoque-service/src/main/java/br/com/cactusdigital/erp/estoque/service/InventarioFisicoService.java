@@ -91,6 +91,15 @@ public class InventarioFisicoService {
             throw new BusinessException(EstoqueErrorCode.INVENTARIO_SEM_PRODUTOS);
         }
 
+        if (!selecionados.isEmpty()) {
+            List<Long> abertos = repository.emAbertoComProdutos(request.depositoId(),
+                    selecionados.stream().map(SaldoEstoque::getProdutoId).toList());
+            if (!abertos.isEmpty()) {
+                throw new ConflictException(EstoqueErrorCode.INVENTARIO_JA_ABERTO, "O inventário #" + abertos.getFirst()
+                        + " deste depósito está em aberto com os mesmos produtos; finalize ou cancele antes");
+            }
+        }
+
         InventarioFisico inventario = InventarioFisico.builder()
                 .empresaId(request.empresaId())
                 .deposito(deposito)
