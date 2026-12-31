@@ -236,6 +236,94 @@ class NfceDocumentoBuilderTest {
         return texto.split(java.util.regex.Pattern.quote(trecho), -1).length - 1;
     }
 
+    // ================================================================ DANFE NFC-e
+
+    @Test
+    void danfeNormalTemTodasAsDivisoesEOQrCodeDoXml() throws Exception {
+        AssinadorNfce.DocumentoNfceAssinado doc = assinar(dados(cupom(70L, "12345678909"), loja("3"),
+                List.of(item(1L, "2", "10.00", "1.00", "0", "00", "18.00", "1.65", "7.60"),
+                        item(2L, "1.250", "8.00", "0", "0.50", "60", null, null, null)),
+                List.of(pagamento("03", "Cartao", "20.00"), pagamento("01", "Dinheiro", "10.00")), NFTipoEmissao.EMISSAO_NORMAL));
+        String autorizado = "<nfeProc xmlns=\"http://www.portalfiscal.inf.br/nfe\">"
+                + doc.xmlLote().substring(doc.xmlLote().indexOf("<NFe"), doc.xmlLote().indexOf("</NFe>") + 6)
+                + "<protNFe><infProt><dhRecbto>2026-11-01T10:05:03-03:00</dhRecbto><nProt>135260000000001</nProt></infProt></protNFe></nfeProc>";
+
+        List<DanfceCupom.Bloco> blocos = DanfceCupom.montar(autorizado, null);
+
+        assertThat(texto(blocos)).contains("CNPJ 11.222.333/0001-81", "DANFE NFC-e", "EMITIDA EM AMBIENTE DE HOMOLOGACAO",
+                "Qtde. total de itens", "VALOR A PAGAR R$", "29,50", "Cartao de Credito", "Troco R$",
+                "Consulte pela Chave de Acesso em", "CONSUMIDOR CPF 123.456.789-09", "NFC-e n. 000000123 Serie 005",
+                "Protocolo de autorizacao: 135260000000001").doesNotContain("CONTINGENCIA");
+        assertThat(texto(blocos).replaceAll("\\s", "")).contains(doc.chaveAcesso());
+        assertThat(qrDe(blocos)).isEqualTo(doc.qrCode());
+        assertThat(blocos).allSatisfy(b -> assertThat(b.tipo() == DanfceCupom.Tipo.QRCODE || b.texto().length() <= DanfceCupom.COLUNAS).isTrue());
+        desenhar(blocos, "danfce-pdv-normal.png");
+    }
+
+    @Test
+    void danfeDeContingenciaAvisaPendenteDeAutorizacaoEIdentificaAVia() throws Exception {
+        AssinadorNfce.DocumentoNfceAssinado doc = assinar(new NfceDocumentoBuilder.DadosNfce(cupom(71L, null), loja("3"),
+                List.of(item(1L, "3", "9.99", "0", "0", "40", null, null, null)), List.of(pagamento("01", "Dinheiro", "50.00")),
+                Map.of(), 5, 124L, LocalDateTime.of(2026, 11, 1, 10, 5, 0), false, NFTipoEmissao.CONTIGENCIA_OFFLINE,
+                LocalDateTime.of(2026, 11, 1, 10, 0, 0), "Contingencia offline: SEFAZ sem resposta (timeout)", null));
+
+        List<DanfceCupom.Bloco> blocos = DanfceCupom.montar(doc.xmlLote(), DanfceCupom.VIA_ESTABELECIMENTO);
+
+        assertThat(texto(blocos)).contains("EMITIDA EM CONTINGENCIA", "Pendente de autorizacao", "CONSUMIDOR NAO IDENTIFICADO",
+                "Via Estabelecimento", "Troco R$").doesNotContain("Protocolo");
+        assertThat(qrDe(blocos)).isEqualTo(doc.qrCode());
+        byte[] escpos = new br.com.cactuserp.pdv.service.EscPosBuilder().qrCode(doc.qrCode(), 4).build();
+        assertThat(new String(escpos, java.nio.charset.StandardCharsets.ISO_8859_1)).contains(doc.qrCode());
+        desenhar(blocos, "danfce-pdv-contingencia.png");
+    }
+
+    private static String texto(List<DanfceCupom.Bloco> blocos) {
+        return blocos.stream().filter(b -> b.tipo() != DanfceCupom.Tipo.QRCODE).map(DanfceCupom.Bloco::texto)
+                .collect(java.util.stream.Collectors.joining("\n"));
+    }
+
+    private static String qrDe(List<DanfceCupom.Bloco> blocos) {
+        return blocos.stream().filter(b -> b.tipo() == DanfceCupom.Tipo.QRCODE).findFirst().orElseThrow().texto();
+    }
+
+    /** Só com {@code -Ddanfce.render=<pasta>}: desenha a bobina (80 mm, 203 dpi) para conferência visual. */
+    private static void desenhar(List<DanfceCupom.Bloco> blocos, String nome) throws Exception {
+        String pasta = System.getProperty("danfce.render");
+        if (pasta == null) {
+            return;
+        }
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(576, blocos.size() * 26 + 700,
+                java.awt.image.BufferedImage.TYPE_INT_RGB);
+        java.awt.Graphics2D g = img.createGraphics();
+        g.setColor(java.awt.Color.WHITE);
+        g.fillRect(0, 0, img.getWidth(), img.getHeight());
+        g.setColor(java.awt.Color.BLACK);
+        int y = 24;
+        for (DanfceCupom.Bloco b : blocos) {
+            if (b.tipo() == DanfceCupom.Tipo.QRCODE) {
+                int modulo = b.texto().length() > 200 ? 4 : 5;
+                var qr = com.google.zxing.qrcode.encoder.Encoder.encode(b.texto(), com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M)
+                        .getMatrix();
+                int x0 = (576 - qr.getWidth() * modulo) / 2;
+                for (int i = 0; i < qr.getWidth(); i++) {
+                    for (int j = 0; j < qr.getHeight(); j++) {
+                        if (qr.get(i, j) == 1) {
+                            g.fillRect(x0 + i * modulo, y + j * modulo, modulo, modulo);
+                        }
+                    }
+                }
+                y += qr.getHeight() * modulo + 40;
+            } else {
+                g.setFont(new java.awt.Font(java.awt.Font.MONOSPACED, b.negrito() ? java.awt.Font.BOLD : java.awt.Font.PLAIN, 21));
+                int x = b.alinhamento() == 1 ? (576 - g.getFontMetrics().stringWidth(b.texto())) / 2 : 20;
+                g.drawString(b.texto(), x, y);
+                y += 26;
+            }
+        }
+        g.dispose();
+        javax.imageio.ImageIO.write(img.getSubimage(0, 0, 576, Math.min(y + 20, img.getHeight())), "png", new java.io.File(pasta, nome));
+    }
+
     // ================================================================ montagem
 
     private AssinadorNfce.DocumentoNfceAssinado assinar(NfceDocumentoBuilder.DadosNfce dados) {

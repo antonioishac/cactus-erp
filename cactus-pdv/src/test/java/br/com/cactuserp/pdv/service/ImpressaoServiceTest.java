@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 class ImpressaoServiceTest {
 
-    private final ImpressaoService service = new ImpressaoService(null, null, null);
+    private final ImpressaoService service = new ImpressaoService(null, null, null, null, null);
 
     private static PdvVendaDetalhe item(String vendedor) {
         PdvVendaDetalhe d = new PdvVendaDetalhe();

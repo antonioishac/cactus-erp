@@ -255,6 +255,22 @@ class EmissaoFiscalServiceTest {
         assertThat(new FalhaComunicacaoNfceException(new SocketTimeoutException("Read timed out")).isPodeTerSidoRecebida()).isTrue();
     }
 
+    @Test
+    void cancelamentoJaRegistradoNaSefazEConfirmadoPelaConsultaDaChave() {
+        cupom.setStatusFiscal(StatusFiscal.AUTORIZADA);
+        cupom.setChaveAcessoFiscal(CHAVE_NORMAL);
+        cupom.setProtocoloAutorizacao("135260000000001");
+        LojaConfiguracao loja = new LojaConfiguracao();
+        loja.setCnpj("11222333000181");
+        when(lojaRepository.buscarConfiguracao()).thenReturn(Optional.of(loja));
+        when(transmissor.cancelar(anyString(), anyString(), anyString(), any()))
+                .thenReturn(new TransmissorNfce.RetornoEvento(false, "573", "Duplicidade de evento", null, null));
+        when(transmissor.consultar(eq(CHAVE_NORMAL), isNull(), any())).thenReturn(new TransmissorNfce.RetornoConsulta(
+                TransmissorNfce.SituacaoConsulta.CANCELADA, "101", "Cancelamento homologado", "135260000000999", null, null));
+
+        assertThat(service.cancelarNfce(caixa, cupom, "Cliente desistiu da compra")).isEqualTo("135260000000999");
+    }
+
     private static TransmissorNfce.RetornoAutorizacao autorizacao(TransmissorNfce.Resultado resultado, String cStat) {
         return new TransmissorNfce.RetornoAutorizacao(resultado, cStat, "Autorizado o uso da NF-e", "135260000000001", "SP_NFCE_1", "<nfeProc/>");
     }

@@ -31,7 +31,7 @@ public class CertificadosNfceProvider {
         FiscalPdvProperties.Arquivo arquivo = properties.certificado();
         if (!arquivo.configurado()) {
             throw new NfceConfiguracaoException("Certificado A1 não configurado neste terminal "
-                    + "(variáveis CACTUS_PDV_CERTIFICADO_ARQUIVO e CACTUS_PDV_CERTIFICADO_SENHA).");
+                    + "(variáveis CACTUS_PDV_FISCAL_CERTIFICADO_ARQUIVO e CACTUS_PDV_FISCAL_CERTIFICADO_SENHA).");
         }
         KeyStore keyStore = cache.computeIfAbsent("certificado", k -> carregar(arquivo, "PKCS12", "certificado A1"));
         String alias = Collections.list(aliases(keyStore)).stream()

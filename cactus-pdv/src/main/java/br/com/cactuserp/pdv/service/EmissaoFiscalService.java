@@ -261,11 +261,16 @@ public class EmissaoFiscalService {
         } catch (NfceConfiguracaoException ex) {
             throw new IllegalStateException(ex.getMessage(), ex);
         }
+        if (!retorno.homologado() && EVENTO_JA_REGISTRADO.contains(retorno.codigoStatus())) {
+            // a resposta de uma tentativa anterior se perdeu: o evento já está na SEFAZ, a consulta da chave confirma
+            retorno = confirmarCancelamento(cupom, loja, producao, retorno);
+        }
         if (!retorno.homologado()) {
             throw new IllegalStateException("SEFAZ não homologou o cancelamento (CStat=" + retorno.codigoStatus() + "): " + retorno.motivo());
         }
+        TransmissorNfce.RetornoEvento homologado = retorno;
         xmlRepository.findById(cupom.getId()).ifPresent(x -> {
-            x.setXmlCancelamento(retorno.xml());
+            x.setXmlCancelamento(homologado.xml());
             xmlRepository.save(x);
         });
         cupom.setCodigoStatusSefaz(retorno.codigoStatus());
@@ -274,6 +279,23 @@ public class EmissaoFiscalService {
     }
 
     // ================================================================ internos
+
+    /** 573: evento duplicado; 218: NF-e já cancelada na base da SEFAZ. */
+    private static final java.util.Set<String> EVENTO_JA_REGISTRADO = java.util.Set.of("573", "218");
+
+    private TransmissorNfce.RetornoEvento confirmarCancelamento(PdvVendaCabecalho cupom, LojaConfiguracao loja, boolean producao,
+                                                               TransmissorNfce.RetornoEvento recusa) {
+        try {
+            TransmissorNfce.RetornoConsulta consulta = transmissor.consultar(cupom.getChaveAcessoFiscal(), null,
+                    configFactory.paraTransmissao(loja, producao, NFTipoEmissao.EMISSAO_NORMAL));
+            return consulta.situacao() == TransmissorNfce.SituacaoConsulta.CANCELADA
+                    ? new TransmissorNfce.RetornoEvento(true, consulta.codigoStatus(), consulta.motivo(), consulta.protocolo(), null)
+                    : recusa;
+        } catch (FalhaComunicacaoNfceException | NfceConfiguracaoException ex) {
+            LOGGER.warn("Cupom #{}: não foi possível confirmar o cancelamento pela chave: {}", cupom.getId(), ex.getMessage());
+            return recusa;
+        }
+    }
 
     /** Primeiro passo (transação própria): decide se há o que emitir e marca o cupom como NFC-e. */
     private Preparo preparar(PdvCaixa caixa, Long cupomId) {

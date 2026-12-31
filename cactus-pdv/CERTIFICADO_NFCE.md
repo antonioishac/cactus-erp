@@ -7,7 +7,9 @@ Passo a passo para quando o certificado digital chegar. O certificado e as senha
 - Certificado **A1** (arquivo `.pfx`/`.p12`) do CNPJ da loja. A3 (token/cartão) não é suportado.
 - A inscrição estadual e o regime (CRT) da loja preenchidos na **Empresa** do ERP — eles chegam ao PDV pela sincronização
   (`LOJA_CONFIGURACAO`). Conferir em Sincronização PDV após o primeiro pull.
-- O CSC não é usado (a NFC-e do PDV sai pelo fluxo sem ele).
+- **CSC: o PDV não usa e não há onde informar.** O QR Code é o da versão 3 (NT 2025.001), sem CSC: a emissão normal
+  leva só a chave e a contingência é assinada com o certificado. Em São Paulo o CSC só é necessário na **Loja Virtual**
+  (NFC-e do `fiscal-service`), ver a seção "CSC (Loja Virtual)" no fim.
 
 ## 1. Cadeia TLS dos autorizadores (uma vez, por quem opera)
 Os autorizadores da SEFAZ usam ICP-Brasil, que não está no truststore do Java. Gere um keystore por ambiente com a
@@ -34,6 +36,14 @@ CACTUS_PDV_FISCAL_RESPONSAVELTECNICO_TELEFONE=<telefone>
 ```
 `infRespTec` é exigido por várias UFs (rejeição 972 quando ausente).
 
+### Sem gravar a senha (recomendado)
+Não use `setx` nem variável de sistema para as senhas (ficariam gravadas no registro do Windows). Use o script, que
+pede as senhas sem eco, mantém só na memória do processo e apaga ao fechar o PDV:
+```
+powershell -ExecutionPolicy Bypass -File executar-pdv-nfce.ps1 -Certificado C:\cactus\certificado\loja.pfx
+```
+As variáveis que não são segredo (`CACTUS_PDV_FISCAL_RESPONSAVELTECNICO_*`) podem ficar fixas no Windows.
+
 ## 3. Homologação primeiro
 1. No `PDV_CONFIGURACAO` do caixa: `NFCE_HABILITADA='S'`, `NFCE_AMBIENTE='2'` (homologação) e a **série** do terminal
    (`NFCE_SERIE`; cada terminal tem a sua).
@@ -48,3 +58,20 @@ em produção não emite (trava de segurança contra virar produção por engano
 ## Como o suporte confere
 O pacote de diagnóstico (F8 na tela de sincronização) traz em `info.txt` se o certificado e as cadeias estão
 configuradas e se a produção está liberada — sem caminho de arquivo nem senha.
+
+## O que sai impresso (DANFE NFC-e)
+Venda com NFC-e autorizada imprime o DANFE NFC-e com QR Code na impressora do cupom; em contingência saem **duas vias**
+("Via Consumidor" e "Via Estabelecimento"), marcadas "Pendente de autorização". Sem documento fiscal, continua o cupom
+não fiscal. A 2ª via (menu) segue a mesma regra. Ainda sem impressora física testada: conferir o QR com o celular.
+Falta o valor aproximado dos tributos (Lei 12.741/2012): o PDV não tem a tabela IBPT.
+
+## Cancelamento
+Consulta de cupom > cancelar: só no turno aberto, com gerente, justificativa de 15 a 255 caracteres e dentro de 30
+minutos (`cactus.pdv.fiscal.prazo-cancelamento-nfce-minutos`). Se a resposta de um cancelamento se perder, repetir: o
+PDV confirma pela consulta da chave.
+
+## CSC (Loja Virtual)
+O CSC de homologação é obtido no portal da SEFAZ-SP (área da NFC-e do contribuinte, ambiente de homologação). Informar:
+1. ERP web, **Cadastro Base > Empresas > configuração fiscal**: campos `CSC` e `Id do CSC` (usados no DANFCE em PDF);
+2. **ACBrMonitor** (quem assina e transmite a NFC-e da loja): certificado, `CSC`, `Id do CSC` e UF SP, ambiente
+   Homologação, na tela do próprio programa. O certificado e a senha ficam no ACBr, nunca no ERP nem no git.

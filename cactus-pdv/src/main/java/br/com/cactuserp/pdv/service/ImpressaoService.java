@@ -3,11 +3,16 @@ package br.com.cactuserp.pdv.service;
 import br.com.cactuserp.pdv.config.util.FormaterCurrency;
 import br.com.cactuserp.pdv.entity.PdvCaixa;
 import br.com.cactuserp.pdv.entity.PdvConfiguracao;
+import br.com.cactuserp.pdv.entity.PdvNfceXml;
+import br.com.cactuserp.pdv.entity.StatusFiscal;
 import br.com.cactuserp.pdv.entity.PdvTotalTipoPagamento;
 import br.com.cactuserp.pdv.entity.PdvVendaCabecalho;
 import br.com.cactuserp.pdv.entity.PdvVendaDetalhe;
 import br.com.cactuserp.pdv.entity.SimNao;
 import br.com.cactuserp.pdv.repository.PdvConfiguracaoRepository;
+import br.com.cactuserp.pdv.repository.PdvNfceXmlRepository;
+import br.com.cactuserp.pdv.repository.PdvVendaCabecalhoRepository;
+import br.com.cactuserp.pdv.service.fiscal.DanfceCupom;
 import br.com.cactuserp.pdv.repository.PdvTotalTipoPagamentoRepository;
 import br.com.cactuserp.pdv.repository.PdvVendaDetalheRepository;
 import org.slf4j.Logger;
@@ -50,17 +55,23 @@ public class ImpressaoService {
     private final PdvConfiguracaoRepository configuracaoRepository;
     private final PdvVendaDetalheRepository detalheRepository;
     private final PdvTotalTipoPagamentoRepository pagamentoRepository;
+    private final PdvVendaCabecalhoRepository cabecalhoRepository;
+    private final PdvNfceXmlRepository xmlRepository;
 
     public ImpressaoService(PdvConfiguracaoRepository configuracaoRepository,
                             PdvVendaDetalheRepository detalheRepository,
-                            PdvTotalTipoPagamentoRepository pagamentoRepository) {
+                            PdvTotalTipoPagamentoRepository pagamentoRepository,
+                            PdvVendaCabecalhoRepository cabecalhoRepository,
+                            PdvNfceXmlRepository xmlRepository) {
         this.configuracaoRepository = configuracaoRepository;
         this.detalheRepository = detalheRepository;
         this.pagamentoRepository = pagamentoRepository;
+        this.cabecalhoRepository = cabecalhoRepository;
+        this.xmlRepository = xmlRepository;
     }
 
     /**
-     * Imprime o cupom de uma venda finalizada e abre a gaveta se houver
+     * Imprime o cupom de uma venda finalizada (o DANFE NFC-e quando há documento fiscal) e abre a gaveta se houver
      * pagamento em dinheiro e a loja tiver gaveta configurada.
      *
      * <p>Nunca lança exceção — falha de impressão não pode impedir o
@@ -82,7 +93,7 @@ public class ImpressaoService {
         List<PdvTotalTipoPagamento> pagamentos = pagamentoRepository.findByIdPdvVendaCabecalho(cupom.getId());
 
         EscPosBuilder builder = new EscPosBuilder().inicializar();
-        montarCupom(builder, cupom, itens, pagamentos);
+        montar(builder, cupom, itens, pagamentos);
 
         boolean temDinheiro = pagamentos.stream().anyMatch(p ->
                 p.getPdvTipoPagamento() != null
@@ -91,8 +102,6 @@ public class ImpressaoService {
             boolean invertido = "S".equalsIgnoreCase(config.getGavetaSinalInvertido());
             builder.abrirGaveta(0, invertido);
         }
-
-        builder.cortarPapel();
 
         enviarParaImpressora(config.getNomeImpressoraCupom(), builder.build());
     }
@@ -142,8 +151,7 @@ public class ImpressaoService {
         List<PdvTotalTipoPagamento> pagamentos = pagamentoRepository.findByIdPdvVendaCabecalho(cupom.getId());
         EscPosBuilder builder = new EscPosBuilder().inicializar();
         builder.alinhamento(1).negrito(true).linha("*** 2A VIA - REIMPRESSAO ***").negrito(false).alinhamento(0);
-        montarCupom(builder, cupom, itens, pagamentos);
-        builder.cortarPapel();
+        montar(builder, cupom, itens, pagamentos);
         return enviarParaImpressora(config.getNomeImpressoraCupom(), builder.build());
     }
 
@@ -179,6 +187,51 @@ public class ImpressaoService {
     /** 1.000 vira "1"; 0.350 vira "0,35". */
     private static String quantidade(BigDecimal q) {
         return q.stripTrailingZeros().toPlainString().replace('.', ',');
+    }
+
+    /**
+     * DANFE NFC-e quando a venda tem NFC-e autorizada ou emitida em contingência (duas vias enquanto não autorizada);
+     * senão, o cupom não fiscal. Corta o papel em ambos.
+     */
+    private void montar(EscPosBuilder b, PdvVendaCabecalho cupom,
+                        List<PdvVendaDetalhe> itens, List<PdvTotalTipoPagamento> pagamentos) {
+        // o cupom que chega da tela é anterior à emissão: a situação fiscal vem do banco
+        PdvVendaCabecalho atual = cabecalhoRepository.findById(cupom.getId()).orElse(cupom);
+        String status = atual.getStatusFiscal();
+        boolean autorizada = StatusFiscal.AUTORIZADA.equals(status);
+        boolean offline = StatusFiscal.CONTINGENCIA_OFFLINE.equals(status);
+        PdvNfceXml xml = autorizada || offline ? xmlRepository.findById(cupom.getId()).orElse(null) : null;
+        if (xml != null) {
+            try {
+                String documento = autorizada && xml.getXmlProcessado() != null ? xml.getXmlProcessado() : xml.getXmlLoteAssinado();
+                if (offline) {
+                    var consumidor = DanfceCupom.montar(documento, DanfceCupom.VIA_CONSUMIDOR);
+                    var estabelecimento = DanfceCupom.montar(documento, DanfceCupom.VIA_ESTABELECIMENTO);
+                    danfce(b, consumidor);
+                    danfce(b, estabelecimento);
+                } else {
+                    danfce(b, DanfceCupom.montar(documento, null));
+                }
+                return;
+            } catch (IllegalStateException ex) {
+                LOGGER.error("DANFE NFC-e do cupom #{} não pôde ser montado; saindo o cupom não fiscal.", cupom.getId(), ex);
+            }
+        }
+        montarCupom(b, cupom, itens, pagamentos);
+        b.cortarPapel();
+    }
+
+    /** QR com pelo menos 25 mm de lado: módulo maior no QR curto (online) que no de contingência (assinado, mais denso). */
+    private static void danfce(EscPosBuilder b, List<DanfceCupom.Bloco> blocos) {
+        for (DanfceCupom.Bloco bloco : blocos) {
+            b.alinhamento(bloco.alinhamento()).negrito(bloco.negrito());
+            if (bloco.tipo() == DanfceCupom.Tipo.QRCODE) {
+                b.qrCode(bloco.texto(), bloco.texto().length() > 200 ? 4 : 5);
+            } else {
+                b.linha(bloco.texto());
+            }
+        }
+        b.alinhamento(0).negrito(false).cortarPapel();
     }
 
     void montarCupom(EscPosBuilder b, PdvVendaCabecalho cupom,

@@ -91,6 +91,19 @@ public class EscPosBuilder {
         return escrever(0x1B, 0x70, m, 25, 250);
     }
 
+    /** GS ( k — QR Code (modelo 2, correção M). {@code modulo} em pontos (203 dpi: 8 pontos = 1 mm). */
+    public EscPosBuilder qrCode(String conteudo, int modulo) {
+        byte[] dados = conteudo.getBytes(CODEPAGE);
+        int tamanho = dados.length + 3;
+        escrever(0x1D, 0x28, 0x6B, 4, 0, 0x31, 0x41, 0x32, 0x00);
+        escrever(0x1D, 0x28, 0x6B, 3, 0, 0x31, 0x43, modulo);
+        escrever(0x1D, 0x28, 0x6B, 3, 0, 0x31, 0x45, 0x31);
+        escrever(0x1D, 0x28, 0x6B, tamanho & 0xFF, tamanho >> 8, 0x31, 0x50, 0x30);
+        escreverBytes(dados);
+        escrever(0x1D, 0x28, 0x6B, 3, 0, 0x31, 0x51, 0x30);
+        return novaLinha();
+    }
+
     public byte[] build() {
         return buffer.toByteArray();
     }
