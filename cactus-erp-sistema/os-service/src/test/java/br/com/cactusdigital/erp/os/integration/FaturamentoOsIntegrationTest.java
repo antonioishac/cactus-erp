@@ -61,6 +61,7 @@ class FaturamentoOsIntegrationTest {
 
     @MockitoBean EstoqueClient estoque;
     @MockitoBean FinanceiroClient financeiro;
+    @MockitoBean br.com.cactusdigital.erp.os.client.ProdutoCadastroClient cadastro;
     @Autowired WebApplicationContext contexto;
     @Autowired JdbcTemplate jdbc;
     MockMvc mvc;
@@ -94,6 +95,24 @@ class FaturamentoOsIntegrationTest {
         reabrir(osId).andExpect(status().isOk());
         verify(estoque).devolver(any(), any(), any(), any(), any(), eq(false));
         assertThat(contar(osId)).isZero();
+    }
+
+    @Test
+    void itemConsultaOCadastroForaDaTransacaoENadaEGravadoSeEleFalhar() throws Exception {
+        long osId = criarOsComPeca();
+        var emTransacao = new java.util.concurrent.atomic.AtomicBoolean(true);
+        org.mockito.Mockito.doAnswer(c -> {
+            emTransacao.set(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());
+            throw new BusinessException(OsErrorCode.FALHA_INTEGRACAO_ESTOQUE);
+        }).when(cadastro).exigirAtivo(8L);
+
+        enviar(post("/api/v1/os-aberturas/" + osId + "/itens").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"tipo\":\"PRODUTO\",\"produtoId\":8,\"quantidade\":1,\"valorUnitario\":10}"))
+                .andExpect(status().isBadGateway());
+
+        assertThat(emTransacao).isFalse();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM os_produto_servico WHERE os_abertura_id = ?",
+                Integer.class, osId)).isEqualTo(1);
     }
 
     @Test

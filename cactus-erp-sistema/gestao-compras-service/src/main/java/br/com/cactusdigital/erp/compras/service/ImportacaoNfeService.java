@@ -27,10 +27,12 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.Hibernate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 
 /** Prévia e conferência da NF-e do fornecedor: nada entra no estoque aqui (ver {@link EntradaNfeService}). */
@@ -46,13 +48,14 @@ public class ImportacaoNfeService {
     private final CadastroClient cadastroClient;
     private final FiscalClient fiscalClient;
     private final ConferenciaNfe conferencia;
+    private final TransactionTemplate transacao;
 
-    @Transactional
+    // as consultas ao cadastro e ao fiscal ficam fora de transação para não reter conexão
+
     public ImportacaoNfeResponse importar(Long empresaId, byte[] xml) {
         return importar(empresaId, xml, OrigemImportacaoNfe.UPLOAD, null);
     }
 
-    @Transactional
     public ImportacaoNfeResponse importarDoDfe(Long documentoId) {
         var documento = fiscalClient.buscarDocumento(documentoId);
         exigirNaoCancelada(documento.situacaoNfe());
@@ -66,53 +69,98 @@ public class ImportacaoNfeService {
         }
         exigirNaoCancelada(fiscalClient.situacaoPorChave(empresaId, nfe.chaveAcesso()).orElse(null));
 
-        ImportacaoNfe importacao = repository.findByChaveAcesso(nfe.chaveAcesso()).orElse(null);
+        ImportacaoNfeResponse existente = transacao.execute(status -> pendenteDaChave(
+                nfe.chaveAcesso(), repository.findByChaveAcesso(nfe.chaveAcesso()).orElse(null)));
+        if (existente != null) {
+            return existente;
+        }
+        String texto = new String(xml, StandardCharsets.UTF_8);
+        ImportacaoNfe casada = ImportacaoNfe.builder().build();
+        preencher(casada, nfe, empresaId, origem, documentoId, texto);
+        vincular(casada);
+
+        return transacao.execute(status -> {
+            ImportacaoNfe importacao = repository.findByChaveAcesso(nfe.chaveAcesso()).orElse(null);
+            ImportacaoNfeResponse concorrente = pendenteDaChave(nfe.chaveAcesso(), importacao);
+            if (concorrente != null) {
+                return concorrente;
+            }
+            if (importacao != null) {
+                // estornada ou descartada: reaproveita o registro (a chave é única)
+                importacao.getItens().clear();
+                importacao.getDuplicatas().clear();
+                repository.saveAndFlush(importacao);
+            } else {
+                importacao = ImportacaoNfe.builder().build();
+            }
+            preencher(importacao, nfe, empresaId, origem, documentoId, texto);
+            importacao.setFornecedorId(casada.getFornecedorId());
+            for (int i = 0; i < importacao.getItens().size(); i++) {
+                copiarVinculo(casada.getItens().get(i), importacao.getItens().get(i));
+            }
+            return conferencia.montar(repository.saveAndFlush(importacao));
+        });
+    }
+
+    /** A prévia já aberta para a chave; {@code null} se é para importar, erro se a nota já entrou. */
+    private ImportacaoNfeResponse pendenteDaChave(String chave, ImportacaoNfe importacao) {
         if (importacao != null && importacao.getSituacao() == SituacaoImportacaoNfe.PENDENTE) {
             return conferencia.montar(importacao);
         }
         if ((importacao != null && importacao.getSituacao() == SituacaoImportacaoNfe.CONFIRMADA)
-                || recebimentoRepository.existsByChaveAcessoNfe(nfe.chaveAcesso())) {
+                || recebimentoRepository.existsByChaveAcessoNfe(chave)) {
             throw new ConflictException(ComprasErrorCode.NFE_JA_IMPORTADA);
         }
-        if (importacao != null) {
-            // estornada ou descartada: reaproveita o registro (a chave é única)
-            importacao.getItens().clear();
-            importacao.getDuplicatas().clear();
-            repository.saveAndFlush(importacao);
-        } else {
-            importacao = ImportacaoNfe.builder().build();
-        }
-        preencher(importacao, nfe, empresaId, origem, documentoId, new String(xml, StandardCharsets.UTF_8));
-        vincular(importacao);
-        return conferencia.montar(repository.saveAndFlush(importacao));
+        return null;
     }
 
     /** Refaz o casamento automático (depois de cadastrar o fornecedor ou um produto). Vínculos manuais ficam. */
-    @Transactional
     public ImportacaoNfeResponse revincular(Long id) {
-        ImportacaoNfe importacao = pendenteParaAtualizar(id);
-        vincular(importacao);
-        repository.flush();
-        return conferencia.montar(importacao);
+        ImportacaoNfe lida = transacao.execute(status -> {
+            ImportacaoNfe importacao = pendenteParaAtualizar(id);
+            Hibernate.initialize(importacao.getItens());
+            return importacao;
+        });
+        vincular(lida);
+        return transacao.execute(status -> {
+            ImportacaoNfe importacao = pendenteParaAtualizar(id);
+            importacao.setFornecedorId(lida.getFornecedorId());
+            for (ImportacaoNfeItem item : importacao.getItens()) {
+                // vínculo manual feito enquanto se consultava o cadastro prevalece
+                if (item.getVinculo() != VinculoProduto.MANUAL) {
+                    lida.getItens().stream().filter(i -> i.getId().equals(item.getId())).findFirst()
+                            .ifPresent(i -> copiarVinculo(i, item));
+                }
+            }
+            repository.flush();
+            return conferencia.montar(importacao);
+        });
     }
 
-    @Transactional
     public ImportacaoNfeResponse vincularItem(Long id, Long itemId, VincularItemNfeRequest request) {
-        ImportacaoNfe importacao = pendenteParaAtualizar(id);
-        ImportacaoNfeItem item = importacao.getItens().stream().filter(i -> i.getId().equals(itemId)).findFirst()
+        transacao.executeWithoutResult(status -> item(pendenteParaAtualizar(id), itemId));
+        Long produtoId = cadastroClient.buscarProduto(request.produtoId()).id();
+        return transacao.execute(status -> {
+            ImportacaoNfe importacao = pendenteParaAtualizar(id);
+            aplicar(item(importacao, itemId), produtoId, request.fatorConversao(), VinculoProduto.MANUAL);
+            return conferencia.montar(importacao);
+        });
+    }
+
+    private static ImportacaoNfeItem item(ImportacaoNfe importacao, Long itemId) {
+        return importacao.getItens().stream().filter(i -> i.getId().equals(itemId)).findFirst()
                 .orElseThrow(() -> NotFoundException.of("Item da importação", itemId));
-        item.setProdutoId(cadastroClient.buscarProduto(request.produtoId()).id());
-        item.setFatorConversao(request.fatorConversao());
-        item.setVinculo(VinculoProduto.MANUAL);
-        return conferencia.montar(importacao);
+    }
+
+    private static void copiarVinculo(ImportacaoNfeItem de, ImportacaoNfeItem para) {
+        aplicar(para, de.getProdutoId(), de.getFatorConversao(), de.getVinculo());
     }
 
     /** Lotes digitados (ou corrigidos) na conferência, em quantidade na unidade da nota; lista vazia remove. */
     @Transactional
     public ImportacaoNfeResponse informarLotes(Long id, Long itemId, LotesItemNfeRequest request) {
         ImportacaoNfe importacao = pendenteParaAtualizar(id);
-        ImportacaoNfeItem item = importacao.getItens().stream().filter(i -> i.getId().equals(itemId)).findFirst()
-                .orElseThrow(() -> NotFoundException.of("Item da importação", itemId));
+        ImportacaoNfeItem item = item(importacao, itemId);
         var lotes = request.lotes();
         BigDecimal soma = lotes.stream().map(LotesItemNfeRequest.Lote::quantidade).reduce(BigDecimal.ZERO, BigDecimal::add);
         if (!lotes.isEmpty() && soma.compareTo(item.getQuantidade()) != 0) {

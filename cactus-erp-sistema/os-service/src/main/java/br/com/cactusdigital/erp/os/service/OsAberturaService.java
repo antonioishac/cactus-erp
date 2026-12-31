@@ -37,6 +37,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Ordem de Serviço — sem máquina de estados rígida (diferente de Venda): {@code OsStatus}
@@ -64,6 +65,7 @@ public class OsAberturaService {
     private final OsMapper mapper;
     private final OsFaturamentoService faturamentoService;
     private final br.com.cactusdigital.erp.os.client.ProdutoCadastroClient produtoCadastroClient;
+    private final TransactionTemplate transacao;
 
     @Transactional(readOnly = true)
     public Page<OsAberturaResponse> listar(Long clienteId, Long empresaId, Long osStatusId, Long colaboradorId,
@@ -164,9 +166,8 @@ public class OsAberturaService {
         equipamentoVinculoRepository.delete(vinculo);
     }
 
-    @Transactional
+    /** A consulta ao cadastro fica fora da transação: não prende a conexão nem a trava da OS. */
     public OsProdutoServicoResponse adicionarItem(Long osAberturaId, OsProdutoServicoRequest request) {
-        OsAbertura osAbertura = bloquearAberta(osAberturaId);
         if (request.tipo() == TipoItemOs.PRODUTO && request.produtoId() == null) {
             throw new BusinessException(OsErrorCode.ITEM_PRODUTO_SEM_PRODUTO_ID);
         }
@@ -174,7 +175,11 @@ public class OsAberturaService {
         if (request.produtoId() != null) {
             produtoCadastroClient.exigirAtivo(request.produtoId());
         }
+        return transacao.execute(status -> gravarItem(osAberturaId, request));
+    }
 
+    private OsProdutoServicoResponse gravarItem(Long osAberturaId, OsProdutoServicoRequest request) {
+        OsAbertura osAbertura = bloquearAberta(osAberturaId);
         BigDecimal subtotal = request.quantidade().multiply(request.valorUnitario());
         BigDecimal desconto = calcularValorDesconto(subtotal, request.taxaDesconto());
 

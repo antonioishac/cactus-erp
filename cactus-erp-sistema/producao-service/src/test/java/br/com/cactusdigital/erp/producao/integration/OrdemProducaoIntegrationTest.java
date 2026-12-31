@@ -189,6 +189,39 @@ class OrdemProducaoIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void apontamentoFalaComOEstoqueForaDaTransacaoEFalhaInesperadaLiberaAOrdem() throws Exception {
+        String ficha = id(enviar("/api/v1/fichas", """
+                {"empresaId":30,"produtoId":750,"descricao":"Tx","tipo":"PRODUCAO","rendimento":10,"itens":[
+                 {"produtoId":751,"quantidade":2,"unidade":"KG"}]}
+                """).andExpect(status().isCreated()));
+        String numero = id(enviar("/api/v1/ordens",
+                "{\"fichaId\":%s,\"quantidade\":10,\"depositoInsumoId\":1,\"depositoAcabadoId\":2}".formatted(ficha)));
+        String ordem = "/api/v1/ordens/" + numero;
+        enviar(ordem + "/liberar", "").andExpect(status().isOk());
+
+        var emTransacao = new java.util.concurrent.atomic.AtomicBoolean(true);
+        org.mockito.Mockito.doAnswer(c -> {
+            emTransacao.set(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());
+            throw new IllegalStateException("conexão caiu");
+        }).when(estoque).lancar(any());
+        try {
+            enviar(ordem + "/apontamentos", "{\"chave\":\"t\",\"quantidadeBoa\":10}");
+        } catch (Exception esperado) {
+            // sem tratador para a falha inesperada, o MockMvc pode propagá-la
+        }
+        assertThat(emTransacao).isFalse();
+        assertThat(jdbc.queryForObject("SELECT transicao_iniciada_em FROM ordem_producao WHERE id = ?",
+                java.sql.Timestamp.class, Long.valueOf(numero))).isNull();
+
+        org.mockito.Mockito.doReturn(new EstoqueMovimentos.Movimento(1L, new BigDecimal("5"))).when(estoque).lancar(any());
+        Long apontamento = jdbc.queryForObject("SELECT id FROM apontamento WHERE ordem_id = ?", Long.class,
+                Long.valueOf(numero));
+        enviar(ordem + "/apontamentos/" + apontamento + "/reprocessar", "")
+                .andExpect(jsonPath("$.situacao").value("CONCLUIDO")).andExpect(jsonPath("$.custoMaterial").value(10.0));
+        enviar(ordem + "/concluir", "").andExpect(status().isOk());
+    }
+
+    @Test
     void falhaNoEstoqueNaoMudaASituacaoEARepeticaoConclui() throws Exception {
         String ficha = id(enviar("/api/v1/fichas", """
                 {"empresaId":30,"produtoId":700,"descricao":"Falha","tipo":"PRODUCAO","rendimento":10,"itens":[

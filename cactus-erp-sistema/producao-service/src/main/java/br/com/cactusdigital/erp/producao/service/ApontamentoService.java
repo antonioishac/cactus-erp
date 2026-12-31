@@ -12,25 +12,29 @@ import br.com.cactusdigital.erp.producao.exception.ProducaoErrorCode;
 import br.com.cactusdigital.erp.producao.mapper.OrdemMapper;
 import br.com.cactusdigital.erp.producao.repository.ApontamentoRepository;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
+import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.Hibernate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * O apontamento é gravado antes de falar com o estoque (os ids são a chave de idempotência dos movimentos) e só então
- * processado, com a ordem travada. A recusa do estoque é devolvida depois do commit, para que a compensação fique gravada.
+ * processado fora da transação, com a ordem marcada. A recusa do estoque é devolvida depois do commit, para que a
+ * compensação fique gravada.
  */
 @Slf4j
 @Service
@@ -174,28 +178,35 @@ public class ApontamentoService {
         return consumos;
     }
 
+    private record Carga(OrdemProducao ordem, Apontamento apontamento, Instant marca, SituacaoApontamento antes,
+            SituacaoOrdem ordemAntes) {
+    }
+
     private ApontamentoResponse processar(Long ordemId, Long apontamentoId) {
-        CustoAcabado[] custo = new CustoAcabado[1];
-        Supplier<ContabilizacaoProducao.Fato> resultado = transacao.execute(status -> {
-            OrdemProducao ordem = ordemService.travar(ordemId);
-            Apontamento apontamento = entidade(ordemId, apontamentoId);
-            boolean pendente = apontamento.getSituacao() == SituacaoApontamento.PENDENTE;
-            BusinessException recusa = saga.executar(ordem, apontamento);
-            repository.flush();
-            // só na conclusão: reprocessar um lançamento antigo não pode sobrescrever um custo mais novo
-            if (pendente && apontamento.getSituacao() == SituacaoApontamento.CONCLUIDO) {
-                custo[0] = CustoAcabado.de(ordem, apontamento);
+        Carga carga = transacao.execute(status -> carregar(ordemId, apontamentoId));
+        CustoAcabado custo = null;
+        if (carga.marca() != null) {
+            BusinessException recusa;
+            try {
+                // fora da transação: o estoque não retém conexão nem a trava da ordem (a marca segura o resto)
+                recusa = saga.executar(carga.ordem(), carga.apontamento());
+                transacao.executeWithoutResult(status -> gravar(carga));
+            } catch (RuntimeException falha) {
+                liberar(carga, falha);
+                throw falha;
             }
-            ContabilizacaoProducao.Fato fato = ContabilizacaoProducao.Fato.de(apontamento);
-            return () -> {
-                if (recusa != null) {
-                    throw recusa;
-                }
-                return fato;
-            };
-        });
-        ContabilizacaoProducao.Fato fato = resultado.get();
-        gravarCusto(custo[0]);
+            if (recusa != null) {
+                throw recusa;
+            }
+            // só na conclusão: reprocessar um lançamento antigo não pode sobrescrever um custo mais novo
+            if (carga.antes() == SituacaoApontamento.PENDENTE
+                    && carga.apontamento().getSituacao() == SituacaoApontamento.CONCLUIDO) {
+                custo = CustoAcabado.de(carga.ordem(), carga.apontamento());
+            }
+        }
+        ContabilizacaoProducao.Fato fato = transacao.execute(
+                status -> ContabilizacaoProducao.Fato.de(entidade(ordemId, apontamentoId)));
+        gravarCusto(custo);
         // fora da transação: a contabilidade não segura a trava da ordem
         boolean contabil = fato.situacao() == SituacaoApontamento.CONCLUIDO
                 || fato.situacao() == SituacaoApontamento.ESTORNADO;
@@ -207,6 +218,70 @@ public class ApontamentoService {
             }
             return mapper.apontamento(apontamento);
         });
+    }
+
+    /** Sem marca quando não há o que lançar no estoque. */
+    private Carga carregar(Long ordemId, Long apontamentoId) {
+        OrdemProducao ordem = ordemService.travar(ordemId);
+        Apontamento apontamento = entidade(ordemId, apontamentoId);
+        SituacaoApontamento situacao = apontamento.getSituacao();
+        Instant marca = null;
+        if (situacao == SituacaoApontamento.PENDENTE || situacao == SituacaoApontamento.ESTORNANDO) {
+            ordemService.exigirSemTransicao(ordem);
+            marca = Instant.now().truncatedTo(ChronoUnit.MICROS);
+            ordem.setTransicaoIniciadaEm(marca);
+            Hibernate.initialize(apontamento.getConsumos());
+            Hibernate.initialize(apontamento.getCoprodutos());
+        }
+        return new Carga(ordem, apontamento, marca, situacao, ordem.getSituacao());
+    }
+
+    /** Copia para os registros atuais o que a saga mudou nos objetos soltos. */
+    private void gravar(Carga carga) {
+        OrdemProducao lancada = carga.ordem();
+        Apontamento lancado = carga.apontamento();
+        OrdemProducao ordem = ordemService.travar(lancada.getId());
+        if (!carga.marca().equals(ordem.getTransicaoIniciadaEm())) {
+            // a marca venceu e outra operação assumiu; os movimentos são idempotentes, o reprocesso os reaproveita
+            throw new ConflictException(ProducaoErrorCode.ORDEM_TRANSICAO_EM_ANDAMENTO);
+        }
+        Apontamento apontamento = entidade(lancada.getId(), lancado.getId());
+        apontamento.setSituacao(lancado.getSituacao());
+        apontamento.setMensagem(lancado.getMensagem());
+        apontamento.setCustoMaterial(lancado.getCustoMaterial());
+        apontamento.setCustoCompleto(lancado.isCustoCompleto());
+        apontamento.setLoteId(lancado.getLoteId());
+        apontamento.setMovimentoEntradaId(lancado.getMovimentoEntradaId());
+        apontamento.getConsumos().forEach(c -> lancado.getConsumos().stream()
+                .filter(l -> l.getId().equals(c.getId())).findFirst().ifPresent(l -> {
+                    c.setMovimentoId(l.getMovimentoId());
+                    c.setCustoUnitario(l.getCustoUnitario());
+                    c.setLotes(l.getLotes());
+                }));
+        apontamento.getCoprodutos().forEach(c -> lancado.getCoprodutos().stream()
+                .filter(l -> l.getId().equals(c.getId())).findFirst().ifPresent(l -> {
+                    c.setCustoUnitario(l.getCustoUnitario());
+                    c.setMovimentoId(l.getMovimentoId());
+                }));
+        ordem.setQuantidadeProduzida(lancada.getQuantidadeProduzida());
+        ordem.setQuantidadeRefugo(lancada.getQuantidadeRefugo());
+        if (lancada.getSituacao() != carga.ordemAntes()) {
+            ordem.setSituacao(lancada.getSituacao());
+        }
+        ordem.setTransicaoIniciadaEm(null);
+    }
+
+    private void liberar(Carga carga, RuntimeException falha) {
+        try {
+            transacao.executeWithoutResult(status -> {
+                OrdemProducao ordem = ordemService.travar(carga.ordem().getId());
+                if (carga.marca().equals(ordem.getTransicaoIniciadaEm())) {
+                    ordem.setTransicaoIniciadaEm(null);
+                }
+            });
+        } catch (RuntimeException aoLiberar) {
+            falha.addSuppressed(aoLiberar); // a marca expira sozinha
+        }
     }
 
     private record CustoAcabado(Long produtoId, BigDecimal unitario) {

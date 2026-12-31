@@ -146,6 +146,28 @@ class ImportacaoNfeIntegrationTest {
     }
 
     @Test
+    void cadastroForaDoArNaImportacaoENoVinculoNaoGravaNadaERepetirConclui() throws Exception {
+        String antes = coluna("SELECT COUNT(*) FROM importacao_nfe");
+        var emTransacao = new java.util.concurrent.atomic.AtomicBoolean(true);
+        when(cadastroClient.buscarProdutoPorGtin(anyString())).thenAnswer(c -> {
+            emTransacao.set(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());
+            throw new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_CADASTRO);
+        });
+        assertThat(chamar(upload(NfeSintetica.xml(61))).getResponse().getStatus()).isGreaterThanOrEqualTo(400);
+        assertThat(emTransacao).isFalse();
+        assertThat(coluna("SELECT COUNT(*) FROM importacao_nfe")).isEqualTo(antes);
+
+        org.mockito.Mockito.doReturn(Optional.empty()).when(cadastroClient).buscarProdutoPorGtin(anyString());
+        long id = importacaoPronta(61);
+        String item = coluna("SELECT MIN(id) FROM importacao_nfe_item WHERE importacao_id = ?", id);
+        org.mockito.Mockito.doThrow(new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_CADASTRO))
+                .when(cadastroClient).buscarProduto(100L);
+        var vinculo = json(put("/api/v1/importacoes-nfe/" + id + "/itens/" + item), "{\"produtoId\":100,\"fatorConversao\":1}");
+        assertThat(chamar(vinculo).getResponse().getStatus()).isGreaterThanOrEqualTo(400);
+        assertThat(coluna("SELECT produto_id FROM importacao_nfe_item WHERE id = ?", item)).isNull();
+    }
+
+    @Test
     void confirmarDaEntradaPorLoteGeraTitulosLembraDeParaEEstorna() throws Exception {
         long id = importacaoPronta(20);
         assertThat(ok(confirmar(id, CONFIRMAR))).contains("\"situacao\":\"CONFIRMADA\"");
