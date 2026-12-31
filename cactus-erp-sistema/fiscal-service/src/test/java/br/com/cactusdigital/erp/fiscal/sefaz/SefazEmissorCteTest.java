@@ -93,9 +93,18 @@ class SefazEmissorCteTest {
         assertThat(nota.getCteNotaInfo().getChaveAcesso()).hasSize(44).startsWith("3526").contains("11222333000181" + "57" + "001" + "000000009");
         String xml = nota.toString();
         assertThat(xml).contains("<ICMS00>").contains("<CST>00</CST>").contains("<pICMS>18.00</pICMS>")
-                .contains("<vTPrest>100.00</vTPrest>").contains("<xNome>Pedagio</xNome>").contains("<RNTRC>12345678</RNTRC>")
+                .contains("<vTPrest>100.00</vTPrest>").contains("<vTotDFe>100.00</vTotDFe>").contains("<xNome>Pedagio</xNome>").contains("<RNTRC>12345678</RNTRC>")
                 .contains("<toma>3</toma>").contains("<indIEToma>2</indIEToma>").contains("<cMunFim>3509502</cMunFim>")
                 .contains("<tpMed>PESO BRUTO</tpMed>").contains("<proPred>Autopecas</proPred>");
+    }
+
+    @Test
+    void emHomologacaoRemetenteEDestinatarioLevamONomeExigidoPelaSefaz() {
+        var info = builder.construir(cte(null, null), emitente("1"), destinatario, transportadora).getCteNotaInfo();
+
+        assertThat(info.getRemetente().getRazaoSocial()).isEqualTo(CteDocumentoBuilder.NOME_HOMOLOGACAO);
+        assertThat(info.getDestinatario().getRazaoSocial()).isEqualTo(CteDocumentoBuilder.NOME_HOMOLOGACAO);
+        assertThat(info.getEmitente().getRazaoSocial()).isEqualTo("EMPRESA DE TESTE LTDA");
     }
 
     @Test

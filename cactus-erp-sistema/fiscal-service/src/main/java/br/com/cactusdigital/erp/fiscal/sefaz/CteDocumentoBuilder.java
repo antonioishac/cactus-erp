@@ -89,6 +89,8 @@ public class CteDocumentoBuilder {
 
     private static final String CFOP_PADRAO = "5353";
     private static final String VERSAO_PROCESSO = "CactusERP 1.0";
+    /** Exigido em homologação como xNome de remetente, destinatário, expedidor e recebedor (rejeição 646 e afins). */
+    static final String NOME_HOMOLOGACAO = "CTE EMITIDO EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL";
 
     public CTeNota construir(CteCabecalho cte, EmpresaFiscalDTO emitente, ClienteFiscalDTO destinatario, ClienteFiscalDTO transportadora) {
         return construir(cte, emitente, destinatario, transportadora, ParticipantesCte.NENHUM);
@@ -121,6 +123,10 @@ public class CteDocumentoBuilder {
         info.setInformacoesRelativasImpostos(impostos(cte, emitente));
         info.setCteNormal(normal(cte, transportadora));
 
+        if (cte.getAmbiente() != AmbienteFiscal.PRODUCAO) {
+            mascararNomes(info);
+        }
+
         CTeNota nota = new CTeNota();
         nota.setCteNotaInfo(info);
         CTeGeraChave gerador = new CTeGeraChave(nota);
@@ -128,6 +134,17 @@ public class CteDocumentoBuilder {
         info.getIdentificacao().setDigitoVerificador(gerador.getDV());
         info.setIdentificador(gerador.getChaveAcesso());
         return nota;
+    }
+
+    private static void mascararNomes(CTeNotaInfo info) {
+        info.getRemetente().setRazaoSocial(NOME_HOMOLOGACAO);
+        info.getDestinatario().setRazaoSocial(NOME_HOMOLOGACAO);
+        if (info.getExpedidorCarga() != null) {
+            info.getExpedidorCarga().setRazaoSocial(NOME_HOMOLOGACAO);
+        }
+        if (info.getRecebedorCarga() != null) {
+            info.getRecebedorCarga().setRazaoSocial(NOME_HOMOLOGACAO);
+        }
     }
 
     private CTeNotaInfoIdentificacao identificacao(CteCabecalho cte, EmpresaFiscalDTO emitente, ClienteFiscalDTO destinatario,
@@ -453,6 +470,8 @@ public class CteDocumentoBuilder {
         }
         CTeNotaInfoInformacoesRelativasImpostos imp = new CTeNotaInfoInformacoesRelativasImpostos();
         imp.setIcms(icms);
+        // Sem grupo IBS/CBS o total do DF-e é o da prestação; sem a tag a SEFAZ compara vRec com zero (rejeição 531).
+        imp.setVTotDFe(escala(cte.getValorTotalServico(), 2));
         return imp;
     }
 
