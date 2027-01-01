@@ -47,7 +47,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
         "cactus.pdv.sync.client-id=${CACTUS_SYNC_CLIENT_ID:demo}",
         "cactus.pdv.sync.client-secret=${CACTUS_SYNC_CLIENT_SECRET:demo}",
         "cactus.pdv.sync.envio.a-partir-de=2026-01-01",
-        "cactus.pdv.sync.dispositivo-id=PDV-E2E-VENDA",
+        "cactus.pdv.sync.dispositivo-id=${PROVA_DISPOSITIVO:PDV-E2E-VENDA}",
         "cactus.pdv.sync.deposito-id=6",
         "cactus.pdv.sync.produto.subgrupo-padrao-id=1",
         "cactus.pdv.sync.produto.tipo-padrao-id=1",
@@ -56,6 +56,7 @@ class VendaAteErpE2EIT {
 
     @Autowired SincronizacaoPullService pull;
     @Autowired SincronizacaoEnvioService envio;
+    @Autowired FaixaPrecoService faixaPrecoService;
     @Autowired VendaService vendaService;
     @Autowired OrcamentoErpService orcamentos;
     @Autowired PdvMovimentoService movimentoService;
@@ -66,6 +67,9 @@ class VendaAteErpE2EIT {
     @Autowired PdvOperadorRepository operadorRepo;
     @Autowired ProdutoRepository produtoRepo;
     @Autowired TipoPagamentoRepository formaRepo;
+
+    /** Dispositivo novo a cada prova em schema recriado: o ERP deduplica por dispositivo + id local, que recomeça. */
+    private final String dispositivo = System.getenv().getOrDefault("PROVA_DISPOSITIVO", "PDV-E2E-VENDA");
 
     private final ObjectMapper json = new ObjectMapper();
     private final HttpClient http = HttpClient.newHttpClient();
@@ -83,10 +87,13 @@ class VendaAteErpE2EIT {
         PdvOperador gerente = operador("gerente.marcos");
         PdvCaixa caixa = caixaRepo.findAllByOrderByNomeAsc().get(1);
         jdbc.update("UPDATE PDV_MOVIMENTO SET STATUS_MOVIMENTO = 'F' WHERE ID_PDV_CAIXA = ? AND STATUS_MOVIMENTO <> 'F'", caixa.getId());
-        PdvMovimento mov = movimentoService.abrirMovimento(operador, caixa, gerente, new BigDecimal("100.00"), "PDV-E2E-VENDA");
+        PdvMovimento mov = movimentoService.abrirMovimento(operador, caixa, gerente, new BigDecimal("100.00"), dispositivo);
         sessao.iniciarSessao(mov);
-        Long idProduto = jdbc.queryForObject("SELECT MIN(ID) FROM PRODUTO WHERE ID_ERP < 9000000 AND VALOR_VENDA BETWEEN 1 AND 60 "
-                + "AND QUANTIDADE_ESTOQUE > 20", Long.class);
+        // PROVA_GTIN: vende um produto recém-criado no ERP (cadastro -> caixa -> baixa)
+        String gtin = System.getenv("PROVA_GTIN");
+        Long idProduto = gtin != null ? jdbc.queryForObject("SELECT ID FROM PRODUTO WHERE GTIN = ?", Long.class, gtin)
+                : jdbc.queryForObject("SELECT MIN(ID) FROM PRODUTO WHERE ID_ERP < 9000000 AND VALOR_VENDA BETWEEN 1 AND 60 "
+                        + "AND QUANTIDADE_ESTOQUE > 20", Long.class);
         Produto produto = produtoRepo.findById(idProduto).orElseThrow();
         long produtoErp = jdbc.queryForObject("SELECT ID_ERP FROM PRODUTO WHERE ID = ?", Long.class, idProduto);
         TipoPagamento dinheiro = formaRepo.findAll().stream().filter(TipoPagamento::ehDinheiro).findFirst().orElseThrow();
@@ -129,9 +136,18 @@ class VendaAteErpE2EIT {
             Thread.sleep(3000);
             noErp = jdbc.queryForList("SELECT s.ID_LOCAL, v.vendedor_id, v.valor_final, v.situacao, i.valor_unitario, i.quantidade "
                     + "FROM SINCRONIZACAO_ENVIO s JOIN cactus_vendas.venda_pdv v ON v.id_origem = CONVERT(s.ID_ORIGEM USING utf8mb4) COLLATE utf8mb4_0900_ai_ci "
-                    + "AND v.pdv_dispositivo_id = 'PDV-E2E-VENDA' JOIN cactus_vendas.venda_pdv_item i ON i.venda_pdv_id = v.id "
-                    + "WHERE s.TIPO_REGISTRO = 'VENDA_PDV' AND s.ID_LOCAL IN (?, ?, ?) ORDER BY s.ID_LOCAL", ids.toArray());
+                    + "AND v.pdv_dispositivo_id = ? JOIN cactus_vendas.venda_pdv_item i ON i.venda_pdv_id = v.id "
+                    + "WHERE s.TIPO_REGISTRO = 'VENDA_PDV' AND s.ID_LOCAL IN (?, ?, ?) ORDER BY s.ID_LOCAL", dispositivo, ids.get(0), ids.get(1), ids.get(2));
         }
+        // a baixa de estoque vai por outra fila (estoque.movimento.q): uma por item vendido
+        String baixas = "SELECT COUNT(*) FROM cactus_sincronizacao.registro_sincronizacao WHERE tipo_registro = 'ESTOQUE_MOVIMENTO' "
+                + "AND dispositivo_id = ? AND status = 'PROCESSADO' AND JSON_EXTRACT(payload, '$.produtoId') = ? "
+                + "AND data_criacao >= NOW() - INTERVAL 10 MINUTE";
+        for (int i = 0; i < 40 && jdbc.queryForObject(baixas, Integer.class, dispositivo, produtoErp) < 3; i++) {
+            Thread.sleep(3000);
+        }
+        assertThat(jdbc.queryForObject(baixas, Integer.class, dispositivo, produtoErp)).as("baixas aplicadas no ERP")
+                .isGreaterThanOrEqualTo(3);
         System.out.println("E2E-VENDA " + noErp);
         System.out.println("E2E-ORCAMENTO " + jdbc.queryForList("SELECT * FROM cactus_vendas.venda_orcamento WHERE id = ?", orcamentoId));
         assertThat(noErp).hasSize(3).allSatisfy(v -> {
@@ -139,7 +155,8 @@ class VendaAteErpE2EIT {
             assertThat(v.get("situacao")).isEqualTo("FECHADA");
         });
         assertThat((BigDecimal) noErp.get(1).get("valor_unitario")).as("preço com adicional")
-                .isEqualByComparingTo(produto.getValorVenda().add(new BigDecimal("2.50")));
+                // o adicional soma sobre o preço da faixa vigente, quando o produto tem uma
+                .isEqualByComparingTo(faixaPrecoService.calcular(produto, BigDecimal.ONE).getPrecoUnitario().add(new BigDecimal("2.50")));
         assertThat((BigDecimal) noErp.get(2).get("valor_final")).as("preço combinado no orçamento").isEqualByComparingTo("18");
     }
 

@@ -18,7 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Prova ponta a ponta: o produto criado no ERP com faixas de preço ({@code PROVA_GTIN}) é puxado do
  * sincronizacao-service ao vivo para o schema de teste {@code cactus_pdv_e2e} (transação REVERTIDA) e o caixa aplica a
- * faixa. Precisa do ERP no ar (8087 + 8081 + 8082) e de um servidor de token em {@code PROVA_TOKEN_URL}.
+ * faixa. Precisa do ERP no ar (8087 + 8081 + 8082) e de um servidor de token em {@code PROVA_TOKEN_URL} (com o client da
+ * loja em {@code CACTUS_SYNC_CLIENT_ID}/{@code _SECRET}).
  */
 @EnabledIfEnvironmentVariable(named = "PROVA_GTIN", matches = ".+")
 @EnabledIfEnvironmentVariable(named = "DB_PASSWORD", matches = ".+")
@@ -30,8 +31,8 @@ import org.springframework.transaction.annotation.Transactional;
         "cactus.pdv.sync.erp-url=http://localhost:8087",
         "cactus.pdv.sync.token-url=${PROVA_TOKEN_URL}",
         "cactus.pdv.sync.loja-id=1",
-        "cactus.pdv.sync.client-id=prova",
-        "cactus.pdv.sync.client-secret=prova"})
+        "cactus.pdv.sync.client-id=${CACTUS_SYNC_CLIENT_ID:prova}",
+        "cactus.pdv.sync.client-secret=${CACTUS_SYNC_CLIENT_SECRET:prova}"})
 @Transactional
 class ProvaSincronizacaoProdutoFaixaIT {
 

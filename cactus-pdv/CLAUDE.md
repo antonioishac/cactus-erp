@@ -312,7 +312,9 @@ acima) — `spring-boot-starter-test` está no `pom.xml` desde 2026-08-23.
 movimento aberto. Regras em `QuiosqueService`, tela em `QuiosqueController`; reaproveita `VendaService`,
 `VendaTefOrquestrador` e a emissão fiscal. Exige TEF habilitado. O cliente informa CPF na nota por teclado na tela;
 compra parada avisa e é cancelada 30 s depois (`cactus.pdv.quiosque.inatividade-segundos`, padrão 120, 0 desliga),
-sem contar durante pagamento ou diálogo. Detalhes e pendências em
+sem contar durante pagamento ou diálogo.
+Cada pedido de atendente entra na fila `PDV_PEDIDO_ASSISTENCIA` (V26): outro terminal no mesmo banco responde em F12 > Autoatendimento
+(`SupervisaoQuiosqueJanela`); vale a primeira resposta, presencial ou remota. Detalhes e pendências em
 `docs/claude/mobile-e-autoatendimento.md` (raiz).
 
 ## Sincronização com o ERP — como ligar (2026-12-23)
@@ -333,7 +335,8 @@ Itens vindos de mesa/comanda não saem de novo (`ComandaVendaService`).
 ## Pré-venda
 
 A venda em espera (Ctrl+E) é global no banco: outro caixa retoma e o cupom passa para o movimento dele.
-`CACTUS_PDV_PRE_VENDA_IMPRIMIR=true` imprime o comprovante de pré-venda (sem valor fiscal).
+`CACTUS_PDV_PRE_VENDA_IMPRIMIR=true` imprime o comprovante de pré-venda (sem valor fiscal). F10 faz o mesmo que Ctrl+E.
+Terminal de balcão sem caixa aberto (modo restrito): F10 ou Ctrl+B lança a pré-venda em comanda; o caixa importa com Ctrl+F12.
 
 ## Orçamento do ERP e vendedor (2026-12-29)
 
