@@ -212,6 +212,7 @@ export default function PagamentosPedido({
               min={0.01}
               max={reembolsando ? saldo(reembolsando) : undefined}
               precision={2}
+              decimalSeparator=","
               prefix="R$"
               style={{ width: 200 }}
             />

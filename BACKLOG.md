@@ -748,10 +748,12 @@ Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identifi
 - [x] 2026-12-31 Contabilização não se perde mais com o contabilidade-service fora do ar: outbox
       transacional `outbox_contabil` em vendas (V22), financeiro (V16) e compras (V13), e reenvio
       agendado na produção (V12). Detalhe em `docs/claude/fiscal-tributario.md`.
-- [ ] Contabilização, restos: reiniciar vendas, financeiro, compras e produção (reconstruir o jar)
-      para valer; tela no web para `GET /api/v1/envios-contabeis` (hoje só API); expurgo das linhas
-      `ENVIADO` antigas. Eventos perdidos antes de 2026-12-31 (vendas/compras/financeiro) e vendas do
-      PDV anteriores à data não são refeitos; a tela de pendências ainda não foi vista em navegador.
+- [ ] Contabilização, restos: reiniciar vendas e financeiro (jars atuais respondem 404 em
+      `/api/v1/envios-contabeis`) e a produção; expurgo das linhas `ENVIADO` antigas da `outbox_contabil`
+      (mexe em `common`). Eventos perdidos antes de 2026-12-31 (vendas/compras/financeiro) e vendas do
+      PDV anteriores à data não são refeitos.
+- [x] 2027-01-01 Tela Contabilidade > Envios à Contabilidade (vendas, financeiro e compras, com reenvio);
+      vista no navegador junto com Pendências e os Pagamentos do pedido da loja (Compras e reenvio OK).
 - [x] ~~`mvn compile -am` falha no reactor inteiro~~ — reverificado em 2026-09-03
       (`mvn -q compile` na raiz do monorepo, 9 módulos incluindo o novo
       `vendas-service`): reactor inteiro compila limpo, exit 0. Já não

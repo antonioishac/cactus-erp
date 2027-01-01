@@ -1,4 +1,4 @@
-import { contabilidadeApi } from '@shared/api/httpClients'
+import { comprasApi, contabilidadeApi, financeiroApi, vendasApi } from '@shared/api/httpClients'
 import { baixarArquivo, type FormatoRelatorio } from '@shared/api/download'
 import type { PageResponse } from '@shared/api/pageResponse'
 import type {
@@ -287,4 +287,29 @@ export async function reprocessarPendencias(
 
 export async function descartarPendencia(id: number): Promise<void> {
   await contabilidadeApi.delete(`${BASE}/contabilizacao/pendencias/${id}`)
+}
+
+// --- Envios à contabilidade: cada serviço de origem publica a própria fila ---
+
+const ORIGENS_ENVIO = { vendas: vendasApi, financeiro: financeiroApi, compras: comprasApi }
+
+export async function listarEnvios(
+  origem: import('./types').OrigemEnvio,
+  empresaId: number,
+  situacao: import('./types').SituacaoEnvio | undefined,
+  pagina: number,
+  tamanhoPagina: number,
+): Promise<PageResponse<import('./types').EnvioContabilResponse>> {
+  const { data } = await ORIGENS_ENVIO[origem].get(`${BASE}/envios-contabeis`, {
+    params: { empresaId, situacao, page: pagina, size: tamanhoPagina },
+  })
+  return data
+}
+
+export async function reenviarEnvio(
+  origem: import('./types').OrigemEnvio,
+  id: number,
+): Promise<import('./types').EnvioContabilResponse> {
+  const { data } = await ORIGENS_ENVIO[origem].post(`${BASE}/envios-contabeis/${id}/reenviar`)
+  return data
 }

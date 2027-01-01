@@ -311,3 +311,22 @@ export interface EventoPendenteResponse {
   motivo: string
   tentativas: number
 }
+
+// --- Envios à contabilidade (outbox dos serviços de origem) ---
+
+export type OrigemEnvio = 'vendas' | 'financeiro' | 'compras'
+export type SituacaoEnvio = 'PENDENTE' | 'ENVIADO' | 'RECUSADO'
+
+export interface EnvioContabilResponse {
+  id: number
+  operacao: 'CONTABILIZAR' | 'ESTORNAR' | 'AJUSTAR'
+  empresaId: number
+  evento: EventoContabil
+  origemId: number
+  situacao: SituacaoEnvio
+  tentativas: number
+  proximaTentativa?: string | null
+  ultimoErro?: string | null
+  criadoEm: string
+  enviadoEm?: string | null
+}

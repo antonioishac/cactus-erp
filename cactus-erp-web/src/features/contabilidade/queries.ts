@@ -13,6 +13,8 @@ import {
   criarRegra,
   descartarPendencia,
   listarPendencias,
+  listarEnvios,
+  reenviarEnvio,
   reprocessarPendencia,
   reprocessarPendencias,
   estornarLancamento,
@@ -284,3 +286,26 @@ function useAcaoPendencia<V, R>(mutationFn: (variaveis: V) => Promise<R>) {
 export const useReprocessarPendencia = () => useAcaoPendencia(reprocessarPendencia)
 export const useReprocessarPendencias = () => useAcaoPendencia(reprocessarPendencias)
 export const useDescartarPendencia = () => useAcaoPendencia(descartarPendencia)
+
+// --- Envios à contabilidade ---
+
+export function useEnvios(
+  origem: import('./types').OrigemEnvio,
+  empresaId: number,
+  situacao: import('./types').SituacaoEnvio | undefined,
+  pagina: number,
+  tamanhoPagina: number,
+) {
+  return useQuery({
+    queryKey: ['envios-contabeis', origem, empresaId, situacao, pagina, tamanhoPagina],
+    queryFn: () => listarEnvios(origem, empresaId, situacao, pagina, tamanhoPagina),
+  })
+}
+
+export function useReenviarEnvio(origem: import('./types').OrigemEnvio) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => reenviarEnvio(origem, id),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['envios-contabeis', origem] }),
+  })
+}
