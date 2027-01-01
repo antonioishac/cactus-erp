@@ -1,5 +1,8 @@
 package br.com.cactusdigital.erp.financeiro.service;
 
+import br.com.cactusdigital.erp.financeiro.dto.ParcelaVendaRequest;
+import br.com.cactusdigital.erp.common.security.EscopoEmpresa;
+import br.com.cactusdigital.erp.common.text.Moeda;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
@@ -52,6 +55,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class ContaReceberService {
+
+    private static final BigDecimal MEIO_CENTAVO = new BigDecimal("0.005");
 
     private final ContaReceberRepository repository;
     private final BaixaContaReceberRepository baixaRepository;
@@ -113,14 +118,13 @@ public class ContaReceberService {
     @Transactional
     public List<ContaReceberResponse> gerarParcelado(GerarContaReceberParceladaRequest request) {
         int quantidade = request.quantidadeParcelas();
-        BigDecimal valorPorParcela = request.valorTotal().divide(BigDecimal.valueOf(quantidade), 6, RoundingMode.DOWN);
-        BigDecimal valorUltimaParcela = request.valorTotal().subtract(valorPorParcela.multiply(BigDecimal.valueOf(quantidade - 1)));
+        List<BigDecimal> valores = Moeda.dividir(request.valorTotal(), quantidade);
 
         List<ContaReceber> criadas = new ArrayList<>();
         Long loteId = null;
         for (int i = 0; i < quantidade; i++) {
             int numeroParcela = i + 1;
-            BigDecimal valorParcela = numeroParcela == quantidade ? valorUltimaParcela : valorPorParcela;
+            BigDecimal valorParcela = valores.get(i);
             LocalDate vencimento = request.primeiroVencimento().plusDays((long) request.intervaloEntreParcelasDias() * i);
             ContaReceber conta = ContaReceber.builder()
                     .empresaId(request.empresaId())
@@ -160,7 +164,7 @@ public class ContaReceberService {
             return ativas.stream().map(this::mapComJurosMulta).toList();
         }
 
-        return request.parcelas().stream()
+        return emCentavos(request.parcelas()).stream()
                 .map(parcela -> {
                     ContaReceber conta = ContaReceber.builder()
                             .empresaId(request.empresaId())
@@ -187,7 +191,7 @@ public class ContaReceberService {
         if (!ativas.isEmpty()) {
             return ativas.stream().map(this::mapComJurosMulta).toList();
         }
-        return request.parcelas().stream()
+        return emCentavos(request.parcelas()).stream()
                 .map(parcela -> mapComJurosMulta(repository.save(ContaReceber.builder()
                         .empresaId(request.empresaId())
                         .clienteId(request.clienteId())
@@ -267,12 +271,12 @@ public class ContaReceberService {
                 .contaBancariaId(request.contaBancariaId())
                 .chequeRecebidoId(request.chequeRecebidoId())
                 .observacao(request.observacao())
-                .usuarioId(request.usuarioId())
+                .usuarioId(EscopoEmpresa.usuarioOu(request.usuarioId()))
                 .build());
         conta.getBaixas().add(baixa);
 
         movimentoService.registrar(request.contaBancariaId(), TipoMovimentoCaixa.ENTRADA, OrigemMovimentoCaixa.BAIXA_CONTA_RECEBER,
-                baixa.getId(), request.valorBaixa(), dataBaixa, historicoBaixa(conta), request.usuarioId());
+                baixa.getId(), request.valorBaixa(), dataBaixa, historicoBaixa(conta), EscopoEmpresa.usuarioOu(request.usuarioId()));
 
         // Contabilização automática: entregue só após o commit, nunca derruba a baixa.
         eventPublisher.publishEvent(new ContabilizacaoSolicitadaEvent(conta.getEmpresaId(), "CONTA_RECEBER_BAIXADA",
@@ -555,7 +559,7 @@ public class ContaReceberService {
         BigDecimal somaNovas = request.novasParcelas().stream()
                 .map(NovaParcelaRenegociacaoRequest::valor)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        if (somaNovas.compareTo(original.getValorSaldo()) != 0) {
+        if (somaNovas.compareTo(Moeda.centavos(original.getValorSaldo())) != 0) {
             throw new BusinessException(FinanceiroErrorCode.SOMA_NOVAS_PARCELAS_DIVERGE_DO_SALDO);
         }
 
@@ -590,6 +594,14 @@ public class ContaReceberService {
         return mapComJurosMulta(original);
     }
 
+    /** Quem chama pode dividir com mais casas; o título fica em centavos sem mudar a soma. */
+    private static List<ParcelaVendaRequest> emCentavos(List<ParcelaVendaRequest> parcelas) {
+        List<BigDecimal> valores = Moeda.arredondar(parcelas.stream().map(ParcelaVendaRequest::valor).toList());
+        return java.util.stream.IntStream.range(0, parcelas.size())
+                .mapToObj(i -> new ParcelaVendaRequest(parcelas.get(i).numeroParcela(), parcelas.get(i).dataVencimento(), valores.get(i)))
+                .toList();
+    }
+
     private void exigirTituloBaixavel(ContaReceber conta) {
         if (conta.getSituacao() == SituacaoTitulo.PAGA) {
             throw new ConflictException(FinanceiroErrorCode.TITULO_JA_QUITADO);
@@ -612,7 +624,7 @@ public class ContaReceberService {
             throw new BusinessException(FinanceiroErrorCode.DESCONTO_FORA_DO_PRAZO);
         }
         BigDecimal totalAbatido = request.valorBaixa().add(valorDesconto);
-        if (totalAbatido.compareTo(conta.getValorSaldo()) > 0) {
+        if (totalAbatido.compareTo(Moeda.centavos(conta.getValorSaldo())) > 0) {
             FinanceiroErrorCode erro = valorDesconto.compareTo(BigDecimal.ZERO) > 0
                     ? FinanceiroErrorCode.VALOR_BAIXA_MAIS_DESCONTO_MAIOR_QUE_SALDO
                     : FinanceiroErrorCode.VALOR_BAIXA_MAIOR_QUE_SALDO;
@@ -658,7 +670,9 @@ public class ContaReceberService {
         conta.setValorPago(valorPago);
         conta.setValorDesconto(valorDescontoTotal);
         BigDecimal totalAbatido = valorPago.add(valorDescontoTotal);
-        conta.setValorSaldo(conta.getValorOriginal().subtract(totalAbatido));
+        BigDecimal saldo = conta.getValorOriginal().subtract(totalAbatido);
+        // Título antigo com fração de centavo (ex.: 13,991) quita ao receber 13,99.
+        conta.setValorSaldo(saldo.abs().compareTo(MEIO_CENTAVO) < 0 ? BigDecimal.ZERO : saldo);
         if (conta.getSituacao() != SituacaoTitulo.CANCELADA && conta.getSituacao() != SituacaoTitulo.RENEGOCIADA) {
             SituacaoTitulo novaSituacao;
             if (conta.getValorSaldo().compareTo(BigDecimal.ZERO) <= 0) {

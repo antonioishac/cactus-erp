@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.financeiro.service;
 
+import br.com.cactusdigital.erp.common.security.EscopoEmpresa;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
@@ -108,7 +109,7 @@ public class ConciliacaoBancariaService {
         ExtratoBancarioImportacao importacao = importacaoRepository.save(ExtratoBancarioImportacao.builder()
                 .contaBancariaId(contaBancariaId)
                 .nomeArquivo(nomeArquivo)
-                .usuarioId(usuarioId)
+                .usuarioId(EscopoEmpresa.usuarioOu(usuarioId))
                 .build());
 
         int inseridos = 0;
@@ -180,7 +181,9 @@ public class ConciliacaoBancariaService {
         if (item.isConciliado()) {
             throw new ConflictException(FinanceiroErrorCode.ITEM_EXTRATO_JA_CONCILIADO);
         }
+        // o lançamento tem de ser da mesma conta do extrato; de outra conta, para quem conciliou, ele não existe
         MovimentoCaixaBanco movimento = movimentoRepository.findById(movimentoCaixaBancoId)
+                .filter(m -> m.getContaBancariaId().equals(item.getContaBancariaId()))
                 .orElseThrow(() -> NotFoundException.of("Movimento de caixa/banco", movimentoCaixaBancoId));
         if (movimento.isConciliado()) {
             throw new ConflictException(FinanceiroErrorCode.MOVIMENTO_JA_CONCILIADO);

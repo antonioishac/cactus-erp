@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.financeiro.dto;
 
+import br.com.cactusdigital.erp.common.text.Moeda;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -33,4 +34,8 @@ public record GerarContaPagarParceladaRequest(
         @DecimalMin(value = "0.0001") BigDecimal percentualDesconto,
         @DecimalMin("0") BigDecimal percentualMultaAtraso,
         @DecimalMin("0") BigDecimal percentualJurosDiaAtraso) {
+
+    public GerarContaPagarParceladaRequest {
+        valorTotal = Moeda.centavos(valorTotal);
+    }
 }

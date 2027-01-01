@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.os.service;
 
+import br.com.cactusdigital.erp.common.text.Moeda;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
@@ -180,7 +181,7 @@ public class OsAberturaService {
 
     private OsProdutoServicoResponse gravarItem(Long osAberturaId, OsProdutoServicoRequest request) {
         OsAbertura osAbertura = bloquearAberta(osAberturaId);
-        BigDecimal subtotal = request.quantidade().multiply(request.valorUnitario());
+        BigDecimal subtotal = Moeda.centavos(request.quantidade().multiply(request.valorUnitario()));
         BigDecimal desconto = calcularValorDesconto(subtotal, request.taxaDesconto());
 
         OsProdutoServico item = itemRepository.save(OsProdutoServico.builder()
@@ -230,14 +231,14 @@ public class OsAberturaService {
                 .map(OsProdutoServico::getValorTotal)
                 .filter(java.util.Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        osAbertura.setValorTotal(total);
+        osAbertura.setValorTotal(Moeda.centavos(total));
     }
 
     private BigDecimal calcularValorDesconto(BigDecimal valorSubtotal, BigDecimal taxaDesconto) {
         if (taxaDesconto == null || taxaDesconto.signum() == 0) {
             return BigDecimal.ZERO;
         }
-        return valorSubtotal.multiply(taxaDesconto).divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP);
+        return valorSubtotal.multiply(taxaDesconto).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
     }
 
     /** Trava a OS até o fim da transação: o total e a situação não são sobrescritos por outra requisição. */

@@ -118,6 +118,19 @@ class BaixaContaReceberIntegrationTest {
     }
 
     @Test
+    void tituloComFracaoDeCentavoQuitaAoReceberOValorEmCentavos() throws Exception {
+        long[] b = base();
+        long titulo = novoTitulo(b[2], b[0], b[1], "13.991");
+        // título antigo, gravado antes do arredondamento
+        jdbc.update("UPDATE conta_receber SET valor_original = 13.991, valor_saldo = 13.991 WHERE id = ?", titulo);
+
+        assertThat(baixarEmParalelo(titulo, b[2], "13.99", 1)).isEqualTo(1);
+
+        assertThat(jdbc.queryForObject("SELECT situacao FROM conta_receber WHERE id = ?", String.class, titulo))
+                .isEqualTo("PAGA");
+    }
+
+    @Test
     void renegociacoesSimultaneasDoMesmoTituloGeramUmaSoRenegociacao() throws Exception {
         long[] b = base();
         long titulo = novoTitulo(b[2], b[0], b[1], "100.00");

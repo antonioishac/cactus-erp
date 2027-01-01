@@ -23,6 +23,15 @@ public final class EscopoEmpresa {
         return null;
     }
 
+    /** Usuário do token, para auditoria; sem token de usuário vale o informado por quem chamou. */
+    public static Long usuarioOu(Long informado) {
+        if (SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken auth
+                && auth.getToken().getClaim("usuarioId") instanceof Number usuarioId) {
+            return usuarioId.longValue();
+        }
+        return informado;
+    }
+
     public static void exigir(Long empresaId) {
         Long restrita = restrita();
         if (restrita != null && !restrita.equals(empresaId)) {

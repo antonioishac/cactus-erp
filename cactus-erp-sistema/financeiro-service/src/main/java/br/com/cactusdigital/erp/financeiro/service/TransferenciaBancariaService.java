@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.financeiro.service;
 
+import br.com.cactusdigital.erp.common.security.EscopoEmpresa;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.financeiro.dto.TransferenciaBancariaRequest;
@@ -58,14 +59,14 @@ public class TransferenciaBancariaService {
                 .dataTransferencia(data)
                 .valor(request.valor())
                 .historico(request.historico())
-                .usuarioId(request.usuarioId())
+                .usuarioId(EscopoEmpresa.usuarioOu(request.usuarioId()))
                 .build());
 
         String historico = request.historico() != null ? request.historico() : "Transferência #" + transferencia.getId();
         movimentoService.registrar(request.contaOrigemId(), TipoMovimentoCaixa.TRANSFERENCIA_SAIDA, OrigemMovimentoCaixa.TRANSFERENCIA,
-                transferencia.getId(), request.valor(), data, historico, request.usuarioId());
+                transferencia.getId(), request.valor(), data, historico, EscopoEmpresa.usuarioOu(request.usuarioId()));
         movimentoService.registrar(request.contaDestinoId(), TipoMovimentoCaixa.TRANSFERENCIA_ENTRADA, OrigemMovimentoCaixa.TRANSFERENCIA,
-                transferencia.getId(), request.valor(), data, historico, request.usuarioId());
+                transferencia.getId(), request.valor(), data, historico, EscopoEmpresa.usuarioOu(request.usuarioId()));
 
         return mapper.toResponse(transferencia);
     }

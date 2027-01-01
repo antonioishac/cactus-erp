@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.financeiro.dto;
 
+import br.com.cactusdigital.erp.common.text.Moeda;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
@@ -13,4 +14,8 @@ public record GerarContaReceberPedidoLojaRequest(
         @NotNull LocalDate dataEmissao,
         @NotNull LocalDate dataVencimento,
         @NotNull @DecimalMin("0.000001") BigDecimal valor) {
+
+    public GerarContaReceberPedidoLojaRequest {
+        valor = Moeda.centavos(valor);
+    }
 }

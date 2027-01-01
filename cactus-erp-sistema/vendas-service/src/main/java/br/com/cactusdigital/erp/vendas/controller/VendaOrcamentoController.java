@@ -39,6 +39,7 @@ public class VendaOrcamentoController {
 
     private final VendaOrcamentoService service;
     private final VendaService vendaService;
+    private final br.com.cactusdigital.erp.vendas.service.VendaCondicoesPagamentoService condicoesService;
     private final br.com.cactusdigital.erp.common.report.ReportEngine reportEngine;
     private final br.com.cactusdigital.erp.vendas.service.RelatorioVendasNomesService nomesService;
 
@@ -54,7 +55,8 @@ public class VendaOrcamentoController {
         p.put("P_CLIENTE", nomesService.nomeCliente(o.clienteId()));
         p.put("P_DATAS", "Emissão: " + (o.dataCadastro() != null ? o.dataCadastro().format(data) : "-")
                 + "   |   Validade: " + (o.validade() != null ? o.validade().format(data) : "não informada")
-                + "   |   Entrega: " + (o.dataEntrega() != null ? o.dataEntrega().format(data) : "a combinar"));
+                + "   |   Entrega: " + (o.dataEntrega() != null ? o.dataEntrega().format(data) : "a combinar")
+                + "\nCondição de pagamento: " + condicoesService.buscarPorId(o.condicoesPagamentoId()).nome());
         p.put("P_TOTAIS", "Subtotal: " + moeda.format(o.valorSubtotal()) + "\nDesconto: " + moeda.format(o.valorDesconto())
                 + "\nFrete: " + moeda.format(o.valorFrete() != null ? o.valorFrete() : java.math.BigDecimal.ZERO)
                 + "\nTotal: " + moeda.format(o.valorTotal()));

@@ -343,8 +343,16 @@ public class FaturamentoDimensaoEtlService {
         List<Long> ids = acumulado.keySet().stream()
                 .filter(c -> c.dimensao() == DimensaoFaturamento.PRODUTO && !c.chave().startsWith("V-"))
                 .map(c -> Long.valueOf(c.chave())).distinct().toList();
-        return produtoDimRepository.findByProdutoIdIn(ids).stream()
-                .collect(Collectors.toMap(ProdutoDim::getProdutoId, ProdutoDim::getNome, (a, b) -> a));
+        Map<Long, String> nomes = produtoDimRepository.findByProdutoIdIn(ids).stream()
+                .collect(Collectors.toMap(ProdutoDim::getProdutoId, ProdutoDim::getNome, (a, b) -> a, HashMap::new));
+        // produto cadastrado hoje ainda não está na dimensão (carga noturna)
+        List<Long> novos = ids.stream().filter(id -> !nomes.containsKey(id)).toList();
+        if (!novos.isEmpty()) {
+            cadastroJdbcTemplate.query("SELECT id, nome FROM produto WHERE id IN ("
+                            + novos.stream().map(String::valueOf).collect(Collectors.joining(",")) + ")",
+                    (RowCallbackHandler) rs -> nomes.put(rs.getLong("id"), rs.getString("nome")));
+        }
+        return nomes;
     }
 
     private Map<Long, String> nomesFormaPagamento() {

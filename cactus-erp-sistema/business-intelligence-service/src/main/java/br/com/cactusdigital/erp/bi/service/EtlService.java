@@ -92,6 +92,8 @@ public class EtlService {
     public void atualizarFaturamentoRecente() {
         LocalDate hoje = LocalDate.now(ZoneId.of(fusoHorario));
         gerarFaturamentoDiario(hoje.minusDays(1), hoje);
+        // sem isto o painel mostra o total de hoje com "mais vendidos", vendedores e formas de pagamento vazios
+        faturamentoDimensaoEtlService.gerar(hoje.minusDays(1), hoje);
     }
 
     @Transactional

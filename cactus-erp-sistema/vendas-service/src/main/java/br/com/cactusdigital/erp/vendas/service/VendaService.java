@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.vendas.service;
 
+import br.com.cactusdigital.erp.common.text.Moeda;
 import br.com.cactusdigital.erp.vendas.client.ReservaClientRequest;
 import br.com.cactusdigital.erp.vendas.event.ReservaVendaSolicitadaEvent;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
@@ -202,7 +203,7 @@ public class VendaService {
         exigirDisponivelNaFilial(venda, List.of(request.produtoId()));
 
         depositoOrigemService.exigirAcesso(venda.getEmpresaId(), request.depositoId());
-        BigDecimal subtotalItem = request.quantidade().multiply(request.valorUnitario());
+        BigDecimal subtotalItem = Moeda.centavos(request.quantidade().multiply(request.valorUnitario()));
         // Item sem desconto próprio herda o "Desconto (%)" do cabeçalho, que sozinho não entra no total.
         BigDecimal taxa = request.taxaDesconto() != null ? request.taxaDesconto() : venda.getTaxaDesconto();
         BigDecimal descontoItem = calcularValorDesconto(subtotalItem, taxa);
@@ -257,7 +258,7 @@ public class VendaService {
         if (!request.depositoId().equals(item.getDepositoId())) {
             depositoOrigemService.exigirAcesso(venda.getEmpresaId(), request.depositoId());
         }
-        BigDecimal subtotalItem = request.quantidade().multiply(request.valorUnitario());
+        BigDecimal subtotalItem = Moeda.centavos(request.quantidade().multiply(request.valorUnitario()));
         BigDecimal descontoItem = calcularValorDesconto(subtotalItem, request.taxaDesconto());
 
         // Definir só o depósito (venda vinda de orçamento) mantém a aprovação herdada.
@@ -546,14 +547,12 @@ public class VendaService {
     private void gerarContasReceber(VendaCabecalho venda) {
         List<VendaCondicoesParcela> parcelas = venda.getCondicoesPagamento().getParcelas();
         int quantidade = parcelas.size();
-        BigDecimal valorParcela = venda.getValorTotal().divide(BigDecimal.valueOf(quantidade), 6, RoundingMode.DOWN);
-        BigDecimal somaParcelas = valorParcela.multiply(BigDecimal.valueOf(quantidade));
-        BigDecimal ajusteUltimaParcela = venda.getValorTotal().subtract(somaParcelas);
+        List<BigDecimal> valores = Moeda.dividir(venda.getValorTotal(), quantidade);
 
         List<ParcelaFinanceiroClientRequest> parcelasRequest = new ArrayList<>();
         for (int i = 0; i < quantidade; i++) {
             VendaCondicoesParcela parcela = parcelas.get(i);
-            BigDecimal valor = (i == quantidade - 1) ? valorParcela.add(ajusteUltimaParcela) : valorParcela;
+            BigDecimal valor = valores.get(i);
             LocalDate dataVencimento = venda.getDataVenda().plusDays(parcela.getDias() != null ? parcela.getDias() : 0);
             parcelasRequest.add(new ParcelaFinanceiroClientRequest(parcela.getParcela(), dataVencimento, valor));
         }
@@ -720,6 +719,7 @@ public class VendaService {
                     calculoComissao.doItem(vendedor, item.getProdutoId(), item.getQuantidade(), item.getValorTotal()));
         }
 
+        valorComissaoTotal = Moeda.centavos(valorComissaoTotal);
         venda.setValorComissao(valorComissaoTotal);
 
         if (valorComissaoTotal.signum() > 0) {
@@ -769,15 +769,15 @@ public class VendaService {
         BigDecimal subtotal = BigDecimal.ZERO;
         BigDecimal desconto = BigDecimal.ZERO;
         for (VendaItem item : venda.getItens()) {
-            subtotal = subtotal.add(item.getQuantidade().multiply(item.getValorUnitario()));
-            desconto = desconto.add(coalesce(item.getValorDesconto()));
+            subtotal = subtotal.add(Moeda.centavos(item.getQuantidade().multiply(item.getValorUnitario())));
+            desconto = desconto.add(Moeda.centavos(coalesce(item.getValorDesconto())));
         }
         BigDecimal frete = coalesce(venda.getValorFrete());
         BigDecimal seguro = coalesce(venda.getValorSeguro());
 
         venda.setValorSubtotal(subtotal);
         venda.setValorDesconto(desconto);
-        venda.setValorTotal(subtotal.subtract(desconto).add(frete).add(seguro));
+        venda.setValorTotal(Moeda.centavos(subtotal.subtract(desconto).add(frete).add(seguro)));
     }
 
     private BigDecimal coalesce(BigDecimal valor) {
@@ -788,7 +788,7 @@ public class VendaService {
         if (taxaDesconto == null || taxaDesconto.signum() == 0) {
             return BigDecimal.ZERO;
         }
-        return valorSubtotal.multiply(taxaDesconto).divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP);
+        return valorSubtotal.multiply(taxaDesconto).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
     }
 
     private void exigirSituacao(VendaCabecalho venda, SituacaoVenda esperada, VendasErrorCode erro) {

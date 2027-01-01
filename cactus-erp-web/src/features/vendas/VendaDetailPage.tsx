@@ -12,7 +12,7 @@ import { useGerarNotaFiscalDeVenda } from '@features/fiscal/queries'
 import { ClienteResumoCell } from './ResumoCells'
 import AdicionarItemVendaModal from './modals/AdicionarItemVendaModal'
 import DefinirFreteModal from './modals/DefinirFreteModal'
-import { useCancelarVenda, useComissoes, useConfirmarVenda, useFreteVenda, useRemoverItemVenda, useVenda } from './queries'
+import { useCancelarVenda, useComissoes, useConfirmarVenda, useFreteVenda, useRemoverItemVenda, useVenda, useDepositosAtivos } from './queries'
 import { SITUACAO_COMISSAO_LABEL, SITUACAO_VENDA_LABEL } from './types'
 import type { VendaItemResponse } from './types'
 import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
@@ -50,6 +50,7 @@ export default function VendaDetailPage() {
 
   const { data: venda, isLoading, error: erroRegistro } = useVenda(vendaId)
   const { data: frete } = useFreteVenda(vendaId)
+  const { data: depositos } = useDepositosAtivos(venda?.empresaId)
   const { data: comissoes } = useComissoes({ vendedorId: venda?.vendedorId }, 0, 50)
   const removerItem = useRemoverItemVenda(vendaId)
   const confirmar = useConfirmarVenda(vendaId)
@@ -70,7 +71,7 @@ export default function VendaDetailPage() {
   async function handleConfirmar() {
     try {
       await confirmar.mutateAsync()
-      message.success('Venda confirmada — estoque baixado e comissão gerada.')
+      message.success('Venda confirmada — estoque baixado, contas a receber e comissão geradas.')
     } catch (erro) {
       message.error(erro instanceof Error ? erro.message : 'Falha ao confirmar venda.')
     }
@@ -211,6 +212,8 @@ export default function VendaDetailPage() {
           <Descriptions.Item label="Nº da fatura">{venda.numeroFatura ?? '—'}</Descriptions.Item>
           <Descriptions.Item label="Subtotal">{moeda(venda.valorSubtotal)}</Descriptions.Item>
           <Descriptions.Item label="Desconto">{moeda(venda.valorDesconto)}</Descriptions.Item>
+          {!!venda.valorFrete && <Descriptions.Item label="Frete">{moeda(venda.valorFrete)}</Descriptions.Item>}
+          {!!venda.valorSeguro && <Descriptions.Item label="Seguro">{moeda(venda.valorSeguro)}</Descriptions.Item>}
           <Descriptions.Item label="Total">
             <strong>{moeda(venda.valorTotal)}</strong>
           </Descriptions.Item>
@@ -247,7 +250,7 @@ export default function VendaDetailPage() {
             {
               title: 'Depósito',
               dataIndex: 'depositoId',
-              render: (v?: number) => (v ? `#${v}` : <Tag color="warning">Sem depósito</Tag>),
+              render: (v?: number) => (v ? (depositos?.find((d) => d.id === v)?.nome ?? `#${v}`) : <Tag color="warning">Sem depósito</Tag>),
             },
             { title: 'Quantidade', dataIndex: 'quantidade', align: 'right' },
             { title: 'Valor unitário', dataIndex: 'valorUnitario', align: 'right', render: (v: number) => moeda(v) },

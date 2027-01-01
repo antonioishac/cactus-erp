@@ -18,6 +18,7 @@ import {
   useEstornarBaixaContaReceber,
   useRegistrarBaixaContaReceber,
   useRenegociarContaReceber,
+  useContasBancariasAtivas,
 } from './queries'
 import { ORIGEM_CONTA_RECEBER_LABEL, SITUACAO_TITULO_LABEL } from './types'
 import type { BaixaResponse } from './types'
@@ -48,6 +49,8 @@ export default function ContaReceberDetailPage() {
   const [baixaEmEstorno, setBaixaEmEstorno] = useState<BaixaResponse | null>(null)
 
   const { data: conta, isLoading, error: erroRegistro } = useContaReceber(contaId)
+  const { data: contasBancarias } = useContasBancariasAtivas(conta?.empresaId)
+  const nomeContaBancaria = (id?: number) => (id ? (contasBancarias?.find((c) => c.id === id)?.nome ?? `#${id}`) : '—')
   const registrarBaixa = useRegistrarBaixaContaReceber(contaId)
   const estornarBaixa = useEstornarBaixaContaReceber(contaId)
   const cancelar = useCancelarContaReceber(contaId)
@@ -150,7 +153,7 @@ export default function ContaReceberDetailPage() {
           <Descriptions.Item label="Valor atualizado">
             <strong>{moeda(conta.valorAtualizado)}</strong>
           </Descriptions.Item>
-          <Descriptions.Item label="Conta bancária prevista">{conta.contaBancariaId ? `#${conta.contaBancariaId}` : '—'}</Descriptions.Item>
+          <Descriptions.Item label="Conta bancária prevista">{nomeContaBancaria(conta.contaBancariaId)}</Descriptions.Item>
           <Descriptions.Item label="Desconto até">
             {conta.descontoAte ? `${dayjs(conta.descontoAte).format('DD/MM/YYYY')} (${conta.percentualDesconto ?? 0}%)` : '—'}
           </Descriptions.Item>
@@ -175,7 +178,7 @@ export default function ContaReceberDetailPage() {
             { title: 'Data', dataIndex: 'dataBaixa', render: (v: string) => dayjs(v).format('DD/MM/YYYY') },
             { title: 'Valor', dataIndex: 'valorBaixa', align: 'right', render: (v: number) => moeda(v) },
             { title: 'Desconto', dataIndex: 'valorDesconto', align: 'right', render: (v: number) => moeda(v) },
-            { title: 'Conta bancária', dataIndex: 'contaBancariaId', render: (v?: number) => (v ? `#${v}` : '—') },
+            { title: 'Conta bancária', dataIndex: 'contaBancariaId', render: (v?: number) => nomeContaBancaria(v) },
             { title: 'Observação', dataIndex: 'observacao', render: (v?: string) => v || '—' },
             {
               title: 'Situação',

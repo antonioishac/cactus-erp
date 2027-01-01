@@ -37,7 +37,7 @@
                 <textFieldExpression><![CDATA[$P{P_EMPRESA_DOC}]]></textFieldExpression>
             </textField>
             <textField isBlankWhenNull="true">
-                <reportElement x="150" y="29" width="195" height="11" forecolor="#5F6B64"/>
+                <reportElement x="150" y="29" width="385" height="11" forecolor="#5F6B64"/>
                 <textElement verticalAlignment="Middle"><font size="7"/></textElement>
                 <textFieldExpression><![CDATA[$P{P_EMPRESA_ENDERECO} + ($P{P_EMPRESA_CONTATO} == null || $P{P_EMPRESA_CONTATO}.isEmpty() ? "" : "  |  " + $P{P_EMPRESA_CONTATO})]]></textFieldExpression>
             </textField>

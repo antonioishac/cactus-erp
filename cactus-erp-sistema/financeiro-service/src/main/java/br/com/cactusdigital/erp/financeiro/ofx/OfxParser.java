@@ -1,9 +1,13 @@
 package br.com.cactusdigital.erp.financeiro.ofx;
 
 import java.math.BigDecimal;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -35,13 +39,17 @@ public final class OfxParser {
     private OfxParser() {
     }
 
-    /** @param conteudo bytes crus do arquivo — decodificado como Windows-1252 (charset
-     *                  declarado como padrão em praticamente todo OFX de banco brasileiro,
-     *                  mesmo critério já usado pra o protocolo ACBr no {@code fiscal-service}),
-     *                  com fallback silencioso pra UTF-8 se houver caractere inválido. */
+    /** Bancos exportam em UTF-8 ou Windows-1252: vale UTF-8 quando os bytes são UTF-8 válido. */
     public static OfxExtrato parse(byte[] conteudo) {
-        String texto = new String(conteudo, StandardCharsets.ISO_8859_1);
-        return parse(texto);
+        return parse(decodificar(conteudo));
+    }
+
+    private static String decodificar(byte[] conteudo) {
+        try {
+            return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(conteudo)).toString();
+        } catch (CharacterCodingException naoEUtf8) {
+            return new String(conteudo, Charset.forName("windows-1252"));
+        }
     }
 
     public static OfxExtrato parse(String conteudo) {
@@ -85,9 +93,21 @@ public final class OfxParser {
             throw new OfxParseException("Transação OFX sem TRNAMT válido: " + bloco.strip());
         }
 
-        LocalDate data = LocalDate.parse(dataStr.substring(0, 8), DATA_OFX);
-        BigDecimal valor = new BigDecimal(valorStr.trim());
+        LocalDate data;
+        BigDecimal valor;
+        try {
+            data = LocalDate.parse(dataStr.substring(0, 8), DATA_OFX);
+            valor = lerValor(valorStr.trim());
+        } catch (NumberFormatException | DateTimeParseException e) {
+            throw new OfxParseException("Transação OFX com data ou valor ilegível: " + bloco.strip());
+        }
         return new OfxTransacao(tipo, data, valor, fitId, memo);
+    }
+
+    /** Vários bancos brasileiros escrevem o valor com vírgula decimal (e às vezes ponto de milhar). */
+    private static BigDecimal lerValor(String texto) {
+        boolean virgulaDecimal = texto.lastIndexOf(',') > texto.lastIndexOf('.');
+        return new BigDecimal(virgulaDecimal ? texto.replace(".", "").replace(',', '.') : texto.replace(",", ""));
     }
 
     /** Extrai o valor de uma tag SGML — aceita com ou sem fechamento explícito, até a

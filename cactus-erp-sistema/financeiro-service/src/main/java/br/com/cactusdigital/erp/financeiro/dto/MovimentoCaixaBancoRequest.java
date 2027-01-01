@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.financeiro.dto;
 
+import br.com.cactusdigital.erp.common.text.Moeda;
 import br.com.cactusdigital.erp.financeiro.entity.TipoMovimentoCaixa;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
@@ -18,4 +19,8 @@ public record MovimentoCaixaBancoRequest(
         LocalDate dataMovimento,
         @NotBlank @Size(max = 250) String historico,
         Long usuarioId) {
+
+    public MovimentoCaixaBancoRequest {
+        valor = Moeda.centavos(valor);
+    }
 }

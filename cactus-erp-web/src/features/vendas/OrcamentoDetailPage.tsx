@@ -168,6 +168,7 @@ export default function OrcamentoDetailPage() {
           <Descriptions.Item label="Validade">{orcamento.validade ? dayjs(orcamento.validade).format('DD/MM/YYYY') : '—'}</Descriptions.Item>
           <Descriptions.Item label="Subtotal">{moeda(orcamento.valorSubtotal)}</Descriptions.Item>
           <Descriptions.Item label="Desconto">{moeda(orcamento.valorDesconto)}</Descriptions.Item>
+          {!!orcamento.valorFrete && <Descriptions.Item label="Frete">{moeda(orcamento.valorFrete)}</Descriptions.Item>}
           <Descriptions.Item label="Total">
             <strong>{moeda(orcamento.valorTotal)}</strong>
           </Descriptions.Item>

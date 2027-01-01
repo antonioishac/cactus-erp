@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.financeiro.service;
 
+import br.com.cactusdigital.erp.common.security.EscopoEmpresa;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
@@ -57,7 +58,7 @@ public class MovimentoCaixaBancoService {
         MovimentoCaixaBanco movimento = registrar(
                 request.contaBancariaId(), request.tipoMovimento(), OrigemMovimentoCaixa.AJUSTE, null,
                 request.valor(), request.dataMovimento() != null ? request.dataMovimento() : LocalDate.now(),
-                request.historico(), request.usuarioId());
+                request.historico(), EscopoEmpresa.usuarioOu(request.usuarioId()));
         return mapper.toResponse(movimento);
     }
 

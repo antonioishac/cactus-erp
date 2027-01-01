@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.vendas.service;
 
+import br.com.cactusdigital.erp.common.text.Moeda;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
@@ -91,7 +92,7 @@ public class VendaOrcamentoService {
         VendaOrcamento orcamento = buscarEntidade(orcamentoId);
         exigirSituacao(orcamento, SituacaoOrcamento.RASCUNHO, VendasErrorCode.ORCAMENTO_ITEM_APENAS_EM_RASCUNHO);
 
-        BigDecimal subtotalItem = request.quantidade().multiply(request.valorUnitario());
+        BigDecimal subtotalItem = Moeda.centavos(request.quantidade().multiply(request.valorUnitario()));
         // Item sem desconto próprio herda o "Desconto (%)" do cabeçalho, que sozinho não entra no total.
         BigDecimal taxa = request.taxaDesconto() != null ? request.taxaDesconto() : orcamento.getTaxaDesconto();
         BigDecimal descontoItem = calcularValorDesconto(subtotalItem, taxa);
@@ -210,18 +211,18 @@ public class VendaOrcamentoService {
         BigDecimal subtotal = BigDecimal.ZERO;
         BigDecimal desconto = BigDecimal.ZERO;
         for (VendaOrcamentoItem item : orcamento.getItens()) {
-            subtotal = subtotal.add(item.getQuantidade().multiply(item.getValorUnitario()));
-            desconto = desconto.add(coalesce(item.getValorDesconto()));
+            subtotal = subtotal.add(Moeda.centavos(item.getQuantidade().multiply(item.getValorUnitario())));
+            desconto = desconto.add(Moeda.centavos(coalesce(item.getValorDesconto())));
         }
         BigDecimal frete = coalesce(orcamento.getValorFrete());
         BigDecimal comissao = orcamento.getTaxaComissao() != null
-                ? subtotal.multiply(orcamento.getTaxaComissao()).divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP)
+                ? subtotal.multiply(orcamento.getTaxaComissao()).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
                 : null;
 
         orcamento.setValorSubtotal(subtotal);
         orcamento.setValorDesconto(desconto);
         orcamento.setValorComissao(comissao);
-        orcamento.setValorTotal(subtotal.subtract(desconto).add(frete));
+        orcamento.setValorTotal(Moeda.centavos(subtotal.subtract(desconto).add(frete)));
     }
 
     private BigDecimal coalesce(BigDecimal valor) {
@@ -232,7 +233,7 @@ public class VendaOrcamentoService {
         if (taxaDesconto == null || taxaDesconto.signum() == 0) {
             return BigDecimal.ZERO;
         }
-        return valorSubtotal.multiply(taxaDesconto).divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP);
+        return valorSubtotal.multiply(taxaDesconto).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
     }
 
     private void exigirSituacao(VendaOrcamento orcamento, SituacaoOrcamento esperada, VendasErrorCode erro) {
