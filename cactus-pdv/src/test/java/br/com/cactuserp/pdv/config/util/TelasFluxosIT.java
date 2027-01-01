@@ -73,6 +73,9 @@ class TelasFluxosIT {
     @Autowired br.com.cactuserp.pdv.controllers.ContaSalaoAcoes acoes;
     @Autowired OpcaoProdutoService opcoes;
     @Autowired br.com.cactuserp.pdv.service.OfertaPdvService ofertas;
+    @Autowired br.com.cactuserp.pdv.service.SupervisaoQuiosqueService supervisao;
+    @Autowired br.com.cactuserp.pdv.controllers.SupervisaoQuiosqueJanela janelaSupervisao;
+    @Autowired org.springframework.context.ApplicationContext contexto;
     @MockitoBean ErpSincronizacaoClient erp;
 
     Stage principal;
@@ -159,6 +162,8 @@ class TelasFluxosIT {
             esperarDialogo("quiosque_sem_codigo", () -> ProdutoSemCodigoDialog.pedir(principal, List.of(burger, couvert),
                     Map.of(), (id, pronta) -> null));
             jdbc.update("UPDATE CONTA_ABERTA SET STATUS = 'X' WHERE ID = ?", idConta);
+            liberacaoRemotaNoQuiosque();
+            preVendaSemCaixaAberto(operador);
         } catch (Exception e) {
             e.printStackTrace();
             throw e;
@@ -169,6 +174,55 @@ class TelasFluxosIT {
             sessao.limparCupom();
             sessao.encerrarSessao();
         }
+    }
+
+    /** O quiosque pede atendente; a resposta vinda da fila fecha o diálogo dele sozinho. */
+    private void liberacaoRemotaNoQuiosque() throws Exception {
+        jdbc.update("UPDATE PDV_PEDIDO_ASSISTENCIA SET STATUS = 'X' WHERE STATUS = 'P'");
+        var loader = new javafx.fxml.FXMLLoader(getClass().getResource("/fxml/Quiosque.fxml"));
+        loader.setControllerFactory(contexto::getBean);
+        noFx(() -> {
+            try {
+                principal.getScene().setRoot(loader.load());
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        });
+        Object quiosque = loader.getController();
+        CompletableFuture<Boolean> autorizado = new CompletableFuture<>();
+        Platform.runLater(() -> autorizado.complete(org.springframework.test.util.ReflectionTestUtils
+                .invokeMethod(quiosque, "autorizar", "Venda restrita: conferir a idade.")));
+        Thread.sleep(2500);
+        var pedidos = supervisao.pendentes();
+        org.assertj.core.api.Assertions.assertThat(pedidos).hasSize(1);
+        noFx(() -> janelaSupervisao.abrir(principal));
+        Stage fila = perguntarFx(() -> Window.getWindows().stream().filter(w -> w instanceof Stage s
+                && "Autoatendimento".equals(s.getTitle())).map(w -> (Stage) w).findFirst().orElseThrow());
+        foto("supervisao_quiosque", fila.getScene());
+        noFx(fila::close);
+        org.assertj.core.api.Assertions.assertThat(supervisao.responder(pedidos.get(0).id(), true, "gerente.marcos")).isTrue();
+        org.assertj.core.api.Assertions.assertThat(autorizado.get(15, TimeUnit.SECONDS)).isTrue();
+        org.assertj.core.api.Assertions.assertThat(perguntarFx(TelasFluxosIT::modais)).isEmpty();
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("SELECT OPERADOR_LIBERADOR FROM PDV_INTERVENCAO "
+                + "ORDER BY ID DESC LIMIT 1", String.class)).isEqualTo("gerente.marcos");
+        org.assertj.core.api.Assertions.assertThat(supervisao.responder(pedidos.get(0).id(), false, "outro")).isFalse();
+    }
+
+    /** Sem caixa aberto, F10 abre as comandas (pré-venda) e o resto continua bloqueado. */
+    private void preVendaSemCaixaAberto(br.com.cactuserp.pdv.entity.PdvOperador operador) throws Exception {
+        sessao.encerrarSessao();
+        sessao.iniciarSessaoApenasOperador(operador);
+        noFx(() -> {
+            stageManager.resetarPdv();
+            stageManager.showPdv4Scene();
+        });
+        Thread.sleep(1500);
+        foto("modo_restrito", principal.getScene());
+        var antes = perguntarFx(() -> principal.getScene().getRoot());
+        noFx(() -> tecla(KeyCode.F10, false, false));
+        Thread.sleep(1500);
+        org.assertj.core.api.Assertions.assertThat(perguntarFx(() -> principal.getScene().getRoot())).isNotSameAs(antes);
+        foto("pre_venda_comandas", principal.getScene());
     }
 
     private void iniciarJavaFx() throws Exception {

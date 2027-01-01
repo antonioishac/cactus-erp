@@ -91,6 +91,12 @@ public enum MenuPrincipalItem {
             EnumSet.of(NivelAutorizacao.G, NivelAutorizacao.S, NivelAutorizacao.O),
             false
     ),
+    /** Fila ao vivo dos pedidos de liberação dos quiosques. */
+    AUTOATENDIMENTO(
+            Secao.SISTEMA, "Autoatendimento", "mdi2a-account-question", "#9fe1cb", 'A',
+            EnumSet.of(NivelAutorizacao.G, NivelAutorizacao.S, NivelAutorizacao.O),
+            false
+    ),
     /** Vincula/remove o cartão de identificação usado para autorizar ações gerenciais (cartão + senha). */
     CARTAO_AUTORIZACAO(
             Secao.SISTEMA, "Cartão Autoriz.", "mdi2c-card-account-details", "#cecbf6", 'K',

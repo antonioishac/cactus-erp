@@ -99,7 +99,8 @@ class TelasReaisIT {
                         org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.ComandaVendaService.class),
                         org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.tef.TefComprovanteService.class),
                         org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.LoginService.class),
-                        org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.IntervencaoService.class), 
+                        org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.IntervencaoService.class),
+                        org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.SupervisaoQuiosqueService.class),
                         org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.ProdutoImagemService.class),
                         org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.OpcaoProdutoService.class),
                         org.mockito.Mockito.mock(br.com.cactuserp.pdv.service.OfertaPdvService.class), 120, 120));

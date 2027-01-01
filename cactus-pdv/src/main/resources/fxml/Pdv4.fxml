@@ -64,7 +64,7 @@
                 <Insets left="12" right="12" top="12"/>
             </VBox.margin>
             <FontIcon iconLiteral="mdi2a-alert" iconSize="20" iconColor="white"/>
-            <Label text="Nenhum movimento de caixa aberto. Pressione F12 para abrir o menu."
+            <Label text="Nenhum movimento de caixa aberto. F12 abre o menu; F10 lança pré-venda em comanda."
                    styleClass="pdv-banner-restrito-texto"/>
         </HBox>
 
@@ -341,7 +341,7 @@
                     GridPane.columnIndex="10" GridPane.rowIndex="1">
                 <graphic><FontIcon iconLiteral="mdi2c-cash-minus" iconSize="16"/></graphic>
             </Button>
-            <Button text="F10&#10;Pré-Venda" styleClass="pdv-btn-atalho" maxWidth="Infinity"
+            <Button text="F10&#10;Pré-Venda" styleClass="pdv-btn-atalho" maxWidth="Infinity" onAction="#handlePreVenda"
                     GridPane.columnIndex="11" GridPane.rowIndex="1">
                 <graphic><FontIcon iconLiteral="mdi2c-clock-outline" iconSize="16"/></graphic>
             </Button>

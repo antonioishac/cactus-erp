@@ -21,12 +21,15 @@ import br.com.cactuserp.pdv.service.LoginService;
 import br.com.cactuserp.pdv.service.OpcaoProdutoService;
 import br.com.cactuserp.pdv.service.ProdutoImagemService;
 import br.com.cactuserp.pdv.service.QuiosqueService;
+import br.com.cactuserp.pdv.service.SupervisaoQuiosqueService;
 import br.com.cactuserp.pdv.service.VendaService;
 import br.com.cactuserp.pdv.service.VendaService.PagamentoLancado;
 import br.com.cactuserp.pdv.service.tef.TefComprovanteService;
 import br.com.cactuserp.pdv.service.tef.TefProgressoModel;
 import br.com.cactuserp.pdv.service.tef.VendaTefOrquestrador;
+import javafx.animation.KeyFrame;
 import javafx.animation.PauseTransition;
+import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -81,6 +84,7 @@ public class QuiosqueController {
     private final TefComprovanteService comprovanteService;
     private final LoginService loginService;
     private final IntervencaoService intervencaoService;
+    private final SupervisaoQuiosqueService supervisaoService;
     private final OpcaoProdutoService opcaoService;
     private final br.com.cactuserp.pdv.service.OfertaPdvService ofertaService;
     private final int tefTimeoutSegundos;
@@ -98,6 +102,7 @@ public class QuiosqueController {
                               ImpressaoService impressaoService,
                               br.com.cactuserp.pdv.service.ComandaVendaService comandaVendaService, TefComprovanteService comprovanteService,
                               LoginService loginService, IntervencaoService intervencaoService,
+                              SupervisaoQuiosqueService supervisaoService,
                               ProdutoImagemService produtoImagemService,
                               OpcaoProdutoService opcaoService, br.com.cactuserp.pdv.service.OfertaPdvService ofertaService,
                               @Value("${cactus.pdv.tef.hiperlink.timeout-transacao-segundos:120}") int tefTimeoutSegundos,
@@ -115,6 +120,7 @@ public class QuiosqueController {
         this.comprovanteService = comprovanteService;
         this.loginService = loginService;
         this.intervencaoService = intervencaoService;
+        this.supervisaoService = supervisaoService;
         this.opcaoService = opcaoService;
         this.ofertaService = ofertaService;
         this.tefTimeoutSegundos = tefTimeoutSegundos;
@@ -366,11 +372,36 @@ public class QuiosqueController {
         boolean[] autorizado = {false};
         java.time.LocalDateTime pedidoEm = java.time.LocalDateTime.now();
         semContagem(() -> {
-            var liberador = AutorizacaoGerencialDialog.pedir(loginService, motivo);
-            autorizado[0] = liberador.isPresent();
-            intervencaoService.registrar(motivo, pedidoEm, liberador.map(o -> o.getLogin()).orElse(null));
+            Liberacao liberacao = pedirLiberacao(motivo);
+            autorizado[0] = liberacao.liberado();
+            intervencaoService.registrar(motivo, pedidoEm, liberacao.liberado() ? liberacao.atendente() : null);
         });
         return autorizado[0];
+    }
+
+    private record Liberacao(boolean liberado, String atendente) {}
+
+    /** Vale a primeira resposta: senha do atendente aqui no quiosque ou o terminal de atendimento. */
+    private Liberacao pedirLiberacao(String motivo) {
+        Optional<Long> pedido = supervisaoService.pedir(sessaoPdv.getNomeCaixaAtual(), motivo);
+        SupervisaoQuiosqueService.Resposta[] remota = {null};
+        Timeline consulta = new Timeline();
+        var local = AutorizacaoGerencialDialog.pedir(loginService, motivo, dialogo -> pedido.ifPresent(id -> {
+            consulta.getKeyFrames().add(new KeyFrame(Duration.seconds(2), e ->
+                    supervisaoService.resposta(id).ifPresent(r -> {
+                        remota[0] = r;
+                        consulta.stop();
+                        dialogo.close();
+                    })));
+            consulta.setCycleCount(Timeline.INDEFINITE);
+            consulta.play();
+        }));
+        consulta.stop();
+        if (remota[0] != null) {
+            return new Liberacao(remota[0].liberado(), remota[0].atendente());
+        }
+        pedido.ifPresent(supervisaoService::encerrar);
+        return new Liberacao(local.isPresent(), local.map(o -> o.getLogin()).orElse(null));
     }
 
     private void pagar(TipoPagamento forma) {

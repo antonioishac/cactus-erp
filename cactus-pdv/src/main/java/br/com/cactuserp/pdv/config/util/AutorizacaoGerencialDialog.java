@@ -50,10 +50,22 @@ public final class AutorizacaoGerencialDialog {
         return pedir(loginService, TITULO_PADRAO, contextoMensagem, BOTAO_PADRAO, Alert.AlertType.ERROR);
     }
 
+    /** {@code aoCriar} recebe o diálogo antes de abrir (ex.: fechá-lo quando a liberação chega de outro terminal). */
+    public static Optional<PdvOperador> pedir(LoginService loginService, String contextoMensagem,
+                                              java.util.function.Consumer<Dialog<PdvOperador>> aoCriar) {
+        return pedir(loginService, TITULO_PADRAO, contextoMensagem, BOTAO_PADRAO, Alert.AlertType.ERROR, aoCriar);
+    }
+
     /** Variante customizável (título/texto do botão); o tipo de alerta é mantido por compatibilidade. */
     public static Optional<PdvOperador> pedir(LoginService loginService, String tituloDialogo,
                                                String contextoMensagem, String textoBotaoConfirmar,
                                                Alert.AlertType tipoAlertaErro) {
+        return pedir(loginService, tituloDialogo, contextoMensagem, textoBotaoConfirmar, tipoAlertaErro, d -> { });
+    }
+
+    private static Optional<PdvOperador> pedir(LoginService loginService, String tituloDialogo, String contextoMensagem,
+            String textoBotaoConfirmar, Alert.AlertType tipoAlertaErro,
+            java.util.function.Consumer<Dialog<PdvOperador>> aoCriar) {
         Dialog<PdvOperador> dialog = new Dialog<>();
         dialog.setTitle(tituloDialogo);
         dialog.setHeaderText(contextoMensagem);
@@ -178,6 +190,7 @@ public final class AutorizacaoGerencialDialog {
         });
 
         dialog.setResultConverter(button -> button == btnAutorizar ? autorizado[0] : null);
+        aoCriar.accept(dialog);
         return dialog.showAndWait();
     }
 

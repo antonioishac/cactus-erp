@@ -343,7 +343,7 @@ public class Pdv4Controller implements Initializable {
         tfQuantidade.setDisable(restrito);
 
         if (restrito) {
-            tfCampoBusca.setPromptText("Sem movimento aberto — abra movimento via F12");
+            tfCampoBusca.setPromptText("Sem caixa aberto — pré-venda: F10 · abrir movimento: F12");
         } else {
             tfCampoBusca.setPromptText("Bipe ou digite o código...");
         }
@@ -678,7 +678,9 @@ public class Pdv4Controller implements Initializable {
             boolean restrito = sessaoPdv.estaEmModoRestrito();
             boolean ehSempreLiberado = (code == KeyCode.F5 || code == KeyCode.F11 || code == KeyCode.F12);
 
-            if (restrito && !ehSempreLiberado) {
+            // pré-venda no balcão: terminal sem caixa aberto lança em comanda, que o caixa importa (Ctrl+F12)
+            boolean preVenda = code == KeyCode.F10 || (code == KeyCode.B && event.isControlDown());
+            if (restrito && !ehSempreLiberado && !preVenda) {
                 event.consume();
                 return;
             }
@@ -766,6 +768,10 @@ public class Pdv4Controller implements Initializable {
                     stageManager.showOperacaoCaixa(TipoOperacaoCaixa.SANGRIA);
                     event.consume();
                     break;
+                case F10:
+                    handlePreVenda();
+                    event.consume();
+                    break;
                 case F11:
                     abrirPesquisaProduto();
                     event.consume();
@@ -779,6 +785,16 @@ public class Pdv4Controller implements Initializable {
                     break;
             }
         });
+    }
+
+    /** F10: com caixa aberto pausa/retoma a venda (pré-venda); sem caixa, lança a pré-venda em comanda. */
+    @FXML
+    private void handlePreVenda() {
+        if (sessaoPdv.estaEmModoRestrito()) {
+            stageManager.showComandasAbertas();
+        } else {
+            alternarEspera();
+        }
     }
 
     private void abrirPesquisaCliente() {

@@ -19,6 +19,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -27,7 +28,7 @@ import com.fasterxml.jackson.databind.JsonNode;
  * Orçamento aprovado no ERP vendido no caixa, e o vendedor da venda. Sempre online (via sincronizacao-service).
  * <p>
  * Antes de lançar os itens o cupom <b>reserva</b> o orçamento no ERP, com uma referência única; é isso que impede a
- * segunda venda. Cupom cancelado devolve a reserva na próxima consulta.
+ * segunda venda. Cupom cancelado devolve a reserva na próxima consulta ou em até 5 minutos.
  */
 @Service
 public class OrcamentoErpService {
@@ -144,6 +145,19 @@ public class OrcamentoErpService {
         } catch (IllegalStateException ex) {
             devolver(escolhido.id(), atual.getId(), referencia);
             throw ex;
+        }
+    }
+
+    /** Não espera alguém abrir o Ctrl+O: cupom cancelado devolve o orçamento ao ERP. */
+    @Scheduled(fixedDelayString = "${cactus.pdv.orcamento.devolucao-intervalo-ms:300000}", initialDelay = 150_000)
+    public void devolverReservasAgendado() {
+        if (!configurado()) {
+            return;
+        }
+        try {
+            devolverReservasCanceladas();
+        } catch (RuntimeException ex) {
+            LOGGER.debug("Reservas de orçamento não devolvidas agora: {}", ex.getMessage());
         }
     }
 
