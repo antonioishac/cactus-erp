@@ -27,6 +27,12 @@ public interface PedidoCompraRepository extends JpaRepository<PedidoCompra, Long
 
     Page<PedidoCompra> findByFornecedorId(Long fornecedorId, Pageable pageable);
 
+    /** Aguardando o fornecedor com a previsão de entrega vencida. */
+    @Query("SELECT p FROM PedidoCompra p WHERE p.dataPrevistaEntrega < :hoje AND p.situacao IN :situacoes "
+            + "AND (:fornecedorId IS NULL OR p.fornecedorId = :fornecedorId)")
+    Page<PedidoCompra> atrasados(@Param("fornecedorId") Long fornecedorId, @Param("hoje") LocalDate hoje,
+            @Param("situacoes") List<br.com.cactusdigital.erp.compras.entity.SituacaoPedidoCompra> situacoes, Pageable pageable);
+
     /** {@code LEFT JOIN FETCH} pra evitar N+1 ao montar a página com os itens já
      * carregados — ver {@link br.com.cactusdigital.erp.common.jpa.PaginatedFetchSupport}. */
     @Query("SELECT DISTINCT p FROM PedidoCompra p LEFT JOIN FETCH p.itens WHERE p.id IN :ids")

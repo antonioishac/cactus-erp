@@ -1,7 +1,7 @@
 import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { App, Breadcrumb, Button, Card, Descriptions, Flex, Input, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
+import { Alert, App, Breadcrumb, Button, Card, Descriptions, Flex, Input, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
@@ -12,6 +12,8 @@ import AdicionarItemPedidoModal from './modals/AdicionarItemPedidoModal'
 import NovoRecebimentoModal from './modals/NovoRecebimentoModal'
 import DevolucoesPedidoCard from './DevolucoesPedidoCard'
 import ContasPagarPedidoCard from './ContasPagarPedidoCard'
+import EnviarPedidoAcoes from './EnviarPedidoAcoes'
+import { diasDeAtraso } from './atrasoPedido'
 import {
   useAprovarPedido,
   useCancelarPedido,
@@ -130,6 +132,14 @@ export default function PedidoDetailPage() {
     <Flex vertical gap={16}>
       <Breadcrumb items={[{ title: <a onClick={() => navigate('/compras/pedidos')}>Pedidos de Compra</a> }, { title: `Pedido #${pedido.id}` }]} />
 
+      {diasDeAtraso(pedido) > 0 && (
+        <Alert
+          type="warning"
+          showIcon
+          title={`Entrega atrasada há ${diasDeAtraso(pedido)} dia(s): prevista para ${dayjs(pedido.dataPrevistaEntrega).format('DD/MM/YYYY')}.`}
+        />
+      )}
+
       <Card>
         <Flex justify="space-between" align="center" wrap="wrap" gap={16}>
           <Space size="large">
@@ -138,7 +148,8 @@ export default function PedidoDetailPage() {
             </Title>
             <Tag color={COR_SITUACAO[pedido.situacao]}>{SITUACAO_PEDIDO_LABEL[pedido.situacao]}</Tag>
           </Space>
-          <Space>
+          <Space wrap>
+            <EnviarPedidoAcoes pedido={pedido} podeEnviar={podeGerenciar} />
             {pedido.situacao === 'RASCUNHO' && (
               <Tooltip title={podeEnviar ? undefined : 'Adicione ao menos um item antes de enviar'}>
                 <Button type="primary" disabled={!podeEnviar} loading={enviar.isPending} onClick={handleEnviar}>
@@ -192,6 +203,11 @@ export default function PedidoDetailPage() {
           <Descriptions.Item label="Total">
             <strong>{moeda(pedido.valorTotal)}</strong>
           </Descriptions.Item>
+          {pedido.emailEnviadoEm && (
+            <Descriptions.Item label="Enviado por e-mail" span={3}>
+              {dayjs(pedido.emailEnviadoEm).format('DD/MM/YYYY HH:mm')} para {pedido.emailEnviadoPara}
+            </Descriptions.Item>
+          )}
           {pedido.situacao === 'AGUARDANDO_APROVACAO' && pedido.primeiroAprovadorId && (
             <Descriptions.Item label="Primeira aprovação" span={3}>
               #{pedido.primeiroAprovadorId} — falta um segundo aprovador

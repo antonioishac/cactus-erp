@@ -38,6 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class PedidoCompraController {
 
     private final PedidoCompraService service;
+    private final br.com.cactusdigital.erp.compras.service.PedidoDocumentoService documentoService;
     private final br.com.cactusdigital.erp.compras.service.PrazoEntregaService prazoEntregaService;
     private final br.com.cactusdigital.erp.compras.service.AvaliacaoFornecedorService avaliacaoFornecedorService;
 
@@ -45,8 +46,9 @@ public class PedidoCompraController {
     @ApiResponse(responseCode = "200", description = "Página de pedidos")
     @GetMapping
     @PreAuthorize("hasAuthority('COMPRAS_CONSULTAR')")
-    public PageResponse<PedidoCompraResponse> listar(@RequestParam(required = false) Long fornecedorId, Pageable pageable) {
-        return PageResponse.of(service.listar(fornecedorId, pageable));
+    public PageResponse<PedidoCompraResponse> listar(@RequestParam(required = false) Long fornecedorId,
+            @RequestParam(defaultValue = "false") boolean atrasados, Pageable pageable) {
+        return PageResponse.of(service.listar(fornecedorId, atrasados, pageable));
     }
 
     @Operation(summary = "Quantidades a receber por produto", description = "Pedidos aguardando aprovação, enviados ou parcialmente recebidos")
@@ -154,6 +156,22 @@ public class PedidoCompraController {
     @PreAuthorize("hasAuthority('COMPRAS_GERENCIAR')")
     public PedidoCompraResponse enviar(@PathVariable Long id) {
         return service.enviar(id);
+    }
+
+    @Operation(summary = "PDF do pedido para o fornecedor")
+    @GetMapping(value = "/{id}/pdf", produces = "application/pdf")
+    @PreAuthorize("hasAuthority('COMPRAS_CONSULTAR')")
+    public ResponseEntity<byte[]> pdf(@PathVariable Long id) {
+        return br.com.cactusdigital.erp.common.report.ReportHttpSupport.download(documentoService.pdf(id),
+                br.com.cactusdigital.erp.common.report.ReportFormat.PDF, "pedido-compra-" + id);
+    }
+
+    @Operation(summary = "Enviar o pedido por e-mail ao fornecedor", description = "Exige SMTP configurado (cactus.compras.email)")
+    @PostMapping("/{id}/email")
+    @PreAuthorize("hasAuthority('COMPRAS_GERENCIAR')")
+    public PedidoCompraResponse enviarEmail(@PathVariable Long id,
+            @Valid @RequestBody br.com.cactusdigital.erp.compras.dto.EnviarPedidoEmailRequest request) {
+        return documentoService.enviarEmail(id, request.destinatario(), request.mensagem());
     }
 
     @Operation(summary = "Aprovar pedido acima do limiar", description = "aprovadorId/dataAprovacao são setados a partir do JWT de quem chama, nunca do corpo da requisição")

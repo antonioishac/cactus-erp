@@ -243,7 +243,17 @@ export interface TransferenciaEstoqueResponse {
   observacao?: string
   quantidadeRecebida?: number
   motivoDivergencia?: string
+  documentoId?: number
 }
+
+export interface TransferenciaDocumentoRequest {
+  depositoOrigemId: number
+  depositoDestinoId: number
+  observacao?: string
+  itens: { produtoId: number; loteId?: number; quantidade: number }[]
+}
+
+export type AcaoDocumentoTransferencia = 'aprovar' | 'separar' | 'enviar' | 'receber' | 'cancelar'
 
 export interface TransferenciaRecebimentoRequest {
   quantidadeRecebida: number

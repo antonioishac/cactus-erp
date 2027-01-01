@@ -19,6 +19,22 @@ public class ControleProdutoService {
         br.com.cactusdigital.erp.common.client.ProdutoAtivo.exigir(cadastroBaseRestClient, produtoIds);
     }
 
+    private record Nome(String nome) {
+    }
+
+    /** Nome do produto para mensagens de erro; "Produto #id" se o cadastro não responder. */
+    public String nome(Long produtoId) {
+        try {
+            Nome achado = cadastroBaseRestClient.get().uri("/api/v1/produtos/{id}", produtoId).retrieve().body(Nome.class);
+            if (achado != null && achado.nome() != null) {
+                return achado.nome();
+            }
+        } catch (RuntimeException e) {
+            // mensagem de erro não pode virar outro erro
+        }
+        return "Produto #" + produtoId;
+    }
+
     public Controle consultar(Long produtoId) {
         return cadastroBaseRestClient.get().uri("/api/v1/produtos/{id}", produtoId).retrieve().body(Controle.class);
     }

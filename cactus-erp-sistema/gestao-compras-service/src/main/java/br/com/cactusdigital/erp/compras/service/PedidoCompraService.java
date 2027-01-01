@@ -79,10 +79,13 @@ public class PedidoCompraService {
     private static final Duration VALIDADE_RECEBIMENTO = Duration.ofMinutes(15);
 
     @Transactional(readOnly = true)
-    public Page<PedidoCompraResponse> listar(Long fornecedorId, Pageable pageable) {
-        Page<PedidoCompra> pagina = fornecedorId != null
-                ? repository.findByFornecedorId(fornecedorId, pageable)
-                : repository.findAll(pageable);
+    public Page<PedidoCompraResponse> listar(Long fornecedorId, boolean atrasados, Pageable pageable) {
+        Page<PedidoCompra> pagina = atrasados
+                ? repository.atrasados(fornecedorId, LocalDate.now(),
+                        List.of(SituacaoPedidoCompra.ENVIADO, SituacaoPedidoCompra.PARCIALMENTE_RECEBIDO), pageable)
+                : fornecedorId != null
+                        ? repository.findByFornecedorId(fornecedorId, pageable)
+                        : repository.findAll(pageable);
         return PaginatedFetchSupport.comColecoesCarregadas(
                 pagina, PedidoCompra::getId, repository::buscarComItens, mapper::toResponse);
     }
@@ -115,8 +118,13 @@ public class PedidoCompraService {
                 SituacaoPedidoCompra.PARCIALMENTE_RECEBIDO, SituacaoPedidoCompra.RECEBIDO_TOTAL));
     }
 
-    @Transactional
     public PedidoCompraResponse criar(PedidoCompraRequest request) {
+        cadastroClient.exigirFornecedor(request.fornecedorId()); // fora da transação: não retém conexão
+        cadastroClient.exigirColaborador(request.colaboradorId());
+        return new TransactionTemplate(transactionManager).execute(status -> gravar(request));
+    }
+
+    private PedidoCompraResponse gravar(PedidoCompraRequest request) {
         PedidoCompra pedido = PedidoCompra.builder()
                 .empresaId(request.empresaId())
                 .tipo(request.tipo())

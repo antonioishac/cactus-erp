@@ -13,6 +13,8 @@ public interface CotacaoLinkRepository extends JpaRepository<CotacaoLink, Long> 
 
     List<CotacaoLink> findByFornecedorCotacaoIdAndRevogadoEmIsNull(Long fornecedorCotacaoId);
 
+    void deleteByFornecedorCotacaoId(Long fornecedorCotacaoId);
+
     /** Só o id da cotação, para travá-la antes de carregar qualquer entidade. */
     @Query("SELECT l.fornecedorCotacao.cotacao.id FROM CotacaoLink l WHERE l.tokenHash = :hash")
     Optional<Long> cotacaoDoToken(@Param("hash") String hash);

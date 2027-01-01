@@ -274,6 +274,28 @@ class RecebimentoCompraIntegrationTest {
     }
 
     @Test
+    void estornoDaDevolucaoVoltaEstoqueEAbatimentoELiberaAQuantidade() throws Exception {
+        long[] ids = pedidoRecebido();
+        String url = "/api/v1/pedidos/" + ids[0] + "/devolucoes";
+        when(financeiroClient.abaterDevolucao(any())).thenReturn(new BigDecimal("20"));
+        long devolucao = primeiroId(enviar(url, devolucao(ids[1], "e1")), "\"id\":(\\d+)");
+        doThrow(new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_FINANCEIRO, "fora do ar")).doNothing()
+                .when(financeiroClient).estornarAbatimentoDevolucao(anyLong(), any(), anyLong(), any());
+        String estorno = url + "/" + devolucao + "/estornar";
+
+        assertThat(codigoDe(estorno, "{\"motivo\":\"lancada errado\"}")).isEqualTo(502);
+        assertThat(enviar(estorno, "{\"motivo\":\"lancada errado\"}")).contains("\"motivoEstorno\":\"lancada errado\"");
+        enviar(estorno, "{\"motivo\":\"de novo\"}"); // já estornada: não repete nada
+
+        var entradas = ArgumentCaptor.forClass(EstoqueMovimentoClientRequest.class);
+        // a recusa do financeiro vem antes do estoque: a mercadoria só volta na tentativa que deu certo
+        verify(estoqueClient).registrarEntrada(entradas.capture());
+        assertThat(entradas.getValue().quantidade()).isEqualByComparingTo("4");
+        verify(financeiroClient, times(2)).estornarAbatimentoDevolucao(anyLong(), any(), anyLong(), any());
+        assertThat(codigoDe(url, devolucao(ids[1], "e2").replace("\"quantidade\":4", "\"quantidade\":10"))).isEqualTo(201);
+    }
+
+    @Test
     void devolucaoComFalhaNoEstoqueDesfazENaoDeixaRegistro() throws Exception {
         long[] ids = pedidoRecebido();
         doThrow(new BusinessException(ComprasErrorCode.FALHA_INTEGRACAO_ESTOQUE, "sem resposta"))

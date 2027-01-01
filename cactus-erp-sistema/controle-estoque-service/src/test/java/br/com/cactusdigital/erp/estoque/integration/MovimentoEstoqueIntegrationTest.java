@@ -83,6 +83,34 @@ class MovimentoEstoqueIntegrationTest {
 
     @Autowired br.com.cactusdigital.erp.estoque.service.RequisicaoConsumoService requisicoes;
 
+    @Autowired br.com.cactusdigital.erp.estoque.service.DepositoService depositos;
+
+    @Test
+    void transferenciaComVariosItensAndaComoUmDocumentoENaoEnviaPelaMetade() {
+        long destino = depositos.criar(new br.com.cactusdigital.erp.estoque.dto.DepositoRequest(1L, "LOJA-T", "Loja de teste",
+                br.com.cactusdigital.erp.estoque.entity.TipoDeposito.values()[0], Situacao.ATIVO)).id();
+        when(controles.nome(7702L)).thenReturn("Café");
+        for (long produto : new long[] {7701L, 7702L}) {
+            movimentos.registrar(new EstoqueMovimentoRequest(produto, depositoId, null, null, TipoMovimentoEstoque.ENTRADA,
+                    null, BigDecimal.TEN, BigDecimal.ONE, OrigemMovimentoEstoque.COMPRA, null, null, null), 1L);
+        }
+        var linhas = transferencias.criarDocumento(new br.com.cactusdigital.erp.estoque.dto.TransferenciaDocumentoRequest(
+                depositoId, destino, null, List.of(
+                        new br.com.cactusdigital.erp.estoque.dto.TransferenciaDocumentoRequest.Item(7701L, null, BigDecimal.TEN),
+                        new br.com.cactusdigital.erp.estoque.dto.TransferenciaDocumentoRequest.Item(7702L, null,
+                                new BigDecimal("11")))));
+        long documento = linhas.getFirst().id();
+        assertThat(linhas).extracting(l -> l.documentoId()).containsExactly(documento, documento);
+        var acao = br.com.cactusdigital.erp.estoque.service.TransferenciaEstoqueService.AcaoDocumento.APROVAR;
+        transferencias.avancarDocumento(documento, acao, 1L);
+
+        assertThatThrownBy(() -> transferencias.avancarDocumento(documento,
+                br.com.cactusdigital.erp.estoque.service.TransferenciaEstoqueService.AcaoDocumento.SEPARAR, 1L))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("Café");
+        assertThat(coluna("quantidade_reservada", 7701L)).isEqualByComparingTo("0");
+        assertThat(transferencias.disponivel(7702L, depositoId).disponivel()).isEqualByComparingTo("10");
+    }
+
     @Test
     void consumoInternoSoBaixaNoAtendimentoESomaPorCentroDeCusto() {
         movimentos.registrar(new EstoqueMovimentoRequest(950L, depositoId, null, null, TipoMovimentoEstoque.ENTRADA, null,

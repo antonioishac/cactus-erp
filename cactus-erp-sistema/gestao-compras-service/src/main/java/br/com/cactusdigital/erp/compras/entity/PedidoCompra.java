@@ -149,6 +149,13 @@ public class PedidoCompra extends BaseEntity {
     @Column(name = "recebimento_pendente_id")
     private Long recebimentoPendenteId;
 
+    /** Último envio por e-mail ao fornecedor. */
+    @Column(name = "email_enviado_em")
+    private Instant emailEnviadoEm;
+
+    @Column(name = "email_enviado_para", length = 150)
+    private String emailEnviadoPara;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "situacao", nullable = false, length = 25)
     private SituacaoPedidoCompra situacao;

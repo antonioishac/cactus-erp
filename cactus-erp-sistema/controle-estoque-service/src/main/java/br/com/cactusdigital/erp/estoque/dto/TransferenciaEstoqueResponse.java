@@ -26,5 +26,6 @@ public record TransferenciaEstoqueResponse(
         Instant dataSeparacao,
         BigDecimal quantidadeRecebida,
         String motivoDivergencia,
-        String loteCodigo) {
+        String loteCodigo,
+        Long documentoId) {
 }

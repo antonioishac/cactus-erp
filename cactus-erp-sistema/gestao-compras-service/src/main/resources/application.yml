@@ -87,6 +87,16 @@ spring:
             token-uri: ${CACTUS_SEGURANCA_TOKEN_URI:http://localhost:8082/oauth2/token}
 
 cactus:
+  compras:
+    email:
+      # envio do pedido ao fornecedor; sem host = desligado (a tela continua com o PDF)
+      from: ${CACTUS_COMPRAS_EMAIL_FROM:}
+      smtp:
+        host: ${CACTUS_COMPRAS_EMAIL_SMTP_HOST:}
+        port: ${CACTUS_COMPRAS_EMAIL_SMTP_PORT:587}
+        security: ${CACTUS_COMPRAS_EMAIL_SMTP_SECURITY:STARTTLS}
+        user: ${CACTUS_COMPRAS_EMAIL_SMTP_USER:}
+        password: ${CACTUS_COMPRAS_EMAIL_SMTP_PASSWORD:}
   outbox-contabil:
     ativo: true
   clients:

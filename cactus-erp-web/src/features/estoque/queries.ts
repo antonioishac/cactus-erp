@@ -15,7 +15,10 @@ import {
   buscarFichaMovimentacao,
   calcularCurvaAbc,
   cancelarInventario,
+  avancarDocumentoTransferencia,
   avancarTransferencia,
+  buscarSaldoDisponivel,
+  criarTransferenciaDocumento,
   cancelarTransferencia,
   listarDepositosDeTransferencia,
   criarDeposito,
@@ -56,6 +59,8 @@ import type {
   ProdutoKitComponenteRequest,
   SaldosFiltro,
   SituacaoNumeroSerie,
+  AcaoDocumentoTransferencia,
+  TransferenciaDocumentoRequest,
   TransferenciaEstoqueRequest,
   TransferenciaRecebimentoRequest,
 } from './types'
@@ -181,6 +186,34 @@ export function useCriarTransferencia() {
   return useMutation({
     mutationFn: (request: TransferenciaEstoqueRequest) => criarTransferencia(request),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['transferencias'] }),
+  })
+}
+
+export function useCriarTransferenciaDocumento() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (request: TransferenciaDocumentoRequest) => criarTransferenciaDocumento(request),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['transferencias'] }),
+  })
+}
+
+export function useAvancarDocumentoTransferencia() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ documentoId, acao }: { documentoId: number; acao: AcaoDocumentoTransferencia }) =>
+      avancarDocumentoTransferencia(documentoId, acao),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['transferencias'] })
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY_SALDOS })
+    },
+  })
+}
+
+export function useSaldoDisponivel(produtoId: number | undefined, depositoId: number | undefined) {
+  return useQuery({
+    queryKey: [...QUERY_KEY_SALDOS, 'disponivel', produtoId, depositoId],
+    queryFn: () => buscarSaldoDisponivel(produtoId as number, depositoId as number),
+    enabled: produtoId != null && depositoId != null,
   })
 }
 

@@ -44,5 +44,7 @@ public record PedidoCompraResponse(
         String saldoEncerradoMotivo,
         SituacaoPedidoCompra situacao,
         String observacao,
-        List<PedidoCompraItemResponse> itens) {
+        List<PedidoCompraItemResponse> itens,
+        Instant emailEnviadoEm,
+        String emailEnviadoPara) {
 }

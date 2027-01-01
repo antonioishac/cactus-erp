@@ -27,6 +27,8 @@ import type {
   SaldoEstoqueResponse,
   SaldosFiltro,
   SituacaoNumeroSerie,
+  AcaoDocumentoTransferencia,
+  TransferenciaDocumentoRequest,
   TransferenciaEstoqueRequest,
   TransferenciaEstoqueResponse,
   TransferenciaRecebimentoRequest,
@@ -147,6 +149,28 @@ export async function listarTransferencias(
 export async function criarTransferencia(request: TransferenciaEstoqueRequest): Promise<TransferenciaEstoqueResponse> {
   const { data } = await estoqueApi.post<TransferenciaEstoqueResponse>('/api/v1/transferencias', request)
   return data
+}
+
+export async function criarTransferenciaDocumento(
+  request: TransferenciaDocumentoRequest,
+): Promise<TransferenciaEstoqueResponse[]> {
+  const { data } = await estoqueApi.post<TransferenciaEstoqueResponse[]>('/api/v1/transferencias/documentos', request)
+  return data
+}
+
+export async function avancarDocumentoTransferencia(
+  documentoId: number,
+  acao: AcaoDocumentoTransferencia,
+): Promise<TransferenciaEstoqueResponse[]> {
+  const { data } = await estoqueApi.post<TransferenciaEstoqueResponse[]>(`/api/v1/transferencias/documentos/${documentoId}/${acao}`)
+  return data
+}
+
+export async function buscarSaldoDisponivel(produtoId: number, depositoId: number): Promise<number> {
+  const { data } = await estoqueApi.get<{ disponivel: number }>('/api/v1/transferencias/disponivel', {
+    params: { produtoId, depositoId },
+  })
+  return data.disponivel
 }
 
 export async function enviarTransferencia(id: number): Promise<TransferenciaEstoqueResponse> {

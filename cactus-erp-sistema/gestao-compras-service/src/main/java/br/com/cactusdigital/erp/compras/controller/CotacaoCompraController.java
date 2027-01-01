@@ -118,6 +118,23 @@ public class CotacaoCompraController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.adicionarItem(id, fornecedorCotacaoId, request));
     }
 
+    @Operation(summary = "Excluir fornecedor lançado errado", description = "Só com a cotação ABERTA")
+    @org.springframework.web.bind.annotation.DeleteMapping("/{id}/fornecedores/{fornecedorCotacaoId}")
+    @PreAuthorize("hasAuthority('COMPRAS_COTAR')")
+    public ResponseEntity<Void> removerFornecedor(@PathVariable Long id, @PathVariable Long fornecedorCotacaoId) {
+        service.removerFornecedor(id, fornecedorCotacaoId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Excluir item cotado", description = "Só com a cotação ABERTA; recalcula os totais")
+    @org.springframework.web.bind.annotation.DeleteMapping("/{id}/fornecedores/{fornecedorCotacaoId}/itens/{itemId}")
+    @PreAuthorize("hasAuthority('COMPRAS_COTAR')")
+    public ResponseEntity<Void> removerItem(@PathVariable Long id, @PathVariable Long fornecedorCotacaoId,
+            @PathVariable Long itemId) {
+        service.removerItem(id, fornecedorCotacaoId, itemId);
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "Gerar link para o fornecedor responder", description = "Revoga o anterior; o token só é devolvido aqui")
     @PostMapping("/{id}/fornecedores/{fornecedorCotacaoId}/link")
     @PreAuthorize("hasAuthority('COMPRAS_COTAR')")

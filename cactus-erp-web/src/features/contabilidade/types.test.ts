@@ -53,7 +53,7 @@ describe('validação de partidas da regra', () => {
 
 describe('regras de contabilização', () => {
   it('tem rótulo para todos os eventos', () => {
-    expect(Object.keys(EVENTO_CONTABIL_LABEL)).toHaveLength(9)
+    expect(Object.keys(EVENTO_CONTABIL_LABEL)).toHaveLength(10)
   })
 
   it('aceita marcadores válidos e rejeita desconhecidos', () => {

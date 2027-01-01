@@ -101,6 +101,33 @@ public class TransferenciaEstoqueController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.criar(request));
     }
 
+    @Operation(summary = "Criar transferência com vários itens", description = "Um documento; grava todos os itens ou nenhum")
+    @PostMapping("/documentos")
+    @PreAuthorize("hasAuthority('ESTOQUE_TRANSFERIR')")
+    public ResponseEntity<List<TransferenciaEstoqueResponse>> criarDocumento(
+            @Valid @RequestBody br.com.cactusdigital.erp.estoque.dto.TransferenciaDocumentoRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.criarDocumento(request));
+    }
+
+    @Operation(summary = "Aprovar, separar, enviar, receber ou cancelar o documento inteiro")
+    @PostMapping("/documentos/{documentoId}/{acao}")
+    @PreAuthorize("hasAuthority('ESTOQUE_TRANSFERIR')")
+    public List<TransferenciaEstoqueResponse> avancarDocumento(@PathVariable Long documentoId, @PathVariable String acao,
+            @AuthenticationPrincipal Jwt jwt) {
+        var escolhida = java.util.Arrays.stream(TransferenciaEstoqueService.AcaoDocumento.values())
+                .filter(a -> a.name().equalsIgnoreCase(acao)).findFirst()
+                .orElseThrow(() -> br.com.cactusdigital.erp.common.exception.NotFoundException.of("Ação de transferência", documentoId));
+        return service.avancarDocumento(documentoId, escolhida, jwt.getClaim("usuarioId"));
+    }
+
+    @Operation(summary = "Saldo disponível na origem")
+    @GetMapping("/disponivel")
+    @PreAuthorize("hasAuthority('ESTOQUE_TRANSFERIR')")
+    public br.com.cactusdigital.erp.estoque.dto.SaldoDisponivelResponse disponivel(@RequestParam Long produtoId,
+            @RequestParam Long depositoId) {
+        return service.disponivel(produtoId, depositoId);
+    }
+
     @Operation(summary = "Enviar transferência", description = "Gera TRANSFERENCIA_SAIDA no depósito origem e marca EM_TRANSITO")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Transferência enviada"),

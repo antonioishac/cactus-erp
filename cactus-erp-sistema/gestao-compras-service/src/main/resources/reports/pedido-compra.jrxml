@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="pedido-compra" pageWidth="595" pageHeight="842" columnWidth="535" leftMargin="30" rightMargin="30"
+              topMargin="25" bottomMargin="25" whenNoDataType="AllSectionsNoDetail">
+    <parameter name="P_TITULO" class="java.lang.String"/>
+    <parameter name="P_FORNECEDOR" class="java.lang.String"/>
+    <parameter name="P_DADOS" class="java.lang.String"/>
+    <parameter name="P_ENTREGA" class="java.lang.String"/>
+    <parameter name="P_OBSERVACAO" class="java.lang.String"/>
+    <parameter name="P_TOTAIS" class="java.lang.String"/>
+    <parameter name="P_EMPRESA_NOME" class="java.lang.String"/>
+    <parameter name="P_EMPRESA_DOC" class="java.lang.String"/>
+    <parameter name="P_EMPRESA_ENDERECO" class="java.lang.String"/>
+    <parameter name="P_EMPRESA_CONTATO" class="java.lang.String"/>
+    <parameter name="P_EMITIDO_POR" class="java.lang.String"/>
+    <parameter name="P_LOGO" class="java.awt.Image"/>
+    <field name="sequencia" class="java.lang.Integer"/>
+    <field name="produto" class="java.lang.String"/>
+    <field name="quantidade" class="java.math.BigDecimal"/>
+    <field name="valorUnitario" class="java.math.BigDecimal"/>
+    <field name="valorDesconto" class="java.math.BigDecimal"/>
+    <field name="valorTotal" class="java.math.BigDecimal"/>
+    <title>
+        <band height="128">
+            <image scaleImage="RetainShape" hAlign="Left" onErrorType="Blank"><reportElement x="0" y="0" width="120" height="36"/><imageExpression><![CDATA[$P{P_LOGO}]]></imageExpression></image>
+            <textField isBlankWhenNull="true"><reportElement x="135" y="0" width="400" height="14"/><textElement><font size="11" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{P_EMPRESA_NOME}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true"><reportElement x="135" y="14" width="400" height="11"/><textElement><font size="7.5"/></textElement><textFieldExpression><![CDATA[$P{P_EMPRESA_DOC}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true"><reportElement x="135" y="25" width="400" height="11"/><textElement><font size="7"/></textElement><textFieldExpression><![CDATA[$P{P_EMPRESA_ENDERECO}]]></textFieldExpression></textField>
+            <line><reportElement x="0" y="44" width="535" height="1" forecolor="#1A8754"/></line>
+            <textField isBlankWhenNull="true" textAdjust="StretchHeight"><reportElement positionType="Float" x="0" y="52" width="535" height="20"/><textElement textAlignment="Left"><font size="15" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{P_TITULO}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true" textAdjust="StretchHeight"><reportElement positionType="Float" x="0" y="76" width="535" height="14"/><textElement textAlignment="Left"><font size="10" isBold="true"/></textElement><textFieldExpression><![CDATA["Fornecedor: " + $P{P_FORNECEDOR}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true" textAdjust="StretchHeight"><reportElement positionType="Float" x="0" y="92" width="535" height="14"/><textElement textAlignment="Left"><font size="9" isBold="false"/></textElement><textFieldExpression><![CDATA[$P{P_DADOS}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true" textAdjust="StretchHeight"><reportElement positionType="Float" x="0" y="108" width="535" height="14"/><textElement textAlignment="Left"><font size="9" isBold="false"/></textElement><textFieldExpression><![CDATA[$P{P_ENTREGA}]]></textFieldExpression></textField>
+        </band>
+    </title>
+    <columnHeader>
+        <band height="18"><staticText><reportElement x="0" y="0" width="25" height="18" backcolor="#F2F5F3" mode="Opaque"/><textElement textAlignment="Left" verticalAlignment="Middle"><font size="9" isBold="true"/></textElement><text><![CDATA[#]]></text></staticText><staticText><reportElement x="25" y="0" width="240" height="18" backcolor="#F2F5F3" mode="Opaque"/><textElement textAlignment="Left" verticalAlignment="Middle"><font size="9" isBold="true"/></textElement><text><![CDATA[Produto]]></text></staticText><staticText><reportElement x="265" y="0" width="60" height="18" backcolor="#F2F5F3" mode="Opaque"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="9" isBold="true"/></textElement><text><![CDATA[Qtd]]></text></staticText><staticText><reportElement x="325" y="0" width="70" height="18" backcolor="#F2F5F3" mode="Opaque"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="9" isBold="true"/></textElement><text><![CDATA[Unitário]]></text></staticText><staticText><reportElement x="395" y="0" width="60" height="18" backcolor="#F2F5F3" mode="Opaque"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="9" isBold="true"/></textElement><text><![CDATA[Desconto]]></text></staticText><staticText><reportElement x="455" y="0" width="80" height="18" backcolor="#F2F5F3" mode="Opaque"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="9" isBold="true"/></textElement><text><![CDATA[Total]]></text></staticText></band>
+    </columnHeader>
+    <detail>
+        <band height="16"><textField><reportElement x="0" y="0" width="25" height="16"/><textElement textAlignment="Left" verticalAlignment="Middle"><font size="9"/></textElement><textFieldExpression><![CDATA[$F{sequencia}]]></textFieldExpression></textField><textField textAdjust="StretchHeight"><reportElement x="25" y="0" width="240" height="16"/><textElement textAlignment="Left" verticalAlignment="Middle"><font size="9"/></textElement><textFieldExpression><![CDATA[$F{produto}]]></textFieldExpression></textField><textField pattern="#,##0.###"><reportElement x="265" y="0" width="60" height="16"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="9"/></textElement><textFieldExpression><![CDATA[$F{quantidade}]]></textFieldExpression></textField><textField pattern="#,##0.00"><reportElement x="325" y="0" width="70" height="16"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="9"/></textElement><textFieldExpression><![CDATA[$F{valorUnitario}]]></textFieldExpression></textField><textField pattern="#,##0.00"><reportElement x="395" y="0" width="60" height="16"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="9"/></textElement><textFieldExpression><![CDATA[$F{valorDesconto}]]></textFieldExpression></textField><textField pattern="#,##0.00"><reportElement x="455" y="0" width="80" height="16"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="9"/></textElement><textFieldExpression><![CDATA[$F{valorTotal}]]></textFieldExpression></textField></band>
+    </detail>
+    <summary>
+        <band height="60">
+            <line><reportElement x="0" y="2" width="535" height="1"/></line>
+            <textField isBlankWhenNull="true" textAdjust="StretchHeight"><reportElement positionType="Float" x="0" y="8" width="535" height="14"/><textElement textAlignment="Right"><font size="9" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{P_TOTAIS}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true" textAdjust="StretchHeight"><reportElement positionType="Float" x="0" y="30" width="535" height="14"/><textElement textAlignment="Left"><font size="9" isBold="false"/></textElement><textFieldExpression><![CDATA[$P{P_OBSERVACAO}]]></textFieldExpression></textField>
+        </band>
+    </summary>
+</jasperReport>

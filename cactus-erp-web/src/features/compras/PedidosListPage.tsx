@@ -1,7 +1,9 @@
 import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Card, Flex, Table, Tag, Typography } from 'antd'
+import { Button, Card, Flex, Switch, Table, Tag, Typography } from 'antd'
+import dayjs from 'dayjs'
+import { diasDeAtraso } from './atrasoPedido'
 import { PlusOutlined } from '@ant-design/icons'
 import AsyncSelect from '@shared/ui/AsyncSelect'
 import { FornecedorResumoCell } from './ResumoCells'
@@ -63,6 +65,17 @@ export default function PedidosListPage() {
               setPagina(0)
             }}
           />
+          <Flex align="center" gap={8}>
+            <Switch
+              aria-label="Somente atrasados"
+              checked={filtro.atrasados ?? false}
+              onChange={(atrasados) => {
+                setFiltro((f) => ({ ...f, atrasados }))
+                setPagina(0)
+              }}
+            />
+            <span>Somente atrasados</span>
+          </Flex>
         </Flex>
 
         <Table<PedidoCompraResponse>
@@ -85,6 +98,20 @@ export default function PedidosListPage() {
             { title: 'Fornecedor', key: 'fornecedor', render: (_, p) => <FornecedorResumoCell fornecedorId={p.fornecedorId} /> },
             { title: 'Tipo', dataIndex: 'tipo', render: (tipo: keyof typeof TIPO_PEDIDO_LABEL) => TIPO_PEDIDO_LABEL[tipo] },
             { title: 'Origem', dataIndex: 'origemTipo', render: (origem: keyof typeof ORIGEM_PEDIDO_LABEL) => ORIGEM_PEDIDO_LABEL[origem] },
+            { title: 'Data', dataIndex: 'dataPedido', render: (v?: string) => (v ? dayjs(v).format('DD/MM/YYYY') : '—') },
+            {
+              title: 'Previsão de entrega',
+              key: 'previsao',
+              render: (_, p) => {
+                const atraso = diasDeAtraso(p)
+                return (
+                  <>
+                    {p.dataPrevistaEntrega ? dayjs(p.dataPrevistaEntrega).format('DD/MM/YYYY') : '—'}{' '}
+                    {atraso > 0 && <Tag color="error">Atrasado {atraso} {atraso === 1 ? 'dia' : 'dias'}</Tag>}
+                  </>
+                )
+              },
+            },
             { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },
             {
               title: 'Situação',

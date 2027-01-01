@@ -7,6 +7,7 @@ import { hasAuthority } from '@features/auth/authority'
 import ProdutoResumoCell from '@shared/ui/ProdutoResumoCell'
 import NovaTransferenciaModal from './modals/NovaTransferenciaModal'
 import {
+  useAvancarDocumentoTransferencia,
   useAvancarTransferencia,
   useCancelarTransferencia,
   useDepositosAtivos,
@@ -15,7 +16,7 @@ import {
   useTransferencias,
 } from './queries'
 import { SITUACAO_TRANSFERENCIA_LABEL } from './types'
-import type { TransferenciaEstoqueResponse } from './types'
+import type { AcaoDocumentoTransferencia, TransferenciaEstoqueResponse } from './types'
 
 const { Title } = Typography
 const TAMANHO_PAGINA = 10
@@ -48,6 +49,7 @@ export default function TransferenciasListPage() {
   const cancelar = useCancelarTransferencia()
 
   const avancar = useAvancarTransferencia()
+  const avancarDocumento = useAvancarDocumentoTransferencia()
   const meus = new Set(depositos?.map((d) => d.id))
   const [recebendo, setRecebendo] = useState<TransferenciaEstoqueResponse>()
   const [conferencia] = Form.useForm<{ quantidadeRecebida: number; motivoDivergencia?: string }>()
@@ -63,7 +65,19 @@ export default function TransferenciasListPage() {
     }
   }
 
-  async function executar(acao: 'aprovar' | 'separar' | 'enviar' | 'cancelar', id: number) {
+  async function executarDocumento(documentoId: number, acao: AcaoDocumentoTransferencia) {
+    try {
+      const linhas = await avancarDocumento.mutateAsync({ documentoId, acao })
+      message.success(`Documento ${documentoId} atualizado (${linhas.length} item(ns)).`)
+    } catch (erro) {
+      message.error(erro instanceof Error ? erro.message : 'Falha ao atualizar o documento.')
+    }
+  }
+
+  // linha de um documento: aprovar/separar/enviar/cancelar valem para o documento inteiro
+  async function executar(acao: 'aprovar' | 'separar' | 'enviar' | 'cancelar', transferencia: TransferenciaEstoqueResponse) {
+    const { id, documentoId } = transferencia
+    if (documentoId) return executarDocumento(documentoId, acao)
     try {
       if (acao === 'enviar') await enviar.mutateAsync(id)
       if (acao === 'aprovar' || acao === 'separar') await avancar.mutateAsync({ id, acao })
@@ -114,6 +128,7 @@ export default function TransferenciasListPage() {
             showTotal: (total) => `${total} transferência(s)`,
           }}
           columns={[
+            { title: 'Documento', dataIndex: 'documentoId', width: 110, render: (v?: number) => (v ? `#${v}` : '—') },
             {
               title: 'Produto',
               key: 'produto',
@@ -165,18 +180,18 @@ export default function TransferenciasListPage() {
                     render: (_: unknown, t: TransferenciaEstoqueResponse) => (
                       <Space>
                         {meus.has(t.depositoOrigemId) && t.situacao === 'SOLICITADA' && (
-                          <Button size="small" onClick={() => executar('aprovar', t.id)}>
-                            Aprovar
+                          <Button size="small" onClick={() => executar('aprovar', t)}>
+                            Aprovar{t.documentoId ? ' documento' : ''}
                           </Button>
                         )}
                         {meus.has(t.depositoOrigemId) && t.situacao === 'APROVADA' && (
-                          <Button size="small" onClick={() => executar('separar', t.id)}>
-                            Separar
+                          <Button size="small" onClick={() => executar('separar', t)}>
+                            Separar{t.documentoId ? ' documento' : ''}
                           </Button>
                         )}
                         {meus.has(t.depositoOrigemId) && t.situacao === 'SEPARADA' && (
-                          <Button size="small" onClick={() => executar('enviar', t.id)}>
-                            Enviar
+                          <Button size="small" onClick={() => executar('enviar', t)}>
+                            Enviar{t.documentoId ? ' documento' : ''}
                           </Button>
                         )}
                         {meus.has(t.depositoDestinoId) && t.situacao === 'EM_TRANSITO' && (
@@ -191,10 +206,22 @@ export default function TransferenciasListPage() {
                             Receber
                           </Button>
                         )}
+                        {t.documentoId && meus.has(t.depositoDestinoId) && t.situacao === 'EM_TRANSITO' && (
+                          <Popconfirm
+                            title="Receber todos os itens em trânsito com a quantidade enviada?"
+                            description="Para registrar falta, receba o item com divergência antes."
+                            onConfirm={() => executarDocumento(t.documentoId!, 'receber')}
+                          >
+                            <Button size="small">Receber documento</Button>
+                          </Popconfirm>
+                        )}
                         {meus.has(t.depositoOrigemId) && ['SOLICITADA', 'APROVADA', 'SEPARADA'].includes(t.situacao) && (
-                          <Popconfirm title="Cancelar esta transferência?" onConfirm={() => executar('cancelar', t.id)}>
+                          <Popconfirm
+                            title={t.documentoId ? 'Cancelar o documento inteiro?' : 'Cancelar esta transferência?'}
+                            onConfirm={() => executar('cancelar', t)}
+                          >
                             <Button size="small" danger>
-                              Cancelar
+                              Cancelar{t.documentoId ? ' documento' : ''}
                             </Button>
                           </Popconfirm>
                         )}

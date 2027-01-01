@@ -39,6 +39,7 @@ public class ReservaEstoqueService {
     private final ReservaEstoqueRepository repository;
     private final SaldoEstoqueRepository saldoRepository;
     private final br.com.cactusdigital.erp.estoque.repository.DepositoRepository depositoRepository;
+    private final ControleProdutoService controleProdutoService;
 
     @Transactional(readOnly = true)
     public Page<ReservaResponse> listar(Long produtoId, Long depositoId, OrigemReserva tipo, Long origemId,
@@ -119,7 +120,7 @@ public class ReservaEstoqueService {
                 ? saldo.getQuantidadeDisponivel().add(anterior).max(BigDecimal.ZERO)
                 : BigDecimal.ZERO;
         if (quantidade.compareTo(livre) > 0 && !parcial) {
-            throw new BusinessException(EstoqueErrorCode.SALDO_INSUFICIENTE, "Produto " + chave.produtoId()
+            throw new BusinessException(EstoqueErrorCode.SALDO_INSUFICIENTE, controleProdutoService.nome(chave.produtoId())
                     + ": disponível para reserva " + livre.stripTrailingZeros().toPlainString());
         }
         BigDecimal nova = quantidade.min(livre);

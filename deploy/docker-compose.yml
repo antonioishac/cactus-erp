@@ -132,6 +132,15 @@ services:
   gestao-compras-service:
     <<: *java
     build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: gestao-compras-service } }
+    environment:
+      <<: *ambiente
+      # envio do pedido ao fornecedor por e-mail (SUP-10); sem host fica desligado
+      CACTUS_COMPRAS_EMAIL_SMTP_HOST: ${CACTUS_COMPRAS_EMAIL_SMTP_HOST:-}
+      CACTUS_COMPRAS_EMAIL_SMTP_PORT: ${CACTUS_COMPRAS_EMAIL_SMTP_PORT:-587}
+      CACTUS_COMPRAS_EMAIL_SMTP_SECURITY: ${CACTUS_COMPRAS_EMAIL_SMTP_SECURITY:-STARTTLS}
+      CACTUS_COMPRAS_EMAIL_SMTP_USER: ${CACTUS_COMPRAS_EMAIL_SMTP_USER:-}
+      CACTUS_COMPRAS_EMAIL_SMTP_PASSWORD: ${CACTUS_COMPRAS_EMAIL_SMTP_PASSWORD:-}
+      CACTUS_COMPRAS_EMAIL_FROM: ${CACTUS_COMPRAS_EMAIL_FROM:-}
   gestao-documentos-service:
     <<: *java
     build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: gestao-documentos-service } }

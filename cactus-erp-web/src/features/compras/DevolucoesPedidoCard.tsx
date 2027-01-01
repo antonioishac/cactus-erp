@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Card, Col, Form, Input, InputNumber, Modal, Row, Select, Table } from 'antd'
+import { App, Button, Card, Col, Form, Input, InputNumber, Modal, Row, Select, Table, Tag, Tooltip } from 'antd'
 import dayjs from 'dayjs'
 import { comprasApi } from '@shared/api/httpClients'
 import { moeda } from '@shared/format/moeda'
@@ -16,6 +16,8 @@ interface Devolucao {
   valorAbatido: number
   valorCredito: number
   itens: { pedidoCompraItemId: number; quantidade: number }[]
+  estornadaEm?: string
+  motivoEstorno?: string
 }
 
 interface Linha {
@@ -78,8 +80,32 @@ export default function DevolucoesPedidoCard({ pedidoId, empresaId, itens, podeD
     onSuccess: () => cliente.invalidateQueries({ queryKey: ['compras'] }),
   })
 
+  const [estornando, setEstornando] = useState<Devolucao | null>(null)
+  const [motivoEstorno, setMotivoEstorno] = useState('')
+  const estornar = useMutation({
+    mutationFn: async ({ id, motivo }: { id: number; motivo: string }) => {
+      await comprasApi.post(`${url}/${id}/estornar`, { motivo })
+    },
+    // mesmo em falha o estoque pode já ter voltado: recarrega para o reenvio partir do estado real
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['compras'] }),
+  })
+
+  async function confirmarEstorno() {
+    if (!motivoEstorno.trim()) {
+      message.warning('Informe o motivo.')
+      return
+    }
+    try {
+      await estornar.mutateAsync({ id: estornando!.id, motivo: motivoEstorno.trim() })
+      message.success('Devolução estornada: mercadoria de volta ao estoque e abatimento desfeito.')
+      setEstornando(null)
+    } catch (erro) {
+      message.error(erro instanceof Error ? erro.message : 'Falha ao estornar a devolução.')
+    }
+  }
+
   const devolvido = (itemId: number) =>
-    (data ?? []).flatMap((d) => d.itens).filter((i) => i.pedidoCompraItemId === itemId).reduce((s, i) => s + i.quantidade, 0)
+    (data ?? []).filter((d) => !d.estornadaEm).flatMap((d) => d.itens).filter((i) => i.pedidoCompraItemId === itemId).reduce((s, i) => s + i.quantidade, 0)
 
   async function confirmar() {
     const valores = await form.validateFields()
@@ -120,8 +146,43 @@ export default function DevolucoesPedidoCard({ pedidoId, empresaId, itens, podeD
           { title: 'Valor', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },
           { title: 'Abatido', dataIndex: 'valorAbatido', align: 'right', render: (v: number) => moeda(v) },
           { title: 'Crédito', dataIndex: 'valorCredito', align: 'right', render: (v: number) => moeda(v) },
+          {
+            title: 'Situação',
+            key: 'situacao',
+            render: (_, d) =>
+              d.estornadaEm ? (
+                <Tooltip title={d.motivoEstorno}>
+                  <Tag color="default">Estornada em {dayjs(d.estornadaEm).format('DD/MM/YYYY')}</Tag>
+                </Tooltip>
+              ) : podeDevolver ? (
+                <Button
+                  size="small"
+                  danger
+                  onClick={() => {
+                    setMotivoEstorno('')
+                    setEstornando(d)
+                  }}
+                >
+                  Estornar
+                </Button>
+              ) : (
+                <Tag>Registrada</Tag>
+              ),
+          },
         ]}
       />
+      <Modal
+        title="Estornar devolução"
+        open={estornando !== null}
+        onCancel={() => setEstornando(null)}
+        onOk={confirmarEstorno}
+        okText="Estornar"
+        cancelText="Voltar"
+        confirmLoading={estornar.isPending}
+      >
+        <p>A mercadoria volta ao estoque e o abatimento no contas a pagar é desfeito.</p>
+        <Input placeholder="Motivo do estorno" maxLength={250} value={motivoEstorno} onChange={(e) => setMotivoEstorno(e.target.value)} />
+      </Modal>
       <Modal
         title="Devolver itens (sem NF-e)"
         open={chave !== null}

@@ -302,12 +302,13 @@ public class EstoqueMovimentoService {
 
         boolean ficouNegativo = quantidadeNova.signum() < 0;
         if (ficouNegativo && !aceitarSaldoNegativo) {
-            throw new BusinessException(EstoqueErrorCode.SALDO_INSUFICIENTE);
+            throw new BusinessException(EstoqueErrorCode.SALDO_INSUFICIENTE, controleProdutoService.nome(request.produtoId())
+                    + ": saldo insuficiente (físico " + quantidadeAnterior.stripTrailingZeros().toPlainString() + ")");
         }
         if (!aceitarSaldoNegativo && respeitaReserva(request) && comprometido(saldo).signum() > 0
                 && quantidadeNova.compareTo(comprometido(saldo)) < 0) {
             throw new BusinessException(EstoqueErrorCode.SALDO_INSUFICIENTE,
-                    "Saldo disponível insuficiente: físico " + quantidadeAnterior.stripTrailingZeros().toPlainString()
+                    controleProdutoService.nome(request.produtoId()) + ": saldo disponível insuficiente, físico " + quantidadeAnterior.stripTrailingZeros().toPlainString()
                             + ", reservado " + saldo.getQuantidadeReservada().stripTrailingZeros().toPlainString()
                             + ", bloqueado " + saldo.getQuantidadeBloqueada().stripTrailingZeros().toPlainString());
         }
@@ -512,8 +513,8 @@ public class EstoqueMovimentoService {
             }
         }
         if (request.quantidade().compareTo(disponivel) > 0) {
-            throw new BusinessException(EstoqueErrorCode.SALDO_INSUFICIENTE, "Saldo insuficiente no lote "
-                    + lote.getCodigo() + ": disponível " + disponivel.stripTrailingZeros().toPlainString()
+            throw new BusinessException(EstoqueErrorCode.SALDO_INSUFICIENTE, controleProdutoService.nome(request.produtoId())
+                    + ": saldo insuficiente no lote " + lote.getCodigo() + ": disponível " + disponivel.stripTrailingZeros().toPlainString()
                     + (origem == OrigemMovimentoEstoque.INVENTARIO ? ". O lote mudou depois da contagem: conte de novo" : ""));
         }
     }

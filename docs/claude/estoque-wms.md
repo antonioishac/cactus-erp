@@ -103,3 +103,11 @@ Já existe (M2/M3): reposição, estoque parado, anomalias, central de alertas e
 - **INO-12** Perdas suspeitas: divergência recorrente por produto, turno ou depósito.
 
 Ordem: INO-01, 04, 07, 02, 03, 05; depois o restante. Cuidados: previsão exige histórico (mostrar confiança e não inventar), sem dados pessoais no prompt, limite de custo de IA.
+
+## SUP-08 a SUP-12 (2027-01-01): decisões e armadilhas
+
+- Documento de transferência = `transferencia_estoque.documento_id` (id da primeira linha); uma linha só fica sem documento. As ações do documento rodam numa transação; receber com falta continua item a item.
+- Estorno de devolução: financeiro primeiro (é quem pode recusar), estoque depois; os dois passos são idempotentes, então repetir a ação conclui o que faltou.
+- Token de serviço do gestao-compras ganhou `CADASTRO_COLABORADOR_CONSULTAR` e `FINANCEIRO_CONSULTAR` (vale depois de reiniciar o seguranca-service).
+- Empacotar um serviço que está rodando no Windows deixa o jar sem as dependências (o repackage não consegue renomear). Derrube o serviço antes de `mvn package`.
+- Em kit/montagem, `GET /saldos/produto/{p}/deposito/{d}` mostra quantos dá para montar; o saldo físico está em `GET /saldos`.

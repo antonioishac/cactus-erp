@@ -4,6 +4,54 @@
  */
 
 export interface paths {
+    "/api/v1/importacoes-nfe/{id}/pedido": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["vincularPedido"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importacoes-nfe/{id}/itens/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["vincularItem"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importacoes-nfe/{id}/itens/{itemId}/lotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["informarLotes"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/configuracao-compras/empresa/{empresaId}": {
         parameters: {
             query?: never;
@@ -37,7 +85,7 @@ export interface paths {
         };
         /**
          * Listar requisições
-         * @description Opcionalmente filtrada por colaborador solicitante
+         * @description Restrita à empresa ativa (inclui as sem empresa); opcionalmente por colaborador
          */
         get: operations["listar"];
         put?: never;
@@ -93,6 +141,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/publico/cotacao/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ver a própria cotação */
+        get: operations["consultar"];
+        put?: never;
+        /** Responder preços */
+        post: operations["responder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pedidos": {
         parameters: {
             query?: never;
@@ -111,6 +177,47 @@ export interface paths {
          * @description Nasce em RASCUNHO, sem itens — adicione via POST /pedidos/{id}/itens. origemTipo=AVULSO pra pedido sem vínculo, REQUISICAO pra nascer direto de uma requisição (marca a requisição como PEDIDO_GERADO)
          */
         post: operations["criar_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pedidos/{pedidoId}/devolucoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Devoluções do pedido */
+        get: operations["listar_2"];
+        put?: never;
+        /**
+         * Registrar devolução
+         * @description Idempotente pela chave enviada
+         */
+        post: operations["registrar_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pedidos/{pedidoId}/devolucoes/{devolucaoId}/estornar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Estornar devolução lançada errado
+         * @description Volta o estoque, estorna o abatimento e o lançamento contábil; pode ser repetido após falha
+         */
+        post: operations["estornar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -157,6 +264,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pedidos/{id}/encerrar-saldo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Encerrar saldo de pedido parcial
+         * @description Fecha o que não será entregue e gera contas a pagar só do recebido
+         */
+        post: operations["encerrarSaldo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pedidos/{id}/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enviar o pedido por e-mail ao fornecedor
+         * @description Exige SMTP configurado (cactus.compras.email)
+         */
+        post: operations["enviarEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pedidos/{id}/cancelar": {
         parameters: {
             query?: never;
@@ -197,6 +344,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/importacoes-nfe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar_3"];
+        put?: never;
+        /** Importar o XML (nfeProc, até 2 MB) e montar a prévia */
+        post: operations["importar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importacoes-nfe/{id}/revincular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refazer o casamento de fornecedor e produtos */
+        post: operations["revincular"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importacoes-nfe/{id}/estornar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Estornar a entrada: devolve o estoque, cancela os títulos e reabre o pedido */
+        post: operations["estornar_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importacoes-nfe/{id}/confirmar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirmar: entrada no estoque, custo, lotes, contas a pagar e baixa do pedido (saga) */
+        post: operations["confirmar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importacoes-nfe/dfe/{documentoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Importar uma NF-e já recebida pela distribuição DF-e */
+        post: operations["importarDoDfe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/envios-contabeis/{id}/reenviar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reenviar agora um envio pendente ou recusado */
+        post: operations["reenviar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cotacoes": {
         parameters: {
             query?: never;
@@ -230,6 +479,27 @@ export interface paths {
         /** Adicionar fornecedor concorrente à cotação */
         post: operations["adicionarFornecedor"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cotacoes/{id}/fornecedores/{fornecedorCotacaoId}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gerar link para o fornecedor responder
+         * @description Revoga o anterior; o token só é devolvido aqui
+         */
+        post: operations["gerarLink"];
+        /** Revogar o link do fornecedor */
+        delete: operations["revogarLink"];
         options?: never;
         head?: never;
         patch?: never;
@@ -303,7 +573,7 @@ export interface paths {
          * Listar execuções de saga
          * @description Filtra opcionalmente por referenciaTipo+referenciaId (ex: referenciaTipo=RECEBIMENTO_COMPRA&referenciaId=42)
          */
-        get: operations["listar_2"];
+        get: operations["listar_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -443,6 +713,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pedidos/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** PDF do pedido para o fornecedor */
+        get: operations["pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pedidos/{id}/importacoes-nfe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ids das NF-e importadas neste pedido */
+        get: operations["importacoesNfe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pedidos/ultimas-compras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Última compra por produto
+         * @description Fornecedor e preço do item de pedido mais recente
+         */
+        get: operations["ultimasCompras"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pedidos/prazos": {
         parameters: {
             query?: never;
@@ -475,6 +799,77 @@ export interface paths {
          * @description Pedidos aguardando aprovação, enviados ou parcialmente recebidos
          */
         get: operations["pendentes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pedidos/avaliacao-fornecedores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Avaliação de fornecedores
+         * @description Atraso e percentual atendido nos últimos meses
+         */
+        get: operations["avaliacaoFornecedores"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importacoes-nfe/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["buscar"];
+        put?: never;
+        post?: never;
+        /** Descartar uma prévia ainda não confirmada */
+        delete: operations["descartar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importacoes-nfe/de-para": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** De-para lembrado (código do fornecedor x produto) */
+        get: operations["listarDePara"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/envios-contabeis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Envios à contabilidade (pendentes de entrega, enviados e recusados) */
+        get: operations["listar_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -523,6 +918,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/importacoes-nfe/de-para/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["excluirDePara"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cotacoes/{id}/fornecedores/{fornecedorCotacaoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Excluir fornecedor lançado errado
+         * @description Só com a cotação ABERTA
+         */
+        delete: operations["removerFornecedor"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cotacoes/{id}/fornecedores/{fornecedorCotacaoId}/itens/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Excluir item cotado
+         * @description Só com a cotação ABERTA; recalcula os totais
+         */
+        delete: operations["removerItem_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/error": {
         parameters: {
             query?: never;
@@ -543,6 +994,116 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        VincularPedidoNfeRequest: {
+            /** Format: int64 */
+            pedidoId?: number;
+        };
+        Divergencia: {
+            tipo?: string;
+            /** Format: int64 */
+            itemId?: number;
+            mensagem?: string;
+            esperado?: number;
+            informado?: number;
+        };
+        Duplicata: {
+            numero?: string;
+            /** Format: date */
+            dataVencimento?: string;
+            valor?: number;
+        };
+        Emitente: {
+            documento?: string;
+            nome?: string;
+            fantasia?: string;
+            ie?: string;
+            logradouro?: string;
+            numero?: string;
+            bairro?: string;
+            municipio?: string;
+            codigoIbge?: string;
+            uf?: string;
+            cep?: string;
+            fone?: string;
+        };
+        ImportacaoNfeResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            empresaId?: number;
+            chaveAcesso?: string;
+            numero?: string;
+            serie?: string;
+            ambiente?: string;
+            /** Format: date */
+            dataEmissao?: string;
+            /** @enum {string} */
+            situacao?: "PENDENTE" | "CONFIRMADA" | "ESTORNADA" | "DESCARTADA";
+            /** @enum {string} */
+            origem?: "UPLOAD" | "DFE";
+            /** Format: int64 */
+            dfeDocumentoId?: number;
+            emitente?: components["schemas"]["Emitente"];
+            /** Format: int64 */
+            fornecedorId?: number;
+            /** Format: int64 */
+            pedidoId?: number;
+            valorProdutos?: number;
+            valorTotal?: number;
+            /** Format: date-time */
+            dataConfirmacao?: string;
+            itens?: components["schemas"]["Item"][];
+            duplicatas?: components["schemas"]["Duplicata"][];
+            divergencias?: components["schemas"]["Divergencia"][];
+        };
+        Item: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int32 */
+            numeroItem?: number;
+            codigoFornecedor?: string;
+            gtin?: string;
+            descricao?: string;
+            ncm?: string;
+            cest?: string;
+            cfop?: string;
+            unidade?: string;
+            quantidade?: number;
+            valorUnitario?: number;
+            valorProduto?: number;
+            valorDesconto?: number;
+            valorFrete?: number;
+            valorSeguro?: number;
+            valorOutras?: number;
+            valorIpi?: number;
+            valorSt?: number;
+            /** Format: int64 */
+            produtoId?: number;
+            fatorConversao?: number;
+            /** @enum {string} */
+            vinculo?: "DE_PARA" | "GTIN" | "MANUAL";
+            /** Format: int64 */
+            depositoId?: number;
+            quantidadeEstoque?: number;
+            custoUnitario?: number;
+            lotes?: components["schemas"]["Lote"][];
+        };
+        Lote: {
+            codigo?: string;
+            quantidade?: number;
+            /** Format: date */
+            dataFabricacao?: string;
+            /** Format: date */
+            dataValidade?: string;
+        };
+        VincularItemNfeRequest: {
+            /** Format: int64 */
+            produtoId: number;
+            fatorConversao: number;
+        };
+        LotesItemNfeRequest: {
+            lotes: components["schemas"]["Lote"][];
+        };
         ConfiguracaoComprasEmpresaRequest: {
             limiteAprovacaoPedido?: number;
             limiteDuplaAprovacao?: number;
@@ -595,9 +1156,9 @@ export interface components {
         };
         RequisicaoCompraResponse: {
             /** Format: int64 */
-            empresaId?: number;
-            /** Format: int64 */
             id?: number;
+            /** Format: int64 */
+            empresaId?: number;
             /** Format: int64 */
             colaboradorId?: number;
             /** @enum {string} */
@@ -655,6 +1216,21 @@ export interface components {
             chaveAcessoNfe?: string;
             observacao?: string;
             itens?: components["schemas"]["RecebimentoCompraItemResponse"][];
+        };
+        CotacaoRespostaRequest: {
+            prazoEntrega?: string;
+            condicoesPagamento?: string;
+            itens: components["schemas"]["Item"][];
+        };
+        CotacaoPublicaResponse: {
+            descricao?: string;
+            prazoEntrega?: string;
+            condicoesPagamento?: string;
+            /** Format: date-time */
+            expiraEm?: string;
+            /** Format: date-time */
+            respondidoEm?: string;
+            itens?: components["schemas"]["Item"][];
         };
         PedidoCompraRequest: {
             /** Format: int64 */
@@ -758,13 +1334,42 @@ export interface components {
             aprovadorId?: number;
             /** Format: date-time */
             dataAprovacao?: string;
+            /** Format: int64 */
             primeiroAprovadorId?: number;
+            /** Format: date-time */
             saldoEncerradoEm?: string;
             saldoEncerradoMotivo?: string;
             /** @enum {string} */
             situacao?: "RASCUNHO" | "AGUARDANDO_APROVACAO" | "ENVIADO" | "PARCIALMENTE_RECEBIDO" | "RECEBIDO_TOTAL" | "CANCELADO";
             observacao?: string;
             itens?: components["schemas"]["PedidoCompraItemResponse"][];
+            /** Format: date-time */
+            emailEnviadoEm?: string;
+            emailEnviadoPara?: string;
+        };
+        DevolucaoCompraRequest: {
+            chave: string;
+            motivo: string;
+            itens: components["schemas"]["Item"][];
+        };
+        DevolucaoCompraResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            pedidoId?: number;
+            /** Format: date */
+            dataDevolucao?: string;
+            motivo?: string;
+            valorTotal?: number;
+            valorAbatido?: number;
+            valorCredito?: number;
+            itens?: components["schemas"]["Item"][];
+            /** Format: date-time */
+            estornadaEm?: string;
+            motivoEstorno?: string;
+        };
+        EstornarDevolucaoRequest: {
+            motivo: string;
         };
         PedidoCompraItemRequest: {
             /** Format: int64 */
@@ -775,6 +1380,60 @@ export interface components {
             quantidade: number;
             valorUnitario: number;
             taxaDesconto?: number;
+        };
+        EncerrarSaldoRequest: {
+            motivo: string;
+        };
+        EnviarPedidoEmailRequest: {
+            /** Format: email */
+            destinatario?: string;
+            mensagem?: string;
+        };
+        ConfirmarImportacaoNfeRequest: {
+            /** Format: int64 */
+            depositoId: number;
+            /** Format: date */
+            dataRecebimento: string;
+            itens?: components["schemas"]["ItemDeposito"][];
+            gerarContasPagar?: boolean;
+            parcelas?: components["schemas"]["Parcela"][];
+            incluirIpiNoCusto?: boolean;
+            incluirStNoCusto?: boolean;
+            atualizarPrecoCompra?: boolean;
+            aceitarDivergencias?: boolean;
+        };
+        ItemDeposito: {
+            /** Format: int64 */
+            itemId: number;
+            /** Format: int64 */
+            depositoId: number;
+        };
+        Parcela: {
+            /** Format: date */
+            dataVencimento: string;
+            valor: number;
+        };
+        EnvioContabilResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** @enum {string} */
+            operacao?: "CONTABILIZAR" | "ESTORNAR" | "AJUSTAR";
+            /** Format: int64 */
+            empresaId?: number;
+            evento?: string;
+            /** Format: int64 */
+            origemId?: number;
+            /** @enum {string} */
+            situacao?: "PENDENTE" | "ENVIADO" | "RECUSADO";
+            /** Format: int32 */
+            tentativas?: number;
+            /** Format: date-time */
+            proximaTentativa?: string;
+            ultimoErro?: string;
+            /** Format: date-time */
+            criadoEm?: string;
+            /** Format: date-time */
+            enviadoEm?: string;
         };
         CotacaoCompraRequest: {
             /** Format: int64 */
@@ -826,6 +1485,11 @@ export interface components {
             fornecedorId: number;
             prazoEntrega?: string;
             condicoesPagamento?: string;
+        };
+        CotacaoLinkResponse: {
+            token?: string;
+            /** Format: date-time */
+            expiraEm?: string;
         };
         FornecedorCotacaoItemRequest: {
             /** Format: int64 */
@@ -943,6 +1607,16 @@ export interface components {
             primeiraPagina?: boolean;
             ultimaPagina?: boolean;
         };
+        UltimaCompraResponse: {
+            /** Format: int64 */
+            produtoId?: number;
+            /** Format: int64 */
+            fornecedorId?: number;
+            valorUnitario?: number;
+            /** Format: int64 */
+            unidadeCompraId?: number;
+            fatorConversaoEstoque?: number;
+        };
         PrazoEntregaResponse: {
             /** Format: int64 */
             produtoId?: number;
@@ -957,6 +1631,91 @@ export interface components {
             quantidade?: number;
             /** Format: date */
             previsao?: string;
+        };
+        AvaliacaoFornecedorResponse: {
+            /** Format: int64 */
+            fornecedorId?: number;
+            /** Format: int32 */
+            pedidos?: number;
+            /** Format: int32 */
+            pedidosComPrazo?: number;
+            /** Format: int32 */
+            pedidosAtrasados?: number;
+            atrasoMedioDias?: number;
+            percentualAtendido?: number;
+        };
+        ImportacaoNfeResumoResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            empresaId?: number;
+            chaveAcesso?: string;
+            numero?: string;
+            serie?: string;
+            /** Format: date */
+            dataEmissao?: string;
+            emitenteDocumento?: string;
+            emitenteNome?: string;
+            valorTotal?: number;
+            /** @enum {string} */
+            situacao?: "PENDENTE" | "CONFIRMADA" | "ESTORNADA" | "DESCARTADA";
+            /** Format: int64 */
+            pedidoId?: number;
+            /** Format: date-time */
+            dataCriacao?: string;
+            /** Format: date-time */
+            dataConfirmacao?: string;
+        };
+        PageResponseImportacaoNfeResumoResponse: {
+            conteudo?: components["schemas"]["ImportacaoNfeResumoResponse"][];
+            /** Format: int32 */
+            paginaAtual?: number;
+            /** Format: int32 */
+            tamanhoPagina?: number;
+            /** Format: int64 */
+            totalRegistros?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+            primeiraPagina?: boolean;
+            ultimaPagina?: boolean;
+        };
+        DeParaResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            fornecedorId?: number;
+            codigoFornecedor?: string;
+            unidadeFornecedor?: string;
+            gtin?: string;
+            /** Format: int64 */
+            produtoId?: number;
+            fatorConversao?: number;
+        };
+        PageResponseDeParaResponse: {
+            conteudo?: components["schemas"]["DeParaResponse"][];
+            /** Format: int32 */
+            paginaAtual?: number;
+            /** Format: int32 */
+            tamanhoPagina?: number;
+            /** Format: int64 */
+            totalRegistros?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+            primeiraPagina?: boolean;
+            ultimaPagina?: boolean;
+        };
+        PageResponseEnvioContabilResponse: {
+            conteudo?: components["schemas"]["EnvioContabilResponse"][];
+            /** Format: int32 */
+            paginaAtual?: number;
+            /** Format: int32 */
+            tamanhoPagina?: number;
+            /** Format: int64 */
+            totalRegistros?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+            primeiraPagina?: boolean;
+            ultimaPagina?: boolean;
         };
         PageResponseCotacaoCompraResponse: {
             conteudo?: components["schemas"]["CotacaoCompraResponse"][];
@@ -980,6 +1739,86 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    vincularPedido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VincularPedidoNfeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportacaoNfeResponse"];
+                };
+            };
+        };
+    };
+    vincularItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                itemId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VincularItemNfeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportacaoNfeResponse"];
+                };
+            };
+        };
+    };
+    informarLotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                itemId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LotesItemNfeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportacaoNfeResponse"];
+                };
+            };
+        };
+    };
     buscarPorEmpresa: {
         parameters: {
             query?: never;
@@ -1031,6 +1870,7 @@ export interface operations {
     listar: {
         parameters: {
             query: {
+                empresaId?: number;
                 colaboradorId?: number;
                 pageable: components["schemas"]["Pageable"];
             };
@@ -1207,10 +2047,59 @@ export interface operations {
             };
         };
     };
+    consultar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CotacaoPublicaResponse"];
+                };
+            };
+        };
+    };
+    responder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CotacaoRespostaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CotacaoPublicaResponse"];
+                };
+            };
+        };
+    };
     listar_1: {
         parameters: {
             query: {
                 fornecedorId?: number;
+                atrasados?: boolean;
                 pageable: components["schemas"]["Pageable"];
             };
             header?: never;
@@ -1259,6 +2148,81 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    listar_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pedidoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DevolucaoCompraResponse"][];
+                };
+            };
+        };
+    };
+    registrar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pedidoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DevolucaoCompraRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DevolucaoCompraResponse"];
+                };
+            };
+        };
+    };
+    estornar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pedidoId: number;
+                devolucaoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EstornarDevolucaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DevolucaoCompraResponse"];
                 };
             };
         };
@@ -1356,6 +2320,58 @@ export interface operations {
             };
         };
     };
+    encerrarSaldo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EncerrarSaldoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PedidoCompraResponse"];
+                };
+            };
+        };
+    };
+    enviarEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnviarPedidoEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PedidoCompraResponse"];
+                };
+            };
+        };
+    };
     cancelar_1: {
         parameters: {
             query?: never;
@@ -1432,6 +2448,174 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    listar_3: {
+        parameters: {
+            query: {
+                empresaId?: number;
+                situacao?: "PENDENTE" | "CONFIRMADA" | "ESTORNADA" | "DESCARTADA";
+                busca?: string;
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseImportacaoNfeResumoResponse"];
+                };
+            };
+        };
+    };
+    importar: {
+        parameters: {
+            query: {
+                empresaId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    arquivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportacaoNfeResponse"];
+                };
+            };
+        };
+    };
+    revincular: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportacaoNfeResponse"];
+                };
+            };
+        };
+    };
+    estornar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportacaoNfeResponse"];
+                };
+            };
+        };
+    };
+    confirmar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmarImportacaoNfeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportacaoNfeResponse"];
+                };
+            };
+        };
+    };
+    importarDoDfe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                documentoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportacaoNfeResponse"];
+                };
+            };
+        };
+    };
+    reenviar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EnvioContabilResponse"];
                 };
             };
         };
@@ -1533,6 +2717,52 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ProblemDetail"];
                 };
+            };
+        };
+    };
+    gerarLink: {
+        parameters: {
+            query?: {
+                diasValidade?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+                fornecedorCotacaoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CotacaoLinkResponse"];
+                };
+            };
+        };
+    };
+    revogarLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                fornecedorCotacaoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1666,7 +2896,7 @@ export interface operations {
             };
         };
     };
-    listar_2: {
+    listar_4: {
         parameters: {
             query: {
                 referenciaTipo?: string;
@@ -1889,6 +3119,72 @@ export interface operations {
             };
         };
     };
+    pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
+    importacoesNfe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": number[];
+                };
+            };
+        };
+    };
+    ultimasCompras: {
+        parameters: {
+            query: {
+                empresaId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UltimaCompraResponse"][];
+                };
+            };
+        };
+    };
     prazos: {
         parameters: {
             query: {
@@ -1929,6 +3225,119 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ProdutoEmPedidoResponse"][];
+                };
+            };
+        };
+    };
+    avaliacaoFornecedores: {
+        parameters: {
+            query: {
+                empresaId: number;
+                meses?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AvaliacaoFornecedorResponse"][];
+                };
+            };
+        };
+    };
+    buscar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportacaoNfeResponse"];
+                };
+            };
+        };
+    };
+    descartar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listarDePara: {
+        parameters: {
+            query: {
+                fornecedorId?: number;
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseDeParaResponse"];
+                };
+            };
+        };
+    };
+    listar_5: {
+        parameters: {
+            query: {
+                empresaId: number;
+                situacao?: "PENDENTE" | "ENVIADO" | "RECUSADO";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseEnvioContabilResponse"];
                 };
             };
         };
@@ -2000,6 +3409,69 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ProblemDetail"];
                 };
+            };
+        };
+    };
+    excluirDePara: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removerFornecedor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                fornecedorCotacaoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removerItem_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                fornecedorCotacaoId: number;
+                itemId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

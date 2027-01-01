@@ -62,6 +62,10 @@ public class AuthorizationServerConfig {
             // nos relatórios exportados (PDF/Excel) — ver NomeLookupController no cadastro-base.
             Map.entry("gestao-compras-service", List.of("ESTOQUE_MOVIMENTAR", "ESTOQUE_CONSULTAR", "FINANCEIRO_LANCAR", "CONTABIL_LANCAR",
                     "CADASTRO_FORNECEDOR_CONSULTAR",
+                    // confere solicitante/comprador na requisição e no pedido (SUP-08)
+                    "CADASTRO_COLABORADOR_CONSULTAR",
+                    // acha as baixas a desfazer no estorno de devolução de compra (SUP-12)
+                    "FINANCEIRO_CONSULTAR",
                     // entrada por XML da NF-e: casa produto/empresa, cria lote, grava o último preço de compra
                     // e consulta as notas recebidas (DF-e)
                     "CADASTRO_PRODUTO_CONSULTAR", "CADASTRO_EMPRESA_CONSULTAR", "CADASTRO_PRODUTO_CUSTO",

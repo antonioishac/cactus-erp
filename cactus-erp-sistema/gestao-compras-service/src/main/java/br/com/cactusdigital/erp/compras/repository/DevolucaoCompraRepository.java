@@ -16,6 +16,7 @@ public interface DevolucaoCompraRepository extends JpaRepository<DevolucaoCompra
 
     List<DevolucaoCompra> findByPedidoIdAndConcluidaFalse(Long pedidoId);
 
-    @Query("SELECT COALESCE(SUM(i.quantidade), 0) FROM DevolucaoCompraItem i WHERE i.pedidoCompraItem.id = :itemId")
+    @Query("SELECT COALESCE(SUM(i.quantidade), 0) FROM DevolucaoCompraItem i WHERE i.pedidoCompraItem.id = :itemId "
+            + "AND i.devolucao.estornadaEm IS NULL")
     BigDecimal quantidadeDevolvida(@Param("itemId") Long itemId);
 }

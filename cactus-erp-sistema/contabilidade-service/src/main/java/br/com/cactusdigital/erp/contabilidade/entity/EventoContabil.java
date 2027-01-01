@@ -6,6 +6,8 @@ public enum EventoContabil {
     /** Venda fechada no PDV (origem = venda_pdv do vendas-service; numeração separada da venda do ERP). */
     PDV_VENDA_FATURADA(OrigemLancamentoContabil.VENDA),
     COMPRA_RECEBIDA(OrigemLancamentoContabil.COMPRA),
+    /** Devolução a fornecedor sem NF-e (débito fornecedor, crédito estoque); origem = devolução do gestao-compras. */
+    COMPRA_DEVOLVIDA(OrigemLancamentoContabil.COMPRA),
     CONTA_RECEBER_BAIXADA(OrigemLancamentoContabil.FINANCEIRO),
     CONTA_PAGAR_BAIXADA(OrigemLancamentoContabil.FINANCEIRO),
     /** Repasse de cartão/PIX recebido: principal = bruto, desconto = taxa de adquirência, valor = líquido recebido. */

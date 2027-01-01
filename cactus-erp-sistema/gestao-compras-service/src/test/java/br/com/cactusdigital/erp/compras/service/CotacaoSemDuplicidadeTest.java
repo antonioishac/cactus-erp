@@ -32,7 +32,7 @@ class CotacaoSemDuplicidadeTest {
     private final FornecedorCotacaoItemRepository itens = mock(FornecedorCotacaoItemRepository.class);
     private final CotacaoCompraService service = new CotacaoCompraService(cotacoes, fornecedores, itens,
             mock(RequisicaoCompraService.class), mock(ComprasMapper.class), mock(CadastroClient.class),
-            mock(PlatformTransactionManager.class));
+            mock(PlatformTransactionManager.class), mock(br.com.cactusdigital.erp.compras.repository.CotacaoLinkRepository.class));
 
     @Test
     void mesmoProdutoDeNovoCorrigeOPrecoEmVezDeDobrarAQuantidade() {

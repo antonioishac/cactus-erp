@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
@@ -14,6 +15,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 /** Leituras no cadastro-base para casar o XML com o cadastro, e a gravação do último preço de compra. */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CadastroClient {
@@ -21,6 +23,10 @@ public class CadastroClient {
     private final RestClient cadastroBaseRestClient;
 
     public record Fornecedor(Long id, String nome, String documento) {
+    }
+
+    /** Fornecedor ou colaborador, só o que os documentos de compra conferem. */
+    public record Cadastrado(Long id, String nome, String situacao, String email) {
     }
 
     public record CodigoBarras(String codigo, BigDecimal fator) {
@@ -67,6 +73,41 @@ public class CadastroClient {
     public Fornecedor buscarFornecedor(Long id) {
         return consultar(() -> cadastroBaseRestClient.get().uri("/api/v1/fornecedores/{id}", id)
                 .retrieve().body(Fornecedor.class));
+    }
+
+    /** 422 para fornecedor inexistente ou inativo: documento novo não referencia cadastro que não existe. */
+    public Cadastrado exigirFornecedor(Long id) {
+        return exigirCadastro("/api/v1/fornecedores/{id}", "Fornecedor", id);
+    }
+
+    /** Idem para solicitante e comprador. */
+    public Cadastrado exigirColaborador(Long id) {
+        try {
+            return exigirCadastro("/api/v1/colaboradores/{id}", "Colaborador", id);
+        } catch (SemPermissao e) {
+            // seguranca-service ainda sem a permissão no token de serviço: não trava requisição e pedido
+            log.warn("Sem permissão para conferir o colaborador #{}; reinicie o seguranca-service atualizado", id);
+            return null;
+        }
+    }
+
+    private static final class SemPermissao extends RuntimeException {
+    }
+
+    private Cadastrado exigirCadastro(String caminho, String nome, Long id) {
+        Cadastrado achado = consultar(() -> {
+            try {
+                return cadastroBaseRestClient.get().uri(caminho, id).retrieve().body(Cadastrado.class);
+            } catch (HttpClientErrorException.Forbidden ex) {
+                throw new SemPermissao();
+            } catch (HttpClientErrorException.NotFound ex) {
+                throw new BusinessException(ComprasErrorCode.CADASTRO_INVALIDO, nome + " #" + id + " não existe no cadastro");
+            }
+        });
+        if (achado != null && "INATIVO".equals(achado.situacao())) {
+            throw new BusinessException(ComprasErrorCode.CADASTRO_INVALIDO, nome + " " + achado.nome() + " está inativo");
+        }
+        return achado;
     }
 
     /** Vazio quando nenhum ou mais de um produto usa o GTIN (ambíguo: o usuário escolhe). */

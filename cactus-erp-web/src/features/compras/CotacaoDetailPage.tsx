@@ -2,6 +2,8 @@ import { moeda } from '@shared/format/moeda'
 import LinkFornecedorButton from './LinkFornecedorButton'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { comprasApi } from '@shared/api/httpClients'
 import { App, Breadcrumb, Button, Card, Descriptions, Flex, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography, theme } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
@@ -41,6 +43,23 @@ export default function CotacaoDetailPage() {
 
   const { data: cotacao, isLoading, error: erroRegistro } = useCotacao(cotacaoId)
   const cancelar = useCancelarCotacao(cotacaoId)
+
+  const queryClient = useQueryClient()
+  const excluir = useMutation({
+    mutationFn: async (caminho: string) => {
+      await comprasApi.delete(`/api/v1/cotacoes/${cotacaoId}/fornecedores/${caminho}`)
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['compras-cotacoes'] }),
+  })
+
+  async function handleExcluir(caminho: string, sucesso: string) {
+    try {
+      await excluir.mutateAsync(caminho)
+      message.success(sucesso)
+    } catch (erro) {
+      message.error(erro instanceof Error ? erro.message : 'Falha ao excluir.')
+    }
+  }
 
   async function handleCancelar() {
     try {
@@ -156,6 +175,17 @@ export default function CotacaoDetailPage() {
                   </Button>
                 </Tooltip>
               )}
+              {podeGerenciar && (
+                <Popconfirm
+                  title="Excluir este fornecedor da cotação?"
+                  description="Os itens cotados por ele também saem."
+                  onConfirm={() => handleExcluir(String(fornecedor.id), 'Fornecedor excluído da cotação.')}
+                >
+                  <Button size="small" danger>
+                    Excluir fornecedor
+                  </Button>
+                </Popconfirm>
+              )}
             </Space>
           }
         >
@@ -176,6 +206,24 @@ export default function CotacaoDetailPage() {
               { title: 'Valor unitário', dataIndex: 'valorUnitario', align: 'right', render: (v: number) => moeda(v) },
               { title: 'Desconto (%)', dataIndex: 'taxaDesconto', align: 'right', render: (v?: number) => v ?? '—' },
               { title: 'Valor total', dataIndex: 'valorTotal', align: 'right', render: (v: number) => moeda(v) },
+              ...(podeGerenciar
+                ? [
+                    {
+                      title: 'Ações',
+                      key: 'acoes',
+                      render: (_: unknown, item: FornecedorCotacaoItemResponse) => (
+                        <Popconfirm
+                          title="Excluir este item cotado?"
+                          onConfirm={() => handleExcluir(`${fornecedor.id}/itens/${item.id}`, 'Item excluído.')}
+                        >
+                          <Button size="small" danger>
+                            Excluir
+                          </Button>
+                        </Popconfirm>
+                      ),
+                    },
+                  ]
+                : []),
             ]}
             summary={() => (
               <Table.Summary.Row>
@@ -185,6 +233,7 @@ export default function CotacaoDetailPage() {
                 <Table.Summary.Cell index={1} align="right">
                   {moeda(fornecedor.valorSubtotal)} / {moeda(fornecedor.valorDesconto)} / {moeda(fornecedor.valorTotal)}
                 </Table.Summary.Cell>
+                {podeGerenciar && <Table.Summary.Cell index={2} />}
               </Table.Summary.Row>
             )}
           />

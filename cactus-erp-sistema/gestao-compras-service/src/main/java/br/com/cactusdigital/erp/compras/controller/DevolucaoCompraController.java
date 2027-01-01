@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 public class DevolucaoCompraController {
 
     private final DevolucaoCompraService service;
+    private final br.com.cactusdigital.erp.compras.service.EstornoDevolucaoCompraService estornoService;
 
     @Operation(summary = "Devoluções do pedido")
     @GetMapping
@@ -36,5 +37,15 @@ public class DevolucaoCompraController {
     public DevolucaoCompraResponse registrar(@PathVariable Long pedidoId, @Valid @RequestBody DevolucaoCompraRequest request,
             @AuthenticationPrincipal Jwt jwt) {
         return service.registrar(pedidoId, request, jwt.getClaim("usuarioId"));
+    }
+
+    @Operation(summary = "Estornar devolução lançada errado",
+            description = "Volta o estoque, estorna o abatimento e o lançamento contábil; pode ser repetido após falha")
+    @PostMapping("/{devolucaoId}/estornar")
+    @PreAuthorize("hasAuthority('COMPRAS_RECEBER')")
+    public DevolucaoCompraResponse estornar(@PathVariable Long pedidoId, @PathVariable Long devolucaoId,
+            @Valid @RequestBody br.com.cactusdigital.erp.compras.dto.EstornarDevolucaoRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        return estornoService.estornar(pedidoId, devolucaoId, request.motivo(), jwt.getClaim("usuarioId"));
     }
 }

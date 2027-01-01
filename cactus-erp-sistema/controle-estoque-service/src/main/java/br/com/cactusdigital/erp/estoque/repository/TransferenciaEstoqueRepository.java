@@ -12,6 +12,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface TransferenciaEstoqueRepository extends JpaRepository<TransferenciaEstoque, Long> {
 
+    java.util.List<TransferenciaEstoque> findByDocumentoIdOrderById(Long documentoId);
+
     /**
      * {@code FOR UPDATE}: serializa enviar/receber/cancelar da mesma transferência. Sem ele, chamadas simultâneas
      * liam a mesma situação e cada uma movimentava o estoque (envio e recebimento em dobro).

@@ -45,6 +45,7 @@ public class RequisicaoCompraService {
     /** Sem transação própria: a consulta ao cadastro não retém conexão e o save grava requisição e itens juntos. */
     public RequisicaoCompraResponse criar(RequisicaoCompraRequest request) {
         cadastroClient.exigirProdutosAtivos(request.itens().stream().map(item -> item.produtoId()).toList());
+        cadastroClient.exigirColaborador(request.colaboradorId());
         RequisicaoCompra requisicao = RequisicaoCompra.builder()
                 .empresaId(empresaPermitida(request.empresaId()))
                 .colaboradorId(request.colaboradorId())

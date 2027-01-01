@@ -55,11 +55,11 @@ Faltam para competir (por prioridade):
 - [x] SUP-05 Inventário compara com o saldo no momento da contagem (`contadoEm` enviado pelo coletor sem rede); movimentos antes/depois não viram ajuste. Inventários já contados antes desta versão mantêm o saldo da abertura.
 - [x] SUP-06 Inventário por lote (linha por lote + resto sem lote; "Incluir lote" na contagem) e transferência com escolha de lote e saldo por lote; lote escolhido não fica negativo.
 - [x] SUP-07 Recebimento manual atualiza último preço de compra e custo do produto. Validado ao vivo (controle-estoque e gestao-compras reiniciados).
-- [ ] SUP-08 (média) Validar solicitante/comprador e fornecedor na requisição e no pedido (aceita id inexistente e a tela mostra "#1").
-- [ ] SUP-09 (média) Transferência com vários itens por documento, saldo disponível da origem no formulário e mensagem de saldo com o nome do produto (hoje "Produto 108").
-- [ ] SUP-10 (média) Envio do pedido ao fornecedor (PDF/e-mail) e coluna de data/previsão na lista de pedidos; aviso de entrega atrasada.
-- [ ] SUP-11 (média) Cotação: excluir item/fornecedor lançado errado (hoje só dá para corrigir o preço informando de novo).
-- [ ] SUP-12 (baixa) Lançamento contábil da devolução de compra e estorno de devolução.
+- [x] SUP-08 Requisição, pedido e cotação recusam fornecedor/colaborador inexistente ou inativo (422). O colaborador só passa a ser conferido depois de **reiniciar o seguranca-service** (permissão nova do token de serviço); até lá o gestao-compras deixa passar e registra aviso.
+- [x] SUP-09 Transferência com vários itens por documento (grava e avança tudo ou nada), saldo disponível da origem no formulário e mensagem de saldo com o nome do produto. Validado ao vivo.
+- [x] SUP-10 PDF do pedido, envio por e-mail ao fornecedor (`CACTUS_COMPRAS_EMAIL_*`), data/previsão e atraso na lista, filtro "Somente atrasados". Validado com SMTP local. Pendente: credenciais SMTP reais; o e-mail leva os itens no texto, sem o PDF anexo (o `SmtpCliente` do common não anexa).
+- [x] SUP-11 Cotação aberta: excluir item ou fornecedor lançado errado. Validado ao vivo.
+- [x] SUP-12 Devolução de compra gera evento contábil `COMPRA_DEVOLVIDA` e pode ser estornada (estoque volta, abatimento desfeito). Pendente: reiniciar **seguranca-service** (sem isso o estorno é recusado pelo financeiro, sem mexer no estoque) e **contabilidade-service** (aceitar o evento; os pendentes ficam na fila), e cadastrar a regra contábil do evento.
 
 ## Financeiro / Contábil / BI: lacunas frente a ERPs de mercado (2026-12-28, priorizado)
 

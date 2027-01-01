@@ -163,6 +163,51 @@ class GeracaoPedidoCompraIntegrationTest {
                 + "\"origemTipo\":\"REQUISICAO\",\"origemId\":%d}").formatted(requisicao))).isEqualTo(409);
     }
 
+    @Test
+    void excluiItemEFornecedorLancadosErradoNaCotacaoAberta() throws Exception {
+        long cotacao = primeiroId(enviar("/api/v1/cotacoes", "{\"requisicaoId\":%d}".formatted(requisicao())), "\"id\":(\\d+)");
+        long fornecedor = primeiroId(enviar("/api/v1/cotacoes/" + cotacao + "/fornecedores", "{\"fornecedorId\":2}"),
+                "\"id\":(\\d+)");
+        String base = "/api/v1/cotacoes/" + cotacao + "/fornecedores/" + fornecedor;
+        long item = primeiroId(enviar(base + "/itens", "{\"produtoId\":1,\"quantidade\":10,\"valorUnitario\":5}"),
+                "\"itens\":\\[\\{\"id\":(\\d+)");
+        enviar(base + "/link", "");
+
+        assertThat(excluir(base + "/itens/" + item)).isEqualTo(204);
+        assertThat(jdbc.queryForObject("SELECT valor_total FROM fornecedor_cotacao WHERE id = ?", BigDecimal.class, fornecedor))
+                .isEqualByComparingTo("0");
+        assertThat(excluir(base)).isEqualTo(204);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM fornecedor_cotacao WHERE cotacao_id = ?", Integer.class, cotacao))
+                .isZero();
+    }
+
+    private int excluir(String url) throws Exception {
+        return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(url).with(operador()))
+                .andReturn().getResponse().getStatus();
+    }
+
+    @Test
+    void pdfDoPedidoEListaDeAtrasados() throws Exception {
+        long pedido = primeiroId(enviar("/api/v1/pedidos",
+                "{\"empresaId\":1,\"tipo\":\"NORMAL\",\"fornecedorId\":7,\"colaboradorId\":1,\"origemTipo\":\"AVULSO\","
+                        + "\"dataPedido\":\"2026-01-02\",\"dataPrevistaEntrega\":\"2026-01-10\"}"), "\"id\":(\\d+)");
+        enviar("/api/v1/pedidos/" + pedido + "/itens", "{\"produtoId\":1,\"quantidade\":10,\"valorUnitario\":9}");
+        String atrasados = "/api/v1/pedidos?atrasados=true&fornecedorId=7";
+        assertThat(ler(atrasados).getContentAsString()).doesNotContain("\"id\":" + pedido + ",");
+        enviar("/api/v1/pedidos/" + pedido + "/enviar", "");
+        assertThat(ler(atrasados).getContentAsString()).contains("\"id\":" + pedido + ",");
+
+        var pdf = ler("/api/v1/pedidos/" + pedido + "/pdf");
+        assertThat(pdf.getStatus()).isEqualTo(200);
+        assertThat(new String(pdf.getContentAsByteArray(), 0, 4)).isEqualTo("%PDF");
+        assertThat(status("/api/v1/pedidos/" + pedido + "/email", "{}")).isEqualTo(422); // sem SMTP configurado
+    }
+
+    private org.springframework.mock.web.MockHttpServletResponse ler(String url) throws Exception {
+        return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(url).with(operador()))
+                .andReturn().getResponse();
+    }
+
     private long requisicao() throws Exception {
         return primeiroId(enviar("/api/v1/requisicoes",
                 "{\"colaboradorId\":1,\"tipo\":\"INTERNA\",\"itens\":[{\"produtoId\":1,\"quantidade\":10}]}"), "\"id\":(\\d+)");

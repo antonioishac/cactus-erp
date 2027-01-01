@@ -12,6 +12,8 @@ import br.com.cactusdigital.erp.common.exception.NotFoundException;
 import br.com.cactusdigital.erp.estoque.dto.EstoqueMovimentoRequest;
 import br.com.cactusdigital.erp.estoque.dto.TransferenciaEstoqueRequest;
 import br.com.cactusdigital.erp.estoque.dto.TransferenciaEstoqueResponse;
+import br.com.cactusdigital.erp.estoque.dto.TransferenciaDocumentoRequest;
+import br.com.cactusdigital.erp.estoque.dto.SaldoDisponivelResponse;
 import br.com.cactusdigital.erp.estoque.entity.Deposito;
 import br.com.cactusdigital.erp.estoque.entity.OrigemMovimentoEstoque;
 import br.com.cactusdigital.erp.estoque.entity.OrigemReserva;
@@ -60,6 +62,7 @@ public class TransferenciaEstoqueService {
     private final PlatformTransactionManager gerenciadorTransacao;
     private final LoteRepository loteRepository;
     private final SaldoEstoqueLoteRepository saldoLoteRepository;
+    private final br.com.cactusdigital.erp.estoque.repository.SaldoEstoqueRepository saldoRepository;
 
     /** Sem depósito: tudo que sai ou chega na empresa ativa (é como a filial de destino vê o que vai receber). */
     @Transactional(readOnly = true)
@@ -88,14 +91,86 @@ public class TransferenciaEstoqueService {
 
     /** Sem {@code @Transactional}: acesso à outra filial e produto são consultados em outros serviços. */
     public TransferenciaEstoqueResponse criar(TransferenciaEstoqueRequest request) {
-        if (request.depositoOrigemId().equals(request.depositoDestinoId())) {
+        TransactionTemplate transacao = new TransactionTemplate(gerenciadorTransacao);
+        exigirPontas(transacao, request.depositoOrigemId(), request.depositoDestinoId());
+        controleProdutoService.exigirAtivos(List.of(request.produtoId()));
+        return transacao.execute(s -> mapper.toResponse(gravar(request)));
+    }
+
+    /** Vários itens num documento só: grava todos ou nenhum. */
+    public List<TransferenciaEstoqueResponse> criarDocumento(TransferenciaDocumentoRequest request) {
+        TransactionTemplate transacao = new TransactionTemplate(gerenciadorTransacao);
+        exigirPontas(transacao, request.depositoOrigemId(), request.depositoDestinoId());
+        if (request.itens().stream().map(i -> i.produtoId() + ":" + i.loteId()).distinct().count() < request.itens().size()) {
+            throw new BusinessException(EstoqueErrorCode.TRANSFERENCIA_ITEM_REPETIDO);
+        }
+        controleProdutoService.exigirAtivos(request.itens().stream().map(TransferenciaDocumentoRequest.Item::produtoId).toList());
+        return transacao.execute(s -> {
+            List<TransferenciaEstoque> linhas = request.itens().stream()
+                    .map(i -> gravar(new TransferenciaEstoqueRequest(i.produtoId(), request.depositoOrigemId(),
+                            request.depositoDestinoId(), i.loteId(), i.quantidade(), request.observacao())))
+                    .toList();
+            if (linhas.size() > 1) {
+                linhas.forEach(l -> l.setDocumentoId(linhas.getFirst().getId()));
+            }
+            return linhas.stream().map(mapper::toResponse).toList();
+        });
+    }
+
+    public enum AcaoDocumento {
+        APROVAR, SEPARAR, ENVIAR, RECEBER, CANCELAR
+    }
+
+    /**
+     * Aplica a ação a todas as linhas do documento que estão na situação esperada, numa transação: se uma falhar
+     * (saldo, por exemplo), nenhuma muda. RECEBER recebe a quantidade enviada; divergência é conferida por item.
+     */
+    @Transactional
+    public List<TransferenciaEstoqueResponse> avancarDocumento(Long documentoId, AcaoDocumento acao, Long usuarioId) {
+        Set<SituacaoTransferencia> aceitas = switch (acao) {
+            case APROVAR -> Set.of(SituacaoTransferencia.SOLICITADA);
+            case SEPARAR -> Set.of(SituacaoTransferencia.APROVADA);
+            case ENVIAR -> Set.of(SituacaoTransferencia.SEPARADA);
+            case RECEBER -> Set.of(SituacaoTransferencia.EM_TRANSITO);
+            case CANCELAR -> Set.of(SituacaoTransferencia.SOLICITADA, SituacaoTransferencia.APROVADA,
+                    SituacaoTransferencia.SEPARADA);
+        };
+        // ordem fixa por produto: duas operações simultâneas travam os saldos na mesma sequência
+        List<Long> ids = repository.findByDocumentoIdOrderById(documentoId).stream()
+                .filter(t -> aceitas.contains(t.getSituacao()))
+                .sorted(java.util.Comparator.comparing(TransferenciaEstoque::getProdutoId))
+                .map(TransferenciaEstoque::getId)
+                .toList();
+        if (ids.isEmpty()) {
+            throw new ConflictException(EstoqueErrorCode.TRANSFERENCIA_SITUACAO_INVALIDA);
+        }
+        return ids.stream().map(id -> switch (acao) {
+            case APROVAR -> aprovar(id, usuarioId);
+            case SEPARAR -> separar(id, usuarioId);
+            case ENVIAR -> enviar(id, usuarioId);
+            case RECEBER -> receber(id, null, usuarioId);
+            case CANCELAR -> cancelar(id);
+        }).toList();
+    }
+
+    /** Disponível para transferir (físico menos reservado e bloqueado), também na origem de outra filial acessível. */
+    public SaldoDisponivelResponse disponivel(Long produtoId, Long depositoId) {
+        TransactionTemplate transacao = new TransactionTemplate(gerenciadorTransacao);
+        exigirFilialAcessivel(transacao.execute(s -> depositoService.buscarEntidade(depositoId)));
+        return new SaldoDisponivelResponse(produtoId, depositoId, transacao.execute(s -> saldoRepository
+                .findByProdutoIdAndDepositoId(produtoId, depositoId)
+                .map(saldo -> saldo.getQuantidadeDisponivel().max(BigDecimal.ZERO))
+                .orElse(BigDecimal.ZERO)));
+    }
+
+    private void exigirPontas(TransactionTemplate transacao, Long origemId, Long destinoId) {
+        if (origemId.equals(destinoId)) {
             throw new BusinessException(EstoqueErrorCode.TRANSFERENCIA_DEPOSITO_IGUAL);
         }
-        TransactionTemplate transacao = new TransactionTemplate(gerenciadorTransacao);
         // Uma das pontas é da empresa ativa; a outra precisa ser uma filial a que o usuário tem acesso.
         Deposito outra = transacao.execute(s -> {
-            Deposito origem = depositoService.buscarEntidade(request.depositoOrigemId());
-            Deposito destino = depositoService.buscarEntidade(request.depositoDestinoId());
+            Deposito origem = depositoService.buscarEntidade(origemId);
+            Deposito destino = depositoService.buscarEntidade(destinoId);
             if (EscopoEmpresa.permite(origem.getEmpresaId())) {
                 return destino;
             }
@@ -103,11 +178,9 @@ public class TransferenciaEstoqueService {
             return origem;
         });
         exigirFilialAcessivel(outra);
-        controleProdutoService.exigirAtivos(List.of(request.produtoId()));
-        return transacao.execute(s -> gravar(request));
     }
 
-    private TransferenciaEstoqueResponse gravar(TransferenciaEstoqueRequest request) {
+    private TransferenciaEstoque gravar(TransferenciaEstoqueRequest request) {
         Deposito origem = depositoService.buscarEntidade(request.depositoOrigemId());
         Deposito destino = depositoService.buscarEntidade(request.depositoDestinoId());
         Lote lote = null;
@@ -119,8 +192,8 @@ public class TransferenciaEstoqueService {
                     .findByProdutoIdAndDepositoIdAndLoteId(request.produtoId(), origem.getId(), lote.getId())
                     .map(SaldoEstoqueLote::getQuantidade).orElse(BigDecimal.ZERO);
             if (request.quantidade().compareTo(noLote) > 0) {
-                throw new BusinessException(EstoqueErrorCode.SALDO_INSUFICIENTE, "Saldo insuficiente no lote "
-                        + lote.getCodigo() + ": disponível " + noLote.stripTrailingZeros().toPlainString());
+                throw new BusinessException(EstoqueErrorCode.SALDO_INSUFICIENTE, controleProdutoService.nome(request.produtoId())
+                        + ": saldo insuficiente no lote " + lote.getCodigo() + ": disponível " + noLote.stripTrailingZeros().toPlainString());
             }
         }
         TransferenciaEstoque transferencia = TransferenciaEstoque.builder()
@@ -132,7 +205,7 @@ public class TransferenciaEstoqueService {
                 .situacao(SituacaoTransferencia.SOLICITADA)
                 .observacao(request.observacao())
                 .build();
-        return mapper.toResponse(repository.save(transferencia));
+        return repository.save(transferencia);
     }
 
     public List<DepositoResponse> depositosDisponiveis() {

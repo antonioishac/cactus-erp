@@ -30,6 +30,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import br.com.cactusdigital.erp.compras.event.ContabilizacaoSolicitadaEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,11 +54,12 @@ public class DevolucaoCompraService {
     private final SagaOrchestrator sagaOrchestrator;
     private final SagaAuditoriaService sagaAuditoriaService;
     private final PlatformTransactionManager transactionManager;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public List<DevolucaoCompraResponse> listar(Long pedidoId) {
         pedidoCompraService.buscarEntidade(pedidoId);
-        return repository.findByPedidoIdAndConcluidaTrueOrderById(pedidoId).stream().map(this::resposta).toList();
+        return repository.findByPedidoIdAndConcluidaTrueOrderById(pedidoId).stream().map(DevolucaoCompraService::resposta).toList();
     }
 
     /**
@@ -113,7 +116,7 @@ public class DevolucaoCompraService {
     private Consulta consultar(Long pedidoId, String chave) {
         PedidoCompra pedido = pedidoCompraService.buscarEntidadeParaAtualizar(pedidoId);
         var pronta = repository.findByPedidoIdAndChave(pedidoId, chave).filter(DevolucaoCompra::isConcluida);
-        return new Consulta(pedido.getEmpresaId(), pronta.map(this::resposta).orElse(null));
+        return new Consulta(pedido.getEmpresaId(), pronta.map(DevolucaoCompraService::resposta).orElse(null));
     }
 
     private void validarDepositos(Long empresaId, DevolucaoCompraRequest request) {
@@ -226,6 +229,10 @@ public class DevolucaoCompraService {
         devolucao.setValorAbatido(abatido);
         devolucao.setConcluida(true);
         devolucao.setIniciadaEm(null);
+        if (devolucao.getValorTotal().signum() > 0) {
+            eventPublisher.publishEvent(new ContabilizacaoSolicitadaEvent(devolucao.getEmpresaId(), "COMPRA_DEVOLVIDA",
+                    devolucao.getId(), devolucao.getValorTotal(), devolucao.getDataDevolucao(), "Pedido #" + pedidoId));
+        }
         return resposta(devolucao);
     }
 
@@ -335,10 +342,11 @@ public class DevolucaoCompraService {
         private BigDecimal abatido = BigDecimal.ZERO;
     }
 
-    private DevolucaoCompraResponse resposta(DevolucaoCompra d) {
+    static DevolucaoCompraResponse resposta(DevolucaoCompra d) {
         return new DevolucaoCompraResponse(d.getId(), d.getPedido().getId(), d.getDataDevolucao(), d.getMotivo(),
                 d.getValorTotal(), d.getValorAbatido(), d.getValorTotal().subtract(d.getValorAbatido()),
                 d.getItens().stream().map(i -> new DevolucaoCompraResponse.Item(i.getPedidoCompraItem().getId(),
-                        i.getPedidoCompraItem().getProdutoId(), i.getQuantidade(), i.getValor())).toList());
+                        i.getPedidoCompraItem().getProdutoId(), i.getQuantidade(), i.getValor())).toList(),
+                d.getEstornadaEm(), d.getMotivoEstorno());
     }
 }

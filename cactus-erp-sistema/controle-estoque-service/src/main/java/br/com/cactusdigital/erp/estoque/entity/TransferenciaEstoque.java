@@ -33,6 +33,10 @@ import lombok.experimental.SuperBuilder;
 @Table(name = "transferencia_estoque")
 public class TransferenciaEstoque extends BaseEntity {
 
+    /** Agrupa as linhas lançadas juntas (id da primeira); nulo na transferência de um item só. */
+    @Column(name = "documento_id")
+    private Long documentoId;
+
     @Column(name = "produto_id", nullable = false)
     private Long produtoId;
 

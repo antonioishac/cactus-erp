@@ -58,6 +58,16 @@ public class DevolucaoCompra extends BaseEntity {
     @Column(name = "iniciada_em")
     private Instant iniciadaEm;
 
+    /** Preenchido quando a devolução foi desfeita (estoque de volta e abatimento estornado). */
+    @Column(name = "estornada_em")
+    private Instant estornadaEm;
+
+    @Column(name = "motivo_estorno", length = 250)
+    private String motivoEstorno;
+
+    @Column(name = "estorno_usuario_id")
+    private Long estornoUsuarioId;
+
     @Builder.Default
     @OneToMany(mappedBy = "devolucao", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<DevolucaoCompraItem> itens = new ArrayList<>();

@@ -347,6 +347,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/transferencias/documentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Criar transferência com vários itens
+         * @description Um documento; grava todos os itens ou nenhum
+         */
+        post: operations["criarDocumento"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transferencias/documentos/{documentoId}/{acao}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aprovar, separar, enviar, receber ou cancelar o documento inteiro */
+        post: operations["avancarDocumento"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/requisicoes-consumo": {
         parameters: {
             query?: never;
@@ -916,6 +953,23 @@ export interface paths {
          * @description Não emite nota
          */
         get: operations["dadosFiscais"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transferencias/disponivel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Saldo disponível na origem */
+        get: operations["disponivel"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2055,10 +2109,20 @@ export interface components {
             quantidadeRecebida?: number;
             motivoDivergencia?: string;
             loteCodigo?: string;
+            /** Format: int64 */
+            documentoId?: number;
         };
         TransferenciaRecebimentoRequest: {
             quantidadeRecebida: number;
             motivoDivergencia?: string;
+        };
+        TransferenciaDocumentoRequest: {
+            /** Format: int64 */
+            depositoOrigemId: number;
+            /** Format: int64 */
+            depositoDestinoId: number;
+            observacao?: string;
+            itens: components["schemas"]["Item"][];
         };
         RequisicaoConsumoRequest: {
             /** Format: int64 */
@@ -2517,6 +2581,13 @@ export interface components {
             /** Format: date-time */
             dataEnvio?: string;
         };
+        SaldoDisponivelResponse: {
+            /** Format: int64 */
+            produtoId?: number;
+            /** Format: int64 */
+            depositoId?: number;
+            disponivel?: number;
+        };
         PageResponseSaldoEstoqueResponse: {
             conteudo?: components["schemas"]["SaldoEstoqueResponse"][];
             /** Format: int32 */
@@ -2624,18 +2695,18 @@ export interface components {
         Resumo: {
             /** Format: int64 */
             id?: number;
-            /** @enum {string} */
-            situacao?: "PENDENTE" | "CONCLUIDO" | "ERRO";
             erro?: string;
+            /** @enum {string} */
+            frequencia?: "DIARIA" | "SEMANAL" | "MENSAL";
+            /** @enum {string} */
+            formato?: "PDF" | "XLSX" | "CSV";
+            modelo?: string;
             /** Format: date-time */
             proximaExecucao?: string;
             /** Format: date-time */
             geradoEm?: string;
             /** @enum {string} */
-            frequencia?: "DIARIA" | "SEMANAL" | "MENSAL";
-            modelo?: string;
-            /** @enum {string} */
-            formato?: "PDF" | "XLSX" | "CSV";
+            situacao?: "PENDENTE" | "CONCLUIDO" | "ERRO";
         };
         CurvaAbcItemResponse: {
             /** Format: int64 */
@@ -3817,6 +3888,53 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TransferenciaEstoqueResponse"];
+                };
+            };
+        };
+    };
+    criarDocumento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferenciaDocumentoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TransferenciaEstoqueResponse"][];
+                };
+            };
+        };
+    };
+    avancarDocumento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                documentoId: number;
+                acao: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TransferenciaEstoqueResponse"][];
                 };
             };
         };
@@ -5086,6 +5204,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TransferenciaDadosFiscaisResponse"];
+                };
+            };
+        };
+    };
+    disponivel: {
+        parameters: {
+            query: {
+                produtoId: number;
+                depositoId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SaldoDisponivelResponse"];
                 };
             };
         };

@@ -122,7 +122,7 @@ export async function listarPedidos(
   tamanho = 10,
 ): Promise<PageResponse<PedidoCompraResponse>> {
   const { data } = await comprasApi.get<PageResponse<PedidoCompraResponse>>('/api/v1/pedidos', {
-    params: { fornecedorId: filtro.fornecedorId, page: pagina, size: tamanho },
+    params: { fornecedorId: filtro.fornecedorId, atrasados: filtro.atrasados || undefined, page: pagina, size: tamanho },
   })
   return data
 }

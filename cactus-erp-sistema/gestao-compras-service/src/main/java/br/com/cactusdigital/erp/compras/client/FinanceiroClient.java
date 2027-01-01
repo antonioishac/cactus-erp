@@ -62,6 +62,34 @@ public class FinanceiroClient {
         }
     }
 
+    private record Baixa(Long id, String observacao, boolean estornado) {
+    }
+
+    private record Titulo(Long id, java.util.List<Baixa> baixas) {
+    }
+
+    /** Estorna as baixas por desconto que a devolução fez. Repetir não estorna de novo. */
+    public void estornarAbatimentoDevolucao(Long pedidoCompraId, java.util.List<Long> importacaoIds, Long devolucaoId,
+            String motivo) {
+        String marca = "Devolução ao fornecedor #" + devolucaoId;
+        try {
+            var titulos = financeiroRestClient.get()
+                    .uri(u -> u.path("/api/v1/contas-pagar/de-pedido/{id}")
+                            .queryParam("importacaoIds", importacaoIds.toArray()).build(pedidoCompraId))
+                    .retrieve().body(new org.springframework.core.ParameterizedTypeReference<java.util.List<Titulo>>() { });
+            for (Titulo titulo : titulos) {
+                for (Baixa baixa : titulo.baixas()) {
+                    if (!baixa.estornado() && marca.equals(baixa.observacao())) {
+                        financeiroRestClient.post().uri("/api/v1/contas-pagar/{id}/baixas/{baixaId}/estornar",
+                                titulo.id(), baixa.id()).body(java.util.Map.of("motivo", motivo)).retrieve().toBodilessEntity();
+                    }
+                }
+            }
+        } catch (RestClientException ex) {
+            throw FalhaRemota.de(ex, ComprasErrorCode.FALHA_INTEGRACAO_FINANCEIRO, "Abatimento da devolução não estornado");
+        }
+    }
+
     public void gerarContasPagarDeNfe(GerarContasPagarNfeClientRequest request) {
         try {
             financeiroRestClient.post().uri("/api/v1/contas-pagar/gerar-de-nfe").body(request)

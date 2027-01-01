@@ -186,11 +186,12 @@ export interface LancamentosFiltro {
 
 // --- Regras de Contabilização ---
 
-export type EventoContabil = 'VENDA_FATURADA' | 'PDV_VENDA_FATURADA' | 'COMPRA_RECEBIDA' | 'CONTA_RECEBER_BAIXADA' | 'CONTA_PAGAR_BAIXADA' | 'RECEBIVEL_CARTAO_BAIXADO' | 'PRODUCAO_CONSUMO' | 'PRODUCAO_TRANSFORMACAO' | 'PRODUCAO_ENTRADA'
+export type EventoContabil = 'VENDA_FATURADA' | 'PDV_VENDA_FATURADA' | 'COMPRA_RECEBIDA' | 'COMPRA_DEVOLVIDA' | 'CONTA_RECEBER_BAIXADA' | 'CONTA_PAGAR_BAIXADA' | 'RECEBIVEL_CARTAO_BAIXADO' | 'PRODUCAO_CONSUMO' | 'PRODUCAO_TRANSFORMACAO' | 'PRODUCAO_ENTRADA'
 export const EVENTO_CONTABIL_LABEL: Record<EventoContabil, string> = {
   VENDA_FATURADA: 'Venda faturada',
   PDV_VENDA_FATURADA: 'Venda no PDV',
   COMPRA_RECEBIDA: 'Compra recebida',
+  COMPRA_DEVOLVIDA: 'Devolução de compra',
   CONTA_RECEBER_BAIXADA: 'Conta a receber baixada',
   CONTA_PAGAR_BAIXADA: 'Conta a pagar baixada',
   RECEBIVEL_CARTAO_BAIXADO: 'Recebível de cartão/PIX baixado',

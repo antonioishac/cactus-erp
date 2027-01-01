@@ -47,6 +47,7 @@ public class CotacaoCompraService {
     private final ComprasMapper mapper;
     private final CadastroClient cadastroClient;
     private final PlatformTransactionManager transactionManager;
+    private final br.com.cactusdigital.erp.compras.repository.CotacaoLinkRepository linkRepository;
 
     @Transactional(readOnly = true)
     public Page<CotacaoCompraResponse> listarPorRequisicao(Long requisicaoId, Pageable pageable) {
@@ -101,8 +102,12 @@ public class CotacaoCompraService {
         buscarEntidade(id).setSituacao(SituacaoCotacaoCompra.FINALIZADA);
     }
 
-    @Transactional
     public FornecedorCotacaoResponse adicionarFornecedor(Long cotacaoId, FornecedorCotacaoRequest request) {
+        cadastroClient.exigirFornecedor(request.fornecedorId()); // fora da transação
+        return new TransactionTemplate(transactionManager).execute(status -> gravarFornecedor(cotacaoId, request));
+    }
+
+    private FornecedorCotacaoResponse gravarFornecedor(Long cotacaoId, FornecedorCotacaoRequest request) {
         CotacaoCompra cotacao = bloquear(cotacaoId);
         exigirSituacao(cotacao, SituacaoCotacaoCompra.ABERTA);
 
@@ -158,6 +163,26 @@ public class CotacaoCompraService {
 
         recalcularTotais(fornecedorCotacao);
         return mapper.toResponse(fornecedorCotacao);
+    }
+
+    /** Fornecedor lançado errado: sai com os itens e o link de resposta dele. Só com a cotação aberta. */
+    @Transactional
+    public void removerFornecedor(Long cotacaoId, Long fornecedorCotacaoId) {
+        CotacaoCompra cotacao = bloquearAberta(cotacaoId);
+        FornecedorCotacao fornecedor = buscarFornecedorCotacao(cotacaoId, fornecedorCotacaoId);
+        linkRepository.deleteByFornecedorCotacaoId(fornecedor.getId());
+        linkRepository.flush();
+        cotacao.getFornecedores().remove(fornecedor);
+    }
+
+    @Transactional
+    public void removerItem(Long cotacaoId, Long fornecedorCotacaoId, Long itemId) {
+        bloquearAberta(cotacaoId);
+        FornecedorCotacao fornecedor = buscarFornecedorCotacao(cotacaoId, fornecedorCotacaoId);
+        if (!fornecedor.getItens().removeIf(i -> itemId.equals(i.getId()))) {
+            throw NotFoundException.of("Item cotado", itemId);
+        }
+        recalcularTotais(fornecedor);
     }
 
     void recalcularTotais(FornecedorCotacao fornecedorCotacao) {

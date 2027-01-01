@@ -231,10 +231,13 @@ export interface PedidoCompraResponse extends PedidoCompraRequest {
   saldoEncerradoMotivo?: string
   situacao: SituacaoPedidoCompra
   itens: PedidoCompraItemResponse[]
+  emailEnviadoEm?: string
+  emailEnviadoPara?: string
 }
 
 export interface PedidosFiltro {
   fornecedorId?: number
+  atrasados?: boolean
 }
 
 // --- Recebimento de Compra ---
