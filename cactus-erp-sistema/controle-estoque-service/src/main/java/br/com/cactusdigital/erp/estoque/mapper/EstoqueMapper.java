@@ -49,6 +49,7 @@ public interface EstoqueMapper {
     @Mapping(target = "depositoDestinoId", source = "depositoDestino.id")
     @Mapping(target = "depositoDestinoNome", source = "depositoDestino.nome")
     @Mapping(target = "loteId", source = "lote.id")
+    @Mapping(target = "loteCodigo", source = "lote.codigo")
     TransferenciaEstoqueResponse toResponse(TransferenciaEstoque transferencia);
 
     @Mapping(target = "depositoId", source = "deposito.id")
@@ -57,6 +58,8 @@ public interface EstoqueMapper {
     InventarioFisicoResponse toResponse(InventarioFisico inventario);
 
     @Mapping(target = "loteId", source = "lote.id")
+    @Mapping(target = "loteCodigo", source = "lote.codigo")
+    @Mapping(target = "loteValidade", source = "lote.dataValidade")
     @Mapping(target = "quantidadeDivergencia", expression = "java(item.getQuantidadeDivergencia())")
     @Mapping(target = "outrosEnderecos", ignore = true)
     InventarioFisicoItemResponse toResponse(InventarioFisicoItem item);

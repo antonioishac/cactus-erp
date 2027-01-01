@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import dayjs from 'dayjs'
 import { App, Col, Form, Input, InputNumber, Modal, Row, Select } from 'antd'
 import { useAuth } from '@features/auth/useAuth'
 import AsyncSelect from '@shared/ui/AsyncSelect'
-import { useBuscaProdutosParaSelecao, useCriarTransferencia, useDepositosDeTransferencia } from '../queries'
+import { useBuscaProdutosParaSelecao, useCriarTransferencia, useDepositosDeTransferencia, useSaldosPorLote } from '../queries'
 import type { TransferenciaEstoqueRequest } from '../types'
 
 interface NovaTransferenciaModalProps {
@@ -29,6 +30,14 @@ export default function NovaTransferenciaModal({ open, onClose }: NovaTransferen
   const criar = useCriarTransferencia()
 
   const depositoOrigemId = Form.useWatch('depositoOrigemId', form)
+  const produtoId = Form.useWatch('produtoId', form)
+  const { data: lotes } = useSaldosPorLote(open ? produtoId : undefined, depositoOrigemId)
+  const opcoesLote = lotes
+    ?.filter((l) => l.quantidade > 0)
+    .map((l) => ({
+      value: l.loteId,
+      label: `${l.codigo}${l.dataValidade ? ` — val. ${dayjs(l.dataValidade).format('DD/MM/YYYY')}` : ''} (saldo ${l.quantidade})`,
+    }))
 
   const handleOk = () => {
     form.validateFields().then(async (valores) => {
@@ -56,7 +65,14 @@ export default function NovaTransferenciaModal({ open, onClose }: NovaTransferen
       width={600}
       destroyOnHidden
     >
-      <Form form={form} name="novaTransferenciaForm" layout="vertical">
+      <Form
+        form={form}
+        name="novaTransferenciaForm"
+        layout="vertical"
+        onValuesChange={(mudou) => {
+          if ('produtoId' in mudou || 'depositoOrigemId' in mudou) form.setFieldValue('loteId', undefined)
+        }}
+      >
         <Form.Item name="produtoId" label="Produto" rules={[{ required: true, message: 'Selecione o produto' }]}>
           <AsyncSelect
             opcoes={produtos}
@@ -90,6 +106,11 @@ export default function NovaTransferenciaModal({ open, onClose }: NovaTransferen
             </Form.Item>
           </Col>
         </Row>
+        {!!opcoesLote?.length && (
+          <Form.Item name="loteId" label="Lote" extra="Sem escolher, sai primeiro o lote que vence antes.">
+            <Select allowClear showSearch optionFilterProp="label" options={opcoesLote} />
+          </Form.Item>
+        )}
         <Form.Item name="quantidade" label="Quantidade" rules={[{ required: true, message: 'Informe a quantidade' }]}>
           <InputNumber<number> style={{ width: '100%' }} min={0.000001} precision={3} />
         </Form.Item>

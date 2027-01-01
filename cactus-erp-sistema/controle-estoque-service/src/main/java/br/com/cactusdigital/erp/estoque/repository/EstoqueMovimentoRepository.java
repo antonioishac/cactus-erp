@@ -60,6 +60,19 @@ public interface EstoqueMovimentoRepository extends JpaRepository<EstoqueMovimen
     java.util.Optional<br.com.cactusdigital.erp.estoque.entity.EstoqueMovimento> findFirstByOrigemTipoAndOrigemId(
             br.com.cactusdigital.erp.estoque.entity.OrigemMovimentoEstoque origemTipo, Long origemId);
 
+    /**
+     * Quanto o saldo variou depois de {@code desde}. {@code loteId} restringe ao lote; {@code semLote} ao que não tem
+     * lote; sem nenhum dos dois, o produto todo.
+     */
+    @Query("""
+            SELECT COALESCE(SUM(m.quantidadeNova - m.quantidadeAnterior), 0) FROM EstoqueMovimento m LEFT JOIN m.lote l
+            WHERE m.produtoId = :produtoId AND m.deposito.id = :depositoId AND m.dataMovimento > :desde
+            AND (:loteId IS NULL OR l.id = :loteId)
+            AND (:semLote = false OR l.id IS NULL)
+            """)
+    java.math.BigDecimal variacaoDesde(@Param("produtoId") Long produtoId, @Param("depositoId") Long depositoId,
+            @Param("loteId") Long loteId, @Param("semLote") boolean semLote, @Param("desde") Instant desde);
+
     /** Pares (produtoId, lançamentos de perda ou ajuste manual): o que saiu do fluxo normal. */
     @Query("""
             SELECT m.produtoId, COUNT(m) FROM EstoqueMovimento m

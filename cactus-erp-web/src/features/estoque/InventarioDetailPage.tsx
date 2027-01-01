@@ -13,6 +13,7 @@ import {
   useInventario,
   useLancarContagemInventario,
 } from './queries'
+import IncluirLoteInventarioModal from './modals/IncluirLoteInventarioModal'
 import { AVISO_CONTAGEM_DETALHE, AVISO_CONTAGEM_TOTAL, textoOutrosEnderecos } from './avisoEndereco'
 import { SITUACAO_INVENTARIO_LABEL, TIPO_INVENTARIO_LABEL } from './types'
 import type { InventarioFisicoItemResponse } from './types'
@@ -72,6 +73,7 @@ export default function InventarioDetailPage() {
     }
   }
 
+  const [incluindo, setIncluindo] = useState(false)
   const [leitura, setLeitura] = useState('')
   const [lendo, setLendo] = useState(false)
 
@@ -196,6 +198,11 @@ export default function InventarioDetailPage() {
 
       <Card>
         {podeContar && podeApontar && (
+          <Button style={{ float: 'right', marginBottom: 16 }} onClick={() => setIncluindo(true)}>
+            Incluir lote
+          </Button>
+        )}
+        {podeContar && podeApontar && (
           <Input
             aria-label="Ler código de barras"
             placeholder="Leia o código de barras para somar à contagem"
@@ -224,7 +231,16 @@ export default function InventarioDetailPage() {
                 </>
               ),
             },
-            { title: 'Lote', dataIndex: 'loteId', render: (v?: number) => v ?? '—' },
+            {
+              title: 'Lote',
+              key: 'lote',
+              render: (_, item) =>
+                item.loteId
+                  ? `${item.loteCodigo}${item.loteValidade ? ` (val. ${dayjs(item.loteValidade).format('DD/MM/YYYY')})` : ''}`
+                  : inventario.itens.some((i) => i.produtoId === item.produtoId && i.loteId)
+                    ? 'Sem lote'
+                    : '—',
+            },
             ...(mostrarQuantidadeSistema
               ? [{ title: 'Qtd. sistema', dataIndex: 'quantidadeSistema', align: 'right' as const }]
               : []),
@@ -267,6 +283,12 @@ export default function InventarioDetailPage() {
           ]}
         />
       </Card>
+      <IncluirLoteInventarioModal
+        inventarioId={inventario.id}
+        produtoIds={[...new Set(inventario.itens.map((i) => i.produtoId))]}
+        open={incluindo}
+        onClose={() => setIncluindo(false)}
+      />
     </Flex>
   )
 }

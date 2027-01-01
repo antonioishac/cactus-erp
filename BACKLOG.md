@@ -52,9 +52,9 @@ Falta, por prioridade:
 
 Faltam para competir (por prioridade):
 
-- [ ] SUP-05 (alta) Inventário: movimento entre a abertura e a contagem vira ajuste errado (a divergência usa o saldo da abertura); comparar com o saldo no momento da contagem.
-- [ ] SUP-06 (alta) Saldo por lote no inventário e na transferência: contagem é só por produto (ajuste sem lote) e a tela de transferência não escolhe lote.
-- [ ] SUP-07 (alta) Recebimento manual não atualiza o último preço de compra do produto (só a entrada por XML).
+- [x] SUP-05 Inventário compara com o saldo no momento da contagem (`contadoEm` enviado pelo coletor sem rede); movimentos antes/depois não viram ajuste. Inventários já contados antes desta versão mantêm o saldo da abertura.
+- [x] SUP-06 Inventário por lote (linha por lote + resto sem lote; "Incluir lote" na contagem) e transferência com escolha de lote e saldo por lote; lote escolhido não fica negativo.
+- [x] SUP-07 Recebimento manual atualiza último preço de compra e custo do produto. Validado ao vivo (controle-estoque e gestao-compras reiniciados).
 - [ ] SUP-08 (média) Validar solicitante/comprador e fornecedor na requisição e no pedido (aceita id inexistente e a tela mostra "#1").
 - [ ] SUP-09 (média) Transferência com vários itens por documento, saldo disponível da origem no formulário e mensagem de saldo com o nome do produto (hoje "Produto 108").
 - [ ] SUP-10 (média) Envio do pedido ao fornecedor (PDF/e-mail) e coluna de data/previsão na lista de pedidos; aviso de entrega atrasada.

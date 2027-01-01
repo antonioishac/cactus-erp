@@ -23,6 +23,14 @@ import br.com.cactusdigital.erp.estoque.repository.InventarioFisicoItemRepositor
 import br.com.cactusdigital.erp.estoque.repository.InventarioFisicoRepository;
 import br.com.cactusdigital.erp.estoque.repository.SaldoEnderecoRepository;
 import br.com.cactusdigital.erp.estoque.repository.SaldoEstoqueRepository;
+import br.com.cactusdigital.erp.estoque.dto.InventarioFisicoItemRequest;
+import br.com.cactusdigital.erp.estoque.entity.Lote;
+import br.com.cactusdigital.erp.estoque.entity.SaldoEstoqueLote;
+import br.com.cactusdigital.erp.estoque.repository.EstoqueMovimentoRepository;
+import br.com.cactusdigital.erp.estoque.repository.LoteRepository;
+import br.com.cactusdigital.erp.estoque.repository.SaldoEstoqueLoteRepository;
+import java.util.Comparator;
+import java.util.Objects;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Arrays;
@@ -37,9 +45,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * {@code abrir()} tira um snapshot de todos os saldos ativos do depósito na hora —
- * {@code quantidadeSistema} de cada item é fixo desde a abertura, mesmo que o saldo real
- * mude durante a contagem (é exatamente esse descasamento que a contagem física detecta).
+ * {@code abrir()} lista uma linha por produto do depósito (por lote, quando há saldo em lote, mais uma "sem lote" com o
+ * resto). {@code quantidadeSistema} é refeita na contagem com o saldo <b>no momento em que se contou</b>: o que entrou
+ * ou saiu antes disso já está (ou já não está) na prateleira e o que se move depois é preservado, porque o ajuste é a
+ * diferença, nunca o saldo absoluto.
  * {@code finalizar()} gera um {@code AJUSTE} (via {@link EstoqueMovimentoService}, mesmo
  * ledger de qualquer outro movimento) pra cada item com divergência ≠ 0.
  */
@@ -56,6 +65,9 @@ public class InventarioFisicoService {
     private final SelecaoContagemCiclica selecaoCiclica;
     private final SaldoEnderecoRepository saldoEnderecoRepository;
     private final FechamentoEstoqueService fechamentoService;
+    private final SaldoEstoqueLoteRepository saldoLoteRepository;
+    private final EstoqueMovimentoRepository movimentoRepository;
+    private final LoteRepository loteRepository;
 
     @Transactional(readOnly = true)
     public Page<InventarioFisicoResponse> listarPorDeposito(Long depositoId, Pageable pageable) {
@@ -112,13 +124,19 @@ public class InventarioFisicoService {
                 .build();
         inventario = repository.save(inventario);
 
+        Map<Long, List<SaldoEstoqueLote>> lotes = selecionados.isEmpty() ? Map.of()
+                : saldoLoteRepository.comSaldo(request.depositoId(), null).stream()
+                        .collect(Collectors.groupingBy(SaldoEstoqueLote::getProdutoId));
         for (SaldoEstoque saldo : selecionados) {
-            InventarioFisicoItem item = InventarioFisicoItem.builder()
-                    .inventario(inventario)
-                    .produtoId(saldo.getProdutoId())
-                    .quantidadeSistema(saldo.getQuantidade())
-                    .build();
-            inventario.getItens().add(item);
+            BigDecimal semLote = saldo.getQuantidade();
+            List<SaldoEstoqueLote> doProduto = lotes.getOrDefault(saldo.getProdutoId(), List.of());
+            for (SaldoEstoqueLote saldoLote : doProduto) {
+                inventario.getItens().add(novoItem(inventario, saldo.getProdutoId(), saldoLote.getLote(), saldoLote.getQuantidade()));
+                semLote = semLote.subtract(saldoLote.getQuantidade());
+            }
+            if (doProduto.isEmpty() || semLote.signum() != 0) {
+                inventario.getItens().add(novoItem(inventario, saldo.getProdutoId(), null, semLote));
+            }
         }
         repository.flush(); // gera os ids dos itens antes de montar a resposta
         return comOutrosEnderecos(inventario);
@@ -134,16 +152,90 @@ public class InventarioFisicoService {
 
     @Transactional
     public void lancarContagem(Long inventarioId, Long itemId, InventarioFisicoContagemRequest request, Long contadorId) {
-        InventarioFisico inventario = buscarEntidade(inventarioId);
-        if (inventario.getSituacao() != SituacaoInventario.ABERTO && inventario.getSituacao() != SituacaoInventario.EM_CONTAGEM) {
-            throw new ConflictException(EstoqueErrorCode.INVENTARIO_SITUACAO_INVALIDA);
-        }
+        InventarioFisico inventario = buscarEmAberto(inventarioId);
         InventarioFisicoItem item = itemRepository.findById(itemId)
                 .filter(candidato -> candidato.getInventario().getId().equals(inventarioId))
                 .orElseThrow(() -> NotFoundException.of("Item de inventário", itemId));
+        Instant agora = Instant.now();
+        Instant momento = request.contadoEm() == null || request.contadoEm().isAfter(agora) ? agora : request.contadoEm();
+        if (momento.isBefore(inventario.getDataAbertura())) {
+            momento = inventario.getDataAbertura();
+        }
+        item.setQuantidadeSistema(saldoEm(inventario, item.getProdutoId(), item.getLote(), momento));
         item.setQuantidadeContada(request.quantidadeContada());
         item.setContadorId(contadorId);
-        item.setDataContagem(Instant.now());
+        item.setDataContagem(momento);
+    }
+
+    @Transactional
+    public InventarioFisicoResponse incluirItem(Long inventarioId, InventarioFisicoItemRequest request) {
+        InventarioFisico inventario = buscarEmAberto(inventarioId);
+        List<InventarioFisicoItem> doProduto = inventario.getItens().stream()
+                .filter(i -> i.getProdutoId().equals(request.produtoId()))
+                .toList();
+        if (doProduto.isEmpty()) {
+            throw new BusinessException(EstoqueErrorCode.INVENTARIO_SEM_PRODUTOS, "O produto não está neste inventário");
+        }
+        Lote lote = request.loteId() == null ? null : loteRepository.findById(request.loteId())
+                .filter(l -> l.getProdutoId().equals(request.produtoId()))
+                .orElseThrow(() -> NotFoundException.of("Lote", request.loteId()));
+        if (doProduto.stream().anyMatch(i -> Objects.equals(i.getLote() == null ? null : i.getLote().getId(), request.loteId()))) {
+            throw new ConflictException(EstoqueErrorCode.INVENTARIO_ITEM_REPETIDO);
+        }
+        boolean primeiroLote = lote != null && doProduto.stream().allMatch(i -> i.getLote() == null);
+        InventarioFisicoItem novo = novoItem(inventario, request.produtoId(), lote, BigDecimal.ZERO);
+        inventario.getItens().add(novo);
+        repository.flush();
+        novo.setQuantidadeSistema(saldoEm(inventario, request.produtoId(), lote, Instant.now()));
+        if (primeiroLote) {
+            // a linha que contava o produto inteiro passa a ser só o resto sem lote: precisa ser contada de novo
+            for (InventarioFisicoItem total : doProduto) {
+                total.setQuantidadeContada(null);
+                total.setContadorId(null);
+                total.setDataContagem(null);
+                total.setQuantidadeSistema(saldoEm(inventario, request.produtoId(), null, Instant.now()));
+            }
+        }
+        repository.flush();
+        return comOutrosEnderecos(inventario);
+    }
+
+    private static InventarioFisicoItem novoItem(InventarioFisico inventario, Long produtoId, Lote lote, BigDecimal quantidade) {
+        return InventarioFisicoItem.builder()
+                .inventario(inventario)
+                .produtoId(produtoId)
+                .lote(lote)
+                .quantidadeSistema(quantidade)
+                .build();
+    }
+
+    /** Saldo da linha (lote, resto sem lote ou produto inteiro) como estava no momento, desfazendo o que veio depois. */
+    private BigDecimal saldoEm(InventarioFisico inventario, Long produtoId, Lote lote, Instant momento) {
+        Long depositoId = inventario.getDeposito().getId();
+        boolean resto = lote == null
+                && itemRepository.existsByInventarioIdAndProdutoIdAndLoteIsNotNull(inventario.getId(), produtoId);
+        BigDecimal atual;
+        if (lote != null) {
+            atual = saldoLoteRepository.findByProdutoIdAndDepositoIdAndLoteId(produtoId, depositoId, lote.getId())
+                    .map(SaldoEstoqueLote::getQuantidade).orElse(BigDecimal.ZERO);
+        } else {
+            atual = saldoRepository.findByProdutoIdAndDepositoId(produtoId, depositoId)
+                    .map(SaldoEstoque::getQuantidade).orElse(BigDecimal.ZERO);
+            if (resto) {
+                atual = saldoLoteRepository.findByProdutoIdAndDepositoId(produtoId, depositoId).stream()
+                        .map(SaldoEstoqueLote::getQuantidade).reduce(atual, BigDecimal::subtract);
+            }
+        }
+        return atual.subtract(movimentoRepository.variacaoDesde(produtoId, depositoId,
+                lote == null ? null : lote.getId(), resto, momento));
+    }
+
+    private InventarioFisico buscarEmAberto(Long id) {
+        InventarioFisico inventario = buscarEntidadeParaAtualizar(id);
+        if (inventario.getSituacao() != SituacaoInventario.ABERTO && inventario.getSituacao() != SituacaoInventario.EM_CONTAGEM) {
+            throw new ConflictException(EstoqueErrorCode.INVENTARIO_SITUACAO_INVALIDA);
+        }
+        return inventario;
     }
 
     @Transactional
@@ -162,7 +254,9 @@ public class InventarioFisicoService {
         if (itens.stream().anyMatch(item -> item.getQuantidadeDivergencia().signum() != 0)) {
             fechamentoService.exigirAberto(inventario.getDeposito().getEmpresaId(), inventario.getDataCriacao());
         }
-        for (InventarioFisicoItem item : itens) {
+        // sobras antes das faltas: trocar de lote não pode passar por um saldo negativo no meio do caminho
+        for (InventarioFisicoItem item : itens.stream()
+                .sorted(Comparator.comparing(InventarioFisicoItem::getQuantidadeDivergencia).reversed()).toList()) {
             BigDecimal divergencia = item.getQuantidadeDivergencia();
             if (divergencia.signum() == 0) {
                 continue;

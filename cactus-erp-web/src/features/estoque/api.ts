@@ -18,6 +18,7 @@ import type {
   LoteRequest,
   LoteResponse,
   RastreioLoteResponse,
+  SaldoLoteResponse,
   MovimentosFiltro,
   NumeroSerieRequest,
   NumeroSerieResponse,
@@ -236,6 +237,19 @@ export async function lancarContagemInventario(
   request: InventarioFisicoContagemRequest,
 ): Promise<void> {
   await estoqueApi.put(`/api/v1/inventarios/${id}/itens/${itemId}/contagem`, request)
+}
+
+export async function incluirItemInventario(
+  id: number,
+  request: { produtoId: number; loteId?: number },
+): Promise<InventarioFisicoResponse> {
+  const { data } = await estoqueApi.post<InventarioFisicoResponse>(`/api/v1/inventarios/${id}/itens`, request)
+  return data
+}
+
+export async function listarSaldosPorLote(produtoId: number, depositoId: number): Promise<SaldoLoteResponse[]> {
+  const { data } = await estoqueApi.get<SaldoLoteResponse[]>(`/api/v1/saldos/produto/${produtoId}/deposito/${depositoId}/lotes`)
+  return data
 }
 
 export async function finalizarInventario(id: number): Promise<InventarioFisicoResponse> {

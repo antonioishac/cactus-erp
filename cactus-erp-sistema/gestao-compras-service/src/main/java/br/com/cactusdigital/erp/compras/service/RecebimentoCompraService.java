@@ -21,6 +21,7 @@ import br.com.cactusdigital.erp.compras.entity.RecebimentoCompra;
 import br.com.cactusdigital.erp.compras.entity.RecebimentoCompraItem;
 import br.com.cactusdigital.erp.compras.entity.SituacaoPedidoCompra;
 import br.com.cactusdigital.erp.compras.event.ContabilizacaoSolicitadaEvent;
+import br.com.cactusdigital.erp.compras.event.PrecoCompraAtualizadoEvent;
 import br.com.cactusdigital.erp.compras.exception.ComprasErrorCode;
 import br.com.cactusdigital.erp.compras.mapper.ComprasMapper;
 import br.com.cactusdigital.erp.compras.repository.RecebimentoCompraItemRepository;
@@ -36,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
@@ -234,6 +236,7 @@ public class RecebimentoCompraService {
         pedidoCompraService.verificarTransicaoParaRecebidoTotal(pedido.getId());
         pedido.setRecebimentoIniciadoEm(null);
         pedido.setRecebimentoPendenteId(null);
+        publicarPrecos(pedido, recebimento);
 
         if (preparo.completaPedido()) {
             // Contabilização automática: entregue só após o commit, nunca derruba o recebimento.
@@ -241,6 +244,16 @@ public class RecebimentoCompraService {
                     pedido.getId(), pedido.getValorTotal(), request.dataRecebimento(), "Pedido #" + pedido.getId()));
         }
         return mapper.toResponse(recebimento);
+    }
+
+    /** Último preço de compra (líquido) e custo por unidade de estoque, como na entrada por XML. */
+    private void publicarPrecos(PedidoCompra pedido, RecebimentoCompra recebimento) {
+        recebimento.getItens().stream().map(RecebimentoCompraItem::getPedidoCompraItem)
+                .collect(Collectors.toMap(PedidoCompraItem::getProdutoId, i -> i, (a, b) -> b)).values()
+                .forEach(i -> eventPublisher.publishEvent(new PrecoCompraAtualizadoEvent(i.getProdutoId(),
+                        i.getValorTotal().divide(i.getQuantidade().multiply(i.getFatorConversaoEstoque()), 6,
+                                RoundingMode.HALF_UP),
+                        custoUnitarioEstoque(pedido, i))));
     }
 
     private void abandonar(Long pedidoId, Instant inicio) {

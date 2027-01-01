@@ -232,6 +232,7 @@ export interface TransferenciaEstoqueResponse {
   depositoDestinoId: number
   depositoDestinoNome: string
   loteId?: number
+  loteCodigo?: string
   quantidade: number
   custoUnitario?: number
   situacao: SituacaoTransferencia
@@ -288,12 +289,16 @@ export interface InventarioFisicoAbrirRequest {
 
 export interface InventarioFisicoContagemRequest {
   quantidadeContada: number
+  /** Hora da leitura, quando o envio é posterior (coletor sem rede). */
+  contadoEm?: string
 }
 
 export interface InventarioFisicoItemResponse {
   id: number
   produtoId: number
   loteId?: number
+  loteCodigo?: string
+  loteValidade?: string
   /** Ausente para quem só conta, em contagem cega em andamento. */
   quantidadeSistema?: number
   quantidadeContada?: number
@@ -315,6 +320,13 @@ export interface InventarioFisicoResponse {
   dataFechamento?: string
   itens: InventarioFisicoItemResponse[]
   porEndereco?: boolean
+}
+
+export interface SaldoLoteResponse {
+  loteId: number
+  codigo: string
+  dataValidade?: string
+  quantidade: number
 }
 
 // --- Lote (Fase B) ---

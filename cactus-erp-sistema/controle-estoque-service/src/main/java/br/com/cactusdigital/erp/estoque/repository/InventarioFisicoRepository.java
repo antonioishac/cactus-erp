@@ -35,6 +35,6 @@ public interface InventarioFisicoRepository extends JpaRepository<InventarioFisi
      * listagem paginada — chamada só pelo efeito colateral de hidratar a coleção nas
      * entidades já gerenciadas da página. Mesmo princípio de
      * {@code ClienteRepository#hidratarEnderecos} (cadastro-base-service). */
-    @Query("SELECT DISTINCT i FROM InventarioFisico i LEFT JOIN FETCH i.itens WHERE i.id IN :ids")
+    @Query("SELECT DISTINCT i FROM InventarioFisico i LEFT JOIN FETCH i.itens item LEFT JOIN FETCH item.lote WHERE i.id IN :ids")
     List<InventarioFisico> hidratarItens(@Param("ids") List<Long> ids);
 }

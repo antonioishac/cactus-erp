@@ -111,6 +111,7 @@ function Contagem({ inventarioId }: { inventarioId: number }) {
       inventarioId,
       itemId: item.id,
       quantidade,
+      contadoEm: new Date().toISOString(),
     })
     void enviarAgora()
     setVisiveis((v) => [item.id, ...v.filter((id) => id !== item.id)])
@@ -249,7 +250,7 @@ function Contagem({ inventarioId }: { inventarioId: number }) {
               {nomes.get(item.produtoId) ?? `#${item.produtoId}`}
               {item.loteId && (
                 <div>
-                  <Text type="secondary">Lote {item.loteId}</Text>
+                  <Text type="secondary">Lote {item.loteCodigo ?? item.loteId}</Text>
                 </div>
               )}
               {textoOutrosEnderecos(item.outrosEnderecos) && (

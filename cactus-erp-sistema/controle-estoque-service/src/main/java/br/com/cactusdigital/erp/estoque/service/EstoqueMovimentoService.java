@@ -312,6 +312,9 @@ public class EstoqueMovimentoService {
                             + ", bloqueado " + saldo.getQuantidadeBloqueada().stripTrailingZeros().toPlainString());
         }
 
+        if (lote != null && sinal < 0 && !aceitarSaldoNegativo) {
+            exigirSaldoNoLote(request, deposito, lote);
+        }
         verificarAprovacaoSeNecessario(request, deposito, saldo);
 
         MetodoCusteio metodoCusteio = metodoCusteioDaEmpresa(deposito.getEmpresaId());
@@ -347,7 +350,7 @@ public class EstoqueMovimentoService {
         // Um lançamento por lote: a saída sem lote pode consumir vários.
         EstoqueMovimento primeiro = null;
         BigDecimal anterior = quantidadeAnterior;
-        for (Fatia fatia : distribuirPorLote(request, deposito, lote, sinal)) {
+        for (Fatia fatia : distribuirPorLote(request, deposito, lote, sinal, quantidadeAnterior)) {
             BigDecimal deltaFatia = fatia.quantidade().multiply(BigDecimal.valueOf(sinal));
             if (fatia.lote() != null) {
                 atualizarSaldoLote(request.produtoId(), deposito, fatia.lote(), deltaFatia);
@@ -427,9 +430,19 @@ public class EstoqueMovimentoService {
      * Lote informado vale como veio. Sem lote: a saída consome por FEFO; o estorno e o recebimento de transferência
      * devolvem aos lotes que a mesma origem baixou. O que não couber em lote nenhum segue sem lote.
      */
-    private List<Fatia> distribuirPorLote(EstoqueMovimentoRequest request, Deposito deposito, Lote lote, int sinal) {
+    private List<Fatia> distribuirPorLote(EstoqueMovimentoRequest request, Deposito deposito, Lote lote, int sinal,
+            BigDecimal saldoAnterior) {
         Map<Lote, BigDecimal> disponivel = new LinkedHashMap<>();
-        if (lote == null && sinal < 0) {
+        // falta apurada em inventário sai primeiro do que não está em lote nenhum: os lotes têm linha própria
+        BigDecimal primeiroSemLote = BigDecimal.ZERO;
+        if (lote == null && sinal < 0 && request.origemTipo() == OrigemMovimentoEstoque.INVENTARIO) {
+            BigDecimal semLote = saldoAnterior;
+            for (SaldoEstoqueLote saldoLote : saldoLoteRepository.buscarFefoParaBaixa(request.produtoId(), deposito.getId())) {
+                disponivel.put(saldoLote.getLote(), saldoLote.getQuantidade());
+                semLote = semLote.subtract(saldoLote.getQuantidade());
+            }
+            primeiroSemLote = semLote.max(BigDecimal.ZERO).min(request.quantidade());
+        } else if (lote == null && sinal < 0) {
             boolean venda = request.origemTipo() == OrigemMovimentoEstoque.VENDA
                     || request.origemTipo() == OrigemMovimentoEstoque.VENDA_ONLINE;
             Map<Long, BigDecimal> retido = bloqueioRepository.retidoPorLote(request.produtoId(), deposito.getId()).stream()
@@ -464,7 +477,10 @@ public class EstoqueMovimentoService {
         }
 
         List<Fatia> fatias = new ArrayList<>();
-        BigDecimal restante = request.quantidade();
+        BigDecimal restante = request.quantidade().subtract(primeiroSemLote);
+        if (primeiroSemLote.signum() > 0) {
+            fatias.add(new Fatia(null, primeiroSemLote));
+        }
         for (var item : disponivel.entrySet()) {
             BigDecimal parte = item.getValue().min(restante);
             if (parte.signum() > 0) {
@@ -476,6 +492,30 @@ public class EstoqueMovimentoService {
             fatias.add(new Fatia(lote, restante));
         }
         return fatias;
+    }
+
+    /** Lote escolhido pelo usuário não fica negativo; transferência também não leva o que está bloqueado no lote. */
+    private void exigirSaldoNoLote(EstoqueMovimentoRequest request, Deposito deposito, Lote lote) {
+        OrigemMovimentoEstoque origem = request.origemTipo();
+        if (origem != OrigemMovimentoEstoque.TRANSFERENCIA && origem != OrigemMovimentoEstoque.INVENTARIO
+                && origem != OrigemMovimentoEstoque.AJUSTE_MANUAL) {
+            return;
+        }
+        BigDecimal disponivel = saldoLoteRepository
+                .findByProdutoIdAndDepositoIdAndLoteId(request.produtoId(), deposito.getId(), lote.getId())
+                .map(SaldoEstoqueLote::getQuantidade).orElse(BigDecimal.ZERO);
+        if (origem == OrigemMovimentoEstoque.TRANSFERENCIA) {
+            for (Object[] retido : bloqueioRepository.retidoPorLote(request.produtoId(), deposito.getId())) {
+                if (lote.getId().equals(retido[0])) {
+                    disponivel = disponivel.subtract((BigDecimal) retido[1]);
+                }
+            }
+        }
+        if (request.quantidade().compareTo(disponivel) > 0) {
+            throw new BusinessException(EstoqueErrorCode.SALDO_INSUFICIENTE, "Saldo insuficiente no lote "
+                    + lote.getCodigo() + ": disponível " + disponivel.stripTrailingZeros().toPlainString()
+                    + (origem == OrigemMovimentoEstoque.INVENTARIO ? ". O lote mudou depois da contagem: conte de novo" : ""));
+        }
     }
 
     private static BigDecimal comprometido(SaldoEstoque saldo) {

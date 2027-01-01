@@ -178,6 +178,87 @@ class MovimentoEstoqueIntegrationTest {
         inventarios.cancelar(inventarios.abrir(abrir, 1L).id());
     }
 
+    private br.com.cactusdigital.erp.estoque.dto.InventarioFisicoResponse abrirInventarioDe(long produto) {
+        return inventarios.abrir(new br.com.cactusdigital.erp.estoque.dto.InventarioFisicoAbrirRequest(1L, depositoId,
+                br.com.cactusdigital.erp.estoque.entity.TipoInventario.POR_SALDO, null, null, null,
+                java.util.List.of(produto)), 1L);
+    }
+
+    private void contar(long inventario, long item, String quantidade, java.time.Instant em) {
+        inventarios.lancarContagem(inventario, item, new br.com.cactusdigital.erp.estoque.dto.InventarioFisicoContagemRequest(
+                new BigDecimal(quantidade), em), 1L);
+    }
+
+    @Test
+    void movimentoEntreAberturaContagemEFinalizacaoNaoViraAjuste() {
+        registrar(982L, TipoMovimentoEstoque.ENTRADA, null, "10", OrigemMovimentoEstoque.COMPRA, null);
+        var inventario = abrirInventarioDe(982L);
+        long item = inventario.itens().getFirst().id();
+        registrar(982L, TipoMovimentoEstoque.SAIDA, null, "3", OrigemMovimentoEstoque.VENDA, 9821L);
+        java.time.Instant leitura = java.time.Instant.now();
+        registrar(982L, TipoMovimentoEstoque.SAIDA, null, "2", OrigemMovimentoEstoque.VENDA, 9822L);
+        // contou 6 quando o sistema tinha 7 (falta 1); o envio atrasado (coletor sem rede) usa a hora da leitura
+        contar(inventario.id(), item, "6", leitura);
+        assertThat(inventarios.buscarPorId(inventario.id()).itens().getFirst().quantidadeDivergencia())
+                .isEqualByComparingTo("-1");
+        registrar(982L, TipoMovimentoEstoque.ENTRADA, null, "4", OrigemMovimentoEstoque.COMPRA, null);
+        inventarios.finalizar(inventario.id(), 1L);
+        assertThat(saldo(982, "quantidade")).isEqualByComparingTo("8"); // 10-3-2+4-1
+    }
+
+    @Test
+    void inventarioContaPorLoteEOResto() {
+        long a = lote(983L, "A", LocalDate.now().plusDays(10));
+        long b = lote(983L, "B", LocalDate.now().plusDays(90));
+        registrar(983L, TipoMovimentoEstoque.ENTRADA, a, "5", OrigemMovimentoEstoque.AJUSTE_MANUAL, null);
+        registrar(983L, TipoMovimentoEstoque.ENTRADA, null, "2", OrigemMovimentoEstoque.COMPRA, null);
+        var inventario = abrirInventarioDe(983L);
+        assertThat(inventario.itens()).extracting(i -> i.loteId()).containsExactly(a, null);
+        long itemA = inventario.itens().get(0).id();
+        long resto = inventario.itens().get(1).id();
+        long itemB = inventarios.incluirItem(inventario.id(),
+                new br.com.cactusdigital.erp.estoque.dto.InventarioFisicoItemRequest(983L, b)).itens().stream()
+                .filter(i -> Long.valueOf(b).equals(i.loteId())).findFirst().orElseThrow().id();
+
+        contar(inventario.id(), itemA, "3", null);
+        contar(inventario.id(), itemB, "4", null);
+        contar(inventario.id(), resto, "0", null);
+        inventarios.finalizar(inventario.id(), 1L);
+
+        assertThat(saldoLote(a)).isEqualByComparingTo("3");
+        assertThat(saldoLote(b)).isEqualByComparingTo("4");
+        assertThat(saldo(983, "quantidade")).isEqualByComparingTo("7"); // a falta sem lote não saiu dos lotes
+    }
+
+    @Test
+    void transferenciaDeLoteEscolhidoRecusaMaisQueOSaldoDoLote() {
+        jdbc.update("""
+                INSERT INTO deposito (empresa_id, codigo, nome, tipo, situacao, data_criacao, data_atualizacao, criado_por, atualizado_por)
+                VALUES (1, 'LOTE-IT', 'Depósito lote', 'FILIAL', 'A', NOW(6), NOW(6), 'it', 'it')
+                """);
+        long destino = jdbc.queryForObject("SELECT id FROM deposito WHERE codigo = 'LOTE-IT'", Long.class);
+        long cedo = lote(984L, "CEDO", LocalDate.now().plusDays(10));
+        long tarde = lote(984L, "TARDE", LocalDate.now().plusDays(90));
+        registrar(984L, TipoMovimentoEstoque.ENTRADA, cedo, "5", OrigemMovimentoEstoque.AJUSTE_MANUAL, null);
+        registrar(984L, TipoMovimentoEstoque.ENTRADA, tarde, "2", OrigemMovimentoEstoque.AJUSTE_MANUAL, null);
+
+        assertThatThrownBy(() -> transferencias.criar(new br.com.cactusdigital.erp.estoque.dto.TransferenciaEstoqueRequest(
+                984L, depositoId, destino, tarde, new BigDecimal("3"), null)))
+                .hasMessageContaining("lote TARDE");
+        long id = transferencias.criar(new br.com.cactusdigital.erp.estoque.dto.TransferenciaEstoqueRequest(
+                984L, depositoId, destino, tarde, new BigDecimal("2"), null)).id();
+        transferencias.aprovar(id, 1L);
+        transferencias.separar(id, 1L);
+        transferencias.enviar(id, 1L);
+        transferencias.receber(id, null, 1L);
+
+        assertThat(saldoLote(cedo)).isEqualByComparingTo("5");
+        assertThat(jdbc.queryForObject("SELECT quantidade FROM saldo_estoque_lote WHERE lote_id = ? AND deposito_id = ?",
+                BigDecimal.class, tarde, destino)).isEqualByComparingTo("2");
+    }
+
+    @Autowired br.com.cactusdigital.erp.estoque.service.TransferenciaEstoqueService transferencias;
+
     private BigDecimal coluna(String nome, long produto) {
         return jdbc.queryForObject("SELECT " + nome + " FROM saldo_estoque WHERE produto_id = ? AND deposito_id = ?",
                 BigDecimal.class, produto, depositoId);

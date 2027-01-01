@@ -22,4 +22,13 @@ public interface SaldoEstoqueLoteRepository extends JpaRepository<SaldoEstoqueLo
     Optional<SaldoEstoqueLote> findByProdutoIdAndDepositoIdAndLoteId(Long produtoId, Long depositoId, Long loteId);
 
     List<SaldoEstoqueLote> findByProdutoIdAndDepositoId(Long produtoId, Long depositoId);
+
+    @org.springframework.data.jpa.repository.Query("""
+            select s from SaldoEstoqueLote s join fetch s.lote l
+            where s.deposito.id = :depositoId and s.quantidade <> 0
+              and (:produtoId is null or s.produtoId = :produtoId)
+            order by s.produtoId, case when l.dataValidade is null then 1 else 0 end, l.dataValidade, l.id
+            """)
+    List<SaldoEstoqueLote> comSaldo(@org.springframework.data.repository.query.Param("depositoId") Long depositoId,
+            @org.springframework.data.repository.query.Param("produtoId") Long produtoId);
 }

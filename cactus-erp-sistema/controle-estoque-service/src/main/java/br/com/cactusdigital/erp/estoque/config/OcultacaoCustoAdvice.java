@@ -63,7 +63,7 @@ public class OcultacaoCustoAdvice implements ResponseBodyAdvice<Object> {
                     t.depositoOrigemId(), t.depositoOrigemNome(), t.depositoDestinoId(), t.depositoDestinoNome(), t.loteId(),
                     t.quantidade(), null, t.situacao(), t.usuarioEnvioId(), t.dataEnvio(), t.usuarioRecebimentoId(),
                     t.dataRecebimento(), t.observacao(), t.usuarioAprovacaoId(), t.dataAprovacao(), t.usuarioSeparacaoId(),
-                    t.dataSeparacao(), t.quantidadeRecebida(), t.motivoDivergencia());
+                    t.dataSeparacao(), t.quantidadeRecebida(), t.motivoDivergencia(), t.loteCodigo());
             case TransferenciaDadosFiscaisResponse f -> new TransferenciaDadosFiscaisResponse(f.transferenciaId(),
                     f.exigeNfe(), f.empresaOrigemId(), f.empresaDestinoId(), f.cfopMesmaUf(), f.cfopOutraUf(),
                     f.produtoId(), f.loteId(), f.quantidade(), null, null, f.situacao(), f.dataEnvio());

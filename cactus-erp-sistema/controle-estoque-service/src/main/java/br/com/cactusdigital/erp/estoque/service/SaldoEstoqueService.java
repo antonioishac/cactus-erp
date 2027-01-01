@@ -24,6 +24,7 @@ public class SaldoEstoqueService {
     private final EmpresasDoUsuario empresasDoUsuario;
     private final DisponibilidadeMontagemService disponibilidadeMontagem;
     private final DepositoRepository depositoRepository;
+    private final br.com.cactusdigital.erp.estoque.repository.SaldoEstoqueLoteRepository saldoLoteRepository;
 
     /** Saldo do produto nos depósitos de todas as empresas em que o usuário pode consultar estoque. */
     @Transactional(readOnly = true)
@@ -45,6 +46,21 @@ public class SaldoEstoqueService {
                             s.getQuantidadeBloqueada(), s.getQuantidadeDisponivel(),
                             verCusto ? s.getCustoMedioPonderado() : null);
                 })
+                .toList();
+    }
+
+    /** Saldo por lote, o que vence primeiro na frente; vale para depósito de outra filial a que o usuário tem acesso. */
+    @Transactional(readOnly = true)
+    public List<br.com.cactusdigital.erp.estoque.dto.SaldoLoteResponse> porLote(Long produtoId, Long depositoId) {
+        var deposito = depositoRepository.findById(depositoId)
+                .orElseThrow(() -> NotFoundException.of("Depósito", depositoId));
+        if (!EscopoEmpresa.permite(deposito.getEmpresaId()) && empresasDoUsuario.listar().stream()
+                .noneMatch(a -> a.empresaId().equals(deposito.getEmpresaId()) && a.pode("ESTOQUE_CONSULTAR"))) {
+            throw new org.springframework.security.access.AccessDeniedException("Sem acesso à outra filial");
+        }
+        return saldoLoteRepository.comSaldo(depositoId, produtoId).stream()
+                .map(s -> new br.com.cactusdigital.erp.estoque.dto.SaldoLoteResponse(s.getLote().getId(),
+                        s.getLote().getCodigo(), s.getLote().getDataValidade(), s.getQuantidade()))
                 .toList();
     }
 

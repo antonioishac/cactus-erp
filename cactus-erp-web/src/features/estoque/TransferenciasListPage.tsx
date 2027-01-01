@@ -114,7 +114,16 @@ export default function TransferenciasListPage() {
             showTotal: (total) => `${total} transferência(s)`,
           }}
           columns={[
-            { title: 'Produto', key: 'produto', render: (_, t) => <ProdutoResumoCell produtoId={t.produtoId} /> },
+            {
+              title: 'Produto',
+              key: 'produto',
+              render: (_, t) => (
+                <>
+                  <ProdutoResumoCell produtoId={t.produtoId} />
+                  {t.loteCodigo && <div>Lote {t.loteCodigo}</div>}
+                </>
+              ),
+            },
             { title: 'Origem', dataIndex: 'depositoOrigemNome' },
             { title: 'Destino', dataIndex: 'depositoDestinoNome' },
             { title: 'Quantidade', dataIndex: 'quantidade', align: 'right' },

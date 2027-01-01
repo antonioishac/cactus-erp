@@ -22,6 +22,10 @@ import br.com.cactusdigital.erp.estoque.entity.TransferenciaEstoque;
 import br.com.cactusdigital.erp.estoque.exception.EstoqueErrorCode;
 import br.com.cactusdigital.erp.estoque.mapper.EstoqueMapper;
 import br.com.cactusdigital.erp.estoque.repository.TransferenciaEstoqueRepository;
+import br.com.cactusdigital.erp.estoque.entity.Lote;
+import br.com.cactusdigital.erp.estoque.entity.SaldoEstoqueLote;
+import br.com.cactusdigital.erp.estoque.repository.LoteRepository;
+import br.com.cactusdigital.erp.estoque.repository.SaldoEstoqueLoteRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -54,6 +58,8 @@ public class TransferenciaEstoqueService {
     private final ReservaEstoqueService reservaService;
     private final ControleProdutoService controleProdutoService;
     private final PlatformTransactionManager gerenciadorTransacao;
+    private final LoteRepository loteRepository;
+    private final SaldoEstoqueLoteRepository saldoLoteRepository;
 
     /** Sem depósito: tudo que sai ou chega na empresa ativa (é como a filial de destino vê o que vai receber). */
     @Transactional(readOnly = true)
@@ -104,7 +110,21 @@ public class TransferenciaEstoqueService {
     private TransferenciaEstoqueResponse gravar(TransferenciaEstoqueRequest request) {
         Deposito origem = depositoService.buscarEntidade(request.depositoOrigemId());
         Deposito destino = depositoService.buscarEntidade(request.depositoDestinoId());
+        Lote lote = null;
+        if (request.loteId() != null) {
+            lote = loteRepository.findById(request.loteId())
+                    .filter(l -> l.getProdutoId().equals(request.produtoId()))
+                    .orElseThrow(() -> NotFoundException.of("Lote", request.loteId()));
+            BigDecimal noLote = saldoLoteRepository
+                    .findByProdutoIdAndDepositoIdAndLoteId(request.produtoId(), origem.getId(), lote.getId())
+                    .map(SaldoEstoqueLote::getQuantidade).orElse(BigDecimal.ZERO);
+            if (request.quantidade().compareTo(noLote) > 0) {
+                throw new BusinessException(EstoqueErrorCode.SALDO_INSUFICIENTE, "Saldo insuficiente no lote "
+                        + lote.getCodigo() + ": disponível " + noLote.stripTrailingZeros().toPlainString());
+            }
+        }
         TransferenciaEstoque transferencia = TransferenciaEstoque.builder()
+                .lote(lote)
                 .produtoId(request.produtoId())
                 .depositoOrigem(origem)
                 .depositoDestino(destino)

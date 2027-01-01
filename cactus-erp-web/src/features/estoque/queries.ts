@@ -25,6 +25,8 @@ import {
   enviarTransferencia,
   finalizarInventario,
   iniciarContagemInventario,
+  incluirItemInventario,
+  listarSaldosPorLote,
   lancarContagemInventario,
   listarComponentesKit,
   listarDepositos,
@@ -294,6 +296,22 @@ export function useLancarContagemInventario(id: number) {
     mutationFn: ({ itemId, request }: { itemId: number; request: InventarioFisicoContagemRequest }) =>
       lancarContagemInventario(id, itemId, request),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['inventarios', id] }),
+  })
+}
+
+export function useIncluirItemInventario(id: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (request: { produtoId: number; loteId?: number }) => incluirItemInventario(id, request),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['inventarios'] }),
+  })
+}
+
+export function useSaldosPorLote(produtoId: number | undefined, depositoId: number | undefined) {
+  return useQuery({
+    queryKey: ['estoque', 'saldos-por-lote', produtoId, depositoId],
+    queryFn: () => listarSaldosPorLote(produtoId as number, depositoId as number),
+    enabled: produtoId !== undefined && depositoId !== undefined,
   })
 }
 

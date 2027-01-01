@@ -23,6 +23,7 @@ public enum EstoqueErrorCode implements ErrorCode {
     INVENTARIO_SITUACAO_INVALIDA("O inventário não está numa situação válida para essa ação", HttpStatus.CONFLICT),
     INVENTARIO_ITEM_NAO_CONTADO("Não é possível finalizar o inventário com itens ainda não contados", HttpStatus.UNPROCESSABLE_ENTITY),
     INVENTARIO_JA_ABERTO("Há um inventário em aberto com esses produtos; finalize ou cancele antes", HttpStatus.CONFLICT),
+    INVENTARIO_ITEM_REPETIDO("Essa linha (produto e lote) já está no inventário", HttpStatus.CONFLICT),
     INVENTARIO_SEM_PRODUTOS("Nenhum produto com saldo atende aos filtros da contagem", HttpStatus.UNPROCESSABLE_ENTITY),
     NUMERO_SERIE_JA_CADASTRADO("Esse número de série já está cadastrado para esse produto", HttpStatus.CONFLICT),
     LOTE_JA_CADASTRADO("Já existe um lote com esse código para esse produto", HttpStatus.CONFLICT),

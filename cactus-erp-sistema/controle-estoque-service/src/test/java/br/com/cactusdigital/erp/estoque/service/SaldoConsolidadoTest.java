@@ -35,7 +35,7 @@ class SaldoConsolidadoTest {
         var saldos = List.of(saldo(1L), saldo(2L));
         when(repository.buscarDoProdutoNasEmpresas(9L, Set.of(1L, 2L))).thenReturn(saldos);
 
-        var resposta = new SaldoEstoqueService(repository, null, empresas, null, null).consolidado(9L);
+        var resposta = new SaldoEstoqueService(repository, null, empresas, null, null, null).consolidado(9L);
 
         assertThat(resposta).extracting(r -> r.custoMedioPonderado()).containsExactly(BigDecimal.TEN, null);
         assertThat(resposta.get(0).quantidadeDisponivel()).isEqualByComparingTo("7");

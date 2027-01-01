@@ -33,7 +33,9 @@ class TransferenciaDestinoAcessoTest {
     private final TransferenciaEstoqueService service = new TransferenciaEstoqueService(repository, depositos,
             mock(EstoqueMovimentoService.class), mock(SaldoEstoqueService.class), mock(EstoqueMapper.class), empresas,
             mock(ReservaEstoqueService.class), produtos,
-            mock(org.springframework.transaction.PlatformTransactionManager.class));
+            mock(org.springframework.transaction.PlatformTransactionManager.class),
+            mock(br.com.cactusdigital.erp.estoque.repository.LoteRepository.class),
+            mock(br.com.cactusdigital.erp.estoque.repository.SaldoEstoqueLoteRepository.class));
 
     @AfterEach
     void limpar() {

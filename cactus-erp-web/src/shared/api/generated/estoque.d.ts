@@ -4,6 +4,74 @@
  */
 
 export interface paths {
+    "/api/v1/reservas/{origemTipo}/{origemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reservar (substitui as reservas da origem; idempotente) */
+        put: operations["reservar"];
+        post?: never;
+        /** Liberar as reservas da origem (idempotente) */
+        delete: operations["liberar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/relatorios/visoes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["alterar"];
+        post?: never;
+        delete: operations["excluir"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qualidade/planos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["planos"];
+        put: operations["salvar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pontos-reposicao/produto/{produtoId}/deposito/{depositoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Definir mínimo, máximo e ponto de pedido */
+        put: operations["salvar_1"];
+        post?: never;
+        /** Remover parâmetros (volta a valer o mínimo do produto) */
+        delete: operations["excluir_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lotes/{id}": {
         parameters: {
             query?: never;
@@ -42,6 +110,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/enderecos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["atualizar_1"];
+        post?: never;
+        delete: operations["excluir_2"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enderecos/{id}/saldo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["definirSaldo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/depositos/{id}": {
         parameters: {
             query?: never;
@@ -52,13 +152,13 @@ export interface paths {
         /** Buscar depósito por id */
         get: operations["buscarPorId_1"];
         /** Atualizar depósito */
-        put: operations["atualizar_1"];
+        put: operations["atualizar_2"];
         post?: never;
         /**
          * Excluir depósito
          * @description Só recomendado pra depósito nunca movimentado — considere inativar (situacao=I) em vez de excluir
          */
-        delete: operations["excluir"];
+        delete: operations["excluir_3"];
         options?: never;
         head?: never;
         patch?: never;
@@ -80,8 +180,43 @@ export interface paths {
          * Atualizar configuração de estoque de uma empresa
          * @description Cria se ainda não existir (upsert)
          */
-        put: operations["atualizar_2"];
+        put: operations["atualizar_3"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/composicoes-venda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Substituir a composição de venda de um produto na empresa */
+        put: operations["substituir"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transformacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar desmontagens e fracionamentos */
+        get: operations["listar"];
+        put?: never;
+        /** Desmontar ou fracionar um produto */
+        post: operations["transformar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -96,8 +231,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Listar transferências de um depósito
-         * @description Traz tanto as que saem quanto as que chegam nesse depósito
+         * Listar transferências
+         * @description As que saem e as que chegam no depósito informado ou, sem ele, na empresa ativa
          */
         get: operations["listarPorDeposito"];
         put?: never;
@@ -106,6 +241,26 @@ export interface paths {
          * @description Situação inicial SOLICITADA — ainda não afeta saldo, só enviar() de fato baixa o estoque da origem
          */
         post: operations["criar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transferencias/{id}/separar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Separar transferência
+         * @description APROVADA → SEPARADA
+         */
+        post: operations["separar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -163,9 +318,173 @@ export interface paths {
         put?: never;
         /**
          * Cancelar transferência
-         * @description Só permitido enquanto ainda está SOLICITADA (não enviada)
+         * @description Só permitido antes do envio
          */
         post: operations["cancelar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transferencias/{id}/aprovar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aprovar transferência
+         * @description Pela filial de origem; SOLICITADA → APROVADA
+         */
+        post: operations["aprovar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requisicoes-consumo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar_1"];
+        put?: never;
+        post: operations["solicitar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requisicoes-consumo/{id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelar_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requisicoes-consumo/{id}/atender": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["atender"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/relatorios/visoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar_2"];
+        put?: never;
+        post: operations["criar_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/relatorios/exportacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar_3"];
+        put?: never;
+        post: operations["criar_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/relatorios/central/{modelo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["consultar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/relatorios/central/{modelo}/exportar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["exportar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qualidade/inspecoes/{id}/reprovar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reprovar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qualidade/inspecoes/{id}/aprovar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["aprovar_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -201,7 +520,7 @@ export interface paths {
          * Listar movimentos
          * @description Busca paginada, opcionalmente filtrada por produto e/ou depósito
          */
-        get: operations["listar"];
+        get: operations["listar_4"];
         put?: never;
         /**
          * Registrar movimento de estoque
@@ -225,10 +544,10 @@ export interface paths {
          * Listar lotes
          * @description Busca paginada, opcionalmente filtrada por produto
          */
-        get: operations["listar_1"];
+        get: operations["listar_5"];
         put?: never;
         /** Criar lote */
-        post: operations["criar_1"];
+        post: operations["criar_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -268,6 +587,26 @@ export interface paths {
          * @description Tira um snapshot do saldo atual de todo produto com estoque no depósito — cada um vira um item a contar
          */
         post: operations["abrir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventarios/{id}/itens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Incluir linha
+         * @description Lote (ou sobra sem lote) de um produto do inventário achado na contagem
+         */
+        post: operations["incluirItem"];
         delete?: never;
         options?: never;
         head?: never;
@@ -324,7 +663,79 @@ export interface paths {
         get?: never;
         put?: never;
         /** Cancelar inventário */
-        post: operations["cancelar_1"];
+        post: operations["cancelar_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/ruptura": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Previsão de ruptura
+         * @description Em quantos dias o disponível acaba, pela média por dia da semana
+         */
+        get: operations["ruptura"];
+        put?: never;
+        /**
+         * Previsão de ruptura com pedidos em aberto
+         * @description Mesma previsão, somando ao disponível o que está a caminho na data prevista
+         */
+        post: operations["rupturaComPedidos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fechamentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["historico"];
+        put?: never;
+        post: operations["fechar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enderecos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar_6"];
+        put?: never;
+        post: operations["criar_4"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enderecos/movimentacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["mover"];
         delete?: never;
         options?: never;
         head?: never;
@@ -342,10 +753,114 @@ export interface paths {
          * Listar depósitos
          * @description Busca paginada, opcionalmente filtrada por empresa
          */
-        get: operations["listar_2"];
+        get: operations["listar_7"];
         put?: never;
         /** Criar depósito */
-        post: operations["criar_2"];
+        post: operations["criar_5"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/consignacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar consignações */
+        get: operations["listar_8"];
+        put?: never;
+        /** Abrir remessa ou recebimento em consignação */
+        post: operations["abrir_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/consignacoes/{id}/devolver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Devolução */
+        post: operations["devolver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/consignacoes/{id}/acertar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Acerto (vendido pelo terceiro ou comprado de quem consignou) */
+        post: operations["acertar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bloqueios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar bloqueios */
+        get: operations["listar_9"];
+        put?: never;
+        /** Bloquear saldo disponível */
+        post: operations["bloquear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bloqueios/{id}/liberar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Liberar (volta a ficar disponível) */
+        post: operations["liberar_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bloqueios/{id}/descartar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Descartar como perda */
+        post: operations["descartar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -389,6 +904,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/transferencias/{id}/dados-fiscais": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dados para a NF-e de transferência
+         * @description Não emite nota
+         */
+        get: operations["dadosFiscais"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transferencias/depositos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Depósitos ativos das filiais do usuário */
+        get: operations["depositos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/saldos": {
         parameters: {
             query?: never;
@@ -400,7 +952,27 @@ export interface paths {
          * Listar saldos
          * @description Busca paginada, opcionalmente filtrada por produto ou depósito
          */
-        get: operations["listar_3"];
+        get: operations["listar_10"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/saldos/produto/{produtoId}/filiais": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Saldo do produto em todas as filiais
+         * @description Depósitos das empresas em que o usuário tem ESTOQUE_CONSULTAR; custo só com CUSTO_CONSULTAR
+         */
+        get: operations["consolidado"];
         put?: never;
         post?: never;
         delete?: never;
@@ -426,6 +998,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/saldos/produto/{produtoId}/deposito/{depositoId}/lotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Saldo por lote de um produto num depósito */
+        get: operations["porLote"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/saldos/custo-medio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Custo médio por produto na empresa
+         * @description Usado pelo producao-service no custo previsto. Produto sem custo registrado não aparece na resposta
+         */
+        get: operations["custosMedios"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/saldos/alterados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Saldos alterados desde um cursor
+         * @description Produtos da empresa cujo saldo mudou a partir de 'desde' (inclusive; ausente = todos), somados entre depósitos e ordenados pela data da mudança. Usado pelo sincronizacao-service para o pull de saldo do PDV
+         */
+        get: operations["saldosAlterados"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/saldos/agregado": {
         parameters: {
             query?: never;
@@ -438,6 +1067,39 @@ export interface paths {
          * @description Soma o saldo de cada produto em todos os depósitos da empresa — usado pelo sincronizacao-service (Fase 6) pra compor o pull de produto pro PDV, que enxerga um total por loja, não por depósito. Produto sem saldo lançado não aparece na resposta (trate ausência como zero)
          */
         get: operations["agregarPorEmpresaEProdutos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reservas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar reservas */
+        get: operations["listar_11"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requisicoes-consumo/resumo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["resumo"];
         put?: never;
         post?: never;
         delete?: never;
@@ -554,6 +1216,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/relatorios/exportacoes/{id}/arquivo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["arquivo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/relatorios/curva-abc": {
         parameters: {
             query?: never;
@@ -614,6 +1292,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/relatorios/central": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["modelos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qualidade/inspecoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar_12"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pontos-reposicao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar parâmetros por depósito */
+        get: operations["listar_13"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pontos-reposicao/reposicao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista de reposição
+         * @description Produtos no ponto de pedido ou abaixo, por depósito
+         */
+        get: operations["reposicao"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pontos-reposicao/reposicao/entre-filiais": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Transferir antes de comprar
+         * @description Sobra das outras filiais do usuário para cada item da lista de reposição
+         */
+        get: operations["entreFiliais"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/numeros-serie/{id}": {
         parameters: {
             query?: never;
@@ -665,6 +1432,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lotes/{id}/rastreio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rastrear lote
+         * @description Saldo, movimentos até a venda e insumos das ordens que o produziram
+         */
+        get: operations["rastrear"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lotes/vencimento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vencimentos da empresa
+         * @description Saldo por lote e depósito vencido ou a vencer em até N dias, com sugestão de ação
+         */
+        get: operations["vencimentos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lotes/produto/{produtoId}/vencimento-proximo": {
         parameters: {
             query?: never;
@@ -705,6 +1512,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventarios/sugestao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sugerir contagem cíclica
+         * @description Produtos do depósito com mais chance de erro ou perda, com o motivo
+         */
+        get: operations["sugestao"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/insights/reposicao": {
         parameters: {
             query?: never;
@@ -716,7 +1543,27 @@ export interface paths {
          * Sugerir reposição
          * @description Produtos que acabam antes do prazo de reposição, o mais urgente primeiro
          */
-        get: operations["reposicao"];
+        get: operations["reposicao_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/perdas-suspeitas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Perdas suspeitas
+         * @description Faltas recorrentes (perdas e ajustes para menos) por produto, turno do registro e depósito
+         */
+        get: operations["perdasSuspeitas"];
         put?: never;
         post?: never;
         delete?: never;
@@ -765,6 +1612,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/indicadores/estoque/base": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Base dos indicadores de estoque da empresa
+         * @description Depósitos ativos, inventários finalizados e perdas desde a data informada, em uma chamada
+         */
+        get: operations["base"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enderecos/sugestao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sugerir"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enderecos/saldos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["saldos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enderecos/localizacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["localizar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/depositos/nomes": {
         parameters: {
             query?: never;
@@ -800,6 +1715,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/relatorios/exportacoes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["excluir_4"];
         options?: never;
         head?: never;
         patch?: never;
@@ -842,6 +1773,99 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Item: {
+            /** Format: int64 */
+            produtoId: number;
+            /** Format: int64 */
+            depositoId: number;
+            quantidade: number;
+        };
+        ReservaRequest: {
+            itens: components["schemas"]["Item"][];
+            /** Format: date-time */
+            expiraEm?: string;
+            parcial?: boolean;
+        };
+        ReservaResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** @enum {string} */
+            origemTipo?: "VENDA" | "ORDEM_PRODUCAO" | "PEDIDO_LOJA" | "TRANSFERENCIA" | "MANUAL";
+            /** Format: int64 */
+            origemId?: number;
+            /** Format: int64 */
+            produtoId?: number;
+            /** Format: int64 */
+            depositoId?: number;
+            quantidade?: number;
+            quantidadeConsumida?: number;
+            quantidadePendente?: number;
+            /** @enum {string} */
+            situacao?: "ATIVA" | "CONSUMIDA" | "LIBERADA" | "EXPIRADA";
+            /** Format: date-time */
+            expiraEm?: string;
+        };
+        VisaoRequest: {
+            /** @enum {string} */
+            modelo: "POSICAO_SALDO" | "POSICAO_SALDO_DATA" | "POSICAO_DISPONIBILIDADE" | "MOVIMENTO_FICHA" | "MOVIMENTO_ENTRADAS" | "MOVIMENTO_SAIDAS" | "MOVIMENTO_AJUSTES" | "MOVIMENTO_PERDAS" | "MOVIMENTO_TRANSFERENCIAS" | "MOVIMENTO_DEVOLUCOES" | "REPOSICAO_ABAIXO_MINIMO" | "REPOSICAO_SUGESTAO" | "REPOSICAO_RUPTURA" | "GIRO_VENDIDOS" | "GIRO_PARADOS" | "GIRO_SAZONALIDADE" | "GIRO_HORA" | "CONTROLE_INVENTARIOS" | "CONTROLE_ACURACIDADE" | "CONTROLE_LOTE_VALIDADE" | "CONTROLE_RASTREABILIDADE" | "CONTROLE_NEGATIVOS" | "GESTAO_AUDITORIA";
+            nome: string;
+            compartilhada?: boolean;
+            favorita?: boolean;
+            configuracao: string;
+        };
+        VisaoResponse: {
+            /** Format: int64 */
+            id?: number;
+            modelo?: string;
+            nome?: string;
+            compartilhada?: boolean;
+            favorita?: boolean;
+            configuracao?: string;
+            minha?: boolean;
+        };
+        PlanoInspecaoRequest: {
+            /** Format: int64 */
+            empresaId: number;
+            /** Format: int64 */
+            produtoId: number;
+            instrucoes: string;
+            inspecionarProducao?: boolean;
+            inspecionarCompra?: boolean;
+            ativo?: boolean;
+            amostraPercentual?: number;
+            exigirChecklist?: boolean;
+        };
+        PlanoInspecaoResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            produtoId?: number;
+            produtoNome?: string;
+            instrucoes?: string;
+            inspecionarProducao?: boolean;
+            inspecionarCompra?: boolean;
+            ativo?: boolean;
+            amostraPercentual?: number;
+            exigirChecklist?: boolean;
+        };
+        PontoReposicaoRequest: {
+            estoqueMinimo?: number;
+            estoqueMaximo?: number;
+            pontoPedido?: number;
+        };
+        PontoReposicaoResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            produtoId?: number;
+            produtoNome?: string;
+            /** Format: int64 */
+            depositoId?: number;
+            depositoNome?: string;
+            estoqueMinimo?: number;
+            estoqueMaximo?: number;
+            pontoPedido?: number;
+        };
         LoteRequest: {
             /** Format: int64 */
             produtoId: number;
@@ -881,6 +1905,40 @@ export interface components {
         };
         InventarioFisicoContagemRequest: {
             quantidadeContada: number;
+            /** Format: date-time */
+            contadoEm?: string;
+        };
+        EnderecoRequest: {
+            /** Format: int64 */
+            depositoId: number;
+            rua: string;
+            predio: string;
+            nivel: string;
+            posicao: string;
+            /** @enum {string} */
+            tipo: "PICKING" | "PULMAO" | "RECEBIMENTO" | "EXPEDICAO" | "AVARIA";
+            capacidade?: number;
+            ativo?: boolean;
+        };
+        EnderecoResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            depositoId?: number;
+            codigo?: string;
+            rua?: string;
+            predio?: string;
+            nivel?: string;
+            posicao?: string;
+            /** @enum {string} */
+            tipo?: "PICKING" | "PULMAO" | "RECEBIMENTO" | "EXPEDICAO" | "AVARIA";
+            capacidade?: number;
+            ativo?: boolean;
+        };
+        SaldoEnderecoRequest: {
+            /** Format: int64 */
+            produtoId: number;
+            quantidade: number;
         };
         DepositoRequest: {
             /** Format: int64 */
@@ -917,6 +1975,36 @@ export interface components {
             /** @enum {string} */
             metodoCusteio?: "MEDIA_PONDERADA" | "FIFO";
             limiteAprovacaoAjuste?: number;
+        };
+        ComposicaoVendaRequest: {
+            /** Format: int64 */
+            empresaId: number;
+            /** Format: int64 */
+            produtoId: number;
+            itens: components["schemas"]["Item"][];
+        };
+        TransformacaoRequest: {
+            /** Format: int64 */
+            depositoId: number;
+            /** Format: int64 */
+            produtoId: number;
+            quantidade: number;
+            itens: components["schemas"]["Item"][];
+            observacao?: string;
+        };
+        TransformacaoResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            depositoId?: number;
+            /** Format: int64 */
+            produtoId?: number;
+            quantidade?: number;
+            custoTotal?: number;
+            observacao?: string;
+            /** Format: date-time */
+            data?: string;
+            itens?: components["schemas"]["Item"][];
         };
         TransferenciaEstoqueRequest: {
             /** Format: int64 */
@@ -955,6 +2043,7 @@ export interface components {
             usuarioRecebimentoId?: number;
             /** Format: date-time */
             dataRecebimento?: string;
+            observacao?: string;
             /** Format: int64 */
             usuarioAprovacaoId?: number;
             /** Format: date-time */
@@ -965,7 +2054,136 @@ export interface components {
             dataSeparacao?: string;
             quantidadeRecebida?: number;
             motivoDivergencia?: string;
+            loteCodigo?: string;
+        };
+        TransferenciaRecebimentoRequest: {
+            quantidadeRecebida: number;
+            motivoDivergencia?: string;
+        };
+        RequisicaoConsumoRequest: {
+            /** Format: int64 */
+            depositoId: number;
+            /** Format: int64 */
+            centroCustoId: number;
+            centroCustoNome: string;
             observacao?: string;
+            itens: components["schemas"]["Item"][];
+        };
+        RequisicaoConsumoResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            depositoId?: number;
+            /** Format: int64 */
+            centroCustoId?: number;
+            centroCustoNome?: string;
+            /** @enum {string} */
+            situacao?: "SOLICITADA" | "ATENDIDA" | "CANCELADA";
+            observacao?: string;
+            custoTotal?: number;
+            /** Format: date-time */
+            dataCriacao?: string;
+            criadoPor?: string;
+            /** Format: date-time */
+            dataAtendimento?: string;
+            itens?: components["schemas"]["Item"][];
+        };
+        CentralRelatorioRequest: {
+            /** Format: date */
+            dataInicio?: string;
+            /** Format: date */
+            dataFim?: string;
+            /** Format: int64 */
+            depositoId?: number;
+            /** Format: int64 */
+            produtoId?: number;
+            consulta?: components["schemas"]["ConsultaRelatorio"];
+            /** Format: int32 */
+            pagina?: number;
+            /** Format: int32 */
+            tamanho?: number;
+        };
+        ConsultaRelatorio: {
+            colunas?: string[];
+            agrupar?: string[];
+            ordem?: components["schemas"]["Ordem"][];
+            filtros?: components["schemas"]["Filtro"][];
+        };
+        ExportacaoRequest: {
+            /** @enum {string} */
+            modelo: "POSICAO_SALDO" | "POSICAO_SALDO_DATA" | "POSICAO_DISPONIBILIDADE" | "MOVIMENTO_FICHA" | "MOVIMENTO_ENTRADAS" | "MOVIMENTO_SAIDAS" | "MOVIMENTO_AJUSTES" | "MOVIMENTO_PERDAS" | "MOVIMENTO_TRANSFERENCIAS" | "MOVIMENTO_DEVOLUCOES" | "REPOSICAO_ABAIXO_MINIMO" | "REPOSICAO_SUGESTAO" | "REPOSICAO_RUPTURA" | "GIRO_VENDIDOS" | "GIRO_PARADOS" | "GIRO_SAZONALIDADE" | "GIRO_HORA" | "CONTROLE_INVENTARIOS" | "CONTROLE_ACURACIDADE" | "CONTROLE_LOTE_VALIDADE" | "CONTROLE_RASTREABILIDADE" | "CONTROLE_NEGATIVOS" | "GESTAO_AUDITORIA";
+            /** @enum {string} */
+            formato: "PDF" | "XLSX" | "CSV";
+            pedido: components["schemas"]["CentralRelatorioRequest"];
+            /** @enum {string} */
+            frequencia?: "DIARIA" | "SEMANAL" | "MENSAL";
+        };
+        Filtro: {
+            campo?: string;
+            /** @enum {string} */
+            operador?: "IGUAL" | "EM" | "CONTEM" | "MAIOR_IGUAL" | "MENOR_IGUAL" | "ENTRE";
+            valores?: string[];
+        };
+        Ordem: {
+            campo?: string;
+            decrescente?: boolean;
+        };
+        ColunaRelatorio: {
+            chave?: string;
+            titulo?: string;
+            /** @enum {string} */
+            tipo?: "TEXTO" | "NUMERO" | "MOEDA" | "DATA";
+            somavel?: boolean;
+            sigilosa?: boolean;
+        };
+        Linha: {
+            /** @enum {string} */
+            tipo?: "GRUPO" | "DETALHE" | "SUBTOTAL" | "TOTAL";
+            /** Format: int32 */
+            nivel?: number;
+            rotulo?: string;
+            valores?: {
+                [key: string]: unknown;
+            };
+        };
+        PaginaResponse: {
+            colunas?: components["schemas"]["ColunaRelatorio"][];
+            linhas?: components["schemas"]["Linha"][];
+            /** Format: int32 */
+            totalLinhas?: number;
+            /** Format: int32 */
+            totalRegistros?: number;
+        };
+        DecisaoInspecaoRequest: {
+            parecer?: string;
+            /** Format: int64 */
+            aprovadorId?: number;
+            conformidade?: boolean[];
+        };
+        InspecaoResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            produtoId?: number;
+            produtoNome?: string;
+            /** Format: int64 */
+            depositoId?: number;
+            /** @enum {string} */
+            origemTipo?: "COMPRA" | "VENDA" | "VENDA_PDV" | "AJUSTE_MANUAL" | "TRANSFERENCIA" | "INVENTARIO" | "DEVOLUCAO_PDV" | "KIT" | "ESTORNO_VENDA" | "ESTORNO_COMPRA" | "DEVOLUCAO_COMPRA" | "COMPRA_NFE" | "VENDA_ONLINE" | "ESTORNO_VENDA_ONLINE" | "PRODUCAO_CONSUMO" | "PRODUCAO_ENTRADA" | "ESTORNO_PRODUCAO_CONSUMO" | "ESTORNO_PRODUCAO_ENTRADA" | "DEVOLUCAO_NFE" | "DESCARTE_BLOQUEIO" | "CONSIGNACAO_REMESSA" | "CONSIGNACAO_RETORNO" | "CONSIGNACAO_ACERTO" | "TRANSFORMACAO" | "PRODUCAO_COPRODUTO" | "ESTORNO_COPRODUTO" | "CONSUMO_INTERNO" | "ORDEM_SERVICO" | "ESTORNO_ORDEM_SERVICO";
+            /** Format: int64 */
+            origemId?: number;
+            quantidade?: number;
+            /** @enum {string} */
+            situacao?: "PENDENTE" | "APROVADA" | "REPROVADA" | "CANCELADA";
+            instrucoes?: string;
+            itensChecklist?: string[];
+            quantidadeAmostra?: number;
+            resultadoChecklist?: string;
+            parecer?: string;
+            /** Format: date-time */
+            dataCriacao?: string;
+            /** Format: date-time */
+            dataDecisao?: string;
         };
         NumeroSerieRequest: {
             /** Format: int64 */
@@ -1004,12 +2222,19 @@ export interface components {
             quantidade: number;
             custoUnitario?: number;
             /** @enum {string} */
-            origemTipo: "COMPRA" | "VENDA" | "VENDA_PDV" | "AJUSTE_MANUAL" | "TRANSFERENCIA" | "INVENTARIO" | "DEVOLUCAO_PDV" | "KIT" | "ESTORNO_VENDA" | "ESTORNO_COMPRA" | "DEVOLUCAO_COMPRA" | "COMPRA_NFE" | "VENDA_ONLINE" | "ESTORNO_VENDA_ONLINE" | "PRODUCAO_CONSUMO" | "PRODUCAO_ENTRADA" | "ESTORNO_PRODUCAO_CONSUMO" | "ESTORNO_PRODUCAO_ENTRADA" | "DEVOLUCAO_NFE" | "DESCARTE_BLOQUEIO" | "CONSIGNACAO_REMESSA" | "CONSIGNACAO_RETORNO" | "CONSIGNACAO_ACERTO" | "TRANSFORMACAO" | "ORDEM_SERVICO" | "ESTORNO_ORDEM_SERVICO";
+            origemTipo: "COMPRA" | "VENDA" | "VENDA_PDV" | "AJUSTE_MANUAL" | "TRANSFERENCIA" | "INVENTARIO" | "DEVOLUCAO_PDV" | "KIT" | "ESTORNO_VENDA" | "ESTORNO_COMPRA" | "DEVOLUCAO_COMPRA" | "COMPRA_NFE" | "VENDA_ONLINE" | "ESTORNO_VENDA_ONLINE" | "PRODUCAO_CONSUMO" | "PRODUCAO_ENTRADA" | "ESTORNO_PRODUCAO_CONSUMO" | "ESTORNO_PRODUCAO_ENTRADA" | "DEVOLUCAO_NFE" | "DESCARTE_BLOQUEIO" | "CONSIGNACAO_REMESSA" | "CONSIGNACAO_RETORNO" | "CONSIGNACAO_ACERTO" | "TRANSFORMACAO" | "PRODUCAO_COPRODUTO" | "ESTORNO_COPRODUTO" | "CONSUMO_INTERNO" | "ORDEM_SERVICO" | "ESTORNO_ORDEM_SERVICO";
             /** Format: int64 */
             origemId?: number;
             /** Format: int64 */
             aprovadorId?: number;
             observacao?: string;
+            /** @enum {string} */
+            reservaTipo?: "VENDA" | "ORDEM_PRODUCAO" | "PEDIDO_LOJA" | "TRANSFERENCIA" | "MANUAL";
+            /** Format: int64 */
+            reservaOrigemId?: number;
+            chaveIdempotencia?: string;
+            chaveDesfeita?: string;
+            somenteSeAplicada?: boolean;
         };
         EstoqueMovimentoResponse: {
             /** Format: int64 */
@@ -1031,7 +2256,7 @@ export interface components {
             quantidadeNova?: number;
             custoUnitario?: number;
             /** @enum {string} */
-            origemTipo?: "COMPRA" | "VENDA" | "VENDA_PDV" | "AJUSTE_MANUAL" | "TRANSFERENCIA" | "INVENTARIO" | "DEVOLUCAO_PDV" | "KIT" | "ESTORNO_VENDA" | "ESTORNO_COMPRA" | "DEVOLUCAO_COMPRA" | "COMPRA_NFE" | "VENDA_ONLINE" | "ESTORNO_VENDA_ONLINE" | "PRODUCAO_CONSUMO" | "PRODUCAO_ENTRADA" | "ESTORNO_PRODUCAO_CONSUMO" | "ESTORNO_PRODUCAO_ENTRADA" | "DEVOLUCAO_NFE" | "DESCARTE_BLOQUEIO" | "CONSIGNACAO_REMESSA" | "CONSIGNACAO_RETORNO" | "CONSIGNACAO_ACERTO" | "TRANSFORMACAO" | "ORDEM_SERVICO" | "ESTORNO_ORDEM_SERVICO";
+            origemTipo?: "COMPRA" | "VENDA" | "VENDA_PDV" | "AJUSTE_MANUAL" | "TRANSFERENCIA" | "INVENTARIO" | "DEVOLUCAO_PDV" | "KIT" | "ESTORNO_VENDA" | "ESTORNO_COMPRA" | "DEVOLUCAO_COMPRA" | "COMPRA_NFE" | "VENDA_ONLINE" | "ESTORNO_VENDA_ONLINE" | "PRODUCAO_CONSUMO" | "PRODUCAO_ENTRADA" | "ESTORNO_PRODUCAO_CONSUMO" | "ESTORNO_PRODUCAO_ENTRADA" | "DEVOLUCAO_NFE" | "DESCARTE_BLOQUEIO" | "CONSIGNACAO_REMESSA" | "CONSIGNACAO_RETORNO" | "CONSIGNACAO_ACERTO" | "TRANSFORMACAO" | "PRODUCAO_COPRODUTO" | "ESTORNO_COPRODUTO" | "CONSUMO_INTERNO" | "ORDEM_SERVICO" | "ESTORNO_ORDEM_SERVICO";
             /** Format: int64 */
             origemId?: number;
             /** Format: int64 */
@@ -1063,15 +2288,22 @@ export interface components {
             depositoId: number;
             /** @enum {string} */
             tipo: "CEGA" | "POR_SALDO";
+            classes?: string[];
+            enderecoIds?: number[];
+            /** Format: int32 */
+            semContagemHaDias?: number;
+            produtoIds?: number[];
         };
         InventarioFisicoItemResponse: {
-            outrosEnderecos?: string[];
             /** Format: int64 */
             id?: number;
             /** Format: int64 */
             produtoId?: number;
             /** Format: int64 */
             loteId?: number;
+            loteCodigo?: string;
+            /** Format: date */
+            loteValidade?: string;
             quantidadeSistema?: number;
             quantidadeContada?: number;
             quantidadeDivergencia?: number;
@@ -1079,9 +2311,9 @@ export interface components {
             contadorId?: number;
             /** Format: date-time */
             dataContagem?: string;
+            outrosEnderecos?: string[];
         };
         InventarioFisicoResponse: {
-            porEndereco?: boolean;
             /** Format: int64 */
             id?: number;
             /** Format: int64 */
@@ -1100,6 +2332,135 @@ export interface components {
             /** Format: date-time */
             dataFechamento?: string;
             itens?: components["schemas"]["InventarioFisicoItemResponse"][];
+            porEndereco?: boolean;
+        };
+        InventarioFisicoItemRequest: {
+            /** Format: int64 */
+            produtoId: number;
+            /** Format: int64 */
+            loteId?: number;
+        };
+        ACaminho: {
+            /** Format: int64 */
+            produtoId: number;
+            quantidade: number;
+            /** Format: date */
+            previsao?: string;
+        };
+        RupturaRequest: {
+            /** Format: int64 */
+            empresaId: number;
+            /** Format: int32 */
+            diasHistorico?: number;
+            aCaminho: components["schemas"]["ACaminho"][];
+        };
+        PrevisaoRupturaResponse: {
+            /** Format: int64 */
+            produtoId?: number;
+            /** Format: int32 */
+            diasAteRuptura?: number;
+            /** Format: date */
+            dataRuptura?: string;
+            confianca?: string;
+            /** Format: int32 */
+            diasObservados?: number;
+            /** Format: int32 */
+            diasComVenda?: number;
+        };
+        FechamentoEstoqueRequest: {
+            /** Format: int64 */
+            empresaId: number;
+            /** Format: date */
+            dataLimite?: string;
+            observacao?: string;
+        };
+        FechamentoEstoqueResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            empresaId?: number;
+            /** Format: date */
+            dataLimite?: string;
+            observacao?: string;
+            /** Format: date-time */
+            dataCriacao?: string;
+            criadoPor?: string;
+        };
+        MovimentacaoEnderecoRequest: {
+            /** Format: int64 */
+            produtoId: number;
+            /** Format: int64 */
+            origemId: number;
+            /** Format: int64 */
+            destinoId: number;
+            quantidade: number;
+        };
+        ConsignacaoRequest: {
+            /** @enum {string} */
+            tipo: "ENVIADA" | "RECEBIDA";
+            /** Format: int64 */
+            produtoId: number;
+            /** Format: int64 */
+            depositoId: number;
+            parceiroNome: string;
+            quantidade: number;
+            valorUnitario?: number;
+            observacao?: string;
+        };
+        ConsignacaoResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** @enum {string} */
+            tipo?: "ENVIADA" | "RECEBIDA";
+            /** Format: int64 */
+            produtoId?: number;
+            /** Format: int64 */
+            depositoId?: number;
+            parceiroNome?: string;
+            quantidade?: number;
+            quantidadeDevolvida?: number;
+            quantidadeAcertada?: number;
+            quantidadePendente?: number;
+            valorUnitario?: number;
+            /** @enum {string} */
+            situacao?: "ABERTA" | "ENCERRADA";
+        };
+        ConsignacaoBaixaRequest: {
+            quantidade: number;
+        };
+        BloqueioRequest: {
+            /** Format: int64 */
+            produtoId: number;
+            /** Format: int64 */
+            depositoId: number;
+            /** @enum {string} */
+            motivo: "BLOQUEIO" | "QUARENTENA" | "AVARIA";
+            quantidade: number;
+            observacao?: string;
+        };
+        BloqueioResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            produtoId?: number;
+            /** Format: int64 */
+            depositoId?: number;
+            /** @enum {string} */
+            motivo?: "BLOQUEIO" | "QUARENTENA" | "AVARIA";
+            observacao?: string;
+            quantidade?: number;
+            quantidadeLiberada?: number;
+            quantidadeDescartada?: number;
+            quantidadePendente?: number;
+            /** @enum {string} */
+            situacao?: "ATIVO" | "ENCERRADO";
+            /** Format: date-time */
+            dataCriacao?: string;
+        };
+        BaixaBloqueioRequest: {
+            quantidade?: number;
+            /** Format: int64 */
+            aprovadorId?: number;
         };
         Pageable: {
             /** Format: int32 */
@@ -1107,6 +2468,19 @@ export interface components {
             /** Format: int32 */
             size?: number;
             sort?: string[];
+        };
+        PageResponseTransformacaoResponse: {
+            conteudo?: components["schemas"]["TransformacaoResponse"][];
+            /** Format: int32 */
+            paginaAtual?: number;
+            /** Format: int32 */
+            tamanhoPagina?: number;
+            /** Format: int64 */
+            totalRegistros?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+            primeiraPagina?: boolean;
+            ultimaPagina?: boolean;
         };
         PageResponseTransferenciaEstoqueResponse: {
             conteudo?: components["schemas"]["TransferenciaEstoqueResponse"][];
@@ -1120,6 +2494,28 @@ export interface components {
             totalPaginas?: number;
             primeiraPagina?: boolean;
             ultimaPagina?: boolean;
+        };
+        TransferenciaDadosFiscaisResponse: {
+            /** Format: int64 */
+            transferenciaId?: number;
+            exigeNfe?: boolean;
+            /** Format: int64 */
+            empresaOrigemId?: number;
+            /** Format: int64 */
+            empresaDestinoId?: number;
+            cfopMesmaUf?: string;
+            cfopOutraUf?: string;
+            /** Format: int64 */
+            produtoId?: number;
+            /** Format: int64 */
+            loteId?: number;
+            quantidade?: number;
+            custoUnitario?: number;
+            valorTotal?: number;
+            /** @enum {string} */
+            situacao?: "SOLICITADA" | "APROVADA" | "SEPARADA" | "EM_TRANSITO" | "CONCLUIDA" | "CANCELADA";
+            /** Format: date-time */
+            dataEnvio?: string;
         };
         PageResponseSaldoEstoqueResponse: {
             conteudo?: components["schemas"]["SaldoEstoqueResponse"][];
@@ -1150,12 +2546,96 @@ export interface components {
             /** Format: date-time */
             dataUltimaMovimentacao?: string;
         };
+        SaldoFilialResponse: {
+            /** Format: int64 */
+            empresaId?: number;
+            /** Format: int64 */
+            depositoId?: number;
+            depositoNome?: string;
+            quantidade?: number;
+            quantidadeReservada?: number;
+            quantidadeBloqueada?: number;
+            quantidadeDisponivel?: number;
+            custoMedioPonderado?: number;
+        };
+        SaldoLoteResponse: {
+            /** Format: int64 */
+            loteId?: number;
+            codigo?: string;
+            /** Format: date */
+            dataValidade?: string;
+            quantidade?: number;
+        };
+        CustoMedioResponse: {
+            /** Format: int64 */
+            produtoId?: number;
+            custoMedio?: number;
+        };
+        SaldoAlteradoResponse: {
+            /** Format: int64 */
+            produtoId?: number;
+            quantidadeTotal?: number;
+            quantidadeReservada?: number;
+            quantidadeDisponivel?: number;
+            /** Format: date-time */
+            dataAtualizacao?: string;
+        };
         SaldoAgregadoResponse: {
             /** Format: int64 */
             produtoId?: number;
             quantidadeTotal?: number;
             quantidadeReservada?: number;
             quantidadeDisponivel?: number;
+        };
+        PageResponseReservaResponse: {
+            conteudo?: components["schemas"]["ReservaResponse"][];
+            /** Format: int32 */
+            paginaAtual?: number;
+            /** Format: int32 */
+            tamanhoPagina?: number;
+            /** Format: int64 */
+            totalRegistros?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+            primeiraPagina?: boolean;
+            ultimaPagina?: boolean;
+        };
+        PageResponseRequisicaoConsumoResponse: {
+            conteudo?: components["schemas"]["RequisicaoConsumoResponse"][];
+            /** Format: int32 */
+            paginaAtual?: number;
+            /** Format: int32 */
+            tamanhoPagina?: number;
+            /** Format: int64 */
+            totalRegistros?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+            primeiraPagina?: boolean;
+            ultimaPagina?: boolean;
+        };
+        ConsumoCentroCustoResponse: {
+            /** Format: int64 */
+            centroCustoId?: number;
+            centroCustoNome?: string;
+            /** Format: int64 */
+            requisicoes?: number;
+            custoTotal?: number;
+        };
+        Resumo: {
+            /** Format: int64 */
+            id?: number;
+            /** @enum {string} */
+            situacao?: "PENDENTE" | "CONCLUIDO" | "ERRO";
+            erro?: string;
+            /** Format: date-time */
+            proximaExecucao?: string;
+            /** Format: date-time */
+            geradoEm?: string;
+            /** @enum {string} */
+            frequencia?: "DIARIA" | "SEMANAL" | "MENSAL";
+            modelo?: string;
+            /** @enum {string} */
+            formato?: "PDF" | "XLSX" | "CSV";
         };
         CurvaAbcItemResponse: {
             /** Format: int64 */
@@ -1164,6 +2644,79 @@ export interface components {
             percentualParticipacao?: number;
             percentualAcumulado?: number;
             classificacao?: string;
+        };
+        ModeloResponse: {
+            /** @enum {string} */
+            codigo?: "POSICAO_SALDO" | "POSICAO_SALDO_DATA" | "POSICAO_DISPONIBILIDADE" | "MOVIMENTO_FICHA" | "MOVIMENTO_ENTRADAS" | "MOVIMENTO_SAIDAS" | "MOVIMENTO_AJUSTES" | "MOVIMENTO_PERDAS" | "MOVIMENTO_TRANSFERENCIAS" | "MOVIMENTO_DEVOLUCOES" | "REPOSICAO_ABAIXO_MINIMO" | "REPOSICAO_SUGESTAO" | "REPOSICAO_RUPTURA" | "GIRO_VENDIDOS" | "GIRO_PARADOS" | "GIRO_SAZONALIDADE" | "GIRO_HORA" | "CONTROLE_INVENTARIOS" | "CONTROLE_ACURACIDADE" | "CONTROLE_LOTE_VALIDADE" | "CONTROLE_RASTREABILIDADE" | "CONTROLE_NEGATIVOS" | "GESTAO_AUDITORIA";
+            grupo?: string;
+            titulo?: string;
+            usaPeriodo?: boolean;
+            usaDataBase?: boolean;
+            colunas?: components["schemas"]["ColunaRelatorio"][];
+        };
+        PageResponsePlanoInspecaoResponse: {
+            conteudo?: components["schemas"]["PlanoInspecaoResponse"][];
+            /** Format: int32 */
+            paginaAtual?: number;
+            /** Format: int32 */
+            tamanhoPagina?: number;
+            /** Format: int64 */
+            totalRegistros?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+            primeiraPagina?: boolean;
+            ultimaPagina?: boolean;
+        };
+        PageResponseInspecaoResponse: {
+            conteudo?: components["schemas"]["InspecaoResponse"][];
+            /** Format: int32 */
+            paginaAtual?: number;
+            /** Format: int32 */
+            tamanhoPagina?: number;
+            /** Format: int64 */
+            totalRegistros?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+            primeiraPagina?: boolean;
+            ultimaPagina?: boolean;
+        };
+        PageResponsePontoReposicaoResponse: {
+            conteudo?: components["schemas"]["PontoReposicaoResponse"][];
+            /** Format: int32 */
+            paginaAtual?: number;
+            /** Format: int32 */
+            tamanhoPagina?: number;
+            /** Format: int64 */
+            totalRegistros?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+            primeiraPagina?: boolean;
+            ultimaPagina?: boolean;
+        };
+        ReposicaoDepositoResponse: {
+            /** Format: int64 */
+            produtoId?: number;
+            produtoNome?: string;
+            /** Format: int64 */
+            depositoId?: number;
+            depositoNome?: string;
+            quantidadeDisponivel?: number;
+            estoqueMinimo?: number;
+            pontoPedido?: number;
+            estoqueMaximo?: number;
+            quantidadeSugerida?: number;
+        };
+        SugestaoTransferenciaResponse: {
+            /** Format: int64 */
+            produtoId?: number;
+            /** Format: int64 */
+            depositoId?: number;
+            /** Format: int64 */
+            origemEmpresaId?: number;
+            /** Format: int64 */
+            origemDepositoId?: number;
+            origemDepositoNome?: string;
+            quantidade?: number;
         };
         PageResponseNumeroSerieResponse: {
             conteudo?: components["schemas"]["NumeroSerieResponse"][];
@@ -1204,6 +2757,75 @@ export interface components {
             primeiraPagina?: boolean;
             ultimaPagina?: boolean;
         };
+        Insumo: {
+            ordem?: string;
+            /** Format: int64 */
+            produtoId?: number;
+            /** Format: int64 */
+            loteId?: number;
+            loteCodigo?: string;
+            quantidade?: number;
+        };
+        Movimento: {
+            /** Format: date-time */
+            data?: string;
+            tipo?: string;
+            origem?: string;
+            /** Format: int64 */
+            origemId?: number;
+            deposito?: string;
+            quantidade?: number;
+            observacao?: string;
+        };
+        RastreioLoteResponse: {
+            /** Format: int64 */
+            loteId?: number;
+            codigo?: string;
+            /** Format: int64 */
+            produtoId?: number;
+            /** Format: date */
+            dataValidade?: string;
+            saldos?: components["schemas"]["Saldo"][];
+            insumos?: components["schemas"]["Insumo"][];
+            movimentos?: components["schemas"]["Movimento"][];
+        };
+        Saldo: {
+            deposito?: string;
+            quantidade?: number;
+        };
+        PageResponseVencimentoLoteResponse: {
+            conteudo?: components["schemas"]["VencimentoLoteResponse"][];
+            /** Format: int32 */
+            paginaAtual?: number;
+            /** Format: int32 */
+            tamanhoPagina?: number;
+            /** Format: int64 */
+            totalRegistros?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+            primeiraPagina?: boolean;
+            ultimaPagina?: boolean;
+        };
+        VencimentoLoteResponse: {
+            /** Format: int64 */
+            loteId?: number;
+            codigo?: string;
+            /** Format: int64 */
+            produtoId?: number;
+            produtoNome?: string;
+            /** Format: int64 */
+            depositoId?: number;
+            depositoNome?: string;
+            /** Format: date */
+            dataValidade?: string;
+            /** Format: int64 */
+            diasParaVencer?: number;
+            quantidade?: number;
+            valorEmRisco?: number;
+            /** @enum {string} */
+            sugestao?: "ACOMPANHAR" | "PROMOCAO" | "TRANSFERENCIA" | "DEVOLUCAO";
+            motivo?: string;
+        };
         PageResponseInventarioFisicoResponse: {
             conteudo?: components["schemas"]["InventarioFisicoResponse"][];
             /** Format: int32 */
@@ -1217,6 +2839,14 @@ export interface components {
             primeiraPagina?: boolean;
             ultimaPagina?: boolean;
         };
+        ContagemSugeridaResponse: {
+            /** Format: int64 */
+            produtoId?: number;
+            produtoNome?: string;
+            /** Format: int32 */
+            pontos?: number;
+            motivos?: string[];
+        };
         SugestaoReposicaoResponse: {
             /** Format: int64 */
             produtoId?: number;
@@ -1227,6 +2857,18 @@ export interface components {
             quantidadeSugerida?: number;
             urgencia?: string;
         };
+        PerdaSuspeitaResponse: {
+            dimensao?: string;
+            /** Format: int64 */
+            produtoId?: number;
+            chave?: string;
+            /** Format: int32 */
+            ocorrencias?: number;
+            /** Format: int32 */
+            produtos?: number;
+            quantidade?: number;
+            valor?: number;
+        };
         EstoqueParadoResponse: {
             /** Format: int64 */
             produtoId?: number;
@@ -1235,6 +2877,9 @@ export interface components {
             valorImobilizado?: number;
             /** Format: date-time */
             ultimaSaida?: string;
+            /** @enum {string} */
+            sugestao?: "ACOMPANHAR" | "PROMOCAO" | "TRANSFERENCIA" | "DEVOLUCAO";
+            motivo?: string;
         };
         EstoqueNegativoResponse: {
             /** Format: int64 */
@@ -1243,8 +2888,80 @@ export interface components {
             depositoNome?: string;
             quantidade?: number;
         };
+        IndicadoresEstoqueBaseResponse: {
+            depositos?: number[];
+            inventarios?: components["schemas"]["InventarioBase"][];
+            perdas?: components["schemas"]["PerdaBase"][];
+            truncado?: boolean;
+        };
+        InventarioBase: {
+            situacao?: string;
+            /** Format: date-time */
+            dataFechamento?: string;
+            itens?: components["schemas"]["ItemBase"][];
+        };
+        ItemBase: {
+            quantidadeContada?: number;
+            quantidadeDivergencia?: number;
+        };
+        PerdaBase: {
+            quantidade?: number;
+            custoUnitario?: number;
+            /** Format: date-time */
+            dataMovimento?: string;
+        };
+        SugestaoEnderecoResponse: {
+            /** Format: int64 */
+            enderecoId?: number;
+            codigo?: string;
+            capacidadeLivre?: number;
+            jaTemProduto?: boolean;
+        };
+        SaldoEnderecadoResponse: {
+            enderecos?: components["schemas"]["SaldoEnderecoResponse"][];
+            semEndereco?: number;
+        };
+        SaldoEnderecoResponse: {
+            /** Format: int64 */
+            enderecoId?: number;
+            codigo?: string;
+            quantidade?: number;
+        };
+        LocalizacaoResponse: {
+            /** Format: int64 */
+            produtoId?: number;
+            depositoNome?: string;
+            codigo?: string;
+            quantidade?: number;
+        };
         PageResponseDepositoResponse: {
             conteudo?: components["schemas"]["DepositoResponse"][];
+            /** Format: int32 */
+            paginaAtual?: number;
+            /** Format: int32 */
+            tamanhoPagina?: number;
+            /** Format: int64 */
+            totalRegistros?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+            primeiraPagina?: boolean;
+            ultimaPagina?: boolean;
+        };
+        PageResponseConsignacaoResponse: {
+            conteudo?: components["schemas"]["ConsignacaoResponse"][];
+            /** Format: int32 */
+            paginaAtual?: number;
+            /** Format: int32 */
+            tamanhoPagina?: number;
+            /** Format: int64 */
+            totalRegistros?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+            primeiraPagina?: boolean;
+            ultimaPagina?: boolean;
+        };
+        PageResponseBloqueioResponse: {
+            conteudo?: components["schemas"]["BloqueioResponse"][];
             /** Format: int32 */
             paginaAtual?: number;
             /** Format: int32 */
@@ -1265,6 +2982,195 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    reservar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                origemTipo: "VENDA" | "ORDEM_PRODUCAO" | "PEDIDO_LOJA" | "TRANSFERENCIA" | "MANUAL";
+                origemId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReservaResponse"][];
+                };
+            };
+        };
+    };
+    liberar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                origemTipo: "VENDA" | "ORDEM_PRODUCAO" | "PEDIDO_LOJA" | "TRANSFERENCIA" | "MANUAL";
+                origemId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    alterar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VisaoResponse"];
+                };
+            };
+        };
+    };
+    excluir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    planos: {
+        parameters: {
+            query: {
+                empresaId: number;
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponsePlanoInspecaoResponse"];
+                };
+            };
+        };
+    };
+    salvar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanoInspecaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlanoInspecaoResponse"];
+                };
+            };
+        };
+    };
+    salvar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                produtoId: number;
+                depositoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PontoReposicaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PontoReposicaoResponse"];
+                };
+            };
+        };
+    };
+    excluir_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                produtoId: number;
+                depositoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     buscarPorId: {
         parameters: {
             query?: never;
@@ -1383,6 +3289,76 @@ export interface operations {
             };
         };
     };
+    atualizar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnderecoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EnderecoResponse"];
+                };
+            };
+        };
+    };
+    excluir_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    definirSaldo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaldoEnderecoRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     buscarPorId_1: {
         parameters: {
             query?: never;
@@ -1414,7 +3390,7 @@ export interface operations {
             };
         };
     };
-    atualizar_1: {
+    atualizar_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1458,7 +3434,7 @@ export interface operations {
             };
         };
     };
-    excluir: {
+    excluir_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1509,7 +3485,7 @@ export interface operations {
             };
         };
     };
-    atualizar_2: {
+    atualizar_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1535,10 +3511,78 @@ export interface operations {
             };
         };
     };
+    substituir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComposicaoVendaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listar: {
+        parameters: {
+            query: {
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseTransformacaoResponse"];
+                };
+            };
+        };
+    };
+    transformar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransformacaoRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TransformacaoResponse"];
+                };
+            };
+        };
+    };
     listarPorDeposito: {
         parameters: {
             query: {
-                depositoId: number;
+                depositoId?: number;
                 pageable: components["schemas"]["Pageable"];
             };
             header?: never;
@@ -1600,7 +3644,7 @@ export interface operations {
             };
         };
     };
-    receber: {
+    separar: {
         parameters: {
             query?: never;
             header?: never;
@@ -1610,6 +3654,32 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TransferenciaEstoqueResponse"];
+                };
+            };
+        };
+    };
+    receber: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TransferenciaRecebimentoRequest"];
+            };
+        };
         responses: {
             /** @description Transferência recebida */
             200: {
@@ -1669,7 +3739,7 @@ export interface operations {
                     "*/*": components["schemas"]["ProblemDetail"];
                 };
             };
-            /** @description Transferência não está em SOLICITADA */
+            /** @description Transferência não está em SEPARADA */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1725,6 +3795,311 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    aprovar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TransferenciaEstoqueResponse"];
+                };
+            };
+        };
+    };
+    listar_1: {
+        parameters: {
+            query: {
+                empresaId: number;
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseRequisicaoConsumoResponse"];
+                };
+            };
+        };
+    };
+    solicitar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequisicaoConsumoRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RequisicaoConsumoResponse"];
+                };
+            };
+        };
+    };
+    cancelar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RequisicaoConsumoResponse"];
+                };
+            };
+        };
+    };
+    atender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RequisicaoConsumoResponse"];
+                };
+            };
+        };
+    };
+    listar_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VisaoResponse"][];
+                };
+            };
+        };
+    };
+    criar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisaoRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VisaoResponse"];
+                };
+            };
+        };
+    };
+    listar_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Resumo"][];
+                };
+            };
+        };
+    };
+    criar_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportacaoRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    consultar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                modelo: "POSICAO_SALDO" | "POSICAO_SALDO_DATA" | "POSICAO_DISPONIBILIDADE" | "MOVIMENTO_FICHA" | "MOVIMENTO_ENTRADAS" | "MOVIMENTO_SAIDAS" | "MOVIMENTO_AJUSTES" | "MOVIMENTO_PERDAS" | "MOVIMENTO_TRANSFERENCIAS" | "MOVIMENTO_DEVOLUCOES" | "REPOSICAO_ABAIXO_MINIMO" | "REPOSICAO_SUGESTAO" | "REPOSICAO_RUPTURA" | "GIRO_VENDIDOS" | "GIRO_PARADOS" | "GIRO_SAZONALIDADE" | "GIRO_HORA" | "CONTROLE_INVENTARIOS" | "CONTROLE_ACURACIDADE" | "CONTROLE_LOTE_VALIDADE" | "CONTROLE_RASTREABILIDADE" | "CONTROLE_NEGATIVOS" | "GESTAO_AUDITORIA";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CentralRelatorioRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaginaResponse"];
+                };
+            };
+        };
+    };
+    exportar: {
+        parameters: {
+            query: {
+                formato: "PDF" | "XLSX" | "CSV";
+            };
+            header?: never;
+            path: {
+                modelo: "POSICAO_SALDO" | "POSICAO_SALDO_DATA" | "POSICAO_DISPONIBILIDADE" | "MOVIMENTO_FICHA" | "MOVIMENTO_ENTRADAS" | "MOVIMENTO_SAIDAS" | "MOVIMENTO_AJUSTES" | "MOVIMENTO_PERDAS" | "MOVIMENTO_TRANSFERENCIAS" | "MOVIMENTO_DEVOLUCOES" | "REPOSICAO_ABAIXO_MINIMO" | "REPOSICAO_SUGESTAO" | "REPOSICAO_RUPTURA" | "GIRO_VENDIDOS" | "GIRO_PARADOS" | "GIRO_SAZONALIDADE" | "GIRO_HORA" | "CONTROLE_INVENTARIOS" | "CONTROLE_ACURACIDADE" | "CONTROLE_LOTE_VALIDADE" | "CONTROLE_RASTREABILIDADE" | "CONTROLE_NEGATIVOS" | "GESTAO_AUDITORIA";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CentralRelatorioRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    reprovar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisaoInspecaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InspecaoResponse"];
+                };
+            };
+        };
+    };
+    aprovar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisaoInspecaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InspecaoResponse"];
                 };
             };
         };
@@ -1803,7 +4178,7 @@ export interface operations {
             };
         };
     };
-    listar: {
+    listar_4: {
         parameters: {
             query: {
                 produtoId?: number;
@@ -1878,7 +4253,7 @@ export interface operations {
             };
         };
     };
-    listar_1: {
+    listar_5: {
         parameters: {
             query: {
                 produtoId?: number;
@@ -1901,7 +4276,7 @@ export interface operations {
             };
         };
     };
-    criar_1: {
+    criar_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -2056,6 +4431,32 @@ export interface operations {
             };
         };
     };
+    incluirItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InventarioFisicoItemRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InventarioFisicoResponse"];
+                };
+            };
+        };
+    };
     iniciarContagem: {
         parameters: {
             query?: never;
@@ -2136,7 +4537,7 @@ export interface operations {
             };
         };
     };
-    cancelar_1: {
+    cancelar_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -2176,7 +4577,168 @@ export interface operations {
             };
         };
     };
-    listar_2: {
+    ruptura: {
+        parameters: {
+            query: {
+                empresaId: number;
+                diasHistorico?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PrevisaoRupturaResponse"][];
+                };
+            };
+        };
+    };
+    rupturaComPedidos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RupturaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PrevisaoRupturaResponse"][];
+                };
+            };
+        };
+    };
+    historico: {
+        parameters: {
+            query: {
+                empresaId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FechamentoEstoqueResponse"][];
+                };
+            };
+        };
+    };
+    fechar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FechamentoEstoqueRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FechamentoEstoqueResponse"];
+                };
+            };
+        };
+    };
+    listar_6: {
+        parameters: {
+            query: {
+                depositoId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EnderecoResponse"][];
+                };
+            };
+        };
+    };
+    criar_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnderecoRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EnderecoResponse"];
+                };
+            };
+        };
+    };
+    mover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MovimentacaoEnderecoRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listar_7: {
         parameters: {
             query: {
                 empresaId?: number;
@@ -2199,7 +4761,7 @@ export interface operations {
             };
         };
     };
-    criar_2: {
+    criar_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -2237,6 +4799,206 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    listar_8: {
+        parameters: {
+            query: {
+                tipo?: "ENVIADA" | "RECEBIDA";
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseConsignacaoResponse"];
+                };
+            };
+        };
+    };
+    abrir_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsignacaoRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConsignacaoResponse"];
+                };
+            };
+        };
+    };
+    devolver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsignacaoBaixaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConsignacaoResponse"];
+                };
+            };
+        };
+    };
+    acertar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsignacaoBaixaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConsignacaoResponse"];
+                };
+            };
+        };
+    };
+    listar_9: {
+        parameters: {
+            query: {
+                produtoId?: number;
+                depositoId?: number;
+                situacao?: "ATIVO" | "ENCERRADO";
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseBloqueioResponse"];
+                };
+            };
+        };
+    };
+    bloquear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BloqueioRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BloqueioResponse"];
+                };
+            };
+        };
+    };
+    liberar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BaixaBloqueioRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BloqueioResponse"];
+                };
+            };
+        };
+    };
+    descartar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BaixaBloqueioRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BloqueioResponse"];
                 };
             };
         };
@@ -2306,7 +5068,49 @@ export interface operations {
             };
         };
     };
-    listar_3: {
+    dadosFiscais: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TransferenciaDadosFiscaisResponse"];
+                };
+            };
+        };
+    };
+    depositos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DepositoResponse"][];
+                };
+            };
+        };
+    };
+    listar_10: {
         parameters: {
             query: {
                 produtoId?: number;
@@ -2326,6 +5130,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseSaldoEstoqueResponse"];
+                };
+            };
+        };
+    };
+    consolidado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                produtoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SaldoFilialResponse"][];
                 };
             };
         };
@@ -2362,12 +5188,85 @@ export interface operations {
             };
         };
     };
+    porLote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                produtoId: number;
+                depositoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SaldoLoteResponse"][];
+                };
+            };
+        };
+    };
+    custosMedios: {
+        parameters: {
+            query: {
+                empresaId: number;
+                produtoIds: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustoMedioResponse"][];
+                };
+            };
+        };
+    };
+    saldosAlterados: {
+        parameters: {
+            query: {
+                empresaId: number;
+                desde?: string;
+                pagina?: number;
+                tamanho?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de saldos alterados (página de 0 em diante) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SaldoAlteradoResponse"][];
+                };
+            };
+        };
+    };
     agregarPorEmpresaEProdutos: {
         parameters: {
             query: {
                 empresaId: number;
                 /** @description Ids de produto separados por vírgula */
                 produtoIds: number[];
+                /** @description Produto montado na venda vem com o que os insumos permitem montar */
+                montagem?: boolean;
             };
             header?: never;
             path?: never;
@@ -2382,6 +5281,57 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SaldoAgregadoResponse"][];
+                };
+            };
+        };
+    };
+    listar_11: {
+        parameters: {
+            query: {
+                produtoId?: number;
+                depositoId?: number;
+                origemTipo?: "VENDA" | "ORDEM_PRODUCAO" | "PEDIDO_LOJA" | "TRANSFERENCIA" | "MANUAL";
+                origemId?: number;
+                soAtivas?: boolean;
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseReservaResponse"];
+                };
+            };
+        };
+    };
+    resumo: {
+        parameters: {
+            query: {
+                empresaId: number;
+                de: string;
+                ate: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConsumoCentroCustoResponse"][];
                 };
             };
         };
@@ -2530,6 +5480,28 @@ export interface operations {
             };
         };
     };
+    arquivo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
     calcular: {
         parameters: {
             query?: {
@@ -2596,6 +5568,121 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": string;
+                };
+            };
+        };
+    };
+    modelos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ModeloResponse"][];
+                };
+            };
+        };
+    };
+    listar_12: {
+        parameters: {
+            query: {
+                empresaId: number;
+                situacao?: "PENDENTE" | "APROVADA" | "REPROVADA" | "CANCELADA";
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseInspecaoResponse"];
+                };
+            };
+        };
+    };
+    listar_13: {
+        parameters: {
+            query: {
+                empresaId: number;
+                depositoId?: number;
+                produtoId?: number;
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponsePontoReposicaoResponse"];
+                };
+            };
+        };
+    };
+    reposicao: {
+        parameters: {
+            query: {
+                empresaId: number;
+                depositoId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReposicaoDepositoResponse"][];
+                };
+            };
+        };
+    };
+    entreFiliais: {
+        parameters: {
+            query: {
+                empresaId: number;
+                depositoId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SugestaoTransferenciaResponse"][];
                 };
             };
         };
@@ -2686,6 +5773,52 @@ export interface operations {
             };
         };
     };
+    rastrear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RastreioLoteResponse"];
+                };
+            };
+        };
+    };
+    vencimentos: {
+        parameters: {
+            query: {
+                empresaId: number;
+                dias?: number;
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseVencimentoLoteResponse"];
+                };
+            };
+        };
+    };
     listarProximosDoVencimento: {
         parameters: {
             query: {
@@ -2743,7 +5876,30 @@ export interface operations {
             };
         };
     };
-    reposicao: {
+    sugestao: {
+        parameters: {
+            query: {
+                depositoId: number;
+                limite?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ContagemSugeridaResponse"][];
+                };
+            };
+        };
+    };
+    reposicao_1: {
         parameters: {
             query: {
                 empresaId: number;
@@ -2765,6 +5921,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SugestaoReposicaoResponse"][];
+                };
+            };
+        };
+    };
+    perdasSuspeitas: {
+        parameters: {
+            query: {
+                empresaId: number;
+                dias?: number;
+                minimo?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PerdaSuspeitaResponse"][];
                 };
             };
         };
@@ -2815,6 +5995,98 @@ export interface operations {
             };
         };
     };
+    base: {
+        parameters: {
+            query: {
+                empresaId: number;
+                de: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IndicadoresEstoqueBaseResponse"];
+                };
+            };
+        };
+    };
+    sugerir: {
+        parameters: {
+            query: {
+                produtoId: number;
+                depositoId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SugestaoEnderecoResponse"][];
+                };
+            };
+        };
+    };
+    saldos: {
+        parameters: {
+            query: {
+                produtoId: number;
+                depositoId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SaldoEnderecadoResponse"];
+                };
+            };
+        };
+    };
+    localizar: {
+        parameters: {
+            query: {
+                empresaId: number;
+                produtoIds: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LocalizacaoResponse"][];
+                };
+            };
+        };
+    };
     nomes: {
         parameters: {
             query: {
@@ -2858,6 +6130,26 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["DepositoResponse"][];
                 };
+            };
+        };
+    };
+    excluir_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

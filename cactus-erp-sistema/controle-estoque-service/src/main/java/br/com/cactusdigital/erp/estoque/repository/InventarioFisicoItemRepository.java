@@ -12,6 +12,9 @@ public interface InventarioFisicoItemRepository extends JpaRepository<Inventario
 
     List<InventarioFisicoItem> findByInventarioId(Long inventarioId);
 
+    /** Com item por lote, a linha sem lote do mesmo produto é só o resto (o que não está em lote nenhum). */
+    boolean existsByInventarioIdAndProdutoIdAndLoteIsNotNull(Long inventarioId, Long produtoId);
+
     @Query("""
             SELECT DISTINCT i.produtoId FROM InventarioFisicoItem i
             WHERE i.inventario.deposito.id = :depositoId

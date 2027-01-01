@@ -52,6 +52,14 @@ public class SaldoEstoqueController {
         return service.buscarPorProdutoEDeposito(produtoId, depositoId);
     }
 
+    @Operation(summary = "Saldo por lote de um produto num depósito")
+    @GetMapping("/produto/{produtoId}/deposito/{depositoId}/lotes")
+    @PreAuthorize("hasAuthority('ESTOQUE_CONSULTAR')")
+    public List<br.com.cactusdigital.erp.estoque.dto.SaldoLoteResponse> porLote(
+            @PathVariable Long produtoId, @PathVariable Long depositoId) {
+        return service.porLote(produtoId, depositoId);
+    }
+
     @Operation(summary = "Saldo do produto em todas as filiais", description = "Depósitos das empresas em que o usuário "
             + "tem ESTOQUE_CONSULTAR; custo só com CUSTO_CONSULTAR")
     @GetMapping("/produto/{produtoId}/filiais")

@@ -13,6 +13,8 @@ export interface Pendente {
   inventarioId: number
   itemId: number
   quantidade: number
+  /** Hora da leitura: o saldo é comparado como estava nela, não na hora do envio. */
+  contadoEm?: string
   /** Preenchido quando o servidor recusa (inventário finalizado etc.); não é reenviado sozinho. */
   erro?: string
 }

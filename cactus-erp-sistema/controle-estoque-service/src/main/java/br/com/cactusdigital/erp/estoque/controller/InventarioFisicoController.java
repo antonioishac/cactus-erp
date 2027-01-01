@@ -3,6 +3,7 @@ package br.com.cactusdigital.erp.estoque.controller;
 import br.com.cactusdigital.erp.common.rest.PageResponse;
 import br.com.cactusdigital.erp.estoque.dto.InventarioFisicoAbrirRequest;
 import br.com.cactusdigital.erp.estoque.dto.InventarioFisicoContagemRequest;
+import br.com.cactusdigital.erp.estoque.dto.InventarioFisicoItemRequest;
 import br.com.cactusdigital.erp.estoque.dto.InventarioFisicoResponse;
 import br.com.cactusdigital.erp.estoque.service.ContagemCega;
 import br.com.cactusdigital.erp.estoque.service.InventarioFisicoService;
@@ -114,6 +115,13 @@ public class InventarioFisicoController {
         Long contadorId = jwt.getClaim("usuarioId");
         service.lancarContagem(id, itemId, request, contadorId);
         return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Incluir linha", description = "Lote (ou sobra sem lote) de um produto do inventário achado na contagem")
+    @PostMapping("/{id}/itens")
+    @PreAuthorize("hasAnyAuthority('ESTOQUE_INVENTARIO_GERENCIAR', 'ESTOQUE_INVENTARIO_CONTAR')")
+    public InventarioFisicoResponse incluirItem(@PathVariable Long id, @Valid @RequestBody InventarioFisicoItemRequest request) {
+        return visivel(service.incluirItem(id, request));
     }
 
     @Operation(summary = "Finalizar inventário", description = "Gera AJUSTE automático (ledger) pra cada item com divergência ≠ 0 e marca FINALIZADO")

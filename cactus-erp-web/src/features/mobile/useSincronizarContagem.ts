@@ -66,7 +66,7 @@ export function useSincronizarContagem() {
       String(usuarioId),
       empresaAtivaId,
       (p) =>
-        lancarContagemInventario(p.inventarioId, p.itemId, { quantidadeContada: p.quantidade }),
+        lancarContagemInventario(p.inventarioId, p.itemId, { quantidadeContada: p.quantidade, contadoEm: p.contadoEm }),
       (p) => {
         queryClient.setQueryData<InventarioFisicoResponse>(
           ['inventarios', p.inventarioId],

@@ -163,6 +163,17 @@ class RecebimentoCompraIntegrationTest {
     }
 
     @Test
+    void recebimentoDigitadoAtualizaOUltimoPrecoDeCompra() throws Exception {
+        long[] ids = pedidoEnviado();
+
+        enviar("/api/v1/recebimentos", recebimento(ids[0], ids[1], "4"));
+
+        org.mockito.Mockito.verify(cadastroClient).atualizarPrecoCompra(org.mockito.ArgumentMatchers.eq(1L),
+                org.mockito.ArgumentMatchers.argThat(v -> v.compareTo(new BigDecimal("5")) == 0),
+                org.mockito.ArgumentMatchers.argThat(v -> v.compareTo(new BigDecimal("5")) == 0));
+    }
+
+    @Test
     void chamadaRemotaNaoRetemConexaoEBarraOutroRecebimentoDoMesmoPedido() throws Exception {
         int simultaneos = 4; // um a mais que o pool
         List<long[]> pedidos = new ArrayList<>();
