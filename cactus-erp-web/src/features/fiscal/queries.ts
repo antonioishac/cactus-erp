@@ -33,6 +33,7 @@ import {
   cancelarMdfe,
   emitirMdfe,
   encerrarMdfe,
+  excluirMdfe,
   gerarMdfe,
   listarCtesDisponiveisParaMdfe,
   listarMdfes,
@@ -359,6 +360,17 @@ function useAcaoMdfe<T>(id: number, acao: (request: T) => Promise<MdfeCabecalhoR
     mutationFn: acao,
     onSuccess: (atualizado) => {
       queryClient.setQueryData(queryKeyMdfe(id), atualizado)
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY_MDFES })
+    },
+  })
+}
+
+export function useExcluirMdfe(id: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => excluirMdfe(id),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: queryKeyMdfe(id) })
       queryClient.invalidateQueries({ queryKey: QUERY_KEY_MDFES })
     },
   })

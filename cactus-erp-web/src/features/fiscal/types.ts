@@ -176,6 +176,9 @@ export interface GerarCteDeVendaRequest {
   expedidorClienteId?: number
   recebedorClienteId?: number
   tomadorClienteId?: number
+  /** DIFAL: só prestação interestadual a não contribuinte, regime normal. */
+  aliquotaInternaUfFim?: number
+  percentualFcpUfFim?: number
   cobranca?: {
     numeroFatura: string
     valorOriginal: number
@@ -334,6 +337,10 @@ export interface GerarMdfeRequest {
   ciotResponsavelDocumento?: string
   /** Obrigatório quando o manifesto tem um único CT-e (carga lotação). */
   pagamento?: { pix?: string; banco?: string; agencia?: string; ipefCnpj?: string }
+  /** tpRod 01 a 06 (vazio = 06, outros). */
+  tipoRodado?: string
+  /** tpCar 00 a 05 (vazio = 02, fechada/baú). */
+  tipoCarroceria?: string
 }
 
 export interface EncerrarMdfeRequest {

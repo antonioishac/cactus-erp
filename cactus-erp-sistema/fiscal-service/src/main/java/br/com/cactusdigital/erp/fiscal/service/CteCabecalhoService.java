@@ -36,7 +36,11 @@ import java.util.List;
 import br.com.cactusdigital.erp.fiscal.sefaz.RetornoEventoSefaz;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import br.com.cactusdigital.erp.fiscal.client.dto.AliquotaIbsCbsDTO;
+import br.com.cactusdigital.erp.fiscal.sefaz.CteDocumentoBuilder;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import br.com.cactusdigital.erp.fiscal.sefaz.EmissorCte;
 import br.com.cactusdigital.erp.fiscal.sefaz.FalhaComunicacaoSefazException;
 import br.com.cactusdigital.erp.fiscal.sefaz.RetornoCte;
@@ -114,11 +118,16 @@ public class CteCabecalhoService {
         }
 
         // Validação de existência por efeito colateral (mesmo padrão de NotaFiscalEletronicaService).
-        cadastroClient.buscarCliente(venda.clienteId());
+        ClienteFiscalDTO destinatario = cadastroClient.buscarCliente(venda.clienteId());
         ClienteFiscalDTO transportadoraFrete = cadastroClient.buscarTransportadora(frete.transportadoraId());
-        participante(request.expedidorClienteId());
-        participante(request.recebedorClienteId());
-        participante(request.tomadorClienteId());
+        ParticipantesCte participantes = new ParticipantesCte(participante(request.expedidorClienteId()),
+                participante(request.recebedorClienteId()), participante(request.tomadorClienteId()));
+        // DIFAL conferido antes de reservar o número: rascunho sem esses dados nunca emitiria.
+        CteDocumentoBuilder.validarDifal(CteCabecalho.builder().tomador(request.tomador())
+                        .expedidorClienteId(request.expedidorClienteId()).recebedorClienteId(request.recebedorClienteId())
+                        .aliquotaIcms(request.aliquotaIcms()).aliquotaInternaUfFim(request.aliquotaInternaUfFim())
+                        .percentualFcpUfFim(request.percentualFcpUfFim()).build(),
+                cadastroClient.buscarEmpresa(venda.empresaId()), destinatario, participantes);
         EmpresaConfiguracaoFiscalDTO configFiscal = cadastroClient.reservarProximoNumeroCte(venda.empresaId());
 
         BigDecimal aliquotaIcms = request.aliquotaIcms();
@@ -155,6 +164,8 @@ public class CteCabecalhoService {
                 .baseCalculoIcms(baseCalculoIcms)
                 .aliquotaIcms(aliquotaIcms)
                 .valorIcms(valorIcms)
+                .aliquotaInternaUfFim(request.aliquotaInternaUfFim())
+                .percentualFcpUfFim(request.percentualFcpUfFim())
                 .situacao(SituacaoNotaFiscal.RASCUNHO)
                 .build();
 
@@ -257,6 +268,9 @@ public class CteCabecalhoService {
                     ClienteFiscalDTO transportadora = cadastroClient.buscarTransportadora(cte.getTransportadoraId());
                     ParticipantesCte participantes = new ParticipantesCte(participante(cte.getExpedidorClienteId()),
                             participante(cte.getRecebedorClienteId()), participante(cte.getTomadorClienteId()));
+                    if (emitente.crt() == null || "3".equals(emitente.crt())) {
+                        cte.setAliquotasIbsCbs(aliquotasIbsCbs(cte));
+                    }
                     return () -> transmitir(cte, emitente, destinatario, transportadora, configuracao, participantes);
                 });
         return mapper.toResponse(emitido);
@@ -284,6 +298,23 @@ public class CteCabecalhoService {
             atual.setProtocoloAutorizacao(retorno.protocolo());
             atual.setMensagemSefaz("Autorizado.");
         };
+    }
+
+    /**
+     * Alíquotas do ano de emissão. Sem alíquota cadastrada, produção recusa; a homologação de 2027 usa os valores que a
+     * própria SEFAZ manda informar nos testes (NT 2026.004: IBS 0,05% + 0,05% do art. 344 da LC 214/25 e, até sair a CBS de
+     * 2027, a de 2026, 0,9%).
+     */
+    private AliquotaIbsCbsDTO aliquotasIbsCbs(CteCabecalho cte) {
+        LocalDate data = LocalDate.ofInstant(cte.getDataEmissao(), ZoneId.of("America/Sao_Paulo"));
+        try {
+            return cadastroClient.buscarAliquotasIbsCbs(data);
+        } catch (BusinessException ex) {
+            if (cte.getAmbiente() != AmbienteFiscal.PRODUCAO && data.getYear() == 2027) {
+                return new AliquotaIbsCbsDTO(2027, new BigDecimal("0.05"), new BigDecimal("0.05"), new BigDecimal("0.90"));
+            }
+            throw ex;
+        }
     }
 
     /** Trava a linha e carrega o que é usado fora da transação. */

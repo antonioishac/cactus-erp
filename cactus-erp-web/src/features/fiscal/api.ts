@@ -264,6 +264,10 @@ export async function gerarMdfe(request: GerarMdfeRequest): Promise<MdfeCabecalh
   return data
 }
 
+export async function excluirMdfe(id: number): Promise<void> {
+  await fiscalApi.delete(`/api/v1/mdfes/${id}`)
+}
+
 export async function emitirMdfe(id: number): Promise<MdfeCabecalhoResponse> {
   const { data } = await fiscalApi.post<MdfeCabecalhoResponse>(`/api/v1/mdfes/${id}/emitir`)
   return data

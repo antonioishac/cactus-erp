@@ -115,6 +115,13 @@ public class MdfeCabecalho extends BaseEntity implements Transmissivel {
     @Column(name = "veiculo_capacidade_kg", precision = 18, scale = 6)
     private BigDecimal veiculoCapacidadeKg;
 
+    /** tpRod (01 a 06) e tpCar (00 a 05) do veículo de tração. */
+    @Column(name = "tipo_rodado", length = 2)
+    private String tipoRodado;
+
+    @Column(name = "tipo_carroceria", length = 2)
+    private String tipoCarroceria;
+
     @Column(name = "condutor_nome", length = 60)
     private String condutorNome;
 

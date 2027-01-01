@@ -36,7 +36,11 @@ public record GerarMdfeRequest(
         /** {@code null} = CNPJ do emitente. */
         @Pattern(regexp = "\\d{11}|\\d{14}", message = "CNPJ/CPF do responsável pelo CIOT inválido") String ciotResponsavelDocumento,
         /** Obrigatório quando o manifesto tem um único CT-e (carga lotação). */
-        @Valid Pagamento pagamento) {
+        @Valid Pagamento pagamento,
+        /** tpRod: 01 truck, 02 toco, 03 cavalo mecânico, 04 VAN, 05 utilitário, 06 outros ({@code null} = 06). */
+        @Pattern(regexp = "0[1-6]", message = "Tipo de rodado deve ir de 01 a 06") String tipoRodado,
+        /** tpCar: 00 não aplicável, 01 aberta, 02 fechada/baú, 03 graneleira, 04 porta-contêiner, 05 sider ({@code null} = 02). */
+        @Pattern(regexp = "0[0-5]", message = "Tipo de carroceria deve ir de 00 a 05") String tipoCarroceria) {
 
     public enum ResponsavelSeguro {
         EMITENTE, CONTRATANTE

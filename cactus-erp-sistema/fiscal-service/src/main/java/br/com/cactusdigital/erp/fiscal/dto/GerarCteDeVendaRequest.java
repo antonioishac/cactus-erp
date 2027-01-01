@@ -2,6 +2,7 @@ package br.com.cactusdigital.erp.fiscal.dto;
 
 import br.com.cactusdigital.erp.fiscal.entity.TipoTomadorCte;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -33,5 +34,9 @@ public record GerarCteDeVendaRequest(
         Long recebedorClienteId,
         /** Só (e obrigatório) com tomador OUTROS. */
         Long tomadorClienteId,
-        @Valid GerarCteCobrancaRequest cobranca) {
+        @Valid GerarCteCobrancaRequest cobranca,
+        /** DIFAL (interestadual a não contribuinte, regime normal): alíquota interna da UF de término. */
+        @DecimalMin("0") @DecimalMax("99.99") BigDecimal aliquotaInternaUfFim,
+        /** DIFAL: FCP da UF de término; 0 se não houver. */
+        @DecimalMin("0") @DecimalMax("10") BigDecimal percentualFcpUfFim) {
 }

@@ -436,3 +436,12 @@ Antes, o envio era uma chamada best-effort depois do commit: contabilidade fora 
   `contabil_proxima`/`contabil_tentativas`, marcados na transação que conclui ou estorna; `ReenvioContabil` repete
   a sincronização (1 min dobrando até 1 h) enquanto a falha for passageira, e o motivo aparece em `aviso_contabil`.
 - **Loja virtual** não chama a contabilidade (passa pelo vendas).
+
+## CT-e regime normal (IBS/CBS e DIFAL) e gTribSN na NF-e (2027-01-01)
+
+- Fontes: NT CT-e 2025.001 v1.11 (grupo IBSCBS), NT CT-e 2026.004 v1.02 (alíquotas e `vTotDFe`), XSD `PL_CTe_400` (ICMSUFFim), NT NF-e 2026.005 v1.01.
+- CRT 3: `gIBSCBS` CST 000/000001; `vBC` = vTPrest − ICMS − vICMSUFFim − vFCPUFFim (PIS/COFINS pendente do contador). Alíquotas consultadas no cadastro a cada transmissão (não persistidas). 2027 sem cadastro: produção 422; homologação IBS 0,05+0,05 e CBS 0,9 (exceção de teste da NT).
+- DIFAL: interestadual, tomador não contribuinte, regime normal. `vBCUFFim` = prestação, `vICMSUFFim` = base × (interna − interestadual), `vICMSUFIni` = 0. Interestadual = alíquota de ICMS do CT-e (4/7/12). Conferido na geração, antes de reservar o número.
+- Fallback ACBr (`CteIniBuilder`) não leva IBS/CBS nem DIFAL.
+- NF-e/NFC-e do Simples: ver BACKLOG (cAtivSN/gTribSN até 01/03/2027).
+- Nada foi transmitido.

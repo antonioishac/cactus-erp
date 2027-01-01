@@ -67,7 +67,7 @@ import org.springframework.stereotype.Component;
  *
  * <p>Como prestador de serviço ({@code tpEmit=1}) leva seguro da carga, produto predominante, CIOT e contratante; com um
  * único CT-e (lotação) também NCM, CEPs e pagamento do frete. Sem proprietário de veículo não há {@code tpTransp}
- * (rejeição 745). {@code tpRod=06} (outros) e {@code tpCar=02} (fechada/baú) por falta de campo próprio.</p>
+ * (rejeição 745). {@code tpRod}/{@code tpCar} vêm do manifesto (sem valor, 06 outros e 02 fechada/baú).</p>
  *
  * <p>A chave é determinística: {@code cMDF} deriva da data de emissão (biblioteca), então retransmitir um MDF-e em
  * {@code ERRO} com a mesma data produz a mesma chave e a SEFAZ responde duplicidade, reconciliada por consulta.</p>
@@ -182,8 +182,10 @@ public class MdfeDocumentoBuilder {
         }
         tracao.setTara(inteiro(mdfe.getVeiculoTaraKg()));
         tracao.setCapacidadeKG(inteiro(mdfe.getVeiculoCapacidadeKg()));
-        tracao.setTipoRodado(MDFTipoRodado.OUTROS);
-        tracao.setTipoCarroceria(MDFTipoCarroceria.FECHADA_BAU);
+        tracao.setTipoRodado(Arrays.stream(MDFTipoRodado.values())
+                .filter(t -> t.getCodigo().equals(mdfe.getTipoRodado())).findFirst().orElse(MDFTipoRodado.OUTROS));
+        tracao.setTipoCarroceria(Arrays.stream(MDFTipoCarroceria.values())
+                .filter(t -> t.getCodigo().equals(mdfe.getTipoCarroceria())).findFirst().orElse(MDFTipoCarroceria.FECHADA_BAU));
         tracao.setUnidadeFederativa(DFUnidadeFederativa.valueOfCodigo(mdfe.getVeiculoUf()));
         tracao.setCondutor(List.of(condutor));
 

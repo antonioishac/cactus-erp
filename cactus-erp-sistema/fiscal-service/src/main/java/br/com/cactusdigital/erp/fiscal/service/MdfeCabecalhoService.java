@@ -185,6 +185,8 @@ public class MdfeCabecalhoService {
                 .veiculoRenavam(request.veiculoRenavam())
                 .veiculoTaraKg(request.veiculoTaraKg())
                 .veiculoCapacidadeKg(request.veiculoCapacidadeKg())
+                .tipoRodado(request.tipoRodado() != null ? request.tipoRodado() : "06")
+                .tipoCarroceria(request.tipoCarroceria() != null ? request.tipoCarroceria() : "02")
                 .condutorNome(request.condutorNome())
                 .condutorCpf(request.condutorCpf())
                 .municipioCarregamentoCodigoIbge(emitente.codigoIbgeMunicipio())
@@ -246,6 +248,21 @@ public class MdfeCabecalhoService {
             atual.setProtocoloAutorizacao(retorno.protocolo());
             atual.setMensagemSefaz("Autorizado.");
         };
+    }
+
+    /**
+     * Exclui um MDF-e que a SEFAZ nunca autorizou (rascunho ou rejeitado), liberando os CT-e para um novo manifesto.
+     * {@code ERRO} fica de fora: pode ter sido autorizado sem a resposta chegar (retransmitir reconcilia).
+     */
+    @Transactional
+    public void excluir(Long id) {
+        MdfeCabecalho mdfe = travar(id);
+        Transmissoes.exigirLivre(mdfe);
+        if (mdfe.getSituacao() != SituacaoNotaFiscal.RASCUNHO && mdfe.getSituacao() != SituacaoNotaFiscal.REJEITADA) {
+            throw new ConflictException(FiscalErrorCode.MDFE_EVENTO_SITUACAO_INVALIDA,
+                    "MDF-e #" + id + " está " + mdfe.getSituacao() + " — só RASCUNHO ou REJEITADA pode ser excluído");
+        }
+        repository.delete(mdfe);
     }
 
     private MdfeCabecalho travar(Long id) {

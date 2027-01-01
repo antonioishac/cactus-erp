@@ -140,8 +140,8 @@ public class MdfeIniBuilder {
         chave(ini, "RENAVAM", mdfe.getVeiculoRenavam());
         chave(ini, "tara", str(mdfe.getVeiculoTaraKg()));
         chave(ini, "capKG", str(mdfe.getVeiculoCapacidadeKg()));
-        chave(ini, "tpRod", "06");
-        chave(ini, "tpCar", "02");
+        chave(ini, "tpRod", mdfe.getTipoRodado() != null ? mdfe.getTipoRodado() : "06");
+        chave(ini, "tpCar", mdfe.getTipoCarroceria() != null ? mdfe.getTipoCarroceria() : "02");
         chave(ini, "UF", mdfe.getVeiculoUf());
 
         secao(ini, "moto001");

@@ -8,6 +8,7 @@ import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoIdentificacao
 import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoRecebedorCarga;
 import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoExpedidorCarga;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
+import br.com.cactusdigital.erp.fiscal.client.dto.AliquotaIbsCbsDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.ClienteFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.EmpresaFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.EnderecoClienteDTO;
@@ -58,6 +59,7 @@ import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoInformacoesRe
 import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoInformacoesRelativasImpostosICMS45;
 import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoInformacoesRelativasImpostosICMS90;
 import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoInformacoesRelativasImpostosICMSSN;
+import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoInformacoesRelativasImpostosICMSPartilha;
 import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoRemetente;
 import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoInformacoesRelativasImpostosIBSCBS;
 import com.fincatto.documentofiscal.cte400.classes.nota.CTeNotaInfoResponsavelTecnico;
@@ -73,6 +75,7 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 
 /**
@@ -87,9 +90,15 @@ import org.springframework.stereotype.Component;
  * e 40 (isenta) se não há. CST 20 e 60 exigem redução de base / ICMS-ST retido, que o {@link CteCabecalho} ainda não
  * guarda: recusados com 422 em vez de enviar tributação errada.</p>
  *
+ * <p><b>DIFAL</b> ({@code ICMSUFFim}, regime normal, prestação interestadual a não contribuinte): base única igual à da
+ * NF-e, 100% para a UF de término. Alíquota interestadual = a do ICMS do CT-e (4, 7 ou 12); alíquota interna e FCP da UF
+ * de término vêm do CT-e, informados pelo operador. Nada é presumido: sem eles, 422.</p>
+ *
  * <p><b>IBS/CBS</b> (NT 2026.005, em produção desde 14/12/2026): Simples Nacional (CRT 1) leva {@code IBSCBS/gTribSN}
  * sem {@code gIBSCBS} (rejeições 1100/1101); CRT 2 só {@code gCBSSN} (1103/1104); MEI (CRT 4) nada (1107). No regime
- * normal o IBS/CBS do CT-e ainda não é emitido (pendência no BACKLOG).</p>
+ * normal (CRT 3) leva {@code gIBSCBS} com CST 000 / cClassTrib 000001 e as alíquotas de
+ * {@link CteCabecalho#getAliquotasIbsCbs()}; base = prestação − ICMS − DIFAL − FCP (PIS/COFINS não existem no CT-e do
+ * ERP: pendência do contador). A partir de 2027 o {@code vTotDFe} soma IBS e CBS (NT 2026.004).</p>
  *
  * <p>No leiaute 4.00 o grupo rodoviário só leva o RNTRC (placa, lotação e data prevista deixaram de existir).
  * A chave é determinística (cCT deriva da data de emissão), então retransmitir um CT-e em {@code ERRO} gera a mesma chave.</p>
@@ -141,7 +150,8 @@ public class CteDocumentoBuilder {
             info.setRecebedorCarga(recebedor(recebedor));
         }
         info.setValorPrestacaoServico(valores(cte));
-        info.setInformacoesRelativasImpostos(impostos(cte, emitente));
+        boolean difal = validarDifal(cte, emitente, destinatario, participantes);
+        info.setInformacoesRelativasImpostos(impostos(cte, emitente, emissao.getYear(), difal));
         info.setCteNormal(normal(cte, transportadora));
         responsavelTecnico(info);
         isentoDoTomador(cte, info);
@@ -208,7 +218,7 @@ public class CteDocumentoBuilder {
             }
             ide.setIndIEToma(indicadorIe(outro.cadastro(), outro.endereco().uf()));
             ide.setTomadorServico4(toma4(outro));
-            cfop(cte, emitente, ide, fim.uf());
+            cfop(cte, ide, emitente, fim.uf());
             return ide;
         }
         Participante pagador = tipo == TipoTomadorCte.EXPEDIDOR ? expedidor : recebedor;
@@ -229,7 +239,7 @@ public class CteDocumentoBuilder {
             default -> CTTomadorServico.RECEBEDOR;
         });
         ide.setTomadorServico3(toma);
-        cfop(cte, emitente, ide, fim.uf());
+        cfop(cte, ide, emitente, fim.uf());
         return ide;
     }
 
@@ -263,13 +273,9 @@ public class CteDocumentoBuilder {
      * CFOP coerente com o trajeto (rejeições 519/524/908): 6xxx quando muda de UF; x932 quando a prestação começa fora
      * da UF do emitente; x357 para tomador não contribuinte; senão x353. Um CFOP gravado no CT-e prevalece.
      */
-    private static void cfop(CteCabecalho cte, EmpresaFiscalDTO emitente, CTeNotaInfoIdentificacao ide, String ufFim) {
+    private static void cfop(CteCabecalho cte, CTeNotaInfoIdentificacao ide, EmpresaFiscalDTO emitente, String ufFim) {
         String ufInicio = ide.getSiglaUfInicio();
         boolean naoContribuinte = ide.getIndIEToma() == CTIndicadorTomador.NAO_CONTRIBUINTE;
-        if (naoContribuinte && !ufInicio.equals(ufFim) && !simplesNacional(emitente)) {
-            throw new BusinessException(FiscalErrorCode.TRIBUTACAO_ITEM_NAO_SUPORTADA,
-                    "CT-e interestadual para não contribuinte no regime normal exige o DIFAL (ICMSUFFim), ainda não suportado");
-        }
         if (temTexto(cte.getCfop())) {
             ide.setCfop(cte.getCfop());
             return;
@@ -490,7 +496,57 @@ public class CteDocumentoBuilder {
         return v;
     }
 
-    private CTeNotaInfoInformacoesRelativasImpostos impostos(CteCabecalho cte, EmpresaFiscalDTO emitente) {
+    /**
+     * Diz se o CT-e recolhe DIFAL e, se recolhe, confere os dados exigidos (422). Usado também na geração, para o
+     * rascunho não nascer sem poder ser emitido. UF ou cadastro ausente: {@code false} (a montagem recusa depois).
+     */
+    public static boolean validarDifal(CteCabecalho cte, EmpresaFiscalDTO emitente, ClienteFiscalDTO destinatario,
+                                       ParticipantesCte participantes) {
+        if (simplesNacional(emitente)) { // Simples não recolhe DIFAL (STF ADI 5464)
+            return false;
+        }
+        String ufInicio = cte.getExpedidorClienteId() != null ? uf(participantes.expedidor()) : emitente.uf();
+        String ufFim = uf(cte.getRecebedorClienteId() != null ? participantes.recebedor() : destinatario);
+        if (ufInicio == null || ufFim == null || ufInicio.equals(ufFim)) {
+            return false;
+        }
+        ClienteFiscalDTO tomador = switch (cte.getTomador()) {
+            case REMETENTE -> null; // o próprio emitente, contribuinte
+            case DESTINATARIO -> destinatario;
+            case EXPEDIDOR -> participantes.expedidor();
+            case RECEBEDOR -> participantes.recebedor();
+            case OUTROS -> participantes.tomador();
+        };
+        if (uf(tomador) == null || indicadorIe(tomador, uf(tomador)) != CTIndicadorTomador.NAO_CONTRIBUINTE) {
+            return false;
+        }
+        String cst = cte.getCst();
+        if ("40".equals(cst) || "41".equals(cst) || "51".equals(cst)) {
+            return false;
+        }
+        BigDecimal inter = cte.getAliquotaIcms();
+        BigDecimal interna = cte.getAliquotaInternaUfFim();
+        BigDecimal fcp = cte.getPercentualFcpUfFim();
+        String falta = cst != null && !"00".equals(cst) ? "CST 00 (informado: " + cst + ")"
+                : inter == null || Stream.of("4", "7", "12").noneMatch(v -> new BigDecimal(v).compareTo(inter) == 0)
+                        ? "a alíquota interestadual do ICMS (4, 7 ou 12%)"
+                : interna == null || interna.compareTo(inter) < 0 || interna.compareTo(BigDecimal.valueOf(100)) >= 0
+                        ? "a alíquota interna da UF " + ufFim + " (não menor que a interestadual)"
+                : fcp == null || fcp.signum() < 0 || fcp.compareTo(BigDecimal.TEN) > 0
+                        ? "o percentual de FCP da UF " + ufFim + " (0 se não houver)" : null;
+        if (falta != null) {
+            throw new BusinessException(FiscalErrorCode.TRIBUTACAO_ITEM_NAO_SUPORTADA,
+                    "CT-e interestadual para não contribuinte (DIFAL): informe " + falta);
+        }
+        return true;
+    }
+
+    private static String uf(ClienteFiscalDTO cliente) {
+        return cliente == null || cliente.enderecos() == null || cliente.enderecos().isEmpty() ? null : cliente.enderecos().get(0).uf();
+    }
+
+    private CTeNotaInfoInformacoesRelativasImpostos impostos(CteCabecalho cte, EmpresaFiscalDTO emitente, int ano, boolean difal) {
+        BigDecimal icmsDestacado = BigDecimal.ZERO;
         CTeNotaInfoInformacoesRelativasImpostosICMS icms = new CTeNotaInfoInformacoesRelativasImpostosICMS();
         if (simplesNacional(emitente)) {
             CTeNotaInfoInformacoesRelativasImpostosICMSSN sn = new CTeNotaInfoInformacoesRelativasImpostosICMSSN();
@@ -506,6 +562,7 @@ public class CteDocumentoBuilder {
                     g.setBaseCalculoICMS(escala(cte.getBaseCalculoIcms(), 2));
                     g.setAliquotaICMS(escala(cte.getAliquotaIcms(), 2));
                     g.setValorICMS(escala(cte.getValorIcms(), 2));
+                    icmsDestacado = escala(cte.getValorIcms(), 2);
                     icms.setIcms00(g);
                 }
                 case "40", "41", "51" -> {
@@ -523,6 +580,7 @@ public class CteDocumentoBuilder {
                     g.setBaseCalculoICMS(escala(cte.getBaseCalculoIcms(), 2));
                     g.setAliquotaICMS(escala(cte.getAliquotaIcms(), 2));
                     g.setValorICMS(escala(cte.getValorIcms(), 2));
+                    icmsDestacado = escala(cte.getValorIcms(), 2);
                     icms.setIcms90(g);
                 }
                 default -> throw new BusinessException(FiscalErrorCode.TRIBUTACAO_ITEM_NAO_SUPORTADA,
@@ -531,10 +589,79 @@ public class CteDocumentoBuilder {
         }
         CTeNotaInfoInformacoesRelativasImpostos imp = new CTeNotaInfoInformacoesRelativasImpostos();
         imp.setIcms(icms);
-        imp.setIbsCbs(ibsCbsSimplesNacional(cte, emitente));
-        // Sem grupo IBS/CBS o total do DF-e é o da prestação; sem a tag a SEFAZ compara vRec com zero (rejeição 531).
-        imp.setVTotDFe(escala(cte.getValorTotalServico(), 2));
+        BigDecimal total = escala(cte.getValorTotalServico(), 2);
+        BigDecimal partilha = BigDecimal.ZERO;
+        if (difal) {
+            var grupo = difal(cte);
+            imp.setIcmsPartilha(grupo.grupo());
+            partilha = grupo.total();
+        }
+        if (regimeNormal(emitente)) {
+            var ibsCbs = ibsCbsRegimeNormal(cte, total.subtract(icmsDestacado).subtract(partilha).max(BigDecimal.ZERO));
+            imp.setIbsCbs(ibsCbs.grupo());
+            if (ano >= 2027) { // em 2026 o total não soma IBS e CBS
+                total = total.add(ibsCbs.total());
+            }
+        } else {
+            imp.setIbsCbs(ibsCbsSimplesNacional(cte, emitente));
+        }
+        // Sem a tag a SEFAZ compara vRec com zero (rejeição 531).
+        imp.setVTotDFe(total);
         return imp;
+    }
+
+    private record Grupo<T>(T grupo, BigDecimal total) {
+    }
+
+    private static Grupo<CTeNotaInfoInformacoesRelativasImpostosICMSPartilha> difal(CteCabecalho cte) {
+        BigDecimal base = escala(cte.getValorTotalServico(), 2);
+        BigDecimal inter = escala(cte.getAliquotaIcms(), 2);
+        BigDecimal interna = escala(cte.getAliquotaInternaUfFim(), 2);
+        BigDecimal pFcp = escala(cte.getPercentualFcpUfFim(), 2);
+        BigDecimal valor = percentual(base, interna.subtract(inter));
+        BigDecimal fcp = percentual(base, pFcp);
+        var g = new CTeNotaInfoInformacoesRelativasImpostosICMSPartilha();
+        g.setBcICMS(base);
+        g.setAliquotaFCP(pFcp);
+        g.setAliquotaInterna(interna);
+        g.setAliquotaInterestadual(inter);
+        g.setValorFCP(fcp);
+        g.setValorUfDestino(valor);
+        g.setValorUf(BigDecimal.ZERO.setScale(2)); // partilha com a UF de início encerrada em 2019
+        return new Grupo<>(g, valor.add(fcp));
+    }
+
+    private static Grupo<CTeNotaInfoInformacoesRelativasImpostosIBSCBS> ibsCbsRegimeNormal(CteCabecalho cte, BigDecimal base) {
+        AliquotaIbsCbsDTO a = cte.getAliquotasIbsCbs();
+        if (a == null) {
+            throw new BusinessException(FiscalErrorCode.TRIBUTACAO_ITEM_NAO_SUPORTADA, "CT-e sem as alíquotas de IBS/CBS do ano de emissão");
+        }
+        var uf = new CTeNotaInfoInformacoesRelativasImpostosIBSCBS.TCIBS.GIBSUF();
+        uf.setPIBSUF(escala(a.aliquotaIbsUf(), 4));
+        uf.setVIBSUF(percentual(base, a.aliquotaIbsUf()));
+        var mun = new CTeNotaInfoInformacoesRelativasImpostosIBSCBS.TCIBS.GIBSMun();
+        mun.setPIBSMun(escala(a.aliquotaIbsMunicipio(), 4));
+        mun.setVIBSMun(percentual(base, a.aliquotaIbsMunicipio()));
+        var cbs = new CTeNotaInfoInformacoesRelativasImpostosIBSCBS.TCIBS.GCBS();
+        cbs.setPCBS(escala(a.aliquotaCbs(), 4));
+        cbs.setVCBS(percentual(base, a.aliquotaCbs()));
+        BigDecimal valorUf = percentual(base, a.aliquotaIbsUf());
+        BigDecimal valorMun = percentual(base, a.aliquotaIbsMunicipio());
+        var g = new CTeNotaInfoInformacoesRelativasImpostosIBSCBS.TCIBS();
+        g.setVBC(base);
+        g.setGIBSUF(uf);
+        g.setGIBSMun(mun);
+        g.setvIBS(valorUf.add(valorMun));
+        g.setGCBS(cbs);
+        var grupo = new CTeNotaInfoInformacoesRelativasImpostosIBSCBS();
+        grupo.setCST("000");
+        grupo.setCClassTrib("000001");
+        grupo.setGIBSCBS(g);
+        return new Grupo<>(grupo, valorUf.add(valorMun).add(percentual(base, a.aliquotaCbs())));
+    }
+
+    private static boolean regimeNormal(EmpresaFiscalDTO emitente) {
+        return emitente.crt() == null || "3".equals(emitente.crt());
     }
 
     private CTeNotaInfoInformacoesRelativasImpostosIBSCBS ibsCbsSimplesNacional(CteCabecalho cte, EmpresaFiscalDTO emitente) {

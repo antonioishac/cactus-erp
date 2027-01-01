@@ -153,5 +153,12 @@ class EmissaoSimultaneaIntegrationTest {
         assertThat(cteService.emitir(cteId).situacao()).isEqualTo(br.com.cactusdigital.erp.fiscal.entity.SituacaoNotaFiscal.AUTORIZADA);
         assertThat(mdfeService.emitir(mdfeId).situacao()).isEqualTo(br.com.cactusdigital.erp.fiscal.entity.SituacaoNotaFiscal.ERRO);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM cte_componente WHERE cte_cabecalho_id = ?", Integer.class, cteId)).isEqualTo(1);
+
+        // ERRO pode ter sido autorizado sem resposta: não exclui. Rascunho exclui e solta o CT-e.
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> mdfeService.excluir(mdfeId))
+                .isInstanceOf(br.com.cactusdigital.erp.common.exception.ConflictException.class);
+        jdbc.update("UPDATE mdfe_cabecalho SET situacao = 'RASCUNHO' WHERE id = ?", mdfeId);
+        mdfeService.excluir(mdfeId);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM mdfe_documento_vinculado WHERE mdfe_cabecalho_id = ?", Integer.class, mdfeId)).isZero();
     }
 }

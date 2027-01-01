@@ -21,6 +21,24 @@ const TIPOS_CARGA = [
   ['11', 'Perigosa (carga geral)'],
 ].map(([value, label]) => ({ value, label }))
 
+const TIPOS_RODADO = [
+  ['01', 'Truck'],
+  ['02', 'Toco'],
+  ['03', 'Cavalo mecânico'],
+  ['04', 'VAN'],
+  ['05', 'Utilitário'],
+  ['06', 'Outros'],
+].map(([value, label]) => ({ value, label }))
+
+const TIPOS_CARROCERIA = [
+  ['00', 'Não aplicável'],
+  ['01', 'Aberta'],
+  ['02', 'Fechada/baú'],
+  ['03', 'Graneleira'],
+  ['04', 'Porta-contêiner'],
+  ['05', 'Sider'],
+].map(([value, label]) => ({ value, label }))
+
 const obrigatorio = (message: string) => ({ required: true, message })
 const digitos = (n: number) => ({ pattern: new RegExp(`^\\d{${n}}$`), message: `${n} dígitos, só números` })
 
@@ -148,6 +166,18 @@ export default function GerarMdfeModal({ open, onClose }: GerarMdfeModalProps) {
           <Col span={8}>
             <Form.Item name="rntrc" label="RNTRC" rules={[{ max: 8 }]} tooltip="Vazio = RNTRC do primeiro CT-e">
               <Input maxLength={8} />
+            </Form.Item>
+          </Col>
+        </Row>
+        <Row gutter={12}>
+          <Col span={12}>
+            <Form.Item name="tipoRodado" label="Tipo de rodado" initialValue="06">
+              <Select options={TIPOS_RODADO} />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item name="tipoCarroceria" label="Tipo de carroceria" initialValue="02">
+              <Select options={TIPOS_CARROCERIA} />
             </Form.Item>
           </Col>
         </Row>

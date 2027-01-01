@@ -1,14 +1,14 @@
 import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { App, Alert, Breadcrumb, Button, Card, Descriptions, Flex, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
-import { CheckCircleOutlined, SendOutlined, StopOutlined } from '@ant-design/icons'
+import { App, Alert, Breadcrumb, Button, Card, Descriptions, Flex, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
+import { CheckCircleOutlined, DeleteOutlined, SendOutlined, StopOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import CancelarMdfeModal from './modals/CancelarMdfeModal'
 import EncerrarMdfeModal from './modals/EncerrarMdfeModal'
-import { useEmitirMdfe, useMdfe } from './queries'
+import { useEmitirMdfe, useExcluirMdfe, useMdfe } from './queries'
 import { AMBIENTE_FISCAL_LABEL, COR_SITUACAO_MDFE, SITUACAO_NOTA_FISCAL_LABEL } from './types'
 import type { MdfeDocumentoVinculadoResponse } from './types'
 import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
@@ -30,6 +30,17 @@ export default function MdfeDetailPage() {
 
   const { data: mdfe, isLoading, error: erroRegistro } = useMdfe(mdfeId)
   const emitir = useEmitirMdfe(mdfeId)
+  const excluir = useExcluirMdfe(mdfeId)
+
+  async function handleExcluir() {
+    try {
+      await excluir.mutateAsync()
+      message.success('MDF-e excluído. Os CT-e voltaram a ficar disponíveis.')
+      navigate('/fiscal/mdfes')
+    } catch (erro) {
+      message.error(erro instanceof Error ? erro.message : 'Falha ao excluir MDF-e.')
+    }
+  }
 
   async function handleEmitir() {
     try {
@@ -78,6 +89,19 @@ export default function MdfeDetailPage() {
             <Tag color={COR_SITUACAO_MDFE[mdfe.situacao]}>{SITUACAO_NOTA_FISCAL_LABEL[mdfe.situacao]}</Tag>
           </Space>
           <Space wrap>
+            {(mdfe.situacao === 'RASCUNHO' || mdfe.situacao === 'REJEITADA') && podeEmitir && (
+              <Popconfirm
+                title="Excluir este MDF-e?"
+                description="Os CT-e vinculados voltam a ficar disponíveis."
+                okText="Excluir"
+                cancelText="Voltar"
+                onConfirm={handleExcluir}
+              >
+                <Button danger icon={<DeleteOutlined />} loading={excluir.isPending}>
+                  Excluir
+                </Button>
+              </Popconfirm>
+            )}
             <Tooltip title={podeEmitirAgora ? undefined : 'Sem permissão, ou o MDF-e já foi enviado/autorizado'}>
               <Button type="primary" icon={<SendOutlined />} disabled={!podeEmitirAgora} loading={emitir.isPending} onClick={handleEmitir}>
                 Emitir

@@ -11,6 +11,8 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+import br.com.cactusdigital.erp.fiscal.client.dto.AliquotaIbsCbsDTO;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -201,6 +203,17 @@ public class CteCabecalho extends BaseEntity implements Transmissivel {
 
     @Column(name = "valor_icms", precision = 18, scale = 6)
     private BigDecimal valorIcms;
+
+    // --- DIFAL (ICMSUFFim): informados na geração, só para prestação interestadual a não contribuinte ---
+    @Column(name = "aliquota_interna_uf_fim", precision = 5, scale = 2)
+    private BigDecimal aliquotaInternaUfFim;
+
+    @Column(name = "percentual_fcp_uf_fim", precision = 5, scale = 2)
+    private BigDecimal percentualFcpUfFim;
+
+    /** Alíquotas do ano de emissão (regime normal), consultadas a cada transmissão; não são gravadas. */
+    @Transient
+    private AliquotaIbsCbsDTO aliquotasIbsCbs;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "situacao", nullable = false, length = 15)

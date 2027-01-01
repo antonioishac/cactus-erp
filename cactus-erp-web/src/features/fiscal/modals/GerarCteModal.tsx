@@ -137,6 +137,22 @@ export default function GerarCteModal({ open, vendaId, onClose }: GerarCteModalP
         </Row>
         <Row gutter={12}>
           <Col span={12}>
+            <Form.Item
+              name="aliquotaInternaUfFim"
+              label="Alíquota interna da UF de destino (%)"
+              tooltip="DIFAL: só em prestação interestadual a não contribuinte (regime normal). A alíquota de ICMS acima é a interestadual."
+            >
+              <InputNumber<number> style={{ width: '100%' }} min={0} max={99.99} precision={2} decimalSeparator="," />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item name="percentualFcpUfFim" label="FCP da UF de destino (%)" tooltip="DIFAL: informe 0 se a UF não cobrar FCP">
+              <InputNumber<number> style={{ width: '100%' }} min={0} max={10} precision={2} decimalSeparator="," />
+            </Form.Item>
+          </Col>
+        </Row>
+        <Row gutter={12}>
+          <Col span={12}>
             <Form.Item name="produtoPredominante" label="Produto predominante" rules={[{ max: 60 }]}>
               <Input maxLength={60} />
             </Form.Item>

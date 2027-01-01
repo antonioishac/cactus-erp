@@ -181,6 +181,57 @@ class SefazEmissorCteTest {
         assertThat(DFXMLValidador.validaNotaCte400(new DFAssinaturaDigital(config).assinarDocumento(nota.toString(), "infCte"))).isTrue();
     }
 
+    private final ClienteFiscalDTO consumidorPr = new ClienteFiscalDTO(2L, "CONSUMIDOR", "FISICA", "11144477735", null, null,
+            List.of(new EnderecoClienteDTO("Av Cliente", "50", null, "Centro", "80000-000", "Curitiba", "PR", 4106902, 41)), null);
+
+    @Test
+    void regimeNormalLevaIbsCbsComBaseSemOIcms() throws Exception {
+        String xml = builder.construir(cte("00", "18.00"), emitente("3"), destinatario, transportadora).toString();
+
+        // base 100,00 - ICMS 18,00 = 82,00; IBS 0,1% = 0,08; CBS 0,9% = 0,74; em 2026 o total não soma
+        assertThat(xml).contains("<gIBSCBS><vBC>82.00</vBC>").contains("<vIBSUF>0.08</vIBSUF>").contains("<vIBS>0.08</vIBS>")
+                .contains("<vCBS>0.74</vCBS>").contains("<vTotDFe>100.00</vTotDFe>").doesNotContain("<gTribSN>");
+        assertThat(DFXMLValidador.validaNotaCte400(new DFAssinaturaDigital(config).assinarDocumento(xml, "infCte"))).isTrue();
+    }
+
+    @Test
+    void a2027OTotalDoDfeSomaIbsECbs() {
+        CteCabecalho cte = cte("00", "18.00");
+        cte.setDataEmissao(Instant.parse("2027-01-10T15:00:00Z"));
+
+        assertThat(builder.construir(cte, emitente("3"), destinatario, transportadora).toString())
+                .contains("<vTotDFe>100.82</vTotDFe>");
+    }
+
+    @Test
+    void difalInterestadualANaoContribuinteLevaIcmsUfFim() throws Exception {
+        CteCabecalho cte = cte("00", "12.00");
+        cte.setValorIcms(new BigDecimal("12.00"));
+        cte.setAliquotaInternaUfFim(new BigDecimal("19.50"));
+        cte.setPercentualFcpUfFim(new BigDecimal("2"));
+
+        String xml = builder.construir(cte, emitente("3"), consumidorPr, transportadora).toString();
+
+        // 100 x (19,5 - 12) = 7,50; FCP 2,00; base IBS/CBS = 100 - 12 - 7,50 - 2 = 78,50
+        assertThat(xml).contains("<ICMSUFFim><vBCUFFim>100.00</vBCUFFim>").contains("<pICMSUFFim>19.50</pICMSUFFim>")
+                .contains("<pICMSInter>12.00</pICMSInter>").contains("<vFCPUFFim>2.00</vFCPUFFim>")
+                .contains("<vICMSUFFim>7.50</vICMSUFFim>").contains("<vICMSUFIni>0.00</vICMSUFIni>")
+                .contains("<vBC>78.50</vBC>").contains("<CFOP>6357</CFOP>");
+        assertThat(DFXMLValidador.validaNotaCte400(new DFAssinaturaDigital(config).assinarDocumento(xml, "infCte"))).isTrue();
+    }
+
+    @Test
+    void difalSemAliquotaInternaOuFcpEhRecusadoESimplesNaoRecolhe() {
+        assertThatThrownBy(() -> builder.construir(cte("00", "12.00"), emitente("3"), consumidorPr, transportadora))
+                .hasMessageContaining("alíquota interna");
+        CteCabecalho semFcp = cte("00", "12.00");
+        semFcp.setAliquotaInternaUfFim(new BigDecimal("19.50"));
+        assertThatThrownBy(() -> builder.construir(semFcp, emitente("3"), consumidorPr, transportadora))
+                .hasMessageContaining("FCP");
+        assertThat(builder.construir(cte(null, null), emitente("1"), consumidorPr, transportadora).toString())
+                .doesNotContain("<ICMSUFFim>");
+    }
+
     @Test
     void semRntrcOuSemPesoEhRecusadoComMensagem() {
         var semRntrc = new ClienteFiscalDTO(3L, "TRANSPORTADORA", "JURIDICA", "55555555000155", null, null, List.of(), null);
@@ -441,6 +492,8 @@ class SefazEmissorCteTest {
                 .dataEmissao(Instant.parse("2026-10-24T15:00:00Z"))
                 .build();
         cte.setId(5L);
+        cte.setAliquotasIbsCbs(new br.com.cactusdigital.erp.fiscal.client.dto.AliquotaIbsCbsDTO(
+                2026, new BigDecimal("0.1"), BigDecimal.ZERO, new BigDecimal("0.9")));
         cte.getComponentes().add(CteComponente.builder().cteCabecalho(cte).nome("Pedagio").valor(new BigDecimal("10.00")).build());
         cte.getDocumentos().add(CteDocumentoTransportado.builder().cteCabecalho(cte).tipo(TipoDocumentoTransportado.NFE)
                 .chaveNfe("35261011222333000181550010000000011000000015").build());
