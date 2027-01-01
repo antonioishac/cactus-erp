@@ -68,9 +68,6 @@ class VendaAteErpE2EIT {
     @Autowired ProdutoRepository produtoRepo;
     @Autowired TipoPagamentoRepository formaRepo;
 
-    /** Dispositivo novo a cada prova em schema recriado: o ERP deduplica por dispositivo + id local, que recomeça. */
-    private final String dispositivo = System.getenv().getOrDefault("PROVA_DISPOSITIVO", "PDV-E2E-VENDA");
-
     private final ObjectMapper json = new ObjectMapper();
     private final HttpClient http = HttpClient.newHttpClient();
 
@@ -83,6 +80,7 @@ class VendaAteErpE2EIT {
         jdbc.update("INSERT IGNORE INTO PRODUTO_SUBGRUPO (ID, ID_PRODUTO_GRUPO, NOME) VALUES (1, 1, 'SUBGRUPO E2E')");
         jdbc.update("DELETE FROM SINCRONIZACAO_CURSOR WHERE ENTIDADE IN ('PRODUTO', 'SALDO')");
         pull.executar();
+        String dispositivo = envio.dispositivoId(); // nome configurado + sufixo deste banco
         PdvOperador operador = operador("caixa.tatiane");
         PdvOperador gerente = operador("gerente.marcos");
         PdvCaixa caixa = caixaRepo.findAllByOrderByNomeAsc().get(1);

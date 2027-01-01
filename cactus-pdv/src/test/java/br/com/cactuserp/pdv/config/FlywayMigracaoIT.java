@@ -78,6 +78,39 @@ class FlywayMigracaoIT {
         }
     }
 
+    /** O ERP deduplica por dispositivo + id local: banco novo precisa de nome novo; banco que já enviou mantém o seu. */
+    @Test
+    void cadaBancoNovoGanhaSufixoProprioEBancoQueJaEnviouNao() throws Exception {
+        assumeThat(senha()).as("DB_PASSWORD (root do MySQL local) para o schema " + SCHEMA).isNotBlank();
+
+        String primeiro = sufixoDeBancoRecriado();
+        assertThat(primeiro).matches("[0-9a-f]{6}");
+        assertThat(sufixoDeBancoRecriado()).matches("[0-9a-f]{6}").isNotEqualTo(primeiro);
+
+        recriarSchema();
+        Flyway.configure().dataSource(URL, "root", senha()).locations("classpath:db/migration").target("26").load().migrate();
+        try (Connection c = DriverManager.getConnection(URL, "root", senha()); var st = c.createStatement()) {
+            st.execute("INSERT INTO SINCRONIZACAO_ENVIO (TIPO_REGISTRO, ID_LOCAL, ID_ORIGEM, STATUS, TENTATIVAS, DATA_CRIACAO) "
+                    + "VALUES ('SANGRIA', 1, 'CAIXA01:SA:1', 'E', 1, NOW())");
+        }
+        flyway(false).migrate();
+        assertThat(sufixo()).isEmpty();
+    }
+
+    private static String sufixoDeBancoRecriado() throws Exception {
+        recriarSchema();
+        flyway(false).migrate();
+        return sufixo();
+    }
+
+    private static String sufixo() throws Exception {
+        try (Connection c = DriverManager.getConnection(URL, "root", senha()); var st = c.createStatement();
+             ResultSet rs = st.executeQuery("SELECT SUFIXO FROM SINCRONIZACAO_INSTALACAO WHERE ID = 1")) {
+            rs.next();
+            return rs.getString(1);
+        }
+    }
+
     @Test
     void bancoNovoEBancoAntigoComScriptsManuaisTerminamIguais() throws Exception {
         assumeThat(senha()).as("DB_PASSWORD (root do MySQL local) para o schema " + SCHEMA).isNotBlank();

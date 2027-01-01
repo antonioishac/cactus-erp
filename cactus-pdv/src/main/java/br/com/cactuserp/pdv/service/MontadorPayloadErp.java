@@ -42,7 +42,7 @@ public class MontadorPayloadErp {
     // ================================================================ caixa
 
     public Map<String, Object> aberturaCaixa(long movimentoId) {
-        Map<String, Object> m = linha("SELECT m.ID_PDV_CAIXA, c.NOME, m.VALOR_FUNDO_INICIAL, m.DATA_ABERTURA FROM PDV_MOVIMENTO m "
+        Map<String, Object> m = linha("SELECT m.ID_PDV_CAIXA, c.NOME, m.VALOR_FUNDO_INICIAL, m.DATA_ABERTURA, m.HORA_ABERTURA FROM PDV_MOVIMENTO m "
                 + "LEFT JOIN PDV_OPERADOR o ON o.ID = m.ID_PDV_OPERADOR "
                 + "LEFT JOIN PDV_CAIXA c ON c.ID = m.ID_PDV_CAIXA WHERE m.ID = ?", movimentoId);
         Map<String, Object> p = new LinkedHashMap<>();
@@ -50,6 +50,7 @@ public class MontadorPayloadErp {
         p.put("pdvCaixaNome", m.get("NOME"));
         p.put("valorFundoInicial", zeroSeNulo(m.get("VALOR_FUNDO_INICIAL")));
         p.put("dataAbertura", iso(m.get("DATA_ABERTURA")));
+        criadoEm(p, m.get("DATA_ABERTURA"), m.get("HORA_ABERTURA"));
         return p;
     }
 
@@ -110,12 +111,12 @@ public class MontadorPayloadErp {
     }
 
     public Map<String, Object> sangria(long id) {
-        return movimentoDinheiro("SELECT s.VALOR, s.DATA_SANGRIA AS DATA, s.OBSERVACAO, m.ID_PDV_CAIXA, c.NOME FROM PDV_SANGRIA s "
+        return movimentoDinheiro("SELECT s.VALOR, s.DATA_SANGRIA AS DATA, s.HORA_SANGRIA AS HORA, s.OBSERVACAO, m.ID_PDV_CAIXA, c.NOME FROM PDV_SANGRIA s "
                 + "JOIN PDV_MOVIMENTO m ON m.ID = s.ID_PDV_MOVIMENTO LEFT JOIN PDV_CAIXA c ON c.ID = m.ID_PDV_CAIXA WHERE s.ID = ?", id);
     }
 
     public Map<String, Object> suprimento(long id) {
-        return movimentoDinheiro("SELECT s.VALOR, s.DATA_SUPRIMENTO AS DATA, s.OBSERVACAO, m.ID_PDV_CAIXA, c.NOME FROM PDV_SUPRIMENTO s "
+        return movimentoDinheiro("SELECT s.VALOR, s.DATA_SUPRIMENTO AS DATA, s.HORA_SUPRIMENTO AS HORA, s.OBSERVACAO, m.ID_PDV_CAIXA, c.NOME FROM PDV_SUPRIMENTO s "
                 + "JOIN PDV_MOVIMENTO m ON m.ID = s.ID_PDV_MOVIMENTO LEFT JOIN PDV_CAIXA c ON c.ID = m.ID_PDV_CAIXA WHERE s.ID = ?", id);
     }
 
@@ -126,13 +127,14 @@ public class MontadorPayloadErp {
         p.put("pdvCaixaNome", m.get("NOME"));
         p.put("valor", m.get("VALOR"));
         p.put("dataMovimento", iso(m.get("DATA")));
+        criadoEm(p, m.get("DATA"), m.get("HORA"));
         p.put("observacao", m.get("OBSERVACAO"));
         return p;
     }
 
     /** Só a divergência da forma DINHEIRO (tPag 01), nunca o total de todas as formas — ver seção 13 do FASE6. */
     public Map<String, Object> conferenciaCaixa(long id) {
-        Map<String, Object> m = linha("SELECT cc.DATA_CONFERENCIA, cc.OBSERVACAO, m.ID_PDV_CAIXA, "
+        Map<String, Object> m = linha("SELECT cc.DATA_CONFERENCIA, cc.HORA_CONFERENCIA, cc.OBSERVACAO, m.ID_PDV_CAIXA, "
                 + "(SELECT COALESCE(SUM(d.VALOR_DIVERGENCIA), 0) FROM PDV_CONFERENCIA_CAIXA_DETALHE d "
                 + "  JOIN PDV_TIPO_PAGAMENTO t ON t.ID = d.ID_PDV_TIPO_PAGAMENTO "
                 + "  WHERE d.ID_PDV_CONFERENCIA_CAIXA = cc.ID AND t.CODIGO_PAGAMENTO_NFCE = '01') AS DIVERGENCIA_DINHEIRO "
@@ -141,6 +143,7 @@ public class MontadorPayloadErp {
         p.put("pdvCaixaId", m.get("ID_PDV_CAIXA"));
         p.put("valorDivergenciaDinheiro", m.get("DIVERGENCIA_DINHEIRO"));
         p.put("dataConferencia", iso(m.get("DATA_CONFERENCIA")));
+        criadoEm(p, m.get("DATA_CONFERENCIA"), m.get("HORA_CONFERENCIA"));
         p.put("observacao", m.get("OBSERVACAO"));
         return p;
     }
@@ -151,7 +154,7 @@ public class MontadorPayloadErp {
      * estava aberto na data (o mais recente). Sem turno encontrado, bloqueia.
      */
     public Map<String, Object> fiadoLancamento(long id) {
-        Map<String, Object> f = linha("SELECT f.ID_CLIENTE, cl.ID_ERP AS CLIENTE_ERP, f.TIPO_LANCAMENTO, f.VALOR, f.DATA_LANCAMENTO, "
+        Map<String, Object> f = linha("SELECT f.ID_CLIENTE, cl.ID_ERP AS CLIENTE_ERP, f.TIPO_LANCAMENTO, f.VALOR, f.DATA_LANCAMENTO, f.HORA_LANCAMENTO, "
                 + "f.OBSERVACAO, f.ID_OPERADOR FROM CLIENTE_FIADO_LANCAMENTO f JOIN CLIENTE cl ON cl.ID = f.ID_CLIENTE WHERE f.ID = ?", id);
         if (f.get("CLIENTE_ERP") == null) {
             throw new EnvioBloqueadoException("Cliente #" + f.get("ID_CLIENTE") + " do PDV ainda não está vinculado ao ERP (ID_ERP).");
@@ -161,6 +164,7 @@ public class MontadorPayloadErp {
         p.put("tipoLancamento", f.get("TIPO_LANCAMENTO"));
         p.put("valor", f.get("VALOR"));
         p.put("dataLancamento", iso(f.get("DATA_LANCAMENTO")));
+        criadoEm(p, f.get("DATA_LANCAMENTO"), f.get("HORA_LANCAMENTO"));
         p.put("observacao", f.get("OBSERVACAO"));
         if ("P".equals(f.get("TIPO_LANCAMENTO"))) {
             List<Long> caixas = jdbc.queryForList("SELECT ID_PDV_CAIXA FROM PDV_MOVIMENTO WHERE ID_PDV_OPERADOR = ? "
@@ -339,6 +343,7 @@ public class MontadorPayloadErp {
                 : "D".equals(tipo) ? "DEVOLUCAO_PDV" : "AJUSTE_MANUAL");
         p.put("observacao", e.get("OBSERVACAO"));
         p.put("vendaItemPdv", e.get("ID_PDV_VENDA_DETALHE"));
+        criadoEm(p, e.get("DATA_MOVIMENTO"), e.get("HORA_MOVIMENTO"));
         return p;
     }
 
@@ -350,6 +355,14 @@ public class MontadorPayloadErp {
             throw new EnvioBloqueadoException("Registro de origem #" + id + " não encontrado no PDV.");
         }
         return linhas.get(0);
+    }
+
+    /**
+     * Momento em que a linha nasceu no PDV. Onde o contrato só leva a data, é o que permite ao ERP perceber
+     * que um id de origem repetido traz outro registro (banco restaurado ou limpo).
+     */
+    private static void criadoEm(Map<String, Object> payload, Object data, Object hora) {
+        payload.put("origemCriadoEm", dataHora(data, hora));
     }
 
     private static Object zeroSeNulo(Object valor) {

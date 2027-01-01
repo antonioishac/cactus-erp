@@ -44,8 +44,8 @@ import java.util.Map;
  * de dependência (abertura antes de venda, venda antes de devolução...). O
  * {@code idOrigem} leva o dispositivo ({@code CAIXA01:V:43}) para dois PDVs da
  * mesma loja não colidirem no ERP. Resultado por item: {@code ACEITO} →
- * enviado; {@code REJEITADO} → fica rejeitado com o motivo (erro de formato,
- * precisa de correção). Falha de rede → continua pendente e repete. Reenviar
+ * enviado; {@code REJEITADO} → fica rejeitado com o motivo (erro de formato ou
+ * id de origem já usado por outro registro; precisa de correção). Falha de rede → continua pendente e repete. Reenviar
  * é seguro: o ERP deduplica pela chave loja+dispositivo+tipo+idOrigem.
  *
  * <p>Status: {@code P} pendente | {@code E} enviado | {@code R} rejeitado |
@@ -84,7 +84,9 @@ public class SincronizacaoEnvioService {
     private final JdbcTemplate jdbc;
     private final boolean habilitado;
     private final Long lojaId;
-    private final String dispositivoId;
+    private final String dispositivoBase;
+    /** Nome do dispositivo + identidade deste banco; resolvido no primeiro uso, ver {@link #dispositivoId()}. */
+    private volatile String dispositivoResolvido;
     private final LocalDate aPartirDe;
     private final int tamanhoLote;
 
@@ -100,10 +102,27 @@ public class SincronizacaoEnvioService {
         this.jdbc = jdbc;
         this.habilitado = habilitado;
         this.lojaId = lojaId;
-        String dispositivo = dispositivoId == null || dispositivoId.isBlank() ? dispositivoInfo.getHostname() : dispositivoId;
-        this.dispositivoId = dispositivo.length() <= 30 ? dispositivo : dispositivo.substring(0, 30);
+        this.dispositivoBase = dispositivoId == null || dispositivoId.isBlank() ? dispositivoInfo.getHostname() : dispositivoId;
         this.aPartirDe = aPartirDe == null || aPartirDe.isBlank() ? null : LocalDate.parse(aPartirDe);
         this.tamanhoLote = tamanhoLote;
+    }
+
+    /**
+     * Identificação deste PDV no ERP (máx. 30): o nome configurado (ou hostname) mais o sufixo do banco
+     * ({@code SINCRONIZACAO_INSTALACAO}, criado pela migration). Os ids locais recomeçam num banco recriado;
+     * sem o sufixo o ERP tomaria o registro novo por reenvio do antigo. Banco que já tinha envios antes
+     * da V27 tem sufixo vazio e mantém o nome de sempre.
+     */
+    public String dispositivoId() {
+        String resolvido = dispositivoResolvido;
+        if (resolvido == null) {
+            String sufixo = jdbc.queryForObject("SELECT SUFIXO FROM SINCRONIZACAO_INSTALACAO WHERE ID = 1", String.class);
+            String marca = sufixo == null || sufixo.isEmpty() ? "" : "~" + sufixo;
+            int limite = 30 - marca.length();
+            resolvido = (dispositivoBase.length() <= limite ? dispositivoBase : dispositivoBase.substring(0, limite)) + marca;
+            dispositivoResolvido = resolvido;
+        }
+        return resolvido;
     }
 
     @Scheduled(initialDelayString = "${cactus.pdv.sync.atraso-inicial-ms:60000}",
@@ -157,7 +176,7 @@ public class SincronizacaoEnvioService {
      */
     void conferirRetorno() {
         try {
-            JsonNode resposta = client.get("/api/v1/sync/retorno", Map.of("lojaId", lojaId, "dispositivoId", dispositivoId, "status", "ERRO", "size", 500));
+            JsonNode resposta = client.get("/api/v1/sync/retorno", Map.of("lojaId", lojaId, "dispositivoId", dispositivoId(), "status", "ERRO", "size", 500));
             java.util.Set<String> comErro = new java.util.HashSet<>();
             for (JsonNode r : resposta.path("conteudo")) {
                 String idOrigem = r.path("idOrigem").asText();
@@ -202,7 +221,7 @@ public class SincronizacaoEnvioService {
     }
 
     private void enfileirar(String tipo, String selectIds, Date desde) {
-        String prefixo = dispositivoId + ":" + PREFIXOS.get(tipo) + ":";
+        String prefixo = dispositivoId() + ":" + PREFIXOS.get(tipo) + ":";
         int novos = jdbc.update("INSERT INTO SINCRONIZACAO_ENVIO (TIPO_REGISTRO, ID_LOCAL, ID_ORIGEM, STATUS, TENTATIVAS, DATA_CRIACAO) "
                         + "SELECT ?, o.ID, CONCAT(?, o.ID), 'P', 0, ? FROM (" + selectIds + ") o "
                         + "WHERE NOT EXISTS (SELECT 1 FROM SINCRONIZACAO_ENVIO x WHERE x.TIPO_REGISTRO = ? AND x.ID_LOCAL = o.ID)",
@@ -258,7 +277,7 @@ public class SincronizacaoEnvioService {
 
         Map<String, Object> lote = new LinkedHashMap<>();
         lote.put("lojaId", lojaId);
-        lote.put("dispositivoId", dispositivoId);
+        lote.put("dispositivoId", dispositivoId());
         lote.put("tipoRegistro", tipo);
         lote.put("registros", registros);
         JsonNode resposta;
@@ -318,7 +337,9 @@ public class SincronizacaoEnvioService {
     }
 
     private String idOrigemVenda(long vendaId) {
-        return dispositivoId + ":" + PREFIXOS.get("VENDA_PDV") + ":" + vendaId;
+        // o que foi de fato enviado (o nome do dispositivo pode ter mudado desde então)
+        return jdbc.queryForObject("SELECT ID_ORIGEM FROM SINCRONIZACAO_ENVIO WHERE TIPO_REGISTRO = 'VENDA_PDV' AND ID_LOCAL = ?",
+                String.class, vendaId);
     }
 
     private void marcar(long idFila, String status, String erro, String situacaoEnviada) {

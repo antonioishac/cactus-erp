@@ -81,6 +81,25 @@ class PushLoteIntegrationTest {
     }
 
     @Test
+    void idOrigemReaproveitadoComOutroConteudoEhRecusadoEOReenvioNao() throws Exception {
+        String modelo = """
+                {"lojaId":1,"dispositivoId":"PDV-F","tipoRegistro":"ESTOQUE_MOVIMENTO",
+                 "registros":[{"idOrigem":"600","payload":{"produtoId":1,"depositoId":%s,"tipoMovimento":"SAIDA","quantidade":%s,
+                 "origemCriadoEm":"%s"}}]}
+                """;
+        mvc.perform(post(URL).with(jwt()).contentType(MediaType.APPLICATION_JSON).content(modelo.formatted(1, "2", "2027-01-01T10:00:00")))
+                .andExpect(jsonPath("$.resultados[0].situacao").value("ACEITO"));
+        // mesmo registro, com configuração mudada e número escrito de outro jeito: reenvio normal
+        mvc.perform(post(URL).with(jwt()).contentType(MediaType.APPLICATION_JSON).content(modelo.formatted(9, "2.000", "2027-01-01T10:00:00")))
+                .andExpect(jsonPath("$.resultados[0].situacao").value("ACEITO"));
+        // banco recriado: mesmo id, outra operação
+        mvc.perform(post(URL).with(jwt()).contentType(MediaType.APPLICATION_JSON).content(modelo.formatted(1, "2", "2027-01-02T08:30:00")))
+                .andExpect(jsonPath("$.resultados[0].situacao").value("REJEITADO"))
+                .andExpect(jsonPath("$.resultados[0].motivo").value(org.hamcrest.Matchers.containsString("NÃO foi aplicado")));
+        assertThat(registros("PDV-F", "600")).isEqualTo(1);
+    }
+
+    @Test
     void payloadSemCamposObrigatoriosEhRejeitadoSemConsumirAChave() throws Exception {
         String invalido = """
                 {"lojaId":1,"dispositivoId":"PDV-B","tipoRegistro":"ESTOQUE_MOVIMENTO",

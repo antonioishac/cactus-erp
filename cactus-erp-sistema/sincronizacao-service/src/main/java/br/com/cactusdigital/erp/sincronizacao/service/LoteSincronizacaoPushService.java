@@ -13,6 +13,7 @@ import br.com.cactusdigital.erp.sincronizacao.repository.RegistroSincronizacaoRe
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
@@ -35,9 +36,13 @@ import tools.jackson.databind.ObjectMapper;
  * {@code REJEITADO} na resposta, sem gerar {@link RegistroSincronizacao} nem consumir a
  * chave de idempotência (ver Javadoc daquela classe pro histórico do porquê).
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class LoteSincronizacaoPushService {
+
+    static final String MOTIVO_COLISAO = "O ERP já recebeu outro registro com este id de origem (banco do PDV recriado "
+            + "ou restaurado?). Este NÃO foi aplicado: defina um CACTUS_SYNC_DISPOSITIVO_ID novo e reenvie.";
 
     private final LoteSincronizacaoRepository loteRepository;
     private final RegistroSincronizacaoRepository registroRepository;
@@ -72,6 +77,14 @@ public class LoteSincronizacaoPushService {
 
             var existente = registroRepository.findByChaveIdempotencia(chave);
             if (existente.isPresent()) {
+                if (!IdentidadeRegistroPdv.mesmoRegistro(request.tipoRegistro(),
+                        objectMapper.readTree(existente.get().getPayload()), item.payload())) {
+                    // Aceitar aqui perderia a operação em silêncio: o PDV a marcaria como enviada.
+                    log.warn("Colisão de id de origem: {} já recebido com outro conteúdo", chave);
+                    resultados.add(ResultadoRegistroResponse.rejeitado(item.idOrigem(), MOTIVO_COLISAO));
+                    rejeitados++;
+                    continue;
+                }
                 // Reenvio duplicado (seção 5.3/8.3) — devolve o resultado já registrado, sem duplicar.
                 resultados.add(ResultadoRegistroResponse.aceito(item.idOrigem(), chave));
                 aceitos++;

@@ -116,18 +116,18 @@ class SincronizacaoEnvioServiceIT {
         // ----- ERP (assíncrono: espera o processamento das filas)
         aguardarErp();
         assertThat(erp.queryForList("SELECT CONCAT(tipo_registro,' ',status,' ',COALESCE(motivo_erro,'')) FROM cactus_sincronizacao.registro_sincronizacao "
-                + "WHERE id_origem LIKE '" + DISPOSITIVO + ":%' AND status <> 'PROCESSADO'", String.class)).as("registros com erro no ERP").isEmpty();
+                + "WHERE id_origem LIKE '" + envio.dispositivoId() + ":%' AND status <> 'PROCESSADO'", String.class)).as("registros com erro no ERP").isEmpty();
         assertThat(erp.queryForObject("SELECT saldo_atual FROM cactus_financeiro.conta_bancaria WHERE empresa_id=? AND pdv_dispositivo_id=? AND pdv_caixa_id=?",
-                BigDecimal.class, loja, DISPOSITIVO, caixa)).as("100 + 20 sup + 20 v1 + 10 v2 - 10 cancel v2 - 10 sangria - 5 falta").isEqualByComparingTo("125");
+                BigDecimal.class, loja, envio.dispositivoId(), caixa)).as("100 + 20 sup + 20 v1 + 10 v2 - 10 cancel v2 - 10 sangria - 5 falta").isEqualByComparingTo("125");
         Map<String, Object> vendas = erp.queryForMap("SELECT SUM(situacao='FECHADA') fechadas, SUM(situacao='CANCELADA') canceladas "
-                + "FROM cactus_vendas.venda_pdv WHERE id_origem LIKE '" + DISPOSITIVO + ":%'");
+                + "FROM cactus_vendas.venda_pdv WHERE id_origem LIKE '" + envio.dispositivoId() + ":%'");
         assertThat(((Number) vendas.get("fechadas")).intValue()).isEqualTo(1);
         assertThat(((Number) vendas.get("canceladas")).intValue()).isEqualTo(2);
         assertThat(erp.queryForObject("SELECT i.quantidade_devolvida FROM cactus_vendas.venda_pdv_item i JOIN cactus_vendas.venda_pdv v "
-                + "ON v.id = i.venda_pdv_id WHERE v.id_origem = ?", BigDecimal.class, DISPOSITIVO + ":V:" + v1)).isEqualByComparingTo("1");
+                + "ON v.id = i.venda_pdv_id WHERE v.id_origem = ?", BigDecimal.class, envio.dispositivoId() + ":V:" + v1)).isEqualByComparingTo("1");
         assertThat(fiadosNoErp() - fiadoAntes).isEqualTo(1);
         assertThat(erp.queryForObject("SELECT COUNT(*) FROM cactus_sincronizacao.registro_sincronizacao WHERE tipo_registro = 'ESTOQUE_MOVIMENTO' "
-                + "AND status = 'PROCESSADO' AND id_origem LIKE '" + DISPOSITIVO + ":%'", Integer.class)).isEqualTo(1);
+                + "AND status = 'PROCESSADO' AND id_origem LIKE '" + envio.dispositivoId() + ":%'", Integer.class)).isEqualTo(1);
     }
 
     private int fiadosNoErp() {
@@ -174,7 +174,7 @@ class SincronizacaoEnvioServiceIT {
     private void aguardarErp() throws InterruptedException {
         for (int i = 0; i < 60; i++) {
             int pendentes = erp.queryForObject("SELECT COUNT(*) FROM cactus_sincronizacao.registro_sincronizacao "
-                    + "WHERE id_origem LIKE '" + DISPOSITIVO + ":%' AND status IN ('RECEBIDO','PUBLICADO')", Integer.class);
+                    + "WHERE id_origem LIKE '" + envio.dispositivoId() + ":%' AND status IN ('RECEBIDO','PUBLICADO')", Integer.class);
             if (pendentes == 0) return;
             Thread.sleep(1000);
         }
