@@ -261,6 +261,7 @@ Para a vitrine e a conferência: a etapa do pedido é a mesma que o cliente vê 
 Caminho: **Loja Virtual → Devoluções**
 - Cada solicitação mostra pedido, cliente, data, motivo, valor do pedido e situação.
 - Ações: **aprovar** ou **recusar** a solicitação, e **concluir** a devolução depois de recebida.
+- **Troca** (marcada como "Troca"): o comprador pede outra opção do mesmo produto (tamanho, cor) com o mesmo preço. Ao aprovar, a opção nova fica reservada; ao receber a original, conclua informando o rastreio do novo envio. Dá para **cancelar a troca** aprovada (libera a reserva) ou concluir em dinheiro ou vale-troca. Para outro produto ou preço diferente, use o vale-troca. A nota fiscal da troca não é emitida por aqui.
 - Reembolso: ao concluir a devolução o sistema pede o estorno ao gateway (na prática depende da conexão da seção 8).
 - Reembolso avulso: no detalhe do pedido, em **Pagamentos**, use **Reembolsar** (total ou parte). Isso não cancela o pedido nem devolve estoque. Ali também se aprova ou recusa o pagamento retido pelo antifraude.
 
@@ -270,6 +271,7 @@ Caminho: **Loja Virtual → Avaliações**
 - Veja a nota, o comentário, o produto e o cliente.
 - Use **Na vitrine** para mostrar ou esconder a avaliação no site.
 - **Responder avaliação** abre uma resposta do lojista, visível junto ao comentário.
+- Em **Configurações da loja → Avaliações** dá para exigir aprovação antes de publicar; elas aparecem na coluna **Aguardando aprovação**.
 
 ---
 

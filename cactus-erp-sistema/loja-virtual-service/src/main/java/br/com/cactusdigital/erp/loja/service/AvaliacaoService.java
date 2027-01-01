@@ -29,7 +29,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Só avalia quem recebeu o produto; a publicação é imediata e a loja modera depois. */
+/** Só avalia quem recebeu o produto; publica na hora, salvo se a loja exigir aprovação antes. */
 @Service
 @RequiredArgsConstructor
 public class AvaliacaoService {
@@ -40,6 +40,7 @@ public class AvaliacaoService {
     private final ClienteLojaRepository clienteRepository;
     private final LojaRepository lojaRepository;
     private final EscopoLoja escopo;
+    private final ConfiguracaoLojaService configuracaoService;
 
     /** Chamado pela conta do comprador, que já conferiu que o pedido é dele. */
     @Transactional
@@ -53,7 +54,10 @@ public class AvaliacaoService {
         if (!comprado || repository.existsByClienteLojaIdAndProdutoLojaId(cliente, produtoId)) {
             throw new BusinessException(LojaVirtualErrorCode.AVALIACAO_NAO_PERMITIDA);
         }
+        boolean exigeAprovacao = configuracaoService.da(pedido.getLojaId()).isAvaliacaoExigeAprovacao();
         repository.save(AvaliacaoProduto.builder()
+                .oculta(exigeAprovacao)
+                .aguardandoAprovacao(exigeAprovacao)
                 .lojaId(pedido.getLojaId())
                 .produtoLojaId(produtoId)
                 .clienteLojaId(cliente)
@@ -122,6 +126,7 @@ public class AvaliacaoService {
         AvaliacaoProduto a = repository.findById(id).orElseThrow(() -> NotFoundException.of("Avaliação", id));
         escopo.exigir(a.getLojaId());
         a.setOculta(oculta);
+        a.setAguardandoAprovacao(false);
         a.setResposta(vazioParaNulo(resposta));
         return paraResposta(a);
     }
@@ -130,7 +135,8 @@ public class AvaliacaoService {
         return new AvaliacaoResponse(a.getId(), a.getLojaId(), a.getProdutoLojaId(),
                 produtoRepository.findById(a.getProdutoLojaId()).map(p -> p.getNome()).orElse("—"),
                 clienteRepository.findById(a.getClienteLojaId()).map(c -> c.getNome()).orElse("—"),
-                a.getPedidoId(), a.getNota(), a.getComentario(), a.isOculta(), a.getResposta(), a.getDataCriacao());
+                a.getPedidoId(), a.getNota(), a.getComentario(), a.isOculta(), a.getResposta(), a.getDataCriacao(),
+                a.isAguardandoAprovacao());
     }
 
     private String primeiroNome(Long clienteId) {

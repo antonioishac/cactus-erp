@@ -36,7 +36,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Devolução do pedido inteiro. O comprador pede enquanto o pedido está a caminho ou dentro do prazo após a entrega
  * (padrão: os 7 dias do direito de arrependimento); a loja aprova ou recusa e, ao receber a mercadoria, conclui —
- * só aí o dinheiro volta. A nota fiscal de devolução não é emitida aqui.
+ * só aí o dinheiro volta (ou sai o produto trocado, ver {@link TrocaService}). A nota fiscal de devolução não é
+ * emitida aqui.
  */
 @Service
 @RequiredArgsConstructor
@@ -54,6 +55,7 @@ public class DevolucaoService {
     private final IntegracaoEstoqueService integracaoEstoque;
     private final IntegracaoFinanceiraService integracaoFinanceira;
     private final CupomService cupomService;
+    private final TrocaService trocaService;
 
     @Value("${cactus.loja.devolucao.prazo-dias:7}")
     private int prazoDias;
@@ -73,17 +75,24 @@ public class DevolucaoService {
         if (repository.existsByPedidoId(pedidoId) || !podeDevolver(pedido)) {
             throw new BusinessException(LojaVirtualErrorCode.DEVOLUCAO_NAO_PERMITIDA);
         }
-        Map<Long, BigDecimal> parcial = itensDeParcial(pedido, itens);
+        boolean troca = trocaService.ehTroca(pedido, itens);
+        // na troca os itens ficam gravados mesmo quando são todos: é neles que está a variante escolhida
+        Map<Long, BigDecimal> parcial = troca ? conferirItens(pedido, itens) : itensDeParcial(pedido, itens);
+        Map<Long, Long> trocas = troca ? itens.stream()
+                .collect(Collectors.toMap(ItemDevolucaoRequest::itemPedidoId, ItemDevolucaoRequest::varianteTrocaId))
+                : Map.of();
         Devolucao devolucao = repository.save(Devolucao.builder()
                 .pedidoId(pedidoId)
                 .lojaId(pedido.getLojaId())
                 .situacao(SituacaoDevolucao.SOLICITADA)
                 .motivo(motivo.trim())
+                .formaReembolso(troca ? FormaReembolso.TROCA : FormaReembolso.DINHEIRO)
                 .build());
         parcial.forEach((itemId, quantidade) -> itemRepository.save(DevolucaoItem.builder()
                 .devolucaoId(devolucao.getId())
                 .itemPedidoId(itemId)
                 .quantidade(quantidade)
+                .varianteTrocaId(trocas.get(itemId))
                 .build()));
         notificacaoService.registrar(pedido, EventoNotificacao.DEVOLUCAO_SOLICITADA);
     }
@@ -96,6 +105,9 @@ public class DevolucaoService {
     @Transactional
     public DevolucaoResponse aprovar(Long id, String resposta) {
         Devolucao d = travar(id, SituacaoDevolucao.SOLICITADA);
+        if (d.getFormaReembolso() == FormaReembolso.TROCA) {
+            trocaService.reservar(itemRepository.findByDevolucaoId(id));
+        }
         return decidir(d, SituacaoDevolucao.APROVADA, resposta, EventoNotificacao.DEVOLUCAO_APROVADA);
     }
 
@@ -104,27 +116,55 @@ public class DevolucaoService {
         if (resposta == null || resposta.isBlank()) {
             throw new BusinessException(LojaVirtualErrorCode.DEVOLUCAO_SEM_JUSTIFICATIVA);
         }
-        Devolucao d = travar(id, SituacaoDevolucao.SOLICITADA);
+        Devolucao d = repository.buscarParaAtualizar(id).orElseThrow(() -> NotFoundException.of("Devolução", id));
+        escopo.exigir(d.getLojaId());
+        // uma troca aprovada segura estoque: dá para recusar se a mercadoria não vier ou vier sem condição
+        boolean trocaAprovada = d.getSituacao() == SituacaoDevolucao.APROVADA && d.getFormaReembolso() == FormaReembolso.TROCA;
+        if (d.getSituacao() != SituacaoDevolucao.SOLICITADA && !trocaAprovada) {
+            throw new ConflictException(LojaVirtualErrorCode.DEVOLUCAO_SITUACAO_INVALIDA);
+        }
+        if (trocaAprovada) {
+            trocaService.liberar(itemRepository.findByDevolucaoId(id));
+        }
         return decidir(d, SituacaoDevolucao.RECUSADA, resposta, EventoNotificacao.DEVOLUCAO_RECUSADA);
     }
 
     /** Mercadoria recebida: reembolsa (falha do gateway desfaz tudo), repõe o estoque e encerra o pedido. */
-    public DevolucaoResponse concluir(Long id, boolean reporEstoque, FormaReembolso forma) {
-        return reembolsoGateway.executar(() -> concluirNaTransacao(id, reporEstoque, forma));
+    public DevolucaoResponse concluir(Long id, boolean reporEstoque, FormaReembolso forma, String rastreioTroca) {
+        return reembolsoGateway.executar(() -> concluirNaTransacao(id, reporEstoque, forma, rastreioTroca));
     }
 
-    private DevolucaoResponse concluirNaTransacao(Long id, boolean reporEstoque, FormaReembolso forma) {
+    private DevolucaoResponse concluirNaTransacao(Long id, boolean reporEstoque, FormaReembolso forma,
+            String rastreioTroca) {
         Devolucao d = travar(id, SituacaoDevolucao.APROVADA);
         Pedido pedido = travarPedido(d.getPedidoId());
-        d.setFormaReembolso(forma == null ? FormaReembolso.DINHEIRO : forma);
-        Map<Long, BigDecimal> parcial = quantidades(d.getId());
-        if (parcial.isEmpty()) {
-            concluirPedidoInteiro(d, pedido, reporEstoque);
+        boolean pediuTroca = d.getFormaReembolso() == FormaReembolso.TROCA;
+        FormaReembolso escolhida = forma != null ? forma : pediuTroca ? FormaReembolso.TROCA : FormaReembolso.DINHEIRO;
+        if (escolhida == FormaReembolso.TROCA && !pediuTroca) {
+            throw new BusinessException(LojaVirtualErrorCode.DEVOLUCAO_TROCA_INVALIDA);
+        }
+        d.setFormaReembolso(escolhida);
+        List<DevolucaoItem> itens = itemRepository.findByDevolucaoId(id);
+        String aviso = null;
+        if (escolhida == FormaReembolso.TROCA) {
+            trocaService.efetivar(pedido, itens, reporEstoque);
+            d.setValorReembolsado(BigDecimal.ZERO);
+            d.setCodigoRastreioTroca(rastreioTroca == null || rastreioTroca.isBlank() ? null : rastreioTroca.trim());
+            aviso = "Recebemos o produto e vamos enviar o novo."
+                    + (d.getCodigoRastreioTroca() == null ? "" : " Rastreio: " + d.getCodigoRastreioTroca() + ".");
         } else {
-            concluirParcial(d, pedido, parcial, reporEstoque);
+            // a loja trocou o combinado por dinheiro ou vale: solta a variante que estava reservada
+            if (pediuTroca) {
+                trocaService.liberar(itens);
+            }
+            Map<Long, BigDecimal> parcial = quantidades(id);
+            if (parcial.isEmpty() || cobreTudo(pedido, parcial)) {
+                concluirPedidoInteiro(d, pedido, reporEstoque);
+            } else {
+                concluirParcial(d, pedido, parcial, reporEstoque);
+            }
         }
         d.setSituacao(SituacaoDevolucao.CONCLUIDA);
-        String aviso = null;
         if (d.getFormaReembolso() == FormaReembolso.VALE_TROCA && d.getValorReembolsado().signum() > 0) {
             d.setCodigoVale(cupomService.criarVale(d.getLojaId(), d.getValorReembolsado()));
             aviso = "Em vez do estorno, você recebeu um vale-troca de " + br.com.cactusdigital.erp.common.text.Moeda.reais(d.getValorReembolsado())
@@ -185,6 +225,16 @@ public class DevolucaoService {
         if (itens == null || itens.isEmpty()) {
             return Map.of();
         }
+        Map<Long, BigDecimal> escolhido = conferirItens(pedido, itens);
+        return cobreTudo(pedido, escolhido) ? Map.of() : escolhido;
+    }
+
+    private boolean cobreTudo(Pedido pedido, Map<Long, BigDecimal> escolhido) {
+        return escolhido.size() == pedido.getItens().size() && pedido.getItens().stream().allMatch(i ->
+                escolhido.containsKey(i.getId()) && escolhido.get(i.getId()).compareTo(i.getQuantidade()) == 0);
+    }
+
+    private Map<Long, BigDecimal> conferirItens(Pedido pedido, List<ItemDevolucaoRequest> itens) {
         Map<Long, BigDecimal> comprado = pedido.getItens().stream()
                 .collect(Collectors.toMap(ItemPedido::getId, ItemPedido::getQuantidade));
         Map<Long, BigDecimal> escolhido = new LinkedHashMap<>();
@@ -195,9 +245,7 @@ public class DevolucaoService {
                 throw new BusinessException(LojaVirtualErrorCode.DEVOLUCAO_ITEM_INVALIDO);
             }
         }
-        boolean tudo = escolhido.size() == comprado.size()
-                && escolhido.entrySet().stream().allMatch(e -> e.getValue().compareTo(comprado.get(e.getKey())) == 0);
-        return tudo ? Map.of() : escolhido;
+        return escolhido;
     }
 
     private Map<Long, BigDecimal> quantidades(Long devolucaoId) {
@@ -242,12 +290,16 @@ public class DevolucaoService {
     private DevolucaoResponse paraResposta(Devolucao d) {
         Pedido p = pedidoRepository.findById(d.getPedidoId()).orElseThrow(() -> NotFoundException.of("Pedido", d.getPedidoId()));
         Map<Long, BigDecimal> parcial = quantidades(d.getId());
+        Map<Long, String> trocas = itemRepository.findByDevolucaoId(d.getId()).stream()
+                .filter(i -> i.getVarianteTrocaId() != null)
+                .collect(Collectors.toMap(DevolucaoItem::getItemPedidoId, i -> trocaService.descricao(i.getVarianteTrocaId())));
         List<DevolucaoResponse.Item> itens = p.getItens().stream()
                 .filter(i -> parcial.containsKey(i.getId()))
-                .map(i -> new DevolucaoResponse.Item(i.getNomeSnapshot(), parcial.get(i.getId())))
+                .map(i -> new DevolucaoResponse.Item(i.getNomeSnapshot(), parcial.get(i.getId()), trocas.get(i.getId())))
                 .toList();
         return new DevolucaoResponse(d.getId(), p.getId(), d.getLojaId(), p.getClienteLoja().getNome(), p.getValorTotal(),
                 d.getSituacao(), d.getMotivo(), d.getResposta(), d.getValorReembolsado(), d.getDataCriacao(),
-                parcial.isEmpty() ? p.getValorTotal() : valorDaDevolucao(p, parcial), itens, d.getFormaReembolso(), d.getCodigoVale());
+                parcial.isEmpty() ? p.getValorTotal() : valorDaDevolucao(p, parcial), itens, d.getFormaReembolso(), d.getCodigoVale(),
+                d.getCodigoRastreioTroca());
     }
 }

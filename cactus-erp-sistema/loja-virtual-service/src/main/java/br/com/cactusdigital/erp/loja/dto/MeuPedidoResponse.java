@@ -19,12 +19,18 @@ public record MeuPedidoResponse(
         SituacaoDevolucao devolucao,
         String devolucaoResposta,
         String codigoVale,
+        String codigoRastreioTroca,
         br.com.cactusdigital.erp.loja.entity.EtapaDelivery etapa,
         Integer tempoEstimadoMin,
         br.com.cactusdigital.erp.loja.entity.FormaPagamentoLoja formaPagamento,
         String entregador) {
 
     /** @param produtoId nulo quando o produto saiu do catálogo */
-    public record Item(Long id, String nome, BigDecimal quantidade, BigDecimal valorTotal, Long produtoId, boolean podeAvaliar, java.util.List<br.com.cactusdigital.erp.loja.entity.OpcaoEscolhida> opcoes, String observacao, Long varianteId) {
+    public record Item(Long id, String nome, BigDecimal quantidade, BigDecimal valorTotal, Long produtoId, boolean podeAvaliar, java.util.List<br.com.cactusdigital.erp.loja.entity.OpcaoEscolhida> opcoes, String observacao, Long varianteId,
+            java.util.List<OpcaoTroca> trocas) {
+    }
+
+    /** Variante pela qual o item pode ser trocado. */
+    public record OpcaoTroca(Long varianteId, String descricao) {
     }
 }

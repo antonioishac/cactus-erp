@@ -21,7 +21,8 @@ public final class LojaAdminDto {
             @Size(max = 300) String retiradaInstrucoes,
             @Size(max = 80) String emailRemetenteNome, @Email @Size(max = 120) String emailResponderPara,
             @Email @Size(max = 120) String emailCopiaLojista, @Size(max = 500) String emailAssinatura,
-            Boolean emailAvisoNovoPedido, Boolean emailConfirmacaoCliente, Boolean emailEnvioCliente, Boolean emailCarrinhoAbandonado) {
+            Boolean emailAvisoNovoPedido, Boolean emailConfirmacaoCliente, Boolean emailEnvioCliente, Boolean emailCarrinhoAbandonado,
+            Boolean avaliacaoExigeAprovacao) {
     }
 
     /** Assunto/texto vazios voltam ao padrão. Assunto não aceita quebra de linha nem outro caractere de controle. */

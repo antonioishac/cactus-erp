@@ -84,4 +84,8 @@ public class ConfiguracaoLoja extends BaseEntity {
     @Column(name = "email_carrinho_abandonado", nullable = false)
     private boolean emailCarrinhoAbandonado = true;
 
+    @Builder.Default
+    @Column(name = "avaliacao_exige_aprovacao", nullable = false)
+    private boolean avaliacaoExigeAprovacao = false;
+
 }

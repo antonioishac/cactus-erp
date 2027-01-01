@@ -20,9 +20,10 @@ public record DevolucaoResponse(
         BigDecimal valorDevolucao,
         List<Item> itens,
         FormaReembolso formaReembolso,
-        String codigoVale) {
+        String codigoVale,
+        String codigoRastreioTroca) {
 
-    /** O que volta; lista vazia = pedido inteiro. */
-    public record Item(String nome, BigDecimal quantidade) {
+    /** O que volta; lista vazia = pedido inteiro. {@code trocaPor} só na troca. */
+    public record Item(String nome, BigDecimal quantidade, String trocaPor) {
     }
 }

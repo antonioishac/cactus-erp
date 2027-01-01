@@ -472,9 +472,9 @@ Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identifi
       - [ ] E3 Notificações transacionais por e-mail (depois WhatsApp), templates por loja.
       - [x] E4 Storefront Next.js (`cactus-loja-web`): home, categoria+facetas, produto, carrinho, checkout, conta, rastreio, tema white label, domínio. Feito em 2026-12-22 (commits 4010c9e, c49d6d1, 6b2c6ec): tema por loja, `/tema` público, domínio próprio canônico; DNS/TLS no deploy segue pendente.
       - [x] E5 Painel do lojista self-service (login por loja).
-      - [ ] E6 Modo canal: sync ERP↔loja (catálogo/preço/estoque; pedido → Venda via saga; financeiro/fiscal/contábil).
+      - [ ] E6 Modo canal: sync ERP↔loja (catálogo/preço/estoque; pedido → Venda via saga; financeiro/fiscal/contábil). Programado o que não depende de decisão; falta só copiar o comprador para o CRM (base legal LGPD) e o documento fiscal (E0).
       - [x] 2026-12-14 E7 devolução do pedido inteiro + estorno (ver linhas abaixo; troca e parcial pendentes).
-      - [ ] E7 restante: troca, NF-e de devolução (decisão fiscal), ver a tela de Devoluções em navegador. E8: cupons, avaliações, carrinho abandonado e SEO básico prontos; busca com facetas pronta (2026-12-14); analytics da loja pronto (2026-12-14, Loja Virtual > Desempenho); promoções automáticas prontas (2026-12-14, chave no cadastro do cupom). E8 concluído.
+      - [ ] E7 restante: NF-e de devolução e de troca (decisão fiscal). Troca pronta (2027-01-01, loja V62): outra variante do mesmo produto e mesmo preço de tabela; reserva na aprovação, saída ao receber a original (no ERP em modo canal), sem estorno, fora dos descontos de faturamento e fidelidade; site, painel e guia. Padrões adotados: sem cobrança de diferença; a Venda do ERP continua com o produto original. App de delivery não oferece troca. E8 concluído, com moderação prévia opcional de avaliações (2027-01-01).
       - [ ] E9 Plataforma SaaS (planos, cobrança, onboarding, LGPD). E10 Marketplaces + app mobile do lojista.
       Decisões confirmadas (2026-12-13): Mercado Pago, Melhor Envio, Next.js, e-mail antes de WhatsApp; pendente: NF-e×NFC-e (contador). Backlog — não iniciar antes de esvaziar a fila corrente.
 

@@ -27,6 +27,7 @@ export interface ConfiguracaoLoja {
   emailConfirmacaoCliente: boolean
   emailEnvioCliente: boolean
   emailCarrinhoAbandonado: boolean
+  avaliacaoExigeAprovacao?: boolean
 }
 
 export interface ConfigPagamento {

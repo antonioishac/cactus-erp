@@ -55,7 +55,7 @@ export const SITUACAO_DEVOLUCAO_LABEL: Record<SituacaoDevolucao, string> = {
 
 export interface DevolucaoResponse {
   valorDevolucao: number
-  itens: { nome: string; quantidade: number }[]
+  itens: { nome: string; quantidade: number; trocaPor?: string | null }[]
   id: number
   pedidoId: number
   lojaId: number
@@ -68,6 +68,7 @@ export interface DevolucaoResponse {
   formaReembolso?: FormaReembolso
   /** Código do cupom, quando a devolução virou vale-troca. */
   codigoVale?: string
+  codigoRastreioTroca?: string
   dataCriacao: string
 }
 
@@ -75,12 +76,13 @@ export interface RespostaDevolucaoRequest {
   resposta?: string
 }
 
-export type FormaReembolso = 'DINHEIRO' | 'VALE_TROCA'
+export type FormaReembolso = 'DINHEIRO' | 'VALE_TROCA' | 'TROCA'
 
 export interface ConcluirDevolucaoRequest {
   reporEstoque: boolean
   /** Omitido = DINHEIRO. */
   formaReembolso?: FormaReembolso
+  codigoRastreioTroca?: string
 }
 
 // --- Loja ---
@@ -114,6 +116,7 @@ export interface AvaliacaoResponse {
   oculta: boolean
   resposta?: string
   dataCriacao: string
+  aguardandoAprovacao?: boolean
 }
 
 export interface ModerarAvaliacaoRequest {

@@ -25,7 +25,7 @@ const COR_HEX: Record<SituacaoDevolucao, string> = {
 const ORDEM: SituacaoDevolucao[] = ['SOLICITADA', 'APROVADA', 'RECUSADA', 'CONCLUIDA']
 const ACAO_DESTINO: Partial<Record<SituacaoDevolucao, Partial<Record<SituacaoDevolucao, AcaoDevolucao>>>> = {
   SOLICITADA: { APROVADA: 'aprovar', RECUSADA: 'recusar' },
-  APROVADA: { CONCLUIDA: 'concluir' },
+  APROVADA: { CONCLUIDA: 'concluir', RECUSADA: 'recusar' },
 }
 
 const COR_SITUACAO: Record<SituacaoDevolucao, string> = {
@@ -58,7 +58,8 @@ export default function DevolucoesListPage() {
 
   function mover(d: DevolucaoResponse, de: string, para: string) {
     const acao = ACAO_DESTINO[de as SituacaoDevolucao]?.[para as SituacaoDevolucao]
-    if (!acao) {
+    // depois de aprovada, só a troca pode ser recusada (o servidor libera o estoque reservado)
+    if (!acao || (de === 'APROVADA' && acao === 'recusar' && d.formaReembolso !== 'TROCA')) {
       message.warning(`Uma devolução ${SITUACAO_DEVOLUCAO_LABEL[de as SituacaoDevolucao].toLowerCase()} não pode ir para ${SITUACAO_DEVOLUCAO_LABEL[para as SituacaoDevolucao].toLowerCase()}.`)
       return
     }
@@ -118,6 +119,7 @@ export default function DevolucoesListPage() {
                   </Typography.Text>
                   <Typography.Text strong style={{ whiteSpace: 'nowrap' }}>{moeda(d.valorPedido)}</Typography.Text>
                 </Flex>
+                {d.formaReembolso === 'TROCA' && <Tag color="purple">Troca</Tag>}
                 <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0', fontSize: 12 }} ellipsis={{ rows: 2 }}>
                   {d.motivo}
                 </Typography.Paragraph>
@@ -150,6 +152,11 @@ export default function DevolucoesListPage() {
             { title: 'Cliente', dataIndex: 'clienteNome' },
             { title: 'Solicitada em', dataIndex: 'dataCriacao', render: (v: string) => dayjs(v).format('DD/MM/YYYY HH:mm') },
             { title: 'Motivo', dataIndex: 'motivo', width: 260 },
+            {
+              title: 'Pede',
+              dataIndex: 'formaReembolso',
+              render: (v: string | undefined) => (v === 'TROCA' ? <Tag color="purple">Troca</Tag> : 'Devolução'),
+            },
             { title: 'Valor do pedido', dataIndex: 'valorPedido', align: 'right', render: (v: number) => moeda(v) },
             {
               title: 'Situação',
@@ -159,7 +166,11 @@ export default function DevolucoesListPage() {
                   <Tag color={COR_SITUACAO[v]}>{SITUACAO_DEVOLUCAO_LABEL[v]}</Tag>
                   {v === 'CONCLUIDA' && (
                     <Typography.Text type="secondary">
-                      {d.valorReembolsado ? `reembolsado ${moeda(d.valorReembolsado)}` : 'sem pagamento online: acertar por fora'}
+                      {d.formaReembolso === 'TROCA'
+                        ? 'produto trocado'
+                        : d.valorReembolsado
+                          ? `reembolsado ${moeda(d.valorReembolsado)}`
+                          : 'sem pagamento online: acertar por fora'}
                     </Typography.Text>
                   )}
                 </>
@@ -186,6 +197,11 @@ export default function DevolucoesListPage() {
                         {d.situacao === 'APROVADA' && (
                           <Button size="small" type="primary" onClick={() => setDecisao({ devolucao: d, acao: 'concluir' })}>
                             Recebi a mercadoria
+                          </Button>
+                        )}
+                        {d.situacao === 'APROVADA' && d.formaReembolso === 'TROCA' && (
+                          <Button size="small" danger onClick={() => setDecisao({ devolucao: d, acao: 'recusar' })}>
+                            Cancelar troca
                           </Button>
                         )}
                       </Space>

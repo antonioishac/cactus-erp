@@ -49,6 +49,7 @@ public enum LojaVirtualErrorCode implements ErrorCode {
     DEVOLUCAO_ITEM_INVALIDO("Confira os itens: cada um deve ser do pedido, sem repetir, e até a quantidade comprada", HttpStatus.UNPROCESSABLE_ENTITY),
     DEVOLUCAO_SITUACAO_INVALIDA("A devolução não está numa situação válida para essa ação", HttpStatus.CONFLICT),
     DEVOLUCAO_SEM_JUSTIFICATIVA("Informe a justificativa da recusa", HttpStatus.UNPROCESSABLE_ENTITY),
+    DEVOLUCAO_TROCA_INVALIDA("Troca inválida: escolha, para cada item, outra opção ativa do mesmo produto e com o mesmo preço. Para outro produto, peça a devolução", HttpStatus.UNPROCESSABLE_ENTITY),
     DEPOSITO_ERP_INVALIDO("Depósito não encontrado na empresa desta loja", HttpStatus.UNPROCESSABLE_ENTITY),
     PRODUTO_ERP_JA_VINCULADO("Este produto do ERP já está vinculado a outra variante da loja", HttpStatus.CONFLICT),
     LOJA_SEM_MODO_CANAL("A loja não está ligada a um depósito do ERP", HttpStatus.UNPROCESSABLE_ENTITY),

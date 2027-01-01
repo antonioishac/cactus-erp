@@ -245,10 +245,18 @@ export async function pedirDevolucao(form: FormData) {
   const pedidoId = Math.trunc(Number(texto(form, "pedidoId")));
   const itens = [...form.keys()]
     .filter((campo) => campo.startsWith("item-"))
-    .map((campo) => ({ itemPedidoId: Number(campo.slice(5)), quantidade: Number(texto(form, campo)) }))
+    .map((campo) => {
+      const itemPedidoId = Number(campo.slice(5));
+      const troca = Number(form.get(`troca-${itemPedidoId}`) ?? "");
+      return { itemPedidoId, quantidade: Number(texto(form, campo)), varianteTrocaId: troca > 0 ? troca : null };
+    })
     .filter((item) => item.quantidade > 0);
   // Lista vazia significaria "o pedido inteiro" para a API: sem nada escolhido, não envia.
   if (itens.length === 0) await avisar("Escolha ao menos um produto para devolver.", "/meus-pedidos");
+  const trocas = itens.filter((item) => item.varianteTrocaId !== null).length;
+  if (trocas > 0 && trocas < itens.length) {
+    await avisar("Para trocar, escolha a nova opção em todos os produtos enviados (zere a quantidade dos demais).", "/meus-pedidos");
+  }
   await tentar("/meus-pedidos", async () => {
     await chamar(
       "POST",
@@ -257,7 +265,7 @@ export async function pedirDevolucao(form: FormData) {
       { "X-Sessao-Cliente": sessao },
     );
   });
-  await avisar("Pedido de devolução enviado à loja. Acompanhe por aqui e pelo seu e-mail.", "/meus-pedidos");
+  await avisar(`Pedido de ${trocas > 0 ? "troca" : "devolução"} enviado à loja. Acompanhe por aqui e pelo seu e-mail.`, "/meus-pedidos");
 }
 
 export async function avaliar(form: FormData) {

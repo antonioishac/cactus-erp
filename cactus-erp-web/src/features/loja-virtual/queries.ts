@@ -562,13 +562,17 @@ export function useDevolucoes(lojaId: number | undefined, situacao: SituacaoDevo
 
 export type DecisaoDevolucao =
   | { id: number; acao: 'aprovar' | 'recusar'; resposta?: string }
-  | { id: number; acao: 'concluir'; reporEstoque: boolean; formaReembolso: FormaReembolso }
+  | { id: number; acao: 'concluir'; reporEstoque: boolean; formaReembolso: FormaReembolso; codigoRastreioTroca?: string }
 
 export function useDecidirDevolucao() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (d: DecisaoDevolucao) => {
-      if (d.acao === 'concluir') return concluirDevolucao(d.id, { reporEstoque: d.reporEstoque, formaReembolso: d.formaReembolso })
+      if (d.acao === 'concluir') return concluirDevolucao(d.id, {
+        reporEstoque: d.reporEstoque,
+        formaReembolso: d.formaReembolso,
+        codigoRastreioTroca: d.codigoRastreioTroca,
+      })
       const decidir = d.acao === 'aprovar' ? aprovarDevolucao : recusarDevolucao
       return decidir(d.id, { resposta: d.resposta })
     },

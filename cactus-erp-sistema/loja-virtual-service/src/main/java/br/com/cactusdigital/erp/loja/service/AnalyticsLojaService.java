@@ -73,6 +73,7 @@ public class AnalyticsLojaService {
                            * (p.valorSubtotal - coalesce(p.valorDesconto, 0)) / p.valorSubtotal
                 from DevolucaoItem di, Devolucao d, ItemPedido i join i.pedido p
                 where d.id = di.devolucaoId and i.id = di.itemPedidoId and d.situacao = :concluida
+                  and d.formaReembolso <> br.com.cactusdigital.erp.loja.entity.FormaReembolso.TROCA
                   and p.lojaId = :loja and p.situacao in :vendidos
                   and p.dataPagamento >= :desde and p.dataPagamento < :antes
                 """, Object[].class)
@@ -133,6 +134,7 @@ public class AnalyticsLojaService {
                 select i.skuSnapshot, sum(di.quantidade), sum(i.valorTotal * di.quantidade / i.quantidade)
                 from DevolucaoItem di, Devolucao d, ItemPedido i join i.pedido p
                 where d.id = di.devolucaoId and i.id = di.itemPedidoId and d.situacao = :concluida
+                  and d.formaReembolso <> br.com.cactusdigital.erp.loja.entity.FormaReembolso.TROCA
                   and p.lojaId = :loja and p.situacao in :vendidos
                   and p.dataPagamento >= :desde and p.dataPagamento < :antes
                 group by i.skuSnapshot

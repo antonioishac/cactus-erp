@@ -42,4 +42,7 @@ public class AvaliacaoProduto extends BaseEntity {
 
     @Column(name = "resposta", length = 500)
     private String resposta;
+
+    @Column(name = "aguardando_aprovacao", nullable = false)
+    private boolean aguardandoAprovacao;
 }

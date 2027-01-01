@@ -49,4 +49,8 @@ public class Devolucao extends BaseEntity {
     /** Código do cupom, quando a devolução virou vale-troca. */
     @Column(name = "codigo_vale", length = 30)
     private String codigoVale;
+
+    /** Envio do produto novo, na troca. */
+    @Column(name = "codigo_rastreio_troca", length = 60)
+    private String codigoRastreioTroca;
 }

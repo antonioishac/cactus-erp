@@ -3,6 +3,7 @@ package br.com.cactusdigital.erp.loja.service;
 import java.util.stream.Collectors;
 import java.util.Map;
 import java.math.BigDecimal;
+import br.com.cactusdigital.erp.loja.entity.DevolucaoItem;
 import br.com.cactusdigital.erp.loja.entity.IntegracaoEstoque;
 import br.com.cactusdigital.erp.loja.entity.ItemPedido;
 import br.com.cactusdigital.erp.loja.entity.Pedido;
@@ -71,6 +72,29 @@ public class IntegracaoEstoqueService {
                 }
             });
         }
+    }
+
+    /**
+     * Saída do produto que vai no lugar do devolvido. A referência é o item da devolução com sinal negativo: o ERP
+     * ignora repetição por origem, e o id positivo já é o da venda do item do pedido.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void registrarTroca(Pedido pedido, DevolucaoItem troca, Long produtoErp) {
+        Long deposito = lojaRepository.findById(pedido.getLojaId()).map(l -> l.getDepositoErpId()).orElse(null);
+        if (deposito == null || produtoErp == null) {
+            return;
+        }
+        repository.save(IntegracaoEstoque.builder()
+                .lojaId(pedido.getLojaId())
+                .pedidoId(pedido.getId())
+                .itemPedidoId(-troca.getId())
+                .varianteId(troca.getVarianteTrocaId())
+                .produtoErpId(produtoErp)
+                .depositoErpId(deposito)
+                .tipo(TipoIntegracaoEstoque.SAIDA)
+                .quantidade(troca.getQuantidade())
+                .situacao(SituacaoIntegracao.PENDENTE)
+                .build());
     }
 
     private void salvar(Pedido pedido, ItemPedido item, Long produtoErp, Long deposito, TipoIntegracaoEstoque tipo,

@@ -12,13 +12,15 @@ import type { AvaliacaoResponse, ModerarAvaliacaoRequest } from './types'
 const { Title, Text } = Typography
 const TAMANHO_PAGINA = 10
 
-// A API não tem estado "pendente": a avaliação nasce publicada. A fila vira: sem resposta / respondidas / ocultas.
+// "Aguardando" só existe quando a loja exige aprovação prévia; sem isso a avaliação nasce publicada.
 const COLUNAS_INFO = [
+  { id: 'AGUARDANDO', titulo: 'Aguardando aprovação', cor: '#1677ff' },
   { id: 'SEM_RESPOSTA', titulo: 'Publicadas, sem resposta', cor: '#d4a017' },
   { id: 'RESPONDIDA', titulo: 'Publicadas e respondidas', cor: '#1A8754' },
   { id: 'OCULTA', titulo: 'Ocultas', cor: '#8a948b' },
 ]
-const colunaDe = (a: AvaliacaoResponse) => (a.oculta ? 'OCULTA' : a.resposta ? 'RESPONDIDA' : 'SEM_RESPOSTA')
+const colunaDe = (a: AvaliacaoResponse) =>
+  a.aguardandoAprovacao ? 'AGUARDANDO' : a.oculta ? 'OCULTA' : a.resposta ? 'RESPONDIDA' : 'SEM_RESPOSTA'
 
 export default function AvaliacoesListPage() {
   const { message } = App.useApp()
@@ -39,6 +41,7 @@ export default function AvaliacoesListPage() {
   }))
 
   function mover(a: AvaliacaoResponse, _de: string, para: string) {
+    if (para === 'AGUARDANDO') return void message.warning('Uma avaliação já moderada não volta para a fila.')
     if (para === 'OCULTA') return void salvar(a, { oculta: true, resposta: a.resposta }, 'Avaliação ocultada.')
     if (para === 'RESPONDIDA' && !a.resposta) {
       setRespondendo(a)
@@ -150,7 +153,8 @@ export default function AvaliacoesListPage() {
             {
               title: 'Na vitrine',
               dataIndex: 'oculta',
-              render: (v: boolean) => <Tag color={v ? 'default' : 'success'}>{v ? 'Oculta' : 'Publicada'}</Tag>,
+              render: (v: boolean, a) =>
+                a.aguardandoAprovacao ? <Tag color="processing">Aguardando</Tag> : <Tag color={v ? 'default' : 'success'}>{v ? 'Oculta' : 'Publicada'}</Tag>,
             },
             ...(podeGerenciar
               ? [

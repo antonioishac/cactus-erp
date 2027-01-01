@@ -282,7 +282,7 @@ public class FidelidadeService {
                 SELECT SUM(i.valor_total * di.quantidade / i.quantidade / p.valor_subtotal)
                 FROM devolucao d JOIN devolucao_item di ON di.devolucao_id = d.id
                 JOIN item_pedido i ON i.id = di.item_pedido_id JOIN pedido p ON p.id = i.pedido_id
-                WHERE d.pedido_id = ? AND d.situacao = 'CONCLUIDA'""", BigDecimal.class, pedidoId);
+                WHERE d.pedido_id = ? AND d.situacao = 'CONCLUIDA' AND d.forma_reembolso <> 'TROCA'""", BigDecimal.class, pedidoId);
         return f == null ? BigDecimal.ZERO : f.min(BigDecimal.ONE);
     }
 

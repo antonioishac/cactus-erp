@@ -19,15 +19,18 @@ interface Props {
 
 export default function DevolucaoModal({ devolucao, acao, onClose }: Props) {
   const { message } = App.useApp()
-  const [form] = Form.useForm<{ resposta?: string; reporEstoque: boolean; formaReembolso: FormaReembolso }>()
+  const [form] = Form.useForm<{ resposta?: string; reporEstoque: boolean; formaReembolso: FormaReembolso; codigoRastreioTroca?: string }>()
+  const troca = devolucao.formaReembolso === 'TROCA'
   const decidir = useDecidirDevolucao()
   const textos = TEXTOS[acao]
 
   const handleOk = () => {
-    form.validateFields().then(async ({ resposta, reporEstoque, formaReembolso }) => {
+    form.validateFields().then(async ({ resposta, reporEstoque, formaReembolso, codigoRastreioTroca }) => {
       try {
         await decidir.mutateAsync(
-          acao === 'concluir' ? { id: devolucao.id, acao, reporEstoque, formaReembolso } : { id: devolucao.id, acao, resposta },
+          acao === 'concluir'
+            ? { id: devolucao.id, acao, reporEstoque, formaReembolso, codigoRastreioTroca }
+            : { id: devolucao.id, acao, resposta },
         )
         message.success(textos.sucesso)
         onClose()
@@ -50,16 +53,18 @@ export default function DevolucaoModal({ devolucao, acao, onClose }: Props) {
     >
       <Typography.Paragraph type="secondary">Motivo do comprador: {devolucao.motivo}</Typography.Paragraph>
       <Typography.Paragraph>
-        {devolucao.itens?.length ? (
-          <>
-            Devolução parcial: {devolucao.itens.map((i) => `${i.quantidade}× ${i.nome}`).join(', ')}.
-          </>
+        {troca ? (
+          <>Troca: {devolucao.itens.map((i) => `${i.quantidade}× ${i.nome} por ${i.trocaPor}`).join(', ')}.</>
         ) : (
-          <>Pedido inteiro.</>
-        )}{' '}
-        Valor a devolver: <strong>{moeda(devolucao.valorDevolucao)}</strong>
+          <>
+            {devolucao.itens?.length
+              ? `Devolução parcial: ${devolucao.itens.map((i) => `${i.quantidade}× ${i.nome}`).join(', ')}.`
+              : 'Pedido inteiro.'}{' '}
+            Valor a devolver: <strong>{moeda(devolucao.valorDevolucao)}</strong>
+          </>
+        )}
       </Typography.Paragraph>
-      <Form form={form} name="devolucaoForm" layout="vertical" initialValues={{ reporEstoque: true, formaReembolso: 'DINHEIRO' }}>
+      <Form form={form} name="devolucaoForm" layout="vertical" initialValues={{ reporEstoque: true, formaReembolso: troca ? 'TROCA' : 'DINHEIRO' }}>
         {acao === 'concluir' ? (
           <>
             <Typography.Paragraph>
@@ -67,6 +72,7 @@ export default function DevolucaoModal({ devolucao, acao, onClose }: Props) {
             </Typography.Paragraph>
             <Form.Item name="formaReembolso" label="Como o comprador recebe o valor">
               <Radio.Group>
+                {troca && <Radio value="TROCA">Enviar o produto novo (troca)</Radio>}
                 <Radio value="DINHEIRO">Dinheiro de volta (estorno no pagamento)</Radio>
                 <Radio value="VALE_TROCA">Vale-troca (cupom de uso único, vale 90 dias)</Radio>
               </Radio.Group>
@@ -81,6 +87,15 @@ export default function DevolucaoModal({ devolucao, acao, onClose }: Props) {
                     title="Nada é estornado no gateway"
                     description="O código do vale vai no aviso por e-mail ao comprador e fica registrado na devolução."
                   />
+                )
+              }
+            </Form.Item>
+            <Form.Item noStyle shouldUpdate={(a, b) => a.formaReembolso !== b.formaReembolso}>
+              {({ getFieldValue }) =>
+                getFieldValue('formaReembolso') === 'TROCA' && (
+                  <Form.Item name="codigoRastreioTroca" label="Rastreio do produto novo (opcional, vai ao comprador)">
+                    <Input maxLength={60} />
+                  </Form.Item>
                 )
               }
             </Form.Item>

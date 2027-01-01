@@ -60,6 +60,10 @@ public class ConfiguracaoLojaService {
         c.setEmailConfirmacaoCliente(r.emailConfirmacaoCliente() == null || r.emailConfirmacaoCliente());
         c.setEmailEnvioCliente(r.emailEnvioCliente() == null || r.emailEnvioCliente());
         c.setEmailCarrinhoAbandonado(r.emailCarrinhoAbandonado() == null || r.emailCarrinhoAbandonado());
+        // ausente (cliente antigo) mantém o que está gravado
+        if (r.avaliacaoExigeAprovacao() != null) {
+            c.setAvaliacaoExigeAprovacao(r.avaliacaoExigeAprovacao());
+        }
         return paraDto(repository.save(c));
     }
 
@@ -68,7 +72,7 @@ public class ConfiguracaoLojaService {
                 c.getMetaPixelId(), c.getDominioProprio(), c.isRetiradaAtiva(), c.getRetiradaEndereco(), c.getRetiradaPrazoHoras(),
                 c.getRetiradaInstrucoes(), c.getEmailRemetenteNome(), c.getEmailResponderPara(), c.getEmailCopiaLojista(),
                 c.getEmailAssinatura(), c.isEmailAvisoNovoPedido(), c.isEmailConfirmacaoCliente(), c.isEmailEnvioCliente(),
-                c.isEmailCarrinhoAbandonado());
+                c.isEmailCarrinhoAbandonado(), c.isAvaliacaoExigeAprovacao());
     }
 
     static String limpo(String v) {

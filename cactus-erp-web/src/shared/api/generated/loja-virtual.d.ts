@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/v1/vitrine/{subdominio}/push/dispositivos/{id}/preferencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["preferencias"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/variantes/{varianteId}/erp": {
         parameters: {
             query?: never;
@@ -43,6 +59,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/usuarios-loja/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Alterar nome, papel ou situação */
+        put: operations["atualizar_1"];
+        post?: never;
+        /** Remover da equipe */
+        delete: operations["excluir_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/produtos-loja/{produtoId}/imagens/{imagemId}/principal": {
         parameters: {
             query?: never;
@@ -60,6 +94,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/produtos-loja/{produtoId}/imagens/ordem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reordenar imagens
+         * @description Ids na nova ordem; a primeira vira a principal
+         */
+        put: operations["reordenar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/produtos-loja/{id}": {
         parameters: {
             query?: never;
@@ -70,13 +124,211 @@ export interface paths {
         /** Buscar produto por id */
         get: operations["buscarPorId_1"];
         /** Atualizar dados do produto */
-        put: operations["atualizar_1"];
+        put: operations["atualizar_2"];
         post?: never;
         /**
          * Excluir produto
          * @description Exclui em cascata as variantes
          */
-        delete: operations["excluir_1"];
+        delete: operations["excluir_2"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/produtos-loja/{id}/opcoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["opcoes"];
+        put: operations["salvarOpcoes"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pedidos/{id}/entregador": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["atribuicao"];
+        put: operations["atribuir"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paginas-loja/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Atualizar página */
+        put: operations["atualizarPagina"];
+        post?: never;
+        /** Excluir página */
+        delete: operations["excluirPagina"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ofertas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Editar oferta */
+        put: operations["atualizar_3"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/menus-loja/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Atualizar item de menu */
+        put: operations["atualizarMenu"];
+        post?: never;
+        /** Excluir item de menu */
+        delete: operations["excluirMenu"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/menus-loja/ordem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reordenar itens de uma posição do menu */
+        put: operations["reordenarMenus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/tema": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tema atual (mesma estrutura da vitrine, para pré-visualizar) */
+        get: operations["tema"];
+        /**
+         * Salvar o tema completo
+         * @description Substitui tudo; campo nulo volta ao padrão. Fonte só da lista permitida; CSS é validado (sem @import, expression, javascript:, url() fora de https); domínio próprio é único entre as lojas.
+         */
+        put: operations["salvarTema"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/push/limites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["limites"];
+        put: operations["salvarLimites"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/push/automacoes/{tipo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["salvarAutomacao"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/personalizacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Marca da loja (painel) */
+        get: operations["marca"];
+        /**
+         * Salvar a marca da loja
+         * @description Cores, slogan, aviso do topo, redes sociais e rodapé; campo vazio limpa
+         */
+        put: operations["salvarMarca"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/marca/{tipo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Imagem de marca atual (painel) */
+        get: operations["marca_1"];
+        /**
+         * Enviar imagem de marca
+         * @description tipo = logo-escuro (1 MB) | favicon (256 KB) | imagem-social (2 MB); JPEG, PNG ou WebP. O logo claro segue em PUT /lojas/{id}/logo.
+         */
+        put: operations["definirMarca"];
+        post?: never;
+        /** Remover imagem de marca */
+        delete: operations["removerMarca"];
         options?: never;
         head?: never;
         patch?: never;
@@ -104,6 +356,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lojas/{lojaId}/fidelidade/programa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["programa"];
+        put: operations["salvar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lojas/{lojaId}/erp": {
         parameters: {
             query?: never;
@@ -115,6 +383,23 @@ export interface paths {
         get: operations["situacao"];
         /** Definir o depósito do ERP da loja (plataforma); nulo desliga o modo canal */
         put: operations["vincularDeposito"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/erp/venda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cadastros de vendas do ERP para o pedido pago virar venda (plataforma) */
+        put: operations["vincularVenda"];
         post?: never;
         delete?: never;
         options?: never;
@@ -139,6 +424,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lojas/{lojaId}/configuracao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Configuração da loja (painel) */
+        get: operations["consultar"];
+        /** Salvar a configuração; campo vazio limpa */
+        put: operations["salvar_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/configuracao/modelos-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Textos de e-mail por evento, com o padrão de cada um */
+        get: operations["modelosEmail"];
+        /** Salvar textos de e-mail; assunto e texto vazios voltam ao padrão */
+        put: operations["salvarModelosEmail"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/configuracao/horarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Horário de funcionamento e 'fechar agora' */
+        get: operations["horarios"];
+        /** Salvar horários (substitui todos); sem turnos = sempre aberta */
+        put: operations["salvarHorarios"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/configuracao/entrega": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Delivery: pedido mínimo, tempos e taxa por bairro */
+        get: operations["entrega"];
+        /** Salvar as regras de delivery (substitui tudo) */
+        put: operations["salvarEntrega"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/config-pagamento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Regras de pagamento da loja
+         * @description Parcelamento, validade do PIX/boleto e limites do antifraude
+         */
+        get: operations["consultarConfig"];
+        /** Alterar as regras de pagamento da loja */
+        put: operations["salvarConfig"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/blocos-confianca": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Blocos de confiança */
+        get: operations["listarBlocos"];
+        /**
+         * Substituir os blocos de confiança
+         * @description Máx. 8, na ordem enviada
+         */
+        put: operations["salvarBlocos"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lojas/{id}": {
         parameters: {
             query?: never;
@@ -149,7 +548,41 @@ export interface paths {
         /** Buscar loja por id */
         get: operations["buscarPorId_2"];
         /** Atualizar dados da loja */
-        put: operations["atualizar_2"];
+        put: operations["atualizar_4"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fretes-loja/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Atualizar regra de frete */
+        put: operations["atualizar_5"];
+        post?: never;
+        /** Excluir regra de frete */
+        delete: operations["excluir_3"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/entregadores/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["atualizar_6"];
         post?: never;
         delete?: never;
         options?: never;
@@ -167,10 +600,10 @@ export interface paths {
         /** Buscar categoria por id */
         get: operations["buscarPorId_3"];
         /** Atualizar categoria */
-        put: operations["atualizar_3"];
+        put: operations["atualizar_7"];
         post?: never;
         /** Excluir categoria */
-        delete: operations["excluir_2"];
+        delete: operations["excluir_4"];
         options?: never;
         head?: never;
         patch?: never;
@@ -214,6 +647,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/banners/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Atualizar banner */
+        put: operations["atualizar_8"];
+        post?: never;
+        /** Excluir banner */
+        delete: operations["excluir_5"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/banners/{id}/imagem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Imagem do banner (painel) */
+        get: operations["conteudo_1"];
+        /**
+         * Enviar ou trocar a imagem do banner
+         * @description JPEG, PNG ou WebP, até 3 MB
+         */
+        put: operations["imagem"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/banners/ordem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reordenar banners de uma posição
+         * @description Ids na nova ordem; devem ser todos os da posição
+         */
+        put: operations["reordenar_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/avaliacoes/{id}": {
         parameters: {
             query?: never;
@@ -244,10 +736,10 @@ export interface paths {
          * Atualizar dados do atributo
          * @description Não toca nas opções — use os sub-recursos de opção pra isso
          */
-        put: operations["atualizar_4"];
+        put: operations["atualizar_9"];
         post?: never;
         /** Excluir atributo */
-        delete: operations["excluir_3"];
+        delete: operations["excluir_6"];
         options?: never;
         head?: never;
         patch?: never;
@@ -264,6 +756,54 @@ export interface paths {
         put?: never;
         /** Encerrar a sessão */
         post: operations["sair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/push/notificacoes/{id}/aberta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["aberta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/push/dispositivos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["registrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/push/dispositivos/{id}/pedidos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["acompanhar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -298,6 +838,42 @@ export interface paths {
         put?: never;
         /** Avaliar um produto de um pedido entregue */
         post: operations["avaliar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/frete/cotacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simular frete por CEP e itens
+         * @description Retirada na loja + Econômico/Padrão/Expresso do provedor, com prazo e valor; aplica o frete grátis da loja e informa quanto falta para atingi-lo. O valor do pedido é sempre recalculado no checkout
+         */
+        post: operations["cotarFrete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/fidelidade/resgatar-pontos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resgatar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -341,6 +917,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vitrine/{subdominio}/acesso/codigo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trocar e-mail + código de 6 dígitos por uma sessão (app) */
+        post: operations["confirmarCodigo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/usuarios-loja": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar equipe */
+        get: operations["listar"];
+        put?: never;
+        /** Adicionar à equipe */
+        post: operations["criar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/produtos-loja": {
         parameters: {
             query?: never;
@@ -352,13 +963,13 @@ export interface paths {
          * Listar produtos
          * @description Filtra por lojaId (opcional). Inclui as variantes
          */
-        get: operations["listar"];
+        get: operations["listar_1"];
         put?: never;
         /**
          * Criar produto
          * @description Nasce sem variantes — adicione via POST /produtos-loja/{id}/variantes
          */
-        post: operations["criar"];
+        post: operations["criar_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -373,7 +984,7 @@ export interface paths {
             cookie?: never;
         };
         /** Imagens do produto, a principal primeiro */
-        get: operations["listar_1"];
+        get: operations["listar_2"];
         put?: never;
         /**
          * Enviar imagem
@@ -457,6 +1068,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pedidos/{id}/etapa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Etapa de delivery
+         * @description EM_PREPARO/PRONTO ficam em EM_SEPARACAO; SAIU_PARA_ENTREGA vira ENVIADO
+         */
+        post: operations["marcarEtapa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pedidos/{id}/confirmar-pagamento": {
         parameters: {
             query?: never;
@@ -497,6 +1128,113 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pdv-pedidos/{id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelar_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pdv-pedidos/{id}/avancar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["avancar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paginas-loja": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar páginas institucionais */
+        get: operations["listarPaginas"];
+        put?: never;
+        /** Criar página */
+        post: operations["criarPagina"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pagamentos/{id}/reembolso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reembolsar pagamento (total ou parcial)
+         * @description Sem valor devolve todo o saldo; não cancela o pedido
+         */
+        post: operations["reembolsar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pagamentos/{id}/analise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decidir pagamento retido pelo antifraude (EM_ANALISE) */
+        post: operations["decidir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pagamentos/webhooks/{id}/reprocessar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reprocessar webhook com erro
+         * @description Reaplica o corpo gravado (assinatura já validada)
+         */
+        post: operations["reprocessar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pagamentos/webhook/{gateway}": {
         parameters: {
             query?: never;
@@ -508,9 +1246,65 @@ export interface paths {
         put?: never;
         /**
          * Webhook do provedor de pagamento
-         * @description Corpo bruto do provedor + assinatura em X-Assinatura. Idempotente por referência
+         * @description Corpo bruto do provedor + assinatura em X-Assinatura. Idempotente por referência; todo envio fica registrado
          */
         post: operations["webhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pagamentos/cartao/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tokenizar cartão (provedor simulado)
+         * @description Valida Luhn, bandeira, validade e CVV; devolve token de 30 min. Número e CVV nunca são gravados
+         */
+        post: operations["tokenizar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ofertas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar ofertas da loja */
+        get: operations["listar_3"];
+        put?: never;
+        /** Criar oferta */
+        post: operations["criar_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/menus-loja": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar itens de menu */
+        get: operations["listarMenus"];
+        put?: never;
+        /** Criar item de menu (entra no fim da posição) */
+        post: operations["criarMenu"];
         delete?: never;
         options?: never;
         head?: never;
@@ -545,10 +1339,58 @@ export interface paths {
             cookie?: never;
         };
         /** Listar lojas */
-        get: operations["listar_2"];
+        get: operations["listar_4"];
         put?: never;
         /** Criar loja (provisionar novo tenant) */
-        post: operations["criar_1"];
+        post: operations["criar_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/push/campanhas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar_5"];
+        put?: never;
+        post: operations["criar_4"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/push/campanhas/{id}/testar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["testar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/push/campanhas/{id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelar_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -640,6 +1482,104 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fretes-loja": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar regras de frete */
+        get: operations["listar_6"];
+        put?: never;
+        /** Criar regra de frete */
+        post: operations["criar_5"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/entregas/{token}/pedidos/{id}/saiu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["saiu"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/entregas/{token}/pedidos/{id}/entregue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["entregue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/entregadores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar_7"];
+        put?: never;
+        post: operations["criar_6"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/entregadores/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["gerarLink"];
+        delete: operations["revogarLink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/entregadores/{id}/acerto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["acerto"];
+        put?: never;
+        post: operations["fecharAcerto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/devolucoes/{id}/recusar": {
         parameters: {
             query?: never;
@@ -671,7 +1611,7 @@ export interface paths {
         put?: never;
         /**
          * Concluir: mercadoria recebida
-         * @description Reembolsa (dinheiro de volta ou vale-troca) e, se pedido, repõe o estoque
+         * @description Reembolsa (dinheiro ou vale-troca) ou dá saída do produto trocado; se pedido, repõe o estoque
          */
         post: operations["concluir"];
         delete?: never;
@@ -708,13 +1648,13 @@ export interface paths {
          * Listar cupons
          * @description Filtra por lojaId (opcional)
          */
-        get: operations["listar_3"];
+        get: operations["listar_8"];
         put?: never;
         /**
          * Criar cupom
          * @description Código único por loja (gravado em maiúsculas); percentual até 100
          */
-        post: operations["criar_2"];
+        post: operations["criar_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -732,13 +1672,13 @@ export interface paths {
          * Listar categorias
          * @description Filtra por lojaId (opcional)
          */
-        get: operations["listar_4"];
+        get: operations["listar_9"];
         put?: never;
         /**
          * Criar categoria
          * @description categoriaPaiId opcional — omitido cria uma categoria raiz
          */
-        post: operations["criar_3"];
+        post: operations["criar_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -758,7 +1698,7 @@ export interface paths {
          * Criar carrinho
          * @description Devolve um token — guarde-o, é a única forma de operar este carrinho depois
          */
-        post: operations["criar_4"];
+        post: operations["criar_9"];
         delete?: never;
         options?: never;
         head?: never;
@@ -772,13 +1712,34 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Situação do pagamento mais recente do pedido
+         * @description Para o polling da tela do PIX
+         */
+        get: operations["consultar_1"];
         put?: never;
         /**
          * Iniciar o pagamento do pedido gerado por este carrinho
-         * @description Idempotente: se já existe cobrança pendente, devolve a mesma
+         * @description PIX/boleto: sem corpo. Cartão: corpo com cartaoToken e parcelas. Idempotente: Idempotency-Key repetida ou cobrança em aberto da mesma forma devolve o mesmo pagamento
          */
         post: operations["iniciar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrinhos/{token}/pagamento/simular-confirmacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Simular o aviso de pagamento do banco (só no provedor simulado, fora de produção) */
+        post: operations["simularConfirmacao"];
         delete?: never;
         options?: never;
         head?: never;
@@ -845,6 +1806,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/carrinhos/lembretes/recuperar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recuperar o carrinho pelo link do e-mail
+         * @description Reabre o carrinho abandonado, reservando de novo o que ainda há em estoque
+         */
+        post: operations["recuperar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrinhos/lembretes/descadastro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Não receber mais lembretes de carrinho desta loja */
+        post: operations["descadastrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/banners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar banners da loja */
+        get: operations["listar_10"];
+        put?: never;
+        /**
+         * Criar banner
+         * @description Entra no fim da fila da posição; a imagem é enviada à parte
+         */
+        post: operations["criar_10"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/atributos-categoria": {
         parameters: {
             query?: never;
@@ -856,13 +1875,13 @@ export interface paths {
          * Listar atributos
          * @description Filtra por categoriaLojaId (opcional). Inclui as opções (quando tipo=LISTA)
          */
-        get: operations["listar_5"];
+        get: operations["listar_11"];
         put?: never;
         /**
          * Criar atributo
          * @description opcoes só é relevante quando tipo=LISTA
          */
-        post: operations["criar_5"];
+        post: operations["criar_11"];
         delete?: never;
         options?: never;
         head?: never;
@@ -884,6 +1903,60 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variantes-produto-loja/{id}/estoque": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Ajuste rápido do saldo de estoque */
+        patch: operations["ajustar"];
+        trace?: never;
+    };
+    "/api/v1/produtos-loja/lote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Editar produtos em lote
+         * @description Situação, categoria e/ou reajuste percentual de preço; tudo ou nada
+         */
+        patch: operations["lote"];
+        trace?: never;
+    };
+    "/api/v1/ofertas/{id}/situacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Ativar ou inativar oferta */
+        patch: operations["alterarSituacao"];
         trace?: never;
     };
     "/api/v1/mensalidades/{id}/pagamento": {
@@ -920,7 +1993,7 @@ export interface paths {
         options?: never;
         head?: never;
         /** Cancelar mensalidade aberta */
-        patch: operations["cancelar_1"];
+        patch: operations["cancelar_3"];
         trace?: never;
     };
     "/api/v1/cupons/{id}/situacao": {
@@ -937,7 +2010,24 @@ export interface paths {
         options?: never;
         head?: never;
         /** Ativar ou inativar cupom */
-        patch: operations["alterarSituacao"];
+        patch: operations["alterarSituacao_1"];
+        trace?: never;
+    };
+    "/api/v1/banners/{id}/situacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Ativar ou inativar banner */
+        patch: operations["alterarSituacao_2"];
         trace?: never;
     };
     "/api/v1/vitrine/{subdominio}": {
@@ -949,6 +2039,39 @@ export interface paths {
         };
         /** Dados públicos da loja pelo subdomínio */
         get: operations["loja"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/tema": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tudo para vestir a loja: marca, cores, estilo, home, SEO, textos, menus, blocos e páginas */
+        get: operations["tema_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/push/notificacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["central"];
         put?: never;
         post?: never;
         delete?: never;
@@ -983,7 +2106,7 @@ export interface paths {
         };
         /**
          * Produtos ativos da loja
-         * @description Filtros opcionais: categoriaId, busca, precoMinimo, precoMaximo, disponiveis, atributo=Nome:Valor (repetível) e ordem (NOME, MENOR_PRECO, MAIOR_PRECO). Paginado
+         * @description Filtros opcionais: categoriaId (repetível; inclui subcategorias), busca (termos em nome/marca/categoria, sem acento/maiúscula), marca (repetível), precoMinimo, precoMaximo, notaMinima (1-5), promocao (ou emPromocao), freteGratis, disponiveis, atributo=Nome:Valor (repetível; ex.: atributo=Cor:Azul). Ordem: RELEVANCIA (padrão), NOME, MENOR_PRECO, MAIOR_PRECO, MAIS_VENDIDOS, MELHOR_AVALIADOS, LANCAMENTOS, MAIOR_DESCONTO. Paginado (page, size ≤ 100); totalRegistros traz o total para 'Mostrando N produtos'
          */
         get: operations["produtos"];
         put?: never;
@@ -1011,6 +2134,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vitrine/{subdominio}/produtos/{produtoId}/relacionados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Produtos relacionados
+         * @description Mesma categoria por mais vendidos; completa com a mesma marca
+         */
+        get: operations["relacionados"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/produtos/{produtoId}/quem-comprou-tambem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quem comprou também comprou
+         * @description Produtos dos mesmos pedidos; sem histórico, devolve os relacionados
+         */
+        get: operations["quemComprouTambem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vitrine/{subdominio}/produtos/{produtoId}/avaliacoes": {
         parameters: {
             query?: never;
@@ -1018,8 +2181,116 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Avaliações publicadas de um produto (público) */
+        /**
+         * Avaliações publicadas de um produto (público)
+         * @description Filtros: nota (1-5) e ordem (RECENTES, MELHORES, PIORES). Paginado, até 50 por página. Para avaliar, o comprador usa POST /vitrine/{sub}/meus-pedidos/{id}/avaliacoes
+         */
         get: operations["daVitrine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/produtos/{produtoId}/avaliacoes/resumo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resumo das avaliações: média, total e distribuição por nota (público) */
+        get: operations["resumo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/produtos/{id}/opcoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Complementos do produto (só opções ativas) */
+        get: operations["opcoes_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/produtos/mais-vendidos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mais vendidos da loja ou de uma categoria (com subcategorias) */
+        get: operations["maisVendidos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/personalizacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Marca da loja
+         * @description Cores, slogan, aviso do topo, redes sociais e rodapé
+         */
+        get: operations["marca_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/paginas/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Página institucional ativa pelo slug */
+        get: operations["pagina"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/ofertas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preço por horário e combos */
+        get: operations["ofertas"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1065,6 +2336,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vitrine/{subdominio}/marca/{tipo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Imagem de marca
+         * @description tipo = logo-escuro | favicon | imagem-social (logo claro: /logo)
+         */
+        get: operations["marca_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vitrine/{subdominio}/logo": {
         parameters: {
             query?: never;
@@ -1082,6 +2373,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vitrine/{subdominio}/leve-tambem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Leve também (carrinho)
+         * @description A partir das variantes do carrinho: comprados juntos, completando com os mais vendidos; só disponíveis e fora do carrinho
+         */
+        get: operations["levaTambem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/institucional": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SEO, retirada, menus e páginas ativas da loja */
+        get: operations["institucional"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vitrine/{subdominio}/imagens/{imagemId}": {
         parameters: {
             query?: never;
@@ -1090,7 +2418,39 @@ export interface paths {
             cookie?: never;
         };
         /** Arquivo de uma imagem de produto ativo */
-        get: operations["imagem"];
+        get: operations["imagem_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/fidelidade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["saldo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/fidelidade/programa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["programa_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1106,7 +2466,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Atributos e faixa de preço disponíveis para filtrar */
+        /**
+         * Facetas para os filtros
+         * @description Faixa de preço, contagens por categoria (com subcategorias somadas), marca, atributo (ex.: Cor), nota mínima (4/3/2/1 estrelas ou mais), promoção, frete grátis e disponíveis. Calculadas sobre categoriaId e busca; os demais filtros não escondem opções
+         */
         get: operations["facetas"];
         put?: never;
         post?: never;
@@ -1125,6 +2488,100 @@ export interface paths {
         };
         /** Categorias ativas da loja */
         get: operations["categorias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/busca/sugestoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Autocomplete da busca
+         * @description Produtos (até 6), categorias (até 4) e marcas (até 4) que contêm o termo, sem diferenciar acento/maiúscula. Menos de 2 caracteres devolve listas vazias
+         */
+        get: operations["sugestoes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/banners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Banners vigentes da home
+         * @description Só ativos e dentro do agendamento, em ordem (HERO antes de FAIXA)
+         */
+        get: operations["listar_12"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/banners/{id}/imagem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Imagem de um banner vigente */
+        get: operations["imagem_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/dominio/{host}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Loja de um domínio próprio
+         * @description Devolve o subdomínio para o storefront resolver o tenant pelo host
+         */
+        get: operations["dominio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/usuarios-loja/papeis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Papéis disponíveis */
+        get: operations["papeis"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1195,7 +2652,7 @@ export interface paths {
             cookie?: never;
         };
         /** Conteúdo da imagem (painel) */
-        get: operations["conteudo_1"];
+        get: operations["conteudo_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1215,7 +2672,7 @@ export interface paths {
          * Listar pedidos
          * @description Filtra por lojaId (opcional)
          */
-        get: operations["listar_6"];
+        get: operations["listar_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1241,6 +2698,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pedidos/quadro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pedidos por situação (kanban)
+         * @description Os 30 mais recentes de cada coluna + total real
+         */
+        get: operations["quadro"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pdv-pedidos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["abertos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pdv-opcoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["daFilial"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pdv-ofertas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["daFilial_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pagamentos/webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Webhooks de pagamento recebidos
+         * @description Só a plataforma; filtre por situação (ERRO, REJEITADO...)
+         */
+        get: operations["listarWebhooks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pagamentos/pedido/{pedidoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pagamentos de um pedido */
+        get: operations["doPedido"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mensalidades": {
         parameters: {
             query?: never;
@@ -1252,7 +2814,123 @@ export interface paths {
          * Listar mensalidades
          * @description Filtra por lojaId e situação; o lojista só enxerga a própria loja
          */
-        get: operations["listar_7"];
+        get: operations["listar_14"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/push/automacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["automacoes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/painel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pendências e comparativo com o período anterior */
+        get: operations["painel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/fidelidade/contas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["contas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/fidelidade/contas/{clienteId}/extrato": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["extrato"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/estoque": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estoque por variante, do menor disponível para o maior */
+        get: operations["estoque"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/clientes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Clientes da loja com pedidos e total gasto */
+        get: operations["clientes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lojas/{lojaId}/carrinhos-abandonados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Carrinhos abandonados */
+        get: operations["abandonados"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1295,6 +2973,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/entregas/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["painel_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/devolucoes": {
         parameters: {
             query?: never;
@@ -1306,7 +3000,7 @@ export interface paths {
          * Listar devoluções
          * @description Filtros opcionais: lojaId e situacao
          */
-        get: operations["listar_8"];
+        get: operations["listar_15"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1332,6 +3026,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/carrinhos/{token}/pagamento/qrcode.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** QR Code (PNG) do PIX do pedido */
+        get: operations["qrCode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrinhos/{token}/pagamento/parcelamento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Opções de parcelamento no cartão para o total do pedido */
+        get: operations["parcelamento"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/carrinhos/{token}/frete": {
         parameters: {
             query?: never;
@@ -1343,7 +3071,7 @@ export interface paths {
          * Cotar frete do carrinho
          * @description Retirada na loja (grátis) + opções do provedor para o CEP. O preço é sempre recalculado no checkout
          */
-        get: operations["cotarFrete"];
+        get: operations["cotarFrete_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1363,7 +3091,7 @@ export interface paths {
          * Acompanhar pedido
          * @description Visão pública mínima do pedido gerado por este carrinho (situação, prazo, rastreio); sem dados pessoais
          */
-        get: operations["acompanhar"];
+        get: operations["acompanhar_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1380,10 +3108,26 @@ export interface paths {
             cookie?: never;
         };
         /** Avaliações recebidas pela loja */
-        get: operations["listar_9"];
+        get: operations["listar_16"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitrine/{subdominio}/push/dispositivos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["desligar"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1463,6 +3207,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Preferencias: {
+            token: string;
+            aceitaMarketing?: boolean;
+        };
+        Dispositivo: {
+            /** Format: int64 */
+            dispositivoId?: number;
+            aceitaMarketing?: boolean;
+        };
         VinculoProdutoRequest: {
             /** Format: int64 */
             produtoErpId?: number;
@@ -1529,6 +3282,32 @@ export interface components {
             situacao?: "ATIVO" | "INATIVO";
             valoresAtributos?: components["schemas"]["ValorAtributoResponse"][];
         };
+        UsuarioRequest: {
+            /** Format: int64 */
+            lojaId: number;
+            nome: string;
+            /** Format: email */
+            email: string;
+            /** @enum {string} */
+            papel: "ADMINISTRADOR" | "GERENTE" | "PEDIDOS" | "CATALOGO" | "MARKETING";
+            /** @enum {string} */
+            situacao?: "ATIVO" | "INATIVO";
+        };
+        UsuarioResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            lojaId?: number;
+            nome?: string;
+            email?: string;
+            /** @enum {string} */
+            papel?: "ADMINISTRADOR" | "GERENTE" | "PEDIDOS" | "CATALOGO" | "MARKETING";
+            /** @enum {string} */
+            situacao?: "ATIVO" | "INATIVO";
+        };
+        OrdemRequest: {
+            ids: number[];
+        };
         ProdutoLojaRequest: {
             /** Format: int64 */
             lojaId: number;
@@ -1561,13 +3340,470 @@ export interface components {
             situacao?: "ATIVO" | "INATIVO";
             variantes?: components["schemas"]["VarianteProdutoLojaResponse"][];
         };
+        GrupoOpcaoDto: {
+            /** Format: int64 */
+            id?: number;
+            nome: string;
+            /** Format: int32 */
+            minEscolhas?: number;
+            /** Format: int32 */
+            maxEscolhas?: number;
+            /** @enum {string} */
+            regraPreco: "SOMA" | "MAIOR";
+            opcoes: components["schemas"]["Opcao"][];
+        };
+        Opcao: {
+            /** Format: int64 */
+            id?: number;
+            nome: string;
+            preco: number;
+            ativa?: boolean;
+        };
+        AtribuirRequest: {
+            /** Format: int64 */
+            entregadorId?: number;
+        };
+        Atribuicao: {
+            /** Format: int64 */
+            entregadorId?: number;
+            entregadorNome?: string;
+        };
+        PaginaRequest: {
+            /** Format: int64 */
+            lojaId: number;
+            slug: string;
+            titulo: string;
+            conteudo: string;
+            /** @enum {string} */
+            situacao?: "ATIVO" | "INATIVO";
+        };
+        PaginaResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            lojaId?: number;
+            slug?: string;
+            titulo?: string;
+            conteudo?: string;
+            /** @enum {string} */
+            situacao?: "ATIVO" | "INATIVO";
+            /** Format: date-time */
+            dataAtualizacao?: string;
+        };
+        ItemCombo: {
+            /** Format: int64 */
+            varianteId: number;
+            /** Format: int32 */
+            quantidade?: number;
+        };
+        Request: {
+            /** Format: int64 */
+            lojaId: number;
+            /** @enum {string} */
+            tipo: "HORARIO" | "COMBO" | "LEVE_PAGUE";
+            nome: string;
+            diasSemana?: number[];
+            horaInicio?: string;
+            horaFim?: string;
+            /** Format: date */
+            dataInicio?: string;
+            /** Format: date */
+            dataFim?: string;
+            descontoPercentual?: number;
+            precoCombo?: number;
+            /** Format: int64 */
+            produtoLojaId?: number;
+            /** Format: int64 */
+            categoriaLojaId?: number;
+            itens?: components["schemas"]["ItemCombo"][];
+            /** Format: int32 */
+            pagueQuantidade?: number;
+        };
+        Response: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            lojaId?: number;
+            /** @enum {string} */
+            tipo?: "HORARIO" | "COMBO" | "LEVE_PAGUE";
+            nome?: string;
+            /** @enum {string} */
+            situacao?: "ATIVO" | "INATIVO";
+            diasSemana?: number[];
+            horaInicio?: string;
+            horaFim?: string;
+            /** Format: date */
+            dataInicio?: string;
+            /** Format: date */
+            dataFim?: string;
+            descontoPercentual?: number;
+            precoCombo?: number;
+            /** Format: int64 */
+            produtoLojaId?: number;
+            /** Format: int64 */
+            categoriaLojaId?: number;
+            itens?: components["schemas"]["ItemCombo"][];
+            /** Format: int32 */
+            pagueQuantidade?: number;
+        };
+        MenuRequest: {
+            /** Format: int64 */
+            lojaId: number;
+            /** @enum {string} */
+            posicao: "CABECALHO" | "RODAPE";
+            rotulo: string;
+            url: string;
+            /** @enum {string} */
+            situacao?: "ATIVO" | "INATIVO";
+        };
+        MenuResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            lojaId?: number;
+            /** @enum {string} */
+            posicao?: "CABECALHO" | "RODAPE";
+            rotulo?: string;
+            url?: string;
+            /** Format: int32 */
+            ordem?: number;
+            /** @enum {string} */
+            situacao?: "ATIVO" | "INATIVO";
+        };
+        SecaoHomeDto: {
+            /** @enum {string} */
+            secao?: "BANNERS" | "BENEFICIOS" | "CATEGORIAS" | "DESTAQUES" | "PROMOCOES" | "MARCAS" | "NEWSLETTER";
+            ativa?: boolean;
+        };
+        TemaRequest: {
+            corPrimaria?: string;
+            corSecundaria?: string;
+            corDestaque?: string;
+            corFundo?: string;
+            corTexto?: string;
+            corFundoEscuro?: string;
+            corTextoEscuro?: string;
+            fonte?: string;
+            /** Format: int32 */
+            raioBorda?: number;
+            /** @enum {string} */
+            estiloBotao?: "ARREDONDADO" | "QUADRADO" | "PILULA";
+            /** @enum {string} */
+            estiloCard?: "PLANO" | "BORDA" | "SOMBRA";
+            /** @enum {string} */
+            densidade?: "COMPACTA" | "CONFORTAVEL" | "ESPACOSA";
+            /** @enum {string} */
+            modoTema?: "CLARO" | "ESCURO" | "AUTOMATICO";
+            /** Format: int32 */
+            colunasGrade?: number;
+            homeSecoes?: components["schemas"]["SecaoHomeDto"][];
+            cssCustomizado?: string;
+            moeda?: string;
+            idioma?: string;
+            textoParcelamento?: string;
+            avisoTopo?: string;
+            avisoLink?: string;
+        };
+        Bloco: {
+            icone?: string;
+            titulo?: string;
+            descricao?: string;
+        };
+        Cores: {
+            primaria?: string;
+            secundaria?: string;
+            destaque?: string;
+            fundo?: string;
+            texto?: string;
+            fundoEscuro?: string;
+            textoEscuro?: string;
+        };
+        Estilo: {
+            fonte?: string;
+            fonteUrl?: string;
+            /** Format: int32 */
+            raioBorda?: number;
+            /** @enum {string} */
+            estiloBotao?: "ARREDONDADO" | "QUADRADO" | "PILULA";
+            /** @enum {string} */
+            estiloCard?: "PLANO" | "BORDA" | "SOMBRA";
+            /** @enum {string} */
+            densidade?: "COMPACTA" | "CONFORTAVEL" | "ESPACOSA";
+            /** @enum {string} */
+            modoTema?: "CLARO" | "ESCURO" | "AUTOMATICO";
+            /** Format: int32 */
+            colunasGrade?: number;
+        };
+        ItemMenu: {
+            rotulo?: string;
+            link?: string;
+        };
+        Localizacao: {
+            moeda?: string;
+            idioma?: string;
+        };
+        LojaInfo: {
+            /** Format: int64 */
+            id?: number;
+            nome?: string;
+            subdominio?: string;
+            dominioProprio?: string;
+        };
+        Marca: {
+            logoClaroUrl?: string;
+            logoEscuroUrl?: string;
+            faviconUrl?: string;
+            imagemSocialUrl?: string;
+        };
+        PaginaResumo: {
+            slug?: string;
+            titulo?: string;
+        };
+        Redes: {
+            whatsapp?: string;
+            instagram?: string;
+            facebook?: string;
+        };
+        Seo: {
+            titulo?: string;
+            descricao?: string;
+            palavras?: string;
+            indexavel?: boolean;
+            googleAnalyticsId?: string;
+            metaPixelId?: string;
+        };
+        TemaResponse: {
+            logoClaro?: string;
+            logoEscuroUrl?: string;
+            faviconUrl?: string;
+            dominioProprio?: string;
+            loja?: components["schemas"]["LojaInfo"];
+            marca?: components["schemas"]["Marca"];
+            cores?: components["schemas"]["Cores"];
+            estilo?: components["schemas"]["Estilo"];
+            homeSecoes?: components["schemas"]["SecaoHomeDto"][];
+            cssCustomizado?: string;
+            seo?: components["schemas"]["Seo"];
+            localizacao?: components["schemas"]["Localizacao"];
+            textos?: components["schemas"]["Textos"];
+            redes?: components["schemas"]["Redes"];
+            menuCabecalho?: components["schemas"]["ItemMenu"][];
+            menuRodape?: components["schemas"]["ItemMenu"][];
+            blocosConfianca?: components["schemas"]["Bloco"][];
+            paginas?: components["schemas"]["PaginaResumo"][];
+        };
+        Textos: {
+            slogan?: string;
+            avisoTopo?: string;
+            avisoLink?: string;
+            textoParcelamento?: string;
+            sobre?: string;
+            textoRodape?: string;
+            /** Format: int32 */
+            parcelasSemJuros?: number;
+            /** Format: int32 */
+            parcelasMax?: number;
+        };
+        Limites: {
+            /** Format: int32 */
+            porDia?: number;
+            /** Format: int32 */
+            porSemana?: number;
+            /** Format: int32 */
+            silencioDe?: number;
+            /** Format: int32 */
+            silencioAte?: number;
+        };
+        ConfigAutomacao: {
+            ativa?: boolean;
+            titulo: string;
+            texto: string;
+            /** Format: int32 */
+            prazo?: number;
+        };
+        Automacao: {
+            /** @enum {string} */
+            tipo?: "CARRINHO_ABANDONADO" | "INATIVO" | "BOAS_VINDAS" | "AVALIACAO" | "CUPOM_VENCENDO";
+            ativa?: boolean;
+            titulo?: string;
+            texto?: string;
+            /** Format: int32 */
+            prazo?: number;
+            /** Format: int64 */
+            enviados?: number;
+            /** Format: int64 */
+            abertos?: number;
+        };
+        PersonalizacaoRequest: {
+            corPrimaria?: string;
+            corSecundaria?: string;
+            corDestaque?: string;
+            slogan?: string;
+            textoAnuncio?: string;
+            sobre?: string;
+            whatsapp?: string;
+            instagram?: string;
+            facebook?: string;
+            textoRodape?: string;
+        };
+        PersonalizacaoResponse: {
+            corPrimaria?: string;
+            corSecundaria?: string;
+            corDestaque?: string;
+            slogan?: string;
+            textoAnuncio?: string;
+            sobre?: string;
+            whatsapp?: string;
+            instagram?: string;
+            facebook?: string;
+            textoRodape?: string;
+        };
+        Programa: {
+            pontosAtivo?: boolean;
+            pontosPorReal: number;
+            valorPonto: number;
+            /** Format: int32 */
+            resgateMinimo?: number;
+            selosAtivo?: boolean;
+            /** Format: int32 */
+            selosNecessarios?: number;
+            seloPedidoMinimo: number;
+            seloPremio: number;
+            cashbackAtivo?: boolean;
+            cashbackPercentual: number;
+            indicacaoAtivo?: boolean;
+            indicacaoBonusIndicador: number;
+            indicacaoBonusIndicado: number;
+            indicacaoPedidoMinimo: number;
+            /** Format: int32 */
+            indicacaoMaximo?: number;
+            /** Format: int32 */
+            usoMaximoPercentual?: number;
+        };
         VinculoDepositoRequest: {
             /** Format: int64 */
             depositoErpId?: number;
         };
+        VinculoVendaRequest: {
+            /** Format: int64 */
+            vendedorId?: number;
+            /** Format: int64 */
+            condicoesPagamentoId?: number;
+            /** Format: int64 */
+            notaFiscalTipoId?: number;
+            /** Format: int64 */
+            formaPagamentoId?: number;
+        };
         VinculoClienteRequest: {
             /** Format: int64 */
             clienteErpId?: number;
+        };
+        Configuracao: {
+            seoTitulo?: string;
+            seoDescricao?: string;
+            seoPalavras?: string;
+            indexavel?: boolean;
+            googleAnalyticsId?: string;
+            metaPixelId?: string;
+            dominioProprio?: string;
+            retiradaAtiva?: boolean;
+            retiradaEndereco?: string;
+            /** Format: int32 */
+            retiradaPrazoHoras?: number;
+            retiradaInstrucoes?: string;
+            emailRemetenteNome?: string;
+            /** Format: email */
+            emailResponderPara?: string;
+            /** Format: email */
+            emailCopiaLojista?: string;
+            emailAssinatura?: string;
+            emailAvisoNovoPedido?: boolean;
+            emailConfirmacaoCliente?: boolean;
+            emailEnvioCliente?: boolean;
+            emailCarrinhoAbandonado?: boolean;
+            avaliacaoExigeAprovacao?: boolean;
+        };
+        ModeloEmailRequest: {
+            /** @enum {string} */
+            evento: "PEDIDO_CRIADO" | "PEDIDO_PAGO" | "PEDIDO_ENVIADO" | "PEDIDO_ENTREGUE" | "PEDIDO_CANCELADO" | "CARRINHO_ABANDONADO" | "ACESSO_CONTA" | "DEVOLUCAO_SOLICITADA" | "DEVOLUCAO_APROVADA" | "DEVOLUCAO_RECUSADA" | "DEVOLUCAO_CONCLUIDA" | "MENSALIDADE_GERADA" | "MENSALIDADE_VENCIDA" | "NOVO_PEDIDO_LOJISTA";
+            assunto?: string;
+            texto?: string;
+        };
+        ModeloEmailResponse: {
+            /** @enum {string} */
+            evento?: "PEDIDO_CRIADO" | "PEDIDO_PAGO" | "PEDIDO_ENVIADO" | "PEDIDO_ENTREGUE" | "PEDIDO_CANCELADO" | "CARRINHO_ABANDONADO" | "ACESSO_CONTA" | "DEVOLUCAO_SOLICITADA" | "DEVOLUCAO_APROVADA" | "DEVOLUCAO_RECUSADA" | "DEVOLUCAO_CONCLUIDA" | "MENSALIDADE_GERADA" | "MENSALIDADE_VENCIDA" | "NOVO_PEDIDO_LOJISTA";
+            assunto?: string;
+            texto?: string;
+            assuntoPadrao?: string;
+            textoPadrao?: string;
+        };
+        FuncionamentoDto: {
+            fechadaAgora?: boolean;
+            turnos?: components["schemas"]["Turno"][];
+        };
+        Turno: {
+            /** Format: int32 */
+            diaSemana?: number;
+            abre?: string;
+            fecha?: string;
+        };
+        BairroEntrega: {
+            bairro: string;
+            taxa: number;
+            /** Format: int32 */
+            tempoMinutos?: number;
+        };
+        EntregaDto: {
+            pedidoMinimo?: number;
+            /** Format: int32 */
+            tempoEntregaMin?: number;
+            /** Format: int32 */
+            tempoRetiradaMin?: number;
+            somenteBairro?: boolean;
+            bairros?: components["schemas"]["BairroEntrega"][];
+        };
+        ConfigPagamentoRequest: {
+            /** Format: int32 */
+            parcelasMax: number;
+            /** Format: int32 */
+            parcelasSemJuros: number;
+            jurosMensalPercent: number;
+            parcelaMinima: number;
+            /** Format: int32 */
+            pixExpiracaoMinutos: number;
+            /** Format: int32 */
+            boletoVencimentoDias: number;
+            antifraudeValorAnalise: number;
+            antifraudeValorRecusa: number;
+            pixAtivo?: boolean;
+            cartaoAtivo?: boolean;
+            boletoAtivo?: boolean;
+            naEntregaAtivo?: boolean;
+        };
+        ConfigPagamentoResponse: {
+            /** Format: int64 */
+            lojaId?: number;
+            /** Format: int32 */
+            parcelasMax?: number;
+            /** Format: int32 */
+            parcelasSemJuros?: number;
+            jurosMensalPercent?: number;
+            parcelaMinima?: number;
+            /** Format: int32 */
+            pixExpiracaoMinutos?: number;
+            /** Format: int32 */
+            boletoVencimentoDias?: number;
+            antifraudeValorAnalise?: number;
+            antifraudeValorRecusa?: number;
+            pixAtivo?: boolean;
+            cartaoAtivo?: boolean;
+            boletoAtivo?: boolean;
+            naEntregaAtivo?: boolean;
+        };
+        BlocoConfiancaRequest: {
+            icone?: string;
+            titulo: string;
+            descricao?: string;
         };
         LojaRequest: {
             nome: string;
@@ -1619,6 +3855,38 @@ export interface components {
             clienteErpId?: number;
             logoChave?: string;
         };
+        FreteRegraRequest: {
+            /** Format: int64 */
+            lojaId: number;
+            nome: string;
+            cepInicio: string;
+            cepFim: string;
+            pesoMaxKg?: number;
+            valorBase: number;
+            valorPorKg?: number;
+            /** Format: int32 */
+            prazoDias: number;
+            gratisAcima?: number;
+            /** @enum {string} */
+            situacao?: "ATIVO" | "INATIVO";
+        };
+        FreteRegraResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            lojaId?: number;
+            nome?: string;
+            cepInicio?: string;
+            cepFim?: string;
+            pesoMaxKg?: number;
+            valorBase?: number;
+            valorPorKg?: number;
+            /** Format: int32 */
+            prazoDias?: number;
+            gratisAcima?: number;
+            /** @enum {string} */
+            situacao?: "ATIVO" | "INATIVO";
+        };
         CategoriaLojaRequest: {
             /** Format: int64 */
             lojaId: number;
@@ -1654,10 +3922,55 @@ export interface components {
             quantidade?: number;
             precoUnitario?: number;
             valorTotal?: number;
+            opcoes?: components["schemas"]["OpcaoEscolhida"][];
+            observacao?: string;
+        };
+        OpcaoEscolhida: {
+            /** Format: int64 */
+            opcaoId?: number;
+            grupo?: string;
+            nome?: string;
+            preco?: number;
         };
         ContatoCarrinhoRequest: {
             /** Format: email */
             email: string;
+        };
+        BannerRequest: {
+            /** Format: int64 */
+            lojaId: number;
+            titulo: string;
+            subtitulo?: string;
+            textoBotao?: string;
+            link?: string;
+            /** @enum {string} */
+            posicao?: "HERO" | "FAIXA";
+            /** Format: date */
+            inicioEm?: string;
+            /** Format: date */
+            fimEm?: string;
+        };
+        BannerResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            lojaId?: number;
+            titulo?: string;
+            subtitulo?: string;
+            textoBotao?: string;
+            link?: string;
+            /** @enum {string} */
+            posicao?: "HERO" | "FAIXA";
+            temImagem?: boolean;
+            /** Format: int32 */
+            ordem?: number;
+            /** Format: date */
+            inicioEm?: string;
+            /** Format: date */
+            fimEm?: string;
+            /** @enum {string} */
+            situacao?: "ATIVO" | "INATIVO";
+            vigente?: boolean;
         };
         ModerarAvaliacaoRequest: {
             oculta?: boolean;
@@ -1681,6 +3994,7 @@ export interface components {
             resposta?: string;
             /** Format: date-time */
             dataCriacao?: string;
+            aguardandoAprovacao?: boolean;
         };
         AtributoCategoriaOpcaoRequest: {
             valor: string;
@@ -1720,10 +4034,26 @@ export interface components {
             ordem?: number;
             opcoes?: components["schemas"]["AtributoCategoriaOpcaoResponse"][];
         };
+        Abertura: {
+            /** Format: int64 */
+            dispositivoId: number;
+            token: string;
+        };
+        Registro: {
+            token: string;
+            plataforma: string;
+            aceitaMarketing?: boolean;
+        };
+        Acompanhar: {
+            token: string;
+            carrinhoToken: string;
+        };
         ItemDevolucaoRequest: {
             /** Format: int64 */
             itemPedidoId: number;
             quantidade: number;
+            /** Format: int64 */
+            varianteTrocaId?: number;
         };
         SolicitarDevolucaoRequest: {
             motivo: string;
@@ -1736,6 +4066,47 @@ export interface components {
             nota?: number;
             comentario?: string;
         };
+        CotacaoFreteVitrineRequest: {
+            cep?: string;
+            itens: components["schemas"]["Item"][];
+            cupom?: string;
+            bairro?: string;
+        };
+        Item: {
+            /** Format: int64 */
+            varianteId: number;
+            quantidade: number;
+        };
+        CotacaoFreteVitrineResponse: {
+            cep?: string;
+            subtotal?: number;
+            freteGratisAcima?: number;
+            faltaParaFreteGratis?: number;
+            opcoes?: components["schemas"]["Opcao"][];
+        };
+        Resgate: {
+            /** Format: int64 */
+            pontos?: number;
+        };
+        Lancamento: {
+            carteira?: string;
+            valor?: number;
+            descricao?: string;
+            /** Format: int64 */
+            pedidoId?: number;
+            /** Format: date-time */
+            criadoEm?: string;
+        };
+        Saldo: {
+            programa?: components["schemas"]["Programa"];
+            /** Format: int64 */
+            pontos?: number;
+            /** Format: int32 */
+            selos?: number;
+            credito?: number;
+            codigoIndicacao?: string;
+            extrato?: components["schemas"]["Lancamento"][];
+        };
         PedirAcessoRequest: {
             /** Format: email */
             email: string;
@@ -1746,6 +4117,11 @@ export interface components {
         SessaoClienteResponse: {
             sessao?: string;
         };
+        ConfirmarCodigoRequest: {
+            /** Format: email */
+            email: string;
+            codigo: string;
+        };
         ImagemProdutoResponse: {
             /** Format: int64 */
             id?: number;
@@ -1755,16 +4131,7 @@ export interface components {
             transportadora?: string;
             codigoRastreio?: string;
         };
-        OpcaoEscolhida: {
-            /** Format: int64 */
-            opcaoId?: number;
-            grupo?: string;
-            nome?: string;
-            preco?: number;
-        };
         ItemPedidoResponse: {
-            opcoes?: components["schemas"]["OpcaoEscolhida"][];
-            observacao?: string;
             /** Format: int64 */
             id?: number;
             /** Format: int64 */
@@ -1773,9 +4140,13 @@ export interface components {
             nomeSnapshot?: string;
             ncmSnapshot?: string;
             csosnSnapshot?: string;
+            /** Format: int64 */
+            produtoErpIdSnapshot?: number;
             quantidade?: number;
             precoUnitario?: number;
             valorTotal?: number;
+            opcoes?: components["schemas"]["OpcaoEscolhida"][];
+            observacao?: string;
         };
         PedidoResponse: {
             /** Format: int64 */
@@ -1816,10 +4187,84 @@ export interface components {
             itens?: components["schemas"]["ItemPedidoResponse"][];
             /** Format: date-time */
             dataCriacao?: string;
+            /** @enum {string} */
+            etapa?: "EM_PREPARO" | "PRONTO" | "SAIU_PARA_ENTREGA";
+            /** Format: int32 */
+            tempoEstimadoMin?: number;
             trocoPara?: number;
+        };
+        EtapaPedidoRequest: {
+            /** @enum {string} */
+            etapa: "EM_PREPARO" | "PRONTO" | "SAIU_PARA_ENTREGA";
         };
         CancelarPedidoRequest: {
             motivo: string;
+        };
+        ReembolsoPagamentoRequest: {
+            valor?: number;
+            jaReembolsado?: number;
+        };
+        Boleto: {
+            linhaDigitavel?: string;
+            codigoBarras?: string;
+            /** Format: date */
+            vencimento?: string;
+        };
+        Cartao: {
+            bandeira?: string;
+            finalCartao?: string;
+            /** Format: int32 */
+            parcelas?: number;
+            valorParcela?: number;
+            valorJuros?: number;
+        };
+        PagamentoResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            pedidoId?: number;
+            gateway?: string;
+            referenciaExterna?: string;
+            /** @enum {string} */
+            formaPagamento?: "PIX" | "CARTAO_CREDITO" | "BOLETO" | "DINHEIRO" | "MAQUININHA";
+            valor?: number;
+            /** @enum {string} */
+            situacao?: "PENDENTE" | "EM_ANALISE" | "APROVADO" | "RECUSADO" | "EXPIRADO" | "CANCELADO" | "REEMBOLSADO";
+            codigoPagamento?: string;
+            /** Format: date-time */
+            expiraEm?: string;
+            /** @enum {string} */
+            situacaoPedido?: "AGUARDANDO_PAGAMENTO" | "PAGO" | "EM_SEPARACAO" | "ENVIADO" | "ENTREGUE" | "CANCELADO" | "DEVOLVIDO";
+            motivoRecusa?: string;
+            valorReembolsado?: number;
+            pix?: components["schemas"]["Pix"];
+            boleto?: components["schemas"]["Boleto"];
+            cartao?: components["schemas"]["Cartao"];
+        };
+        Pix: {
+            copiaECola?: string;
+            qrCodeSvg?: string;
+            qrCodePngUrl?: string;
+        };
+        DecisaoAnaliseRequest: {
+            aprovar: boolean;
+            motivo?: string;
+        };
+        WebhookPagamentoResponse: {
+            /** Format: int64 */
+            id?: number;
+            gateway?: string;
+            referenciaExterna?: string;
+            assinaturaValida?: boolean;
+            /** @enum {string} */
+            situacao?: "REJEITADO" | "RECEBIDO" | "PROCESSADO" | "IGNORADO" | "ERRO";
+            erro?: string;
+            /** Format: int32 */
+            tentativas?: number;
+            /** Format: date-time */
+            dataCriacao?: string;
+            /** Format: date-time */
+            dataProcessamento?: string;
         };
         ContentDisposition: {
             type?: string;
@@ -1827,8 +4272,8 @@ export interface components {
             filename?: string;
             charset?: string;
             inline?: boolean;
-            attachment?: boolean;
             formData?: boolean;
+            attachment?: boolean;
         };
         HttpHeaders: {
             empty?: boolean;
@@ -1867,46 +4312,46 @@ export interface components {
             date?: number;
             /** Format: int64 */
             contentLength?: number;
-            accessControlAllowCredentials?: boolean;
-            accessControlAllowHeaders?: string[];
-            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
-            accessControlExposeHeaders?: string[];
-            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
-            accessControlRequestHeaders?: string[];
-            accessControlAllowOrigin?: string;
             contentType?: components["schemas"]["MediaType"];
-            origin?: string;
-            range?: components["schemas"]["HttpRange"][];
+            /** Format: int64 */
+            ifModifiedSince?: number;
             connection?: string[];
-            contentDisposition?: components["schemas"]["ContentDisposition"];
+            origin?: string;
+            accept?: components["schemas"]["MediaType"][];
+            pragma?: string;
+            vary?: string[];
+            etag?: string;
+            ifMatch?: string[];
+            allow?: components["schemas"]["HttpMethod"][];
+            upgrade?: string;
+            /** Format: int64 */
+            expires?: number;
+            range?: components["schemas"]["HttpRange"][];
+            accessControlAllowOrigin?: string;
+            accessControlAllowCredentials?: boolean;
+            accessControlExposeHeaders?: string[];
+            accessControlAllowMethods?: components["schemas"]["HttpMethod"][];
+            accessControlRequestHeaders?: string[];
+            accessControlRequestMethod?: components["schemas"]["HttpMethod"];
+            accessControlAllowHeaders?: string[];
+            acceptPatch?: components["schemas"]["MediaType"][];
             acceptCharset?: string[];
-            cacheControl?: string;
-            basicAuth?: string;
-            bearerAuth?: string;
+            contentDisposition?: components["schemas"]["ContentDisposition"];
+            contentLanguage?: string;
+            acceptLanguageAsLocales?: string[];
+            ifNoneMatch?: string[];
+            /** Format: int64 */
+            accessControlMaxAge?: number;
+            /** Format: int64 */
+            ifUnmodifiedSince?: number;
             acceptLanguage?: {
                 range?: string;
                 /** Format: double */
                 weight?: number;
             }[];
-            /** Format: int64 */
-            ifUnmodifiedSince?: number;
-            acceptPatch?: components["schemas"]["MediaType"][];
-            acceptLanguageAsLocales?: string[];
-            /** Format: int64 */
-            accessControlMaxAge?: number;
-            contentLanguage?: string;
-            ifNoneMatch?: string[];
-            etag?: string;
-            vary?: string[];
-            ifMatch?: string[];
-            upgrade?: string;
-            pragma?: string;
-            /** Format: int64 */
-            expires?: number;
-            accept?: components["schemas"]["MediaType"][];
-            allow?: components["schemas"]["HttpMethod"][];
-            /** Format: int64 */
-            ifModifiedSince?: number;
+            basicAuth?: string;
+            cacheControl?: string;
+            bearerAuth?: string;
         };
         HttpMethod: unknown;
         HttpRange: unknown;
@@ -1924,19 +4369,89 @@ export interface components {
             subtypeSuffix?: string;
             wildcardType?: boolean;
         };
+        TokenizarCartaoRequest: {
+            numero: string;
+            titular: string;
+            /** Format: int32 */
+            validadeMes: number;
+            /** Format: int32 */
+            validadeAno: number;
+            cvv: string;
+        };
+        CartaoTokenResponse: {
+            token?: string;
+            bandeira?: string;
+            finalCartao?: string;
+            /** Format: int32 */
+            validadeMes?: number;
+            /** Format: int32 */
+            validadeAno?: number;
+            /** Format: date-time */
+            expiraEm?: string;
+        };
         GerarMensalidadesResponse: {
             competencia?: string;
             /** Format: int32 */
             geradas?: number;
         };
+        Nova: {
+            titulo: string;
+            texto: string;
+            imagemUrl?: string;
+            destinoTipo: string;
+            /** Format: int64 */
+            destinoId?: number;
+            segmento: string;
+            segmentoValor?: string;
+            /** Format: date-time */
+            agendadaPara?: string;
+        };
+        Campanha: {
+            /** Format: int64 */
+            id?: number;
+            titulo?: string;
+            texto?: string;
+            destinoTipo?: string;
+            /** Format: int64 */
+            destinoId?: number;
+            segmento?: string;
+            segmentoValor?: string;
+            /** Format: date-time */
+            agendadaPara?: string;
+            situacao?: string;
+            /** Format: date-time */
+            enviadaEm?: string;
+            /** Format: int32 */
+            destinatarios?: number;
+            /** Format: int64 */
+            enviados?: number;
+            /** Format: int64 */
+            falhas?: number;
+            /** Format: int64 */
+            abertos?: number;
+            /** Format: int64 */
+            pedidos?: number;
+            receita?: number;
+            /** Format: int64 */
+            descadastros?: number;
+        };
+        Teste: {
+            email: string;
+        };
         SemVinculo: {
             sku?: string;
             motivo?: string;
+        };
+        Vinculo: {
+            sku?: string;
+            /** Format: int64 */
+            produtoId?: number;
         };
         VinculoEmLoteResponse: {
             /** Format: int32 */
             vinculadas?: number;
             semVinculo?: components["schemas"]["SemVinculo"][];
+            vinculos?: components["schemas"]["Vinculo"][];
         };
         Pendencia: {
             /** Format: int64 */
@@ -1959,6 +4474,7 @@ export interface components {
             /** Format: int64 */
             lancamentosPendentes?: number;
             pendencias?: components["schemas"]["Pendencia"][];
+            venda?: components["schemas"]["VinculoVendaRequest"];
         };
         ImportarProdutosRequest: {
             /** Format: int64 */
@@ -1974,6 +4490,41 @@ export interface components {
             /** Format: int32 */
             importados?: number;
             ignorados?: components["schemas"]["Ignorado"][];
+        };
+        EntregarRequest: {
+            codigo: string;
+        };
+        LinkRequest: {
+            /** Format: int32 */
+            horas?: number;
+        };
+        Link: {
+            token?: string;
+            /** Format: date-time */
+            expiraEm?: string;
+        };
+        FecharAcertoRequest: {
+            pedidoIds: number[];
+            /** Format: int64 */
+            contaBancariaId?: number;
+            /** Format: int64 */
+            contaTaxaId?: number;
+        };
+        Acerto: {
+            pedidos?: components["schemas"]["LinhaAcerto"][];
+            totalTaxas?: number;
+            totalDinheiro?: number;
+            saldo?: number;
+        };
+        LinhaAcerto: {
+            /** Format: int64 */
+            pedidoId?: number;
+            /** Format: date-time */
+            entregueEm?: string;
+            /** @enum {string} */
+            formaPagamento?: "PIX" | "CARTAO_CREDITO" | "BOLETO" | "DINHEIRO" | "MAQUININHA";
+            taxa?: number;
+            dinheiro?: number;
         };
         RespostaDevolucaoRequest: {
             resposta?: string;
@@ -1997,17 +4548,15 @@ export interface components {
             valorDevolucao?: number;
             itens?: components["schemas"]["Item"][];
             /** @enum {string} */
-            formaReembolso?: "DINHEIRO" | "VALE_TROCA";
+            formaReembolso?: "DINHEIRO" | "VALE_TROCA" | "TROCA";
             codigoVale?: string;
-        };
-        Item: {
-            nome?: string;
-            quantidade?: number;
+            codigoRastreioTroca?: string;
         };
         ConcluirDevolucaoRequest: {
             reporEstoque?: boolean;
             /** @enum {string} */
-            formaReembolso?: "DINHEIRO" | "VALE_TROCA";
+            formaReembolso?: "DINHEIRO" | "VALE_TROCA" | "TROCA";
+            codigoRastreioTroca?: string;
         };
         CupomRequest: {
             /** Format: int64 */
@@ -2065,25 +4614,22 @@ export interface components {
             situacao?: "ABERTO" | "FINALIZADO" | "ABANDONADO";
             valorTotal?: number;
             itens?: components["schemas"]["ItemCarrinhoResponse"][];
+            descontoCombos?: number;
+            combos?: string[];
         };
-        PagamentoResponse: {
-            /** Format: int64 */
-            id?: number;
-            /** Format: int64 */
-            pedidoId?: number;
-            gateway?: string;
-            referenciaExterna?: string;
+        IniciarPagamentoRequest: {
             /** @enum {string} */
-            formaPagamento?: "PIX" | "CARTAO_CREDITO" | "BOLETO";
-            valor?: number;
-            /** @enum {string} */
-            situacao?: "PENDENTE" | "APROVADO" | "RECUSADO" | "REEMBOLSADO";
-            codigoPagamento?: string;
+            formaPagamento?: "PIX" | "CARTAO_CREDITO" | "BOLETO" | "DINHEIRO" | "MAQUININHA";
+            cartaoToken?: string;
+            /** Format: int32 */
+            parcelas?: number;
         };
         AdicionarItemCarrinhoRequest: {
             /** Format: int64 */
             varianteProdutoLojaId: number;
             quantidade: number;
+            opcoes?: number[];
+            observacao?: string;
         };
         FinalizarCompraRequest: {
             nome: string;
@@ -2099,9 +4645,45 @@ export interface components {
             municipioEntrega?: string;
             ufEntrega?: string;
             /** @enum {string} */
-            formaPagamento: "PIX" | "CARTAO_CREDITO" | "BOLETO";
+            formaPagamento: "PIX" | "CARTAO_CREDITO" | "BOLETO" | "DINHEIRO" | "MAQUININHA";
             servicoFrete?: string;
             cupom?: string;
+            trocoPara?: number;
+            usarSaldo?: boolean;
+            codigoIndicacao?: string;
+        };
+        LembreteTokenRequest: {
+            token: string;
+        };
+        AjusteEstoque: {
+            quantidade: number;
+        };
+        EstoqueLinha: {
+            /** Format: int64 */
+            varianteId?: number;
+            /** Format: int64 */
+            produtoId?: number;
+            produto?: string;
+            sku?: string;
+            quantidade?: number;
+            reservado?: number;
+            disponivel?: number;
+            /** @enum {string} */
+            situacao?: "ATIVO" | "INATIVO";
+        };
+        AtualizacaoLoteRequest: {
+            produtoIds: number[];
+            /** @enum {string} */
+            situacao?: "ATIVO" | "INATIVO";
+            ajustePercentualPreco?: number;
+            /** Format: int64 */
+            categoriaLojaId?: number;
+        };
+        AtualizacaoLoteResponse: {
+            /** Format: int32 */
+            produtosAtualizados?: number;
+            /** Format: int32 */
+            variantesComPrecoAjustado?: number;
         };
         MensalidadeResponse: {
             /** Format: int64 */
@@ -2128,6 +4710,32 @@ export interface components {
             telefone?: string;
             corPrimaria?: string;
             logo?: string;
+            /** Format: int32 */
+            parcelasSemJuros?: number;
+            /** Format: int32 */
+            parcelasMax?: number;
+            parcelaMinima?: number;
+            aberta?: boolean;
+            horarios?: components["schemas"]["Turno"][];
+            /** Format: date-time */
+            proximaAbertura?: string;
+            entrega?: components["schemas"]["EntregaDto"];
+            retiradaAtiva?: boolean;
+            pagamentoNaEntrega?: boolean;
+        };
+        Notificacao: {
+            /** Format: int64 */
+            id?: number;
+            titulo?: string;
+            texto?: string;
+            imagemUrl?: string;
+            destinoTipo?: string;
+            /** Format: int64 */
+            destinoId?: number;
+            /** Format: date-time */
+            criadaEm?: string;
+            /** Format: date-time */
+            lidaEm?: string;
         };
         PromocaoVitrineResponse: {
             /** @enum {string} */
@@ -2140,6 +4748,7 @@ export interface components {
             categoriaLojaId?: number;
             /** Format: int64 */
             produtoLojaId?: number;
+            escopoNome?: string;
         };
         Pageable: {
             /** Format: int32 */
@@ -2178,6 +4787,20 @@ export interface components {
             notaMedia?: number;
             /** Format: int64 */
             totalAvaliacoes?: number;
+            precoDe?: number;
+            /** Format: int32 */
+            descontoPercentual?: number;
+            emPromocao?: boolean;
+            novo?: boolean;
+            freteGratis?: boolean;
+            /** Format: int64 */
+            vendidos?: number;
+            /** Format: int64 */
+            imagemPrincipalId?: number;
+            cores?: string[];
+            atributosResumo?: {
+                [key: string]: string[];
+            };
         };
         VarianteVitrineResponse: {
             /** Format: int64 */
@@ -2211,6 +4834,42 @@ export interface components {
             primeiraPagina?: boolean;
             ultimaPagina?: boolean;
         };
+        AvaliacoesResumoResponse: {
+            /** Format: double */
+            notaMedia?: number;
+            /** Format: int64 */
+            total?: number;
+            distribuicao?: {
+                [key: string]: number;
+            };
+        };
+        ItemVitrine: {
+            /** Format: int64 */
+            varianteId?: number;
+            /** Format: int64 */
+            produtoId?: number;
+            nome?: string;
+            sku?: string;
+            /** Format: int32 */
+            quantidade?: number;
+            exigeOpcao?: boolean;
+        };
+        Vitrine: {
+            /** Format: int64 */
+            id?: number;
+            /** @enum {string} */
+            tipo?: "HORARIO" | "COMBO" | "LEVE_PAGUE";
+            nome?: string;
+            ativaAgora?: boolean;
+            diasSemana?: number[];
+            horaInicio?: string;
+            horaFim?: string;
+            descontoPercentual?: number;
+            escopoNome?: string;
+            precoCombo?: number;
+            precoNormal?: number;
+            itens?: components["schemas"]["ItemVitrine"][];
+        };
         MeuPedidoResponse: {
             /** Format: int64 */
             id?: number;
@@ -2227,6 +4886,14 @@ export interface components {
             devolucao?: "SOLICITADA" | "APROVADA" | "RECUSADA" | "CONCLUIDA";
             devolucaoResposta?: string;
             codigoVale?: string;
+            codigoRastreioTroca?: string;
+            /** @enum {string} */
+            etapa?: "EM_PREPARO" | "PRONTO" | "SAIU_PARA_ENTREGA";
+            /** Format: int32 */
+            tempoEstimadoMin?: number;
+            /** @enum {string} */
+            formaPagamento?: "PIX" | "CARTAO_CREDITO" | "BOLETO" | "DINHEIRO" | "MAQUININHA";
+            entregador?: string;
         };
         PageResponseMeuPedidoResponse: {
             conteudo?: components["schemas"]["MeuPedidoResponse"][];
@@ -2274,14 +4941,56 @@ export interface components {
             enderecoEntrega?: string;
             itens?: components["schemas"]["Item"][];
         };
+        VitrineInstitucional: {
+            seoTitulo?: string;
+            seoDescricao?: string;
+            seoPalavras?: string;
+            indexavel?: boolean;
+            googleAnalyticsId?: string;
+            metaPixelId?: string;
+            retiradaAtiva?: boolean;
+            retiradaEndereco?: string;
+            /** Format: int32 */
+            retiradaPrazoHoras?: number;
+            retiradaInstrucoes?: string;
+            pixAtivo?: boolean;
+            cartaoAtivo?: boolean;
+            boletoAtivo?: boolean;
+            menus?: components["schemas"]["MenuResponse"][];
+            paginas?: components["schemas"]["PaginaResumo"][];
+        };
         Atributo: {
             nome?: string;
             valores?: components["schemas"]["Valor"][];
+        };
+        Categoria: {
+            /** Format: int64 */
+            id?: number;
+            nome?: string;
+            /** Format: int64 */
+            total?: number;
         };
         FacetasVitrineResponse: {
             precoMinimo?: number;
             precoMaximo?: number;
             atributos?: components["schemas"]["Atributo"][];
+            /** Format: int64 */
+            totalProdutos?: number;
+            categorias?: components["schemas"]["Categoria"][];
+            marcas?: components["schemas"]["Valor"][];
+            notas?: components["schemas"]["Nota"][];
+            /** Format: int64 */
+            emPromocao?: number;
+            /** Format: int64 */
+            freteGratis?: number;
+            /** Format: int64 */
+            disponiveis?: number;
+        };
+        Nota: {
+            /** Format: int32 */
+            estrelasOuMais?: number;
+            /** Format: int64 */
+            total?: number;
         };
         Valor: {
             valor?: string;
@@ -2296,6 +5005,39 @@ export interface components {
             nome?: string;
             /** Format: int32 */
             ordem?: number;
+        };
+        Produto: {
+            /** Format: int64 */
+            id?: number;
+            nome?: string;
+            marca?: string;
+            categoriaNome?: string;
+            preco?: number;
+            /** Format: int64 */
+            imagemId?: number;
+        };
+        SugestoesBuscaResponse: {
+            termo?: string;
+            produtos?: components["schemas"]["Produto"][];
+            categorias?: components["schemas"]["Categoria"][];
+            marcas?: string[];
+        };
+        BannerVitrineResponse: {
+            /** Format: int64 */
+            id?: number;
+            titulo?: string;
+            subtitulo?: string;
+            textoBotao?: string;
+            link?: string;
+            /** @enum {string} */
+            posicao?: "HERO" | "FAIXA";
+            temImagem?: boolean;
+            versaoImagem?: string;
+        };
+        PapelResponse: {
+            /** @enum {string} */
+            papel?: "ADMINISTRADOR" | "GERENTE" | "PEDIDOS" | "CATALOGO" | "MARKETING";
+            descricao?: string;
         };
         PageResponseProdutoLojaResponse: {
             conteudo?: components["schemas"]["ProdutoLojaResponse"][];
@@ -2323,6 +5065,76 @@ export interface components {
             primeiraPagina?: boolean;
             ultimaPagina?: boolean;
         };
+        Coluna: {
+            /** @enum {string} */
+            situacao?: "AGUARDANDO_PAGAMENTO" | "PAGO" | "EM_SEPARACAO" | "ENVIADO" | "ENTREGUE" | "CANCELADO" | "DEVOLVIDO";
+            /** Format: int64 */
+            total?: number;
+            valorTotal?: number;
+            pedidos?: components["schemas"]["Cartao"][];
+        };
+        QuadroPedidosResponse: {
+            colunas?: components["schemas"]["Coluna"][];
+        };
+        PedidoPdvResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: date-time */
+            dataCriacao?: string;
+            status?: string;
+            proximaEtapa?: string;
+            retirada?: boolean;
+            clienteNome?: string;
+            telefone?: string;
+            endereco?: string;
+            formaPagamento?: string;
+            receberNaEntrega?: boolean;
+            trocoPara?: number;
+            valorTotal?: number;
+            itens?: components["schemas"]["Item"][];
+        };
+        OpcoesProduto: {
+            /** Format: int64 */
+            produtoErpId?: number;
+            grupos?: components["schemas"]["GrupoOpcaoDto"][];
+        };
+        ItemPdv: {
+            /** Format: int64 */
+            produtoErpId?: number;
+            /** Format: int32 */
+            quantidade?: number;
+        };
+        OfertaPdv: {
+            /** Format: int64 */
+            id?: number;
+            nome?: string;
+            /** @enum {string} */
+            tipo?: "HORARIO" | "COMBO" | "LEVE_PAGUE";
+            diasSemana?: number[];
+            horaInicio?: string;
+            horaFim?: string;
+            /** Format: date */
+            dataInicio?: string;
+            /** Format: date */
+            dataFim?: string;
+            precoCombo?: number;
+            /** Format: int32 */
+            pagueQuantidade?: number;
+            itens?: components["schemas"]["ItemPdv"][];
+        };
+        PageResponseWebhookPagamentoResponse: {
+            conteudo?: components["schemas"]["WebhookPagamentoResponse"][];
+            /** Format: int32 */
+            paginaAtual?: number;
+            /** Format: int32 */
+            tamanhoPagina?: number;
+            /** Format: int64 */
+            totalRegistros?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+            primeiraPagina?: boolean;
+            ultimaPagina?: boolean;
+        };
         PageResponseMensalidadeResponse: {
             conteudo?: components["schemas"]["MensalidadeResponse"][];
             /** Format: int32 */
@@ -2338,6 +5150,105 @@ export interface components {
         };
         PageResponseLojaResponse: {
             conteudo?: components["schemas"]["LojaResponse"][];
+            /** Format: int32 */
+            paginaAtual?: number;
+            /** Format: int32 */
+            tamanhoPagina?: number;
+            /** Format: int64 */
+            totalRegistros?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+            primeiraPagina?: boolean;
+            ultimaPagina?: boolean;
+        };
+        PainelLojaResponse: {
+            /** Format: int64 */
+            aguardandoPagamento?: number;
+            /** Format: int64 */
+            aSeparar?: number;
+            /** Format: int64 */
+            emSeparacao?: number;
+            /** Format: int64 */
+            aCaminho?: number;
+            /** Format: int64 */
+            devolucoesSolicitadas?: number;
+            /** Format: int64 */
+            avaliacoesSemResposta?: number;
+            /** Format: int64 */
+            variantesEstoqueBaixo?: number;
+            /** Format: int64 */
+            variantesSemEstoque?: number;
+            /** Format: int64 */
+            produtosSemImagem?: number;
+            faturamentoAnterior?: number;
+            /** Format: int64 */
+            pedidosAnterior?: number;
+        };
+        Conta: {
+            /** Format: int64 */
+            clienteId?: number;
+            nome?: string;
+            email?: string;
+            /** Format: int64 */
+            pontos?: number;
+            /** Format: int32 */
+            selos?: number;
+            credito?: number;
+        };
+        PageResponseEstoqueLinha: {
+            conteudo?: components["schemas"]["EstoqueLinha"][];
+            /** Format: int32 */
+            paginaAtual?: number;
+            /** Format: int32 */
+            tamanhoPagina?: number;
+            /** Format: int64 */
+            totalRegistros?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+            primeiraPagina?: boolean;
+            ultimaPagina?: boolean;
+        };
+        ClienteResumo: {
+            /** Format: int64 */
+            id?: number;
+            nome?: string;
+            email?: string;
+            telefone?: string;
+            /** Format: int64 */
+            pedidos?: number;
+            totalGasto?: number;
+            /** Format: date-time */
+            ultimaCompra?: string;
+            /** Format: date-time */
+            dataCriacao?: string;
+        };
+        PageResponseClienteResumo: {
+            conteudo?: components["schemas"]["ClienteResumo"][];
+            /** Format: int32 */
+            paginaAtual?: number;
+            /** Format: int32 */
+            tamanhoPagina?: number;
+            /** Format: int64 */
+            totalRegistros?: number;
+            /** Format: int32 */
+            totalPaginas?: number;
+            primeiraPagina?: boolean;
+            ultimaPagina?: boolean;
+        };
+        CarrinhoAbandonadoResumo: {
+            /** Format: int64 */
+            id?: number;
+            email?: string;
+            /** Format: int32 */
+            itens?: number;
+            valor?: number;
+            lembreteEnviado?: boolean;
+            /** Format: date-time */
+            dataAtualizacao?: string;
+            situacaoLembrete?: string;
+        };
+        PageResponseCarrinhoAbandonadoResumo: {
+            conteudo?: components["schemas"]["CarrinhoAbandonadoResumo"][];
             /** Format: int32 */
             paginaAtual?: number;
             /** Format: int32 */
@@ -2377,12 +5288,6 @@ export interface components {
             /** Format: int64 */
             pedidos?: number;
         };
-        Produto: {
-            sku?: string;
-            nome?: string;
-            quantidade?: number;
-            valor?: number;
-        };
         UsoPlanoResponse: {
             /** @enum {string} */
             plano?: "BASICO" | "INTERMEDIARIO" | "PREMIUM";
@@ -2392,6 +5297,27 @@ export interface components {
             produtos?: number;
             /** Format: int64 */
             mensalidadesVencidas?: number;
+        };
+        Entrega: {
+            /** Format: int64 */
+            pedidoId?: number;
+            /** @enum {string} */
+            situacao?: "AGUARDANDO_PAGAMENTO" | "PAGO" | "EM_SEPARACAO" | "ENVIADO" | "ENTREGUE" | "CANCELADO" | "DEVOLVIDO";
+            /** @enum {string} */
+            etapa?: "EM_PREPARO" | "PRONTO" | "SAIU_PARA_ENTREGA";
+            cliente?: string;
+            telefone?: string;
+            endereco?: string;
+            /** @enum {string} */
+            formaPagamento?: "PIX" | "CARTAO_CREDITO" | "BOLETO" | "DINHEIRO" | "MAQUININHA";
+            valorTotal?: number;
+            trocoPara?: number;
+            itens?: components["schemas"]["Item"][];
+        };
+        Painel: {
+            entregador?: string;
+            loja?: string;
+            entregas?: components["schemas"]["Entrega"][];
         };
         PageResponseDevolucaoResponse: {
             conteudo?: components["schemas"]["DevolucaoResponse"][];
@@ -2432,6 +5358,10 @@ export interface components {
             primeiraPagina?: boolean;
             ultimaPagina?: boolean;
         };
+        ParcelamentoResponse: {
+            totalPedido?: number;
+            opcoes?: components["schemas"]["Opcao"][];
+        };
         OpcaoFrete: {
             servico?: string;
             nome?: string;
@@ -2452,6 +5382,15 @@ export interface components {
             codigoRastreio?: string;
             /** Format: date-time */
             dataCriacao?: string;
+            /** @enum {string} */
+            etapa?: "EM_PREPARO" | "PRONTO" | "SAIU_PARA_ENTREGA";
+            /** Format: int32 */
+            tempoEstimadoMin?: number;
+            /** @enum {string} */
+            formaPagamento?: "PIX" | "CARTAO_CREDITO" | "BOLETO" | "DINHEIRO" | "MAQUININHA";
+            trocoPara?: number;
+            entregadorNome?: string;
+            codigoEntrega?: string;
         };
         PageResponseAvaliacaoResponse: {
             conteudo?: components["schemas"]["AvaliacaoResponse"][];
@@ -2479,6 +5418,9 @@ export interface components {
             primeiraPagina?: boolean;
             ultimaPagina?: boolean;
         };
+        Posse: {
+            token: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -2488,6 +5430,33 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    preferencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subdominio: string;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Preferencias"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Dispositivo"];
+                };
+            };
+        };
+    };
     vincularProduto: {
         parameters: {
             query?: never;
@@ -2616,6 +5585,52 @@ export interface operations {
             };
         };
     };
+    atualizar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsuarioRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UsuarioResponse"];
+                };
+            };
+        };
+    };
+    excluir_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     tornarPrincipal: {
         parameters: {
             query?: never;
@@ -2627,6 +5642,30 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reordenar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                produtoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrdemRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -2668,7 +5707,7 @@ export interface operations {
             };
         };
     };
-    atualizar_1: {
+    atualizar_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -2703,7 +5742,7 @@ export interface operations {
             };
         };
     };
-    excluir_1: {
+    excluir_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -2729,6 +5768,490 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ProblemDetail"];
                 };
+            };
+        };
+    };
+    opcoes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GrupoOpcaoDto"][];
+                };
+            };
+        };
+    };
+    salvarOpcoes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrupoOpcaoDto"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GrupoOpcaoDto"][];
+                };
+            };
+        };
+    };
+    atribuicao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Atribuicao"];
+                };
+            };
+        };
+    };
+    atribuir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AtribuirRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Atribuicao"];
+                };
+            };
+        };
+    };
+    atualizarPagina: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaginaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaginaResponse"];
+                };
+            };
+        };
+    };
+    excluirPagina: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    atualizar_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Request"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Response"];
+                };
+            };
+        };
+    };
+    atualizarMenu: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MenuRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MenuResponse"];
+                };
+            };
+        };
+    };
+    excluirMenu: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reordenarMenus: {
+        parameters: {
+            query: {
+                lojaId: number;
+                posicao: "CABECALHO" | "RODAPE";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrdemRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MenuResponse"][];
+                };
+            };
+        };
+    };
+    tema: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TemaResponse"];
+                };
+            };
+        };
+    };
+    salvarTema: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TemaResponse"];
+                };
+            };
+        };
+    };
+    limites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Limites"];
+                };
+            };
+        };
+    };
+    salvarLimites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Limites"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Limites"];
+                };
+            };
+        };
+    };
+    salvarAutomacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+                tipo: "CARRINHO_ABANDONADO" | "INATIVO" | "BOAS_VINDAS" | "AVALIACAO" | "CUPOM_VENCENDO";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfigAutomacao"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Automacao"];
+                };
+            };
+        };
+    };
+    marca: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PersonalizacaoResponse"];
+                };
+            };
+        };
+    };
+    salvarMarca: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonalizacaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PersonalizacaoResponse"];
+                };
+            };
+        };
+    };
+    marca_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+                tipo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    definirMarca: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+                tipo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    arquivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removerMarca: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+                tipo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -2801,6 +6324,54 @@ export interface operations {
             };
         };
     };
+    programa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Programa"];
+                };
+            };
+        };
+    };
+    salvar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Programa"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Programa"];
+                };
+            };
+        };
+    };
     situacao: {
         parameters: {
             query?: never;
@@ -2847,6 +6418,30 @@ export interface operations {
             };
         };
     };
+    vincularVenda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VinculoVendaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     vincularCliente: {
         parameters: {
             query?: never;
@@ -2859,6 +6454,292 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["VinculoClienteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    consultar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Configuracao"];
+                };
+            };
+        };
+    };
+    salvar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Configuracao"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Configuracao"];
+                };
+            };
+        };
+    };
+    modelosEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ModeloEmailResponse"][];
+                };
+            };
+        };
+    };
+    salvarModelosEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModeloEmailRequest"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ModeloEmailResponse"][];
+                };
+            };
+        };
+    };
+    horarios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FuncionamentoDto"];
+                };
+            };
+        };
+    };
+    salvarHorarios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FuncionamentoDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FuncionamentoDto"];
+                };
+            };
+        };
+    };
+    entrega: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntregaDto"];
+                };
+            };
+        };
+    };
+    salvarEntrega: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntregaDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntregaDto"];
+                };
+            };
+        };
+    };
+    consultarConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConfigPagamentoResponse"];
+                };
+            };
+        };
+    };
+    salvarConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfigPagamentoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConfigPagamentoResponse"];
+                };
+            };
+        };
+    };
+    listarBlocos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BlocoConfiancaRequest"][];
+                };
+            };
+        };
+    };
+    salvarBlocos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlocoConfiancaRequest"][];
             };
         };
         responses: {
@@ -2902,7 +6783,7 @@ export interface operations {
             };
         };
     };
-    atualizar_2: {
+    atualizar_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -2946,6 +6827,78 @@ export interface operations {
             };
         };
     };
+    atualizar_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FreteRegraRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FreteRegraResponse"];
+                };
+            };
+        };
+    };
+    excluir_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    atualizar_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Request"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Response"];
+                };
+            };
+        };
+    };
     buscarPorId_3: {
         parameters: {
             query?: never;
@@ -2977,7 +6930,7 @@ export interface operations {
             };
         };
     };
-    atualizar_3: {
+    atualizar_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -3012,7 +6965,7 @@ export interface operations {
             };
         };
     };
-    excluir_2: {
+    excluir_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -3149,6 +7102,130 @@ export interface operations {
             };
         };
     };
+    atualizar_8: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BannerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BannerResponse"];
+                };
+            };
+        };
+    };
+    excluir_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    conteudo_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    imagem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    arquivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BannerResponse"];
+                };
+            };
+        };
+    };
+    reordenar_1: {
+        parameters: {
+            query: {
+                lojaId: number;
+                posicao: "HERO" | "FAIXA";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrdemRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BannerResponse"][];
+                };
+            };
+        };
+    };
     moderar: {
         parameters: {
             query?: never;
@@ -3206,7 +7283,7 @@ export interface operations {
             };
         };
     };
-    atualizar_4: {
+    atualizar_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -3241,7 +7318,7 @@ export interface operations {
             };
         };
     };
-    excluir_3: {
+    excluir_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -3282,6 +7359,84 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    aberta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subdominio: string;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Abertura"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    registrar: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Sessao-Cliente"?: string;
+            };
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Registro"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Dispositivo"];
+                };
+            };
+        };
+    };
+    acompanhar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subdominio: string;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Acompanhar"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -3346,6 +7501,60 @@ export interface operations {
             };
         };
     };
+    cotarFrete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CotacaoFreteVitrineRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CotacaoFreteVitrineResponse"];
+                };
+            };
+        };
+    };
+    resgatar: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Sessao-Cliente"?: string;
+            };
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Resgate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Saldo"];
+                };
+            };
+        };
+    };
     pedirAcesso: {
         parameters: {
             query?: never;
@@ -3396,7 +7605,79 @@ export interface operations {
             };
         };
     };
+    confirmarCodigo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmarCodigoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessaoClienteResponse"];
+                };
+            };
+        };
+    };
     listar: {
+        parameters: {
+            query: {
+                lojaId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UsuarioResponse"][];
+                };
+            };
+        };
+    };
+    criar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsuarioRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UsuarioResponse"];
+                };
+            };
+        };
+    };
+    listar_1: {
         parameters: {
             query: {
                 lojaId?: number;
@@ -3419,7 +7700,7 @@ export interface operations {
             };
         };
     };
-    criar: {
+    criar_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3452,7 +7733,7 @@ export interface operations {
             };
         };
     };
-    listar_1: {
+    listar_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -3680,6 +7961,32 @@ export interface operations {
             };
         };
     };
+    marcarEtapa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EtapaPedidoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PedidoResponse"];
+                };
+            };
+        };
+    };
     confirmarPagamento: {
         parameters: {
             query?: never;
@@ -3764,6 +8071,175 @@ export interface operations {
             };
         };
     };
+    cancelar_1: {
+        parameters: {
+            query: {
+                empresaId: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelarPedidoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    avancar: {
+        parameters: {
+            query: {
+                empresaId: number;
+                etapa: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listarPaginas: {
+        parameters: {
+            query: {
+                lojaId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaginaResponse"][];
+                };
+            };
+        };
+    };
+    criarPagina: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaginaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaginaResponse"];
+                };
+            };
+        };
+    };
+    reembolsar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReembolsoPagamentoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagamentoResponse"];
+                };
+            };
+        };
+    };
+    decidir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisaoAnaliseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagamentoResponse"];
+                };
+            };
+        };
+    };
+    reprocessar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WebhookPagamentoResponse"];
+                };
+            };
+        };
+    };
     webhook: {
         parameters: {
             query: {
@@ -3794,6 +8270,122 @@ export interface operations {
             };
         };
     };
+    tokenizar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenizarCartaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CartaoTokenResponse"];
+                };
+            };
+        };
+    };
+    listar_3: {
+        parameters: {
+            query?: {
+                lojaId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Response"][];
+                };
+            };
+        };
+    };
+    criar_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Request"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Response"];
+                };
+            };
+        };
+    };
+    listarMenus: {
+        parameters: {
+            query: {
+                lojaId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MenuResponse"][];
+                };
+            };
+        };
+    };
+    criarMenu: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MenuRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MenuResponse"];
+                };
+            };
+        };
+    };
     gerar: {
         parameters: {
             query: {
@@ -3816,7 +8408,7 @@ export interface operations {
             };
         };
     };
-    listar_2: {
+    listar_4: {
         parameters: {
             query: {
                 pageable: components["schemas"]["Pageable"];
@@ -3838,7 +8430,7 @@ export interface operations {
             };
         };
     };
-    criar_1: {
+    criar_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -3871,9 +8463,107 @@ export interface operations {
             };
         };
     };
-    vincularEmLote: {
+    listar_5: {
         parameters: {
             query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Campanha"][];
+                };
+            };
+        };
+    };
+    criar_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Nova"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Campanha"];
+                };
+            };
+        };
+    };
+    testar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Teste"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": number;
+                };
+            };
+        };
+    };
+    cancelar_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    vincularEmLote: {
+        parameters: {
+            query?: {
+                previa?: boolean;
+            };
             header?: never;
             path: {
                 lojaId: number;
@@ -4003,6 +8693,238 @@ export interface operations {
             };
         };
     };
+    listar_6: {
+        parameters: {
+            query: {
+                lojaId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FreteRegraResponse"][];
+                };
+            };
+        };
+    };
+    criar_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FreteRegraRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FreteRegraResponse"];
+                };
+            };
+        };
+    };
+    saiu: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    entregue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntregarRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listar_7: {
+        parameters: {
+            query?: {
+                lojaId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Response"][];
+                };
+            };
+        };
+    };
+    criar_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Request"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Response"];
+                };
+            };
+        };
+    };
+    gerarLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LinkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Link"];
+                };
+            };
+        };
+    };
+    revogarLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    acerto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Acerto"];
+                };
+            };
+        };
+    };
+    fecharAcerto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FecharAcertoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Acerto"];
+                };
+            };
+        };
+    };
     recusar: {
         parameters: {
             query?: never;
@@ -4081,7 +9003,7 @@ export interface operations {
             };
         };
     };
-    listar_3: {
+    listar_8: {
         parameters: {
             query: {
                 lojaId?: number;
@@ -4104,7 +9026,7 @@ export interface operations {
             };
         };
     };
-    criar_2: {
+    criar_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -4128,7 +9050,7 @@ export interface operations {
             };
         };
     };
-    listar_4: {
+    listar_9: {
         parameters: {
             query: {
                 lojaId?: number;
@@ -4151,7 +9073,7 @@ export interface operations {
             };
         };
     };
-    criar_3: {
+    criar_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -4184,7 +9106,7 @@ export interface operations {
             };
         };
     };
-    criar_4: {
+    criar_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -4208,7 +9130,57 @@ export interface operations {
             };
         };
     };
+    consultar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagamentoResponse"];
+                };
+            };
+        };
+    };
     iniciar: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["IniciarPagamentoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagamentoResponse"];
+                };
+            };
+        };
+    };
+    simularConfirmacao: {
         parameters: {
             query?: never;
             header?: never;
@@ -4233,7 +9205,9 @@ export interface operations {
     adicionarItem: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-Sessao-Cliente"?: string;
+            };
             path: {
                 token: string;
             };
@@ -4286,7 +9260,9 @@ export interface operations {
     finalizarCompra: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-Sessao-Cliente"?: string;
+            };
             path: {
                 token: string;
             };
@@ -4374,7 +9350,99 @@ export interface operations {
             };
         };
     };
-    listar_5: {
+    recuperar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LembreteTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CarrinhoResponse"];
+                };
+            };
+        };
+    };
+    descadastrar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LembreteTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listar_10: {
+        parameters: {
+            query: {
+                lojaId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BannerResponse"][];
+                };
+            };
+        };
+    };
+    criar_10: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BannerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BannerResponse"];
+                };
+            };
+        };
+    };
+    listar_11: {
         parameters: {
             query: {
                 categoriaLojaId?: number;
@@ -4397,7 +9465,7 @@ export interface operations {
             };
         };
     };
-    criar_5: {
+    criar_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -4465,6 +9533,80 @@ export interface operations {
             };
         };
     };
+    ajustar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AjusteEstoque"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EstoqueLinha"];
+                };
+            };
+        };
+    };
+    lote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AtualizacaoLoteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AtualizacaoLoteResponse"];
+                };
+            };
+        };
+    };
+    alterarSituacao: {
+        parameters: {
+            query: {
+                situacao: "ATIVO" | "INATIVO";
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Response"];
+                };
+            };
+        };
+    };
     baixar: {
         parameters: {
             query?: {
@@ -4489,7 +9631,7 @@ export interface operations {
             };
         };
     };
-    cancelar_1: {
+    cancelar_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -4511,7 +9653,7 @@ export interface operations {
             };
         };
     };
-    alterarSituacao: {
+    alterarSituacao_1: {
         parameters: {
             query: {
                 situacao: "ATIVO" | "INATIVO";
@@ -4535,6 +9677,30 @@ export interface operations {
             };
         };
     };
+    alterarSituacao_2: {
+        parameters: {
+            query: {
+                situacao: "ATIVO" | "INATIVO";
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BannerResponse"];
+                };
+            };
+        };
+    };
     loja: {
         parameters: {
             query?: never;
@@ -4553,6 +9719,53 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["LojaVitrineResponse"];
+                };
+            };
+        };
+    };
+    tema_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TemaResponse"];
+                };
+            };
+        };
+    };
+    central: {
+        parameters: {
+            query: {
+                dispositivoId: number;
+                token: string;
+            };
+            header?: never;
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Notificacao"][];
                 };
             };
         };
@@ -4582,12 +9795,17 @@ export interface operations {
     produtos: {
         parameters: {
             query: {
-                categoriaId?: number;
+                categoriaId?: number[];
                 busca?: string;
+                marca?: string[];
                 precoMinimo?: number;
                 precoMaximo?: number;
+                notaMinima?: number;
+                promocao?: boolean;
+                emPromocao?: boolean;
+                freteGratis?: boolean;
                 disponiveis?: boolean;
-                ordem?: "NOME" | "MENOR_PRECO" | "MAIOR_PRECO";
+                ordem?: "RELEVANCIA" | "NOME" | "MENOR_PRECO" | "MAIOR_PRECO" | "MAIS_VENDIDOS" | "MELHOR_AVALIADOS" | "LANCAMENTOS" | "MAIOR_DESCONTO";
                 pageable: components["schemas"]["Pageable"];
             };
             header?: never;
@@ -4632,9 +9850,61 @@ export interface operations {
             };
         };
     };
+    relacionados: {
+        parameters: {
+            query?: {
+                limite?: number;
+            };
+            header?: never;
+            path: {
+                subdominio: string;
+                produtoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProdutoVitrineResponse"][];
+                };
+            };
+        };
+    };
+    quemComprouTambem: {
+        parameters: {
+            query?: {
+                limite?: number;
+            };
+            header?: never;
+            path: {
+                subdominio: string;
+                produtoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProdutoVitrineResponse"][];
+                };
+            };
+        };
+    };
     daVitrine: {
         parameters: {
             query: {
+                nota?: number;
+                ordem?: string;
                 pageable: components["schemas"]["Pageable"];
             };
             header?: never;
@@ -4653,6 +9923,144 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseAvaliacaoVitrineResponse"];
+                };
+            };
+        };
+    };
+    resumo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subdominio: string;
+                produtoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AvaliacoesResumoResponse"];
+                };
+            };
+        };
+    };
+    opcoes_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subdominio: string;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GrupoOpcaoDto"][];
+                };
+            };
+        };
+    };
+    maisVendidos: {
+        parameters: {
+            query?: {
+                categoriaId?: number;
+                limite?: number;
+            };
+            header?: never;
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProdutoVitrineResponse"][];
+                };
+            };
+        };
+    };
+    marca_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PersonalizacaoResponse"];
+                };
+            };
+        };
+    };
+    pagina: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subdominio: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaginaResponse"];
+                };
+            };
+        };
+    };
+    ofertas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Vitrine"][];
                 };
             };
         };
@@ -4707,6 +10115,29 @@ export interface operations {
             };
         };
     };
+    marca_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subdominio: string;
+                tipo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
     logo: {
         parameters: {
             query?: never;
@@ -4729,7 +10160,54 @@ export interface operations {
             };
         };
     };
-    imagem: {
+    levaTambem: {
+        parameters: {
+            query: {
+                varianteIds: number[];
+                limite?: number;
+            };
+            header?: never;
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProdutoVitrineResponse"][];
+                };
+            };
+        };
+    };
+    institucional: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VitrineInstitucional"];
+                };
+            };
+        };
+    };
+    imagem_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -4752,10 +10230,56 @@ export interface operations {
             };
         };
     };
+    saldo: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Sessao-Cliente"?: string;
+            };
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Saldo"];
+                };
+            };
+        };
+    };
+    programa_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Programa"];
+                };
+            };
+        };
+    };
     facetas: {
         parameters: {
             query?: {
-                categoriaId?: number;
+                categoriaId?: number[];
                 busca?: string;
             };
             header?: never;
@@ -4795,6 +10319,119 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CategoriaVitrineResponse"][];
+                };
+            };
+        };
+    };
+    sugestoes: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SugestoesBuscaResponse"];
+                };
+            };
+        };
+    };
+    listar_12: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subdominio: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BannerVitrineResponse"][];
+                };
+            };
+        };
+    };
+    imagem_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subdominio: string;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    dominio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    papeis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PapelResponse"][];
                 };
             };
         };
@@ -4874,7 +10511,7 @@ export interface operations {
             };
         };
     };
-    conteudo_1: {
+    conteudo_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4897,7 +10534,7 @@ export interface operations {
             };
         };
     };
-    listar_6: {
+    listar_13: {
         parameters: {
             query: {
                 lojaId?: number;
@@ -4951,7 +10588,140 @@ export interface operations {
             };
         };
     };
-    listar_7: {
+    quadro: {
+        parameters: {
+            query?: {
+                lojaId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuadroPedidosResponse"];
+                };
+            };
+        };
+    };
+    abertos: {
+        parameters: {
+            query: {
+                empresaId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PedidoPdvResponse"][];
+                };
+            };
+        };
+    };
+    daFilial: {
+        parameters: {
+            query: {
+                empresaId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OpcoesProduto"][];
+                };
+            };
+        };
+    };
+    daFilial_1: {
+        parameters: {
+            query: {
+                empresaId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OfertaPdv"][];
+                };
+            };
+        };
+    };
+    listarWebhooks: {
+        parameters: {
+            query: {
+                situacao?: "REJEITADO" | "RECEBIDO" | "PROCESSADO" | "IGNORADO" | "ERRO";
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseWebhookPagamentoResponse"];
+                };
+            };
+        };
+    };
+    doPedido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pedidoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagamentoResponse"][];
+                };
+            };
+        };
+    };
+    listar_14: {
         parameters: {
             query: {
                 lojaId?: number;
@@ -4971,6 +10741,177 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseMensalidadeResponse"];
+                };
+            };
+        };
+    };
+    automacoes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Automacao"][];
+                };
+            };
+        };
+    };
+    painel: {
+        parameters: {
+            query?: {
+                de?: string;
+                ate?: string;
+            };
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PainelLojaResponse"];
+                };
+            };
+        };
+    };
+    contas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Conta"][];
+                };
+            };
+        };
+    };
+    extrato: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lojaId: number;
+                clienteId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Lancamento"][];
+                };
+            };
+        };
+    };
+    estoque: {
+        parameters: {
+            query?: {
+                q?: string;
+                apenasBaixo?: boolean;
+                limite?: number;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseEstoqueLinha"];
+                };
+            };
+        };
+    };
+    clientes: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseClienteResumo"];
+                };
+            };
+        };
+    };
+    abandonados: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                lojaId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseCarrinhoAbandonadoResumo"];
                 };
             };
         };
@@ -5022,7 +10963,29 @@ export interface operations {
             };
         };
     };
-    listar_8: {
+    painel_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Painel"];
+                };
+            };
+        };
+    };
+    listar_15: {
         parameters: {
             query: {
                 lojaId?: number;
@@ -5077,10 +11040,56 @@ export interface operations {
             };
         };
     };
-    cotarFrete: {
+    qrCode: {
         parameters: {
-            query: {
-                cep: string;
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                };
+            };
+        };
+    };
+    parcelamento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ParcelamentoResponse"];
+                };
+            };
+        };
+    };
+    cotarFrete_1: {
+        parameters: {
+            query?: {
+                cep?: string;
+                cupom?: string;
+                bairro?: string;
             };
             header?: never;
             path: {
@@ -5101,7 +11110,7 @@ export interface operations {
             };
         };
     };
-    acompanhar: {
+    acompanhar_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -5123,7 +11132,7 @@ export interface operations {
             };
         };
     };
-    listar_9: {
+    listar_16: {
         parameters: {
             query: {
                 lojaId?: number;
@@ -5143,6 +11152,31 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["PageResponseAvaliacaoResponse"];
                 };
+            };
+        };
+    };
+    desligar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subdominio: string;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Posse"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

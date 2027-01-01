@@ -29,4 +29,8 @@ public class DevolucaoItem extends BaseEntity {
 
     @Column(name = "quantidade", nullable = false, precision = 18, scale = 6)
     private BigDecimal quantidade;
+
+    /** Variante que vai no lugar (troca); nulo na devolução comum. */
+    @Column(name = "variante_troca_id")
+    private Long varianteTrocaId;
 }

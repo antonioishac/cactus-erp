@@ -96,6 +96,20 @@ function Formulario({ lojaId, podeGerenciar }: { lojaId: number; podeGerenciar: 
               ),
             },
             {
+              key: 'avaliacoes',
+              label: 'Avaliações',
+              children: (
+                <Form.Item
+                  name="avaliacaoExigeAprovacao"
+                  label="Publicar avaliações só depois de aprovadas"
+                  extra="Desligado, a avaliação aparece na loja na hora e você pode ocultar depois."
+                  {...sw}
+                >
+                  <Switch />
+                </Form.Item>
+              ),
+            },
+            {
               key: 'email',
               label: 'E-mails',
               children: (

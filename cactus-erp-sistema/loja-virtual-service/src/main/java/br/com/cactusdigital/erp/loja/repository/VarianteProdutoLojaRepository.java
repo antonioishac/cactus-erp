@@ -33,6 +33,9 @@ public interface VarianteProdutoLojaRepository extends JpaRepository<VariantePro
 
     boolean existsByProdutoLoja_LojaIdAndSku(Long lojaId, String sku);
 
+    java.util.List<VarianteProdutoLoja> findByProdutoLoja_IdAndSituacaoOrderById(
+            Long produtoLojaId, br.com.cactusdigital.erp.common.domain.Situacao situacao);
+
     boolean existsByProdutoLoja_LojaIdAndSkuAndIdNot(Long lojaId, String sku, Long id);
 
     /**

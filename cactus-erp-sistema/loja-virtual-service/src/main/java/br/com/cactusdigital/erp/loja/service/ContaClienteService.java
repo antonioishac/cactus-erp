@@ -70,6 +70,7 @@ public class ContaClienteService {
     private final DevolucaoRepository devolucaoRepository;
     private final br.com.cactusdigital.erp.loja.repository.CarrinhoRepository carrinhoRepository;
     private final DevolucaoService devolucaoService;
+    private final TrocaService trocaService;
     private final AvaliacaoService avaliacaoService;
     private final br.com.cactusdigital.erp.loja.repository.AvaliacaoProdutoRepository avaliacaoRepository;
     private final br.com.cactusdigital.erp.loja.repository.VarianteProdutoLojaRepository varianteRepository;
@@ -309,13 +310,15 @@ public class ContaClienteService {
                             Long produto = produtoDaVariante.get(i.getVarianteProdutoLojaId());
                             return new MeuPedidoResponse.Item(i.getId(), i.getNomeSnapshot(), i.getQuantidade(), i.getValorTotal(), produto,
                                     entregue && produto != null && !avaliados.contains(produto), i.getOpcoes(), i.getObservacao(),
-                                    i.getVarianteProdutoLojaId());
+                                    i.getVarianteProdutoLojaId(),
+                                    d == null && devolucaoService.podeDevolver(p) ? trocaService.opcoesDe(i) : java.util.List.of());
                         })
                         .toList(),
                 d == null && devolucaoService.podeDevolver(p),
                 d == null ? null : d.getSituacao(),
                 d == null ? null : d.getResposta(),
-                d == null ? null : d.getCodigoVale(), p.getEtapa(), p.getTempoEstimadoMin(), p.getFormaPagamento(), entregador);
+                d == null ? null : d.getCodigoVale(),
+                d == null ? null : d.getCodigoRastreioTroca(), p.getEtapa(), p.getTempoEstimadoMin(), p.getFormaPagamento(), entregador);
     }
 
     private static BusinessException invalido() {

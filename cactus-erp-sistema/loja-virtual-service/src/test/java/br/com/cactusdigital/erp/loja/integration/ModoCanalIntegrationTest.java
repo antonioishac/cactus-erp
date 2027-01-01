@@ -46,6 +46,8 @@ class ModoCanalIntegrationTest {
     @Autowired
     PedidoService pedidoService;
     @Autowired
+    br.com.cactusdigital.erp.loja.service.DevolucaoService devolucoes;
+    @Autowired
     JdbcTemplate jdbc;
     @Autowired
     br.com.cactusdigital.erp.loja.service.IntegracaoFinanceiraService financeiro;
@@ -207,6 +209,33 @@ class ModoCanalIntegrationTest {
                 org.mockito.ArgumentMatchers.argThat(v -> v.compareTo(BigDecimal.TEN) == 0), itens.capture());
         assertThat(itens.getValue()).singleElement()
                 .satisfies(i -> assertThat(i.quantidade()).isEqualByComparingTo("1"));
+    }
+
+    @Test
+    void trocaDaSaidaNoErpDoProdutoNovoEEntradaDoQueVoltou() {
+        ligar();
+        pedidoService.confirmarPagamento(pedido);
+        canal.sincronizar(loja);
+        jdbc.update("""
+                INSERT INTO variante_produto_loja (produto_loja_id, sku, preco_venda, estoque_quantidade, estoque_reservado,
+                                                   produto_erp_id, data_criacao, data_atualizacao)
+                SELECT produto_loja_id, CONCAT(sku, '-G'), preco_venda, 10, 2, 101, NOW(6), NOW(6)
+                FROM variante_produto_loja WHERE id = (SELECT variante_produto_loja_id FROM item_pedido WHERE id = ?)
+                """, ultimo("item_pedido"));
+        long nova = ultimo("variante_produto_loja");
+        jdbc.update("INSERT INTO devolucao (pedido_id, loja_id, situacao, motivo, forma_reembolso, data_criacao, data_atualizacao) "
+                + "VALUES (?, ?, 'APROVADA', 'm', 'TROCA', NOW(6), NOW(6))", pedido, loja);
+        long devolucao = ultimo("devolucao");
+        jdbc.update("INSERT INTO devolucao_item (devolucao_id, item_pedido_id, quantidade, variante_troca_id, data_criacao, "
+                + "data_atualizacao) VALUES (?, ?, 2, ?, NOW(6), NOW(6))", devolucao, ultimo("item_pedido"), nova);
+        long itemDaTroca = ultimo("devolucao_item");
+        jdbc.update("UPDATE pedido SET valor_subtotal = 20 WHERE id = ?", pedido);
+
+        devolucoes.concluir(devolucao, true, null, null);
+        canal.sincronizar(loja);
+
+        verify(erp).lancarMovimento(true, 101L, 7L, new BigDecimal("2.000000"), -itemDaTroca);
+        verify(erp).lancarMovimento(false, 100L, 7L, new BigDecimal("2.000000"), ultimo("item_pedido"));
     }
 
     @Test

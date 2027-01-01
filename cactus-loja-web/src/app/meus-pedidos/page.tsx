@@ -17,11 +17,12 @@ interface MeuPedido {
   formaPagamento?: string | null;
   transportadora: string | null;
   codigoRastreio: string | null;
-  itens: { id: number; nome: string; quantidade: number; valorTotal: number; produtoId: number | null; podeAvaliar: boolean; opcoes?: { grupo: string; nome: string }[]; observacao?: string | null }[];
+  itens: { id: number; nome: string; quantidade: number; valorTotal: number; produtoId: number | null; podeAvaliar: boolean; opcoes?: { grupo: string; nome: string }[]; observacao?: string | null; trocas?: { varianteId: number; descricao: string }[] }[];
   podeDevolver: boolean;
   devolucao: string | null;
   devolucaoResposta: string | null;
   codigoVale: string | null;
+  codigoRastreioTroca: string | null;
 }
 
 const DEVOLUCAO: Record<string, string> = {
@@ -81,6 +82,7 @@ export default async function MeusPedidosPage({ searchParams }: Props) {
                   <br />
                   <strong>{DEVOLUCAO[p.devolucao] ?? p.devolucao}</strong>
                   {p.devolucaoResposta && <span className="suave"> — {p.devolucaoResposta}</span>}
+                  {p.codigoRastreioTroca && <span> Produto novo enviado, rastreio: <strong>{p.codigoRastreioTroca}</strong></span>}
                   {p.codigoVale && (
                     <span>
                       {" "}
@@ -109,7 +111,7 @@ export default async function MeusPedidosPage({ searchParams }: Props) {
                       </select>
                     </label>
                     <label>
-                      Comentário (opcional; aparece na loja com o seu primeiro nome)
+                      Comentário (opcional; aparece na loja com o seu primeiro nome, podendo passar antes pela aprovação dela)
                       <textarea name="comentario" maxLength={500} rows={3} />
                     </label>
                     <button type="submit">Publicar avaliação</button>
@@ -118,27 +120,45 @@ export default async function MeusPedidosPage({ searchParams }: Props) {
               ))}
             {p.podeDevolver && (
               <details className="devolver">
-                <summary>Devolver produtos</summary>
+                <summary>{p.itens.some((i) => i.trocas?.length) ? "Trocar ou devolver produtos" : "Devolver produtos"}</summary>
                 <form action={pedirDevolucao} className="formulario">
                   <input type="hidden" name="pedidoId" value={p.id} />
+                  {p.itens.some((i) => i.trocas?.length) && (
+                    <p className="suave">
+                      Para trocar, escolha a nova opção em cada produto que for enviar. Sem escolher, você pede a devolução com reembolso.
+                    </p>
+                  )}
                   {p.itens.map((i) => (
-                    <label key={i.id}>
-                      {i.nome} — quantidade a devolver (de {Number(i.quantidade)})
-                      <input
-                        type="number"
-                        name={`item-${i.id}`}
-                        min={0}
-                        max={Number(i.quantidade)}
-                        step={Number.isInteger(Number(i.quantidade)) ? 1 : "any"}
-                        defaultValue={Number(i.quantidade)}
-                      />
-                    </label>
+                    <div key={i.id} className="formulario">
+                      <label>
+                        {i.nome} — quantidade a enviar de volta (de {Number(i.quantidade)})
+                        <input
+                          type="number"
+                          name={`item-${i.id}`}
+                          min={0}
+                          max={Number(i.quantidade)}
+                          step={Number.isInteger(Number(i.quantidade)) ? 1 : "any"}
+                          defaultValue={Number(i.quantidade)}
+                        />
+                      </label>
+                      {!!i.trocas?.length && (
+                        <label>
+                          Trocar {i.nome} por
+                          <select name={`troca-${i.id}`} defaultValue="">
+                            <option value="">Não trocar (reembolso)</option>
+                            {i.trocas.map((t) => (
+                              <option key={t.varianteId} value={t.varianteId}>{t.descricao}</option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                    </div>
                   ))}
                   <label>
                     Motivo
                     <textarea name="motivo" required maxLength={250} rows={3} />
                   </label>
-                  <button type="submit">Pedir devolução</button>
+                  <button type="submit">Enviar pedido à loja</button>
                 </form>
               </details>
             )}
