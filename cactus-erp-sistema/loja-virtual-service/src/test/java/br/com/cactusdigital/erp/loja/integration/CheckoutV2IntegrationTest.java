@@ -47,6 +47,8 @@ class CheckoutV2IntegrationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired SimuladorGatewayPagamento simulador;
     @Autowired PagamentoExpiracaoService expiracao;
+    @Autowired
+    br.com.cactusdigital.erp.loja.service.PedidoExpiracaoService expiracaoPedido;
     MockMvc mvc;
     long lojaId;
     long varianteId;
@@ -312,6 +314,39 @@ class CheckoutV2IntegrationTest {
         assertThat(jdbc.queryForObject("SELECT situacao FROM pagamento_pedido WHERE id = ?", String.class, id)).isEqualTo("REEMBOLSADO");
         assertThat(jdbc.queryForObject("SELECT valor_reembolsado FROM pagamento_pedido WHERE id = ?", java.math.BigDecimal.class, id))
                 .isEqualByComparingTo("200.00");
+    }
+
+    @Test
+    void reembolsoRepetidoComOMesmoSaldoVistoNaoDevolveDuasVezes() throws Exception {
+        String[] p = pedido(2, "PIX", "duplo@x.com");
+        String ref = texto(mvc.perform(post("/api/v1/carrinhos/" + p[0] + "/pagamento")).andReturn().getResponse().getContentAsString(),
+                "referenciaExterna");
+        aprovarPorWebhook(ref);
+        long id = jdbc.queryForObject("SELECT id FROM pagamento_pedido WHERE referencia_externa = ?", Long.class, ref);
+        var reembolso = post("/api/v1/pagamentos/" + id + "/reembolso").with(jwt().authorities(() -> "LOJA_GERENCIAR"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"valor\":50.00,\"jaReembolsado\":0}");
+
+        mvc.perform(reembolso).andExpect(status().isOk());
+        mvc.perform(reembolso).andExpect(status().isConflict());
+
+        assertThat(jdbc.queryForObject("SELECT valor_reembolsado FROM pagamento_pedido WHERE id = ?", java.math.BigDecimal.class, id))
+                .isEqualByComparingTo("50.00");
+    }
+
+    @Test
+    void pedidoComBoletoNaValidadeNaoExpiraEVencidoLiberaAReserva() throws Exception {
+        String[] p = pedido(1, "BOLETO", "boletottl@x.com");
+        mvc.perform(post("/api/v1/carrinhos/" + p[0] + "/pagamento")).andExpect(status().isCreated());
+
+        expiracaoPedido.expirarCriadosAntesDe(java.time.Instant.now().plusSeconds(60));
+        assertThat(pedidoSituacao(p[1])).isEqualTo("AGUARDANDO_PAGAMENTO");
+
+        jdbc.update("UPDATE pagamento_pedido SET expira_em = DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 2 DAY) WHERE pedido_id = ?",
+                Long.parseLong(p[1]));
+        expiracaoPedido.expirarCriadosAntesDe(java.time.Instant.now().plusSeconds(60));
+        assertThat(pedidoSituacao(p[1])).isEqualTo("CANCELADO");
+        assertThat(jdbc.queryForObject("SELECT estoque_reservado FROM variante_produto_loja WHERE id = ?", java.math.BigDecimal.class,
+                varianteId)).isEqualByComparingTo("0");
     }
 
     @Test

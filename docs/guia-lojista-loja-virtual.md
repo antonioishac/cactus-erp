@@ -175,7 +175,7 @@ A cotação por transportadora e o envio das etiquetas **dependem de integraçã
 
 Caminho: **Loja Virtual → Pagamentos**
 
-- **PIX**: ligado ou desligado. Em **PIX expira em (minutos)** você define o tempo de validade do código. Depois de vencer, o comprador pode gerar um novo.
+- **PIX**: ligado ou desligado. Em **PIX expira em (minutos)** você define o tempo de validade do código. Depois de vencer, o comprador pode gerar um novo. Enquanto o PIX ou boleto estiver válido, o pedido não é cancelado por falta de pagamento.
 - **Cartão de crédito**: ligado ou desligado, com **Máximo de parcelas**, **Parcelas sem juros**, **Juros mensal acima disso (%)** e **Parcela mínima (R$)**.
 - **Boleto**: ligado ou desligado, com **Vencimento do boleto (dias)**.
 - **Antifraude**: **Enviar para análise a partir de (R$)** e **Recusar a partir de (R$)**.
@@ -261,7 +261,8 @@ Para a vitrine e a conferência: a etapa do pedido é a mesma que o cliente vê 
 Caminho: **Loja Virtual → Devoluções**
 - Cada solicitação mostra pedido, cliente, data, motivo, valor do pedido e situação.
 - Ações: **aprovar** ou **recusar** a solicitação, e **concluir** a devolução depois de recebida.
-- Reembolso: a devolução é concluída no sistema. O estorno no meio de pagamento depende da integração do gateway (ver seção 8).
+- Reembolso: ao concluir a devolução o sistema pede o estorno ao gateway (na prática depende da conexão da seção 8).
+- Reembolso avulso: no detalhe do pedido, em **Pagamentos**, use **Reembolsar** (total ou parte). Isso não cancela o pedido nem devolve estoque. Ali também se aprova ou recusa o pagamento retido pelo antifraude.
 
 ### 12.2 Avaliações
 

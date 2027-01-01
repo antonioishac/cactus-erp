@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 /**
  * Cancela pedidos que ficaram {@code AGUARDANDO_PAGAMENTO} além de {@code cactus.loja.pedido.ttl-pagamento-minutos}
  * (default 120): sem isso a reserva de estoque do pedido nunca seria liberada quando o comprador desiste do PIX/boleto.
+ * Enquanto houver PIX/boleto pendente dentro da validade, o pedido espera: só expira depois que o título vence.
  * Cada pedido é cancelado na sua própria transação (com lock), então uma corrida com um pagamento que acaba de chegar
  * só faz esse pedido ser pulado — ou, se a aprovação chegar depois, ela é reembolsada.
  */
@@ -40,7 +41,7 @@ public class PedidoExpiracaoService {
     /** Devolve quantos pedidos foram cancelados. */
     public int expirarCriadosAntesDe(Instant limite) {
         int cancelados = 0;
-        for (Long id : repository.buscarIdsPorSituacaoCriadosAntes(SituacaoPedido.AGUARDANDO_PAGAMENTO, limite)) {
+        for (Long id : repository.buscarIdsPorSituacaoCriadosAntes(SituacaoPedido.AGUARDANDO_PAGAMENTO, limite, Instant.now())) {
             try {
                 pedidoService.cancelar(id, new CancelarPedidoRequest(MOTIVO));
                 cancelados++;

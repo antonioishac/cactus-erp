@@ -295,7 +295,11 @@ desligados até haver credenciais (`cactus.loja.pagamento.gateway`, config do fr
 - **Webhooks**: todo recebimento (inclusive assinatura inválida) fica em `webhook_pagamento`; `GET /api/v1/pagamentos/webhooks?situacao=ERRO` e
   `POST /api/v1/pagamentos/webhooks/{id}/reprocessar` (só plataforma).
 - **Reembolso**: `POST /api/v1/pagamentos/{id}/reembolso {valor?}` (parcial ou total; `valorReembolsado` acumulado, não cancela o pedido); cancelar/devolver segue reembolsando tudo que sobrou.
-- **Expiração**: job por minuto (`PagamentoExpiracaoService`) marca PIX/boleto vencidos como EXPIRADO.
+- **Expiração**: job por minuto (`PagamentoExpiracaoService`) marca PIX/boleto vencidos como EXPIRADO. O pedido com PIX/boleto
+  pendente dentro da validade não é cancelado pelo TTL de 120 min (2026-12-31: antes o boleto de 3 dias caía em 2 h). O MP recebe
+  `date_of_expiration` (mínimo de 31 min); não validado no sandbox.
+- **Reembolso idempotente (2026-12-31)**: o campo opcional `jaReembolsado` (total visto na tela) faz o servidor responder 409 se já
+  houve outro reembolso. A tela fica no card "Pagamentos" do detalhe do pedido.
 
 ### E-mails transacionais (E3)
 HTML responsivo pt-BR (`EmailHtml`: faixa na `corPrimaria` da loja, itens, resumo, botão, versão texto): pedido recebido, pagamento confirmado, enviado (com rastreio),

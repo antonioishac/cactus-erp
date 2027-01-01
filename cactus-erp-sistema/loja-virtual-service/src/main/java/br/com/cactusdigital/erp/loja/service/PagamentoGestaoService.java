@@ -40,14 +40,14 @@ public class PagamentoGestaoService {
                 .map(p -> assembler.montar(p, pedido.getSituacao(), null)).toList();
     }
 
-    public PagamentoResponse reembolsar(Long pagamentoId, BigDecimal valor) {
-        return reembolsoGateway.executar(() -> reembolsarNaTransacao(pagamentoId, valor));
+    public PagamentoResponse reembolsar(Long pagamentoId, BigDecimal valor, BigDecimal jaReembolsado) {
+        return reembolsoGateway.executar(() -> reembolsarNaTransacao(pagamentoId, valor, jaReembolsado));
     }
 
-    private PagamentoResponse reembolsarNaTransacao(Long pagamentoId, BigDecimal valor) {
+    private PagamentoResponse reembolsarNaTransacao(Long pagamentoId, BigDecimal valor, BigDecimal jaReembolsado) {
         PagamentoPedido p = pagamentoRepository.findById(pagamentoId).orElseThrow(() -> NotFoundException.of("Pagamento", pagamentoId));
         Pedido pedido = pedido(p.getPedidoId());
-        PagamentoPedido atualizado = reembolsoService.reembolsarPagamento(pagamentoId, valor);
+        PagamentoPedido atualizado = reembolsoService.reembolsarPagamento(pagamentoId, valor, jaReembolsado);
         return assembler.montar(atualizado, pedido.getSituacao(), null);
     }
 

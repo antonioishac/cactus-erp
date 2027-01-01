@@ -70,6 +70,7 @@ public enum LojaVirtualErrorCode implements ErrorCode {
     IMAGEM_LIMITE("O produto já tem o máximo de 8 imagens", HttpStatus.UNPROCESSABLE_ENTITY),
     IMAGEM_ARMAZENAMENTO("Não foi possível armazenar a imagem", HttpStatus.INTERNAL_SERVER_ERROR),
     PAGAMENTO_REEMBOLSO_EM_CURSO("Há um reembolso em andamento para este pagamento — aguarde e repita a mesma operação", HttpStatus.CONFLICT),
+    PAGAMENTO_REEMBOLSO_DESATUALIZADO("O pagamento já teve outro reembolso — atualize a tela e confira o saldo", HttpStatus.CONFLICT),
     PAGAMENTO_REEMBOLSO_FALHOU("O gateway de pagamento não conseguiu processar o reembolso — tente novamente", HttpStatus.BAD_GATEWAY),
     PAGAMENTO_ASSINATURA_INVALIDA("Assinatura do webhook de pagamento inválida", HttpStatus.UNAUTHORIZED),
     BANNER_PERIODO_INVALIDO("O fim do agendamento não pode ser anterior ao início", HttpStatus.UNPROCESSABLE_ENTITY),

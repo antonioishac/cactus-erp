@@ -13,7 +13,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Expira PIX e boletos vencidos: o pagamento vira {@code EXPIRADO}, o comprador pode gerar outro (ou trocar de forma) e
- * a reserva de estoque continua valendo até o TTL do pedido ({@code PedidoExpiracaoService}). Um aviso tardio do banco
+ * a reserva de estoque continua valendo até o TTL do pedido ({@code PedidoExpiracaoService}, que espera o título vencer). Um aviso tardio do banco
  * ainda é aceito ({@code EXPIRADO → APROVADO}) e o pedido, se já cancelado, é reembolsado.
  */
 @Slf4j

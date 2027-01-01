@@ -51,7 +51,8 @@ public class PagamentoGestaoController {
     @PostMapping("/pagamentos/{id}/reembolso")
     @PreAuthorize("hasAuthority('LOJA_GERENCIAR')")
     public PagamentoResponse reembolsar(@PathVariable Long id, @Valid @RequestBody(required = false) ReembolsoPagamentoRequest request) {
-        return gestao.reembolsar(id, request == null ? null : request.valor());
+        return gestao.reembolsar(id, request == null ? null : request.valor(),
+                request == null ? null : request.jaReembolsado());
     }
 
     @Operation(summary = "Decidir pagamento retido pelo antifraude (EM_ANALISE)")

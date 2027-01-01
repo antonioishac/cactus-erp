@@ -6,6 +6,18 @@ ao achar um item novo, entre aqui primeiro e só depois detalhe embaixo.
 Última reorganização: 2026-12-15. Nada aqui impede o uso normal do sistema,
 exceto a obrigação legal marcada com 🔴.
 
+## Comercial / Financeiro: fluxo orçamento → caixa percorrido ao vivo (2026-12-31)
+
+Corrigido: valores com fração de centavo em orçamento, venda e OS (título de 13,991 ficava "parcial" depois de pago 13,99; `financeiro` V16 acerta os abertos); usuário do token gravado em baixa, movimento e transferência; OFX com vírgula decimal dava erro 500 (e acentos em UTF-8 quebravam); conciliação manual aceitava lançamento de outra conta; painel com faturamento de hoje e "mais vendidos/vendedores/formas" vazios até a carga noturna; frete ausente no detalhe da venda/orçamento (a conta não fechava); proposta em PDF sem condição de pagamento e com o endereço cortado; depósito e conta bancária exibidos como `#id`. Reiniciar vendas, financeiro, os e business-intelligence.
+
+Falta, por prioridade:
+1. CPF/CNPJ só é validado na tela: a API aceita `11111111111111` (incluir CNPJ alfanumérico e tratar o legado).
+2. Venda sem atalho para os títulos gerados; recibo de pagamento e envio da proposta/cobrança por e-mail ou WhatsApp.
+3. OS encerrada e faturada continua com status "Aberta" (o cadastro de status não marca qual é o final).
+4. Campo booleano omitido no JSON (ex.: `principal` do endereço) responde 400 sem dizer qual campo.
+5. Baixa de venda de produto com ficha técnica sem insumo diz "saldo insuficiente" do produto, não do insumo.
+6. Não percorrido: estorno de baixa e cancelamento de venda pela tela, renegociação, cheques, cartão e EDI.
+
 ## CRM / OS / Vendas: lacunas frente a ERPs de mercado (2026-12-28, priorizado)
 
 - [x] COM-01 Proposta comercial em PDF do orçamento de venda + orçamento isolado por empresa (vendas V11; os antigos sem venda seguem visíveis a todas).
@@ -1317,10 +1329,12 @@ Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identifi
       `npm install && npm run typecheck && npm run build`, corrigir o que quebrar e validar ao vivo. Depois: carrinho,
       checkout, multi-loja por domínio.
 
-- [ ] **E1 (e-commerce) — falta o adaptador real do Mercado Pago, reembolso e expiração de PIX (2026-12-13).** Pagamento com
-      gateway simulado e webhook assinado/idempotente já funcionam e estão testados (ver `docs/claude/ecommerce-roadmap.md`,
-      seção 6). Aprovação tardia e cancelamento de pedido pago já reembolsam automaticamente (gateway simulado).
-- [x] 2026-12-22 PIX expirando (3eea880): contagem, aviso e novo PIX ao expirar; backend expira PIX vencido ao reiniciar. E1 segue aberto (adaptador Mercado Pago e reembolso).
+- [ ] **E1 (e-commerce) — só falta validar o Mercado Pago no sandbox (credenciais) e o cartão (2026-12-31).** Feito:
+      adaptador MP (PIX, boleto básico, webhook, reembolso; só testado com mock, agora envia o vencimento do PIX/boleto),
+      reembolso total/parcial idempotente, expiração de PIX/boleto, pedido sem pagamento devolve a reserva (e espera o
+      boleto/PIX vencer antes de cancelar), e card "Pagamentos" no detalhe do pedido (reembolsar e decidir antifraude).
+      Falta: sandbox do MP, cartão no MP (ver `ecommerce-roadmap.md`), estorno feito no painel do MP não volta ao ERP.
+      Tela do card não vista em navegador. Reiniciar loja-virtual-service.
 
 - [ ] **E2 (e-commerce) — falta validar Melhor Envio no sandbox (credenciais) e etiqueta/rastreio automáticos (2026-12-13).** Cotação e
       cobrança de frete com provedor simulado funcionam e estão testadas (ver `docs/claude/ecommerce-roadmap.md`, seção 6).

@@ -65,6 +65,19 @@ class MercadoPagoGatewayPagamentoTest {
     }
 
     @Test
+    void pixLevaOVencimentoParaOMercadoPago() {
+        server.expect(requestTo(BASE + "/v1/payments"))
+                .andExpect(jsonPath("$.date_of_expiration").value("2099-03-10T12:00:00.000-03:00"))
+                .andRespond(withSuccess("{\"id\":1,\"point_of_interaction\":{\"transaction_data\":{\"qr_code\":\"X\"}}}",
+                        MediaType.APPLICATION_JSON));
+
+        gateway.cobrar(new SolicitacaoCobranca(42L, FormaPagamentoLoja.PIX, BigDecimal.TEN, 1, null, null, null,
+                java.time.Instant.parse("2099-03-10T15:00:00Z"), "Loja", "c@teste.com"));
+
+        server.verify();
+    }
+
+    @Test
     void cartaoNaoSuportado() {
         assertThatThrownBy(() -> gateway.criarCobranca(1L, FormaPagamentoLoja.CARTAO_CREDITO, BigDecimal.TEN))
                 .isInstanceOf(UnsupportedOperationException.class);

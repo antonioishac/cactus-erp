@@ -98,9 +98,14 @@ public class ReembolsoPagamentoService {
      * {@code valorReembolsado} somado, o total (ou o que zera o saldo) vira REEMBOLSADO. Não cancela o pedido.
      */
     @Transactional
-    public PagamentoPedido reembolsarPagamento(Long pagamentoId, java.math.BigDecimal valor) {
+    public PagamentoPedido reembolsarPagamento(Long pagamentoId, java.math.BigDecimal valor,
+            java.math.BigDecimal jaReembolsado) {
         PagamentoPedido pagamento = repository.buscarParaAtualizarPorId(pagamentoId)
                 .orElseThrow(() -> br.com.cactusdigital.erp.common.exception.NotFoundException.of("Pagamento", pagamentoId));
+        if (jaReembolsado != null && pagamento.getValorReembolsado().compareTo(jaReembolsado) != 0) {
+            throw new br.com.cactusdigital.erp.common.exception.ConflictException(
+                    LojaVirtualErrorCode.PAGAMENTO_REEMBOLSO_DESATUALIZADO);
+        }
         if (pagamento.getSituacao() != SituacaoPagamento.APROVADO) {
             throw new BusinessException(LojaVirtualErrorCode.PAGAMENTO_ESTADO_INVALIDO);
         }

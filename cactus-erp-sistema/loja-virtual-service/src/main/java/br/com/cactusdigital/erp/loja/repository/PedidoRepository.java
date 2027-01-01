@@ -34,9 +34,15 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     List<Pedido> findByEntregadorIdAndSituacaoAndAcertoEmIsNullOrderById(Long entregadorId, SituacaoPedido situacao);
 
-    /** Ids de pedidos ainda sem pagamento criados antes do limite — candidatos a expirar. */
-    @Query("SELECT p.id FROM Pedido p WHERE p.situacao = :situacao AND p.dataCriacao < :limite ORDER BY p.id")
-    List<Long> buscarIdsPorSituacaoCriadosAntes(@Param("situacao") SituacaoPedido situacao, @Param("limite") Instant limite);
+    /**
+     * Ids de pedidos ainda sem pagamento criados antes do limite — candidatos a expirar. Ficam de fora os que têm PIX ou
+     * boleto ainda dentro da validade (o boleto vence em dias; cancelar antes faria o pagamento ser reembolsado).
+     */
+    @Query("SELECT p.id FROM Pedido p WHERE p.situacao = :situacao AND p.dataCriacao < :limite AND NOT EXISTS "
+            + "(SELECT g.id FROM PagamentoPedido g WHERE g.pedidoId = p.id AND g.expiraEm > :agora "
+            + "AND g.situacao = br.com.cactusdigital.erp.loja.entity.SituacaoPagamento.PENDENTE) ORDER BY p.id")
+    List<Long> buscarIdsPorSituacaoCriadosAntes(@Param("situacao") SituacaoPedido situacao, @Param("limite") Instant limite,
+            @Param("agora") Instant agora);
 
     /** {@code FOR UPDATE}: transições de situação (pagar/cancelar/enviar) do mesmo pedido são serializadas. */
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)

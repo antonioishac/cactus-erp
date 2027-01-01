@@ -6,6 +6,7 @@ import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import PedidoEntrega from './painel/PedidoEntrega'
+import PagamentosPedido from './PagamentosPedido'
 import CancelarPedidoModal from './modals/CancelarPedidoModal'
 import EnvioPedidoModal from './modals/EnvioPedidoModal'
 import {
@@ -137,6 +138,8 @@ export default function PedidoDetailPage() {
       </Card>
 
       <PedidoEntrega pedido={pedido} podeGerenciar={podeGerenciar} />
+
+      <PagamentosPedido pedidoId={pedido.id} podeGerenciar={podeGerenciar} />
 
       <Card title="Itens">
         <Table<ItemPedidoResponse>

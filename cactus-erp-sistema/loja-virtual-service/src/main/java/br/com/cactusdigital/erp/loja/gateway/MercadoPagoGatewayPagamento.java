@@ -7,6 +7,10 @@ import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -47,6 +51,9 @@ public class MercadoPagoGatewayPagamento implements GatewayPagamento {
 
     public static final String NOME = "MERCADO_PAGO";
 
+    private static final DateTimeFormatter VENCIMENTO =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSxxx").withZone(ZoneId.of("America/Sao_Paulo"));
+
     private final RestClient client;
     private final ObjectMapper objectMapper;
     private final String webhookSecret;
@@ -84,7 +91,17 @@ public class MercadoPagoGatewayPagamento implements GatewayPagamento {
     }
 
     @Override
+    public ResultadoCobranca cobrar(SolicitacaoCobranca solicitacao) {
+        Cobranca c = criar(solicitacao.pedidoId(), solicitacao.forma(), solicitacao.valor(), solicitacao.expiraEm());
+        return ResultadoCobranca.pendente(c.referenciaExterna(), c.codigoPagamento());
+    }
+
+    @Override
     public Cobranca criarCobranca(Long pedidoId, FormaPagamentoLoja forma, BigDecimal valor) {
+        return criar(pedidoId, forma, valor, null);
+    }
+
+    private Cobranca criar(Long pedidoId, FormaPagamentoLoja forma, BigDecimal valor, Instant expiraEm) {
         String metodo = switch (forma) {
             case PIX -> "pix";
             case BOLETO -> "bolbradesco";
@@ -98,6 +115,12 @@ public class MercadoPagoGatewayPagamento implements GatewayPagamento {
         corpo.put("payment_method_id", metodo);
         corpo.put("external_reference", String.valueOf(pedidoId));
         corpo.put("payer", Map.of("email", payerEmailPadrao));
+        if (expiraEm != null) {
+            // Sem isto o PIX continuaria pagável no MP depois de expirado aqui. O MP exige ao menos 30 minutos para PIX;
+            // com validade menor o pagamento tardio é aceito ou reembolsado pela conciliação.
+            Instant minimo = Instant.now().plus(Duration.ofMinutes(31));
+            corpo.put("date_of_expiration", VENCIMENTO.format(expiraEm.isBefore(minimo) ? minimo : expiraEm));
+        }
         if (notificationUrl != null && !notificationUrl.isBlank()) {
             corpo.put("notification_url", notificationUrl);
         }
