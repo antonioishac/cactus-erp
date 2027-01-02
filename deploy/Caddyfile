@@ -17,7 +17,8 @@
 	reverse_proxy {args[0]}
 }
 
-{$CACTUS_HOST} {
+# CACTUS_PREFIXO (vazio no servidor) desloca as portas quando a máquina já usa 80xx: "1" vira 18081...
+{$CACTUS_HOST}:{$CACTUS_PORTA_WEB:443} {
 	import seguranca
 	header Content-Security-Policy "frame-ancestors 'self'"
 	tls {$CACTUS_TLS}
@@ -27,57 +28,57 @@
 	file_server
 }
 
-{$CACTUS_HOST}:8081 {
+{$CACTUS_HOST}:{$CACTUS_PREFIXO}8081 {
 	import api cadastro-base-service:8081
 }
-{$CACTUS_HOST}:8082 {
+{$CACTUS_HOST}:{$CACTUS_PREFIXO}8082 {
 	import api seguranca-service:8082
 }
-{$CACTUS_HOST}:8083 {
+{$CACTUS_HOST}:{$CACTUS_PREFIXO}8083 {
 	import api controle-estoque-service:8083
 }
-{$CACTUS_HOST}:8084 {
+{$CACTUS_HOST}:{$CACTUS_PREFIXO}8084 {
 	import api gestao-compras-service:8084
 }
-{$CACTUS_HOST}:8085 {
+{$CACTUS_HOST}:{$CACTUS_PREFIXO}8085 {
 	import api gestao-documentos-service:8085
 }
-{$CACTUS_HOST}:8086 {
+{$CACTUS_HOST}:{$CACTUS_PREFIXO}8086 {
 	import api business-intelligence-service:8086
 }
-{$CACTUS_HOST}:8087 {
+{$CACTUS_HOST}:{$CACTUS_PREFIXO}8087 {
 	import api sincronizacao-service:8087
 }
-{$CACTUS_HOST}:8088 {
+{$CACTUS_HOST}:{$CACTUS_PREFIXO}8088 {
 	import api vendas-service:8088
 }
-{$CACTUS_HOST}:8089 {
+{$CACTUS_HOST}:{$CACTUS_PREFIXO}8089 {
 	import api fiscal-service:8089
 }
-{$CACTUS_HOST}:8090 {
+{$CACTUS_HOST}:{$CACTUS_PREFIXO}8090 {
 	import api os-service:8090
 }
-{$CACTUS_HOST}:8091 {
+{$CACTUS_HOST}:{$CACTUS_PREFIXO}8091 {
 	import api crm-service:8091
 }
-{$CACTUS_HOST}:8092 {
+{$CACTUS_HOST}:{$CACTUS_PREFIXO}8092 {
 	import api loja-virtual-service:8092
 }
-{$CACTUS_HOST}:8093 {
+{$CACTUS_HOST}:{$CACTUS_PREFIXO}8093 {
 	import api financeiro-service:8093
 }
-{$CACTUS_HOST}:8094 {
+{$CACTUS_HOST}:{$CACTUS_PREFIXO}8094 {
 	import api contabilidade-service:8094
 }
-{$CACTUS_HOST}:8095 {
+{$CACTUS_HOST}:{$CACTUS_PREFIXO}8095 {
 	import api mobile-bff-service:8095
 }
-{$CACTUS_HOST}:8096 {
+{$CACTUS_HOST}:{$CACTUS_PREFIXO}8096 {
 	import api agentes-service:8096
 }
-{$CACTUS_HOST}:8097 {
+{$CACTUS_HOST}:{$CACTUS_PREFIXO}8097 {
 	import api producao-service:8097
 }
-{$CACTUS_HOST}:3000 {
+{$CACTUS_HOST}:{$CACTUS_PREFIXO}3000 {
 	import api loja-web:3000
 }

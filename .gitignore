@@ -58,3 +58,5 @@ tools/homologacao/seed.env
 
 # arquivos enviados pelos serviços locais (GED, imagens)
 /data/
+deploy/segredos/
+deploy/cactus-raiz.crt

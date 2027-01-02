@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Cópia dos bancos e dos arquivos enviados (GED, imagens da loja e fotos de produto). Uso: ./backup.sh /caminho/de/destino
 set -euo pipefail
+export MSYS_NO_PATHCONV=1  # Git Bash no Windows: não converter os caminhos de dentro do container
 destino="$(mkdir -p "${1:?informe a pasta de destino}" && cd "$1" && pwd)"
 cd "$(dirname "$0")"
 quando=$(date +%Y%m%d-%H%M%S)

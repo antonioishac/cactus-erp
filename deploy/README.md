@@ -39,6 +39,50 @@ CACTUS_SYNC_CLIENT_SECRET=<da credencial>
 ```
 As demais variáveis (`CACTUS_SYNC_DISPOSITIVO_ID`, depósito etc.) estão no `application.properties` do PDV.
 
+## Homologação no Docker local (Windows)
+A instalação completa na própria máquina, sem nada exposto à rede: projeto `cactus-homolog`, volumes e MySQL próprios (não usa o
+`cactus-mysql` de desenvolvimento), portas só em `127.0.0.1` com o prefixo `1` (a stack de desenvolvimento continua em 80xx).
+O `docker-compose.homolog.yml` limita a memória e manda todo e-mail para o Mailpit (nada sai de verdade).
+
+| O quê | Endereço |
+|---|---|
+| ERP | https://localhost:18443 |
+| Loja (vitrine) | https://localhost:13000 |
+| E-mails enviados (Mailpit) | http://localhost:18025 |
+| APIs | https://localhost:18081 a 18097 |
+
+Usuário `admin`, senha em `CACTUS_ADMIN_SENHA_INICIAL` no `deploy/.env` (o sistema pede a troca no primeiro acesso).
+**Uma vez só**, confie no certificado local, senão o login falha (feche e abra o navegador depois):
+```powershell
+cd deploy
+docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt ./cactus-raiz.crt
+certutil -user -addstore Root cactus-raiz.crt
+```
+
+Dia a dia, dentro de `deploy/` (o `.env` já aponta o projeto e os arquivos do compose):
+```bash
+docker compose up -d          # abre; os 17 serviços sobem juntos e levam alguns minutos (até lá, erro 502)
+docker compose ps             # situação
+docker compose stop           # para e libera a memória; os dados ficam
+docker compose up -d --build  # atualiza depois de um git pull
+./backup.sh /c/Projetos/cactus-homolog-backups                      # Git Bash
+./restaurar.sh /c/Projetos/cactus-homolog-backups AAAAMMDD-HHMMSS   # Git Bash
+```
+`docker compose down -v` **apaga os dados** da homologação. Ligada, ela usa cerca de 6,5 GB de RAM: pare quando não estiver usando.
+O primeiro `--build` compila tudo e leva dezenas de minutos; com pouca memória, construa um serviço por vez
+(`docker compose build seguranca-service`, depois os demais).
+
+Para recriar do zero em outra máquina (Git Bash): `./gerar-env.sh localhost` e acrescente ao `.env`:
+```
+COMPOSE_PROJECT_NAME=cactus-homolog
+COMPOSE_FILE=docker-compose.yml;docker-compose.homolog.yml
+COMPOSE_PATH_SEPARATOR=;
+CACTUS_PREFIXO=1
+CACTUS_JAVA_OPTS=-Xms32m -Xmx192m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+CACTUS_DB_POOL=3
+```
+No primeiro start de um banco vazio o BI pode registrar um erro de tabela inexistente (subiu antes de a loja criar as tabelas); a carga seguinte corrige.
+
 ## Atualizar
 ```bash
 ./backup.sh /backups/cactus && git pull && docker compose up -d --build

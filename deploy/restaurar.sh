@@ -2,6 +2,7 @@
 # Volta bancos e arquivos para uma cópia do backup.sh. APAGA o que estiver gravado hoje.
 # Uso: ./restaurar.sh /pasta/das/copias 20261215-001312
 set -euo pipefail
+export MSYS_NO_PATHCONV=1  # Git Bash no Windows: não converter os caminhos de dentro do container
 origem="$(cd "${1:?informe a pasta das cópias}" && pwd)"
 quando="${2:?informe o carimbo da cópia, ex.: 20261215-001312}"
 cd "$(dirname "$0")"

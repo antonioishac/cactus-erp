@@ -1,0 +1,125 @@
+# Ajustes do servidor de homologação na própria máquina (ver README, "Homologação no Docker local").
+# Entra por COMPOSE_FILE no deploy/.env: portas 1xxxx só em 127.0.0.1, memória limitada e e-mail preso no Mailpit.
+x-java: &java
+  mem_limit: ${CACTUS_MEM_JAVA:-512m}
+
+x-web: &web
+  CACTUS_WEB_ORIGENS: https://${CACTUS_HOST}:${CACTUS_PREFIXO}8443
+
+services:
+  mysql:
+    command: --max-connections=500 --innodb-buffer-pool-size=128M --performance-schema=OFF
+    mem_limit: 768m
+  rabbitmq:
+    mem_limit: 384m
+  seguranca-service:
+    <<: *java
+    environment:
+      <<: *web
+      CACTUS_SECURITY_ISSUER_URI: https://${CACTUS_HOST}:${CACTUS_PREFIXO}8082
+  cadastro-base-service:
+    <<: *java
+    environment:
+      <<: *web
+      CACTUS_CADASTRO_URL_PUBLICA: https://${CACTUS_HOST}:${CACTUS_PREFIXO}8081
+  controle-estoque-service:
+    <<: *java
+    environment:
+      <<: *web
+  producao-service:
+    <<: *java
+    environment:
+      <<: *web
+  gestao-compras-service:
+    <<: *java
+    environment:
+      <<: *web
+      CACTUS_COMPRAS_EMAIL_SMTP_HOST: mailpit
+      CACTUS_COMPRAS_EMAIL_SMTP_PORT: "1025"
+      CACTUS_COMPRAS_EMAIL_SMTP_SECURITY: NONE
+      CACTUS_COMPRAS_EMAIL_FROM: erp@cactus.local
+  gestao-documentos-service:
+    <<: *java
+    environment:
+      <<: *web
+  business-intelligence-service:
+    <<: *java
+    environment:
+      <<: *web
+  sincronizacao-service:
+    <<: *java
+    environment:
+      <<: *web
+  vendas-service:
+    <<: *java
+    environment:
+      <<: *web
+      CACTUS_VENDAS_EMAIL_SMTP_HOST: mailpit
+      CACTUS_VENDAS_EMAIL_SMTP_PORT: "1025"
+      CACTUS_VENDAS_EMAIL_SMTP_SECURITY: NONE
+      CACTUS_VENDAS_EMAIL_FROM: erp@cactus.local
+  fiscal-service:
+    <<: *java
+    environment:
+      <<: *web
+  os-service:
+    <<: *java
+    environment:
+      <<: *web
+  crm-service:
+    <<: *java
+    environment:
+      <<: *web
+  financeiro-service:
+    <<: *java
+    environment:
+      <<: *web
+      CACTUS_FINANCEIRO_EMAIL_SMTP_HOST: mailpit
+      CACTUS_FINANCEIRO_EMAIL_SMTP_PORT: "1025"
+      CACTUS_FINANCEIRO_EMAIL_SMTP_SECURITY: NONE
+      CACTUS_FINANCEIRO_EMAIL_FROM: erp@cactus.local
+  contabilidade-service:
+    <<: *java
+    environment:
+      <<: *web
+  mobile-bff-service:
+    <<: *java
+    environment:
+      <<: *web
+      CACTUS_MOBILE_EMAIL_SMTP_HOST: mailpit
+      CACTUS_MOBILE_EMAIL_SMTP_PORT: "1025"
+      CACTUS_MOBILE_EMAIL_SMTP_SECURITY: NONE
+      CACTUS_MOBILE_EMAIL_FROM: erp@cactus.local
+  agentes-service:
+    <<: *java
+    environment:
+      <<: *web
+  loja-virtual-service:
+    <<: *java
+    environment:
+      <<: *web
+      CACTUS_LOJA_VITRINE_URL: https://${CACTUS_HOST}:${CACTUS_PREFIXO}3000
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: ${CACTUS_LOJA_DB_POOL:-5}
+      CACTUS_LOJA_EMAIL_SMTP_HOST: mailpit
+      CACTUS_LOJA_EMAIL_SMTP_PORT: "1025"
+      CACTUS_LOJA_EMAIL_SMTP_SECURITY: NONE
+      CACTUS_LOJA_EMAIL_FROM: loja@cactus.local
+  loja-web:
+    mem_limit: 256m
+  proxy:
+    mem_limit: 192m
+    build: { args: { CACTUS_PREFIXO: "${CACTUS_PREFIXO}" } }
+    environment:
+      CACTUS_PREFIXO: "${CACTUS_PREFIXO}"
+      CACTUS_PORTA_WEB: "${CACTUS_PREFIXO}8443"
+    ports: !override
+      - "127.0.0.1:18080:80"
+      - "127.0.0.1:18443:18443"
+      - "127.0.0.1:13000:13000"
+      - "127.0.0.1:18081-18097:18081-18097"
+  mailpit:
+    image: axllent/mailpit:v1.21
+    restart: unless-stopped
+    mem_limit: 128m
+    ports:
+      - "127.0.0.1:18025:8025"
