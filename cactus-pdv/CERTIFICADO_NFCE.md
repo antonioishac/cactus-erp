@@ -51,6 +51,16 @@ As variáveis que não são segredo (`CACTUS_PDV_FISCAL_RESPONSAVELTECNICO_*`) p
 3. Se falhar antes de assinar (certificado, cadastro, série), o reprocessamento automático tenta de novo a cada 5 minutos
    depois da correção.
 
+## Teste automático em homologação (sem tela)
+Um comando, na raiz do repositório: venda, autorizar, DANFE, cancelar e inutilizar no banco de teste `cactus_pdv_e2e`,
+com os dados de `tools/homologacao/seed.env`. A senha é pedida na hora e a produção fica travada:
+```
+.\tools\homologacao\testar-nfce-pdv.ps1 -Certificado "C:\caminho\certificado.pfx"
+```
+`-Simular` roda o mesmo roteiro com certificado autoassinado, sem transmitir. Evidências em
+`%USERPROFILE%\.cactus\homologacao` (XML e DANFE, com dados da empresa, ficam em `privado\`). Em SP, BA e AC a
+inutilização não existe mais (Ajuste SINIEF 38/2026): uma recusa nesse passo sai como `NAO_SE_APLICA_NA_UF`.
+
 ## 4. Produção
 Só depois de homologar: `NFCE_AMBIENTE='1'` **e** `CACTUS_PDV_FISCAL_PERMITIRPRODUCAO=true`. Sem a variável, o terminal
 em produção não emite (trava de segurança contra virar produção por engano).
