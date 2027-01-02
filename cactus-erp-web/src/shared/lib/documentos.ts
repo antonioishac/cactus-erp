@@ -21,15 +21,15 @@ export function cpfValido(valor: unknown): boolean {
   return true
 }
 
-/** Valida CNPJ numérico pelos dígitos verificadores (14 dígitos, não repetidos). */
+/** Valida CNPJ numérico ou alfanumérico (12 posições [0-9A-Z] e 2 dígitos verificadores). */
 export function cnpjValido(valor: unknown): boolean {
-  const d = soDigitos(valor)
-  if (d.length !== 14 || todosIguais(d)) return false
+  const d = String(valor ?? '').replace(/[.\-/\s]/g, '').toUpperCase()
+  if (!/^[0-9A-Z]{12}\d{2}$/.test(d) || /^(.)\1+$/.test(d)) return false
   for (const tamanho of [12, 13]) {
     let soma = 0
     let peso = tamanho - 7
     for (let i = 0; i < tamanho; i++) {
-      soma += Number(d[i]) * peso
+      soma += (d.charCodeAt(i) - 48) * peso
       peso = peso === 2 ? 9 : peso - 1
     }
     const dv = soma % 11 < 2 ? 0 : 11 - (soma % 11)

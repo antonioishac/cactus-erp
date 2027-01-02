@@ -262,10 +262,20 @@ public class EstoqueMovimentoService {
         EstoqueMovimentoResponse primeiro = null;
         for (var insumo : insumos.entrySet()) {
             // custo nulo: o do request é o preço de venda do produto, não o custo do insumo
-            var movimento = lancar(new EstoqueMovimentoRequest(insumo.getKey(), deposito.getId(), null, null,
+            var doInsumo = new EstoqueMovimentoRequest(insumo.getKey(), deposito.getId(), null, null,
                     request.tipoMovimento(), request.direcaoAjuste(), insumo.getValue(), null,
-                    request.origemTipo(), request.origemId(), null, texto), deposito, usuarioId, aceitarSaldoNegativo,
-                    sobDemanda(request).controle());
+                    request.origemTipo(), request.origemId(), null, texto);
+            EstoqueMovimentoResponse movimento;
+            try {
+                movimento = lancar(doInsumo, deposito, usuarioId, aceitarSaldoNegativo, sobDemanda(doInsumo).controle());
+            } catch (BusinessException falha) {
+                if (falha.getErrorCode() != EstoqueErrorCode.SALDO_INSUFICIENTE) {
+                    throw falha;
+                }
+                throw new BusinessException(EstoqueErrorCode.SALDO_INSUFICIENTE, "Falta insumo para montar "
+                        + controleProdutoService.nome(request.produtoId()) + ". Insumo " + falha.getMessage()
+                        + ", necessário " + insumo.getValue().stripTrailingZeros().toPlainString());
+            }
             montagemService.anotar(request.origemTipo(), request.origemId(), chave, request.produtoId(),
                     request.quantidade().multiply(sinalBaixa), insumo.getKey(), insumo.getValue().multiply(sinalBaixa),
                     itemVendaPdv);

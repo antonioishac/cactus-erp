@@ -67,6 +67,7 @@ export default function OsStatusListPage() {
           columns={[
             { title: 'Código', dataIndex: 'codigo', render: (v) => v || '—' },
             { title: 'Nome', dataIndex: 'nome' },
+            { title: 'Final', dataIndex: 'finaliza', render: (v: boolean) => (v ? 'Sim' : 'Não') },
             { title: 'Situação', dataIndex: 'situacao', render: (situacao) => <SituacaoTag situacao={situacao} /> },
             ...(podeGerenciar
               ? [

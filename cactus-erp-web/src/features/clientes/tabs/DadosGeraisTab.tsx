@@ -60,7 +60,7 @@ export default function DadosGeraisTab({ tipoPessoa }: DadosGeraisTabProps) {
           <Row gutter={12}>
             <Col span={12}>
               <Form.Item name="cnpj" label="CNPJ" rules={[{ max: 14 }, regraCnpj]}>
-                <Input placeholder="Somente números" maxLength={14} />
+                <Input placeholder="Sem pontuação" maxLength={14} />
               </Form.Item>
             </Col>
             <Col span={12}>

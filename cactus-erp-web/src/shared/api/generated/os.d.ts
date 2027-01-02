@@ -372,6 +372,7 @@ export interface components {
             nome: string;
             /** @enum {string} */
             situacao: "ATIVO" | "INATIVO";
+            finaliza?: boolean;
         };
         ProblemDetail: {
             /** Format: uri */
@@ -393,6 +394,7 @@ export interface components {
             nome?: string;
             /** @enum {string} */
             situacao?: "ATIVO" | "INATIVO";
+            finaliza?: boolean;
         };
         OsEquipamentoRequest: {
             nome: string;

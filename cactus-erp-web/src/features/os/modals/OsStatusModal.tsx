@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { App, Col, Form, Input, Modal, Row, Select } from 'antd'
+import { App, Checkbox, Col, Form, Input, Modal, Row, Select } from 'antd'
 import { useAtualizarOsStatus, useCriarOsStatus } from '../queries'
 import type { OsStatusResponse } from '../types'
 
@@ -9,12 +9,12 @@ interface OsStatusModalProps {
   onClose: () => void
 }
 
-const VALORES_PADRAO = { situacao: 'ATIVO' as const }
+const VALORES_PADRAO = { situacao: 'ATIVO' as const, finaliza: false }
 
 /** Catálogo livre — o ciclo de vida real de uma OS varia por vertical (oficina/assistência técnica/autoelétrica), sem máquina de estados fixa (ver Javadoc de `OsAberturaService` no backend). */
 export default function OsStatusModal({ open, valorInicial, onClose }: OsStatusModalProps) {
   const { message } = App.useApp()
-  const [form] = Form.useForm<{ codigo?: string; nome: string; situacao: 'ATIVO' | 'INATIVO' }>()
+  const [form] = Form.useForm<{ codigo?: string; nome: string; situacao: 'ATIVO' | 'INATIVO'; finaliza: boolean }>()
   const criar = useCriarOsStatus()
   const atualizar = useAtualizarOsStatus()
   const salvando = criar.isPending || atualizar.isPending
@@ -69,6 +69,9 @@ export default function OsStatusModal({ open, valorInicial, onClose }: OsStatusM
         </Row>
         <Form.Item name="situacao" label="Situação">
           <Select options={[{ value: 'ATIVO', label: 'Ativo' }, { value: 'INATIVO', label: 'Inativo' }]} />
+        </Form.Item>
+        <Form.Item name="finaliza" valuePropName="checked" extra="Ao encerrar a OS, ela passa para o primeiro status final.">
+          <Checkbox>Status final (OS concluída)</Checkbox>
         </Form.Item>
       </Form>
     </Modal>

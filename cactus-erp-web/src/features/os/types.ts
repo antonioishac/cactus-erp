@@ -6,6 +6,7 @@ export interface OsStatusRequest {
   codigo?: string
   nome: string
   situacao: Situacao
+  finaliza?: boolean
 }
 
 export interface OsStatusResponse {
@@ -13,6 +14,7 @@ export interface OsStatusResponse {
   codigo?: string
   nome: string
   situacao: Situacao
+  finaliza: boolean
 }
 
 export interface OsEquipamentoRequest {

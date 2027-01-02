@@ -13,7 +13,7 @@ import java.time.LocalDate;
 public record EmpresaRequest(
         @NotBlank @Size(max = 150) String razaoSocial,
         @Size(max = 150) String nomeFantasia,
-        @Pattern(regexp = "\\d{14}", message = "CNPJ deve ter 14 dígitos") String cnpj,
+        @Pattern(regexp = "[0-9A-Za-z]{12}\\d{2}", message = "CNPJ deve ter 14 posições, sem pontuação") String cnpj,
         @Size(max = 20) String inscricaoEstadual,
         @Pattern(regexp = "[123]", message = "CRT deve ser 1, 2 ou 3") String crt,
         @Email @Size(max = 250) String email,

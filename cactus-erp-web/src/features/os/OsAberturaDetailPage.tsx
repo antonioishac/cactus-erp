@@ -157,7 +157,11 @@ export default function OsAberturaDetailPage() {
               value={os.osStatusId}
               disabled={!podeAbrir}
               style={{ minWidth: 180 }}
-              options={todosStatus?.map((s) => ({ value: s.id, label: s.nome }))}
+              options={todosStatus?.map((s) => ({
+                value: s.id,
+                label: s.nome,
+                disabled: encerrada && !s.finaliza && !!todosStatus.find((a) => a.id === os.osStatusId)?.finaliza,
+              }))}
               onChange={handleTrocarStatus}
             />
             {os.orcamentoAprovado ? (

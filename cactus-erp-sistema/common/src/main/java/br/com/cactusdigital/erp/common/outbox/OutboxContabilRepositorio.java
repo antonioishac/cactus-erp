@@ -67,6 +67,12 @@ public class OutboxContabilRepositorio {
                 + "enviado_em = NULL WHERE id = ? AND situacao <> 'ENVIADO'", Timestamp.from(Instant.now()), id);
     }
 
+    /** Apaga um lote de entregues antigas; pendentes e recusadas ficam. Devolve quantas saíram. */
+    int expurgarEnviadas(Instant antesDe, int limite) {
+        return jdbc.update("DELETE FROM outbox_contabil WHERE situacao = 'ENVIADO' AND enviado_em < ? LIMIT ?",
+                Timestamp.from(antesDe), limite);
+    }
+
     Optional<EnvioContabilResponse> buscar(long id) {
         return jdbc.query("SELECT " + COLUNAS + " FROM outbox_contabil WHERE id = ?", (rs, i) -> resposta(rs), id)
                 .stream().findFirst();

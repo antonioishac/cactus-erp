@@ -34,6 +34,11 @@ public class OsStatus extends BaseEntity {
     @Column(name = "nome", nullable = false, length = 100)
     private String nome;
 
+    /** Status final: o encerramento move a OS para cá e uma OS encerrada não volta para um status que não o seja. */
+    @Builder.Default
+    @Column(name = "finaliza", nullable = false)
+    private boolean finaliza = false;
+
     @Builder.Default
     @Column(name = "situacao", nullable = false, length = 1)
     private Situacao situacao = Situacao.ATIVO;

@@ -6,5 +6,6 @@ public record OsStatusResponse(
         Long id,
         String codigo,
         String nome,
-        Situacao situacao) {
+        Situacao situacao,
+        boolean finaliza) {
 }

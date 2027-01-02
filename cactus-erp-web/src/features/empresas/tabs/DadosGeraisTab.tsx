@@ -1,3 +1,4 @@
+import { regraCnpj } from '@shared/lib/documentos'
 import { Col, Form, Input, Row, Select } from 'antd'
 
 const OPCOES_TIPO_ESTABELECIMENTO = [
@@ -30,8 +31,8 @@ export default function DadosGeraisTab() {
           </Form.Item>
         </Col>
         <Col span={8}>
-          <Form.Item name="cnpj" label="CNPJ" rules={[{ pattern: /^\d{14}$/, message: 'CNPJ deve ter 14 dígitos' }]}>
-            <Input placeholder="Somente números" maxLength={14} />
+          <Form.Item name="cnpj" label="CNPJ" rules={[{ pattern: /^[0-9A-Za-z]{12}\d{2}$/, message: 'CNPJ deve ter 14 posições, sem pontuação' }, regraCnpj]}>
+            <Input placeholder="Sem pontuação" maxLength={14} />
           </Form.Item>
         </Col>
       </Row>

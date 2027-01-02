@@ -48,6 +48,10 @@ public class OsAbertura extends BaseEntity {
     @JoinColumn(name = "os_status_id", nullable = false)
     private OsStatus osStatus;
 
+    /** Status antes do encerramento, restaurado na reabertura. */
+    @Column(name = "status_anterior_id")
+    private Long statusAnteriorId;
+
     /** Filial que prestou o serviço — referência SOLTA pro {@code Empresa} do cadastro-base-service.
      * Mesmo padrão de {@code VendaCabecalho.empresaId} (vendas-service, mesmo gap
      * fechado na Fase 8) — necessário pra Fase 9 (NFS-e) resolver qual

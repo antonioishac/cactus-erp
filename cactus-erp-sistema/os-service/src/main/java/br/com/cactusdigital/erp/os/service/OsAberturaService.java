@@ -118,7 +118,12 @@ public class OsAberturaService {
     @Transactional
     public OsAberturaResponse trocarStatus(Long id, Long osStatusId) {
         OsAbertura osAbertura = bloquear(id);
-        osAbertura.setOsStatus(osStatusService.buscarEntidade(osStatusId));
+        OsStatus novo = osStatusService.buscarEntidade(osStatusId);
+        if (osAbertura.getDataFim() != null && osAbertura.getOsStatus().isFinaliza() && !novo.isFinaliza()) {
+            throw new ConflictException(OsErrorCode.ENCERRADA,
+                    "OS encerrada só aceita status final; reabra a OS para voltar ao atendimento");
+        }
+        osAbertura.setOsStatus(novo);
         return mapper.toResponse(osAbertura);
     }
 

@@ -13,5 +13,8 @@ describe('documentos', () => {
     expect(cnpjValido('11222333000181')).toBe(true)
     expect(cnpjValido('11222333000182')).toBe(false)
     expect(cnpjValido('00000000000000')).toBe(false)
+    expect(cnpjValido('12ABC34501DE35')).toBe(true)
+    expect(cnpjValido('12abc34501de35')).toBe(true)
+    expect(cnpjValido('12ABC34501DE36')).toBe(false)
   })
 })

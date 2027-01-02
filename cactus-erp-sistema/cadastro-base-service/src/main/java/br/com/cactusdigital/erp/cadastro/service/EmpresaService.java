@@ -4,6 +4,8 @@ import br.com.cactusdigital.erp.cadastro.dto.EmpresaRequest;
 import br.com.cactusdigital.erp.cadastro.dto.EmpresaResponse;
 import br.com.cactusdigital.erp.cadastro.entity.Contador;
 import br.com.cactusdigital.erp.cadastro.entity.Empresa;
+import br.com.cactusdigital.erp.cadastro.exception.CadastroErrorCode;
+import br.com.cactusdigital.erp.common.text.Documento;
 import br.com.cactusdigital.erp.cadastro.mapper.EmpresaMapper;
 import br.com.cactusdigital.erp.cadastro.repository.ContadorRepository;
 import br.com.cactusdigital.erp.cadastro.repository.EmpresaRepository;
@@ -39,6 +41,7 @@ public class EmpresaService {
     @Transactional
     public EmpresaResponse criar(EmpresaRequest request) {
         Empresa entidade = mapper.toEntity(request);
+        entidade.setCnpj(cnpjConferido(request.cnpj(), null));
         entidade.setContador(request.contadorId() != null ? buscarContador(request.contadorId()) : null);
         return mapper.toResponse(repository.save(entidade));
     }
@@ -46,7 +49,9 @@ public class EmpresaService {
     @Transactional
     public EmpresaResponse atualizar(Long id, EmpresaRequest request) {
         Empresa entidade = buscarEntidade(id);
+        String cnpj = cnpjConferido(request.cnpj(), entidade.getCnpj());
         mapper.atualizar(request, entidade);
+        entidade.setCnpj(cnpj);
         entidade.setContador(request.contadorId() != null ? buscarContador(request.contadorId()) : null);
         return mapper.toResponse(entidade);
     }
@@ -54,6 +59,10 @@ public class EmpresaService {
     @Transactional
     public void excluir(Long id) {
         repository.delete(buscarEntidade(id));
+    }
+
+    private static String cnpjConferido(String informado, String atual) {
+        return PessoaAssembler.conferido(informado, atual, Documento::cnpjValido, CadastroErrorCode.PESSOA_CNPJ_INVALIDO);
     }
 
     private Empresa buscarEntidade(Long id) {

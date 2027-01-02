@@ -8,5 +8,6 @@ import jakarta.validation.constraints.Size;
 public record OsStatusRequest(
         @Size(max = 2) String codigo,
         @NotBlank @Size(max = 100) String nome,
-        @NotNull Situacao situacao) {
+        @NotNull Situacao situacao,
+        Boolean finaliza) {
 }

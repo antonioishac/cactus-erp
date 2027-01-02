@@ -26,6 +26,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import tools.jackson.databind.DatabindException;
 
 /**
  * Tradução central de exceções para o padrão RFC 7807 ({@link ProblemDetail}) usado por
@@ -161,9 +162,27 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        String campo = campoComErro(ex.getCause());
+        String mensagem = campo.isEmpty() ? ErroComumCode.CORPO_REQUISICAO_INVALIDO.mensagemPadrao()
+                : "O campo '" + campo + "' não foi informado ou tem um valor inválido";
         ProblemDetail problemDetail = ProblemDetailFactory.build(HttpStatus.BAD_REQUEST,
-                ErroComumCode.CORPO_REQUISICAO_INVALIDO, ErroComumCode.CORPO_REQUISICAO_INVALIDO.mensagemPadrao(), request);
+                ErroComumCode.CORPO_REQUISICAO_INVALIDO, mensagem, request);
         return handleExceptionInternal(ex, problemDetail, headers, status, request);
+    }
+
+    /** Caminho do campo que o Jackson não conseguiu ler (ex: {@code enderecos[0].principal}); vazio se não houver. */
+    private static String campoComErro(Throwable causa) {
+        StringBuilder caminho = new StringBuilder();
+        if (causa instanceof DatabindException erro) {
+            for (var trecho : erro.getPath()) {
+                if (trecho.getPropertyName() == null) {
+                    caminho.append('[').append(trecho.getIndex()).append(']');
+                } else {
+                    caminho.append(caminho.isEmpty() ? "" : ".").append(trecho.getPropertyName());
+                }
+            }
+        }
+        return caminho.toString();
     }
 
     @Override

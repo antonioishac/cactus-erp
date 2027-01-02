@@ -128,7 +128,7 @@ public class EmpresaIdentidadeProvider {
     }
 
     static String formatarCnpj(String cnpj) {
-        String d = cnpj.replaceAll("\\D", "");
+        String d = cnpj.replaceAll("[^0-9A-Za-z]", "");
         return d.length() == 14
                 ? d.substring(0, 2) + "." + d.substring(2, 5) + "." + d.substring(5, 8) + "/" + d.substring(8, 12) + "-" + d.substring(12)
                 : cnpj;

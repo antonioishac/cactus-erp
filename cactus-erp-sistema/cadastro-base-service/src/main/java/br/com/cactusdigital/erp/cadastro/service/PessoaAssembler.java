@@ -2,6 +2,10 @@ package br.com.cactusdigital.erp.cadastro.service;
 
 import java.util.Locale;
 import br.com.cactusdigital.erp.common.domain.Situacao;
+import br.com.cactusdigital.erp.common.exception.BusinessException;
+import br.com.cactusdigital.erp.common.text.Documento;
+import br.com.cactusdigital.erp.cadastro.exception.CadastroErrorCode;
+import java.util.function.Predicate;
 import br.com.cactusdigital.erp.cadastro.repository.PessoaRepository;
 import lombok.RequiredArgsConstructor;
 import br.com.cactusdigital.erp.cadastro.dto.ContatoDTO;
@@ -40,7 +44,7 @@ public class PessoaAssembler {
             String cpf, String rg, LocalDate dataNascimento,
             String cnpj, String nomeFantasia, String inscricaoEstadual, String inscricaoMunicipal,
             List<EnderecoDTO> enderecos, List<ContatoDTO> contatos, List<TelefoneDTO> telefones) {
-        String documento = tipoPessoa == TipoPessoa.FISICA ? cpf : cnpj;
+        String documento = Documento.normalizar(tipoPessoa == TipoPessoa.FISICA ? cpf : cnpj);
         Pessoa existente = documento == null || documento.isBlank() ? null
                 : (tipoPessoa == TipoPessoa.FISICA ? repository.buscarPorCpf(documento) : repository.buscarPorCnpj(documento))
                         .orElse(null);
@@ -121,7 +125,8 @@ public class PessoaAssembler {
         if (tipoPessoa == TipoPessoa.FISICA) {
             PessoaFisica pessoaFisica = pessoa.getPessoaFisica() != null ? pessoa.getPessoaFisica() : new PessoaFisica();
             pessoaFisica.setPessoa(pessoa);
-            pessoaFisica.setCpf(cpf);
+            pessoaFisica.setCpf(conferido(cpf, pessoaFisica.getCpf(), Documento::cpfValido,
+                    CadastroErrorCode.PESSOA_CPF_INVALIDO));
             pessoaFisica.setRg(rg);
             pessoaFisica.setInscricaoEstadual(inscricaoEstadual);
             pessoaFisica.setDataNascimento(dataNascimento);
@@ -129,12 +134,25 @@ public class PessoaAssembler {
         } else {
             PessoaJuridica pessoaJuridica = pessoa.getPessoaJuridica() != null ? pessoa.getPessoaJuridica() : new PessoaJuridica();
             pessoaJuridica.setPessoa(pessoa);
-            pessoaJuridica.setCnpj(cnpj);
+            pessoaJuridica.setCnpj(conferido(cnpj, pessoaJuridica.getCnpj(), Documento::cnpjValido,
+                    CadastroErrorCode.PESSOA_CNPJ_INVALIDO));
             pessoaJuridica.setNomeFantasia(nomeFantasia);
             pessoaJuridica.setInscricaoEstadual(inscricaoEstadual);
             pessoaJuridica.setInscricaoMunicipal(inscricaoMunicipal);
             pessoa.setPessoaJuridica(pessoaJuridica);
         }
+    }
+
+    /** Só o documento novo ou alterado é validado: o cadastro legado/migrado continua editável como está. */
+    public static String conferido(String informado, String atual, Predicate<String> valido, CadastroErrorCode erro) {
+        if (informado == null || informado.isBlank() || informado.equals(atual)) {
+            return informado;
+        }
+        String documento = Documento.normalizar(informado);
+        if (!documento.equals(Documento.normalizar(atual)) && !valido.test(documento)) {
+            throw new BusinessException(erro);
+        }
+        return documento;
     }
 
     /**

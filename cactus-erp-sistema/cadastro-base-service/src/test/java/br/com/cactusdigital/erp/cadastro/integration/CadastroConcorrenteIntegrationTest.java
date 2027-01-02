@@ -132,11 +132,21 @@ class CadastroConcorrenteIntegrationTest {
         // o CPF liberado pode ser cadastrado de novo
         assertThat(enviar(cliente("Carla Souza", "39053344705"))).startsWith("201");
 
-        String duplo = enviar(cliente("Davi", "11222333396"));
+        String duplo = enviar(cliente("Davi", "12345678909"));
         assertThat(duplo).startsWith("201");
-        assertThat(enviar(post("/api/v1/fornecedores").contentType(MediaType.APPLICATION_JSON).content(pessoa("Davi", "11222333396"))))
+        assertThat(enviar(post("/api/v1/fornecedores").contentType(MediaType.APPLICATION_JSON).content(pessoa("Davi", "12345678909"))))
                 .startsWith("201");
         assertThat(enviar(post("/api/v1/clientes/{id}/anonimizar", campo(duplo, "id")))).startsWith("422");
+    }
+
+    @Test
+    void documentoInvalidoERecusadoEBooleanoOmitidoDizOCampo() throws Exception {
+        assertThat(enviar(cliente("Zeca", "11111111111"))).startsWith("422").contains("CPF inválido");
+
+        String semPrincipal = enviar(post("/api/v1/clientes").contentType(MediaType.APPLICATION_JSON)
+                .content(pessoa("Zeca", "52998224725").replace("\"principal\":true,", "")));
+
+        assertThat(semPrincipal).startsWith("400").contains("enderecos[0].principal");
     }
 
     private static MockHttpServletRequestBuilder cliente(String nome, String cpf) {

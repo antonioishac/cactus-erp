@@ -11,11 +11,11 @@ exceto a obrigação legal marcada com 🔴.
 Corrigido: valores com fração de centavo em orçamento, venda e OS (título de 13,991 ficava "parcial" depois de pago 13,99; `financeiro` V16 acerta os abertos); usuário do token gravado em baixa, movimento e transferência; OFX com vírgula decimal dava erro 500 (e acentos em UTF-8 quebravam); conciliação manual aceitava lançamento de outra conta; painel com faturamento de hoje e "mais vendidos/vendedores/formas" vazios até a carga noturna; frete ausente no detalhe da venda/orçamento (a conta não fechava); proposta em PDF sem condição de pagamento e com o endereço cortado; depósito e conta bancária exibidos como `#id`. Reiniciar vendas, financeiro, os e business-intelligence.
 
 Falta, por prioridade:
-1. CPF/CNPJ só é validado na tela: a API aceita `11111111111111` (incluir CNPJ alfanumérico e tratar o legado).
+1. [x] CPF/CNPJ validado na API (cliente, fornecedor, colaborador, transportadora e empresa), incluindo CNPJ alfanumérico; só documento novo ou alterado é conferido, o legado continua editável (2027-01-02). Falta: NF-e/SPED e outros pontos que fazem `replaceAll("\\D")` no CNPJ ainda não aceitam o alfanumérico.
 2. ~~Atalho venda→títulos, recibo, envio por e-mail/WhatsApp~~ — feito (2027-01-02). E-mail leva o texto (o SMTP do `common` não anexa o PDF); SMTP em `CACTUS_VENDAS_EMAIL_*` e `CACTUS_FINANCEIRO_EMAIL_*`, testado só com servidor local.
-3. OS encerrada e faturada continua com status "Aberta" (o cadastro de status não marca qual é o final).
-4. Campo booleano omitido no JSON (ex.: `principal` do endereço) responde 400 sem dizer qual campo.
-5. Baixa de venda de produto com ficha técnica sem insumo diz "saldo insuficiente" do produto, não do insumo.
+3. [x] Status de OS ganhou "final" (os V6): encerrar move para o primeiro status final, reabrir volta ao anterior e OS encerrada não volta a status não final (2027-01-02).
+4. [x] Erro 400 de corpo inválido diz o campo (ex.: `enderecos[0].principal`), em todos os serviços após rebuild (2027-01-02).
+5. [x] A recusa de saldo cita o produto montado, o insumo, o saldo e o necessário (2027-01-02).
 6. ~~Estorno, cancelamento, renegociação, cheques, cartão e EDI~~ — percorrido (2027-01-02). Corrigido: retorno CNAB240 baixava título de outra conta (nosso número repetido); reimportar o retorno duplicava baixa parcial; valor inválido no retorno dava 500; remessa em caixa interno/título de outra empresa; venda confirmada não tinha botão Cancelar. Falta (menor): cheque em conta inexistente responde 409 genérico (só por API); venda com título renegociado não pode ser cancelada (acerto manual).
 
 ## CRM / OS / Vendas: lacunas frente a ERPs de mercado (2026-12-28, priorizado)
@@ -750,7 +750,7 @@ Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identifi
       transacional `outbox_contabil` em vendas (V22), financeiro (V16) e compras (V13), e reenvio
       agendado na produção (V12). Detalhe em `docs/claude/fiscal-tributario.md`.
 - [ ] Contabilização, restos: reiniciar vendas e financeiro (jars atuais respondem 404 em
-      `/api/v1/envios-contabeis`) e a produção; expurgo das linhas `ENVIADO` antigas da `outbox_contabil`
+      `/api/v1/envios-contabeis`) e a produção; expurgo das linhas `ENVIADO` antigas da `outbox_contabil` (feito em 2027-01-02: diário, `cactus.outbox-contabil.retencao-dias`=90; vale após rebuild de vendas, compras e financeiro)
       (mexe em `common`). Eventos perdidos antes de 2026-12-31 (vendas/compras/financeiro) e vendas do
       PDV anteriores à data não são refeitos.
 - [x] 2027-01-01 Tela Contabilidade > Envios à Contabilidade (vendas, financeiro e compras, com reenvio);

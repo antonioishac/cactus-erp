@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.os.service;
 
+import br.com.cactusdigital.erp.common.domain.Situacao;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.common.exception.ConflictException;
 import br.com.cactusdigital.erp.common.exception.NotFoundException;
@@ -16,6 +17,7 @@ import br.com.cactusdigital.erp.os.mapper.OsMapper;
 import br.com.cactusdigital.erp.os.repository.OsAberturaRepository;
 import br.com.cactusdigital.erp.os.repository.OsBaixaEstoqueRepository;
 import br.com.cactusdigital.erp.os.repository.OsEvolucaoRepository;
+import br.com.cactusdigital.erp.os.repository.OsStatusRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -27,6 +29,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -49,6 +52,7 @@ public class OsFaturamentoService {
     private final OsAberturaRepository repository;
     private final OsBaixaEstoqueRepository baixaRepository;
     private final OsEvolucaoRepository evolucaoRepository;
+    private final OsStatusRepository statusRepository;
     private final EstoqueClient estoqueClient;
     private final FinanceiroClient financeiroClient;
     private final OsMapper mapper;
@@ -94,6 +98,7 @@ public class OsFaturamentoService {
                 OsAbertura os = daMarca(id, f.marca());
                 os.setFaturada(f.cobrar());
                 os.setDataFim(LocalDate.now());
+                finalizar(os);
                 os.setOperacaoIniciadaEm(null);
                 return mapper.toResponse(os);
             });
@@ -129,6 +134,7 @@ public class OsFaturamentoService {
                 baixaRepository.deleteAll(baixaRepository.findByOsAberturaId(id));
                 os.setFaturada(false);
                 os.setDataFim(null);
+                voltarStatus(os);
                 os.setOperacaoIniciadaEm(null);
                 os.getEvolucoes().add(evolucaoRepository.save(OsEvolucao.builder()
                         .osAbertura(os)
@@ -143,6 +149,26 @@ public class OsFaturamentoService {
             liberar(id, r.marca(), r.encerrada() ? null : Instant.EPOCH, falha);
             throw falha;
         }
+    }
+
+    /** Sem status final no catálogo, ou já num deles, o status fica como está. */
+    private void finalizar(OsAbertura os) {
+        if (os.getOsStatus().isFinaliza()) {
+            return;
+        }
+        statusRepository.findFirstByFinalizaAndSituacaoOrderById(true, Situacao.ATIVO).ifPresent(destino -> {
+            os.setStatusAnteriorId(os.getOsStatus().getId());
+            os.setOsStatus(destino);
+        });
+    }
+
+    private void voltarStatus(OsAbertura os) {
+        if (os.getOsStatus().isFinaliza()) {
+            Optional.ofNullable(os.getStatusAnteriorId()).flatMap(statusRepository::findById)
+                    .or(() -> statusRepository.findFirstByFinalizaAndSituacaoOrderById(false, Situacao.ATIVO))
+                    .ifPresent(os::setOsStatus);
+        }
+        os.setStatusAnteriorId(null);
     }
 
     private Fechamento iniciarEncerramento(Long id, EncerrarOsRequest request) {

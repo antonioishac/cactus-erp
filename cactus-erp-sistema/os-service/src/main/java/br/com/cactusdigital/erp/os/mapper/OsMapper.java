@@ -25,9 +25,11 @@ public interface OsMapper {
 
     /** Lookup simples (sem FK pra resolver) mapeia request -> entidade direto — mesmo padrão de {@code ProdutoMapper.toEntity(ProdutoUnidadeRequest)}. */
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "finaliza", defaultValue = "false")
     OsStatus toEntity(OsStatusRequest request);
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "finaliza", expression = "java(request.finaliza() == null ? entity.isFinaliza() : request.finaliza())")
     void atualizar(OsStatusRequest request, @MappingTarget OsStatus entity);
 
     OsEquipamentoResponse toResponse(OsEquipamento equipamento);

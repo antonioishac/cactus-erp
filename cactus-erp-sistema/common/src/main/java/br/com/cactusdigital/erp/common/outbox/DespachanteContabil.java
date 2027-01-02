@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -25,11 +26,31 @@ import org.springframework.web.client.RestClientResponseException;
 public class DespachanteContabil {
 
     private static final int LOTE = 100;
+    private static final int LOTE_EXPURGO = 1000;
     private static final Duration ESPERA_INICIAL = Duration.ofSeconds(30);
     private static final Duration ESPERA_MAXIMA = Duration.ofHours(1);
 
     private final OutboxContabilRepositorio repositorio;
     private final EnvioContabil envio;
+
+    @Value("${cactus.outbox-contabil.retencao-dias:90}")
+    private int retencaoDias;
+
+    @Scheduled(fixedDelayString = "${cactus.outbox-contabil.expurgo-ms:86400000}",
+            initialDelayString = "${cactus.outbox-contabil.expurgo-inicial-ms:600000}")
+    @TarefaUnica("outbox-contabil-expurgo")
+    public void expurgar() {
+        Instant limite = Instant.now().minus(Duration.ofDays(retencaoDias));
+        int total = 0;
+        int apagadas;
+        do {
+            apagadas = repositorio.expurgarEnviadas(limite, LOTE_EXPURGO);
+            total += apagadas;
+        } while (apagadas == LOTE_EXPURGO);
+        if (total > 0) {
+            log.info("Outbox contábil: {} envios entregues há mais de {} dias apagados", total, retencaoDias);
+        }
+    }
 
     @Scheduled(fixedDelayString = "${cactus.outbox-contabil.intervalo-ms:15000}",
             initialDelayString = "${cactus.outbox-contabil.intervalo-ms:15000}")

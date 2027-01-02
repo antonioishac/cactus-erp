@@ -78,6 +78,9 @@ class FaturamentoOsIntegrationTest {
 
         enviar(post("/api/v1/os-aberturas/" + osId + "/encerrar")).andExpect(status().is(422));
         encerrar(osId).andExpect(status().isOk());
+        assertThat(codigoStatus(osId)).isEqualTo("FN");
+        long aberta = jdbc.queryForObject("SELECT id FROM os_status WHERE codigo = 'AB'", Long.class);
+        enviar(post("/api/v1/os-aberturas/" + osId + "/status/" + aberta)).andExpect(status().isConflict());
 
         var titulos = ArgumentCaptor.forClass(FinanceiroClient.Titulos.class);
         verify(financeiro).gerar(titulos.capture());
@@ -95,6 +98,12 @@ class FaturamentoOsIntegrationTest {
         reabrir(osId).andExpect(status().isOk());
         verify(estoque).devolver(any(), any(), any(), any(), any(), eq(false));
         assertThat(contar(osId)).isZero();
+        assertThat(codigoStatus(osId)).isNotIn("FN", "EN", "CA");
+    }
+
+    private String codigoStatus(long osId) {
+        return jdbc.queryForObject("SELECT s.codigo FROM os_abertura a JOIN os_status s ON s.id = a.os_status_id "
+                + "WHERE a.id = ?", String.class, osId);
     }
 
     @Test
