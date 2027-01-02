@@ -194,3 +194,17 @@ Fontes: MOC on-line (`moc.sped.fazenda.pr.gov.br`, regras de validação CT-e e 
 - RNTRC real na transportadora (8 dígitos) e peso ou volumes no frete da venda.
 - MDF-e: CIOT (12 dígitos), seguradora, apólice, averbação e, com um CT-e só, NCM e chave PIX/conta.
 - MDF-e aberto para a mesma placa bloqueia o próximo (611/686): encerrar depois de cada teste.
+
+## Resultados de 2027-01-02 (certificado A1, só homologação)
+
+| Cenário | Resultado |
+|---|---|
+| NF-e: IE de destinatário inválida (HML-NFE-02) | OK, rejeição cStat 210 |
+| NF-e a prazo com fatura/duplicatas e DANF-e | OK, cStat 100 |
+| NF-e: cancelamento fora do prazo (HML-NFE-05) | OK, cStat 155 |
+| MDF-e de carga própria: emitir, encerrar, cancelar (HML-MDFE-01) | OK |
+| NFC-e no PDV: status, autorizar, DANFE, cancelar | OK (cStat 100 e 135) |
+| NFC-e no PDV: inutilizar | Não se aplica em SP (cStat 998, serviço desativado) |
+| CT-e | Não autorizado: cStat 230, emitente sem credenciamento de CT-e (a empresa não é transportadora) |
+
+Pendentes: manifestação do destinatário (HML-DFE-02, exige NF-e de terceiro), IBS/CBS no regime normal (exige CRT 3), contingência e erros de certificado.
