@@ -107,6 +107,7 @@ public class NotaFiscalEletronicaService {
     private final TributacaoIcmsNfe tributacaoIcms;
     private final DestinatarioNfe destinatarioNfe;
     private final Transmissoes transmissoes;
+    private final br.com.cactusdigital.erp.fiscal.repository.MdfeCabecalhoRepository mdfeRepository;
 
     /** CRT do emitente que exige IBS/CBS na NF-e hoje (NT 2025.002-RTC: obrigatório para o Regime Normal desde
      * 03/08/2026; Simples Nacional/MEI aguardam NT futura e seguem sem o grupo). */
@@ -406,6 +407,9 @@ public class NotaFiscalEletronicaService {
             if (!repository.buscarDevolucoesAtivas(id).isEmpty()) {
                 throw new ConflictException(FiscalErrorCode.NOTA_FISCAL_SITUACAO_INVALIDA,
                         "NF-e com devolução emitida ou em rascunho não pode ser cancelada");
+            }
+            if (!mdfeRepository.buscarNfeIdsJaVinculados(java.util.List.of(id)).isEmpty()) {
+                throw new ConflictException(FiscalErrorCode.NFE_VINCULADA_A_MDFE);
             }
         }, nota -> {
             RetornoEventoSefaz homologado = enviarCancelamento(nota, request.justificativa());

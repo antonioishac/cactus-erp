@@ -18,6 +18,8 @@ export const fiscal_CteComponenteResponse: CamposExistem<fiscal.CteComponenteRes
 export const fiscal_EncerrarMdfeRequest: Aceito<fiscal.EncerrarMdfeRequest, S['EncerrarMdfeRequest']> = true
 export const fiscal_GerarCteComponenteRequest: Aceito<fiscal.GerarCteComponenteRequest, S['GerarCteComponenteRequest']> = true
 export const fiscal_GerarCteDeVendaRequest: Aceito<fiscal.GerarCteDeVendaRequest, S['GerarCteDeVendaRequest']> = true
+export const fiscal_GerarMdfeCargaPropriaRequest: Aceito<fiscal.GerarMdfeCargaPropriaRequest, S['GerarMdfeCargaPropriaRequest']> = true
+export const fiscal_NfeDisponivelMdfe: CamposExistem<fiscal.NfeDisponivelMdfe, S['NfeDisponivelMdfeResponse']> = true
 export const fiscal_GerarMdfeRequest: Aceito<fiscal.GerarMdfeRequest, S['GerarMdfeRequest']> = true
 export const fiscal_GerarNotaServicoRequest: Aceito<fiscal.GerarNotaServicoRequest, S['GerarNotaServicoRequest']> = true
 export const fiscal_InutilizacaoNumeracaoNfeResponse: CamposExistem<fiscal.InutilizacaoNumeracaoNfeResponse, S['InutilizacaoNumeracaoNfeResponse']> = true

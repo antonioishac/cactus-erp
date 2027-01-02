@@ -16,6 +16,7 @@ import br.com.cactusdigital.erp.fiscal.entity.AmbienteFiscal;
 import br.com.cactusdigital.erp.fiscal.entity.CteCabecalho;
 import br.com.cactusdigital.erp.fiscal.entity.MdfeCabecalho;
 import br.com.cactusdigital.erp.fiscal.entity.MdfeDocumentoVinculado;
+import br.com.cactusdigital.erp.fiscal.entity.NotaFiscalEletronica;
 import br.com.cactusdigital.erp.fiscal.exception.FiscalErrorCode;
 import com.fincatto.documentofiscal.DFAmbiente;
 import com.fincatto.documentofiscal.DFUnidadeFederativa;
@@ -51,6 +52,8 @@ import org.junit.jupiter.api.io.TempDir;
 class SefazEmissorMdfeTest {
 
     private static final String CHAVE_CTE = "35261011222333000181570010000000011000000012";
+
+    private static final String CHAVE_NFE = "35261011222333000181550010000000011000000015";
 
     private static CactusMDFeConfig config;
 
@@ -136,6 +139,59 @@ class SefazEmissorMdfeTest {
                     .contains("<indPag>0</indPag>").contains("PIX".equals(conta) ? "<PIX>" : "<codBanco>001</codBanco>");
             assertThat(com.fincatto.documentofiscal.validadores.DFXMLValidador.validaMDFe(assinado)).isTrue();
         }
+    }
+
+    @Test
+    void cargaPropriaLevaNFeSemSeguroCiotContratanteNemPagamentoEPassaNoXsd() throws Exception {
+        for (int notas : new int[] {1, 2}) {
+            MdfeCabecalho mdfe = cargaPropria(notas);
+            MDFe doc = new MdfeDocumentoBuilder(properties).construir(mdfe, emitente);
+            SefazEmissorMdfe.qrCode(doc, config);
+            String assinado = new com.fincatto.documentofiscal.utils.DFAssinaturaDigital(config).assinarDocumento(doc.toString(), "infMDFe");
+
+            assertThat(assinado).contains("<tpEmit>2</tpEmit>").contains("<infNFe><chNFe>" + CHAVE_NFE + "</chNFe>")
+                    .contains("<qNFe>" + notas + "</qNFe>").contains("<prodPred>").contains("<qrCodMDFe>").contains("<tpAmb>2</tpAmb>")
+                    .doesNotContain("<infCTe").doesNotContain("<qCTe>").doesNotContain("<seg>").doesNotContain("<CIOT>")
+                    .doesNotContain("<infContratante>").doesNotContain("<infPag>").doesNotContain("<infANTT>")
+                    .doesNotContain("<tpTransp>");
+            assertThat(assinado.contains("<infLotacao>")).isEqualTo(notas == 1);
+            assertThat(com.fincatto.documentofiscal.validadores.DFXMLValidador.validaMDFe(assinado)).isTrue();
+        }
+    }
+
+    @Test
+    void cargaPropriaComRntrcLevaSoOInfAntt() throws Exception {
+        MdfeCabecalho mdfe = cargaPropria(2);
+        mdfe.setRntrc("12345678");
+        MDFe doc = new MdfeDocumentoBuilder(properties).construir(mdfe, emitente);
+        String assinado = new com.fincatto.documentofiscal.utils.DFAssinaturaDigital(config).assinarDocumento(doc.toString(), "infMDFe");
+
+        assertThat(assinado).contains("<infANTT><RNTRC>12345678</RNTRC></infANTT>");
+        assertThat(com.fincatto.documentofiscal.validadores.DFXMLValidador.validaMDFe(assinado)).isTrue();
+    }
+
+    private MdfeCabecalho cargaPropria(int notas) {
+        MdfeCabecalho mdfe = mdfe();
+        mdfe.setTipoEmitente(MdfeCabecalho.CARGA_PROPRIA);
+        mdfe.setRntrc(null);
+        mdfe.setSeguradoraNome(null);
+        mdfe.setSeguradoraCnpj(null);
+        mdfe.setSeguroApolice(null);
+        mdfe.setSeguroAverbacao(null);
+        mdfe.setCiot(null);
+        mdfe.setContratanteDocumentos(null);
+        mdfe.setProdutoNcm("87089990");
+        mdfe.setCepCarregamento("01000000");
+        mdfe.setCepDescarga("13000000");
+        mdfe.getDocumentos().clear();
+        for (int i = 0; i < notas; i++) {
+            mdfe.getDocumentos().add(MdfeDocumentoVinculado.builder()
+                    .mdfeCabecalho(mdfe)
+                    .notaFiscal(NotaFiscalEletronica.builder().chaveAcesso(CHAVE_NFE).build())
+                    .municipioDescargaCodigoIbge(3509502).municipioDescargaNome("Campinas")
+                    .build());
+        }
+        return mdfe;
     }
 
     @Test

@@ -7,6 +7,7 @@ import dayjs from 'dayjs'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import GerarMdfeModal from './modals/GerarMdfeModal'
+import GerarMdfeCargaPropriaModal from './modals/GerarMdfeCargaPropriaModal'
 import { useMdfes } from './queries'
 import { COR_SITUACAO_MDFE, SITUACAO_NOTA_FISCAL_LABEL } from './types'
 import type { MdfeCabecalhoResponse } from './types'
@@ -21,6 +22,7 @@ export default function MdfesListPage() {
   const podeEmitir = hasAuthority(authorities, 'FISCAL_EMITIR')
   const [pagina, setPagina] = useState(0)
   const [modalAberto, setModalAberto] = useState(false)
+  const [cargaPropriaAberta, setCargaPropriaAberta] = useState(false)
   const { data, isLoading, isPlaceholderData } = useMdfes(pagina, TAMANHO_PAGINA)
 
   return (
@@ -30,9 +32,14 @@ export default function MdfesListPage() {
           Manifestos de Documentos Fiscais (MDF-e)
         </Title>
         <Tooltip title={podeEmitir ? undefined : 'Sem permissão para gerar MDF-e'}>
-          <Button type="primary" icon={<PlusOutlined />} disabled={!podeEmitir} onClick={() => setModalAberto(true)}>
-            Novo MDF-e
-          </Button>
+          <Flex gap={8}>
+            <Button type="primary" icon={<PlusOutlined />} disabled={!podeEmitir} onClick={() => setCargaPropriaAberta(true)}>
+              Carga própria (NF-e)
+            </Button>
+            <Button icon={<PlusOutlined />} disabled={!podeEmitir} onClick={() => setModalAberto(true)}>
+              Transporte com CT-e
+            </Button>
+          </Flex>
         </Tooltip>
       </Flex>
 
@@ -76,6 +83,7 @@ export default function MdfesListPage() {
       </Card>
 
       <GerarMdfeModal open={modalAberto} onClose={() => setModalAberto(false)} />
+      <GerarMdfeCargaPropriaModal open={cargaPropriaAberta} onClose={() => setCargaPropriaAberta(false)} />
     </Flex>
   )
 }

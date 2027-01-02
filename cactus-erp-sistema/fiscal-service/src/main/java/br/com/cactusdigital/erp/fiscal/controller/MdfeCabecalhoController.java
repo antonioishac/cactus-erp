@@ -8,7 +8,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import br.com.cactusdigital.erp.fiscal.dto.EncerrarMdfeRequest;
 import br.com.cactusdigital.erp.fiscal.dto.GerarMdfeRequest;
 import br.com.cactusdigital.erp.fiscal.dto.MdfeCabecalhoResponse;
+import br.com.cactusdigital.erp.fiscal.dto.GerarMdfeCargaPropriaRequest;
+import br.com.cactusdigital.erp.fiscal.dto.NfeDisponivelMdfeResponse;
 import br.com.cactusdigital.erp.fiscal.service.MdfeCabecalhoService;
+import br.com.cactusdigital.erp.fiscal.service.MdfeCargaPropriaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -37,6 +40,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class MdfeCabecalhoController {
 
     private final MdfeCabecalhoService service;
+    private final MdfeCargaPropriaService cargaPropriaService;
 
     @Operation(summary = "Listar MDF-e")
     @ApiResponse(responseCode = "200", description = "Página de MDF-e")
@@ -53,6 +57,29 @@ public class MdfeCabecalhoController {
     @PreAuthorize("hasAuthority('FISCAL_CONSULTAR')")
     public List<CteDisponivelMdfeResponse> listarCtesDisponiveis(@RequestParam Long empresaId) {
         return service.listarCtesDisponiveis(empresaId);
+    }
+
+    @Operation(summary = "Listar NF-e disponíveis para um MDF-e de carga própria",
+            description = "NF-e de venda AUTORIZADA da empresa que não estão em nenhum MDF-e não cancelado")
+    @ApiResponse(responseCode = "200", description = "NF-e disponíveis, ordenadas por série/número")
+    @GetMapping("/nfes-disponiveis")
+    @PreAuthorize("hasAuthority('FISCAL_CONSULTAR')")
+    public List<NfeDisponivelMdfeResponse> listarNfesDisponiveis(@RequestParam Long empresaId) {
+        return cargaPropriaService.listarNfesDisponiveis(empresaId);
+    }
+
+    @Operation(summary = "Gerar MDF-e de carga própria (tpEmit=2) a partir de NF-e autorizadas",
+            description = "Sem CT-e, seguro, CIOT, contratante ou pagamento. Destino dentro da UF do emitente; produto predominante e peso saem das notas quando não informados")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "MDF-e composto em RASCUNHO"),
+            @ApiResponse(responseCode = "404", description = "NF-e ou empresa não encontrada", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "409", description = "NF-e já está em outro MDF-e", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "422", description = "NF-e não autorizada, de outra empresa ou ambiente, interestadual ou sem peso", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    @PostMapping("/carga-propria")
+    @PreAuthorize("hasAuthority('FISCAL_EMITIR')")
+    public ResponseEntity<MdfeCabecalhoResponse> gerarCargaPropria(@Valid @RequestBody GerarMdfeCargaPropriaRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(cargaPropriaService.gerar(request));
     }
 
     @Operation(summary = "Buscar MDF-e por id", description = "Inclui os CT-e vinculados e os municípios de descarga")

@@ -6,6 +6,10 @@ public record MdfeDocumentoVinculadoResponse(
         String cteSerie,
         Long cteNumero,
         String cteChaveAcesso,
+        Long notaFiscalId,
+        String nfeSerie,
+        Long nfeNumero,
+        String nfeChaveAcesso,
         Integer municipioDescargaCodigoIbge,
         String municipioDescargaNome) {
 }

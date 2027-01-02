@@ -10,6 +10,7 @@ import java.util.List;
 public record MdfeCabecalhoResponse(
         Long id,
         Long empresaId,
+        String tipoEmitente,
         String modelo,
         String modal,
         String serie,

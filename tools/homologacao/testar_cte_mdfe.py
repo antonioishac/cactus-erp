@@ -16,6 +16,11 @@ Roteiro (os rascunhos são gerados na tela do ERP ou pela API: CT-e a partir de 
 Uso:
     python tools/homologacao/testar_cte_mdfe.py cte 12                      # só consulta
     python tools/homologacao/testar_cte_mdfe.py cte 12 emitir --executar
+
+MDF-e de carga própria (sem CT-e), a partir de uma NF-e AUTORIZADA em homologação:
+    python tools/homologacao/testar_cte_mdfe.py nfe 45 gerar-mdfe --executar \\
+        --placa ABC1D23 --tara 2000 --condutor "Nome do Condutor" --cpf 00000000000 [--peso 50]
+    depois: mdfe <id> emitir --executar  (e encerrar ou cancelar)
 """
 import argparse, os, sys
 
@@ -23,7 +28,22 @@ from seed_empresa_teste import chamar, login, PORTA_CADASTRO
 
 PORTA_FISCAL = 8089
 JUSTIFICATIVA = 'Cancelamento de teste em ambiente de homologacao'
-ACOES = {'cte': ('consultar', 'emitir', 'cancelar'), 'mdfe': ('consultar', 'emitir', 'encerrar', 'cancelar')}
+ACOES = {'cte': ('consultar', 'emitir', 'cancelar'), 'mdfe': ('consultar', 'emitir', 'encerrar', 'cancelar'),
+         'nfe': ('consultar', 'gerar-mdfe')}
+BASES = {'cte': 'ctes', 'mdfe': 'mdfes', 'nfe': 'notas-fiscais'}
+
+
+def pedido_carga_propria(args, nota):
+    faltam = [n for n in ('placa', 'tara', 'condutor', 'cpf') if getattr(args, n) in (None, '')]
+    if faltam:
+        raise SystemExit('Informe ' + ', '.join('--' + n for n in faltam))
+    if nota.get('situacao') != 'AUTORIZADA':
+        raise SystemExit(f"RECUSADO: NF-e está {nota.get('situacao')}; precisa estar AUTORIZADA")
+    corpo = {'empresaId': nota['empresaId'], 'nfeIds': [nota['id']], 'veiculoPlaca': args.placa.upper(),
+             'veiculoTaraKg': args.tara, 'condutorNome': args.condutor, 'condutorCpf': args.cpf, 'tipoRodado': '05'}
+    if args.peso:
+        corpo['pesoBrutoKg'] = args.peso
+    return corpo
 
 
 def exigir_homologacao(documento, configuracao):
@@ -46,6 +66,11 @@ def main():
     p.add_argument('id', type=int)
     p.add_argument('acao', nargs='?', default='consultar')
     p.add_argument('--executar', action='store_true')
+    p.add_argument('--placa')
+    p.add_argument('--tara', type=float, help='tara do veículo em kg')
+    p.add_argument('--condutor')
+    p.add_argument('--cpf', help='CPF do condutor, só números')
+    p.add_argument('--peso', type=float, help='peso bruto em kg, se a NF-e não informar')
     args = p.parse_args()
     if args.acao not in ACOES[args.tipo]:
         p.error(f'ação inválida para {args.tipo}: use {", ".join(ACOES[args.tipo])}')
@@ -54,7 +79,7 @@ def main():
     if not all(env.values()):
         raise SystemExit('Defina CACTUS_HML_USUARIO e CACTUS_HML_SENHA_ARQUIVO (ver seed.env.exemplo).')
     token = login(env)
-    base = f'/api/v1/{args.tipo}s/{args.id}'
+    base = f'/api/v1/{BASES[args.tipo]}/{args.id}'
     doc = chamar(PORTA_FISCAL, 'GET', base, token=token)
     config = chamar(PORTA_CADASTRO, 'GET', f"/api/v1/empresas/{doc['empresaId']}/configuracao-fiscal", token=token)
     exigir_homologacao(doc, config)
@@ -63,6 +88,11 @@ def main():
         return 0
     if not args.executar:
         print(f'Nada foi enviado. Rode com --executar para {args.acao}.')
+        return 0
+    if args.acao == 'gerar-mdfe':
+        mdfe = chamar(PORTA_FISCAL, 'POST', '/api/v1/mdfes/carga-propria', pedido_carga_propria(args, doc), token)
+        resumo(mdfe)
+        print(f"MDF-e #{mdfe['id']} gerado em rascunho. Próximo: mdfe {mdfe['id']} emitir --executar")
         return 0
     corpo = {'justificativa': JUSTIFICATIVA} if args.acao == 'cancelar' else None
     resumo(chamar(PORTA_FISCAL, 'POST', f'{base}/{args.acao}', corpo, token))

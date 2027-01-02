@@ -35,7 +35,7 @@ export default function MdfeDetailPage() {
   async function handleExcluir() {
     try {
       await excluir.mutateAsync()
-      message.success('MDF-e excluído. Os CT-e voltaram a ficar disponíveis.')
+      message.success('MDF-e excluído. Os documentos voltaram a ficar disponíveis.')
       navigate('/fiscal/mdfes')
     } catch (erro) {
       message.error(erro instanceof Error ? erro.message : 'Falha ao excluir MDF-e.')
@@ -92,7 +92,7 @@ export default function MdfeDetailPage() {
             {(mdfe.situacao === 'RASCUNHO' || mdfe.situacao === 'REJEITADA') && podeEmitir && (
               <Popconfirm
                 title="Excluir este MDF-e?"
-                description="Os CT-e vinculados voltam a ficar disponíveis."
+                description="Os documentos vinculados voltam a ficar disponíveis."
                 okText="Excluir"
                 cancelText="Voltar"
                 onConfirm={handleExcluir}
@@ -142,6 +142,7 @@ export default function MdfeDetailPage() {
         <Descriptions column={3} style={{ marginTop: 16 }}>
           <Descriptions.Item label="Ambiente">{mdfe.ambiente ? AMBIENTE_FISCAL_LABEL[mdfe.ambiente] : '—'}</Descriptions.Item>
           <Descriptions.Item label="UF da viagem">{mdfe.uf}</Descriptions.Item>
+          <Descriptions.Item label="Tipo">{mdfe.tipoEmitente === '2' ? 'Carga própria' : 'Prestador de serviço'}</Descriptions.Item>
           <Descriptions.Item label="Início da viagem">
             {mdfe.dataInicioViagem ? dayjs(mdfe.dataInicioViagem).format('DD/MM/YYYY') : '—'}
           </Descriptions.Item>
@@ -192,15 +193,23 @@ export default function MdfeDetailPage() {
         </Descriptions>
       </Card>
 
-      <Card title={`CT-e vinculados (${mdfe.documentos.length})`}>
+      <Card title={`${mdfe.tipoEmitente === '2' ? 'NF-e' : 'CT-e'} vinculados (${mdfe.documentos.length})`}>
         <Table<MdfeDocumentoVinculadoResponse>
           rowKey="id"
           dataSource={mdfe.documentos}
           pagination={false}
-          onRow={(doc) => ({ style: { cursor: 'pointer' }, onClick: () => navigate(`/fiscal/ctes/${doc.cteCabecalhoId}`) })}
+          onRow={(doc) => ({
+            style: { cursor: 'pointer' },
+            onClick: () => navigate(doc.notaFiscalId ? `/fiscal/notas-fiscais/${doc.notaFiscalId}` : `/fiscal/ctes/${doc.cteCabecalhoId}`),
+          })}
           columns={[
-            { title: 'CT-e', key: 'cte', render: (_, d) => (d.cteNumero ? `${d.cteSerie}/${d.cteNumero}` : `#${d.cteCabecalhoId}`) },
-            { title: 'Chave de acesso', dataIndex: 'cteChaveAcesso', render: (v?: string) => v ?? '—' },
+            {
+              title: 'Documento',
+              key: 'documento',
+              render: (_, d) =>
+                d.notaFiscalId ? `NF-e ${d.nfeSerie}/${d.nfeNumero}` : d.cteNumero ? `CT-e ${d.cteSerie}/${d.cteNumero}` : `CT-e #${d.cteCabecalhoId}`,
+            },
+            { title: 'Chave de acesso', key: 'chave', render: (_, d) => d.nfeChaveAcesso ?? d.cteChaveAcesso ?? '—' },
             { title: 'Descarga', key: 'descarga', render: (_, d) => d.municipioDescargaNome ?? '—' },
           ]}
         />

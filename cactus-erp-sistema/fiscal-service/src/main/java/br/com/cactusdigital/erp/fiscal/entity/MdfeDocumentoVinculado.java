@@ -39,9 +39,15 @@ public class MdfeDocumentoVinculado extends BaseEntity {
     @JoinColumn(name = "mdfe_cabecalho_id", nullable = false)
     private MdfeCabecalho mdfeCabecalho;
 
+    /** CT-e (prestador de serviço); nulo na carga própria. */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "cte_cabecalho_id", nullable = false)
+    @JoinColumn(name = "cte_cabecalho_id")
     private CteCabecalho cteCabecalho;
+
+    /** NF-e (carga própria); nula quando o documento é um CT-e. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "nota_fiscal_id")
+    private NotaFiscalEletronica notaFiscal;
 
     @Column(name = "municipio_descarga_codigo_ibge")
     private Integer municipioDescargaCodigoIbge;

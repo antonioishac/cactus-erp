@@ -66,6 +66,14 @@ public class MdfeCabecalho extends BaseEntity implements Transmissivel {
     @Column(name = "empresa_id", nullable = false)
     private Long empresaId;
 
+    public static final String PRESTADOR_SERVICO = "1";
+    public static final String CARGA_PROPRIA = "2";
+
+    /** tpEmit: {@link #PRESTADOR_SERVICO} (agrupa CT-e) ou {@link #CARGA_PROPRIA} (agrupa NF-e, sem CT-e). */
+    @Builder.Default
+    @Column(name = "tipo_emitente", length = 1, nullable = false)
+    private String tipoEmitente = PRESTADOR_SERVICO;
+
     @Builder.Default
     @Column(name = "modelo", length = 2, nullable = false)
     private String modelo = "58";

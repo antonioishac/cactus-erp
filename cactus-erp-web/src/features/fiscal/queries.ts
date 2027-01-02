@@ -36,9 +36,12 @@ import {
   excluirMdfe,
   gerarMdfe,
   listarCtesDisponiveisParaMdfe,
+  listarNfesDisponiveisParaMdfe,
+  gerarMdfeCargaPropria,
   listarMdfes,
 } from './api'
 import type { CancelarMdfeRequest, EncerrarMdfeRequest, GerarMdfeRequest, MdfeCabecalhoResponse } from './types'
+import type { GerarMdfeCargaPropriaRequest } from './types'
 import type { GerarCteDeVendaRequest, GerarNotaServicoRequest, ListaServicoMunicipalRequest } from './types'
 import type { DadosTransporteNfeRequest, CancelarNotaFiscalRequest, CartaCorrecaoRequest, InutilizarNumeracaoNfeRequest } from './types'
 import type { SituacaoNotaFiscal } from './types'
@@ -347,6 +350,25 @@ export function useGerarMdfe() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (request: GerarMdfeRequest) => gerarMdfe(request),
+    onSuccess: (criado) => {
+      queryClient.setQueryData(queryKeyMdfe(criado.id), criado)
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY_MDFES })
+    },
+  })
+}
+
+export function useNfesDisponiveisParaMdfe(empresaId: number | null | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: [...QUERY_KEY_MDFES, 'nfes-disponiveis', empresaId],
+    queryFn: () => listarNfesDisponiveisParaMdfe(empresaId as number),
+    enabled: enabled && empresaId != null,
+  })
+}
+
+export function useGerarMdfeCargaPropria() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (request: GerarMdfeCargaPropriaRequest) => gerarMdfeCargaPropria(request),
     onSuccess: (criado) => {
       queryClient.setQueryData(queryKeyMdfe(criado.id), criado)
       queryClient.invalidateQueries({ queryKey: QUERY_KEY_MDFES })

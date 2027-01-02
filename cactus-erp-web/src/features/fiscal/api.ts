@@ -14,6 +14,8 @@ import type {
   CteDisponivelMdfe,
   EncerrarMdfeRequest,
   GerarMdfeRequest,
+  GerarMdfeCargaPropriaRequest,
+  NfeDisponivelMdfe,
   MdfeCabecalhoResponse,
   GerarCteDeVendaRequest,
   GerarNotaServicoRequest,
@@ -251,6 +253,16 @@ export async function listarMdfes(pagina: number, tamanho = 10): Promise<PageRes
 
 export async function listarCtesDisponiveisParaMdfe(empresaId: number): Promise<CteDisponivelMdfe[]> {
   const { data } = await fiscalApi.get<CteDisponivelMdfe[]>('/api/v1/mdfes/ctes-disponiveis', { params: { empresaId } })
+  return data
+}
+
+export async function listarNfesDisponiveisParaMdfe(empresaId: number): Promise<NfeDisponivelMdfe[]> {
+  const { data } = await fiscalApi.get<NfeDisponivelMdfe[]>('/api/v1/mdfes/nfes-disponiveis', { params: { empresaId } })
+  return data
+}
+
+export async function gerarMdfeCargaPropria(request: GerarMdfeCargaPropriaRequest): Promise<MdfeCabecalhoResponse> {
+  const { data } = await fiscalApi.post<MdfeCabecalhoResponse>('/api/v1/mdfes/carga-propria', request)
   return data
 }
 

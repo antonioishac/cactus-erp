@@ -42,6 +42,10 @@ class AcbrEmissorMdfe implements EmissorMdfe {
     @Override
     public RetornoMdfe autorizar(MdfeCabecalho mdfe, EmpresaFiscalDTO emitente, EmpresaConfiguracaoFiscalDTO configuracao) {
         trava.verificarViaAcbr(configuracao, mdfe.getAmbiente());
+        if (MdfeCabecalho.CARGA_PROPRIA.equals(mdfe.getTipoEmitente())) {
+            throw new BusinessException(FiscalErrorCode.DOCUMENTO_FISCAL_INVALIDO,
+                    "MDF-e de carga própria só é emitido direto na SEFAZ (cactus.fiscal.mdfe.provedor=sefaz)");
+        }
         String resposta;
         try {
             resposta = acbr.enviarComando(host, porta, iniBuilder.construirComando(mdfe, emitente, 1));

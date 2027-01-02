@@ -1044,9 +1044,44 @@ export interface components {
             /** Format: date */
             dataInicioViagem?: string;
         };
+        GerarMdfeCargaPropriaRequest: {
+            /** Format: int64 */
+            empresaId: number;
+            nfeIds: number[];
+            veiculoPlaca: string;
+            veiculoUf?: string;
+            veiculoRenavam?: string;
+            veiculoTaraKg: number;
+            veiculoCapacidadeKg?: number;
+            tipoRodado?: string;
+            tipoCarroceria?: string;
+            condutorNome: string;
+            condutorCpf: string;
+            rntrc?: string;
+            /** Format: date */
+            dataInicioViagem?: string;
+            pesoBrutoKg?: number;
+            produto?: {
+                tipoCarga?: string;
+                descricao?: string;
+                ncm?: string;
+            };
+        };
+        NfeDisponivelMdfeResponse: {
+            /** Format: int64 */
+            id?: number;
+            serie?: string;
+            /** Format: int64 */
+            numero?: number;
+            /** Format: int64 */
+            vendaId?: number;
+            valorTotal?: number;
+            pesoBruto?: number;
+        };
         MdfeCabecalhoResponse: {
             /** Format: int64 */
             id?: number;
+            tipoEmitente?: string;
             /** Format: int64 */
             empresaId?: number;
             modelo?: string;
@@ -1100,6 +1135,12 @@ export interface components {
             /** Format: int64 */
             cteNumero?: number;
             cteChaveAcesso?: string;
+            /** Format: int64 */
+            notaFiscalId?: number;
+            nfeSerie?: string;
+            /** Format: int64 */
+            nfeNumero?: number;
+            nfeChaveAcesso?: string;
             /** Format: int32 */
             municipioDescargaCodigoIbge?: number;
             municipioDescargaNome?: string;

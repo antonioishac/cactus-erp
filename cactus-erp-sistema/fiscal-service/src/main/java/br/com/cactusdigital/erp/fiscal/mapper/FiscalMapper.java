@@ -78,6 +78,10 @@ public interface FiscalMapper {
     @Mapping(target = "cteSerie", source = "cteCabecalho.serie")
     @Mapping(target = "cteNumero", source = "cteCabecalho.numero")
     @Mapping(target = "cteChaveAcesso", source = "cteCabecalho.chaveAcesso")
+    @Mapping(target = "notaFiscalId", source = "notaFiscal.id")
+    @Mapping(target = "nfeSerie", source = "notaFiscal.serie")
+    @Mapping(target = "nfeNumero", source = "notaFiscal.numero")
+    @Mapping(target = "nfeChaveAcesso", source = "notaFiscal.chaveAcesso")
     br.com.cactusdigital.erp.fiscal.dto.MdfeDocumentoVinculadoResponse toResponse(br.com.cactusdigital.erp.fiscal.entity.MdfeDocumentoVinculado documento);
 
     SagaExecucaoResponse toResponse(SagaExecucao sagaExecucao);

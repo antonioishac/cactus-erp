@@ -259,10 +259,14 @@ export interface TransportadoraResumo {
 
 export interface MdfeDocumentoVinculadoResponse {
   id: number
-  cteCabecalhoId: number
+  cteCabecalhoId?: number
   cteSerie?: string
   cteNumero?: number
   cteChaveAcesso?: string
+  notaFiscalId?: number
+  nfeSerie?: string
+  nfeNumero?: number
+  nfeChaveAcesso?: string
   municipioDescargaCodigoIbge?: number
   municipioDescargaNome?: string
 }
@@ -270,6 +274,8 @@ export interface MdfeDocumentoVinculadoResponse {
 export interface MdfeCabecalhoResponse {
   id: number
   empresaId: number
+  /** tpEmit: '1' prestador de serviço (CT-e), '2' carga própria (NF-e). */
+  tipoEmitente: string
   modelo: string
   modal: string
   serie?: string
@@ -341,6 +347,33 @@ export interface GerarMdfeRequest {
   tipoRodado?: string
   /** tpCar 00 a 05 (vazio = 02, fechada/baú). */
   tipoCarroceria?: string
+}
+
+export interface NfeDisponivelMdfe {
+  id: number
+  serie?: string
+  numero?: number
+  vendaId?: number
+  valorTotal?: number
+  pesoBruto?: number
+}
+
+export interface GerarMdfeCargaPropriaRequest {
+  empresaId: number
+  nfeIds: number[]
+  veiculoPlaca: string
+  veiculoUf?: string
+  veiculoRenavam?: string
+  veiculoTaraKg: number
+  veiculoCapacidadeKg?: number
+  tipoRodado?: string
+  tipoCarroceria?: string
+  condutorNome: string
+  condutorCpf: string
+  rntrc?: string
+  dataInicioViagem?: string
+  pesoBrutoKg?: number
+  produto?: { tipoCarga?: string; descricao?: string; ncm?: string }
 }
 
 export interface EncerrarMdfeRequest {
