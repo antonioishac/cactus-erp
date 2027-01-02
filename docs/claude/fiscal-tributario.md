@@ -468,5 +468,5 @@ Implementado (desligado por padrão; vigência `inicio`, padrão 01/03/2027):
 - PDV: `SimplesNacionalNfce`; dado que falta não bloqueia a venda (campo fica de fora, com log). wmixvideo 5.1.11 -> 5.1.17.
 - A biblioteca ainda exige `vBCIBSCBS` no total (opcional no XSD 1.03): vai `0.00` no total só com `gTribSN`.
 - Alíquotas e código de atividade são do contador: não há padrão. Exemplo (ambiente):
-  `CACTUS_FISCAL_IBSCBS_SIMPLESNACIONAL_ALIQUOTAS_0_INICIO`, `..._0_PERCENTUALIBS`, `..._0_PERCENTUALCBS`; no Docker, colocar em `environment` do `fiscal-service`.
+  `CACTUS_FISCAL_IBSCBS_SIMPLESNACIONAL_ALIQUOTAS_0_INICIO`, `..._0_PERCENTUALIBS`, `..._0_PERCENTUALCBS`; o Docker Compose já repassa a primeira vigência (`deploy/.env.example`).
 - Nada foi transmitido.

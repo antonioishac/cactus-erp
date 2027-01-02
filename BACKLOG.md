@@ -160,7 +160,7 @@ Convenção: `[ ]` aberto, `[x]` feito. Datas são de quando o item foi identifi
 
 ## 🔴 CRÍTICO — Reforma Tributária (IBS/CBS/Imposto Seletivo)
 
-**Estado real (atualizado 2026-12-23).** Obrigação legal (NT 2025.002: CRT 3 em produção desde 03/08/2026; Simples/MEI previsto para 04/01/2027). Já feito:
+**Estado real (atualizado 2026-12-23).** Obrigação legal (NT 2025.002: CRT 3 em produção desde 03/08/2026; Simples sem regime regular: 01/03/2027, Ato Conjunto RFB/CGIBS 7/2026; MEI não informa o grupo). Já feito:
 - **Fase 1 da NF-e entregue e auditada na v1.61 (12/12/2026)**: grupo UB/W03, catálogo CST/cClassTrib (18/173, conferido em 15/12), alíquotas 2025/2026, recusa antes de reservar número.
 - **NFC-e do PDV com IBS/CBS feita (23/12/2026)**, política "nunca bloquear em 2026" e kill-switch.
 

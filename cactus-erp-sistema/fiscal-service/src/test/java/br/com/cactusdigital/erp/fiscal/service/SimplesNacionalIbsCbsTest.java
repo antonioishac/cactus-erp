@@ -22,6 +22,15 @@ class SimplesNacionalIbsCbsTest {
     }
 
     @Test
+    void codigoDeAtividadeVazioDoCompose_naoDerrubaAConfiguracao() {
+        var origem = new org.springframework.boot.context.properties.source.MapConfigurationPropertySource(Map.of(
+                "cactus.fiscal.ibs-cbs.simples-nacional.habilitado", "false",
+                "cactus.fiscal.ibs-cbs.simples-nacional.codigo-atividade", ""));
+        assertThatCode(() -> new org.springframework.boot.context.properties.bind.Binder(origem)
+                .bind("cactus.fiscal.ibs-cbs.simples-nacional", SimplesNacionalProperties.class)).doesNotThrowAnyException();
+    }
+
+    @Test
     void soValeLigado_paraCrt1e2_aPartirDe01032027() {
         SimplesNacionalIbsCbs sn = com(true, "01", List.of());
         assertThat(sn.ativo("1", MARCO)).isTrue();
