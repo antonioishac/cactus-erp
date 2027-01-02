@@ -85,7 +85,7 @@ public class NfceIniBuilder {
 
     public String construirIniNfce(NotaFiscalConsumidor nota, EmpresaFiscalDTO emitente, PedidoLojaClienteDTO pedido) {
         boolean regimeNormal = "3".equals(emitente.crt());
-        if (regimeNormal && nota.getItens().stream().anyMatch(i -> i.getCstIcms() == null || i.getCstPis() == null || i.getCstCofins() == null)) {
+        if (regimeNormal && nota.getItens().stream().anyMatch(i -> i.getCstIcms() == null || (i.getCstPis() == null) != (i.getCstCofins() == null))) {
             // Item sem tributação de Regime Normal (nota composta como Simples): sair com CSOSN declararia tributo errado.
             throw new br.com.cactusdigital.erp.common.exception.BusinessException(
                     br.com.cactusdigital.erp.fiscal.exception.FiscalErrorCode.NFCE_REGIME_NAO_SUPORTADO);
@@ -103,8 +103,11 @@ public class NfceIniBuilder {
         for (NotaFiscalConsumidorItem item : nota.getItens()) {
             secaoProduto(ini, item);
             secaoIcms(ini, item, regimeNormal);
-            secaoPis(ini, item, regimeNormal);
-            secaoCofins(ini, item, regimeNormal);
+            // Regime Normal sem CST de PIS/Cofins = emissão após o fim deles (ver VigenciaPisCofins): sem as seções.
+            if (!regimeNormal || item.getCstPis() != null) {
+                secaoPis(ini, item, regimeNormal);
+                secaoCofins(ini, item, regimeNormal);
+            }
             if (regimeNormal) {
                 secaoIbsCbs(ini, item);
             }

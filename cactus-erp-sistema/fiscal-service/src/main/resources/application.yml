@@ -71,6 +71,8 @@ cactus:
   # ambiente/secret manager, nunca neste arquivo. Certificado por alias (o certificadoAlias da configuração fiscal da
   # empresa): CACTUS_FISCAL_CERTIFICADOS_<ALIAS>_ARQUIVO=file:/run/secrets/empresa.pfx e ..._SENHA.
   fiscal:
+    # Primeira data de emissão sem PIS/Cofins (acordo no STF, ADIs 8.053/8.071: valem até 28/02/2027).
+    fim-pis-cofins: ${CACTUS_FISCAL_FIM_PIS_COFINS:2027-03-01}
     permitir-producao: ${CACTUS_FISCAL_PERMITIR_PRODUCAO:false}
     # DANFCE: as URLs oficiais da SEFAZ por UF e ambiente já vêm da biblioteca; só para sobrepor: CACTUS_FISCAL_NFCE_URL_QRCODE_SP e CACTUS_FISCAL_NFCE_URL_CONSULTA_SP.
     cadeia-certificados:

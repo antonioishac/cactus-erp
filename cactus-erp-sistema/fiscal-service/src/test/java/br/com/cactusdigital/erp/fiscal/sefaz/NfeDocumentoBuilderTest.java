@@ -133,6 +133,26 @@ class NfeDocumentoBuilderTest {
                 .contains("<modFrete>9</modFrete>");
     }
 
+    /** De 01/03/2027 PIS/Cofins não existem: sem os grupos, vPIS/vCOFINS zerados e base de IBS/CBS sem dedução. */
+    @Test
+    void emissaoApos28DeFevereiroDe2027SaiSemPisCofinsEPassaNoXsd() throws Exception {
+        NotaFiscalEletronica nota = nota();
+        nota.setDataEmissao(java.time.Instant.parse("2027-03-01T12:00:00Z"));
+        NotaFiscalEletronicaItem item = item(1, "1", "100.00", "0", "00");
+        item.setAliquotaIcms(new BigDecimal("18.00"));
+        item.setValorBaseIcms(new BigDecimal("100.00"));
+        item.setValorIcms(new BigDecimal("18.000000"));
+        calculadora.calcularItem(item, INTEGRAL, new AliquotaIbsCbsDTO(2027, new BigDecimal("0.0500"),
+                new BigDecimal("0.0500"), new BigDecimal("10.4000")));
+        nota.getItens().add(item);
+        calculadora.totalizar(nota);
+
+        String xml = assinarEValidar(builder.construir(nota, emitente("3"), destinatario("SP", "123456789012"), null, null));
+
+        assertThat(xml).doesNotContain("<PIS>", "<COFINS>")
+                .contains("<vPIS>0.00</vPIS>", "<vCOFINS>0.00</vCOFINS>", "<gIBSCBS><vBC>82.00</vBC>", "<pCBS>10.40</pCBS>");
+    }
+
     /**
      * CST com grupos próprios no schema oficial PL_010i: gDif (510/515), gTribRegular (550 e 200022) e totais W03 com vDif.
      * Valores conferidos à mão: base 1000,00 por item; alíquotas de 2026 (IBS-UF 0,1%, IBS-Mun 0%, CBS 0,9%).

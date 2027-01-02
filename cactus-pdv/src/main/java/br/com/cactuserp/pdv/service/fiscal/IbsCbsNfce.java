@@ -34,7 +34,7 @@ import java.util.Set;
  *       (isenção/imunidade): só CST + cClassTrib. Os demais (diferimento, suspensão, monofásica, tributação regular...)
  *       exigem dados que o PDV não recebe: sem grupo e aviso, como acima.</li>
  *   <li>Alíquotas por ano da emissão: 2025/2026 fixadas pela NT (IBS-UF 0,1%, IBS-município 0%, CBS 0,9%, mesmos
- *       valores de {@code aliquota_ibs_cbs_vigencia} do ERP). Ano sem alíquota oficial (2027+) com produto classificado
+ *       valores de {@code aliquota_ibs_cbs_vigencia} do ERP). Ano sem alíquota oficial (2028+) com produto classificado
  *       é recusado ({@link NfceConfiguracaoException}), como o 422 da NF-e: nunca alíquota inventada.</li>
  * </ul>
  *
@@ -49,7 +49,9 @@ public class IbsCbsNfce {
     private static final String CST_REDUCAO = "200";
     private static final Set<String> CST_SEM_VALORES = Set.of("400", "410");
     private static final Aliquotas ALIQUOTAS_2025_2026 = new Aliquotas(new BigDecimal("0.1000"), BigDecimal.ZERO.setScale(4), new BigDecimal("0.9000"));
-    private static final Map<Integer, Aliquotas> ALIQUOTAS_POR_ANO = Map.of(2025, ALIQUOTAS_2025_2026, 2026, ALIQUOTAS_2025_2026);
+    /** LC 214 arts. 344 e 347; Resolução do Senado 61/2026 e Ato Conjunto RFB/CGIBS 29/2026 (CBS 10,5% − 0,1). */
+    private static final Aliquotas ALIQUOTAS_2027 = new Aliquotas(new BigDecimal("0.0500"), new BigDecimal("0.0500"), new BigDecimal("10.4000"));
+    private static final Map<Integer, Aliquotas> ALIQUOTAS_POR_ANO = Map.of(2025, ALIQUOTAS_2025_2026, 2026, ALIQUOTAS_2025_2026, 2027, ALIQUOTAS_2027);
 
     private final boolean habilitado;
 

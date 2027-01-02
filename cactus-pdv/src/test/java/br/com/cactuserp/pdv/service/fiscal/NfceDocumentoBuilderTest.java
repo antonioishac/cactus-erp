@@ -219,18 +219,47 @@ class NfceDocumentoBuilderTest {
     }
 
     @Test
-    void ibsCbsEm2027SemAliquotaOficialERecusado() {
+    void ibsCbsEm2028SemAliquotaOficialERecusado() {
         PdvVendaDetalhe item = item(1L, "1", "5.00", "0", "0", "40", null, null, null);
         item.getProduto().setCstIbsCbs("000");
         item.getProduto().setClassificacaoIbsCbs("000001");
         NfceDocumentoBuilder.DadosNfce em2026 = dados(cupom(64L, null), loja("3"), List.of(item),
                 List.of(pagamento("01", "Dinheiro", "5.00")), NFTipoEmissao.EMISSAO_NORMAL);
         NfceDocumentoBuilder.DadosNfce em2027 = new NfceDocumentoBuilder.DadosNfce(em2026.cupom(), em2026.loja(), em2026.itens(),
-                em2026.pagamentos(), em2026.siglasUnidade(), em2026.serie(), em2026.numero(), LocalDateTime.of(2027, 1, 5, 10, 0, 0),
+                em2026.pagamentos(), em2026.siglasUnidade(), em2026.serie(), em2026.numero(), LocalDateTime.of(2028, 1, 5, 10, 0, 0),
                 false, NFTipoEmissao.EMISSAO_NORMAL, null, null, null);
 
         assertThatThrownBy(() -> builder.construir(em2027)).isInstanceOf(NfceConfiguracaoException.class)
-                .hasMessageContaining("alíquota oficial").hasMessageContaining("2027");
+                .hasMessageContaining("alíquota oficial").hasMessageContaining("2028");
+    }
+
+    /** Até 28/02/2027 PIS/Cofins continuam (e saem da base de IBS/CBS); de 01/03 em diante não vão no XML. */
+    @Test
+    void pisCofinsSomemEm01De03De2027EAliquotasDe2027Valem() {
+        PdvVendaDetalhe item = item(1L, "1", "100.00", "0", "0", "40", null, null, null);
+        item.getProduto().setCstIbsCbs("000");
+        item.getProduto().setClassificacaoIbsCbs("000001");
+        item.setTaxaPis(new BigDecimal("1.65"));
+        item.setValorPis(new BigDecimal("1.65"));
+        NfceDocumentoBuilder.DadosNfce base = dados(cupom(65L, null), loja("3"), List.of(item),
+                List.of(pagamento("01", "Dinheiro", "100.00")), NFTipoEmissao.EMISSAO_NORMAL);
+
+        var fevereiro = builder.construir(em(base, LocalDateTime.of(2027, 2, 28, 23, 0))).getInfo().getItens().get(0).getImposto();
+        assertThat(fevereiro.getPis()).isNotNull();
+        assertThat(fevereiro.getIbsCbs().getGIBSCBS().getVBC()).isEqualTo("98.35");
+
+        NFNota marco = builder.construir(em(base, LocalDateTime.of(2027, 3, 1, 8, 0)));
+        var imposto = marco.getInfo().getItens().get(0).getImposto();
+        assertThat(imposto.getPis()).isNull();
+        assertThat(imposto.getCofins()).isNull();
+        assertThat(imposto.getIbsCbs().getGIBSCBS().getVBC()).isEqualTo("100.00");
+        assertThat(imposto.getIbsCbs().getGIBSCBS().getGCBS().getVCBS()).isEqualTo("10.40");
+        assertThat(marco.getInfo().getTotal().getIcmsTotal().getValorPIS()).isEqualTo("0.00");
+    }
+
+    private static NfceDocumentoBuilder.DadosNfce em(NfceDocumentoBuilder.DadosNfce d, LocalDateTime emissao) {
+        return new NfceDocumentoBuilder.DadosNfce(d.cupom(), d.loja(), d.itens(), d.pagamentos(), d.siglasUnidade(),
+                d.serie(), d.numero(), emissao, false, NFTipoEmissao.EMISSAO_NORMAL, null, null, null);
     }
 
     /** NT 2026.005, CRT 1: cAtivSN + gTribSN sem gIBSCBS, totais W59h, válido no XSD oficial PL_010i em vigor. */

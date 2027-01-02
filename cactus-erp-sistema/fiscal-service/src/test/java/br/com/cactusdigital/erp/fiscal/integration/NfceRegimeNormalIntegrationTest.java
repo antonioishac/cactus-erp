@@ -54,6 +54,7 @@ class NfceRegimeNormalIntegrationTest {
 
     @DynamicPropertySource
     static void propriedades(DynamicPropertyRegistry registry) {
+        registry.add("cactus.fiscal.fim-pis-cofins", () -> "2099-01-01"); // compõe com "hoje" e asserta PIS/Cofins
         registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
         registry.add("spring.datasource.username", MYSQL::getUsername);
         registry.add("spring.datasource.password", MYSQL::getPassword);

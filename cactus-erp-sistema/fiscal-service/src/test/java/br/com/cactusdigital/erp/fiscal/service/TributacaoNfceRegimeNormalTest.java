@@ -98,4 +98,18 @@ class TributacaoNfceRegimeNormalTest {
         assertThat(TributacaoNfceRegimeNormal.classificacaoEmitivel(
                 new ClassificacaoIbsCbsDTO("510001", "510", true, false, null, null, "diferimento"))).isFalse();
     }
+
+    @Test
+    void aposOFimDoPisCofinsOItemSaiSemEles() {
+        var item = item();
+        tributacao.aplicarTributosTradicionais(item, produto("CST_00", "18", "1.65", "7.6"), false);
+
+        assertThat(item.getCstPis()).isNull();
+        assertThat(item.getValorPis()).isNull();
+        assertThat(item.getValorCofins()).isNull();
+        assertThat(item.getValorIcms()).isEqualByComparingTo("18");
+        VigenciaPisCofins vigencia = VigenciaPisCofins.padrao();
+        assertThat(vigencia.vigente(java.time.LocalDate.of(2027, 2, 28))).isTrue();
+        assertThat(vigencia.vigente(java.time.LocalDate.of(2027, 3, 1))).isFalse();
+    }
 }

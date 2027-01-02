@@ -35,6 +35,11 @@ public class TributacaoNfceRegimeNormal {
 
     /** Preenche ICMS/PIS/COFINS do item com o cadastro do produto; recusa CST de ICMS fora do conjunto suportado. */
     public void aplicarTributosTradicionais(NotaFiscalConsumidorItem item, ProdutoFiscalDTO produto) {
+        aplicarTributosTradicionais(item, produto, true);
+    }
+
+    /** {@code pisCofins} falso (emissão após o fim do PIS/Cofins, ver {@link VigenciaPisCofins}): item sem PIS/Cofins. */
+    public void aplicarTributosTradicionais(NotaFiscalConsumidorItem item, ProdutoFiscalDTO produto, boolean pisCofins) {
         String cstIcms = semPrefixo(produto.cstIcmsPadrao(), "CST_");
         if (cstIcms == null || !CST_ICMS_SUPORTADOS.contains(cstIcms)) {
             throw new BusinessException(FiscalErrorCode.NFCE_ITEM_TRIBUTACAO_NAO_SUPORTADA,
@@ -53,6 +58,9 @@ public class TributacaoNfceRegimeNormal {
             item.setAliquotaIcms(aliquota);
             item.setValorBaseIcms(item.getValorTotal());
             item.setValorIcms(valor(item.getValorTotal(), aliquota, 6));
+        }
+        if (!pisCofins) {
+            return;
         }
         BigDecimal aliquotaPis = produto.aliquotaPisPadrao();
         if (aliquotaPis != null && aliquotaPis.signum() > 0) {

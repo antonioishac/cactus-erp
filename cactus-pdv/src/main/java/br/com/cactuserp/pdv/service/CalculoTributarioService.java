@@ -1,5 +1,8 @@
 package br.com.cactuserp.pdv.service;
 
+import java.time.ZoneId;
+import java.time.LocalDate;
+import org.springframework.beans.factory.annotation.Value;
 import br.com.cactuserp.pdv.entity.PdvVendaDetalhe;
 import br.com.cactuserp.pdv.entity.Produto;
 import br.com.cactuserp.pdv.service.dto.ResultadoTributario;
@@ -49,6 +52,10 @@ public class CalculoTributarioService {
     private static final BigDecimal CEM = BigDecimal.valueOf(100);
     private static final int ESCALA_VALOR = 2;
 
+    /** A partir desta data o item não leva PIS/Cofins (ver {@link VigenciaPisCofins}). */
+    @Value("${cactus.pdv.fiscal.fim-pis-cofins:" + VigenciaPisCofins.FIM_PADRAO + "}")
+    private String fimPisCofins = VigenciaPisCofins.FIM_PADRAO;
+
     /** Calcula os tributos incidentes sobre {@code valorBase} (normalmente o VALOR_TOTAL do item). */
     public ResultadoTributario calcular(Produto produto, BigDecimal valorBase) {
         if (produto == null) {
@@ -58,8 +65,9 @@ public class CalculoTributarioService {
         RoundingMode arredondamento = resolverArredondamento(produto.getIat());
 
         BigDecimal taxaIcms = taxaOuZero(produto.getTaxaIcms());
-        BigDecimal taxaPis = taxaOuZero(produto.getTaxaPis());
-        BigDecimal taxaCofins = taxaOuZero(produto.getTaxaCofins());
+        boolean pisCofins = LocalDate.now(ZoneId.of("America/Sao_Paulo")).isBefore(LocalDate.parse(fimPisCofins));
+        BigDecimal taxaPis = taxaOuZero(pisCofins ? produto.getTaxaPis() : null);
+        BigDecimal taxaCofins = taxaOuZero(pisCofins ? produto.getTaxaCofins() : null);
         BigDecimal taxaIssqn = taxaOuZero(produto.getTaxaIssqn());
 
         return new ResultadoTributario(

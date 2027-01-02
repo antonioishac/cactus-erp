@@ -37,12 +37,12 @@ comparação de conhecimento geral, não verificada nesta rodada.
 | Ano | IBS UF | IBS Mun | CBS | Fonte | Certeza |
 |---|---|---|---|---|---|
 | 2026 | 0,10 | 0,00 | 0,90 | LC 214/2025 arts. 343 e 346 | Alto |
-| 2027 | 0,05 | 0,05 | 10,40 | LC 214 arts. 344 e 347; Res. Senado 61/2026 (referência 10,5%); Ato Conjunto RFB/CGIBS 29/2026 | Médio |
+| 2027 | 0,05 | 0,05 | 10,40 | LC 214 arts. 344 e 347; Res. Senado 61/2026 (referência 10,5%); Ato Conjunto RFB/CGIBS 29/2026, arts. 2º a 4º (texto oficial lido) | Alto |
 
-- 2027 carregado em `V25__aliquota_ibs_cbs_2027.sql`. A CBS de 10,4% vale se **não** houver lei específica fixando
-  outra; confirmar antes de produção. Fontes:
-  <https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html>,
-  <https://atlaspublico.com.br/regulacao/dou/ato-conjunto-rfb-cgibs-n-29-de-29-de-dezembro-de-2026-1076395> (agregador; o DOU não abriu).
+- 2027 carregado em `V25__aliquota_ibs_cbs_2027.sql` (ERP) e em `IbsCbsNfce` (PDV). O Ato Conjunto 29/2026, art. 3º, § 1º:
+  sem lei específica, CBS = 10,5% − 0,1 = **10,4%**; se vier lei específica, vale a alíquota dela − 0,1.
+  <https://cgibs.gov.br/upload/arquivos/202612/29230730-ato-conjunto-rfb-cgibs-29-29-12-dou.pdf>
+- Até 28/02/2027 o destaque de IBS/CBS é só teste, sem cobrança (ver "PIS/Cofins em 2027").
 - `cClassTrib` padrão: `000001` (tributação integral). Redução e isenção continuam por produto/grupo, pela tabela oficial.
 - Simples Nacional: as alíquotas acima não são destacadas por dentro do DAS; ver C01.
 - 2028 em diante: sem linha cadastrada; a emissão em produção é recusada (de propósito).
@@ -89,9 +89,9 @@ aplica-se a contribuinte (uso e consumo), operação que o ERP não emite. Simpl
 
 ## C06 — Base de IBS/CBS do CT-e regime normal
 
-Em 2026, PIS e Cofins não integram a base (LC 214, art. 12, § 2º, V) — Alto. **A partir de 2027 PIS/Cofins estão
-extintos** (EC 132/2023), então não há o que deduzir: base = prestação − ICMS − DIFAL − FCP, como já implementado.
-Documento de 2026 emitido pelo ERP não deduz PIS/Cofins do CT-e (base um pouco maior); irrelevante para novas emissões.
+PIS e Cofins não integram a base (LC 214, art. 12, § 2º, V) — Alto. Eles valem **até 28/02/2027** (ver abaixo). O CT-e do
+ERP não os calcula: base = prestação − ICMS − DIFAL − FCP, um pouco maior até essa data (período em que o destaque de
+IBS/CBS é só teste). A partir de 01/03/2027 não há o que deduzir.
 
 ## C07 — Transferência entre filiais
 
@@ -128,20 +128,32 @@ fora (Ajuste SINIEF 2/2009 e alterações; leiaute no Guia Prático da EFD ICMS/
 faturamento: para a maioria, só saldos (K200/K280). **Decisão:** não construir agora (cliente-alvo é comércio e
 pequeno porte no Simples); construir K200/K280 quando entrar cliente industrial do regime normal.
 
-## Achado novo, prioridade alta: PIS/Cofins em 2027
+## PIS/Cofins em 2027: valem até 28/02/2027 (corrigido em 2027-01-02)
 
-Com as alíquotas de 2027 cadastradas, a NF-e de regime normal volta a compor. O motor ainda **calcula PIS/Cofins se o
-produto/grupo tiver CST tributado** e os deduz da base de IBS/CBS. Esses tributos não existem mais em 2027: antes de
-emitir, cadastrar os grupos tributários com PIS/Cofins sem incidência (CST 08) e confirmar na NT vigente como o grupo
-deve ir no XML. Também conferir se IBS/CBS entram na base do ICMS na UF (controvérsia aberta).
+A EC 132/2023 (art. 126 do ADCT) e a LC 214 (art. 542) extinguiam PIS e Cofins em 01/01/2027. **Isso mudou**: o acordo
+homologado no STF nas ADIs 8.053/8.071 (21/12/2026) adiou CBS, IBS e IS para **01/03/2027** e manteve PIS/Cofins até
+28/02/2027 "no mesmo regime jurídico". Comunicado conjunto RFB/CGIBS (publicado em 23/12/2026) — Alto:
+<https://www.gov.br/fazenda/pt-br/canais_atendimento/imprensa/notas-conjuntas/comite-gestor-do-IBS-e-receita-federal-emitem-comunicado-conjunto-sobre-adiamento-da-reforma-tributaria>.
+O acordo está **sujeito a referendo do Plenário do STF**: acompanhar.
+
+- NT 2025.002-RTC v1.62 (dez/2026): o grupo PIS/COFINS deixou de ser exigido na NF-e com emissão em 2027 (Q01-20 e
+  S01-20, exceção 2), e o destaque de IBS/CBS até 28/02 aceita as alíquotas de 2026 ou 2027.
+  <https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=jSbrC2dPO8M%3D>
+- **Implementado**, pela data de emissão: até 28/02/2027 nada muda (calcula e deduz da base de IBS/CBS); de 01/03 em
+  diante a NF-e, a NFC-e da loja e a NFC-e do PDV não calculam, não deduzem e não levam os grupos PIS/COFINS (totais
+  0,00). Devolução de nota anterior repete o que a origem destacou — Baixo (interpretação nossa).
+- Se o Plenário derrubar o acordo: `CACTUS_FISCAL_FIM_PIS_COFINS` e `CACTUS_PDV_FIM_PIS_COFINS` (padrão `2027-03-01`).
+- SPED Contribuições de janeiro e fevereiro de 2027 continua obrigatório (mesmo comunicado).
+- Aberto: a NFC-e da loja vai por INI do ACBr; a omissão das seções PIS/COFINS não foi conferida no ACBr. Conferir
+  também se IBS/CBS entram na base do ICMS na UF (controvérsia aberta).
 
 ## O que o contador responsável precisa assinar antes de produção
 
 1. Tabela de documento por operação (C02) e se algum cliente vende online a CNPJ contribuinte.
-2. CBS 2027 = 10,4% e a inexistência de lei específica com outra alíquota.
+2. Inexistência de lei específica com CBS diferente da do Ato Conjunto 29/2026, e o referendo do acordo no STF.
 3. Plano de contas, regras e os cinco limites de C04.
 4. Alíquota interna e FCP de cada UF de destino (C05).
 5. Opção de transferência de mercadoria (C07) antes de qualquer NF-e de transferência.
-6. Tributação por grupo de produto, incluindo PIS/Cofins em 2027, ST/MVA e `pCredSN`.
+6. Tributação por grupo de produto, incluindo PIS/Cofins até 28/02/2027, ST/MVA e `pCredSN`.
 7. Manter recusados `pDif` e `cClassTribReg`, ou informar os valores por escrito (C09).
 8. Enquadramento no Bloco K de cada cliente (C11).

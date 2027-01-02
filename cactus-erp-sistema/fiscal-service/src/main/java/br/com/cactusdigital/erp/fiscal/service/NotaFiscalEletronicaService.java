@@ -103,6 +103,7 @@ public class NotaFiscalEletronicaService {
     private final FiscalMapper mapper;
     private final CalculadoraIbsCbs calculadoraIbsCbs;
     private final SimplesNacionalIbsCbs simplesNacional;
+    private final VigenciaPisCofins vigenciaPisCofins;
     private final RegrasEmissaoIbsCbs regrasEmissaoIbsCbs;
     private final TributacaoIcmsNfe tributacaoIcms;
     private final DestinatarioNfe destinatarioNfe;
@@ -343,6 +344,10 @@ public class NotaFiscalEletronicaService {
                     if (nota.getNotaOrigemId() == null) {
                         LocalDate emissao = LocalDate.ofInstant(nota.getDataEmissao(), FUSO_BRASILIA);
                         nota.getItens().forEach(simplesNacional::limpar);
+                        if (!vigenciaPisCofins.vigente(emissao)) {
+                            // Rascunho composto antes do fim do PIS/Cofins e transmitido depois.
+                            nota.getItens().forEach(NotaFiscalEletronicaService::limparPisCofins);
+                        }
                         if (CRT_REGIME_NORMAL.equals(emitente.crt()) || simplesNacional.ativo(emitente.crt(), emissao)) {
                             recalcularIbsCbs(nota, emitente.crt());
                         }
@@ -537,6 +542,15 @@ public class NotaFiscalEletronicaService {
     }
 
     /** Refaz o IBS/CBS com as alíquotas do ano da emissão (um rascunho composto em dezembro pode ser emitido em janeiro). */
+    private static void limparPisCofins(NotaFiscalEletronicaItem item) {
+        item.setCstPis(null);
+        item.setAliquotaPis(null);
+        item.setValorPis(null);
+        item.setCstCofins(null);
+        item.setAliquotaCofins(null);
+        item.setValorCofins(null);
+    }
+
     private void recalcularIbsCbs(NotaFiscalEletronica nota, String crt) {
         LocalDate emissao = LocalDate.ofInstant(nota.getDataEmissao(), FUSO_BRASILIA);
         boolean calcula = CRT_REGIME_NORMAL.equals(crt) || simplesNacional.calculaGrupoRegular(crt, emissao);
@@ -586,11 +600,13 @@ public class NotaFiscalEletronicaService {
         BigDecimal valorIcms = aliquotaIcms != null && "00".equals(codigoSemPrefixo(produto.cstIcmsPadrao(), "CST_"))
                 ? valorBaseIcms.multiply(aliquotaIcms).divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP)
                 : null;
-        BigDecimal aliquotaPis = produto.aliquotaPisPadrao();
+        boolean pisCofins = vigenciaPisCofins.vigente(nota.getDataEmissao() != null
+                ? LocalDate.ofInstant(nota.getDataEmissao(), FUSO_BRASILIA) : LocalDate.now(FUSO_BRASILIA));
+        BigDecimal aliquotaPis = pisCofins ? produto.aliquotaPisPadrao() : null;
         BigDecimal valorPis = aliquotaPis != null
                 ? base.multiply(aliquotaPis).divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP)
                 : null;
-        BigDecimal aliquotaCofins = produto.aliquotaCofinsPadrao();
+        BigDecimal aliquotaCofins = pisCofins ? produto.aliquotaCofinsPadrao() : null;
         BigDecimal valorCofins = aliquotaCofins != null
                 ? base.multiply(aliquotaCofins).divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP)
                 : null;

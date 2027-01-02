@@ -61,6 +61,7 @@ public class NotaFiscalConsumidorService {
     private final AcbrMonitorClient acbrMonitorClient;
     private final NfceIniBuilder iniBuilder;
     private final TributacaoNfceRegimeNormal tributacao;
+    private final VigenciaPisCofins vigenciaPisCofins;
     private final FiscalMapper mapper;
     private final Transmissoes transmissoes;
     private final PoliticaNfeLoja politicaNfe;
@@ -218,7 +219,7 @@ public class NotaFiscalConsumidorService {
                         "Produto #" + produto.id() + " sem NCM no cadastro nem na variante");
             }
             NotaFiscalConsumidorItem item = itemBase(itemPedido, numeroItem++).ncm(ncm).build();
-            tributacao.aplicarTributosTradicionais(item, produto);
+            tributacao.aplicarTributosTradicionais(item, produto, vigenciaPisCofins.vigente(LocalDate.now(FUSO_BRASILIA)));
             classificarIbsCbs(item, produto);
             itens.add(item);
         }

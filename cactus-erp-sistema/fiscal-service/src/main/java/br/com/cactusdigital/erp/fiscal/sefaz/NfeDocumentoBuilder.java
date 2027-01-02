@@ -1,5 +1,6 @@
 package br.com.cactusdigital.erp.fiscal.sefaz;
 
+import br.com.cactusdigital.erp.fiscal.service.VigenciaPisCofins;
 import br.com.cactusdigital.erp.common.exception.BusinessException;
 import br.com.cactusdigital.erp.fiscal.client.dto.ClienteFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.EmpresaFiscalDTO;
@@ -127,6 +128,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class NfeDocumentoBuilder {
 
+    private final VigenciaPisCofins vigenciaPisCofins;
+
     /** Exigido pela SEFAZ como nome do destinatário em homologação (rejeição 598 quando diferente). */
     public static final String NOME_DESTINATARIO_HOMOLOGACAO = "NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL";
     static final String VERSAO_EMISSOR = "CactusERP 1.0";
@@ -143,6 +146,12 @@ public class NfeDocumentoBuilder {
     private final FiscalProperties properties;
 
     NfeDocumentoBuilder(FiscalProperties properties) {
+        this(properties, VigenciaPisCofins.padrao());
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    NfeDocumentoBuilder(FiscalProperties properties, VigenciaPisCofins vigenciaPisCofins) {
+        this.vigenciaPisCofins = vigenciaPisCofins;
         this.properties = properties;
     }
 
@@ -170,7 +179,15 @@ public class NfeDocumentoBuilder {
                         "Emitente em " + emitente.uf() + ", destinatário em " + enderecoDestinatario.uf()
                                 + ", item " + item.getNumeroItem() + " com CFOP " + cfop + ": gere a NF-e novamente");
             }
-            itens.add(item(item));
+            NFNotaInfoItem montado = item(item);
+            // Sem PIS/Cofins vigentes, item sem valor sai sem os grupos (NT 2025.002 v1.62, Q01-20/S01-20, exceção 2).
+            // Devolução de nota anterior ao fim mantém o que a origem destacou.
+            if (!vigenciaPisCofins.vigente(LocalDate.ofInstant(nota.getDataEmissao(), FUSO_BRASILIA))
+                    && item.getValorPis() == null && item.getValorCofins() == null) {
+                montado.getImposto().setPis(null);
+                montado.getImposto().setCofins(null);
+            }
+            itens.add(montado);
         }
         NFNotaInfoICMSTotal totalIcms = totalIcms(itens, nota.getItens());
         if (nota.getItens().stream().anyMatch(i -> i.getValorBaseUfDestino() != null)) {
@@ -776,6 +793,9 @@ public class NfeDocumentoBuilder {
     }
 
     private static BigDecimal valorPis(NFNotaInfoItemImpostoPIS pis) {
+        if (pis == null) {
+            return BigDecimal.ZERO;
+        }
         if (pis.getAliquota() != null) {
             return new BigDecimal(pis.getAliquota().getValorTributo());
         }
@@ -783,6 +803,9 @@ public class NfeDocumentoBuilder {
     }
 
     private static BigDecimal valorCofins(NFNotaInfoItemImpostoCOFINS cofins) {
+        if (cofins == null) {
+            return BigDecimal.ZERO;
+        }
         if (cofins.getAliquota() != null) {
             return new BigDecimal(cofins.getAliquota().getValor());
         }

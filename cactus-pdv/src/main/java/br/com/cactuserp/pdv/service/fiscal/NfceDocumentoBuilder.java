@@ -1,5 +1,7 @@
 package br.com.cactuserp.pdv.service.fiscal;
 
+import java.time.LocalDate;
+import br.com.cactuserp.pdv.service.VigenciaPisCofins;
 import br.com.cactuserp.pdv.entity.LojaConfiguracao;
 import br.com.cactuserp.pdv.entity.PdvTotalTipoPagamento;
 import br.com.cactuserp.pdv.entity.PdvVendaCabecalho;
@@ -101,6 +103,8 @@ public class NfceDocumentoBuilder {
 
     private final IbsCbsNfce ibsCbs;
 
+    private final LocalDate fimPisCofins;
+
     private final SimplesNacionalNfce simplesNacional;
 
     public NfceDocumentoBuilder() {
@@ -111,9 +115,15 @@ public class NfceDocumentoBuilder {
         this(ibsCbsHabilitado, SimplesNacionalNfceProperties.desligado());
     }
 
+    public NfceDocumentoBuilder(boolean ibsCbsHabilitado, SimplesNacionalNfceProperties simples) {
+        this(ibsCbsHabilitado, simples, VigenciaPisCofins.FIM_PADRAO);
+    }
+
     @Autowired
     public NfceDocumentoBuilder(@Value("${cactus.pdv.fiscal.ibs-cbs.habilitado:true}") boolean ibsCbsHabilitado,
-                                SimplesNacionalNfceProperties simples) {
+                                SimplesNacionalNfceProperties simples,
+                                @Value("${cactus.pdv.fiscal.fim-pis-cofins:" + VigenciaPisCofins.FIM_PADRAO + "}") String fimPisCofins) {
+        this.fimPisCofins = LocalDate.parse(fimPisCofins);
         this.ibsCbs = new IbsCbsNfce(ibsCbsHabilitado);
         this.simplesNacional = new SimplesNacionalNfce(simples);
     }
@@ -353,8 +363,10 @@ public class NfceDocumentoBuilder {
 
         NFNotaInfoItemImposto imposto = new NFNotaInfoItemImposto();
         imposto.setIcms(icms);
-        imposto.setPis(pis(detalhe, simples));
-        imposto.setCofins(cofins(detalhe, simples));
+        if (dados.dataHoraEmissao().toLocalDate().isBefore(fimPisCofins)) {
+            imposto.setPis(pis(detalhe, simples));
+            imposto.setCofins(cofins(detalhe, simples));
+        }
         ibsCbs.item(!simples, detalhe.getProduto(), numeroItem, dados.dataHoraEmissao(), bruto, desconto, acrescimo,
                 valorIcms(imposto.getIcms()), valorPis(imposto.getPis()), valorCofins(imposto.getCofins())).ifPresent(r -> {
             imposto.setIbsCbs(r.grupo());
@@ -390,10 +402,16 @@ public class NfceDocumentoBuilder {
     }
 
     private static BigDecimal valorPis(NFNotaInfoItemImpostoPIS pis) {
+        if (pis == null) {
+            return BigDecimal.ZERO;
+        }
         return new BigDecimal(pis.getAliquota() != null ? pis.getAliquota().getValorTributo() : pis.getOutrasOperacoes().getValorTributo());
     }
 
     private static BigDecimal valorCofins(NFNotaInfoItemImpostoCOFINS cofins) {
+        if (cofins == null) {
+            return BigDecimal.ZERO;
+        }
         return new BigDecimal(cofins.getAliquota() != null ? cofins.getAliquota().getValor() : cofins.getOutrasOperacoes().getValorCOFINS());
     }
 
@@ -501,9 +519,9 @@ public class NfceDocumentoBuilder {
                 icms = icms.add(new BigDecimal(icms00.getValorTributo()));
             }
             NFNotaInfoItemImpostoPIS itemPis = item.getImposto().getPis();
-            pis = pis.add(new BigDecimal(itemPis.getAliquota() != null ? itemPis.getAliquota().getValorTributo() : itemPis.getOutrasOperacoes().getValorTributo()));
+            pis = pis.add(valorPis(itemPis));
             NFNotaInfoItemImpostoCOFINS itemCofins = item.getImposto().getCofins();
-            cofins = cofins.add(new BigDecimal(itemCofins.getAliquota() != null ? itemCofins.getAliquota().getValor() : itemCofins.getOutrasOperacoes().getValorCOFINS()));
+            cofins = cofins.add(valorCofins(itemCofins));
         }
         NFNotaInfoICMSTotal total = new NFNotaInfoICMSTotal();
         total.setBaseCalculoICMS(base);

@@ -30,10 +30,10 @@ Decisões de C02 a C11 e o que assinar: `docs/claude/parecer-contabil-fiscal.md`
 |---|---|---|
 | C01 | A | `cAtivSN`/`gTribSN` na NF-e e NFC-e do Simples: o prazo de 01/03/2027 está confirmado? Qual o código de atividade e as alíquotas? |
 | C02 | M | Venda online: padrão implementado (NF-e fora da UF; NFC-e ou NF-e configurável). Assinar |
-| C03 | A | CBS 2027 (10,4%) carregada. Confirmar; PIS/Cofins sem incidência nos grupos tributários em 2027 |
+| C03 | M | CBS 2027 (10,4%) confirmada no Ato Conjunto RFB/CGIBS 29/2026. Acompanhar o referendo no STF do adiamento para 01/03/2027 |
 | C04 | M | Plano e regras padrão prontos (botão em Plano de Contas). Revisar os limites (CMV, dinheiro no PDV, tributos) |
 | C05 | M | DIFAL base única adotada. Informar alíquota interna e FCP por UF |
-| C06 | B | Resolvido pelo parecer: PIS/Cofins extintos em 2027 |
+| C06 | B | PIS/Cofins valem até 28/02/2027; o CT-e não os deduz da base (destaque só de teste no período) |
 | C07 | M | Transferência: padrão definido (sem ICMS, com crédito). Assinar; a NF-e ainda não existe |
 | C08 | M | Devolução: implementado o padrão. Falta devolução de NFC-e e SPED |
 | C09 | B | `pDif`/`cClassTribReg` seguem recusados até haver indicação escrita |
