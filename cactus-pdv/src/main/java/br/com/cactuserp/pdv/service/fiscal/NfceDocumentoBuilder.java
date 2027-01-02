@@ -20,6 +20,7 @@ import com.fincatto.documentofiscal.nfe400.classes.NFNotaSituacaoOperacionalSimp
 import com.fincatto.documentofiscal.nfe400.classes.NFOrigem;
 import com.fincatto.documentofiscal.nfe400.classes.NFProcessoEmissor;
 import com.fincatto.documentofiscal.nfe400.classes.NFProdutoCompoeValorNota;
+import com.fincatto.documentofiscal.nfe400.classes.NFCodigoAtividadeSimplesNacional;
 import com.fincatto.documentofiscal.nfe400.classes.NFRegimeTributario;
 import com.fincatto.documentofiscal.nfe400.classes.NFTipo;
 import com.fincatto.documentofiscal.nfe400.classes.NFTipoImpressao;
@@ -100,13 +101,21 @@ public class NfceDocumentoBuilder {
 
     private final IbsCbsNfce ibsCbs;
 
+    private final SimplesNacionalNfce simplesNacional;
+
     public NfceDocumentoBuilder() {
         this(true);
     }
 
+    public NfceDocumentoBuilder(boolean ibsCbsHabilitado) {
+        this(ibsCbsHabilitado, SimplesNacionalNfceProperties.desligado());
+    }
+
     @Autowired
-    public NfceDocumentoBuilder(@Value("${cactus.pdv.fiscal.ibs-cbs.habilitado:true}") boolean ibsCbsHabilitado) {
+    public NfceDocumentoBuilder(@Value("${cactus.pdv.fiscal.ibs-cbs.habilitado:true}") boolean ibsCbsHabilitado,
+                                SimplesNacionalNfceProperties simples) {
         this.ibsCbs = new IbsCbsNfce(ibsCbsHabilitado);
+        this.simplesNacional = new SimplesNacionalNfce(simples);
     }
 
     /** Exigido pela SEFAZ no nome do destinatário em homologação (rejeição 598). */
@@ -154,9 +163,15 @@ public class NfceDocumentoBuilder {
 
         List<NFNotaInfoItem> itens = new ArrayList<>();
         List<IbsCbsNfce.ItemIbsCbs> itensIbsCbs = new ArrayList<>();
+        List<SimplesNacionalNfce.ItemSn> itensSn = new ArrayList<>();
+        boolean snAtivo = simplesNacional.ativo(loja.getCrt(), dados.dataHoraEmissao().toLocalDate());
         int numeroItem = 1;
         for (PdvVendaDetalhe detalhe : dados.itens()) {
-            itens.add(item(dados, detalhe, numeroItem, simples, itensIbsCbs));
+            NFNotaInfoItem nfItem = item(dados, detalhe, numeroItem, simples, itensIbsCbs);
+            if (snAtivo) {
+                simplesNacional(dados, detalhe, nfItem, numeroItem, itensSn);
+            }
+            itens.add(nfItem);
             numeroItem++;
         }
         NFNotaInfoICMSTotal totalIcms = totalIcms(itens);
@@ -170,6 +185,7 @@ public class NfceDocumentoBuilder {
         NFNotaInfoTotal total = new NFNotaInfoTotal();
         total.setIcmsTotal(totalIcms);
         ibsCbs.total(itensIbsCbs).ifPresent(total::setIbscbsTot);
+        simplesNacional.total(itensSn).ifPresent(total::setIbscbsTot);
         info.setTotal(total);
         NFNotaInfoTransporte transporte = new NFNotaInfoTransporte();
         transporte.setModalidadeFrete(NFModalidadeFrete.SEM_OCORRENCIA_TRANSPORTE);
@@ -353,6 +369,20 @@ public class NfceDocumentoBuilder {
         item.setProduto(produto);
         item.setImposto(imposto);
         return item;
+    }
+
+    /** Simples a partir de 01/03/2027 (NT 2026.005): cAtivSN no produto e gTribSN no imposto. */
+    private void simplesNacional(DadosNfce dados, PdvVendaDetalhe detalhe, NFNotaInfoItem item, int numeroItem,
+                                 List<SimplesNacionalNfce.ItemSn> itensSn) {
+        NFNotaInfoItemProduto produto = item.getProduto();
+        simplesNacional.codigoAtividade(produto.getNcm(), numeroItem)
+                .ifPresent(c -> produto.setCodigoAtividadeSimplesNacional(NFCodigoAtividadeSimplesNacional.valueOfCodigo(c)));
+        BigDecimal receita = new BigDecimal(produto.getValorTotalBruto())
+                .subtract(dinheiro(detalhe.getValorDesconto())).add(dinheiro(detalhe.getValorAcrescimo()));
+        simplesNacional.item(detalhe.getProduto(), numeroItem, dados.dataHoraEmissao().toLocalDate(), receita).ifPresent(r -> {
+            item.getImposto().setIbsCbs(r.grupo());
+            itensSn.add(r);
+        });
     }
 
     private static BigDecimal valorIcms(NFNotaInfoItemImpostoICMS icms) {

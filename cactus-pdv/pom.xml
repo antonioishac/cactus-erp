@@ -21,7 +21,7 @@
     <properties>
         <java.version>25</java.version>
         <javafx.version>25.0.5</javafx.version>
-        <wmixvideo-nfe.version>5.1.11</wmixvideo-nfe.version>
+        <wmixvideo-nfe.version>5.1.17</wmixvideo-nfe.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 

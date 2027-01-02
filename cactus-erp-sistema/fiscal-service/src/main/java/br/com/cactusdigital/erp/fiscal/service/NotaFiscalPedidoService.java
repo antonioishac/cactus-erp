@@ -51,6 +51,7 @@ public class NotaFiscalPedidoService {
     private final DestinatarioNfe destinatarioNfe;
     private final NotaFiscalEletronicaService notaService;
     private final CalculadoraIbsCbs calculadoraIbsCbs;
+    private final SimplesNacionalIbsCbs simplesNacional;
     private final PoliticaNfeLoja politica;
     private final FiscalMapper mapper;
 
@@ -84,9 +85,13 @@ public class NotaFiscalPedidoService {
             produtos.computeIfAbsent(item.produtoErpIdSnapshot(), cadastroClient::buscarProduto);
         }
         boolean regimeNormal = "3".equals(emitente.crt());
-        var classificacoes = regimeNormal ? notaService.validarIbsCbs(produtos.values()) : Map.<String, br.com.cactusdigital.erp.fiscal.client.dto.ClassificacaoIbsCbsDTO>of();
-        var aliquotas = regimeNormal ? cadastroClient.buscarAliquotasIbsCbs(LocalDate.now(FUSO_BRASILIA)) : null;
-        var extensoes = regimeNormal ? notaService.extensoesIbsCbs(classificacoes.values()) : ExtensoesIbsCbs.NENHUMA;
+        LocalDate hoje = LocalDate.now(FUSO_BRASILIA);
+        simplesNacional.verificar(emitente.crt(), hoje, produtos.values().stream().map(ProdutoFiscalDTO::ncmCodigo).toList());
+        boolean classifica = regimeNormal || simplesNacional.ativo(emitente.crt(), hoje);
+        boolean calcula = regimeNormal || simplesNacional.calculaGrupoRegular(emitente.crt(), hoje);
+        var classificacoes = classifica ? notaService.validarIbsCbs(produtos.values()) : Map.<String, br.com.cactusdigital.erp.fiscal.client.dto.ClassificacaoIbsCbsDTO>of();
+        var aliquotas = calcula ? cadastroClient.buscarAliquotasIbsCbs(hoje) : null;
+        var extensoes = calcula ? notaService.extensoesIbsCbs(classificacoes.values()) : ExtensoesIbsCbs.NENHUMA;
         var regras = notaService.regrasTributarias(loja.empresaId(), emitente, destinatario, produtos.values());
 
         NotaFiscalEletronica nota = NotaFiscalEletronica.builder()
@@ -119,6 +124,9 @@ public class NotaFiscalPedidoService {
             }
             if (aliquotas != null) {
                 calculadoraIbsCbs.calcularItem(item, classificacoes.get(produto.classificacaoIbsCbsPadrao()), aliquotas, extensoes);
+            }
+            if (simplesNacional.ativo(emitente.crt(), hoje)) {
+                simplesNacional.aplicar(item, classificacoes.get(produto.classificacaoIbsCbsPadrao()), emitente.crt(), hoje);
             }
             nota.getItens().add(item);
         }

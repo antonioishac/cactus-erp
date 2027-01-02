@@ -332,6 +332,11 @@ Passo a passo:
 impressora de cupom). `CACTUS_PDV_COMANDA_VENDA_SUBGRUPOS` limita aos ids de subgrupo de cozinha/bar (vazio = todos).
 Itens vindos de mesa/comanda não saem de novo (`ComandaVendaService`).
 
+## NFC-e do Simples Nacional (2027)
+
+`cactus.pdv.fiscal.ibs-cbs.simples-nacional.*` (`CACTUS_PDV_SN_IBS_CBS`): `cAtivSN` e `gTribSN` a partir de 01/03/2027, só CRT 1
+sem regime regular; código e alíquotas são do contador (`SimplesNacionalNfce`; detalhe em `docs/claude/fiscal-tributario.md`, raiz).
+
 ## Pré-venda
 
 A venda em espera (Ctrl+E) é global no banco: outro caixa retoma e o cupom passa para o movimento dele.

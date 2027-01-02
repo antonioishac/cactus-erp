@@ -26,7 +26,8 @@ class NotaFiscalPedidoServiceTest {
     void desligadoPorPadrao_recusaSemConsultarNada() {
         NotaFiscalPedidoService service = new NotaFiscalPedidoService(mock(NotaFiscalEletronicaRepository.class),
                 mock(NotaFiscalConsumidorRepository.class), loja, cadastro, destinatario, mock(NotaFiscalEletronicaService.class),
-                new CalculadoraIbsCbs(), new PoliticaNfeLoja(false), mock(FiscalMapper.class));
+                new CalculadoraIbsCbs(), new SimplesNacionalIbsCbs(br.com.cactusdigital.erp.fiscal.sefaz.SimplesNacionalProperties.desligado()),
+                new PoliticaNfeLoja(false), mock(FiscalMapper.class));
 
         assertThatThrownBy(() -> service.gerarDePedido(1L, 3304557)).hasMessageContaining("desligada");
         verifyNoInteractions(loja, cadastro);

@@ -20,6 +20,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyStore;
 import java.security.cert.X509Certificate;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -230,6 +231,43 @@ class NfceDocumentoBuilderTest {
 
         assertThatThrownBy(() -> builder.construir(em2027)).isInstanceOf(NfceConfiguracaoException.class)
                 .hasMessageContaining("alíquota oficial").hasMessageContaining("2027");
+    }
+
+    /** NT 2026.005, CRT 1: cAtivSN + gTribSN sem gIBSCBS, totais W59h, válido no XSD oficial PL_010i em vigor. */
+    @Test
+    void simplesNacional2027LevaCAtivSnEGTribSnEPassaNoXsdOficial() throws Exception {
+        PdvVendaDetalhe item = item(1L, "2", "50.00", "10.00", "0", null, null, null, null);
+        item.getProduto().setCsosn("102");
+        item.getProduto().setCstIbsCbs("000");
+        item.getProduto().setClassificacaoIbsCbs("000001");
+        NfceDocumentoBuilder comSn = new NfceDocumentoBuilder(true, new SimplesNacionalNfceProperties(true, LocalDate.of(2026, 1, 1),
+                "01", null, List.of(new SimplesNacionalNfceProperties.Vigencia(LocalDate.of(2026, 1, 1), new BigDecimal("0.1234"),
+                new BigDecimal("1.5")))));
+        NfceDocumentoBuilder.DadosNfce dados = dados(cupom(80L, null), loja("1"), List.of(item),
+                List.of(pagamento("01", "Dinheiro", "90.00")), NFTipoEmissao.EMISSAO_NORMAL);
+
+        String xml = assinador.assinar(comSn.construir(dados), new PdvNfceConfig(DFUnidadeFederativa.SP, DFAmbiente.HOMOLOGACAO,
+                dados.tipoEmissao(), certificado, null, 8_000), 80L).xmlLote();
+
+        assertThat(xml).contains("<cAtivSN>01</cAtivSN>",
+                "<gTribSN><gIBSSN><pIBSSN>0.1234</pIBSSN><vIBSSN>0.11</vIBSSN></gIBSSN><gCBSSN><pCBSSN>1.50</pCBSSN><vCBSSN>1.35</vCBSSN></gCBSSN></gTribSN>",
+                "<IBSCBSTot><vBCIBSCBS>0.00</vBCIBSCBS><gTribSN><vIBSSN>0.11</vIBSSN><vCBSSN>1.35</vCBSSN></gTribSN></IBSCBSTot>").doesNotContain("<gIBSCBS>");
+        validarNoSchemaOficial(xml);
+        // Desligado (padrão): nada muda.
+        assertThat(assinar(dados).xmlLote()).doesNotContain("<cAtivSN>", "<IBSCBS>");
+    }
+
+    /** XSD oficial copiado no fiscal-service do mesmo monorepo. */
+    private static void validarNoSchemaOficial(String xmlLote) throws Exception {
+        java.io.File xsd = new java.io.File(
+                "../cactus-erp-sistema/fiscal-service/src/test/resources/schemas/oficial/PL_010i_v1.03/NFe/nfe_v4.00.xsd");
+        org.junit.jupiter.api.Assumptions.assumeTrue(xsd.isFile(), "schema oficial do ERP ausente");
+        var fabrica = javax.xml.parsers.DocumentBuilderFactory.newInstance();
+        fabrica.setNamespaceAware(true);
+        var documento = fabrica.newDocumentBuilder().parse(new org.xml.sax.InputSource(new java.io.StringReader(xmlLote)));
+        var nfe = documento.getElementsByTagNameNS("http://www.portalfiscal.inf.br/nfe", "NFe").item(0);
+        javax.xml.validation.SchemaFactory.newInstance(javax.xml.XMLConstants.W3C_XML_SCHEMA_NS_URI).newSchema(xsd).newValidator()
+                .validate(new javax.xml.transform.dom.DOMSource(nfe));
     }
 
     private static int count(String texto, String trecho) {

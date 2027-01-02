@@ -121,7 +121,23 @@ public class NotaFiscalEletronicaItem extends BaseEntity {
     @Column(name = "valor_cofins", precision = 18, scale = 6)
     private BigDecimal valorCofins;
 
-    // ====== IBS/CBS (Reforma Tributária) — preenchidos só para emitente CRT 3, ver CalculadoraIbsCbs ======
+    // ====== Simples Nacional: cAtivSN e gTribSN, ver SimplesNacionalIbsCbs ======
+    @Column(name = "codigo_atividade_sn", length = 2)
+    private String codigoAtividadeSn;
+
+    @Column(name = "aliquota_ibs_sn", precision = 7, scale = 4)
+    private BigDecimal aliquotaIbsSn;
+
+    @Column(name = "valor_ibs_sn", precision = 15, scale = 2)
+    private BigDecimal valorIbsSn;
+
+    @Column(name = "aliquota_cbs_sn", precision = 7, scale = 4)
+    private BigDecimal aliquotaCbsSn;
+
+    @Column(name = "valor_cbs_sn", precision = 15, scale = 2)
+    private BigDecimal valorCbsSn;
+
+    // ====== IBS/CBS (Reforma Tributária): CRT 3 e Simples com SimplesNacionalIbsCbs ativo, ver CalculadoraIbsCbs ======
     @Column(name = "cst_ibs_cbs", length = 3)
     private String cstIbsCbs;
 

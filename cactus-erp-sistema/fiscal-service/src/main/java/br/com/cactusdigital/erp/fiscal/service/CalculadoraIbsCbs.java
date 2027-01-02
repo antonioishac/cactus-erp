@@ -110,6 +110,12 @@ public class CalculadoraIbsCbs {
         }
     }
 
+    /** Item do Simples sem regime regular: nenhum valor de {@code gIBSCBS}. */
+    void limparCalculo(NotaFiscalEletronicaItem item) {
+        limparExtensoes(item);
+        limparValores(item);
+    }
+
     /** Totais W03 = soma dos itens (regras W34/W35...). Nota sem nenhum item classificado fica com totais nulos. */
     public void totalizar(NotaFiscalEletronica nota) {
         boolean temIbsCbs = nota.getItens().stream().anyMatch(i -> i.getCstIbsCbs() != null);

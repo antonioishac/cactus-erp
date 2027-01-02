@@ -12,7 +12,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 // (ReprocessamentoFiscalService) — ver fase 6 do ROADMAP.md.
 @SpringBootApplication
 @EnableScheduling
-@EnableConfigurationProperties(FiscalPdvProperties.class)
+@EnableConfigurationProperties({FiscalPdvProperties.class, br.com.cactuserp.pdv.service.fiscal.SimplesNacionalNfceProperties.class})
 public class PdvApplication {
     public static void main(String[] args) {
         Application.launch(JavaFxApplication.class, args);

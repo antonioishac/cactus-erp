@@ -25,6 +25,9 @@ import com.fincatto.documentofiscal.nfe400.classes.NFNotaInfoSituacaoTributariaC
 import com.fincatto.documentofiscal.nfe400.classes.NFNotaInfoSituacaoTributariaIPI;
 import com.fincatto.documentofiscal.nfe400.classes.NFNotaInfoSituacaoTributariaPIS;
 import com.fincatto.documentofiscal.nfe400.classes.NFNotaSituacaoOperacionalSimplesNacional;
+import com.fincatto.documentofiscal.nfe400.classes.NFCodigoAtividadeSimplesNacional;
+import com.fincatto.documentofiscal.nfe400.classes.NFTipoRegimeIBSCBS;
+import com.fincatto.documentofiscal.nfe400.classes.nota.NFNotaInfoItemImpostoIBSCBSTribSN;
 import com.fincatto.documentofiscal.nfe400.classes.NFOrigem;
 import com.fincatto.documentofiscal.nfe400.classes.NFProcessoEmissor;
 import com.fincatto.documentofiscal.nfe400.classes.NFProdutoCompoeValorNota;
@@ -191,9 +194,13 @@ public class NfeDocumentoBuilder {
                     ZonedDateTime.ofInstant(nota.getDataSaida(), FUSO_BRASILIA).truncatedTo(ChronoUnit.SECONDS));
         }
         info.setEmitente(emitente(emitente));
+        if (nota.getItens().stream().anyMatch(i -> i.getCodigoAtividadeSn() != null && i.getValorCbsSn() == null
+                && i.getValorBaseIbsCbs() != null)) {
+            info.getEmitente().setTipoRegimeIBSCBS(NFTipoRegimeIBSCBS.SIMPLES_NACIONAL_REGIME_REGULAR);
+        }
         info.setDestinatario(destinatario(nota, destinatario, enderecoDestinatario, indicadorIe));
         info.setItens(itens);
-        info.setTotal(total(nota, totalIcms));
+        info.setTotal(total(nota, totalIcms, emitente.crt()));
         info.setTransporte(transporte(transportadora));
         if (nota.getPedidoId() != null) {
             info.getIdentificacao().setIndicadorPresencaComprador(NFIndicadorPresencaComprador.OPERACAO_NAO_PRESENCIAL_INTERNET);
@@ -349,6 +356,9 @@ public class NfeDocumentoBuilder {
             produto.setValorDesconto(desconto);
         }
         produto.setCompoeValorNota(NFProdutoCompoeValorNota.SIM);
+        if (item.getCodigoAtividadeSn() != null) {
+            produto.setCodigoAtividadeSimplesNacional(NFCodigoAtividadeSimplesNacional.valueOfCodigo(item.getCodigoAtividadeSn()));
+        }
         if (item.getValorFrete() != null && item.getValorFrete().signum() > 0) {
             produto.setValorFrete(dinheiro(item.getValorFrete()));
         }
@@ -602,6 +612,7 @@ public class NfeDocumentoBuilder {
         NFNotaInfoItemImpostoIBSCBS ibsCbs = new NFNotaInfoItemImpostoIBSCBS();
         ibsCbs.setCst(NFNotaInfoImpostoTributacaoIBSCBS.valueOfCodigo(item.getCstIbsCbs()));
         ibsCbs.setcClassTrib(item.getClassificacaoIbsCbs());
+        simplesNacional(item).ifPresent(ibsCbs::setGrupoTributacaoSimplesNacional);
         if (item.getValorBaseIbsCbs() == null) {
             return Optional.of(ibsCbs);
         }
@@ -634,6 +645,25 @@ public class NfeDocumentoBuilder {
 
         ibsCbs.setGIBSCBS(grupo);
         return Optional.of(ibsCbs);
+    }
+
+    /** gTribSN (UB115a): IBS só para CRT 1; CBS sempre. */
+    private static Optional<NFNotaInfoItemImpostoIBSCBSTribSN> simplesNacional(NotaFiscalEletronicaItem item) {
+        if (item.getValorCbsSn() == null) {
+            return Optional.empty();
+        }
+        NFNotaInfoItemImpostoIBSCBSTribSN grupo = new NFNotaInfoItemImpostoIBSCBSTribSN();
+        if (item.getValorIbsSn() != null) {
+            NFNotaInfoItemImpostoIBSCBSTribSN.GIBSSN ibs = new NFNotaInfoItemImpostoIBSCBSTribSN.GIBSSN();
+            ibs.setPIBSSN(percentual(item.getAliquotaIbsSn()));
+            ibs.setVIBSSN(dinheiro(item.getValorIbsSn()));
+            grupo.setGIBSSN(ibs);
+        }
+        NFNotaInfoItemImpostoIBSCBSTribSN.GCBSSN cbs = new NFNotaInfoItemImpostoIBSCBSTribSN.GCBSSN();
+        cbs.setPCBSSN(percentual(item.getAliquotaCbsSn()));
+        cbs.setVCBSSN(dinheiro(item.getValorCbsSn()));
+        grupo.setGCBSSN(cbs);
+        return Optional.of(grupo);
     }
 
     /** gDif (UB21/UB40/UB59) dos CST 510/515: pDif e vDif já calculados por {@code CalculadoraIbsCbs}. */
@@ -759,13 +789,33 @@ public class NfeDocumentoBuilder {
         return cofins.getOutrasOperacoes() != null ? new BigDecimal(cofins.getOutrasOperacoes().getValorCOFINS()) : BigDecimal.ZERO;
     }
 
-    private NFNotaInfoTotal total(NotaFiscalEletronica nota, NFNotaInfoICMSTotal totalIcms) {
+    private NFNotaInfoTotal total(NotaFiscalEletronica nota, NFNotaInfoICMSTotal totalIcms, String crt) {
         NFNotaInfoTotal total = new NFNotaInfoTotal();
         total.setIcmsTotal(totalIcms);
-        if (nota.getValorBaseIbsCbs() != null) {
+        // CRT 1 sem regime regular não leva gIBSCBS em item nenhum: o total tem só o gTribSN (W59h).
+        boolean temRegular = nota.getValorBaseIbsCbs() != null && (!"1".equals(crt)
+                || nota.getItens().stream().anyMatch(i -> i.getValorBaseIbsCbs() != null));
+        if (temRegular) {
             total.setIbscbsTot(totalIbsCbs(nota));
         }
+        if (nota.getItens().stream().anyMatch(i -> i.getValorCbsSn() != null)) {
+            NFNotaInfoIBSCBSTot.GTribSN sn = new NFNotaInfoIBSCBSTot.GTribSN();
+            sn.setVIBSSN(somar(nota, NotaFiscalEletronicaItem::getValorIbsSn));
+            sn.setVCBSSN(somar(nota, NotaFiscalEletronicaItem::getValorCbsSn));
+            if (total.getIbscbsTot() == null) {
+                // Opcional no PL_010i v1.03, mas a biblioteca ainda exige: soma dos vBC dos itens = zero.
+                NFNotaInfoIBSCBSTot soSimples = new NFNotaInfoIBSCBSTot();
+                soSimples.setVBCIBSCBS(dinheiro(null));
+                total.setIbscbsTot(soSimples);
+            }
+            total.getIbscbsTot().setGrupoTributacaoSimplesNacional(sn);
+        }
         return total;
+    }
+
+    private static BigDecimal somar(NotaFiscalEletronica nota, java.util.function.Function<NotaFiscalEletronicaItem, BigDecimal> campo) {
+        return nota.getItens().stream().map(campo).map(NfeDocumentoBuilder::dinheiro).reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2);
     }
 
     /** Grupo W03. O diferimento vem dos itens; devolução de tributo e crédito presumido não são emitidos: zeros. */

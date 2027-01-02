@@ -34,6 +34,9 @@ import java.security.KeyStore;
 import java.security.cert.X509Certificate;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Map;
+import br.com.cactusdigital.erp.fiscal.service.SimplesNacionalIbsCbs;
+import java.time.LocalDate;
 import java.util.List;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -265,6 +268,80 @@ class NfeDocumentoBuilderTest {
                 "<indFinal>1</indFinal>", "<indIEDest>9</indIEDest>", "<vNF>29.97</vNF>").doesNotContain("<IBSCBS>");
     }
 
+    private static SimplesNacionalIbsCbs simplesNacional(boolean regimeRegular) {
+        return new SimplesNacionalIbsCbs(new SimplesNacionalProperties(true, LocalDate.of(2026, 1, 1), regimeRegular, "01",
+                Map.of("2202", "02"), List.of(new SimplesNacionalProperties.Vigencia(LocalDate.of(2026, 1, 1),
+                        new BigDecimal("0.1234"), new BigDecimal("1.5")))));
+    }
+
+    private static final LocalDate EMISSAO = LocalDate.of(2026, 10, 25);
+
+    private static NotaFiscalEletronicaItem itemSimples(int numero, String quantidade, String unitario, String desconto) {
+        NotaFiscalEletronicaItem item = item(numero, quantidade, unitario, desconto, null);
+        item.setCsosn("102");
+        item.setCstPis("49");
+        item.setCstCofins("49");
+        return item;
+    }
+
+    @Test
+    void simplesSemRegimeRegular_levaCAtivSnEGTribSnSemGIbsCbsEPassaNoXsd() throws Exception {
+        SimplesNacionalIbsCbs sn = simplesNacional(false);
+        NotaFiscalEletronica nota = nota();
+        NotaFiscalEletronicaItem tributado = itemSimples(1, "2", "50.00", "10.00");
+        NotaFiscalEletronicaItem imune = itemSimples(2, "1", "50.00", "0");
+        imune.setNcm("49011000");
+        sn.aplicar(tributado, INTEGRAL, "1", EMISSAO);
+        sn.aplicar(imune, IMUNIDADE, "1", EMISSAO);
+        nota.getItens().addAll(List.of(tributado, imune));
+        calculadora.totalizar(nota);
+
+        String xml = assinarEValidar(builder.construir(nota, emitente("1"), destinatario("SP", null), null, null));
+
+        // base = vProd - vDesc = 90,00
+        assertThat(xml)
+                .contains("<cAtivSN>02</cAtivSN>", "<cAtivSN>01</cAtivSN>")
+                .contains("<IBSCBS><CST>000</CST><cClassTrib>000001</cClassTrib><gTribSN><gIBSSN><pIBSSN>0.1234</pIBSSN><vIBSSN>0.11</vIBSSN>"
+                        + "</gIBSSN><gCBSSN><pCBSSN>1.50</pCBSSN><vCBSSN>1.35</vCBSSN></gCBSSN></gTribSN></IBSCBS>")
+                .contains("<IBSCBS><CST>410</CST><cClassTrib>410001</cClassTrib></IBSCBS>")
+                .contains("<IBSCBSTot><vBCIBSCBS>0.00</vBCIBSCBS><gTribSN><vIBSSN>0.11</vIBSSN><vCBSSN>1.35</vCBSSN></gTribSN></IBSCBSTot>")
+                .doesNotContain("<gIBSCBS>", "<tpRegimeIBSCBS>");
+    }
+
+    @Test
+    void simplesSublimite_levaCbsZeradaNoGrupoRegularEGTribSnSoDeCbs() throws Exception {
+        NotaFiscalEletronica nota = nota();
+        NotaFiscalEletronicaItem item = itemSimples(1, "1", "100.00", "0");
+        calculadora.calcularItem(item, INTEGRAL, ALIQUOTAS_2026);
+        simplesNacional(false).aplicar(item, INTEGRAL, "2", EMISSAO);
+        nota.getItens().add(item);
+        calculadora.totalizar(nota);
+
+        String xml = assinarEValidar(builder.construir(nota, emitente("2"), destinatario("SP", null), null, null));
+
+        assertThat(xml)
+                .contains("<gCBS><pCBS>0.00</pCBS><vCBS>0.00</vCBS></gCBS>")
+                .contains("<gTribSN><gCBSSN><pCBSSN>1.50</pCBSSN><vCBSSN>1.50</vCBSSN></gCBSSN></gTribSN>")
+                .contains("<gTribSN><vIBSSN>0.00</vIBSSN><vCBSSN>1.50</vCBSSN></gTribSN>")
+                .doesNotContain("<gIBSSN>");
+    }
+
+    @Test
+    void simplesComRegimeRegular_informaTpRegimeESemGTribSnEPassaNoXsd() throws Exception {
+        NotaFiscalEletronica nota = nota();
+        NotaFiscalEletronicaItem item = itemSimples(1, "1", "100.00", "0");
+        calculadora.calcularItem(item, INTEGRAL, ALIQUOTAS_2026);
+        simplesNacional(true).aplicar(item, INTEGRAL, "1", EMISSAO);
+        nota.getItens().add(item);
+        calculadora.totalizar(nota);
+
+        String xml = assinarEValidar(builder.construir(nota, emitente("1"), destinatario("SP", null), null, null));
+
+        assertThat(xml)
+                .contains("<CRT>1</CRT><tpRegimeIBSCBS>1</tpRegimeIBSCBS>", "<cAtivSN>02</cAtivSN>", "<gIBSCBS><vBC>100.00</vBC>")
+                .doesNotContain("<gTribSN>");
+    }
+
     private final TributacaoIcmsNfe tributacao = new TributacaoIcmsNfe();
 
     private static TributacaoResolvidaDTO regra(int cfop, String cst, String csosn, String aliquota, String percentualBase) {
@@ -467,7 +544,7 @@ class NfeDocumentoBuilderTest {
     }
 
     /** Schema em vigor (Pacote de Liberação 010i, NT 2025.002 v1.60/v1.61) — a biblioteca só empacota até o 010h. */
-    private static final String SCHEMA_OFICIAL = "/schemas/oficial/PL_010i_v1.02/NFe/nfe_v4.00.xsd";
+    private static final String SCHEMA_OFICIAL = "/schemas/oficial/PL_010i_v1.03/NFe/nfe_v4.00.xsd";
 
     /** Valida a {@code <NFe>} assinada (sem o envelope do lote) contra o XSD oficial copiado do Portal Nacional da NF-e. */
     private static void validarNoSchemaOficial(String xmlLote) throws Exception {

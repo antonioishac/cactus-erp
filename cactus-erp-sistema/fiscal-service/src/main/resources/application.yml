@@ -101,6 +101,13 @@ cactus:
       cst-estendidos-habilitado: ${CACTUS_FISCAL_IBS_CBS_CST_ESTENDIDOS:false}
       percentual-diferimento: ${CACTUS_FISCAL_IBS_CBS_PERCENTUAL_DIFERIMENTO:}
       classificacao-regular: ${CACTUS_FISCAL_IBS_CBS_CLASSIFICACAO_REGULAR:}
+      # cAtivSN/gTribSN da NF-e do Simples (NT 2026.005), obrigatórios em 01/03/2027. Valores do contador, sem padrão.
+      # Alíquotas por vigência: CACTUS_FISCAL_IBSCBS_SIMPLESNACIONAL_ALIQUOTAS_0_INICIO (_PERCENTUALIBS, _PERCENTUALCBS).
+      simples-nacional:
+        habilitado: ${CACTUS_FISCAL_SN_IBS_CBS:false}
+        inicio: ${CACTUS_FISCAL_SN_INICIO:2027-03-01}
+        regime-regular: ${CACTUS_FISCAL_SN_REGIME_REGULAR:false}
+        codigo-atividade: ${CACTUS_FISCAL_SN_CODIGO_ATIVIDADE:}
     # Distribuição DF-e (NF-e recebidas) e manifestação do destinatário. O intervalo mínimo nunca fica abaixo de 1h
     # (a SEFAZ bloqueia por consumo indevido, cStat 656). O job agendado nasce DESLIGADO e ainda exige cada empresa
     # marcada (PUT /api/v1/dfe/controle/agendamento).

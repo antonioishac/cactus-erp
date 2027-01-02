@@ -443,5 +443,30 @@ Antes, o envio era uma chamada best-effort depois do commit: contabilidade fora 
 - CRT 3: `gIBSCBS` CST 000/000001; `vBC` = vTPrest − ICMS − vICMSUFFim − vFCPUFFim (PIS/COFINS pendente do contador). Alíquotas consultadas no cadastro a cada transmissão (não persistidas). 2027 sem cadastro: produção 422; homologação IBS 0,05+0,05 e CBS 0,9 (exceção de teste da NT).
 - DIFAL: interestadual, tomador não contribuinte, regime normal. `vBCUFFim` = prestação, `vICMSUFFim` = base × (interna − interestadual), `vICMSUFIni` = 0. Interestadual = alíquota de ICMS do CT-e (4/7/12). Conferido na geração, antes de reservar o número.
 - Fallback ACBr (`CteIniBuilder`) não leva IBS/CBS nem DIFAL.
-- NF-e/NFC-e do Simples: ver BACKLOG (cAtivSN/gTribSN até 01/03/2027).
+- NF-e/NFC-e do Simples: ver a seção abaixo (cAtivSN/gTribSN até 01/03/2027).
+- Nada foi transmitido.
+
+## NF-e/NFC-e do Simples Nacional: cAtivSN e gTribSN (2027-01-02)
+
+Fontes oficiais:
+- NT 2026.005 v1.01: https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=zSgnErINMF8%3D (teste até 26/10/2026, produção 14/12/2026; tabela do item 2.3; regras 1275/1276/1277/1284).
+- NT 2025.002 v1.62: 1021/1022 e pCBS não se aplicam a CRT 1/CRT 2 sem `tpRegimeIBSCBS`.
+- Ato Conjunto RFB/CGIBS 7/2026 (DOU 13/11/2026): https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=fbGtSAqS8Qo%3D
+- Cronograma da Receita (com o Ato 27/2026): https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/reforma-tributaria-do-consumo/orientacoes-da-reforma-tributaria/cronograma (Simples sem regime regular: 01/03/2027).
+- XSD PL_010i v1.03 (21/12/2026): https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=2ZYbFrRFKL8%3D (cópia usada nos testes).
+
+Implementado (desligado por padrão; vigência `inicio`, padrão 01/03/2027):
+
+| Emitente | cAtivSN | gIBSCBS | gTribSN | Onde |
+|---|---|---|---|---|
+| CRT 1 sem regime regular | sim | não | gIBSSN + gCBSSN | ERP e PDV |
+| CRT 2 sem regime regular | sim | com CBS zerada | gCBSSN | ERP |
+| CRT 1/2 com regime regular (`tpRegimeIBSCBS=1`) | sim | completo | não | ERP |
+| MEI (CRT 4) | não | não | não | — |
+
+- ERP: `SimplesNacionalIbsCbs`, `V29`, recalculado na emissão; devolução espelha a origem. Configuração incompleta = 422 antes de reservar o número.
+- PDV: `SimplesNacionalNfce`; dado que falta não bloqueia a venda (campo fica de fora, com log). wmixvideo 5.1.11 -> 5.1.17.
+- A biblioteca ainda exige `vBCIBSCBS` no total (opcional no XSD 1.03): vai `0.00` no total só com `gTribSN`.
+- Alíquotas e código de atividade são do contador: não há padrão. Exemplo (ambiente):
+  `CACTUS_FISCAL_IBSCBS_SIMPLESNACIONAL_ALIQUOTAS_0_INICIO`, `..._0_PERCENTUALIBS`, `..._0_PERCENTUALCBS`; no Docker, colocar em `environment` do `fiscal-service`.
 - Nada foi transmitido.

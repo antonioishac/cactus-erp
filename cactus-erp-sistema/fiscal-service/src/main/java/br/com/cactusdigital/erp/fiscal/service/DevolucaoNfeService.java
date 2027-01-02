@@ -42,6 +42,7 @@ public class DevolucaoNfeService {
 
     private static final String[] VALORES_2_CASAS = {"valorBaseIbsCbs", "valorIbsUf", "valorIbsMunicipio", "valorIbs",
             "valorCbs", "valorDiferimentoIbsUf", "valorDiferimentoIbsMunicipio", "valorDiferimentoCbs",
+            "valorIbsSn", "valorCbsSn",
             "valorTributoRegIbsUf", "valorTributoRegIbsMunicipio", "valorTributoRegCbs", "valorBaseSt", "valorSt",
             "valorCreditoSn", "valorFrete", "valorBaseUfDestino", "valorIcmsUfDestino", "valorFcpDestino"};
     private static final String[] VALORES_6_CASAS = {"valorTotal", "valorDesconto", "valorBaseIcms", "valorIcms",

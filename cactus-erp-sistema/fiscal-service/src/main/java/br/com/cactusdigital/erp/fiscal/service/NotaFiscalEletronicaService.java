@@ -102,6 +102,7 @@ public class NotaFiscalEletronicaService {
     private final SagaAuditoriaService sagaAuditoriaService;
     private final FiscalMapper mapper;
     private final CalculadoraIbsCbs calculadoraIbsCbs;
+    private final SimplesNacionalIbsCbs simplesNacional;
     private final RegrasEmissaoIbsCbs regrasEmissaoIbsCbs;
     private final TributacaoIcmsNfe tributacaoIcms;
     private final DestinatarioNfe destinatarioNfe;
@@ -192,9 +193,13 @@ public class NotaFiscalEletronicaService {
         boolean regimeNormal = CRT_REGIME_NORMAL.equals(emitente.crt());
         // Regra completa do motor (interestadual, ST, redução, crédito SN): também lida antes de reservar o número.
         Map<Long, RegraItem> regras = regrasTributarias(venda.empresaId(), emitente, cliente, produtos.values());
-        Map<String, ClassificacaoIbsCbsDTO> classificacoes = regimeNormal ? validarIbsCbs(produtos.values()) : Map.of();
-        AliquotaIbsCbsDTO aliquotas = regimeNormal ? cadastroClient.buscarAliquotasIbsCbs(LocalDate.now(FUSO_BRASILIA)) : null;
-        ExtensoesIbsCbs extensoes = regimeNormal ? extensoesIbsCbs(classificacoes.values()) : ExtensoesIbsCbs.NENHUMA;
+        LocalDate hoje = LocalDate.now(FUSO_BRASILIA);
+        simplesNacional.verificar(emitente.crt(), hoje, produtos.values().stream().map(ProdutoFiscalDTO::ncmCodigo).toList());
+        boolean classifica = regimeNormal || simplesNacional.ativo(emitente.crt(), hoje);
+        boolean calcula = regimeNormal || simplesNacional.calculaGrupoRegular(emitente.crt(), hoje);
+        Map<String, ClassificacaoIbsCbsDTO> classificacoes = classifica ? validarIbsCbs(produtos.values()) : Map.of();
+        AliquotaIbsCbsDTO aliquotas = calcula ? cadastroClient.buscarAliquotasIbsCbs(hoje) : null;
+        ExtensoesIbsCbs extensoes = calcula ? extensoesIbsCbs(classificacoes.values()) : ExtensoesIbsCbs.NENHUMA;
 
         NotaFiscalEletronica nota = NotaFiscalEletronica.builder()
                 .vendaId(venda.id())
@@ -206,7 +211,7 @@ public class NotaFiscalEletronicaService {
                 .build();
 
         sagaOrchestrator.executar("GERAR_NOTA_FISCAL_ELETRONICA", nota,
-                construirPassosComposicao(nota, venda, produtos, regras, classificacoes, aliquotas, extensoes), new NotaFiscalSagaAuditor(sagaAuditoriaService));
+                construirPassosComposicao(nota, venda, produtos, regras, classificacoes, aliquotas, extensoes, emitente.crt()), new NotaFiscalSagaAuditor(sagaAuditoriaService));
         nota.setValorTotal(nota.getValorTotal().add(nota.getItens().stream()
                 .map(i -> i.getValorSt() == null ? BigDecimal.ZERO : i.getValorSt()).reduce(BigDecimal.ZERO, BigDecimal::add)));
         calculadoraIbsCbs.totalizar(nota);
@@ -217,7 +222,7 @@ public class NotaFiscalEletronicaService {
     private List<SagaStep<NotaFiscalEletronica>> construirPassosComposicao(NotaFiscalEletronica nota, VendaClienteDTO venda,
             Map<Long, ProdutoFiscalDTO> produtos, Map<Long, RegraItem> regras,
             Map<String, ClassificacaoIbsCbsDTO> classificacoes, AliquotaIbsCbsDTO aliquotas,
-            ExtensoesIbsCbs extensoes) {
+            ExtensoesIbsCbs extensoes, String crt) {
         List<SagaStep<NotaFiscalEletronica>> passos = new ArrayList<>();
         passos.add(new SagaStep<NotaFiscalEletronica>() {
             @Override
@@ -259,6 +264,10 @@ public class NotaFiscalEletronicaService {
                     }
                     if (aliquotas != null) {
                         calculadoraIbsCbs.calcularItem(item, classificacoes.get(produto.classificacaoIbsCbsPadrao()), aliquotas, extensoes);
+                    }
+                    LocalDate hoje = LocalDate.now(FUSO_BRASILIA);
+                    if (simplesNacional.ativo(crt, hoje)) {
+                        simplesNacional.aplicar(item, classificacoes.get(produto.classificacaoIbsCbsPadrao()), crt, hoje);
                     }
                     n.getItens().add(item);
                 }
@@ -330,8 +339,12 @@ public class NotaFiscalEletronicaService {
                             : null;
                     EmpresaConfiguracaoFiscalDTO configuracao = cadastroClient.buscarConfiguracaoFiscal(nota.getEmpresaId());
                     // A devolução repete a tributação (e as alíquotas) da nota de origem.
-                    if (CRT_REGIME_NORMAL.equals(emitente.crt()) && nota.getNotaOrigemId() == null) {
-                        recalcularIbsCbs(nota);
+                    if (nota.getNotaOrigemId() == null) {
+                        LocalDate emissao = LocalDate.ofInstant(nota.getDataEmissao(), FUSO_BRASILIA);
+                        nota.getItens().forEach(simplesNacional::limpar);
+                        if (CRT_REGIME_NORMAL.equals(emitente.crt()) || simplesNacional.ativo(emitente.crt(), emissao)) {
+                            recalcularIbsCbs(nota, emitente.crt());
+                        }
                     }
                     travaHomologacao.verificar(configuracao, nota.getAmbiente());
                     VendaClienteDTO venda = nota.getVendaId() != null && nota.getNotaOrigemId() == null
@@ -520,8 +533,10 @@ public class NotaFiscalEletronicaService {
     }
 
     /** Refaz o IBS/CBS com as alíquotas do ano da emissão (um rascunho composto em dezembro pode ser emitido em janeiro). */
-    private void recalcularIbsCbs(NotaFiscalEletronica nota) {
-        AliquotaIbsCbsDTO aliquotas = cadastroClient.buscarAliquotasIbsCbs(LocalDate.ofInstant(nota.getDataEmissao(), FUSO_BRASILIA));
+    private void recalcularIbsCbs(NotaFiscalEletronica nota, String crt) {
+        LocalDate emissao = LocalDate.ofInstant(nota.getDataEmissao(), FUSO_BRASILIA);
+        boolean calcula = CRT_REGIME_NORMAL.equals(crt) || simplesNacional.calculaGrupoRegular(crt, emissao);
+        AliquotaIbsCbsDTO aliquotas = calcula ? cadastroClient.buscarAliquotasIbsCbs(emissao) : null;
         Map<String, ClassificacaoIbsCbsDTO> classificacoes = new HashMap<>();
         for (NotaFiscalEletronicaItem item : nota.getItens()) {
             if (item.getClassificacaoIbsCbs() == null) {
@@ -536,9 +551,15 @@ public class NotaFiscalEletronicaService {
                         "Item " + item.getNumeroItem() + ", cClassTrib " + classificacao.codigo() + ": " + motivo);
             });
         }
-        ExtensoesIbsCbs extensoes = extensoesIbsCbs(classificacoes.values());
+        ExtensoesIbsCbs extensoes = calcula ? extensoesIbsCbs(classificacoes.values()) : ExtensoesIbsCbs.NENHUMA;
         for (NotaFiscalEletronicaItem item : nota.getItens()) {
-            calculadoraIbsCbs.calcularItem(item, classificacoes.get(item.getClassificacaoIbsCbs()), aliquotas, extensoes);
+            ClassificacaoIbsCbsDTO classificacao = classificacoes.get(item.getClassificacaoIbsCbs());
+            if (calcula) {
+                calculadoraIbsCbs.calcularItem(item, classificacao, aliquotas, extensoes);
+            } else {
+                calculadoraIbsCbs.limparCalculo(item);
+            }
+            simplesNacional.aplicar(item, classificacao, crt, emissao);
         }
         calculadoraIbsCbs.totalizar(nota);
     }
