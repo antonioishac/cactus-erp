@@ -18,7 +18,8 @@ import {
   useOrcamento,
   useRemoverItemOrcamento,
 } from './queries'
-import { exportarPropostaOrcamento } from './api'
+import { enviarPropostaEmail, exportarPropostaOrcamento } from './api'
+import ContatoClienteAcoes from '@shared/ui/ContatoClienteAcoes'
 import { SITUACAO_ORCAMENTO_LABEL } from './types'
 import type { VendaOrcamentoItemResponse } from './types'
 import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
@@ -113,6 +114,13 @@ export default function OrcamentoDetailPage() {
             >
               Proposta em PDF
             </Button>
+            {(orcamento.situacao === 'ENVIADO' || orcamento.situacao === 'APROVADO') && (
+              <ContatoClienteAcoes
+                clienteId={orcamento.clienteId}
+                textoWhatsApp={`Segue o orçamento nº ${orcamento.codigo || orcamento.id}, no valor de ${moeda(orcamento.valorTotal)}${orcamento.validade ? `, válido até ${dayjs(orcamento.validade).format('DD/MM/YYYY')}` : ''}.`}
+                enviarEmail={podeOrcar ? (para, msg) => enviarPropostaEmail(orcamentoId, para, msg) : undefined}
+              />
+            )}
             {orcamento.situacao === 'RASCUNHO' && (
               <Tooltip title={podeEnviar ? undefined : bloqueadoPorAlcada ? 'Desconto acima da alçada' : 'Adicione ao menos um item antes de enviar'}>
                 <Button type="primary" disabled={!podeEnviar} loading={enviar.isPending} onClick={() => handleTransicao(enviar, 'Orçamento enviado.', 'Falha ao enviar orçamento.')}>

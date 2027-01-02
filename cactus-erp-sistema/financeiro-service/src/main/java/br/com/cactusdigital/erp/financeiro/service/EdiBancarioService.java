@@ -96,6 +96,9 @@ public class EdiBancarioService {
     public RemessaBancariaResponse gerarRemessa(GerarRemessaRequest request) {
         ContaBancaria conta = contaBancariaRepository.findById(request.contaBancariaId())
                 .orElseThrow(() -> NotFoundException.of("Conta bancária", request.contaBancariaId()));
+        if (conta.getBancoId() == null) {
+            throw new BusinessException(FinanceiroErrorCode.CONTA_SEM_BANCO_PARA_REMESSA);
+        }
         Banco banco = bancoRepository.findById(conta.getBancoId())
                 .orElseThrow(() -> NotFoundException.of("Banco da conta bancária", conta.getBancoId()));
 
@@ -103,7 +106,7 @@ public class EdiBancarioService {
 
         RemessaBancaria remessa = remessaRepository.save(RemessaBancaria.builder()
                 .contaBancariaId(conta.getId())
-                .empresaId(request.empresaId())
+                .empresaId(conta.getEmpresaId())
                 .dataGeracao(LocalDate.now())
                 .numeroSequencialArquivo(numeroSequencialArquivo)
                 .quantidadeTitulos(request.itens().size())
@@ -117,6 +120,9 @@ public class EdiBancarioService {
             ContaReceber contaReceber = contaReceberService.buscarEntidade(itemRequest.contaReceberId());
             if (contaReceber.getSituacao() != SituacaoTitulo.ABERTA && contaReceber.getSituacao() != SituacaoTitulo.PARCIAL) {
                 throw new ConflictException(FinanceiroErrorCode.TITULO_NAO_APTO_PARA_REMESSA);
+            }
+            if (!contaReceber.getEmpresaId().equals(conta.getEmpresaId())) {
+                throw new BusinessException(FinanceiroErrorCode.TITULO_DE_OUTRA_EMPRESA_NA_REMESSA);
             }
             long nossoNumero = contaBancariaService.reservarProximoNossoNumero(conta.getId());
             // zero-padded nas mesmas 11 posições do campo CNAB240 (segmento P) — achado
@@ -202,7 +208,7 @@ public class EdiBancarioService {
         List<Cnab240RetornoRegistro> registros;
         try {
             registros = Cnab240RetornoParser.parse(new String(conteudo, StandardCharsets.ISO_8859_1));
-        } catch (Cnab240ParseException e) {
+        } catch (Cnab240ParseException | NumberFormatException e) {
             throw new BusinessException(FinanceiroErrorCode.ARQUIVO_CNAB240_INVALIDO, e.getMessage());
         }
 
@@ -219,7 +225,8 @@ public class EdiBancarioService {
         List<String> nossosNumerosNormalizados = registros.stream()
                 .map(r -> normalizarNossoNumero(r.nossoNumero()))
                 .toList();
-        Map<String, Long> contaReceberPorNossoNumero = remessaItemRepository.findByNossoNumeroIn(nossosNumerosNormalizados).stream()
+        Map<String, Long> contaReceberPorNossoNumero = remessaItemRepository
+                .findByNossoNumeroInAndRemessaContaBancariaId(nossosNumerosNormalizados, contaBancariaId).stream()
                 .collect(Collectors.toMap(item -> normalizarNossoNumero(item.getNossoNumero()), RemessaBancariaItem::getContaReceberId, (a, b) -> a));
 
         List<RetornoBancarioItem> itens = new ArrayList<>();
@@ -229,7 +236,12 @@ public class EdiBancarioService {
             String observacao = null;
 
             if (contaReceberId == null) {
-                observacao = "Nosso número não encontrado em nenhuma remessa gerada por este ERP";
+                observacao = "Nosso número não encontrado em nenhuma remessa desta conta";
+            } else if (OcorrenciaRetornoCnab240.geraBaixaAutomatica(registro.codigoMovimento())
+                    && retornoItemRepository
+                            .existsByProcessadoTrueAndContaReceberIdAndDataOcorrenciaAndValorPagoAndRetornoContaBancariaIdAndRetornoIdNot(
+                                    contaReceberId, registro.dataOcorrencia(), registro.valorPago(), contaBancariaId, retorno.getId())) {
+                observacao = "Pagamento já baixado por um retorno importado antes: nada foi lançado";
             } else if (OcorrenciaRetornoCnab240.geraBaixaAutomatica(registro.codigoMovimento())) {
                 try {
                     tentarBaixaAutomaticaEmTransacaoPropria(contaReceberId, contaBancariaId, registro);

@@ -9,4 +9,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
  * só atribui o id no INSERT de verdade, não no {@code add()} a uma coleção de um pai já
  * gerenciado (mesmo bug já documentado e corrigido em várias fases anteriores do sistema). */
 public interface RetornoBancarioItemRepository extends JpaRepository<RetornoBancarioItem, Long> {
+
+    /** A mesma ocorrência já baixada por outro arquivo de retorno desta conta (reimportação). */
+    boolean existsByProcessadoTrueAndContaReceberIdAndDataOcorrenciaAndValorPagoAndRetornoContaBancariaIdAndRetornoIdNot(
+            Long contaReceberId, java.time.LocalDate dataOcorrencia, java.math.BigDecimal valorPago, Long contaBancariaId,
+            Long retornoId);
 }

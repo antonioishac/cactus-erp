@@ -91,6 +91,15 @@ cactus:
   outbox-contabil:
     ativo: true
   vendas:
+    email:
+      # proposta ao cliente; sem host = desligado (a tela continua com o PDF e o WhatsApp)
+      from: ${CACTUS_VENDAS_EMAIL_FROM:}
+      smtp:
+        host: ${CACTUS_VENDAS_EMAIL_SMTP_HOST:}
+        port: ${CACTUS_VENDAS_EMAIL_SMTP_PORT:587}
+        security: ${CACTUS_VENDAS_EMAIL_SMTP_SECURITY:STARTTLS}
+        user: ${CACTUS_VENDAS_EMAIL_SMTP_USER:}
+        password: ${CACTUS_VENDAS_EMAIL_SMTP_PASSWORD:}
     alcada:
       # Teto (%) de quem não tem vendedor vinculado nem VENDAS_APROVAR_DESCONTO.
       desconto-padrao: ${CACTUS_VENDAS_DESCONTO_PADRAO:10}

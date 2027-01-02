@@ -7,6 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface RemessaBancariaItemRepository extends JpaRepository<RemessaBancariaItem, Long> {
 
     /** Usado por {@code EdiBancarioService#processarRetorno} pra resolver o {@code contaReceberId}
-     * de um item de retorno pelo {@code nossoNumero}. */
-    List<RemessaBancariaItem> findByNossoNumeroIn(List<String> nossosNumeros);
+     * de um item de retorno pelo {@code nossoNumero}, que só é único dentro da conta bancária. */
+    List<RemessaBancariaItem> findByNossoNumeroInAndRemessaContaBancariaId(List<String> nossosNumeros, Long contaBancariaId);
 }

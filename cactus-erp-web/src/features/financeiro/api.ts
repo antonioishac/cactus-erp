@@ -712,3 +712,18 @@ export async function gerarTitulosRecorrentes(
   const { data } = await financeiroApi.post('/api/v1/titulos-recorrentes/gerar', { empresaId, competencia })
   return data
 }
+
+// --- Documentos ao cliente ---
+
+export async function listarTitulosDaVenda(vendaId: number): Promise<ContaReceberResponse[]> {
+  const { data } = await financeiroApi.get<ContaReceberResponse[]>(`/api/v1/contas-receber/de-venda/${vendaId}`)
+  return data
+}
+
+export async function baixarRecibo(contaId: number, baixaId: number): Promise<void> {
+  await baixarArquivo(financeiroApi, `/api/v1/contas-receber/${contaId}/baixas/${baixaId}/recibo`, `recibo-${contaId}-${baixaId}.pdf`)
+}
+
+export async function enviarCobrancaEmail(contaId: number, destinatario: string, mensagem?: string): Promise<void> {
+  await financeiroApi.post(`/api/v1/cobranca/titulos/${contaId}/email`, { destinatario, mensagem })
+}

@@ -19,6 +19,11 @@ public final class CobrancaDtos {
             @FutureOrPresent(message = "A promessa de pagamento não pode ser em data passada") LocalDate promessaPara) {
     }
 
+    public record EmailRequest(
+            @NotBlank @jakarta.validation.constraints.Email @Size(max = 150) String destinatario,
+            @Size(max = 1000) String mensagem) {
+    }
+
     public record RegistroResponse(Long id, LocalDate dataContato, CanalCobranca canal, String observacao,
             LocalDate promessaPara, String registradoPor) {
     }

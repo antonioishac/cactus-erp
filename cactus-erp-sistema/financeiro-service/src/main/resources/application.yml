@@ -83,6 +83,15 @@ cactus:
   outbox-contabil:
     ativo: true
   financeiro:
+    email:
+      # cobrança ao cliente; sem host = desligado (a tela continua com o WhatsApp)
+      from: ${CACTUS_FINANCEIRO_EMAIL_FROM:}
+      smtp:
+        host: ${CACTUS_FINANCEIRO_EMAIL_SMTP_HOST:}
+        port: ${CACTUS_FINANCEIRO_EMAIL_SMTP_PORT:587}
+        security: ${CACTUS_FINANCEIRO_EMAIL_SMTP_SECURITY:STARTTLS}
+        user: ${CACTUS_FINANCEIRO_EMAIL_SMTP_USER:}
+        password: ${CACTUS_FINANCEIRO_EMAIL_SMTP_PASSWORD:}
     pdv:
       # O PDV não tem vencimento de fiado: o título nasce vencendo N dias depois da compra.
       fiado-prazo-vencimento-dias: ${CACTUS_FIADO_PRAZO_DIAS:30}

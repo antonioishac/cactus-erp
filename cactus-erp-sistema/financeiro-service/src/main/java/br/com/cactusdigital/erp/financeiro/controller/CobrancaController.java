@@ -27,6 +27,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class CobrancaController {
 
     private final CobrancaService service;
+    private final br.com.cactusdigital.erp.financeiro.service.CobrancaDocumentoService documentoService;
+
+    @PostMapping("/titulos/{id}/email")
+    @PreAuthorize("hasAuthority('FINANCEIRO_LANCAR')")
+    public RegistroResponse email(@PathVariable Long id,
+            @Valid @RequestBody br.com.cactusdigital.erp.financeiro.dto.CobrancaDtos.EmailRequest request) {
+        return documentoService.enviarCobranca(id, request.destinatario(), request.mensagem());
+    }
 
     @GetMapping("/fila")
     @PreAuthorize("hasAuthority('FINANCEIRO_CONSULTAR')")

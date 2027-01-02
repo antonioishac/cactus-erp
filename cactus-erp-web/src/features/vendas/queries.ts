@@ -518,6 +518,7 @@ export function useCancelarVenda(id: number) {
   return useMutation({
     mutationFn: () => cancelarVenda(id),
     onSuccess: (atualizada) => {
+      queryClient.invalidateQueries({ queryKey: ['financeiro-titulos-da-venda', id] })
       queryClient.setQueryData(queryKeyVenda(id), atualizada)
       queryClient.invalidateQueries({ queryKey: QUERY_KEY_VENDAS })
     },

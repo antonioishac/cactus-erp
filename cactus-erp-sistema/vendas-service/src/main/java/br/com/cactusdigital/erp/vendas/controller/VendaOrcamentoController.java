@@ -41,6 +41,7 @@ public class VendaOrcamentoController {
     private final VendaService vendaService;
     private final br.com.cactusdigital.erp.vendas.service.VendaCondicoesPagamentoService condicoesService;
     private final br.com.cactusdigital.erp.common.report.ReportEngine reportEngine;
+    private final br.com.cactusdigital.erp.vendas.service.PropostaEmailService emailService;
     private final br.com.cactusdigital.erp.vendas.service.RelatorioVendasNomesService nomesService;
 
     @Operation(summary = "Proposta comercial em PDF", description = "Documento para enviar ao cliente")
@@ -67,6 +68,15 @@ public class VendaOrcamentoController {
         return br.com.cactusdigital.erp.common.report.ReportHttpSupport.download(pdf, formato, "orcamento-" + o.id());
     }
 
+
+    @Operation(summary = "Enviar a proposta por e-mail", description = "Só ENVIADO/APROVADO; exige SMTP configurado")
+    @PostMapping("/{id}/email")
+    @PreAuthorize("hasAuthority('VENDAS_ORCAR')")
+    public ResponseEntity<Void> email(@PathVariable Long id,
+            @Valid @RequestBody br.com.cactusdigital.erp.vendas.dto.EnviarEmailRequest request) {
+        emailService.enviar(id, request.destinatario(), request.mensagem());
+        return ResponseEntity.noContent().build();
+    }
 
     @Operation(summary = "Listar orçamentos", description = "Opcionalmente filtrado por cliente")
     @ApiResponse(responseCode = "200", description = "Página de orçamentos")

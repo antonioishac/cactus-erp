@@ -42,6 +42,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ContaReceberController {
 
     private final ContaReceberService service;
+    private final br.com.cactusdigital.erp.financeiro.service.CobrancaDocumentoService documentoService;
 
     @Operation(summary = "Listar contas a receber", description = "Filtra por empresaId ou clienteId (opcional)")
     @ApiResponse(responseCode = "200", description = "Página de contas a receber")
@@ -52,6 +53,21 @@ public class ContaReceberController {
             @RequestParam(required = false) Long clienteId,
             Pageable pageable) {
         return PageResponse.of(service.listar(empresaId, clienteId, pageable));
+    }
+
+    @io.swagger.v3.oas.annotations.Operation(summary = "Títulos de uma venda")
+    @GetMapping("/de-venda/{vendaId}")
+    @PreAuthorize("hasAuthority('FINANCEIRO_CONSULTAR')")
+    public List<ContaReceberResponse> deVenda(@PathVariable Long vendaId) {
+        return service.listarDeVenda(vendaId);
+    }
+
+    @io.swagger.v3.oas.annotations.Operation(summary = "Recibo de uma baixa em PDF")
+    @GetMapping(value = "/{id}/baixas/{baixaId}/recibo", produces = "application/pdf")
+    @PreAuthorize("hasAuthority('FINANCEIRO_CONSULTAR')")
+    public ResponseEntity<byte[]> recibo(@PathVariable Long id, @PathVariable Long baixaId) {
+        return br.com.cactusdigital.erp.common.report.ReportHttpSupport.download(documentoService.recibo(id, baixaId),
+                br.com.cactusdigital.erp.common.report.ReportFormat.PDF, "recibo-" + id + "-" + baixaId);
     }
 
     @Operation(summary = "Buscar conta a receber por id", description = "Inclui as baixas")

@@ -11,6 +11,8 @@ import org.springframework.http.HttpStatus;
  */
 public enum VendasErrorCode implements ErrorCode {
 
+    EMAIL_NAO_CONFIGURADO("Envio de e-mail não configurado neste servidor: baixe o PDF e envie pelo seu e-mail", HttpStatus.UNPROCESSABLE_ENTITY),
+    EMAIL_FALHOU("Não foi possível enviar o e-mail", HttpStatus.BAD_GATEWAY),
     ORCAMENTO_SITUACAO_INVALIDA("O orçamento não está numa situação válida para essa ação", HttpStatus.CONFLICT),
     ORCAMENTO_NAO_ENCONTRADO("Orçamento não encontrado nesta filial", HttpStatus.NOT_FOUND),
     ORCAMENTO_VENCIDO("A validade do orçamento venceu", HttpStatus.UNPROCESSABLE_ENTITY),

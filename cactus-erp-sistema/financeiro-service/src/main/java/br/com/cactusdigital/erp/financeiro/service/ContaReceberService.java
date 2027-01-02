@@ -80,6 +80,19 @@ public class ContaReceberService {
                 pagina, ContaReceber::getId, repository::buscarComBaixas, this::mapComJurosMulta);
     }
 
+    /** Títulos de uma venda (parcelas, ICMS-ST e os que vieram de renegociação deles), por vencimento. */
+    @Transactional(readOnly = true)
+    public List<ContaReceberResponse> listarDeVenda(Long vendaId) {
+        List<ContaReceber> titulos = titulosDaVenda(vendaId);
+        for (int i = 0; i < titulos.size(); i++) {
+            titulos.addAll(repository.findByOrigemTipoAndOrigemId(OrigemContaReceber.RENEGOCIACAO, titulos.get(i).getId()));
+        }
+        return titulos.stream()
+                .sorted(java.util.Comparator.comparing(ContaReceber::getDataVencimento).thenComparing(ContaReceber::getId))
+                .map(this::mapComJurosMulta)
+                .toList();
+    }
+
     @Transactional(readOnly = true)
     public ContaReceberResponse buscarPorId(Long id) {
         return mapComJurosMulta(buscarEntidade(id));

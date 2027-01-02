@@ -1,9 +1,12 @@
 import { moeda } from '@shared/format/moeda'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Breadcrumb, Button, Card, Descriptions, Flex, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
-import { DollarOutlined, EditOutlined, SwapOutlined, UndoOutlined } from '@ant-design/icons'
+import { App, Breadcrumb, Button, Card, Descriptions, Flex, Popconfirm, Skeleton, Space, Table, Tag, Tooltip, Typography } from 'antd'
+import { DollarOutlined, EditOutlined, FilePdfOutlined, SwapOutlined, UndoOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
+import { useQueryClient } from '@tanstack/react-query'
+import ContatoClienteAcoes from '@shared/ui/ContatoClienteAcoes'
+import { baixarRecibo, enviarCobrancaEmail } from './api'
 import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import AtualizarClassificacaoModal from './modals/AtualizarClassificacaoModal'
@@ -38,6 +41,8 @@ export default function ContaReceberDetailPage() {
   const { id } = useParams<{ id: string }>()
   const contaId = Number(id)
   const navigate = useNavigate()
+  const { message } = App.useApp()
+  const queryClient = useQueryClient()
   const { authorities } = useAuth()
   const podeLancar = hasAuthority(authorities, 'FINANCEIRO_LANCAR')
   const podeGerenciar = hasAuthority(authorities, 'FINANCEIRO_GERENCIAR')
@@ -99,6 +104,24 @@ export default function ContaReceberDetailPage() {
             <Tag>{ORIGEM_CONTA_RECEBER_LABEL[conta.origemTipo]}</Tag>
           </Space>
           <Space wrap>
+            {conta.origemTipo === 'VENDA' && conta.origemId && (
+              <Button onClick={() => navigate(`/vendas/vendas/${conta.origemId}`)}>Ver venda</Button>
+            )}
+            {emAberto && (
+              <ContatoClienteAcoes
+                clienteId={conta.clienteId}
+                textoWhatsApp={`Lembrete do título ${conta.numeroDocumento || `#${conta.id}`}, vencimento ${dayjs(conta.dataVencimento).format('DD/MM/YYYY')}, valor em aberto ${moeda(conta.valorAtualizado)}.`}
+                enviarEmail={
+                  podeLancar
+                    ? async (para, msg) => {
+                        await enviarCobrancaEmail(contaId, para, msg)
+                        queryClient.invalidateQueries({ queryKey: ['cobranca-fila'] })
+                        queryClient.invalidateQueries({ queryKey: ['cobranca-historico'] })
+                      }
+                    : undefined
+                }
+              />
+            )}
             <Tooltip title={podeLancar ? undefined : 'Sem permissão para lançar/classificar'}>
               <Button icon={<EditOutlined />} disabled={!podeLancar} onClick={() => setModalClassificacaoAberto(true)}>
                 Classificação
@@ -190,6 +213,20 @@ export default function ContaReceberDetailPage() {
                   </Tooltip>
                 ) : (
                   <Tag color="success">Ativa</Tag>
+                ),
+            },
+            {
+              title: 'Recibo',
+              key: 'recibo',
+              render: (_, baixa) =>
+                !baixa.estornado && (
+                  <Button
+                    size="small"
+                    icon={<FilePdfOutlined />}
+                    onClick={() => baixarRecibo(contaId, baixa.id).catch(() => message.error('Falha ao gerar o recibo.'))}
+                  >
+                    PDF
+                  </Button>
                 ),
             },
             ...(podeLancar

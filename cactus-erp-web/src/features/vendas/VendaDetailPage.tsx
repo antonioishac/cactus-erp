@@ -17,6 +17,7 @@ import { SITUACAO_COMISSAO_LABEL, SITUACAO_VENDA_LABEL } from './types'
 import type { VendaItemResponse } from './types'
 import RegistroIndisponivel from '@shared/ui/RegistroIndisponivel'
 import AlertaAlcada from './AlertaAlcada'
+import TitulosDaVendaCard from './TitulosDaVendaCard'
 import { descontoPendente } from './alcada'
 
 const { Title } = Typography
@@ -111,7 +112,7 @@ export default function VendaDetailPage() {
   const bloqueadoPorAlcada = pendente !== undefined && !podeAprovarDesconto
   const podeEditarItens = venda.situacao === 'RASCUNHO' && podeVender
   const podeConfirmar = venda.situacao === 'RASCUNHO' && podeVender && venda.itens.length > 0 && venda.itens.every((item) => item.depositoId) && !bloqueadoPorAlcada
-  const podeCancelarAgora = venda.situacao === 'RASCUNHO' && podeCancelar
+  const podeCancelarAgora = venda.situacao !== 'CANCELADA' && podeCancelar
   const podeDefinirFrete = venda.situacao === 'RASCUNHO' && podeVender
   const podeGerarNotaFiscal = venda.situacao === 'CONFIRMADA' && podeEmitirFiscal
   const podeGerarCte = venda.situacao === 'CONFIRMADA' && podeEmitirFiscal && !!frete?.transportadoraId
@@ -143,7 +144,11 @@ export default function VendaDetailPage() {
               </Tooltip>
             )}
             {podeCancelarAgora && (
-              <Popconfirm title="Cancelar esta venda?" onConfirm={handleCancelar}>
+              <Popconfirm
+                title="Cancelar esta venda?"
+                description={venda.situacao === 'CONFIRMADA' ? 'O estoque volta e os títulos em aberto são cancelados.' : undefined}
+                onConfirm={handleCancelar}
+              >
                 <Button danger loading={cancelar.isPending}>
                   Cancelar
                 </Button>
@@ -286,6 +291,10 @@ export default function VendaDetailPage() {
           ]}
         />
       </Card>
+
+      {venda.situacao !== 'RASCUNHO' && hasAuthority(authorities, 'FINANCEIRO_CONSULTAR') && (
+        <TitulosDaVendaCard vendaId={vendaId} />
+      )}
 
       {venda.situacao === 'CONFIRMADA' && (
         <Card title="Comissão do vendedor">

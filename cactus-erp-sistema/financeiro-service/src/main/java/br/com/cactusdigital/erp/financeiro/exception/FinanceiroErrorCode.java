@@ -11,6 +11,9 @@ import org.springframework.http.HttpStatus;
  */
 public enum FinanceiroErrorCode implements ErrorCode {
 
+    EMAIL_NAO_CONFIGURADO("Envio de e-mail não configurado neste servidor: cobre pelo WhatsApp ou pelo seu e-mail", HttpStatus.UNPROCESSABLE_ENTITY),
+    EMAIL_FALHOU("Não foi possível enviar o e-mail", HttpStatus.BAD_GATEWAY),
+    TITULO_SEM_SALDO_PARA_COBRAR("Só título ABERTO ou PARCIAL pode ser cobrado", HttpStatus.CONFLICT),
     TITULO_JA_QUITADO("Este título já está quitado", HttpStatus.CONFLICT),
     TITULO_CANCELADO("Este título está cancelado — não é possível registrar baixa", HttpStatus.CONFLICT),
     VALOR_BAIXA_MAIOR_QUE_SALDO("O valor da baixa é maior que o saldo em aberto do título", HttpStatus.UNPROCESSABLE_ENTITY),
@@ -43,6 +46,8 @@ public enum FinanceiroErrorCode implements ErrorCode {
     MOVIMENTO_JA_CONCILIADO("Este movimento de caixa/banco já está conciliado com outro item do extrato", HttpStatus.CONFLICT),
 
     // EDI Bancário (2026-09-07)
+    CONTA_SEM_BANCO_PARA_REMESSA("Remessa de cobrança exige uma conta bancária com banco (caixa interno não emite boleto)", HttpStatus.UNPROCESSABLE_ENTITY),
+    TITULO_DE_OUTRA_EMPRESA_NA_REMESSA("Há título de outra empresa: a remessa só leva títulos da empresa da conta", HttpStatus.UNPROCESSABLE_ENTITY),
     ARQUIVO_CNAB240_INVALIDO("Arquivo não é um retorno CNAB240 válido ou não contém nenhum par de segmentos T+U reconhecível", HttpStatus.UNPROCESSABLE_ENTITY),
     TITULO_NAO_APTO_PARA_REMESSA("Só título ABERTO ou PARCIAL pode ser incluído numa remessa de cobrança", HttpStatus.CONFLICT),
     CONFIGURACAO_COBRANCA_INCOMPATIVEL_COM_LAYOUT("Configuração de cobrança da conta bancária (carteira/convênio/código do cedente) não cabe nas posições do layout CNAB240 usado — confira o tamanho de cada código configurado", HttpStatus.UNPROCESSABLE_ENTITY),

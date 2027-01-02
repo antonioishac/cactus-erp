@@ -466,3 +466,7 @@ export async function exportarComissoesPorVendedor(dataInicio: string, dataFim: 
     dataFim,
   })
 }
+
+export async function enviarPropostaEmail(id: number, destinatario: string, mensagem?: string): Promise<void> {
+  await vendasApi.post(`/api/v1/orcamentos/${id}/email`, { destinatario, mensagem })
+}

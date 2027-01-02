@@ -12,11 +12,11 @@ Corrigido: valores com fração de centavo em orçamento, venda e OS (título de
 
 Falta, por prioridade:
 1. CPF/CNPJ só é validado na tela: a API aceita `11111111111111` (incluir CNPJ alfanumérico e tratar o legado).
-2. Venda sem atalho para os títulos gerados; recibo de pagamento e envio da proposta/cobrança por e-mail ou WhatsApp.
+2. ~~Atalho venda→títulos, recibo, envio por e-mail/WhatsApp~~ — feito (2027-01-02). E-mail leva o texto (o SMTP do `common` não anexa o PDF); SMTP em `CACTUS_VENDAS_EMAIL_*` e `CACTUS_FINANCEIRO_EMAIL_*`, testado só com servidor local.
 3. OS encerrada e faturada continua com status "Aberta" (o cadastro de status não marca qual é o final).
 4. Campo booleano omitido no JSON (ex.: `principal` do endereço) responde 400 sem dizer qual campo.
 5. Baixa de venda de produto com ficha técnica sem insumo diz "saldo insuficiente" do produto, não do insumo.
-6. Não percorrido: estorno de baixa e cancelamento de venda pela tela, renegociação, cheques, cartão e EDI.
+6. ~~Estorno, cancelamento, renegociação, cheques, cartão e EDI~~ — percorrido (2027-01-02). Corrigido: retorno CNAB240 baixava título de outra conta (nosso número repetido); reimportar o retorno duplicava baixa parcial; valor inválido no retorno dava 500; remessa em caixa interno/título de outra empresa; venda confirmada não tinha botão Cancelar. Falta (menor): cheque em conta inexistente responde 409 genérico (só por API); venda com título renegociado não pode ser cancelada (acerto manual).
 
 ## CRM / OS / Vendas: lacunas frente a ERPs de mercado (2026-12-28, priorizado)
 
