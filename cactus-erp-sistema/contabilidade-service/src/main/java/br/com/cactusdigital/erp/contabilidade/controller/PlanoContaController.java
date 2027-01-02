@@ -3,7 +3,9 @@ package br.com.cactusdigital.erp.contabilidade.controller;
 import br.com.cactusdigital.erp.common.rest.PageResponse;
 import br.com.cactusdigital.erp.contabilidade.dto.PlanoContaRequest;
 import br.com.cactusdigital.erp.contabilidade.dto.PlanoContaResponse;
+import br.com.cactusdigital.erp.contabilidade.dto.AplicacaoPlanoPadraoResponse;
 import br.com.cactusdigital.erp.contabilidade.service.PlanoContaService;
+import br.com.cactusdigital.erp.contabilidade.service.PlanoContasPadraoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -35,6 +37,16 @@ import org.springframework.web.bind.annotation.RestController;
 public class PlanoContaController {
 
     private final PlanoContaService service;
+    private final PlanoContasPadraoService padraoService;
+
+    @Operation(summary = "Aplicar plano de contas e regras padrão à empresa",
+            description = "Cria só o que falta (contas e uma regra por evento); nada existente é alterado")
+    @ApiResponse(responseCode = "200", description = "Resumo do que foi criado")
+    @PostMapping("/aplicar-padrao")
+    @PreAuthorize("hasAuthority('CONTABIL_GERENCIAR')")
+    public AplicacaoPlanoPadraoResponse aplicarPadrao(@RequestParam Long empresaId) {
+        return padraoService.aplicar(empresaId);
+    }
 
     @Operation(summary = "Listar contas do plano de contas (paginado)")
     @ApiResponse(responseCode = "200", description = "Página de contas")

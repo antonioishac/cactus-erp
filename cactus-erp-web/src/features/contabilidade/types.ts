@@ -331,3 +331,11 @@ export interface EnvioContabilResponse {
   criadoEm: string
   enviadoEm?: string | null
 }
+
+export interface AplicacaoPlanoPadraoResponse {
+  contasCriadas: number
+  contasExistentes: number
+  regrasCriadas: number
+  regrasMantidas: number
+  avisos: string[]
+}

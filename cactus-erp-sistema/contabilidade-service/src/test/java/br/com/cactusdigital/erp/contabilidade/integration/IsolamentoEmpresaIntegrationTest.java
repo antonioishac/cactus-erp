@@ -92,4 +92,22 @@ class IsolamentoEmpresaIntegrationTest {
         mvc.perform(get("/api/v1/centros-custo/" + id).with(jwt()
                 .authorities(new SimpleGrantedAuthority("CONTABIL_CONSULTAR")))).andExpect(status().isOk());
     }
+
+    @Test
+    void planoPadraoAplicaSemAlterarOExistenteEEBloqueadoEmOutraEmpresa() throws Exception {
+        var gerente = jwt().jwt(j -> j.claim("usuarioId", 1L).claim("empresaId", 1L))
+                .authorities(new SimpleGrantedAuthority("CONTABIL_GERENCIAR"));
+        String url = "/api/v1/plano-contas/aplicar-padrao";
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(url)
+                .param("empresaId", "2").with(gerente)).andExpect(status().isForbidden());
+        // Empresa 1 tem o seed de demonstração: nada dele é alterado, o resto é criado e reaplicar não duplica.
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(url)
+                    .param("empresaId", "1").with(gerente)).andExpect(status().isOk());
+        }
+        assertThat(jdbc.queryForObject("select nome from plano_conta where empresa_id = 1 and codigo = '4.1'", String.class))
+                .isEqualTo("Receita de Vendas");
+        assertThat(jdbc.queryForObject("select count(*) from plano_conta where empresa_id = 1 and codigo = '1.1.2.01'",
+                Integer.class)).isOne();
+    }
 }

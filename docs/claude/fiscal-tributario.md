@@ -470,3 +470,8 @@ Implementado (desligado por padrão; vigência `inicio`, padrão 01/03/2027):
 - Alíquotas e código de atividade são do contador: não há padrão. Exemplo (ambiente):
   `CACTUS_FISCAL_IBSCBS_SIMPLESNACIONAL_ALIQUOTAS_0_INICIO`, `..._0_PERCENTUALIBS`, `..._0_PERCENTUALCBS`; o Docker Compose já repassa a primeira vigência (`deploy/.env.example`).
 - Nada foi transmitido.
+
+## Venda online: documento configurável (2027-01-02)
+
+A flag `CACTUS_FISCAL_LOJA_NFE_INTERESTADUAL` foi removida: interestadual é sempre NF-e 55; dentro da UF vale
+`documento_venda_online` (V31), padrão NFC-e. Ver `parecer-contabil-fiscal.md`.

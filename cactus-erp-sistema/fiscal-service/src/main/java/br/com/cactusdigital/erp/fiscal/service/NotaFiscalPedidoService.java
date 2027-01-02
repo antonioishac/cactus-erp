@@ -14,6 +14,7 @@ import br.com.cactusdigital.erp.fiscal.client.dto.ProdutoFiscalDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.VendaItemClienteDTO;
 import br.com.cactusdigital.erp.fiscal.dto.NotaFiscalEletronicaResponse;
 import br.com.cactusdigital.erp.fiscal.entity.AmbienteFiscal;
+import br.com.cactusdigital.erp.fiscal.entity.ModeloVendaOnline;
 import br.com.cactusdigital.erp.fiscal.entity.NotaFiscalEletronica;
 import br.com.cactusdigital.erp.fiscal.entity.NotaFiscalEletronicaItem;
 import br.com.cactusdigital.erp.fiscal.entity.SituacaoNotaFiscal;
@@ -33,8 +34,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
- * NF-e 55 da venda online <b>interestadual</b> (NFC-e só vale dentro da UF). Atrás de
- * {@code cactus.fiscal.loja.nfe-interestadual} (desligada: decisão do contador pendente). O pedido da loja não tem
+ * NF-e 55 da venda online: sempre na interestadual e, dentro da UF, quando a preferência da empresa/loja/UF pedir
+ * (ver {@link PoliticaNfeLoja}). O pedido da loja não tem
  * código IBGE do município, informado por quem emite, nem inscrição estadual: o destinatário é sempre pessoa física
  * não contribuinte. Frete e desconto do pedido são rateados pelos itens.
  */
@@ -56,9 +57,6 @@ public class NotaFiscalPedidoService {
     private final FiscalMapper mapper;
 
     public NotaFiscalEletronicaResponse gerarDePedido(Long pedidoId, Integer codigoIbgeMunicipio) {
-        if (!politica.nfeInterestadual()) {
-            throw recusa("NF-e de venda online está desligada (cactus.fiscal.loja.nfe-interestadual)");
-        }
         if (nfceRepository.existsByPedidoId(pedidoId) || repository.existePedidoAtivo(pedidoId)) {
             throw new ConflictException(FiscalErrorCode.PEDIDO_JA_TEM_NOTA_CONSUMIDOR, "Este pedido já tem documento fiscal");
         }
@@ -72,8 +70,8 @@ public class NotaFiscalPedidoService {
         }
         EmpresaFiscalDTO emitente = cadastroClient.buscarEmpresa(loja.empresaId());
         ClienteFiscalDTO destinatario = destinatarioNfe.doPedido(pedido, codigoIbgeMunicipio);
-        if (emitente.uf().equalsIgnoreCase(pedido.ufEntrega())) {
-            throw recusa("Entrega dentro de " + emitente.uf() + ": emita a NFC-e do pedido");
+        if (politica.modelo(loja.empresaId(), pedido.lojaId(), emitente.uf(), pedido.ufEntrega()) == ModeloVendaOnline.NFCE) {
+            throw recusa("Entrega dentro de " + emitente.uf() + ": emita a NFC-e do pedido (ou configure NF-e para esta loja/UF)");
         }
 
         Map<Long, ProdutoFiscalDTO> produtos = new LinkedHashMap<>();

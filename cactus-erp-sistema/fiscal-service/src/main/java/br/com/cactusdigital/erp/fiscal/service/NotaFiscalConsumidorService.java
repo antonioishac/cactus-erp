@@ -14,6 +14,7 @@ import br.com.cactusdigital.erp.fiscal.client.dto.LojaClienteDTO;
 import br.com.cactusdigital.erp.fiscal.client.dto.PedidoLojaClienteDTO;
 import br.com.cactusdigital.erp.fiscal.dto.NotaFiscalConsumidorResponse;
 import br.com.cactusdigital.erp.fiscal.entity.AmbienteFiscal;
+import br.com.cactusdigital.erp.fiscal.entity.ModeloVendaOnline;
 import br.com.cactusdigital.erp.fiscal.entity.NotaFiscalConsumidor;
 import br.com.cactusdigital.erp.fiscal.entity.NotaFiscalConsumidorItem;
 import br.com.cactusdigital.erp.fiscal.entity.SituacaoNotaFiscal;
@@ -109,9 +110,9 @@ public class NotaFiscalConsumidorService {
         }
 
         EmpresaFiscalDTO emitenteLoja = cadastroClient.buscarEmpresa(loja.empresaId());
-        if (politicaNfe.nfeInterestadual() && pedido.ufEntrega() != null && !pedido.ufEntrega().equalsIgnoreCase(emitenteLoja.uf())) {
+        if (politicaNfe.modelo(loja.empresaId(), pedido.lojaId(), emitenteLoja.uf(), pedido.ufEntrega()) == ModeloVendaOnline.NFE) {
             throw new BusinessException(FiscalErrorCode.NFE_PEDIDO_NAO_SUPORTADA,
-                    "Venda interestadual exige NF-e 55: use POST /api/v1/notas-fiscais/de-pedido/" + pedidoId);
+                    "Este pedido sai em NF-e 55 (venda interestadual ou preferência da loja): use POST /api/v1/notas-fiscais/de-pedido/" + pedidoId);
         }
         boolean regimeNormal = CRT_REGIME_NORMAL.equals(emitenteLoja.crt());
         // Itens (e a tributação deles) são montados ANTES de reservar o número: dado faltante ou CST não suportado

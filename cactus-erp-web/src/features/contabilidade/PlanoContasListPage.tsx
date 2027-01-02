@@ -5,7 +5,7 @@ import { useAuth } from '@features/auth/useAuth'
 import { hasAuthority } from '@features/auth/authority'
 import SituacaoTag from '@shared/ui/SituacaoTag'
 import PlanoContaModal from './modals/PlanoContaModal'
-import { useExcluirPlanoConta, usePlanoContas } from './queries'
+import { useAplicarPlanoPadrao, useExcluirPlanoConta, usePlanoContas } from './queries'
 import { NATUREZA_CONTA_LABEL, TIPO_CONTA_CONTABIL_LABEL } from './types'
 import type { PlanoContaResponse } from './types'
 
@@ -22,6 +22,33 @@ export default function PlanoContasListPage() {
 
   const { data, isLoading, isPlaceholderData } = usePlanoContas(empresaAtivaId ?? -1, pagina, TAMANHO_PAGINA)
   const excluir = useExcluirPlanoConta()
+  const aplicarPadrao = useAplicarPlanoPadrao()
+  const { modal } = App.useApp()
+
+  async function handleAplicarPadrao() {
+    if (empresaAtivaId == null) return
+    try {
+      const r = await aplicarPadrao.mutateAsync(empresaAtivaId)
+      modal.info({
+        title: 'Modelo aplicado',
+        width: 640,
+        content: (
+          <>
+            <p>
+              {r.contasCriadas} conta(s) e {r.regrasCriadas} regra(s) criadas; {r.contasExistentes} conta(s) e{' '}
+              {r.regrasMantidas} regra(s) já existiam.
+            </p>
+            {r.avisos.map((aviso) => (
+              <p key={aviso}>{aviso}</p>
+            ))}
+            <p>Revise com o contador. Eventos pendentes podem ser reprocessados em Pendências de contabilização.</p>
+          </>
+        ),
+      })
+    } catch (erro) {
+      message.error(erro instanceof Error ? erro.message : 'Falha ao aplicar o modelo.')
+    }
+  }
 
   async function handleExcluir(id: number) {
     try {
@@ -38,6 +65,17 @@ export default function PlanoContasListPage() {
         <Title level={3} style={{ margin: 0 }}>
           Plano de Contas
         </Title>
+        <Space>
+        <Popconfirm
+          title="Aplicar o plano de contas e as regras padrão?"
+          description="Cria somente o que falta. Nada existente é alterado."
+          onConfirm={handleAplicarPadrao}
+          disabled={!podeGerenciar}
+        >
+          <Button disabled={!podeGerenciar} loading={aplicarPadrao.isPending}>
+            Aplicar modelo padrão
+          </Button>
+        </Popconfirm>
         <Tooltip title={podeGerenciar ? undefined : 'Você não tem permissão para gerenciar o plano de contas'}>
           <Button
             type="primary"
@@ -51,6 +89,7 @@ export default function PlanoContasListPage() {
             Nova Conta
           </Button>
         </Tooltip>
+        </Space>
       </Flex>
 
       <Card>

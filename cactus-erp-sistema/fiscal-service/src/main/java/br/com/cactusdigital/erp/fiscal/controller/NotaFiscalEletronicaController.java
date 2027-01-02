@@ -173,7 +173,7 @@ public class NotaFiscalEletronicaController {
         return devolucaoService.devolver(id, request);
     }
 
-    @Operation(summary = "Gerar NF-e 55 de pedido da loja (venda interestadual)", description = "Desligado por padrão (cactus.fiscal.loja.nfe-interestadual)")
+    @Operation(summary = "Gerar NF-e 55 de pedido da loja", description = "Interestadual ou conforme /api/v1/documentos-venda-online")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Rascunho criado"),
             @ApiResponse(responseCode = "409", description = "Pedido já tem documento fiscal", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  aplicarPlanoPadrao,
   atualizarCentroCusto,
   atualizarPlanoConta,
   atualizarRegra,
@@ -51,6 +52,14 @@ export function usePlanoContas(empresaId: number, pagina: number, tamanho = 10) 
     queryKey: [...QUERY_KEY_PLANO_CONTAS, empresaId, pagina, tamanho],
     queryFn: () => listarPlanoContas(empresaId, pagina, tamanho),
     placeholderData: (dadosAnteriores) => dadosAnteriores,
+  })
+}
+
+export function useAplicarPlanoPadrao() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: aplicarPlanoPadrao,
+    onSuccess: () => queryClient.invalidateQueries(),
   })
 }
 

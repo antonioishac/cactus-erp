@@ -2,6 +2,7 @@ import { comprasApi, contabilidadeApi, financeiroApi, vendasApi } from '@shared/
 import { baixarArquivo, type FormatoRelatorio } from '@shared/api/download'
 import type { PageResponse } from '@shared/api/pageResponse'
 import type {
+  AplicacaoPlanoPadraoResponse,
   BalanceteItemResponse,
   DreResponse,
   CentroCustoRequest,
@@ -155,6 +156,15 @@ export async function atualizarRegra(
   const { data } = await contabilidadeApi.put<RegraContabilizacaoResponse>(
     `${BASE}/regras-contabilizacao/${id}`,
     request,
+  )
+  return data
+}
+
+export async function aplicarPlanoPadrao(empresaId: number): Promise<AplicacaoPlanoPadraoResponse> {
+  const { data } = await contabilidadeApi.post<AplicacaoPlanoPadraoResponse>(
+    `${BASE}/plano-contas/aplicar-padrao`,
+    null,
+    { params: { empresaId } },
   )
   return data
 }

@@ -24,19 +24,21 @@ Prioridade: **A** trava vender ou tem prazo, **M** trava um recurso, **B** pode 
 
 ## 2. Depende do contador
 
+Decisões de C02 a C11 e o que assinar: `docs/claude/parecer-contabil-fiscal.md`.
+
 | # | Pri. | Pergunta |
 |---|---|---|
 | C01 | A | `cAtivSN`/`gTribSN` na NF-e e NFC-e do Simples: o prazo de 01/03/2027 está confirmado? Qual o código de atividade e as alíquotas? |
-| C02 | A | Venda online: emite NFC-e ou NF-e? Validar a NF-e interestadual da loja |
-| C03 | A | Alíquotas efetivas de IBS/CBS do Simples (NF-e, CT-e) e o `cClassTrib` |
-| C04 | A | Regras de contabilização por evento (venda, compra, devolução, baixa): quais contas? Sem isso os lançamentos ficam pendentes |
-| C05 | M | DIFAL por UF: base única ou dupla; alíquota interna e FCP |
-| C06 | M | CT-e regime normal: deduzir PIS/COFINS da base de IBS/CBS? |
-| C07 | M | NF-e de transferência entre filiais: destaca ICMS ou só transfere crédito (ADC 49 / LC 204/2023)? CFOPs |
-| C08 | M | NF-e de devolução e de troca da loja |
-| C09 | M | `pDif` de 510001/515001 e `cClassTribReg` dos 550xxx/200022/200024 |
-| C10 | M | Fórmulas de ST, redução de base e crédito do Simples já programadas: validar |
-| C11 | B | Bloco K do SPED: é obrigatório para o cliente-alvo? Leiaute |
+| C02 | M | Venda online: padrão implementado (NF-e fora da UF; NFC-e ou NF-e configurável). Assinar |
+| C03 | A | CBS 2027 (10,4%) carregada. Confirmar; PIS/Cofins sem incidência nos grupos tributários em 2027 |
+| C04 | M | Plano e regras padrão prontos (botão em Plano de Contas). Revisar os limites (CMV, dinheiro no PDV, tributos) |
+| C05 | M | DIFAL base única adotada. Informar alíquota interna e FCP por UF |
+| C06 | B | Resolvido pelo parecer: PIS/Cofins extintos em 2027 |
+| C07 | M | Transferência: padrão definido (sem ICMS, com crédito). Assinar; a NF-e ainda não existe |
+| C08 | M | Devolução: implementado o padrão. Falta devolução de NFC-e e SPED |
+| C09 | B | `pDif`/`cClassTribReg` seguem recusados até haver indicação escrita |
+| C10 | M | Fórmulas revisadas no parecer. Assinar (MVA ajustada, FCP-ST) |
+| C11 | B | Bloco K: só para industrial/atacadista do regime normal; não construído |
 
 ## 3. Depende de equipamento
 

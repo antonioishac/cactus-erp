@@ -72,9 +72,6 @@ cactus:
   # empresa): CACTUS_FISCAL_CERTIFICADOS_<ALIAS>_ARQUIVO=file:/run/secrets/empresa.pfx e ..._SENHA.
   fiscal:
     permitir-producao: ${CACTUS_FISCAL_PERMITIR_PRODUCAO:false}
-    # Venda online interestadual em NF-e 55 (decisão do contador pendente).
-    loja:
-      nfe-interestadual: ${CACTUS_FISCAL_LOJA_NFE_INTERESTADUAL:false}
     # DANFCE: as URLs oficiais da SEFAZ por UF e ambiente já vêm da biblioteca; só para sobrepor: CACTUS_FISCAL_NFCE_URL_QRCODE_SP e CACTUS_FISCAL_NFCE_URL_CONSULTA_SP.
     cadeia-certificados:
       homologacao:

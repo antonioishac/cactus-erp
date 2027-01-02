@@ -6,6 +6,13 @@ ao achar um item novo, entre aqui primeiro e só depois detalhe embaixo.
 Última reorganização: 2026-12-15. Nada aqui impede o uso normal do sistema,
 exceto a obrigação legal marcada com 🔴.
 
+## Parecer contábil-fiscal (2027-01-02) — `docs/claude/parecer-contabil-fiscal.md`
+
+- [x] Documento da venda online configurável (`/api/v1/documentos-venda-online`; interestadual sempre NF-e), alíquotas IBS/CBS 2027 e plano de contas + regras padrão. Reiniciar fiscal, cadastro-base e contabilidade.
+- [ ] (ALTA) PIS/Cofins em 2027: o motor da NF-e ainda calcula e deduz da base de IBS/CBS se o grupo tiver CST tributado.
+- [ ] Evento contábil de recebimento em dinheiro no PDV (hoje o saldo fica em Clientes).
+- [ ] Devolução a partir de NFC-e; tela web do documento da venda online; forçar NF-e se a loja vender a contribuinte (Ajuste SINIEF 23/26).
+
 ## Comercial / Financeiro: fluxo orçamento → caixa percorrido ao vivo (2026-12-31)
 
 Corrigido: valores com fração de centavo em orçamento, venda e OS (título de 13,991 ficava "parcial" depois de pago 13,99; `financeiro` V16 acerta os abertos); usuário do token gravado em baixa, movimento e transferência; OFX com vírgula decimal dava erro 500 (e acentos em UTF-8 quebravam); conciliação manual aceitava lançamento de outra conta; painel com faturamento de hoje e "mais vendidos/vendedores/formas" vazios até a carga noturna; frete ausente no detalhe da venda/orçamento (a conta não fechava); proposta em PDF sem condição de pagamento e com o endereço cortado; depósito e conta bancária exibidos como `#id`. Reiniciar vendas, financeiro, os e business-intelligence.
