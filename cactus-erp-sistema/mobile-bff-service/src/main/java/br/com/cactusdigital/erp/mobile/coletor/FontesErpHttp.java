@@ -63,6 +63,15 @@ class FontesErpHttp implements FontesErp {
         return producao.get().uri("/api/v1/precos/alertas?perfilId={p}", perfilId).retrieve().body(AlertaMargem.class);
     }
 
+    private record PaginaLote(List<Lote> conteudo) {}
+
+    @Override
+    public List<Lote> lotesVencendo(Long empresaId, int dias) {
+        return estoque.get()
+                .uri("/api/v1/lotes/vencimento?empresaId={e}&dias={d}&size=500", empresaId, dias)
+                .retrieve().body(PaginaLote.class).conteudo();
+    }
+
     private record Faturamento(int quantidadeVendas) {}
 
     @Override

@@ -79,6 +79,7 @@ public class AlertaPushNotificador {
             case "pagar-hoje" -> "Há conta a pagar para hoje";
             case "reposicao" -> "Há produto acabando";
             case "margem-baixa" -> "Há produto com margem abaixo do alvo";
+            case "validade-lote" -> "Há produto vencido ou perto de vencer";
             case "sync-erro", "sync-parada" -> "A sincronização do PDV pede atenção";
             default -> "Abra o sistema para ver";
         };

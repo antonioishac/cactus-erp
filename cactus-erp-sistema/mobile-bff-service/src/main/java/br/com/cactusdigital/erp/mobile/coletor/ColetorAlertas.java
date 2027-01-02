@@ -40,6 +40,8 @@ public class ColetorAlertas {
     private static final Logger log = LoggerFactory.getLogger(ColetorAlertas.class);
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
+    /** Só o que pede ação agora vira aviso: vencido ou a vencer na semana. */
+    static final int DIAS_VALIDADE = 7;
     private static final DateTimeFormatter DATA_HORA = DateTimeFormatter.ofPattern("dd/MM HH:mm");
     /** Mesmos rótulos de {@code TIPO_REGISTRO_LABEL} do web (entram na chave do alerta). */
     private static final Map<String, String> TIPOS_PDV = Map.ofEntries(
@@ -149,6 +151,14 @@ public class ColetorAlertas {
                     .filter(r -> "REPOR_AGORA".equals(r.urgencia()))
                     .forEach(r -> itens.add(item("reposicao", r.produtoNome(), r.produtoId(),
                             "Dura " + r.diasCobertura() + " dia(s)")));
+        });
+
+        fonte(empresaId, "validade", () -> fontes.lotesVencendo(empresaId, DIAS_VALIDADE), lotes -> {
+            avaliados.add("validade-lote");
+            lotes.forEach(l -> itens.add(new ItemAlerta("validade-lote", l.loteId() + "|" + l.depositoId(),
+                    cortar(l.produtoNome() + " · lote " + l.codigo(), 200),
+                    cortar((l.diasParaVencer() < 0 ? "Venceu em " : "Vence em ") + DATA.format(l.dataValidade())
+                            + " · " + l.depositoNome(), 500), true)));
         });
 
         fonte(empresaId, "sincronização", () -> fontes.registrosPdv(empresaId, "ERRO", "desc"), registros -> {

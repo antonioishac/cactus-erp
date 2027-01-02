@@ -49,13 +49,17 @@ class ColetorAlertasTest {
                 new FontesErp.RegistroPdv(6L, "SANGRIA", "CX1", null, Instant.now().minusSeconds(7200)),
                 new FontesErp.RegistroPdv(9L, "SANGRIA", "CX1", null, Instant.now())));
 
+        when(fontes.lotesVencendo(1L, 7)).thenReturn(List.of(
+                new FontesErp.Lote(11L, "L1", "Iogurte", 2L, "Loja", hoje.minusDays(1), -1)));
+
         new ColetorAlertas(fontes, historico, alertas, assinaturas, fuso, mock(AvisoMargemEmail.class)).coletar();
 
         var pedido = ArgumentCaptor.forClass(SincronizarAlertasRequest.class);
         verify(historico).sincronizar(eq(1L), isNull(), pedido.capture());
-        assertThat(pedido.getValue().tiposAvaliados()).containsExactly("pagar-vencidos", "pagar-hoje", "reposicao", "sync-erro", "sync-parada");
+        assertThat(pedido.getValue().tiposAvaliados()).containsExactly("pagar-vencidos", "pagar-hoje", "reposicao", "validade-lote", "sync-erro", "sync-parada");
         assertThat(pedido.getValue().itens()).extracting(i -> i.tipo() + " " + i.chave())
                 .containsExactly("pagar-vencidos Aluguel|7", "pagar-hoje Título #8|8", "reposicao Café|3",
+                        "validade-lote 11|2",
                         "sync-erro Venda · loja 1|5", "sync-parada Sangria · loja 1|6");
     }
 

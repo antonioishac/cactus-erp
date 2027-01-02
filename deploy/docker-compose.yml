@@ -158,9 +158,35 @@ services:
   vendas-service:
     <<: *java
     build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: vendas-service } }
+    environment:
+      <<: *ambiente
+      # envio da proposta ao cliente por e-mail; sem host fica desligado
+      CACTUS_VENDAS_EMAIL_SMTP_HOST: ${CACTUS_VENDAS_EMAIL_SMTP_HOST:-}
+      CACTUS_VENDAS_EMAIL_SMTP_PORT: ${CACTUS_VENDAS_EMAIL_SMTP_PORT:-587}
+      CACTUS_VENDAS_EMAIL_SMTP_SECURITY: ${CACTUS_VENDAS_EMAIL_SMTP_SECURITY:-STARTTLS}
+      CACTUS_VENDAS_EMAIL_SMTP_USER: ${CACTUS_VENDAS_EMAIL_SMTP_USER:-}
+      CACTUS_VENDAS_EMAIL_SMTP_PASSWORD: ${CACTUS_VENDAS_EMAIL_SMTP_PASSWORD:-}
+      CACTUS_VENDAS_EMAIL_FROM: ${CACTUS_VENDAS_EMAIL_FROM:-}
   fiscal-service:
     <<: *java
     build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: fiscal-service } }
+    environment:
+      <<: *ambiente
+      # opcionais (homologação é o padrão); produção só com decisão explícita
+      CACTUS_FISCAL_PERMITIR_PRODUCAO: ${CACTUS_FISCAL_PERMITIR_PRODUCAO:-false}
+      CACTUS_FISCAL_RESP_TEC_CNPJ: ${CACTUS_FISCAL_RESP_TEC_CNPJ:-}
+      CACTUS_FISCAL_RESP_TEC_CONTATO: ${CACTUS_FISCAL_RESP_TEC_CONTATO:-}
+      CACTUS_FISCAL_RESP_TEC_EMAIL: ${CACTUS_FISCAL_RESP_TEC_EMAIL:-}
+      CACTUS_FISCAL_RESP_TEC_TELEFONE: ${CACTUS_FISCAL_RESP_TEC_TELEFONE:-}
+      CACTUS_FISCAL_DFE_AGENDAMENTO: ${CACTUS_FISCAL_DFE_AGENDAMENTO:-false}
+      CACTUS_FISCAL_LOJA_NFE_INTERESTADUAL: ${CACTUS_FISCAL_LOJA_NFE_INTERESTADUAL:-false}
+      CACTUS_FISCAL_IBS_CBS_CST_ESTENDIDOS: ${CACTUS_FISCAL_IBS_CBS_CST_ESTENDIDOS:-false}
+      CACTUS_FISCAL_IBS_CBS_CLASSIFICACAO_REGULAR: ${CACTUS_FISCAL_IBS_CBS_CLASSIFICACAO_REGULAR:-}
+      CACTUS_FISCAL_IBS_CBS_PERCENTUAL_DIFERIMENTO: ${CACTUS_FISCAL_IBS_CBS_PERCENTUAL_DIFERIMENTO:-}
+      CACTUS_FISCAL_CADEIA_HOMOLOGACAO_ARQUIVO: ${CACTUS_FISCAL_CADEIA_HOMOLOGACAO_ARQUIVO:-}
+      CACTUS_FISCAL_CADEIA_HOMOLOGACAO_SENHA: ${CACTUS_FISCAL_CADEIA_HOMOLOGACAO_SENHA:-}
+      CACTUS_FISCAL_CADEIA_PRODUCAO_ARQUIVO: ${CACTUS_FISCAL_CADEIA_PRODUCAO_ARQUIVO:-}
+      CACTUS_FISCAL_CADEIA_PRODUCAO_SENHA: ${CACTUS_FISCAL_CADEIA_PRODUCAO_SENHA:-}
   os-service:
     <<: *java
     build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: os-service } }
@@ -170,6 +196,15 @@ services:
   financeiro-service:
     <<: *java
     build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: financeiro-service } }
+    environment:
+      <<: *ambiente
+      # cobrança por e-mail; sem host fica desligado
+      CACTUS_FINANCEIRO_EMAIL_SMTP_HOST: ${CACTUS_FINANCEIRO_EMAIL_SMTP_HOST:-}
+      CACTUS_FINANCEIRO_EMAIL_SMTP_PORT: ${CACTUS_FINANCEIRO_EMAIL_SMTP_PORT:-587}
+      CACTUS_FINANCEIRO_EMAIL_SMTP_SECURITY: ${CACTUS_FINANCEIRO_EMAIL_SMTP_SECURITY:-STARTTLS}
+      CACTUS_FINANCEIRO_EMAIL_SMTP_USER: ${CACTUS_FINANCEIRO_EMAIL_SMTP_USER:-}
+      CACTUS_FINANCEIRO_EMAIL_SMTP_PASSWORD: ${CACTUS_FINANCEIRO_EMAIL_SMTP_PASSWORD:-}
+      CACTUS_FINANCEIRO_EMAIL_FROM: ${CACTUS_FINANCEIRO_EMAIL_FROM:-}
   contabilidade-service:
     <<: *java
     build: { context: ../cactus-erp-sistema, dockerfile: ../deploy/Dockerfile.java, args: { SERVICE: contabilidade-service } }

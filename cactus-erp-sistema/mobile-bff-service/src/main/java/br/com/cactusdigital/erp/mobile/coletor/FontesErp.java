@@ -18,6 +18,9 @@ public interface FontesErp {
     /** Até 50 registros do PDV no status ({@code ERRO} ou {@code RECEBIDO}), só da loja da empresa. */
     List<RegistroPdv> registrosPdv(Long empresaId, String status, String ordem);
 
+    /** Saldo por lote e depósito vencido ou a vencer em até {@code dias} (até 500 linhas, validade mais próxima primeiro). */
+    List<Lote> lotesVencendo(Long empresaId, int dias);
+
     /** Quantidade de vendas do dia segundo a última carga do BI. */
     int vendasNoDia(Long empresaId, LocalDate dia);
 
@@ -29,6 +32,9 @@ public interface FontesErp {
 
     /** Fichas com lucro abaixo do alvo do perfil, ao custo do momento. */
     AlertaMargem margens(Long perfilId);
+
+    record Lote(Long loteId, String codigo, String produtoNome, Long depositoId, String depositoNome,
+            LocalDate dataValidade, long diasParaVencer) {}
 
     record Perfil(Long id, String nome, String situacao) {}
 

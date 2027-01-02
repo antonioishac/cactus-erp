@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Push diário avisando que o resumo está pronto. Cita só os blocos que têm dado; os números ficam no sistema, onde
- * o cartão da tela Início os busca com a permissão de quem abriu. Validade fica de fora: não há saldo por lote.
+ * o cartão da tela Início os busca com a permissão de quem abriu.
  */
 @Component
 @ConditionalOnProperty(name = "cactus.mobile.resumo.habilitado", havingValue = "true")
@@ -59,6 +59,8 @@ public class ResumoDiario {
         bloco(blocos, "vendas de ontem", empresaId, () -> fontes.vendasNoDia(empresaId, ontem) > 0);
         bloco(blocos, "rupturas", empresaId, () -> fontes.reposicao(empresaId).stream()
                 .anyMatch(r -> r.diasCobertura() != null && r.diasCobertura().signum() <= 0));
+        bloco(blocos, "produtos vencendo", empresaId,
+                () -> !fontes.lotesVencendo(empresaId, ColetorAlertas.DIAS_VALIDADE).isEmpty());
         bloco(blocos, "divergências de estoque", empresaId, () -> fontes.saldosNegativos(empresaId) > 0);
         return blocos;
     }
